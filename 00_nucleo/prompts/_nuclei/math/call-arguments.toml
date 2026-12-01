@@ -1,0 +1,24 @@
+tekt = 1
+kind = "nucleus"
+id = "math-call-arguments"
+title = "Calls and arguments in math mode"
+[[claims]]
+id = "function-call"
+level = "must"
+statement = "A math call whose callee is a function, or a local type called as its constructor, receives math arguments and returns its value, which math displays as it displays an embedded `#x`. A result that is not content is never an error."
+[[claims]]
+id = "math-args"
+level = "must"
+statement = "Math arguments follow the language's MathArgs: read flat through the parser's rows, each semicolon gathers the positional values since the previous one into an array, remaining positional values after the last semicolon form one more array, and named values and dictionary spreads stay outside the rows and come first. A semicolon directly after embedded code ends that code. A call or field access rooted in a code identifier keeps its value."
+[[claims]]
+id = "non-function"
+level = "must"
+statement = "A callee that is not a function, local, reached through a field or a math symbol, is displayed and followed by its arguments and punctuation, in source order, inside parentheses, with the same content as a parenthesized group after it. Named and spread arguments fail with the language's messages and hints, all reported together."
+[[claims]]
+id = "delimiter-symbols"
+level = "must"
+statement = "A symbol whose value is a left delimiter of the language's left/right pairs, with ceil and floor, is callable: it wraps its one body in the pair, takes an optional relative `size`, and reports other arguments as the language does."
+[[claims]]
+id = "boundary"
+level = "must-not"
+statement = "Math calls never discard a value the language displays, never change the parser's syntax, and never route `mat` away from its own two-dimensional path."

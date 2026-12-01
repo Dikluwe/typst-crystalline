@@ -3,7 +3,7 @@ Hash do Código: e5edb1a8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/heading-constructor-supplement.toml sha256:af78eb902348b843414064edfa2fd67612f8eb8ffba669f804dcf1d1be8f1da4
-- 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:b4b40ae19e8c22e62a22af00459e257fa4a6c9d8c518d101cd0798cbf4f97744
+- 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/heading.rs`

@@ -3,6 +3,7 @@ Hash do Código: 00e88da5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
+- 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/observation/style.rs`

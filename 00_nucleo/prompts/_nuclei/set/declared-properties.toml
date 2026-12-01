@@ -22,3 +22,19 @@ statement = "A property the constructor received, none included, wins over every
 id = "presence"
 level = "must"
 statement = "The element records which properties its constructor omitted. Values built without that record count every property as supplied."
+[[claims]]
+id = "get-record"
+level = "must"
+statement = "A set rule records its declared arguments for get rules, from their single evaluation, keyed element.field on a StyleChain level of its own, so the levels the rule pushed keep their identity. The record travels with the declarations through collapse and markup boundaries. It is inert for layout, observation and every other channel."
+[[claims]]
+id = "get-read"
+level = "must"
+statement = "Inside context, element.field of a settable field reads the recorded declarations, outermost first, folded over the field's default from the pinned reference, in the language's form: relative lengths as relative, sides and corners merged per side, strokes merged per specified component, shorthands declaring the fields they stand for. The read decides no effect and changes no style."
+[[claims]]
+id = "get-errors"
+level = "must"
+statement = "Outside context a get rule fails with `can only be used when context is known` and the language's two hints. Inherent, unknown and write-only fields fail with ``function `NAME` does not contain field `FIELD` ``. Calling a get-rule field as a method fails with ``` `FIELD` is not a valid method for type `function` ``` and the language's hint for code or math."
+[[claims]]
+id = "get-boundary"
+level = "must-not"
+statement = "Get rules never evaluate set-rule arguments again when that could change a binding, never replace a level a set rule pushed, and never let the record change layout, observation or the effect of a declaration."

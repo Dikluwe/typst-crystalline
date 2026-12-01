@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_allocation.md
-//! @prompt-hash 144714e9
+//! @prompt-hash d73ab37d
 //! @layer L1
 //! @updated 2026-10-21
 //!

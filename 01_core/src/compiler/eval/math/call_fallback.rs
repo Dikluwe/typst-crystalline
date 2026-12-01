@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash 366259df
+//! @prompt-hash 4410427a
 //! @layer L1
 //! @updated 2026-09-30
 

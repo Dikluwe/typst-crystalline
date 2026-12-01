@@ -1,6 +1,9 @@
 # L0 — compiler/eval/math/arguments
 Hash do Código: e43619cf
 
+Núcleos Tekt:
+- 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
+
 ## Ownership and evidence
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/eval/math/arguments.rs`. At HEAD `e754ab364a221dbe344852178e84bd42b02c463e` with a clean tree, `01_core/src/compiler/eval/math.rs:10-16,251-575` contains the extracted behavior. SHA-256, time and initial state are recorded in `lab/results/construction/diagnostics/atomizacao-eval-math-2026-09-30-before.json.gz`.

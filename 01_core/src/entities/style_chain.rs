@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash 5822e97a
+//! @prompt-hash f9b28a33
 //! @layer L1
 //! @updated 2026-10-24
 //!

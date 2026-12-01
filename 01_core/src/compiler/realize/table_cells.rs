@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash 004f9c89
+//! @prompt-hash 7cab434f
 //! @layer L1
 //! @updated 2026-10-17
 
