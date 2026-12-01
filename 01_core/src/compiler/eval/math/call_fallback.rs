@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash afcfd96b
+//! @prompt-hash 366259df
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -64,25 +64,10 @@ pub(super) fn eval_math_call_fallback(
         super::call_dispatch::transport_native_call_span(&func, &mut args, call.span());
         return match apply_func(func, args, scopes, ctx, engine)? {
             Value::Content(c) => Ok(c),
-            other => Err(vec![SourceDiagnostic::error(
-                call.span(),
-                format!(
-                    "{}() em modo math deve devolver content, recebeu {}",
-                    name,
-                    other.type_name()
-                ),
-            )]),
+            other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
         };
     }
 
-    let pos_args: Vec<Expr<'_>> = call
-        .args()
-        .items()
-        .filter_map(|a| match a {
-            Arg::Pos(e) => Some(e),
-            _ => None,
-        })
-        .collect();
     let (base, accent_func) = if let Some(op) = lookup_math_op(scopes, &name) {
         (op, None)
     } else if let Some(sym) = crate::compiler::math::symbols::ident_to_unicode(&name) {
@@ -115,34 +100,11 @@ pub(super) fn eval_math_call_fallback(
         super::call_dispatch::transport_native_call_span(&func, &mut args, call.span());
         return match apply_func(func, args, scopes, ctx, engine)? {
             Value::Content(content) => Ok(content),
-            other => Err(vec![SourceDiagnostic::error(
-                call.span(),
-                format!(
-                    "{}() em modo math deve devolver content, recebeu {}",
-                    name,
-                    other.type_name()
-                ),
-            )]),
+            other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
         };
     }
-    if pos_args.is_empty() {
-        // `sin()` / `undef()` — args vazios; só base sem wrapper.
-        return Ok(base);
-    }
-    let body = if pos_args.len() == 1 {
-        eval_math_expr(scopes, ctx, engine, pos_args[0])?
-    } else {
-        // Múltiplos args: separados por `, ` (paridade vanilla).
-        let mut items: Vec<Content> = Vec::new();
-        for (i, expr) in pos_args.iter().enumerate() {
-            if i > 0 {
-                items.push(Content::MathText(",".into()));
-            }
-            items.push(eval_math_expr(scopes, ctx, engine, *expr)?);
-        }
-        Content::MathSequence(std::sync::Arc::from(items))
-    };
-    let delimited = Content::math_delimited('(', body, ')');
+    let delimited =
+        unparse_math_args(scopes, ctx, engine, call.args(), call.callee().to_untyped())?;
     Ok(Content::MathSequence(std::sync::Arc::from(vec![base, delimited])))
 }
 

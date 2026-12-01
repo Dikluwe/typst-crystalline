@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch.md
-//! @prompt-hash 47dad88a
+//! @prompt-hash c46cafe3
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -83,6 +83,7 @@ mod value_methods;
 
 pub use self::apply::apply_func;
 pub(super) use self::arguments::{eval_args, transport_native_call_span};
+pub(super) use self::invoke::invoke_resolved_call;
 pub(super) use self::call::eval_func_call;
 pub(super) use self::location::eval_location_method;
 pub(crate) use self::type_fields::p1284_type_field;

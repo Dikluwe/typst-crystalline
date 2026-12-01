@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_decorations.md
-//! @prompt-hash 4e3a347a
+//! @prompt-hash 40543e59
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -107,8 +107,10 @@ pub(super) fn dispatch_math_decoration(
             let mut children = Vec::new();
             for arg in call.args().items() {
                 match arg {
+                    // A child is cast to content, as the language does.
                     Arg::Pos(expr) => {
-                        children.push(eval_math_expr(scopes, ctx, engine, expr)?);
+                        let value = eval_math_arg_value(scopes, ctx, engine, expr)?;
+                        children.push(vec_child(value, expr.span())?);
                     }
                     Arg::Named(named) => {
                         let value =
@@ -131,5 +133,24 @@ pub(super) fn dispatch_math_decoration(
         }
 
         _ => unreachable!("math decoration already classified"),
+    }
+}
+
+/// A `vec` child: content as given, text and symbols as content, anything
+/// else `expected content, found TYPE`.
+fn vec_child(value: Value, span: crate::entities::span::Span) -> SourceResult<Content> {
+    match value {
+        Value::Content(content) => Ok(content),
+        Value::LocatedContent(content, _) => Ok(content.into_content()),
+        Value::Str(text) => Ok(Content::text(text.as_str())),
+        Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value)),
+        Value::None => Ok(Content::Empty),
+        other => Err(vec![SourceDiagnostic::error(
+            span,
+            format!(
+                "expected content, found {}",
+                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
+            ),
+        )]),
     }
 }

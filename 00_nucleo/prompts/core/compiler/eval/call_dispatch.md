@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch
-Hash do Código: fea57bf4
+Hash do Código: d3b1e9b5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -276,3 +276,9 @@ fmt/V1/V5/V15/V26/reverse/differential SARIF without new error. Uniform V19 stay
 informational with alternative matrix/behavior relation; no suppression/config
 change. Heavy commands sequential under 12 GiB/High 10 GiB/swap0/jobs1. No publication/
 commit/merge/release or global-objective closure claim.
+
+## Math calls package
+
+Re-export `invoke_resolved_call` to the evaluator, so math calls a local type as its constructor with math arguments.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

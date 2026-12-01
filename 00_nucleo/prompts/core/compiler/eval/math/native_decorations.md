@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_decorations
-Hash do Código: d7522f68
+Hash do Código: d4931732
 
 ## Ownership and evidence
 
@@ -12,3 +12,9 @@ Own the recognized over/under decoration and vec mathematical call family. Prese
 ## Acceptance
 
 The L1 suite, `cargo build` and `crystalline-lint .` must pass; extraction does not imply performance gains.
+
+## Math calls package
+
+The syntactic `vec` casts each positional child to content as the language does: content, string, symbol and none are accepted; any other value fails with `expected content, found TYPE` at the child.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

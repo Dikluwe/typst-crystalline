@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/call_fallback
-Hash do Código: 0a4bd4e7
+Hash do Código: 30e8add5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -92,3 +92,9 @@ L0 precedes actual functional RED, then implementation/GREEN; preserve old tests
 source-bound bilateral PDF/SVG/error/effect controls, full core/workspace, build,
 strict lint/Clippy/rustdoc/fmt and both lineage directions. Validate V15/V26 before
 resealing. No completion/performance/JPEG qualification from a finite call fix.
+
+## Math calls package
+
+A global function's or accent's return value is displayed as `$#x$` displays a value. A math operator or symbol called with arguments is followed by `unparse_math_args`, keeping the source punctuation and reporting named and spread arguments as the language does.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

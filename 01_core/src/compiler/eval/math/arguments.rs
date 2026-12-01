@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash a2b8e7cf
+//! @prompt-hash 776c584c
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -108,23 +108,118 @@ pub(super) fn eval_math_arg_value(
                     return Ok(value.clone());
                 }
             }
+            // Embedded code (`#range(0, 4)`, `#x.y`) keeps its value: its root
+            // is a code identifier, which only `#` introduces in math.
+            if code_rooted(other) {
+                return eval_expr(other, scopes, ctx, engine);
+            }
             Ok(Value::Content(eval_math_expr(scopes, ctx, engine, other)?))
         }
     }
 }
 
-/// Avalia uma lista de argumentos math uma vez e preserva a forma de chamada
-/// para os constructors canônicos P1293 de `attach` e `binom`.
+/// Whether a call or field access hangs from a code identifier.
+fn code_rooted(expr: Expr<'_>) -> bool {
+    let mut root = expr;
+    let mut nested = false;
+    loop {
+        if let Expr::FuncCall(call) = root {
+            root = call.callee();
+        } else if let Expr::FieldAccess(access) = root {
+            root = access.target();
+        } else {
+            return nested && matches!(root, Expr::Ident(_));
+        }
+        nested = true;
+    }
+}
+
+/// A piece of a math argument list, read flat through the parser's rows.
+enum MathArgPiece<'a> {
+    Arg(Arg<'a>),
+    Semicolon(&'a crate::entities::syntax_node::SyntaxNode),
+    Punct(&'a crate::entities::syntax_node::SyntaxNode),
+    Space,
+}
+
+/// The arguments and semicolons of a math argument list, in source order.
+/// A row the parser wrapped is read through; a code array, which opens with a
+/// parenthesis, stays one argument.
+fn math_arg_pieces(call_args: AstArgs<'_>) -> Vec<MathArgPiece<'_>> {
+    use crate::entities::syntax_kind::SyntaxKind;
+    fn walk<'a>(
+        node: &'a crate::entities::syntax_node::SyntaxNode,
+        out: &mut Vec<MathArgPiece<'a>>,
+    ) {
+        let children: Vec<_> = node.children().collect();
+        for (index, child) in children.iter().copied().enumerate() {
+            // A semicolon directly after an embedded code expression ends
+            // that expression, not a row.
+            let code_end = child.kind() == SyntaxKind::Semicolon
+                && index >= 2
+                && !children[index - 1].kind().is_trivia()
+                && children[index - 2].kind() == SyntaxKind::Hash;
+            if code_end {
+                continue;
+            }
+            let row = child.kind() == SyntaxKind::Array
+                && child
+                    .children()
+                    .find(|c| !c.kind().is_trivia())
+                    .is_none_or(|c| c.kind() != SyntaxKind::LeftParen);
+            match child.kind() {
+                _ if row => walk(child, out),
+                SyntaxKind::Semicolon => out.push(MathArgPiece::Semicolon(child)),
+                SyntaxKind::Comma | SyntaxKind::LeftParen | SyntaxKind::RightParen => {
+                    out.push(MathArgPiece::Punct(child))
+                }
+                SyntaxKind::Space => out.push(MathArgPiece::Space),
+                _ => {
+                    if let Some(arg) = Arg::from_untyped(child) {
+                        out.push(MathArgPiece::Arg(arg));
+                    }
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(call_args.to_untyped(), &mut out);
+    out
+}
+
+/// Avalia uma lista de argumentos math uma vez, como os `MathArgs` da
+/// linguagem: cada `;` junta os posicionais desde o anterior num array, os
+/// nomeados ficam fora das linhas e vêm primeiro.
 pub(super) fn eval_p1293_math_args(
     scopes: &mut Scopes<'_>,
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
     call_args: AstArgs<'_>,
 ) -> SourceResult<Args> {
-    let mut occurrences = Vec::new();
-    for arg in call_args.items() {
+    let mut named = Vec::new();
+    let mut pos: Vec<ArgOccurrence> = Vec::new();
+    let mut two_dim_start: Option<usize> = None;
+    let row = |pos: &mut Vec<ArgOccurrence>, start: usize| {
+        let values = pos.drain(start..).map(|occurrence| occurrence.value).collect();
+        pos.push(ArgOccurrence {
+            name: None,
+            value: Value::Array(values),
+            span: call_args.span(),
+            value_span: call_args.span(),
+        });
+    };
+    for piece in math_arg_pieces(call_args) {
+        let arg = match piece {
+            MathArgPiece::Arg(arg) => arg,
+            MathArgPiece::Semicolon(_) => {
+                row(&mut pos, two_dim_start.unwrap_or(0));
+                two_dim_start = Some(pos.len());
+                continue;
+            }
+            MathArgPiece::Punct(_) | MathArgPiece::Space => continue,
+        };
         match arg {
-            Arg::Pos(expr) => occurrences.push(ArgOccurrence {
+            Arg::Pos(expr) => pos.push(ArgOccurrence {
                 name: None,
                 value: eval_math_arg_value(scopes, ctx, engine, expr)?,
                 span: expr.span(),
@@ -132,7 +227,7 @@ pub(super) fn eval_p1293_math_args(
             }),
             Arg::Named(named_arg) => {
                 let value = eval_math_arg_value(scopes, ctx, engine, named_arg.expr())?;
-                occurrences.push(ArgOccurrence {
+                named.push(ArgOccurrence {
                     name: Some(named_arg.name().as_str().into()),
                     value,
                     span: named_arg.span(),
@@ -141,29 +236,31 @@ pub(super) fn eval_p1293_math_args(
             }
             Arg::Spread(spread) => {
                 let value = eval_math_arg_value(scopes, ctx, engine, spread.expr())?;
+                let occurrence = |name, value| ArgOccurrence {
+                    name,
+                    value,
+                    span: spread.span(),
+                    value_span: spread.span(),
+                };
                 match value {
                     Value::None => {}
                     Value::Array(values) => {
-                        occurrences.extend(values.into_iter().map(|value| {
-                            ArgOccurrence {
-                                name: None,
-                                value,
-                                span: spread.span(),
-                                value_span: spread.span(),
-                            }
-                        }));
+                        pos.extend(values.into_iter().map(|value| occurrence(None, value)));
                     }
                     Value::Dict(values) => {
-                        occurrences.extend(values.into_iter().map(|(name, value)| {
-                            ArgOccurrence {
-                                name: Some(name),
-                                value,
-                                span: spread.span(),
-                                value_span: spread.span(),
-                            }
-                        }));
+                        named.extend(
+                            values.into_iter().map(|(name, value)| occurrence(Some(name), value)),
+                        );
                     }
-                    Value::Args(args) => occurrences.extend(args.occurrence_sequence()),
+                    Value::Args(args) => {
+                        for item in args.occurrence_sequence() {
+                            if item.name.is_some() {
+                                named.push(item);
+                            } else {
+                                pos.push(item);
+                            }
+                        }
+                    }
                     other => {
                         return Err(vec![SourceDiagnostic::error(
                             spread.span(),
@@ -174,7 +271,167 @@ pub(super) fn eval_p1293_math_args(
             }
         }
     }
-    Ok(Args::from_occurrences(call_args.span(), occurrences))
+    if let Some(start) = two_dim_start {
+        if start != pos.len() {
+            row(&mut pos, start);
+        }
+    }
+    named.extend(pos);
+    Ok(Args::from_occurrences(call_args.span(), named))
+}
+
+/// Para um alvo que não é função: os argumentos e a pontuação, na ordem do
+/// fonte, dentro de parênteses. Argumentos nomeados e espalhados são erros.
+pub(super) fn unparse_math_args(
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+    call_args: AstArgs<'_>,
+    callee: &crate::entities::syntax_node::SyntaxNode,
+) -> SourceResult<Content> {
+    let name = callee.clone().into_text();
+    let not_function = format!("`{name}` is not a function");
+    let mut body = Vec::new();
+    let mut errors = Vec::new();
+    for piece in math_arg_pieces(call_args) {
+        match piece {
+            // A parenthesized math group drops its spaces; the call keeps the
+            // same content as `phi/**/(…)`.
+            MathArgPiece::Space => {}
+            MathArgPiece::Semicolon(node) | MathArgPiece::Punct(node) => {
+                let text = node.text_str();
+                if !matches!(text, "(" | ")") {
+                    body.push(Content::Symbol(text.into()));
+                }
+            }
+            MathArgPiece::Arg(Arg::Pos(expr)) => {
+                let value = eval_math_arg_value(scopes, ctx, engine, expr)?;
+                let shown = match super::value_to_display_content(value) {
+                    Some(Content::Text(text)) => Content::MathText(text),
+                    Some(content) => content,
+                    None => Content::Empty,
+                };
+                body.push(shown);
+            }
+            MathArgPiece::Arg(Arg::Named(named)) => {
+                let fixed = named.to_untyped().clone().into_text().to_string().replacen(':', "\\:", 1);
+                errors.push(
+                    SourceDiagnostic::error(
+                        named.span(),
+                        "named-argument syntax can only be used with functions",
+                    )
+                    .with_hint(not_function.clone())
+                    .with_hint(format!("to render the colon as text, escape it: `{fixed}`")),
+                );
+            }
+            MathArgPiece::Arg(Arg::Spread(spread)) => {
+                let fixed = spread.to_untyped().clone().into_text().to_string().replacen("..", ".. ", 1);
+                errors.push(
+                    SourceDiagnostic::error(
+                        spread.span(),
+                        "spread-argument syntax can only be used with functions",
+                    )
+                    .with_hint(not_function.clone())
+                    .with_hint(format!("to render the dots as text, add a space: `{fixed}`")),
+                );
+            }
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let body = match body.len() {
+        0 => Content::Empty,
+        1 => body.remove(0),
+        _ => Content::MathSequence(body.into()),
+    };
+    Ok(Content::math_delimited('(', body, ')'))
+}
+
+/// The delimiter pairs a symbol calls as a left/right wrapper, as the language
+/// lists them, with `⌈` and `⌊` for `ceil` and `floor`.
+const LR_DELIMS: &[(char, char)] = &[
+    ('⌈', '⌉'), ('⌊', '⌋'),
+    ('(', ')'), ('⟮', '⟯'), ('⦇', '⦈'), ('⦅', '⦆'), ('⦓', '⦔'), ('⦕', '⦖'),
+    ('{', '}'), ('⦃', '⦄'), ('[', ']'), ('⦍', '⦐'), ('⦏', '⦎'), ('⟦', '⟧'),
+    ('⦋', '⦌'), ('❲', '❳'), ('⟬', '⟭'), ('⦗', '⦘'), ('⟅', '⟆'), ('⎰', '⎱'),
+    ('⎱', '⎰'), ('⧘', '⧙'), ('⧚', '⧛'), ('⟨', '⟩'), ('⧼', '⧽'), ('⦑', '⦒'),
+    ('⦉', '⦊'), ('⟪', '⟫'), ('⌜', '⌝'), ('⌞', '⌟'),
+    ('|', '|'), ('‖', '‖'), ('⦀', '⦀'), ('⦙', '⦙'), ('⦚', '⦚'),
+];
+
+/// The right delimiter of a symbol that wraps its argument, if it does.
+pub(super) fn lr_wrapper(symbol: &str) -> Option<(char, char)> {
+    let mut chars = symbol.chars();
+    let left = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    LR_DELIMS.iter().copied().find(|(l, _)| *l == left)
+}
+
+/// A call of a delimiter symbol: its one body wrapped in the pair, with an
+/// optional `size`.
+pub(super) fn call_lr_wrapper(
+    (left, right): (char, char),
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+    call: crate::entities::ast::expr::FuncCall<'_>,
+) -> SourceResult<Content> {
+    let args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
+    let mut size = None;
+    let mut body = None;
+    for occurrence in args.occurrence_sequence() {
+        match (occurrence.name.as_deref(), occurrence.value) {
+            (Some("size"), value) => {
+                let rel = match value {
+                    Value::Length(abs) => crate::entities::rel::Rel { rel: 0.0, abs },
+                    Value::Ratio(ratio) => crate::entities::rel::Rel {
+                        rel: ratio.0,
+                        abs: crate::entities::layout_types::Length::ZERO,
+                    },
+                    Value::Relative(rel) => rel,
+                    other => {
+                        return Err(vec![SourceDiagnostic::error(
+                            occurrence.value_span,
+                            format!(
+                                "expected relative length, found {}",
+                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
+                            ),
+                        )]);
+                    }
+                };
+                size = Some(rel);
+            }
+            (Some(name), _) => {
+                return Err(vec![SourceDiagnostic::error(
+                    occurrence.span,
+                    format!("unexpected argument: {name}"),
+                )]);
+            }
+            (None, value) if body.is_none() => {
+                body = Some(super::value_to_display_content(value).unwrap_or(Content::Empty));
+            }
+            (None, _) => {
+                return Err(vec![SourceDiagnostic::error(occurrence.span, "unexpected argument")]);
+            }
+        }
+    }
+    let Some(body) = body else {
+        return Err(vec![SourceDiagnostic::error(call.span(), "missing argument: body")]);
+    };
+    Ok(match size {
+        Some(size) => Content::math_lr(
+            Content::MathSequence(
+                vec![Content::Symbol(left.to_string().into()), body, Content::Symbol(right.to_string().into())]
+                    .into(),
+            ),
+            size,
+            true,
+        ),
+        None => Content::math_delimited(left, body, right),
+    })
 }
 
 /// Variante de P1431: parênteses posicionais em `mat((a, b), (c, d))`

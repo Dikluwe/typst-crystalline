@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: 8038f8df
+Hash do Código: 0f2be602
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -35,3 +35,9 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 `range` stops before a step would overflow `int`; `range(2, 3, step: int.max)` is `(2,)`.
 
 Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstream-suite-panics-2026-11-26.pt-BR.md`.
+
+## Math calls package
+
+`int()` and `float()` without a value fail with `missing argument: value`, and with more than one positional value with `unexpected argument`, as the language says, at the span of the call arguments.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 17b7cf20
+//! @prompt-hash 6a8fd5d0
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -5212,5 +5212,129 @@ mod get_rules_package {
             let output = compile(&format!("ok-{index}"), text);
             assert!(output.status.success(), "{text}: {}", String::from_utf8_lossy(&output.stderr));
         }
+    }
+}
+
+/// Math calls package: calls in math mode follow the language's rules.
+mod math_calls_package {
+    use super::BIN;
+    use std::fs;
+    use std::process::{Command, Output};
+
+    fn compile(name: &str, text: &str) -> Output {
+        let dir = std::env::temp_dir()
+            .join(format!("tekt-math-calls-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("main.typ"), text).unwrap();
+        let output = Command::new(BIN)
+            .current_dir(&dir)
+            .args(["compile", "main.typ", "o.pdf"])
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        fs::remove_dir_all(dir).unwrap();
+        output
+    }
+
+    /// The first error, up to its location line.
+    fn error(output: &Output) -> String {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        stderr
+            .lines()
+            .skip_while(|line| !line.starts_with("error"))
+            .take_while(|line| !line.trim_start().starts_with('┌'))
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn hints(output: &Output) -> Vec<String> {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        stderr
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("= hint: ").map(str::to_owned))
+            .collect()
+    }
+
+    #[test]
+    fn math_calls_give_the_language_values_and_errors() {
+        for (index, (text, message)) in [
+            ("#let args(..b) = b; #let e = $args(a, b)$; #panic(e.body.text)",
+             "error: panicked with: arguments([a], [b])"),
+            ("#let args(..b) = b; #let e = $args(,x,,y,,)$; #panic(e.body.text)",
+             "error: panicked with: arguments([], [x], [], [y], [])"),
+            ("#let args(..b) = b; #let e = $args(a: b, 1, 2; 3, 4)$; #panic(e.body.text)",
+             "error: panicked with: arguments(a: [b], ([1], [2]), ([3], [4]))"),
+            ("#let args(..b) = b; #let e = $args(a;b)$; #panic(e.body.text)",
+             "error: panicked with: arguments(([a],), ([b],))"),
+            ("#let args(..b) = b; #let e = $args(a, b; c, d; e, f)$; #panic(e.body.text)",
+             "error: panicked with: arguments(([a], [b]), ([c], [d]), ([e], [f]))"),
+            ("#let args(..b) = b; #let e = $args(a;  ; c)$; #panic(e.body.text)",
+             "error: panicked with: arguments(([a],), ([],), ([c],))"),
+            ("#let args(..b) = b; #let e = $args(#false;)$; #panic(e.body.text)",
+             "error: panicked with: arguments(false)"),
+            ("#let args(..b) = b; #let e = $args(#true ;)$; #panic(e.body.text)",
+             "error: panicked with: arguments((true,))"),
+            ("#let args(..b) = b; #let e = $args(#true;;)$; #panic(e.body.text)",
+             "error: panicked with: arguments((true,))"),
+            ("#let args(..b) = (b.pos(), b.named()); #let e = $args(1, 2; a: b, 3, 4)$; #panic(e.body.text)",
+             "error: panicked with: ((([1], [2]), ([3], [4])), (a: [b]))"),
+            ("#let args(..b) = b; #let dict = (one: 1); #let e = $args(1; ..dict; 2;)$; #panic(e.body.text)",
+             "error: panicked with: arguments(one: 1, ([1],), (), ([2],))"),
+            ("#let func(a: 1, b: 1) = (a: a, b: b); #let dict = (a: 2, b: 2); #let e = $func(..dict)$; #panic(e.body.text)",
+             "error: panicked with: (a: 2, b: 2)"),
+            ("#let args(..b) = b; #let e = $args(a: b, ..#range(0, 4))$; #panic(e.body.text)",
+             "error: panicked with: arguments(a: [b], 0, 1, 2, 3)"),
+            ("$ phi(x, alpha: y) $",
+             "error: named-argument syntax can only be used with functions"),
+            ("$ phi(x, ..alpha) $",
+             "error: spread-argument syntax can only be used with functions"),
+            ("$ phi(x, alpha: y, ..z) $",
+             "error: named-argument syntax can only be used with functions"),
+            ("$ vec(#1) $",
+             "error: expected content, found integer"),
+            ("#let int = int; $ int(int()) $",
+             "error: missing argument: value"),
+            ("$ bracket.l(x, nope: #1) $",
+             "error: unexpected argument: nope"),
+            ("#let e = $bracket.l(x, size: #400%)$; #panic(repr(e.body.size))",
+             "error: panicked with: 400% + 0pt"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let output = compile(&format!("error-{index}"), text);
+            assert_eq!(error(&output), message, "{text}");
+        }
+    }
+
+    #[test]
+    fn math_calls_compile_like_the_language() {
+        for (index, text) in [
+            "#let test(a, b) = if a != b { panic(\"Assertion failed: \" + repr(a) + \" != \" + repr(b)) }\n#test($sin(1)$, $sin(#1)$)",
+            "#let test(a, b) = if a != b { panic(\"Assertion failed: \" + repr(a) + \" != \" + repr(b)) }\n#test($phi(a , b ; c)$, $phi/**/(a , b ; c)$)",
+            "#let test(a, b) = if a != b { panic(\"Assertion failed: \" + repr(a) + \" != \" + repr(b)) }\n#test($ceil.l(x)$, $ceil(x)$)",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let output = compile(&format!("ok-{index}"), text);
+            assert!(output.status.success(), "{text}: {}", String::from_utf8_lossy(&output.stderr));
+        }
+    }
+
+    #[test]
+    fn non_function_arguments_carry_the_language_hints() {
+        let output = compile("hints", "$ phi(x, alpha: y, ..z) $");
+        assert_eq!(
+            hints(&output),
+            [
+                "`phi` is not a function",
+                "to render the colon as text, escape it: `alpha\\: y`",
+                "`phi` is not a function",
+                "to render the dots as text, add a space: `.. z`",
+            ]
+        );
     }
 }

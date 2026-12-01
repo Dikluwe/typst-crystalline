@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: cc088667
+Hash do Código: e43619cf
 
 ## Ownership and evidence
 
@@ -113,3 +113,15 @@ Internal measured parity correction follows ADR-0127 continuous flow: L0 before
 actual functional RED, implementation only after RED, GREEN and source-bound
 full tests/build/fmt/Clippy/Rustdoc/lint/lineage. Preserve all earlier positive
 visual/history and JPEG criteria; no normalization, suppression or limit change.
+
+## Math calls package
+
+Math call arguments follow the language's `MathArgs`. The argument list is read as a flat sequence of arguments and semicolons, through the parser's row wrappers; a code array (one that opens with a parenthesis) stays one argument. A positional argument adds its value; a named argument and a spread of a dictionary are kept apart from the rows; a spread of an array or of arguments adds its positional values, and its named ones apart. Each semicolon gathers the positional values since the previous semicolon into one array; after the last semicolon, any remaining positional values form one more array. The named values come first in the resulting arguments.
+
+A semicolon directly after an embedded code expression ends that expression and does not end a row. A call or field access whose root is a code identifier, which only `#` introduces in math, is evaluated as code and keeps its value.
+
+Expose `lr_wrapper` and `call_lr_wrapper`: a symbol whose value is a single left delimiter of the language's left/right pairs, with `⌈` and `⌊`, is callable. Its one positional body, displayed, is wrapped in the pair; a named `size` takes a relative length and makes the wrapper `lr` with that size; another named argument fails with `unexpected argument: NAME`, a missing body with `missing argument: body`.
+
+Expose `unparse_math_args` for a callee that is not a function: the arguments and their punctuation, in source order, as content inside `lr`: each comma and semicolon as its symbol, inside the parentheses, spaces dropped as a parenthesized math group drops them, and each positional argument displayed as in `$#x$`, with displayed text as math text. A named argument fails with `named-argument syntax can only be used with functions` and a spread argument with `spread-argument syntax can only be used with functions`, each with the hints `` `NAME` is not a function `` at the callee and the escape the language suggests; all such errors are reported together.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

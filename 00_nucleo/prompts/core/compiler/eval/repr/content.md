@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/content
-Hash do Código: 6c2d6c13
+Hash do Código: b4f6c374
 
 
 
@@ -119,3 +119,9 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 `grid`, `table` and their cells show as constructor calls over their set fields; cells show as `cell(...)`.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Math calls package
+
+Math text is text in the language: its repr is `[TEXT]`, as `$1$` gives `[1]`.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

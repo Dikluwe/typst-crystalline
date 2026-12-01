@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression_call
-Hash do Código: e18a208a
+Hash do Código: e78863c9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/selected-symbol-accent-call.toml sha256:c6ef1be7fbad9f9513c172b144b3dbe314ba24a6d4c8c09a26a9bca6c6f8b48b
@@ -93,3 +93,9 @@ resealing. No completion/performance/JPEG qualification from a finite call fix.
 A math call of `target.field` on a native element function whose field is a get rule fails with `get_rule_callee_error` in math form, after the existing field callee error and before the field is resolved.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Math calls package
+
+A call whose callee is a function returns the function's value, displayed as `$#x$` displays a value, never an error for a value that is not content. A local type is called as its constructor with math arguments. A symbol reached through a field that is a left delimiter calls `call_lr_wrapper`. Any other callee that is not a function, local or reached through a field, is displayed and followed by `unparse_math_args`; this replaces the error `chamada em modo math espera função`.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

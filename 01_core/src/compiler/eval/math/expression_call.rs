@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression_call.md
-//! @prompt-hash 84d1ef2d
+//! @prompt-hash 2c946dd6
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -39,6 +39,19 @@ pub(super) fn eval_math_func_call(
             } else {
                 value
             };
+            // A type is callable as its constructor, with math arguments.
+            if let Value::Type(ty) = value {
+                let args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
+                let result = super::call_dispatch::invoke_resolved_call(
+                    Some(Value::Type(ty)),
+                    Some(args),
+                    call,
+                    scopes,
+                    ctx,
+                    engine,
+                )?;
+                return Ok(super::value_to_display_content(result).unwrap_or(Content::Empty));
+            }
             if let Value::Func(func) = value {
                 let mut args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
                 super::call_dispatch::transport_native_call_span(
@@ -48,70 +61,12 @@ pub(super) fn eval_math_func_call(
                 );
                 return match apply_func(func, args, scopes, ctx, engine)? {
                     Value::Content(content) => Ok(content),
-                    other => Err(vec![SourceDiagnostic::error(
-                        call.span(),
-                        format!(
-                            "{}() em modo math deve devolver content, recebeu {}",
-                            ident.get(),
-                            other.type_name()
-                        ),
-                    )]),
+                    other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
                 };
             }
 
-            let mut arguments = Vec::new();
-            let mut diagnostics = Vec::new();
-            for arg in call.args().items() {
-                match arg {
-                    Arg::Pos(expr) => {
-                        if !arguments.is_empty() {
-                            arguments.push(Content::MathText(", ".into()));
-                        }
-                        arguments.push(eval_math_expr(scopes, ctx, engine, expr)?);
-                    }
-                    Arg::Named(named) => {
-                        let fixed = named
-                            .to_untyped()
-                            .clone()
-                            .into_text()
-                            .to_string()
-                            .replacen(':', "\\:", 1);
-                        diagnostics.push(
-                            SourceDiagnostic::error(
-                                named.span(),
-                                "named-argument syntax can only be used with functions",
-                            )
-                            .with_hint(format!(
-                                "to render the colon as text, escape it: `{fixed}`"
-                            )),
-                        );
-                    }
-                    Arg::Spread(spread) => {
-                        let fixed = spread
-                            .to_untyped()
-                            .clone()
-                            .into_text()
-                            .to_string()
-                            .replacen("..", ".. ", 1);
-                        diagnostics.push(
-                            SourceDiagnostic::error(
-                                spread.span(),
-                                "spread-argument syntax can only be used with functions",
-                            )
-                            .with_hint(format!(
-                                "to render the dots as text, add a space: `{fixed}`"
-                            )),
-                        );
-                    }
-                }
-            }
-            if !diagnostics.is_empty() {
-                return Err(diagnostics);
-            }
-
+            let parens = unparse_math_args(scopes, ctx, engine, call.args(), call.callee().to_untyped())?;
             let base = super::value_to_display_content(value).unwrap_or(Content::Empty);
-            let body = Content::MathSequence(std::sync::Arc::from(arguments));
-            let parens = Content::math_delimited('(', body, ')');
             return Ok(Content::MathSequence(std::sync::Arc::from(vec![base, parens])));
         }
     }
@@ -185,14 +140,16 @@ pub(super) fn eval_math_func_call(
             } else {
                 callee_value
             };
+            if let Value::Symbol(symbol) = &callee_value {
+                if let Some(pair) = lr_wrapper(symbol.value.as_str()) {
+                    return call_lr_wrapper(pair, scopes, ctx, engine, call);
+                }
+            }
             let Value::Func(func) = callee_value else {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "chamada em modo math espera função, recebeu {}",
-                        callee_value.type_name()
-                    ),
-                )]);
+                let parens =
+                    unparse_math_args(scopes, ctx, engine, call.args(), call.callee().to_untyped())?;
+                let base = super::value_to_display_content(callee_value).unwrap_or(Content::Empty);
+                return Ok(Content::MathSequence(std::sync::Arc::from(vec![base, parens])));
             };
             let mut args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
             super::call_dispatch::transport_native_call_span(
@@ -202,13 +159,7 @@ pub(super) fn eval_math_func_call(
             );
             return match apply_func(func, args, scopes, ctx, engine)? {
                 Value::Content(c) => Ok(c),
-                other => Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "chamada em modo math deve devolver content, recebeu {}",
-                        other.type_name()
-                    ),
-                )]),
+                other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
             };
         }
     };

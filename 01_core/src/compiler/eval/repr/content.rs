@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/content.md
-//! @prompt-hash 5dee6e69
+//! @prompt-hash 05ed1042
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -105,7 +105,8 @@ pub fn repr_content(c: &Content) -> String {
         }
         Content::MathSequence(seq) => seq.iter().map(repr_content).collect(),
         Content::MathIdent(s) => s.to_string(),
-        Content::MathText(s) => format!("\"{}\"", s.as_str()),
+        // Math text is text in the language: `$1$` repr is `[1]`.
+        Content::MathText(s) => format!("[{}]", s.as_str()),
         Content::MathFrac(f) => {
             if !f.line {
                 format!("({})/({})", repr_content(&f.num), repr_content(&f.den))

@@ -1,13 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash 2ecda114
+//! @prompt-hash 761367e4
 //! @layer L1
 //! @updated 2026-10-07
 
 use super::*;
 use crate::entities::content::Content;
 
-pub(super) fn invoke_resolved_call(
+pub(in crate::compiler::eval) fn invoke_resolved_call(
     resolved_callee: Option<Value>,
     resolved_args: Option<Args>,
     call: FuncCallNode<'_>,

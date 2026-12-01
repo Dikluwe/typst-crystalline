@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: fee4ed48
+Hash do Código: 2b1f036c
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -372,3 +372,9 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 Module `get_rules_package`: get-rule reads after set rules, calls of get-rule fields with their hints, and documents that compile, each with the message of the pinned vanilla.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Math calls package
+
+Module `math_calls_package`: values of math calls on functions, two-dimensional arguments, calls on values that are not functions with their hints, callable delimiter symbols, the content cast of `vec`, and errors inside math arguments, each with the result of the pinned vanilla.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

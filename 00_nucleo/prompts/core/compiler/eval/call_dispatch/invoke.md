@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: f0bbfc82
+Hash do Código: 5d5fb12c
 
 
 Núcleos Tekt:
@@ -374,3 +374,9 @@ resealing. No completion/performance/JPEG qualification from a finite call fix.
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/set-contract-package-2026-11-24.pt-BR.md`.
 A heading returned by its native without level or offset receives the declared
 heading.offset before interception.
+
+## Math calls package
+
+`invoke_resolved_call` is visible to the evaluator, for math calls of a local type.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.

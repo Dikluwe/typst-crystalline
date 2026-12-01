@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 1e2dbcdf
+//! @prompt-hash bbae8994
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -118,7 +118,8 @@ pub fn native_int(
         }
         [_] if base.is_some() => err("base is only supported for strings"),
         [other] => err(format!("int() não suporta {}", other.type_name())),
-        _ => err(format!("int() requer 1 argumento, recebeu {}", args.items.len())),
+        [] => Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]),
+        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
     }
 }
 
@@ -140,7 +141,8 @@ pub fn native_float(
             )]
         }),
         [other] => err(format!("float() não suporta {}", other.type_name())),
-        _ => err(format!("float() requer 1 argumento, recebeu {}", args.items.len())),
+        [] => Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]),
+        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
     }
 }
 
