@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/power.md
-//! @prompt-hash 3db661a6
+//! @prompt-hash 7994b57c
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -23,23 +23,23 @@ pub(crate) fn calc_pow(
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     let [base, exp] = args.items.as_slice() else {
-        return err(format!(
-            "calc.pow() requer 2 argumentos, recebeu {}",
-            args.items.len()
-        ));
+        return arity_err(args, &["base", "exponent"]);
     };
 
-    let base = power_base(base, "calc.pow() base", "Int, Float ou Decimal")?;
-    let exp = match power_base(exp, "calc.pow() expoente", "Int ou Float")? {
+    let base = power_base(base, DEC_NUM_ARG)?;
+    let exp = match power_base(exp, NUM_ARG)? {
         PowerBase::Int(i) => PowerExponent::Int(i),
         PowerBase::Float(f) => PowerExponent::Float(f),
         PowerBase::Decimal(_) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![keyed(
                 args.span,
-                "expected integer or float, found decimal",
-            ).with_hint(
-                "if loss of precision is acceptable, explicitly cast the decimal to a float with `float(value)`",
-            )]);
+                MessageKey::ExpectedFound,
+                vec![
+                    MessageArg::Types(vec!["integer".into(), "float".into()]),
+                    MessageArg::Type("decimal".into()),
+                ],
+            )
+            .with_hint_key(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]);
         }
     };
     let base_zero = match base {
@@ -52,49 +52,31 @@ pub(crate) fn calc_pow(
         PowerExponent::Float(f) => f == 0.0,
     };
     if base_zero && exp_zero {
-        return err("calc.pow() zero elevado a zero é indefinido");
+        return keyed_err(MessageKey::ZeroPowZero);
     }
     match exp {
         PowerExponent::Int(i) => {
             if i32::try_from(i).is_err() {
-                return err("calc.pow() expoente demasiado grande");
+                return keyed_err(MessageKey::ExponentTooLarge);
             }
         }
         PowerExponent::Float(f) => {
             if !f.is_normal() && f != 0.0 {
-                return err(
-                    "calc.pow() expoente não pode ser infinito, subnormal ou NaN",
-                );
+                return keyed_err(MessageKey::ExponentNotNormal);
             }
         }
     }
 
     match (base, exp) {
         (PowerBase::Int(a), PowerExponent::Int(b)) if b >= 0 => {
-            a.checked_pow(b as u32).map(Value::Int).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    "calc.pow() resultado fora do alcance i64".to_string(),
-                )]
-            })
+            a.checked_pow(b as u32).map(Value::Int).ok_or_else(|| too_large(args.span))
         }
         (PowerBase::Int(a), PowerExponent::Int(b)) => {
             #[allow(clippy::disallowed_methods)]
             reject_nan((a as f64).powi(b as i32), args.span)
         }
-        (PowerBase::Decimal(d), PowerExponent::Int(b)) => d.checked_powi(b).map(Value::Decimal).ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "calc.pow() resultado fora do alcance decimal".to_string(),
-            )]
-        }),
-        (PowerBase::Decimal(_), PowerExponent::Float(_)) => Err(vec![SourceDiagnostic::error(
-            args.span,
-            "cannot apply this operation to a decimal and a float".to_string(),
-        )
-        .with_hint(
-            "if loss of precision is acceptable, explicitly cast the decimal to a float with `float(value)`",
-        )]),
+        (PowerBase::Decimal(d), PowerExponent::Int(b)) => d.checked_powi(b).map(Value::Decimal).ok_or_else(|| too_large(args.span)),
+        (PowerBase::Decimal(_), PowerExponent::Float(_)) => Err(decimal_and_float(args.span)),
         (PowerBase::Float(b), PowerExponent::Int(e)) => {
             // Preserve the existing floating path for floating bases.
             #[allow(clippy::disallowed_methods)]
@@ -124,7 +106,7 @@ enum PowerExponent {
     Float(f64),
 }
 
-fn power_base(value: &Value, context: &str, expected: &str) -> SourceResult<PowerBase> {
+fn power_base(value: &Value, accepted: &[&str]) -> SourceResult<PowerBase> {
     match value {
         Value::Int(i) => Ok(PowerBase::Int(*i)),
         Value::Float(f) => Ok(PowerBase::Float(*f)),
@@ -164,10 +146,7 @@ fn power_base(value: &Value, context: &str, expected: &str) -> SourceResult<Powe
         | Value::Dir(_)
         | Value::Path(_)
         | Value::Type(_)
-        | Value::SpotColorant(_) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{context}: esperava {expected}, recebeu {}", value.type_name()),
-        )]),
+        | Value::SpotColorant(_) => Err(expected_found(Span::detached(), accepted, value)),
     }
 }
 
@@ -180,13 +159,13 @@ pub(crate) fn calc_sqrt(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let f = coerce_to_f64(v, "calc.sqrt()")?;
+            let f = coerce_to_f64(v, NUM_ARG)?;
             if f < 0.0 {
-                return err("calc.sqrt() argumento negativo");
+                return keyed_err(MessageKey::CannotTakeSquareRootOfNegative);
             }
             Ok(Value::Float(f.sqrt()))
         }
-        _ => err(format!("calc.sqrt() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -204,13 +183,13 @@ pub(crate) fn calc_root(
     match args.items.as_slice() {
         [x, Value::Int(index)] => {
             if *index == 0 {
-                return err("calc.root() índice de raiz zero");
+                return keyed_err(MessageKey::CannotTakeZerothRoot);
             }
-            let xf = coerce_to_f64(x, "calc.root() valor")?;
+            let xf = coerce_to_f64(x, NUM_ARG)?;
             let inv = 1.0 / (*index as f64);
             let r = if xf < 0.0 {
                 if index.rem_euclid(2) == 0 {
-                    return err("calc.root() raiz par de número negativo");
+                    return keyed_err(MessageKey::NoRealEvenRootOfNegative);
                 }
                 // DEBT-libm: f64::powf banido — partilhado com calc_pow / calc_norm.
                 #[allow(clippy::disallowed_methods)]
@@ -223,12 +202,8 @@ pub(crate) fn calc_root(
             };
             Ok(Value::Float(r))
         }
-        [_, other] => {
-            err(format!("calc.root() índice deve ser Int, recebeu {}", other.type_name()))
-        }
-        _ => {
-            err(format!("calc.root() requer 2 argumentos, recebeu {}", args.items.len()))
-        }
+        [_, other] => Err(expected_found(positional_span(args, 1), INT_ARG, other)),
+        _ => arity_err(args, &["radicand", "index"]),
     }
 }
 
@@ -256,15 +231,20 @@ mod v16_power_tests {
     fn v16_power_invalid_base_before_large_exponent() {
         let diagnostics =
             call(calc_pow, vec![Value::None, Value::Int(2_147_483_648)]).unwrap_err();
-        assert!(diagnostics[0].message.contains("base"));
-        assert!(diagnostics[0].message.contains("Decimal"));
+        assert_eq!(
+            super::super::described(&diagnostics[0]),
+            "ExpectedFound(integer|float|decimal, none)"
+        );
     }
 
     #[test]
     fn v16_power_invalid_base_before_non_normal_exponent() {
         let diagnostics =
             call(calc_pow, vec![Value::None, Value::Float(f64::NAN)]).unwrap_err();
-        assert!(diagnostics[0].message.contains("base"));
+        assert_eq!(
+            super::super::described(&diagnostics[0]),
+            "ExpectedFound(integer|float|decimal, none)"
+        );
     }
 
     #[test]
@@ -272,7 +252,14 @@ mod v16_power_tests {
         let diagnostics =
             call(calc_pow, vec![Value::Int(2), Value::Decimal(Decimal::new(0, 0))])
                 .unwrap_err();
-        assert_eq!(diagnostics[0].hints, vec!["if loss of precision is acceptable, explicitly cast the decimal to a float with `float(value)`"]);
+        assert_eq!(
+            super::super::described(&diagnostics[0]),
+            "ExpectedFound(integer|float, decimal)"
+        );
+        assert_eq!(
+            diagnostics[0].keyed_hints,
+            vec![Message::new(MessageKey::TryCastingDecimalToFloat, vec![])]
+        );
     }
 
     #[test]
@@ -305,7 +292,7 @@ mod v16_power_tests {
             for exponent in [Value::Int(0), Value::Float(0.0)] {
                 let diagnostics =
                     call(calc_pow, vec![base.clone(), exponent]).unwrap_err();
-                assert!(diagnostics[0].message.contains("zero"));
+                assert_eq!(super::super::described(&diagnostics[0]), "ZeroPowZero");
             }
         }
         for exponent in [63, 2_147_483_648] {
@@ -319,18 +306,19 @@ mod v16_power_tests {
             call(calc_pow, vec![Value::Decimal(Decimal::new(2, 0)), Value::Float(2.0)])
                 .unwrap_err();
         assert_eq!(
-            diagnostics[0].message,
-            "cannot apply this operation to a decimal and a float"
+            super::super::described(&diagnostics[0]),
+            "CannotApplyDecimalFloat"
         );
-        assert_eq!(diagnostics[0].hints.len(), 1);
+        assert_eq!(diagnostics[0].keyed_hints.len(), 1);
     }
 
     #[test]
     fn v16_power_invalid_arguments() {
         assert!(call(calc_pow, vec![Value::Int(2), Value::None]).is_err());
-        assert!(call(calc_pow, vec![Value::None, Value::None]).unwrap_err()[0]
-            .message
-            .contains("base"));
+        assert_eq!(
+            super::super::described(&call(calc_pow, vec![Value::None, Value::None]).unwrap_err()[0]),
+            "ExpectedFound(integer|float|decimal, none)"
+        );
         assert!(call(calc_pow, vec![Value::Int(2)]).is_err());
     }
 

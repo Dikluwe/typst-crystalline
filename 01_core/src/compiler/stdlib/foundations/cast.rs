@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 5718bebb
+//! @prompt-hash 9388289f
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -22,7 +22,7 @@ use crate::entities::symbol::{Symbol, SymbolVariant};
 use crate::entities::value::Value;
 use crate::entities::world_types::Datetime;
 
-use crate::compiler::stdlib::{err, expect_no_named};
+use crate::compiler::stdlib::expect_no_named;
 
 /// One keyed error (ADR-0133) at the call's arguments.
 fn fail<T>(args: &Args, key: MessageKey, message_args: Vec<MessageArg>) -> SourceResult<T> {
@@ -39,6 +39,29 @@ fn expected_found<T>(args: &Args, accepted: &[&str], found: &Value) -> SourceRes
             MessageArg::Type(vanilla_type_name(found).to_string()),
         ],
     )
+}
+
+/// `expected {accepted}, found {type of found}` with no particular span.
+fn detached_expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(
+            MessageKey::ExpectedFound,
+            vec![
+                MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+                MessageArg::Type(vanilla_type_name(found).to_string()),
+            ],
+        ),
+    )])
+}
+
+/// The error for a symbol variant value that is not one grapheme cluster.
+fn invalid_variant_value(value: &str) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(MessageKey::InvalidVariantValue, vec![MessageArg::Repr(format!("{value:?}"))]),
+    )
+    .with_hint_key(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))]
 }
 
 /// The types `int` accepts, in the language's order.
@@ -311,7 +334,7 @@ pub fn native_bytes(
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
-        [] => Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]),
+        [] => fail(args, MessageKey::MissingArgument, vec![MessageArg::Name("value".into())]),
         [Value::Str(s)] => Ok(Value::Bytes(Bytes::from(s.as_str().as_bytes().to_vec()))),
         [Value::Array(arr)] => {
             let mut out = Vec::with_capacity(arr.len());
@@ -319,34 +342,34 @@ pub fn native_bytes(
                 match item {
                     Value::Int(i) if (0..=255).contains(i) => out.push(*i as u8),
                     Value::Int(_) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            "number must be between 0 and 255",
-                        )])
+                        return fail(
+                            args,
+                            MessageKey::NumberOutOfRange,
+                            vec![MessageArg::Int(0), MessageArg::Int(255)],
+                        )
                     }
-                    other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected integer, found {}",
-                                vanilla_type_name(other)
-                            ),
-                        )])
-                    }
+                    other => return expected_found(args, &["integer"], other),
                 }
             }
             Ok(Value::Bytes(Bytes::from(out)))
         }
         [Value::Bytes(b)] => Ok(Value::Bytes(b.clone())),
-        [other] => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "expected string, array, or bytes, found {}",
-                vanilla_type_name(other)
-            ),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+        [other] => expected_found(args, &["string", "array", "bytes"], other),
+        _ => fail(args, MessageKey::UnexpectedArgument, vec![]),
     }
+}
+
+/// The hint that names the arguments still needed for a valid time or date.
+fn add_arguments_hint(date: bool, names: &[&str]) -> Message {
+    let key = match (date, names.len()) {
+        (false, 1) => MessageKey::AddTimeArguments1,
+        (false, 2) => MessageKey::AddTimeArguments2,
+        (false, _) => MessageKey::AddTimeArguments3,
+        (true, 1) => MessageKey::AddDateArguments1,
+        (true, 2) => MessageKey::AddDateArguments2,
+        (true, _) => MessageKey::AddDateArguments3,
+    };
+    Message::new(key, names.iter().map(|name| MessageArg::Name((*name).into())).collect())
 }
 
 /// `datetime(year:, month:, day:, hour:, minute:, second:)` → Datetime.
@@ -364,14 +387,15 @@ pub fn native_datetime(
     const FIELDS: [&str; 6] = ["year", "month", "day", "hour", "minute", "second"];
 
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return fail(args, MessageKey::UnexpectedArgument, vec![]);
     }
     for key in args.named.keys() {
         if !FIELDS.contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {}", key.as_str()),
-            )]);
+            return fail(
+                args,
+                MessageKey::UnexpectedNamedArgument,
+                vec![MessageArg::Name(key.as_str().to_string())],
+            );
         }
     }
 
@@ -379,10 +403,7 @@ pub fn native_datetime(
         match args.named.get(name) {
             None => Ok(None),
             Some(Value::Int(i)) => Ok(Some(*i)),
-            Some(other) => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected integer, found {}", vanilla_type_name(other)),
-            )]),
+            Some(other) => expected_found(args, &["integer"], other),
         }
     };
 
@@ -393,33 +414,16 @@ pub fn native_datetime(
     let minute = get_int("minute")?;
     let second = get_int("second")?;
 
-    fn format_missing_args(missing: &[&str]) -> String {
-        match missing {
-            [arg] => format!("the `{arg}` argument"),
-            [a, b] => format!("the `{a}` and `{b}` arguments"),
-            [rest @ .., tail] => format!(
-                "the {}, and `{tail}` arguments",
-                rest.iter().map(|a| format!("`{a}`")).collect::<Vec<_>>().join(", ")
-            ),
-            [] => unreachable!(),
-        }
-    }
-
     let time = match (hour, minute, second) {
         (Some(h), Some(m), Some(s)) => {
             let (Ok(h), Ok(m), Ok(s)) =
                 (u8::try_from(h), u8::try_from(m), u8::try_from(s))
             else {
-                return Err(vec![SourceDiagnostic::error(args.span, "time is invalid")]);
+                return fail(args, MessageKey::TimeInvalid, vec![]);
             };
             match time::Time::from_hms(h, m, s) {
                 Ok(t) => Some(t),
-                Err(_) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "time is invalid",
-                    )])
-                }
+                Err(_) => return fail(args, MessageKey::TimeInvalid, vec![]),
             }
         }
         (None, None, None) => None,
@@ -434,11 +438,11 @@ pub fn native_datetime(
             if s.is_none() {
                 missing.push("second");
             }
-            return Err(vec![SourceDiagnostic::error(args.span, "time is incomplete")
-                .with_hint(format!(
-                    "add {} to get a valid time",
-                    format_missing_args(&missing)
-                ))]);
+            return Err(vec![SourceDiagnostic::error_key(
+                args.span,
+                Message::new(MessageKey::TimeIncomplete, vec![]),
+            )
+            .with_hint_key(add_arguments_hint(false, &missing))]);
         }
     };
 
@@ -447,24 +451,14 @@ pub fn native_datetime(
             let month =
                 match u8::try_from(mo).ok().and_then(|m| time::Month::try_from(m).ok()) {
                     Some(m) => m,
-                    None => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            "month is invalid",
-                        )])
-                    }
+                    None => return fail(args, MessageKey::MonthInvalid, vec![]),
                 };
             let (Ok(y), Ok(d)) = (i32::try_from(y), u8::try_from(d)) else {
-                return Err(vec![SourceDiagnostic::error(args.span, "date is invalid")]);
+                return fail(args, MessageKey::DateInvalid, vec![]);
             };
             match time::Date::from_calendar_date(y, month, d) {
                 Ok(date) => Some(date),
-                Err(_) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "date is invalid",
-                    )])
-                }
+                Err(_) => return fail(args, MessageKey::DateInvalid, vec![]),
             }
         }
         (None, None, None) => None,
@@ -479,22 +473,22 @@ pub fn native_datetime(
             if d.is_none() {
                 missing.push("day");
             }
-            return Err(vec![SourceDiagnostic::error(args.span, "date is incomplete")
-                .with_hint(format!(
-                    "add {} to get a valid date",
-                    format_missing_args(&missing)
-                ))]);
+            return Err(vec![SourceDiagnostic::error_key(
+                args.span,
+                Message::new(MessageKey::DateIncomplete, vec![]),
+            )
+            .with_hint_key(add_arguments_hint(true, &missing))]);
         }
     };
 
     match Datetime::from_parts(date, time) {
         Some(dt) => Ok(Value::Datetime(dt)),
-        None => Err(vec![SourceDiagnostic::error(
+        None => Err(vec![SourceDiagnostic::error_key(
             args.span,
-            "at least one of date or time must be fully specified",
+            Message::new(MessageKey::DateOrTimeMustBeComplete, vec![]),
         )
-        .with_hint("add the `hour`, `minute`, and `second` arguments to get a valid time")
-        .with_hint("add the `year`, `month`, and `day` arguments to get a valid date")]),
+        .with_hint_key(add_arguments_hint(false, &["hour", "minute", "second"]))
+        .with_hint_key(add_arguments_hint(true, &["year", "month", "day"]))]),
     }
 }
 
@@ -516,7 +510,10 @@ pub fn native_symbol(
 
     expect_no_named(&args.named)?;
     if args.items.is_empty() {
-        return err("expected at least one variant");
+        return Err(vec![SourceDiagnostic::error_key(
+            Span::detached(),
+            Message::new(MessageKey::ExpectedAtLeastOneVariant, vec![]),
+        )]);
     }
 
     let mut variants: Vec<SymbolVariant> = Vec::with_capacity(args.items.len());
@@ -525,11 +522,7 @@ pub fn native_symbol(
             Value::Str(s) => {
                 let s = s.as_str();
                 if s.graphemes(true).count() != 1 {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("invalid variant value: {s:?}"),
-                    )
-                    .with_hint("variant value must be exactly one grapheme cluster")]);
+                    return Err(invalid_variant_value(s));
                 }
                 variants.push((EcoString::default(), s.into()));
             }
@@ -537,58 +530,31 @@ pub fn native_symbol(
                 let mods = match &arr[0] {
                     Value::Str(s) => s.clone(),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                                "symbol modifier must be string, found {}",
-                                other.type_name()
-                            ),
-                        )]);
+                        return detached_expected_found(&["string"], other);
                     }
                 };
                 let value = match &arr[1] {
                     Value::Str(s) => {
                         let s = s.as_str();
                         if s.graphemes(true).count() != 1 {
-                            return Err(vec![SourceDiagnostic::error(
-                                Span::detached(),
-                                format!("invalid variant value: {s:?}"),
-                            )
-                            .with_hint(
-                                "variant value must be exactly one grapheme cluster",
-                            )]);
+                            return Err(invalid_variant_value(s));
                         }
                         EcoString::from(s)
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                                "symbol variant value must be string, found {}",
-                                other.type_name()
-                            ),
-                        )]);
+                        return detached_expected_found(&["string"], other);
                     }
                 };
                 variants.push((mods, value));
             }
-            Value::Array(arr) => {
-                return Err(vec![SourceDiagnostic::error(
+            Value::Array(_) => {
+                return Err(vec![SourceDiagnostic::error_key(
                     Span::detached(),
-                    format!(
-                        "symbol variant array must have length 2, found {}",
-                        arr.len()
-                    ),
+                    Message::new(MessageKey::VariantArrayTwoEntries, vec![]),
                 )]);
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "symbol variant must be string or array, found {}",
-                        other.type_name()
-                    ),
-                )]);
+                return detached_expected_found(&["string", "array"], other);
             }
         }
     }

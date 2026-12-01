@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/hyperbolic.md
-//! @prompt-hash fcea626b
+//! @prompt-hash ef3ef856
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -12,7 +12,7 @@ pub(crate) fn calc_sinh(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.sinh", args, libm::sinh)
+    unary_f64("value", FLOAT_ARG, args, libm::sinh)
 }
 
 pub(crate) fn calc_cosh(
@@ -21,7 +21,7 @@ pub(crate) fn calc_cosh(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.cosh", args, libm::cosh)
+    unary_f64("value", FLOAT_ARG, args, libm::cosh)
 }
 
 pub(crate) fn calc_tanh(
@@ -30,7 +30,7 @@ pub(crate) fn calc_tanh(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.tanh", args, libm::tanh)
+    unary_f64("value", FLOAT_ARG, args, libm::tanh)
 }
 
 pub(crate) fn calc_asinh(
@@ -39,7 +39,7 @@ pub(crate) fn calc_asinh(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.asinh", args, libm::asinh)
+    unary_f64("value", FLOAT_ARG, args, libm::asinh)
 }
 
 pub(crate) fn calc_acosh(
@@ -51,15 +51,13 @@ pub(crate) fn calc_acosh(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.acosh()")?;
+            let x = coerce_to_f64(v, FLOAT_ARG)?;
             if x < 1.0 {
-                return err(format!("calc.acosh() valor deve ser >= 1, recebeu {x}"));
+                return keyed_err(MessageKey::ValueAtLeastOne);
             }
             trig_op(libm::acosh, x)
         }
-        _ => {
-            err(format!("calc.acosh() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -72,17 +70,13 @@ pub(crate) fn calc_atanh(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.atanh()")?;
+            let x = coerce_to_f64(v, FLOAT_ARG)?;
             if x <= -1.0 || x >= 1.0 {
-                return err(format!(
-                    "calc.atanh() valor deve estar em (-1, 1), recebeu {x}"
-                ));
+                return keyed_err(MessageKey::ValueBetweenExclusive);
             }
             trig_op(libm::atanh, x)
         }
-        _ => {
-            err(format!("calc.atanh() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        _ => arity_err(args, &["value"]),
     }
 }
 

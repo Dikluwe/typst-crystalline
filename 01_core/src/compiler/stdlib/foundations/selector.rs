@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/selector.md
-//! @prompt-hash e8862b90
+//! @prompt-hash ee888841
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -17,7 +17,10 @@ use crate::entities::element_kind::ElementKind;
 use crate::entities::file_id::FileId;
 use crate::entities::label::Label;
 use crate::entities::selector::Selector;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -41,20 +44,14 @@ pub fn native_selector(
         }
         [Value::Selector(selector)] => Ok(Value::Selector(selector.clone())),
         [Value::Regex(regex)] if regex.pattern().is_empty() => {
-            Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "regex selector is empty",
-            )])
+            Err(plain(Span::detached(), MessageKey::RegexSelectorEmpty))
         }
         [Value::Regex(regex)] if regex.is_match("") => {
-            Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "regex matches empty text",
-            )])
+            Err(plain(Span::detached(), MessageKey::RegexMatchesEmpty))
         }
         [Value::Regex(regex)] => Ok(Value::Selector(Selector::Regex(regex.clone()))),
         [Value::Str(text)] if text.is_empty() => {
-            Err(vec![SourceDiagnostic::error(Span::detached(), "text selector is empty")])
+            Err(plain(Span::detached(), MessageKey::TextSelectorEmpty))
         }
         [Value::Str(s)]
             if matches!(
@@ -66,33 +63,59 @@ pub fn native_selector(
         }
         [Value::Str(kind_str)] => ElementKind::from_name(kind_str.as_str())
             .map(|kind| Value::Selector(Selector::Kind(kind)))
-            .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("selector(): kind '{}' não reconhecido", kind_str),
-                )]
-            }),
+            .ok_or_else(|| unknown_kind(kind_str)),
         [Value::Func(f)] => element_kind_of_native_func(f)
             .map(|kind| Value::Selector(Selector::Kind(kind)))
             .or_else(|| {
                 crate::compiler::eval::bindings::native_element_fields(f)
                     .map(|_| Value::Selector(Selector::NativeElement(f.clone())))
             })
-            .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    value_span,
-                    "only element functions can be used as selectors",
-                )]
-            }),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("selector(): argumento inválido ({})", other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("selector() requer 1 argumento, recebeu {}", args.items.len()),
-        )]),
+            .ok_or_else(|| plain(value_span, MessageKey::OnlyElementFunctionsAsSelectors)),
+        [other] => Err(expected_found(
+            &["string", "function", "label", "regex", "location", "selector"],
+            other,
+        )),
+        _ => Err(arity_error(args.items.len(), &["target"])),
     }
+}
+
+/// A keyed error without arguments at `span`.
+fn plain(span: Span, key: MessageKey) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(span, Message::new(key, vec![]))]
+}
+
+/// `expected {accepted}, found {type of found}`, at no particular span.
+fn expected_found(accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(
+            MessageKey::ExpectedFound,
+            vec![
+                MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+                MessageArg::Type(vanilla_type_name(found).to_string()),
+            ],
+        ),
+    )]
+}
+
+/// The language's report of a wrong number of positional arguments: the
+/// first parameter not given when too few, otherwise an unexpected argument.
+fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
+    match names.get(given) {
+        Some(name) => vec![SourceDiagnostic::error_key(
+            Span::detached(),
+            Message::new(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())]),
+        )],
+        None => plain(Span::detached(), MessageKey::UnexpectedArgument),
+    }
+}
+
+/// A string selector that names no element kind.
+fn unknown_kind(kind: &str) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(MessageKey::UnknownSelectorKind, vec![MessageArg::Text(kind.to_string())]),
+    )]
 }
 
 fn is_table_cell(f: &crate::entities::func::Func) -> bool {
@@ -127,12 +150,7 @@ pub(crate) fn element_kind_of_native_func(
     }
 }
 
-pub(super) fn parse_selector_arg(
-    items: &[Value],
-    func_name: &str,
-) -> SourceResult<Selector> {
-    let msg = |s: String| Err(vec![SourceDiagnostic::error(Span::detached(), s)]);
-    match items {
+pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {    match items {
         [Value::Func(f)] if is_table_cell(f) => Ok(Selector::NativeElement(f.clone())),
         [Value::Str(s)]
             if matches!(
@@ -144,24 +162,16 @@ pub(super) fn parse_selector_arg(
         }
         [Value::Str(kind_str)] => ElementKind::from_name(kind_str.as_str())
             .map(Selector::Kind)
-            .ok_or_else(|| vec![SourceDiagnostic::error(Span::detached(), format!(
-                "{}(): kind '{}' não reconhecido (válidos: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote). Para label, use `<nome>` syntax.",
-                func_name, kind_str
-            ))]),
+            .ok_or_else(|| unknown_kind(kind_str)),
         [Value::Location(loc)] => Ok(Selector::Location(*loc)),
         [Value::Selector(sel)] => Ok(sel.clone()),
         [Value::Label(label)] => Ok(Selector::Label(label.clone())),
         [Value::Func(f)] => element_kind_of_native_func(f)
             .map(Selector::Kind)
             .or_else(|| crate::compiler::eval::bindings::native_element_fields(f).map(|_| Selector::NativeElement(f.clone())))
-            .ok_or_else(|| vec![SourceDiagnostic::error(
-                Span::detached(), "only element functions can be used as selectors",
-            )]),
-        [other] => msg(format!(
-            "{}() requer string ou location, recebeu {}. Tipos suportados: \"kind\", \"<label>\", Value::Location. (Regex requer P209D; And/Or ainda só Rust API.)",
-            func_name, other.type_name()
-        )),
-        [] | [_, _, ..] => msg(format!("{}() requer 1 argumento (selector), recebeu {}", func_name, items.len())),
+            .ok_or_else(|| plain(Span::detached(), MessageKey::OnlyElementFunctionsAsSelectors)),
+        [other] => Err(expected_found(&["label", "function", "location", "selector"], other)),
+        [] | [_, _, ..] => Err(arity_error(items.len(), &["target"])),
     }
 }
 
@@ -195,7 +205,7 @@ mod tests {
         let error = native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
             .unwrap_err();
         assert_eq!(error[0].span, value_span);
-        assert_eq!(error[0].message, "only element functions can be used as selectors");
+        assert_eq!(crate::compiler::stdlib::calc::described(&error[0]), "OnlyElementFunctionsAsSelectors");
     }
 
     #[test]
@@ -274,7 +284,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result, input);
-        assert_eq!(parse_selector_arg(&[input], "query").unwrap(), expected);
+        assert_eq!(parse_selector_arg(&[input]).unwrap(), expected);
     }
     fn tfid() -> FileId {
         FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
@@ -361,28 +371,28 @@ mod tests {
     #[test]
     fn p1043_query_str_label_valid_isolada() {
         // 238 - C1=T, C2=T, C3=T: s.len() >= 2 && starts_with('<') && ends_with('>') -> Selector::Label
-        let res = parse_selector_arg(&[Value::Str("<sec>".into())], "query").unwrap();
+        let res = parse_selector_arg(&[Value::Str("<sec>".into())]).unwrap();
         assert!(matches!(res, Selector::Label(l) if l.0 == "sec"));
     }
 
     #[test]
     fn p1043_query_str_label_too_short_isolada() {
         // 238 - C1=F, C2=_, C3=_: s.len() < 2 -> falls through to Kind check -> Err
-        let res = parse_selector_arg(&[Value::Str("<".into())], "query");
+        let res = parse_selector_arg(&[Value::Str("<".into())]);
         assert!(res.is_err());
     }
 
     #[test]
     fn p1043_query_str_element_kind_isolada() {
         // 238 - C1=T, C2=F, C3=_: s.len() >= 2 && !starts_with('<') -> Selector::Kind
-        let res = parse_selector_arg(&[Value::Str("figure".into())], "query").unwrap();
+        let res = parse_selector_arg(&[Value::Str("figure".into())]).unwrap();
         assert!(matches!(res, Selector::Kind(ElementKind::Figure)));
     }
 
     #[test]
     fn p1043_query_str_label_missing_close_isolada() {
         // 238 - C1=T, C2=T, C3=F: s.len() >= 2 && starts_with('<') && !ends_with('>') -> falls through -> Err
-        let res = parse_selector_arg(&[Value::Str("<figure".into())], "query");
+        let res = parse_selector_arg(&[Value::Str("<figure".into())]);
         assert!(res.is_err());
     }
 
@@ -414,20 +424,20 @@ mod tests {
     fn p1285_native_selector_distingue_tres_diagnosticos_de_vazio() {
         fn message(value: Value) -> String {
             let args = Args::positional(vec![value]);
-            native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
+            let diagnostic = native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
                 .unwrap_err()
-                .remove(0)
-                .message
+                .remove(0);
+            crate::compiler::stdlib::calc::described(&diagnostic)
         }
 
-        assert_eq!(message(Value::Str("".into())), "text selector is empty");
+        assert_eq!(message(Value::Str("".into())), "TextSelectorEmpty");
         assert_eq!(
             message(Value::Regex(crate::entities::regex::Regex::new("").unwrap())),
-            "regex selector is empty"
+            "RegexSelectorEmpty"
         );
         assert_eq!(
             message(Value::Regex(crate::entities::regex::Regex::new("a*").unwrap())),
-            "regex matches empty text"
+            "RegexMatchesEmpty"
         );
     }
     #[test]
@@ -445,7 +455,7 @@ mod tests {
         for function in [equation.clone(), alias] {
             let value = Value::Func(function);
             assert_eq!(
-                parse_selector_arg(std::slice::from_ref(&value), "query").unwrap(),
+                parse_selector_arg(std::slice::from_ref(&value)).unwrap(),
                 Selector::Kind(ElementKind::Equation),
             );
             let selector = native_selector(
@@ -462,7 +472,7 @@ mod tests {
             native_heading,
         ));
         assert_eq!(
-            parse_selector_arg(&[same_name], "query").unwrap(),
+            parse_selector_arg(&[same_name]).unwrap(),
             Selector::Kind(ElementKind::Heading),
         );
     }
@@ -474,25 +484,36 @@ mod batch_f_tests {
 
     #[test]
     fn batch_f_selector_slice_cardinality_and_singleton_errors() {
-        for function in ["query", "locate"] {
-            for len in [0, 2, 3, 16] {
-                let errors =
-                    parse_selector_arg(&vec![Value::Int(7); len], function).unwrap_err();
-                assert_eq!(
-                    errors[0].message,
-                    format!("{function}() requer 1 argumento (selector), recebeu {len}")
-                );
-                assert!(errors[0].span.is_detached());
-            }
-            let errors = parse_selector_arg(&[Value::Int(7)], function).unwrap_err();
-            assert!(errors[0].message.starts_with(&format!(
-                "{function}() requer string ou location, recebeu int."
-            )));
-            assert_eq!(
-                parse_selector_arg(&[Value::Label(Label("x".into()))], function).unwrap(),
-                Selector::Label(Label("x".into()))
-            );
+        for len in [0, 2, 3, 16] {
+            let errors = parse_selector_arg(&vec![Value::Int(7); len]).unwrap_err();
+            let expected = if len == 0 {
+                Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("target".into())])
+            } else {
+                Message::new(MessageKey::UnexpectedArgument, vec![])
+            };
+            assert_eq!(errors[0].keyed, Some(expected));
+            assert!(errors[0].span.is_detached());
         }
+        let errors = parse_selector_arg(&[Value::Int(7)]).unwrap_err();
+        assert_eq!(
+            errors[0].keyed,
+            Some(Message::new(
+                MessageKey::ExpectedFound,
+                vec![
+                    MessageArg::Types(vec![
+                        "label".into(),
+                        "function".into(),
+                        "location".into(),
+                        "selector".into()
+                    ]),
+                    MessageArg::Type("integer".into()),
+                ]
+            ))
+        );
+        assert_eq!(
+            parse_selector_arg(&[Value::Label(Label("x".into()))]).unwrap(),
+            Selector::Label(Label("x".into()))
+        );
     }
     #[test]
     fn batch_f_selector_singleton_keeps_complete_filter_and_guard_residuals() {
@@ -506,19 +527,19 @@ mod batch_f_tests {
             .into(),
         };
         assert_eq!(
-            parse_selector_arg(&[Value::Selector(selector.clone())], "query").unwrap(),
+            parse_selector_arg(&[Value::Selector(selector.clone())]).unwrap(),
             selector
         );
         assert_eq!(
-            parse_selector_arg(&[Value::Func(function)], "query").unwrap(),
+            parse_selector_arg(&[Value::Func(function)]).unwrap(),
             Selector::Kind(ElementKind::Heading)
         );
         assert_eq!(
-            parse_selector_arg(&[Value::Str("<x>".into())], "query").unwrap(),
+            parse_selector_arg(&[Value::Str("<x>".into())]).unwrap(),
             Selector::Label(Label("x".into()))
         );
         assert_eq!(
-            parse_selector_arg(&[Value::Str("heading".into())], "query").unwrap(),
+            parse_selector_arg(&[Value::Str("heading".into())]).unwrap(),
             Selector::Kind(ElementKind::Heading)
         );
         let errors = parse_selector_arg(
@@ -526,9 +547,11 @@ mod batch_f_tests {
                 "heading",
                 crate::compiler::stdlib::native_int,
             ))],
-            "query",
         )
         .unwrap_err();
-        assert_eq!(errors[0].message, "only element functions can be used as selectors");
+        assert_eq!(
+            errors[0].keyed.as_ref().map(|message| message.key),
+            Some(MessageKey::OnlyElementFunctionsAsSelectors)
+        );
     }
 }

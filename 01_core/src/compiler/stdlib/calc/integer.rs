@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/integer.md
-//! @prompt-hash 269b321b
+//! @prompt-hash 055df6f7
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,8 +15,8 @@ pub(crate) fn calc_even(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [Value::Int(n)] => Ok(Value::Bool(n % 2 == 0)),
-        [other] => err(format!("calc.even() requer Int, recebeu {}", other.type_name())),
-        _ => err(format!("calc.even() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => Err(expected_found(positional_span(args, 0), INT_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -29,33 +29,27 @@ pub(crate) fn calc_odd(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [Value::Int(n)] => Ok(Value::Bool(n % 2 != 0)),
-        [other] => err(format!("calc.odd() requer Int, recebeu {}", other.type_name())),
-        _ => err(format!("calc.odd() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => Err(expected_found(positional_span(args, 0), INT_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
 /// Dividendo e divisor não nulo, trazidos a um tipo comum.
-fn division_operands(name: &str, args: &Args) -> SourceResult<DecNumPair> {
+fn division_operands(args: &Args) -> SourceResult<DecNumPair> {
     expect_no_named(&args.named)?;
     if args.items.len() != 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{name}() requer 2 argumentos, recebeu {}", args.items.len()),
-        )]);
+        return arity_err(args, &["dividend", "divisor"]);
     }
     let dividend = DecNum::from_arg(args, 0)?;
     let divisor = DecNum::from_arg(args, 1)?;
     if divisor.is_zero() {
-        return Err(vec![SourceDiagnostic::error(
-            positional_span(args, 1),
-            "divisor must not be zero",
-        )]);
+        return Err(keyed_list(positional_span(args, 1), MessageKey::DivisorMustNotBeZero));
     }
     dividend.pair(divisor).ok_or_else(|| decimal_and_float(args.span))
 }
 
 fn dividend_too_small(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(span, "dividend too small compared to divisor")]
+    keyed_list(span, MessageKey::DividendTooSmall)
 }
 
 /// Resto truncado: sinal acompanha o dividendo (paridade operador `%`).
@@ -66,7 +60,7 @@ pub(crate) fn calc_rem(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     let span = args.span;
-    match division_operands("calc.rem", args)? {
+    match division_operands(args)? {
         // Só `i64::MIN` por -1 transborda, e o resto matemático é zero.
         DecNumPair::Int(a, b) => Ok(Value::Int(a.checked_rem(b).unwrap_or(0))),
         DecNumPair::Float(a, b) => Ok(Value::Float(a % b)),
@@ -85,7 +79,7 @@ pub(crate) fn calc_rem_euclid(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     let span = args.span;
-    match division_operands("calc.rem-euclid", args)? {
+    match division_operands(args)? {
         // Só `i64::MIN` por -1 transborda, e o resto matemático é zero.
         DecNumPair::Int(a, b) => Ok(Value::Int(a.checked_rem_euclid(b).unwrap_or(0))),
         DecNumPair::Float(a, b) => Ok(Value::Float(a.rem_euclid(b))),
@@ -104,7 +98,7 @@ pub(crate) fn calc_div_euclid(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     let span = args.span;
-    match division_operands("calc.div-euclid", args)? {
+    match division_operands(args)? {
         DecNumPair::Int(a, b) => {
             a.checked_div_euclid(b).map(Value::Int).ok_or_else(|| too_large(span))
         }
@@ -124,7 +118,7 @@ pub(crate) fn calc_quo(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     let span = args.span;
-    match division_operands("calc.quo", args)? {
+    match division_operands(args)? {
         DecNumPair::Int(a, b) => {
             let q = a.checked_div(b).ok_or_else(|| too_large(span))?;
             // Arredonda para -∞ quando a fracção é negativa.
@@ -171,8 +165,8 @@ pub(crate) fn calc_gcd(
         [Value::Int(a), Value::Int(b)] => {
             gcd_impl(*a, *b).map(Value::Int).ok_or_else(|| too_large(args.span))
         }
-        [_, _] => err("calc.gcd() requer 2 inteiros"),
-        _ => err(format!("calc.gcd() requer 2 argumentos, recebeu {}", args.items.len())),
+        [_, _] => expected_integers(args),
+        _ => arity_err(args, &["a", "b"]),
     }
 }
 
@@ -187,8 +181,8 @@ pub(crate) fn calc_lcm(
         [Value::Int(a), Value::Int(b)] => {
             lcm_impl(*a, *b).map(Value::Int).ok_or_else(|| too_large(args.span))
         }
-        [_, _] => err("calc.lcm() requer 2 inteiros"),
-        _ => err(format!("calc.lcm() requer 2 argumentos, recebeu {}", args.items.len())),
+        [_, _] => expected_integers(args),
+        _ => arity_err(args, &["a", "b"]),
     }
 }
 
@@ -200,7 +194,7 @@ mod tests {
     #[test]
     fn gcd_and_lcm_report_an_overflowing_result() {
         let too_large = |result: SourceResult<Value>| {
-            assert_eq!(result.unwrap_err()[0].message.as_str(), "the result is too large");
+            assert_eq!(super::super::described(&result.unwrap_err()[0]), "ResultTooLarge");
         };
         too_large(call(calc_gcd, vec![Value::Int(i64::MIN), Value::Int(-1)]));
         too_large(call(calc_gcd, vec![Value::Int(i64::MIN), Value::Int(0)]));

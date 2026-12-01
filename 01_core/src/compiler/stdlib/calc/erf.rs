@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/erf.md
-//! @prompt-hash 457c0cf1
+//! @prompt-hash 71b78cda
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,8 +15,8 @@ pub(crate) fn calc_erf(
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
-        [v] => Ok(Value::Float(libm::erf(coerce_to_f64(v, "calc.erf()")?))),
-        _ => err(format!("calc.erf() requer 1 argumento, recebeu {}", args.items.len())),
+        [v] => Ok(Value::Float(libm::erf(coerce_to_f64(v, FLOAT_ARG)?))),
+        _ => arity_err(args, &["value"]),
     }
 }
 

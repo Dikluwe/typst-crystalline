@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/integer
-Hash do Código: 7d65ccc3
+Hash do Código: 1ff2b8b9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/integer.rs`
@@ -45,3 +45,7 @@ is `00_nucleo/prompts/core/compiler/stdlib/calc/integer.md` at commit `f2c737125
 `calc.gcd` takes the remainder with overflow checks and the absolute value last; `calc.lcm` returns the absolute value when both are equal and otherwise divides by the gcd before multiplying. Any overflow reports `the result is too large`, as the language does.
 
 Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstream-suite-panics-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `calc/integer.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

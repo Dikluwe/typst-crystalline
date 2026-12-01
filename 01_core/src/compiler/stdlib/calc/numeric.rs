@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/numeric.md
-//! @prompt-hash dba9e13e
+//! @prompt-hash 23706676
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -8,14 +8,90 @@ use super::*;
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::decimal::Decimal;
 
-pub(super) fn coerce_to_f64(v: &Value, ctx: &str) -> SourceResult<f64> {
+/// The types of a `float` parameter in the language, as `expected` lists them.
+pub(super) const FLOAT_ARG: &[&str] = &["float"];
+/// The types of a `Num` parameter in the language.
+pub(super) const NUM_ARG: &[&str] = &["integer", "float"];
+/// The types of a `DecNum` parameter in the language.
+pub(super) const DEC_NUM_ARG: &[&str] = &["integer", "float", "decimal"];
+/// The types of an `int` parameter in the language.
+pub(super) const INT_ARG: &[&str] = &["integer"];
+
+/// A keyed error (ADR-0133) at `span`.
+pub(super) fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(span, Message::new(key, args))
+}
+
+/// A keyed error without arguments, as the diagnostics list of a result.
+pub(super) fn keyed_list(span: Span, key: MessageKey) -> Vec<SourceDiagnostic> {
+    vec![keyed(span, key, vec![])]
+}
+
+/// A keyed error without arguments, at no particular span.
+pub(super) fn keyed_err<T>(key: MessageKey) -> SourceResult<T> {
+    Err(keyed_list(Span::detached(), key))
+}
+
+/// A keyed error of `key` with `args`, at no particular span.
+pub(super) fn keyed_err_args<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![keyed(Span::detached(), key, args)])
+}
+
+/// `unexpected argument: {name}` for a named argument the function does not take.
+pub(super) fn unexpected_named<T>(name: &str) -> SourceResult<T> {
+    keyed_err_args(MessageKey::UnexpectedNamedArgument, vec![MessageArg::Name(name.into())])
+}
+
+/// `expected {accepted}, found {type of found}` at `span`.
+pub(super) fn expected_found(
+    span: Span,
+    accepted: &[&str],
+    found: &Value,
+) -> Vec<SourceDiagnostic> {
+    vec![keyed(
+        span,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )]
+}
+
+/// A wrong number of positional arguments, as the language reports it:
+/// the first parameter not given when too few, otherwise an unexpected argument.
+pub(super) fn arity_error(args: &Args, names: &[&str]) -> Vec<SourceDiagnostic> {
+    match names.get(args.items.len()) {
+        Some(name) => vec![keyed(
+            Span::detached(),
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name((*name).into())],
+        )],
+        None => keyed_list(Span::detached(), MessageKey::UnexpectedArgument),
+    }
+}
+
+/// [`arity_error`] as a result.
+pub(super) fn arity_err<T>(args: &Args, names: &[&str]) -> SourceResult<T> {
+    Err(arity_error(args, names))
+}
+
+/// The error for integer parameters given something else: the first
+/// non-integer positional argument, in `expected integer, found {type}`.
+pub(super) fn expected_integers<T>(args: &Args) -> SourceResult<T> {
+    match args.items.iter().position(|value| !matches!(value, Value::Int(_))) {
+        Some(index) => {
+            Err(expected_found(positional_span(args, index), INT_ARG, &args.items[index]))
+        }
+        None => arity_err(args, &[]),
+    }
+}
+
+pub(super) fn coerce_to_f64(v: &Value, accepted: &[&str]) -> SourceResult<f64> {
     match v {
         Value::Int(i) => Ok(*i as f64),
         Value::Float(f) => Ok(*f),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{ctx}: esperava Int ou Float, recebeu {}", other.type_name()),
-        )]),
+        other => Err(expected_found(Span::detached(), accepted, other)),
     }
 }
 
@@ -29,11 +105,11 @@ pub(super) fn reject_nan(f: f64, span: Span) -> SourceResult<Value> {
 }
 
 pub(super) fn not_a_real_number(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(span, "the result is not a real number")]
+    keyed_list(span, MessageKey::ResultNotReal)
 }
 
 pub(super) fn too_large(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(span, "the result is too large")]
+    keyed_list(span, MessageKey::ResultTooLarge)
 }
 
 /// Converte um valor já arredondado. NaN e valores fora de i64 falham.
@@ -77,13 +153,7 @@ impl DecNum {
             Value::Int(i) => Ok(Self::Int(*i)),
             Value::Float(f) => Ok(Self::Float(*f)),
             Value::Decimal(d) => Ok(Self::Decimal(*d)),
-            other => Err(vec![SourceDiagnostic::error(
-                positional_span(args, positional),
-                format!(
-                    "expected integer, float, or decimal, found {}",
-                    vanilla_type_name(other)
-                ),
-            )]),
+            other => Err(expected_found(positional_span(args, positional), DEC_NUM_ARG, other)),
         }
     }
 
@@ -140,13 +210,8 @@ impl DecNum {
 }
 
 pub(super) fn decimal_and_float(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
-        span,
-        "cannot apply this operation to a decimal and a float",
-    )
-    .with_hint(
-        "if loss of precision is acceptable, explicitly cast the decimal to a float with `float(value)`",
-    )]
+    vec![keyed(span, MessageKey::CannotApplyDecimalFloat, vec![])
+        .with_hint_key(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]
 }
 
 #[cfg(test)]

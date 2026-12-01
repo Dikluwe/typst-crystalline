@@ -1,17 +1,24 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/duration.md
-//! @prompt-hash 42dfe144
+//! @prompt-hash 5e731b8c
 //! @layer L1
 //! @updated 2026-08-23
 
-use super::super::err;
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::duration::Duration;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
+
+/// One keyed error (ADR-0133), at no particular span.
+fn fail<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+}
 
 /// `duration(...)` → `Value::Duration`.
 ///
@@ -30,9 +37,7 @@ pub fn native_duration(
     let has_positional = !args.items.is_empty();
 
     if has_named && has_positional {
-        return err(
-            "duration(): não pode misturar argumentos posicionais e nomeados".to_string()
-        );
+        return fail(MessageKey::UnexpectedArgument, vec![]);
     }
 
     if has_positional {
@@ -40,15 +45,18 @@ pub fn native_duration(
         return match args.items.as_slice() {
             [Value::Str(s)] => match parse_duration(s) {
                 Some(d) => Ok(Value::Duration(d)),
-                None => err(format!("duration(): string inválida: '{}'", s)),
+                None => {
+                    fail(MessageKey::InvalidDurationString, vec![MessageArg::Text(s.to_string())])
+                }
             },
-            [other] => {
-                err(format!("duration(): espera Str, recebeu {}", other.type_name()))
-            }
-            _ => err(format!(
-                "duration(): requer 1 argumento, recebeu {}",
-                args.items.len()
-            )),
+            [other] => fail(
+                MessageKey::ExpectedFound,
+                vec![
+                    MessageArg::Types(vec!["string".into()]),
+                    MessageArg::Type(vanilla_type_name(other).to_string()),
+                ],
+            ),
+            _ => fail(MessageKey::UnexpectedArgument, vec![]),
         };
     }
 
@@ -58,34 +66,28 @@ pub fn native_duration(
     // e o repr nomeado inclui a componente `weeks:`; antes era silenciosamente
     // ignorado (valor errado sem erro).
     // P850 — componentes negativos suportados.
-    fn extract_signed(args: &Args, name: &str) -> Result<i64, String> {
+    fn extract_signed(args: &Args, name: &str) -> SourceResult<i64> {
         match args.named.get(name) {
             Some(Value::Int(v)) => Ok(*v),
-            Some(other) => Err(format!(
-                "duration(): '{}' espera Int, recebeu {}",
-                name,
-                other.type_name()
-            )),
+            Some(other) => fail(
+                MessageKey::ExpectedFound,
+                vec![
+                    MessageArg::Types(vec!["integer".into()]),
+                    MessageArg::Type(vanilla_type_name(other).to_string()),
+                ],
+            ),
             None => Ok(0),
         }
     }
 
-    let weeks = extract_signed(args, "weeks")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let days = extract_signed(args, "days")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let hours = extract_signed(args, "hours")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let minutes = extract_signed(args, "minutes")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let seconds = extract_signed(args, "seconds")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let milliseconds = extract_signed(args, "milliseconds")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let microseconds = extract_signed(args, "microseconds")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-    let nanoseconds = extract_signed(args, "nanoseconds")
-        .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
+    let weeks = extract_signed(args, "weeks")?;
+    let days = extract_signed(args, "days")?;
+    let hours = extract_signed(args, "hours")?;
+    let minutes = extract_signed(args, "minutes")?;
+    let seconds = extract_signed(args, "seconds")?;
+    let milliseconds = extract_signed(args, "milliseconds")?;
+    let microseconds = extract_signed(args, "microseconds")?;
+    let nanoseconds = extract_signed(args, "nanoseconds")?;
 
     const SECOND_NANOS: i128 = 1_000_000_000;
     const MINUTE_NANOS: i128 = 60 * SECOND_NANOS;

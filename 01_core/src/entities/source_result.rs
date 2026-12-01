@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 4f93f13c
+//! @prompt-hash 68b04db0
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -91,6 +91,191 @@ message_keys! {
     InvalidFloat,
     /// `number must not be zero`.
     NumberMustNotBeZero,
+    /// Crystalline-only: text that comes from outside the compiler (a helper that still returns text, a third-party error), shown verbatim and never translated.
+    /// `{0}`.
+    External,
+    /// `the result is too large`.
+    ResultTooLarge,
+    /// `the result is not a real number`.
+    ResultNotReal,
+    /// `number must be at least zero`.
+    NumberMustBeAtLeastZero,
+    /// `number must be positive`.
+    NumberMustBePositive,
+    /// `number must be between {0} and {1}`.
+    NumberOutOfRange,
+    /// `ratio must be between 0% and 100%`.
+    RatioOutOfRange,
+    /// `cannot take absolute value of this length`.
+    CannotTakeAbsoluteLength,
+    /// `expected at least one value`.
+    ExpectedAtLeastOneValue,
+    /// `max must be greater than or equal to min`.
+    MaxLessThanMin,
+    /// Crystalline-only: the language does not reject a NaN bound.
+    /// `min must not be NaN`.
+    MinMustNotBeNaN,
+    /// Crystalline-only: the language does not reject a NaN bound.
+    /// `max must not be NaN`.
+    MaxMustNotBeNaN,
+    /// `value must be greater than or equal to 1`.
+    ValueAtLeastOne,
+    /// `value must be between -1 and 1 (exclusive)`.
+    ValueBetweenExclusive,
+    /// `value must be between -1 and 1`.
+    ValueBetween,
+    /// `value must be strictly positive`.
+    ValueMustBePositive,
+    /// `exponent may not be infinite, subnormal, or NaN`.
+    ExponentNotNormal,
+    /// `exponent is too large`.
+    ExponentTooLarge,
+    /// `base may not be zero, NaN, infinite, or subnormal`.
+    BaseNotNormal,
+    /// `divisor must not be zero`.
+    DivisorMustNotBeZero,
+    /// `dividend too small compared to divisor`.
+    DividendTooSmall,
+    /// `p must be greater than zero`.
+    PMustBeGreaterThanZero,
+    /// `cannot apply this operation to a decimal and a float`.
+    CannotApplyDecimalFloat,
+    /// ``if loss of precision is acceptable, explicitly cast the decimal to a float with `float(value)` ``.
+    TryCastingDecimalToFloat,
+    /// `zero to the power of zero is undefined`.
+    ZeroPowZero,
+    /// `cannot take square root of negative number`.
+    CannotTakeSquareRootOfNegative,
+    /// `cannot take the 0th root of a number`.
+    CannotTakeZerothRoot,
+    /// `negative numbers do not have a real nth root when n is even`.
+    NoRealEvenRootOfNegative,
+    /// `can only be used when context is known`.
+    ContextRequired,
+    /// ``try wrapping this in a `context` expression``.
+    TryWrappingInContext,
+    /// ``the `context` expression should wrap everything that depends on this function``.
+    ContextShouldWrapDependents,
+    /// `expected element`.
+    ExpectedElement,
+    /// Crystalline-only: a counter keyed by a label, location or regex selector is not modelled.
+    /// `counter does not support this kind of selector`.
+    CounterSelectorUnsupported,
+    /// Crystalline-only: an empty `and`/`or` selector has no counter key.
+    /// `counter selector must not be empty`.
+    CounterSelectorEmpty,
+    /// `selector does not match any element`.
+    SelectorMatchesNothing,
+    /// `selector matches multiple elements`.
+    SelectorMatchesMultiple,
+    /// `expected at least one variant`.
+    ExpectedAtLeastOneVariant,
+    /// `invalid variant value: {0}`.
+    InvalidVariantValue,
+    /// `variant value must be exactly one grapheme cluster`.
+    VariantValueOneGrapheme,
+    /// `variant array must contain exactly two entries`.
+    VariantArrayTwoEntries,
+    /// `time is invalid`.
+    TimeInvalid,
+    /// `time is incomplete`.
+    TimeIncomplete,
+    /// `month is invalid`.
+    MonthInvalid,
+    /// `date is invalid`.
+    DateInvalid,
+    /// `date is incomplete`.
+    DateIncomplete,
+    /// `at least one of date or time must be fully specified`.
+    DateOrTimeMustBeComplete,
+    /// ``add the `{0}` argument to get a valid time``.
+    AddTimeArguments1,
+    /// ``add the `{0}` and `{1}` arguments to get a valid time``.
+    AddTimeArguments2,
+    /// ``add the `{0}`, `{1}`, and `{2}` arguments to get a valid time``.
+    AddTimeArguments3,
+    /// ``add the `{0}` argument to get a valid date``.
+    AddDateArguments1,
+    /// ``add the `{0}` and `{1}` arguments to get a valid date``.
+    AddDateArguments2,
+    /// ``add the `{0}`, `{1}`, and `{2}` arguments to get a valid date``.
+    AddDateArguments3,
+    /// Crystalline-only: a color that has no conversion to the requested space.
+    /// `cannot convert color`.
+    CannotConvertColor,
+    /// `expected "big" or "little"`.
+    ExpectedEndian,
+    /// `expected "big" or "little", found {0}`.
+    ExpectedEndianFound,
+    /// `bytes must have a length of 4 or 8`.
+    BytesLengthFourOrEight,
+    /// `size must be either 4 or 8`.
+    SizeFourOrEight,
+    /// `too many bytes to convert to a 64 bit number`.
+    TooManyBytes,
+    /// ``the argument `{0}` is named``.
+    ArgumentIsNamed,
+    /// ``the arguments `{0}` and `{1}` are positional``.
+    PositionalNamedPair,
+    /// `unable to get the current date`.
+    UnableToGetCurrentDate,
+    /// `invalid component '{0}'`.
+    DatetimeFormatInvalidComponent,
+    /// `failed to format datetime (insufficient information)`.
+    DatetimeFormatInsufficientInformation,
+    /// `failed to format datetime in the requested format ({0})`.
+    DatetimeFormatFailed,
+    /// `missing closing bracket for bracket at index {0}`.
+    DatetimeParseUnclosedBracket,
+    /// `invalid component name '{0}' at index {1}`.
+    DatetimeParseInvalidComponentName,
+    /// `invalid modifier '{0}' at index {1}`.
+    DatetimeParseInvalidModifier,
+    /// `expected {0} at index {1}`.
+    DatetimeParseExpected,
+    /// `expected component name at index {0}`.
+    DatetimeParseMissingComponentName,
+    /// `missing required modifier {0} for component at index {1}`.
+    DatetimeParseMissingRequiredModifier,
+    /// `{0} is not supported in {1} at index {2}`.
+    DatetimeParseNotSupported,
+    /// `failed to parse datetime format ({0})`.
+    DatetimeParseFailed,
+    /// Crystalline-only: a string selector is read as an element kind name.
+    /// `unknown selector kind: {0}`.
+    UnknownSelectorKind,
+    /// `regex selector is empty`.
+    RegexSelectorEmpty,
+    /// `regex matches empty text`.
+    RegexMatchesEmpty,
+    /// `text selector is empty`.
+    TextSelectorEmpty,
+    /// `only element functions can be used as selectors`.
+    OnlyElementFunctionsAsSelectors,
+    /// `bytes are not valid UTF-8`.
+    BytesNotValidUtf8,
+    /// `base is only supported for integers`.
+    BaseOnlyForIntegers,
+    /// ``generate a unary representation with `"1" * {0}` ``.
+    TryUnaryRepresentation,
+    /// `{0} is not a valid codepoint`.
+    InvalidCodepoint,
+    /// `invalid decimal: {0}`.
+    InvalidDecimal,
+    /// Crystalline-only: the string form `duration("1h30m")` is a crystalline extension.
+    /// `invalid duration string: {0}`.
+    InvalidDurationString,
+    /// Crystalline-only: the string form `version("1.2.3")` is a crystalline extension.
+    /// `invalid version string: {0}`.
+    InvalidVersionString,
+    /// `type {0} does not have a constructor`.
+    TypeHasNoConstructor,
+    /// `color string contains non-hexadecimal letters`.
+    ColorStringNonHexadecimal,
+    /// `color string has wrong length`.
+    ColorStringWrongLength,
+    /// ``try writing `white` or `luma(100%)` ``.
+    TryWritingWhiteOrLuma,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).

@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 4a458725
+Hash do Código: 33bd35f8
 
 
 
@@ -373,3 +373,7 @@ parity-gate refinement follows ADR-0127 continuous flow. The actual full-suite
 failure is RED; reexecute the corrected focused test and complete all final
 workspace/lineage/differential/resource gates from newly sealed source, retaining
 the failed validation and its source state unchanged.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The pipeline tests that check the `target()` context error and the non-element `query` function error assert the keys (`ContextRequired` with its hint, `OnlyElementFunctionsAsSelectors`) instead of the text, because those diagnostics are keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

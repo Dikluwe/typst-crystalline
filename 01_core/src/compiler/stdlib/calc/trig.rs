@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/trig.md
-//! @prompt-hash 70146843
+//! @prompt-hash 1e89e5a3
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,17 +15,18 @@ pub(super) fn trig_op(op: fn(f64) -> f64, x: f64) -> SourceResult<Value> {
 /// Captura o padrão `expect_no_named + 1 arg + coerce_to_f64 + trig_op` que
 /// se repetiria 13 vezes nas funções trig/hiperbólicas/exp.
 pub(super) fn unary_f64(
-    name: &str,
+    param: &str,
+    accepted: &[&str],
     args: &Args,
     op: fn(f64) -> f64,
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, name)?;
+            let x = coerce_to_f64(v, accepted)?;
             trig_op(op, x)
         }
-        _ => err(format!("{name}() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &[param]),
     }
 }
 
@@ -39,17 +40,17 @@ fn angle_op(op: fn(f64) -> f64, x: f64) -> SourceResult<Value> {
 /// P817-A — paridade vanilla `AngleLike`: `sin`/`cos`/`tan` aceitam `angle`
 /// (além de `int`/`float`, interpretados como radianos). Sem isto,
 /// `calc.sin(calc.asin(0.5))` falharia — composabilidade da língua.
-fn unary_angle(name: &str, args: &Args, op: fn(f64) -> f64) -> SourceResult<Value> {
+fn unary_angle(args: &Args, op: fn(f64) -> f64) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
             let x = match v {
                 Value::Angle(a) => a.to_rad(),
-                other => coerce_to_f64(other, name)?,
+                other => coerce_to_f64(other, &["integer", "float", "angle"])?,
             };
             trig_op(op, x)
         }
-        _ => err(format!("{name}() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["angle"]),
     }
 }
 
@@ -59,7 +60,7 @@ pub(crate) fn calc_sin(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_angle("calc.sin", args, libm::sin)
+    unary_angle(args, libm::sin)
 }
 
 pub(crate) fn calc_cos(
@@ -68,7 +69,7 @@ pub(crate) fn calc_cos(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_angle("calc.cos", args, libm::cos)
+    unary_angle(args, libm::cos)
 }
 
 pub(crate) fn calc_tan(
@@ -77,7 +78,7 @@ pub(crate) fn calc_tan(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_angle("calc.tan", args, libm::tan)
+    unary_angle(args, libm::tan)
 }
 
 /// P817-A — paridade vanilla: `asin` devolve `Angle` (não `float`).
@@ -91,15 +92,13 @@ pub(crate) fn calc_asin(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.asin()")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             if !(-1.0..=1.0).contains(&x) {
-                return err(format!(
-                    "calc.asin() valor deve estar entre -1 e 1, recebeu {x}"
-                ));
+                return keyed_err(MessageKey::ValueBetween);
             }
             angle_op(libm::asin, x)
         }
-        _ => err(format!("calc.asin() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -113,15 +112,13 @@ pub(crate) fn calc_acos(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.acos()")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             if !(-1.0..=1.0).contains(&x) {
-                return err(format!(
-                    "calc.acos() valor deve estar entre -1 e 1, recebeu {x}"
-                ));
+                return keyed_err(MessageKey::ValueBetween);
             }
             angle_op(libm::acos, x)
         }
-        _ => err(format!("calc.acos() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -135,10 +132,10 @@ pub(crate) fn calc_atan(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.atan()")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             angle_op(libm::atan, x)
         }
-        _ => err(format!("calc.atan() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -155,14 +152,12 @@ pub(crate) fn calc_atan2(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [vx, vy] => {
-            let x = coerce_to_f64(vx, "calc.atan2() x")?;
-            let y = coerce_to_f64(vy, "calc.atan2() y")?;
+            let x = coerce_to_f64(vx, NUM_ARG)?;
+            let y = coerce_to_f64(vy, NUM_ARG)?;
             let r = libm::atan2(y, x);
             Ok(Value::Angle(Angle::rad(r)))
         }
-        _ => {
-            err(format!("calc.atan2() requer 2 argumentos, recebeu {}", args.items.len()))
-        }
+        _ => arity_err(args, &["x", "y"]),
     }
 }
 

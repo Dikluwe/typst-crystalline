@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 260569b0
+//! @prompt-hash 8c6dcf7a
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -4406,7 +4406,10 @@ mod integration {
         crate::pipeline::expand_context_blocks(content.clone(), &intr, &world, &source)
             .expect_err("expansão deve falhar")
             .iter()
-            .map(|d| d.message.clone())
+            .map(|d| match &d.keyed {
+                Some(keyed) => keyed.key.name().to_string(),
+                None => d.message.clone(),
+            })
             .collect()
     }
 
@@ -4500,7 +4503,7 @@ mod integration {
         let errs = p844_expand_errors("#context query((x) => x)");
         assert!(
             errs.iter()
-                .any(|m| m.contains("only element functions can be used as selectors")),
+                .any(|m| m == "OnlyElementFunctionsAsSelectors"),
             "errs: {errs:?}"
         );
     }
@@ -4698,10 +4701,8 @@ mod integration {
         );
         let errs = result.expect_err("#target() fora de context deve errar");
         let found = errs.iter().any(|d| {
-            d.message.contains("can only be used when context is known")
-                && d.hints
-                    .iter()
-                    .any(|h| h.contains("try wrapping this in a `context` expression"))
+            d.keyed.as_ref().map(|m| m.key.name()) == Some("ContextRequired")
+                && d.keyed_hints.iter().any(|h| h.key.name() == "TryWrappingInContext")
         });
         assert!(found, "erro/hint ausentes: {errs:?}");
     }

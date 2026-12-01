@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/str
-Hash do Código: b120d828
+Hash do Código: 3cd832f1
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/str.rs`
@@ -23,3 +23,7 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 `str.from-unicode` reports `expected integer, found T`.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `foundations/str.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

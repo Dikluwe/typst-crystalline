@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/color — color constructors
-Hash do Código: c4133047
+Hash do Código: 2ab96faa
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/foundations/color.rs`
@@ -39,3 +39,7 @@ Meaningful RED→GREEN for RGB255,0,128;50%=#800000 display while internal 0.5; 
 For this measured forward correction, first add exact oracle-referenced RED constructor tests for known/failing colors, independent interiors, endpoints and rounding boundaries. Numeric percentages, same-space CMYK identity and all six Color targets remain protected. Record existing old black-roundtrip assumption failing after implementation before replacing only its refuted CMYK RGB expectation with the measured `#231f20`, retaining target and alpha checks; the non-CMYK tolerances do not change. Compare direct CMYK hex and RGB constructor observations through the shared entity path, plus explicit Spot fallback without losing nominal identity. The root-run immutable 71+9+625+256-row corpus must pass exact public hex and full numeric components with empty stderr and no tolerance addition, alongside existing constructor diagnostics/casts/aliases and all current regression gates. The helper's narrow pure dependency admission changes no constructor signatures, defaults, compatibility or pipeline phases.
 
 V17 controls Relative 0/1/interior/NaN/Inf/nonzeroabs before structural rewrite; unchanged successful/error/effect order, structural family RED→zeroV17 then full workspace/build/all-target strict Clippy including unfulfilled/fmt/Rustdoc/strict-reverse V1/V5/V15/V26/SARIF under 12GiB/swap 0/jobs 1. L0 first/valid graph/restricted reseal, no public signature/field/binding/default/phase/compatibility/unsafe/dependency changes or unmeasured performance/AI gain. All uncorrected color/conversion differences remain explicit separate owners.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `foundations/color.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

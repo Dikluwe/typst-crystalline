@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/abs.md
-//! @prompt-hash d3bafa17
+//! @prompt-hash 1fc21db1
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -20,7 +20,7 @@ pub(crate) fn calc_abs(
                 .and_then(|occurrences| occurrences.iter().find(|arg| arg.name.is_none()))
                 .map(|arg| arg.value_span)
                 .unwrap_or_else(Span::detached);
-            vec![SourceDiagnostic::error(span, "the result is too large")]
+            too_large(span)
         }),
         [Value::Float(f), ..] => Ok(Value::Float(f.abs())),
         // P817-D — paridade vanilla `calc.abs(decimal)` → decimal.
@@ -40,81 +40,15 @@ pub(crate) fn calc_abs(
                     })
                     .map(|arg| arg.value_span)
                     .unwrap_or_else(Span::detached);
-                Err(vec![SourceDiagnostic::error(
-                    span,
-                    "cannot take absolute value of this length",
-                )])
+                Err(keyed_list(span, MessageKey::CannotTakeAbsoluteLength))
             }
         }
         [Value::Angle(v), ..] => Ok(Value::Angle(Angle::rad(v.to_rad().abs()))),
         [Value::Ratio(v), ..] => Ok(Value::Ratio(Ratio(v.get().abs()))),
         [Value::Fraction(v), ..] => Ok(Value::Fraction(v.abs())),
-        [Value::Content(_) | Value::LocatedContent(_, _), ..] => {
-            let span = args
-                .occurrences
-                .as_ref()
-                .and_then(|occurrences| occurrences.iter().find(|arg| arg.name.is_none()))
-                .map(|arg| arg.value_span)
-                .unwrap_or_else(Span::detached);
-            Err(vec![SourceDiagnostic::error(
-                span,
-                "expected integer, float, length, angle, ratio, fraction, or decimal, found content",
-            )])
-        }
         [other, ..] => {
-            let found = match other {
-                Value::Str(_) => "string",
-                Value::Bool(_) => "boolean",
-                Value::None
-                | Value::Int(_)
-                | Value::Float(_)
-                | Value::Array(_)
-                | Value::Dict(_)
-                | Value::Module(_)
-                | Value::Datetime(_)
-                | Value::Func(_)
-                | Value::Content(_)
-                | Value::LocatedContent(_, _)
-                | Value::Auto
-                | Value::Length(_)
-                | Value::Relative(_)
-                | Value::Ratio(_)
-                | Value::Angle(_)
-                | Value::Color(_)
-                | Value::Stroke(_)
-                | Value::Fraction(_)
-                | Value::Align(_)
-                | Value::Location(_)
-                | Value::Gradient(_)
-                | Value::Regex(_)
-                | Value::Tiling(_)
-                | Value::Bytes(_)
-                | Value::Decimal(_)
-                | Value::Duration(_)
-                | Value::Version(_)
-                | Value::Selector(_)
-                | Value::Symbol(_)
-                | Value::Args(_)
-                | Value::State(_)
-                | Value::Counter(_)
-                | Value::Label(_)
-                | Value::Dir(_)
-                | Value::Path(_)
-                | Value::Type(_)
-                | Value::SpotColorant(_) => other.type_name(),
-            };
-            let span = args
-                .occurrences
-                .as_ref()
-                .and_then(|occurrences| occurrences.iter().find(|arg| arg.name.is_none()))
-                .map(|arg| arg.value_span)
-                .unwrap_or_else(Span::detached);
-            Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected integer, float, length, angle, ratio, fraction, or decimal, found {found}"
-                ),
-            )])
+            let span = positional_span(args, 0);
+            Err(expected_found(span, ABS_TYPES, other))
         }
         [] => {
             let named_value = match &args.occurrences {
@@ -125,11 +59,20 @@ pub(crate) fn calc_abs(
                 None => args.named.contains_key("value").then(Span::detached),
             };
             return Err(vec![match named_value {
-                Some(span) => {
-                    SourceDiagnostic::error(span, "the argument `value` is positional")
-                        .with_hint("try removing `value:`")
-                }
-                None => SourceDiagnostic::error(args.span, "missing argument: value"),
+                Some(span) => keyed(
+                    span,
+                    MessageKey::PositionalNamed,
+                    vec![MessageArg::Name("value".into())],
+                )
+                .with_hint_key(Message::new(
+                    MessageKey::TryRemovingName,
+                    vec![MessageArg::Name("value".into())],
+                )),
+                None => keyed(
+                    args.span,
+                    MessageKey::MissingArgument,
+                    vec![MessageArg::Name("value".into())],
+                ),
             }]);
         }
     }?;
@@ -156,14 +99,21 @@ pub(crate) fn calc_abs(
             .map(|name| (Some(name.as_str()), Span::detached())),
     };
     if let Some((name, span)) = remainder {
-        let message = match name {
-            Some(name) => format!("unexpected argument: {name}"),
-            None => "unexpected argument".into(),
-        };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![match name {
+            Some(name) => keyed(
+                span,
+                MessageKey::UnexpectedNamedArgument,
+                vec![MessageArg::Name(name.into())],
+            ),
+            None => keyed(span, MessageKey::UnexpectedArgument, vec![]),
+        }]);
     }
     Ok(value)
 }
+
+/// The types `calc.abs` accepts, in the language's order.
+const ABS_TYPES: &[&str] =
+    &["integer", "float", "length", "angle", "ratio", "fraction", "decimal"];
 
 #[cfg(test)]
 mod tests {
@@ -182,7 +132,10 @@ mod tests {
         {
             let errors = call(calc_abs, vec![value]).unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, format!("expected integer, float, length, angle, ratio, fraction, or decimal, found {name}"));
+            assert_eq!(
+                super::super::described(&errors[0]),
+                format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {name})")
+            );
             assert_eq!(errors[0].span, Span::detached());
         }
     }
@@ -197,17 +150,20 @@ mod tests {
             (Value::Type(crate::entities::value::Type::Int), "type"),
         ] {
             let errors = call(calc_abs, vec![value]).unwrap_err();
-            assert_eq!(errors[0].message,format!("expected integer, float, length, angle, ratio, fraction, or decimal, found {name}"));
+            assert_eq!(
+                super::super::described(&errors[0]),
+                format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {name})")
+            );
         }
     }
     #[test]
     fn v16_abs_invalid_value_and_overflow_precede_leftovers() {
         for (value,message) in [
-            (Value::Bool(false),"expected integer, float, length, angle, ratio, fraction, or decimal, found boolean"),
-            (Value::Int(i64::MIN),"the result is too large"),
+            (Value::Bool(false),"ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, boolean)"),
+            (Value::Int(i64::MIN),"ResultTooLarge"),
         ] {
             let errors=call(calc_abs,vec![value,Value::Int(2)]).unwrap_err();
-            assert_eq!(errors[0].message,message);
+            assert_eq!(super::super::described(&errors[0]),message);
         }
     }
     #[test]
@@ -232,6 +188,6 @@ mod tests {
         let errors =
             call(calc_abs, vec![Value::Length(Length { abs: Abs::pt(-3.0), em: -2.0 })])
                 .unwrap_err();
-        assert_eq!(errors[0].message, "cannot take absolute value of this length");
+        assert_eq!(super::super::described(&errors[0]), "CannotTakeAbsoluteLength");
     }
 }

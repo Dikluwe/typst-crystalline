@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/selector
-Hash do Código: e38cf0e8
+Hash do Código: 94f369b5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -84,3 +84,7 @@ The structural proof is the exhaustive slice partition plus these cases; adding
 a Value variant is not evidence about cardinality. Do not silently expand Regex
 or string-query semantics as part of this correction. This internal correction
 uses ADR-0127 continuous flow without new public contracts/defaults/phases.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `foundations/selector.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

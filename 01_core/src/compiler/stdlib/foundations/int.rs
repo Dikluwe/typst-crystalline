@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/int.md
-//! @prompt-hash a6f970fd
+//! @prompt-hash 07d2261e
 //! @layer L1
 //! @updated 2026-08-24
 
@@ -9,7 +9,10 @@ use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::bytes::Bytes;
 use crate::entities::file_id::FileId;
 use crate::entities::func::{Func, FuncRepr};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -76,8 +79,31 @@ pub(crate) fn dispatch_int_method(
     (native.call)(ctx, &args, world, current_file)
 }
 
-fn error(args: &Args, message: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(args.span, message.into())]
+/// One keyed error (ADR-0133) at the call's arguments.
+fn error(args: &Args, key: MessageKey, margs: Vec<MessageArg>) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(args.span, Message::new(key, margs))]
+}
+
+/// `unexpected argument`.
+fn unexpected(args: &Args) -> Vec<SourceDiagnostic> {
+    error(args, MessageKey::UnexpectedArgument, vec![])
+}
+
+/// `missing argument: {name}`.
+fn missing(args: &Args, name: &str) -> Vec<SourceDiagnostic> {
+    error(args, MessageKey::MissingArgument, vec![MessageArg::Name(name.into())])
+}
+
+/// `expected {accepted}, found {type of found}`.
+fn expected(args: &Args, accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
+    error(
+        args,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
 }
 
 fn positional_view(args: &Args) -> Args {
@@ -97,7 +123,7 @@ fn no_named(args: &Args) -> Result<(), Vec<SourceDiagnostic>> {
     if args.named.is_empty() {
         Ok(())
     } else {
-        Err(error(args, "unexpected argument"))
+        Err(unexpected(args))
     }
 }
 
@@ -105,11 +131,11 @@ fn unary(args: &Args) -> Result<i64, Vec<SourceDiagnostic>> {
     no_named(args)?;
     match args.items.as_slice() {
         [Value::Int(value)] => Ok(*value),
-        [] => Err(error(args, "missing argument: self")),
+        [] => Err(missing(args, "self")),
         [other] => {
-            Err(error(args, format!("expected integer, found {}", other.type_name())))
+            Err(expected(args, &["integer"], other))
         }
-        _ => Err(error(args, "unexpected argument")),
+        _ => Err(unexpected(args)),
     }
 }
 
@@ -117,15 +143,15 @@ fn binary(args: &Args) -> Result<(i64, i64), Vec<SourceDiagnostic>> {
     no_named(args)?;
     match args.items.as_slice() {
         [Value::Int(lhs), Value::Int(rhs)] => Ok((*lhs, *rhs)),
-        [] => Err(error(args, "missing argument: self")),
-        [Value::Int(_)] => Err(error(args, "missing argument: rhs")),
+        [] => Err(missing(args, "self")),
+        [Value::Int(_)] => Err(missing(args, "rhs")),
         [other, ..] if !matches!(other, Value::Int(_)) => {
-            Err(error(args, format!("expected integer, found {}", other.type_name())))
+            Err(expected(args, &["integer"], other))
         }
         [Value::Int(_), other] => {
-            Err(error(args, format!("expected integer, found {}", other.type_name())))
+            Err(expected(args, &["integer"], other))
         }
-        _ => Err(error(args, "unexpected argument")),
+        _ => Err(unexpected(args)),
     }
 }
 
@@ -164,22 +190,19 @@ fn shift_args(
     if args.named.keys().any(|key| key.as_str() != "logical")
         || (!logical_allowed && !args.named.is_empty())
     {
-        return Err(error(args, "unexpected argument"));
+        return Err(unexpected(args));
     }
     let logical = match args.named.get("logical") {
         None => false,
         Some(Value::Bool(value)) => *value,
         Some(other) => {
-            return Err(error(
-                args,
-                format!("expected boolean, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["boolean"], other))
         }
     };
     let positional = positional_view(args);
     let (value, shift) = binary(&positional)?;
     let shift =
-        u32::try_from(shift).map_err(|_| error(args, "number must be at least zero"))?;
+        u32::try_from(shift).map_err(|_| error(args, MessageKey::NumberMustBeAtLeastZero, vec![]))?;
     Ok((value, shift, logical))
 }
 
@@ -188,7 +211,7 @@ native!(native_int_bit_lshift, |args: &Args| {
     value
         .checked_shl(shift)
         .map(Value::Int)
-        .ok_or_else(|| error(args, "the result is too large"))
+        .ok_or_else(|| error(args, MessageKey::ResultTooLarge, vec![]))
 });
 native!(native_int_bit_rshift, |args: &Args| {
     let (value, shift, logical) = shift_args(args, true)?;
@@ -215,10 +238,12 @@ fn endian(args: &Args) -> Result<Endian, Vec<SourceDiagnostic>> {
         None => Ok(Endian::Little),
         Some(Value::Str(value)) if value.as_str() == "little" => Ok(Endian::Little),
         Some(Value::Str(value)) if value.as_str() == "big" => Ok(Endian::Big),
-        Some(Value::Str(_)) => Err(error(args, "unknown variant")),
-        Some(other) => {
-            Err(error(args, format!("expected string, found {}", other.type_name())))
-        }
+        Some(Value::Str(_)) => Err(error(args, MessageKey::ExpectedEndian, vec![])),
+        Some(other) => Err(error(
+            args,
+            MessageKey::ExpectedEndianFound,
+            vec![MessageArg::Type(vanilla_type_name(other).to_string())],
+        )),
     }
 }
 
@@ -228,21 +253,18 @@ native!(native_int_from_bytes, |args: &Args| {
         .keys()
         .any(|key| !matches!(key.as_str(), "endian" | "signed"))
     {
-        return Err(error(args, "unexpected argument"));
+        return Err(unexpected(args));
     }
     let bytes = match args.items.as_slice() {
         [Value::Bytes(bytes)] => bytes.as_slice(),
-        [] => return Err(error(args, "missing argument: bytes")),
+        [] => return Err(missing(args, "bytes")),
         [other] => {
-            return Err(error(
-                args,
-                format!("expected bytes, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["bytes"], other))
         }
-        _ => return Err(error(args, "unexpected argument")),
+        _ => return Err(unexpected(args)),
     };
     if bytes.len() > 8 {
-        return Err(error(args, "too many bytes to convert to a 64 bit number"));
+        return Err(error(args, MessageKey::TooManyBytes, vec![]));
     }
     if bytes.is_empty() {
         return Ok(Value::Int(0));
@@ -251,10 +273,7 @@ native!(native_int_from_bytes, |args: &Args| {
         None => true,
         Some(Value::Bool(value)) => *value,
         Some(other) => {
-            return Err(error(
-                args,
-                format!("expected boolean, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["boolean"], other))
         }
     };
     let order = endian(args)?;
@@ -285,19 +304,16 @@ native!(native_int_to_bytes, |args: &Args| {
         .keys()
         .any(|key| !matches!(key.as_str(), "endian" | "size"))
     {
-        return Err(error(args, "unexpected argument"));
+        return Err(unexpected(args));
     }
     let positional = positional_view(args);
     let value = unary(&positional)?;
     let size = match args.named.get("size") {
         None => 8,
         Some(Value::Int(value)) => usize::try_from(*value)
-            .map_err(|_| error(args, "number must be at least zero"))?,
+            .map_err(|_| error(args, MessageKey::NumberMustBeAtLeastZero, vec![]))?,
         Some(other) => {
-            return Err(error(
-                args,
-                format!("expected integer, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["integer"], other))
         }
     };
     let order = endian(args)?;

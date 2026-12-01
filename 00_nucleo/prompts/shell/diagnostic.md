@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: dbb8d918
+Hash do Código: a9230156
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -164,3 +164,9 @@ Every formatting path renders `SourceDiagnostic::keyed` and `keyed_hints` (after
 `message_text` is public: L4 uses it to report a diagnostic's message on one line.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch1` (ADR-0133) added the matching templates and arities of the new `calc`, `counter`, `foundations` and `primitives_constructors` keys to `en.json`, with their `pt-BR` translations and the extra `pt-BR` type names.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The golden test of the untranslated-type fall-through uses `relative length`, because `length` now has a `pt-BR` type name. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

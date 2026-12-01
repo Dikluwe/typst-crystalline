@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter.md
-//! @prompt-hash 32d2c3c1
+//! @prompt-hash 7693dcaf
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -24,12 +24,55 @@ use crate::entities::func::Func;
 use crate::entities::introspector::Introspector;
 use crate::entities::label::Label;
 use crate::entities::selector::Selector;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use std::num::NonZeroUsize;
 
-use super::err;
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+
+/// One keyed error (ADR-0133) at `span`.
+fn fail<T>(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(span, Message::new(key, args))])
+}
+
+/// `expected {accepted}, found {type of found}` at `span`.
+fn expected_found<T>(span: Span, accepted: &[&str], found: &Value) -> SourceResult<T> {
+    fail(
+        span,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
+}
+
+/// The language's report of a wrong number of positional arguments: the
+/// first parameter not given when too few, otherwise an unexpected argument.
+fn arity_fail<T>(span: Span, given: usize, names: &[&str]) -> SourceResult<T> {
+    match names.get(given) {
+        Some(name) => {
+            fail(span, MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())])
+        }
+        None => fail(span, MessageKey::UnexpectedArgument, vec![]),
+    }
+}
+
+/// The language's error for reading a counter outside `context`, with its hints.
+fn context_required(span: Span) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(
+        span,
+        Message::new(MessageKey::ContextRequired, vec![]),
+    )
+    .with_hint_key(Message::new(MessageKey::TryWrappingInContext, vec![]))
+    .with_hint_key(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
+}
+
+/// The types a counter key accepts, in the language's order.
+const COUNTER_KEY_TYPES: &[&str] = &["string", "label", "function", "location", "selector"];
 
 /// `counter(selector)` → `Value::Counter`.
 pub fn native_counter(
@@ -79,14 +122,11 @@ pub fn native_counter(
             };
             match key {
                 Some(k) => Ok(Value::Counter(Counter { key: k })),
-                None => err("counter() requer string, selector ou função de elemento, recebeu function".to_string()),
+                None => fail(value_span, MessageKey::ExpectedElement, vec![]),
             }
         }
-        [other] => err(format!(
-            "counter() requer string ou selector, recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!("counter() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => expected_found(value_span, COUNTER_KEY_TYPES, other),
+        _ => arity_fail(args.span, args.items.len(), &["key"]),
     }
 }
 
@@ -104,17 +144,14 @@ fn selector_to_key(selector: &Selector) -> SourceResult<CounterKey> {
         }
         Selector::Kind(kind) => Ok(CounterKey::Selector(Selector::Kind(*kind))),
         Selector::Label(_) | Selector::Location(_) | Selector::Regex(_) => {
-            Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "counter() não suporta este tipo de selector".to_string(),
-            )])
+            fail(Span::detached(), MessageKey::CounterSelectorUnsupported, vec![])
         }
         Selector::And(sels) | Selector::Or(sels) => {
             // Fallback: tenta extrair kind do primeiro selector.
             selector_to_key(sels.first().ok_or_else(|| {
-                vec![SourceDiagnostic::error(
+                vec![SourceDiagnostic::error_key(
                     Span::detached(),
-                    "counter() requer selector não vazio".to_string(),
+                    Message::new(MessageKey::CounterSelectorEmpty, vec![]),
                 )]
             })?)
         }
@@ -131,28 +168,29 @@ fn selector_to_key(selector: &Selector) -> SourceResult<CounterKey> {
 pub fn counter_update(key: CounterKey, value: Value) -> SourceResult<Value> {
     let action = match value {
         Value::Int(i) if i >= 0 => CounterAction::Set(vec![i as usize]),
+        Value::Int(_) => {
+            return fail(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![])
+        }
         Value::Array(values) => {
             let mut state = Vec::with_capacity(values.len());
             for value in values {
                 match value {
                     Value::Int(i) if i >= 0 => state.push(i as usize),
-                    other => return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("counter.update() requer array de inteiros não-negativos, recebeu {}", other.type_name()),
-                    )]),
+                    Value::Int(_) => {
+                        return fail(
+                            Span::detached(),
+                            MessageKey::NumberMustBeAtLeastZero,
+                            vec![],
+                        )
+                    }
+                    other => return expected_found(Span::detached(), &["integer"], &other),
                 }
             }
             CounterAction::Set(state)
         }
         Value::Func(func) => CounterAction::Func(func),
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "counter.update() requer inteiro, array ou função, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return expected_found(Span::detached(), &["integer", "array", "function"], &other)
         }
     };
     Ok(Value::Content(Content::counter_update(key, action)))
@@ -163,12 +201,17 @@ pub fn counter_step(key: CounterKey, level: NonZeroUsize) -> Value {
     Value::Content(Content::counter_update(key, CounterAction::Step(level)))
 }
 
-fn static_counter_receiver(args: &Args, name: &str) -> SourceResult<(Counter, Args)> {
-    let Some(Value::Counter(counter)) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{name} requires a counter as its first argument"),
-        )]);
+fn static_counter_receiver(args: &Args) -> SourceResult<(Counter, Args)> {
+    let counter = match args.items.first() {
+        Some(Value::Counter(counter)) => counter,
+        Some(other) => return expected_found(args.span, &["counter"], other),
+        None => {
+            return fail(
+                args.span,
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name("self".into())],
+            )
+        }
     };
     let mut rest = args.clone();
     rest.remove_positional(0);
@@ -197,9 +240,9 @@ fn native_counter_get_static(
     scopes: &mut Scopes<'_>,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, rest) = static_counter_receiver(args, "counter.get")?;
+    let (counter, rest) = static_counter_receiver(args)?;
     if !rest.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return fail(args.span, MessageKey::UnexpectedArgument, vec![]);
     }
     counter_get_owned(&counter, ctx, scopes, engine, args.span)
 }
@@ -212,9 +255,9 @@ fn native_counter_final_static(
     scopes: &mut Scopes<'_>,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, rest) = static_counter_receiver(args, "counter.final")?;
+    let (counter, rest) = static_counter_receiver(args)?;
     if !rest.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return fail(args.span, MessageKey::UnexpectedArgument, vec![]);
     }
     counter_final_owned(&counter, ctx, scopes, engine, args.span)
 }
@@ -227,19 +270,15 @@ fn native_counter_step_static(
     _scopes: &mut Scopes<'_>,
     _engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, mut rest) = static_counter_receiver(args, "counter.step")?;
+    let (counter, mut rest) = static_counter_receiver(args)?;
     let level = rest.remove_named("level").or_else(|| rest.remove_positional(0));
     if !rest.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return fail(args.span, MessageKey::UnexpectedArgument, vec![]);
     }
     let level = match level.unwrap_or(Value::Int(1)) {
         Value::Int(i) if i > 0 => NonZeroUsize::new(i as usize).unwrap(),
-        other => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected positive integer, found {}", other.type_name()),
-            )])
-        }
+        Value::Int(_) => return fail(args.span, MessageKey::NumberMustBePositive, vec![]),
+        other => return expected_found(args.span, &["integer"], &other),
     };
     Ok(counter_step(counter.key, level))
 }
@@ -252,12 +291,16 @@ fn native_counter_update_static(
     _scopes: &mut Scopes<'_>,
     _engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, rest) = static_counter_receiver(args, "counter.update")?;
-    if !rest.named.is_empty() || rest.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(
+    let (counter, rest) = static_counter_receiver(args)?;
+    if let Some(name) = rest.named.keys().next() {
+        return fail(
             args.span,
-            "counter.update requires exactly one update",
-        )]);
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(name.to_string())],
+        );
+    }
+    if rest.items.len() != 1 {
+        return arity_fail(args.span, rest.items.len(), &["update"]);
     }
     counter_update(counter.key, rest.items[0].clone())
 }
@@ -270,12 +313,16 @@ fn native_counter_at_static(
     scopes: &mut Scopes<'_>,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, rest) = static_counter_receiver(args, "counter.at")?;
-    if !rest.named.is_empty() || rest.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(
+    let (counter, rest) = static_counter_receiver(args)?;
+    if let Some(name) = rest.named.keys().next() {
+        return fail(
             args.span,
-            "counter.at requires exactly one selector",
-        )]);
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(name.to_string())],
+        );
+    }
+    if rest.items.len() != 1 {
+        return arity_fail(args.span, rest.items.len(), &["selector"]);
     }
     match &rest.items[0] {
         Value::Label(label) => {
@@ -292,13 +339,9 @@ fn native_counter_at_static(
         Value::Location(location) => {
             counter_at_location_owned(&counter, *location, ctx, scopes, engine, args.span)
         }
-        other => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "expected label, function, location, or selector, found {}",
-                other.type_name()
-            ),
-        )]),
+        other => {
+            expected_found(args.span, &["label", "function", "location", "selector"], other)
+        }
     }
 }
 
@@ -310,7 +353,7 @@ fn native_counter_display_static(
     scopes: &mut Scopes<'_>,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let (counter, rest) = static_counter_receiver(args, "counter.display")?;
+    let (counter, rest) = static_counter_receiver(args)?;
     counter_display(&counter, &rest, scopes, ctx, engine, args.span)
 }
 
@@ -407,16 +450,10 @@ pub fn counter_get(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "counter.get() can only be used inside context".to_string(),
-        )]);
+        return Err(context_required(span));
     }
     let Some(location) = ctx.current_location else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "counter.get() requer uma localização de contexto".to_string(),
-        )]);
+        return Err(context_required(span));
     };
     counter_at_location_recorded(counter, location, ctx, span)
 }
@@ -492,10 +529,7 @@ pub fn counter_final(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "can only be used when context is known".to_string(),
-        )]);
+        return Err(context_required(span));
     }
     let page_values = page_counter_final_value(counter, ctx);
     let values = page_values
@@ -538,18 +572,9 @@ pub fn native_counter_display(
                 Some(callback.clone()),
             ),
         )),
-        [Value::Str(_), other] => err(format!(
-            "counter_display() requer função como segundo argumento (callback), recebeu {}",
-            other.type_name()
-        )),
-        [other, ..] => err(format!(
-            "counter_display() requer string como primeiro argumento (key), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "counter_display() requer 1-2 argumentos (key, [callback]), recebeu {}",
-            args.items.len()
-        )),
+        [Value::Str(_), other] => expected_found(args.span, &["function"], other),
+        [other, ..] => expected_found(args.span, &["string"], other),
+        _ => arity_fail(args.span, args.items.len(), &["key"]),
     }
 }
 
@@ -583,14 +608,8 @@ pub fn native_counter_at(
                 Ok(Value::Str(formatted.into())),
             )
         }
-        [_, other] => err(format!(
-            "counter_at() requer string como segundo argumento (label), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "counter_at() requer 2 argumentos (key, label), recebeu {}",
-            args.items.len()
-        )),
+        [_, other] => expected_found(args.span, &["string"], other),
+        _ => arity_fail(args.span, args.items.len(), &["key", "label"]),
     }
 }
 
@@ -618,14 +637,8 @@ pub fn native_counter_final(
                 Ok(Value::Str(formatted.into())),
             )
         }
-        [other] => err(format!(
-            "counter_final() requer string como argumento, recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "counter_final() requer 1 argumento (key), recebeu {}",
-            args.items.len()
-        )),
+        [other] => expected_found(args.span, &["string"], other),
+        _ => arity_fail(args.span, args.items.len(), &["key"]),
     }
 }
 
@@ -645,15 +658,8 @@ pub fn native_counter_step(
             let content = Content::counter_update(key.to_string(), CounterAction::step());
             Ok(Value::Content(content))
         }
-        [other] => err(format!(
-            "counter_step() requer string como argumento (key), \
-             recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "counter_step() requer 1 argumento (key), recebeu {}",
-            args.items.len()
-        )),
+        [other] => expected_found(args.span, &["string"], other),
+        _ => arity_fail(args.span, args.items.len(), &["key"]),
     }
 }
 

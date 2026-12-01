@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/combinatorics.md
-//! @prompt-hash e941880e
+//! @prompt-hash f8a45c9b
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -16,21 +16,16 @@ pub(crate) fn calc_fact(
     match args.items.as_slice() {
         [Value::Int(n)] => {
             if *n < 0 {
-                return err("calc.fact() factorial de número negativo");
+                return keyed_err(MessageKey::NumberMustBeAtLeastZero);
             }
             let mut acc: i64 = 1;
             for i in 1..=*n {
-                acc = acc.checked_mul(i).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        "calc.fact() resultado fora do alcance i64".to_string(),
-                    )]
-                })?;
+                acc = acc.checked_mul(i).ok_or_else(|| too_large(args.span))?;
             }
             Ok(Value::Int(acc))
         }
-        [other] => err(format!("calc.fact() requer Int, recebeu {}", other.type_name())),
-        _ => err(format!("calc.fact() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => Err(expected_found(positional_span(args, 0), INT_ARG, other)),
+        _ => arity_err(args, &["number"]),
     }
 }
 
@@ -45,26 +40,19 @@ pub(crate) fn calc_perm(
     match args.items.as_slice() {
         [Value::Int(n), Value::Int(k)] => {
             if *n < 0 || *k < 0 {
-                return err("calc.perm() argumento negativo");
+                return keyed_err(MessageKey::NumberMustBeAtLeastZero);
             }
             if *k > *n {
                 return Ok(Value::Int(0));
             }
             let mut acc: i64 = 1;
             for i in 0..*k {
-                acc = acc.checked_mul(n - i).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        "calc.perm() resultado fora do alcance i64".to_string(),
-                    )]
-                })?;
+                acc = acc.checked_mul(n - i).ok_or_else(|| too_large(args.span))?;
             }
             Ok(Value::Int(acc))
         }
-        [_, _] => err("calc.perm() requer 2 inteiros"),
-        _ => {
-            err(format!("calc.perm() requer 2 argumentos, recebeu {}", args.items.len()))
-        }
+        [_, _] => expected_integers(args),
+        _ => arity_err(args, &["base", "numbers"]),
     }
 }
 
@@ -83,7 +71,7 @@ pub(crate) fn calc_binom(
     match args.items.as_slice() {
         [Value::Int(n), Value::Int(k)] => {
             if *n < 0 || *k < 0 {
-                return err("calc.binom() argumento negativo");
+                return keyed_err(MessageKey::NumberMustBeAtLeastZero);
             }
             if *k > *n {
                 return Ok(Value::Int(0));
@@ -92,20 +80,13 @@ pub(crate) fn calc_binom(
             let k_eff = (*k).min(*n - *k);
             let mut acc: i64 = 1;
             for i in 0..k_eff {
-                acc = acc.checked_mul(n - i).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        "calc.binom() resultado fora do alcance i64".to_string(),
-                    )]
-                })?;
+                acc = acc.checked_mul(n - i).ok_or_else(|| too_large(args.span))?;
                 acc /= i + 1; // divisão exacta garantida pela propriedade binomial.
             }
             Ok(Value::Int(acc))
         }
-        [_, _] => err("calc.binom() requer 2 inteiros"),
-        _ => {
-            err(format!("calc.binom() requer 2 argumentos, recebeu {}", args.items.len()))
-        }
+        [_, _] => expected_integers(args),
+        _ => arity_err(args, &["n", "k"]),
     }
 }
 

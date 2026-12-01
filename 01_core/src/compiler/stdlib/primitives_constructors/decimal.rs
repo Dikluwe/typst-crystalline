@@ -1,16 +1,25 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/decimal.md
-//! @prompt-hash d48a42be
+//! @prompt-hash 1332b742
 //! @layer L1
 //! @updated 2026-08-23
 
-use super::super::{err, expect_no_named};
+use super::super::expect_no_named;
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::decimal::Decimal;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::SourceResult;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::entities::span::Span;
 use crate::entities::value::Value;
+
+/// One keyed error (ADR-0133), at no particular span.
+fn fail(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<Value> {
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+}
 
 /// `decimal(s)` → `Value::Decimal`.
 ///
@@ -26,10 +35,17 @@ pub fn native_decimal(
     match args.items.as_slice() {
         [Value::Str(s)] => match Decimal::from_str(s) {
             Some(d) => Ok(Value::Decimal(d)),
-            None => err(format!("decimal(): string inválida: '{}'", s)),
+            None => fail(MessageKey::InvalidDecimal, vec![MessageArg::Text(s.to_string())]),
         },
-        [other] => err(format!("decimal(): espera Str, recebeu {}", other.type_name())),
-        _ => err(format!("decimal(): requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => fail(
+            MessageKey::ExpectedFound,
+            vec![
+                MessageArg::Types(vec!["string".into()]),
+                MessageArg::Type(vanilla_type_name(other).to_string()),
+            ],
+        ),
+        [] => fail(MessageKey::MissingArgument, vec![MessageArg::Name("value".into())]),
+        _ => fail(MessageKey::UnexpectedArgument, vec![]),
     }
 }
 

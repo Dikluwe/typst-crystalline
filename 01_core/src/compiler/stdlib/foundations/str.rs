@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/str.md
-//! @prompt-hash fc103944
+//! @prompt-hash db9bcd0a
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -13,10 +13,43 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::SourceResult;
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-use crate::compiler::stdlib::{err, expect_no_named};
+use crate::compiler::stdlib::expect_no_named;
+
+/// One keyed error (ADR-0133), at no particular span.
+fn fail<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+}
+
+/// `expected {accepted}, found {type of found}`, at no particular span.
+fn expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<T> {
+    fail(
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
+}
+
+/// The language's report of a wrong number of positional arguments: the
+/// first parameter not given when too few, otherwise an unexpected argument.
+fn arity_fail<T>(given: usize, names: &[&str]) -> SourceResult<T> {
+    match names.get(given) {
+        Some(name) => fail(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())]),
+        None => fail(MessageKey::UnexpectedArgument, vec![]),
+    }
+}
+
+/// The types `str` accepts, in the language's order.
+const STR_TYPES: &[&str] =
+    &["integer", "float", "decimal", "version", "bytes", "label", "type", "string"];
 
 /// `str(v)` → representação textual do valor.
 /// P491: `str(int, base: n)` converte inteiro para base 2–36.
@@ -36,7 +69,7 @@ pub fn native_str(
             .find(|k| k.as_str() != "base")
             .map(|k| k.as_str())
             .unwrap_or("?");
-        return err(format!("str() argumento nomeado desconhecido: '{bad}'"));
+        return fail(MessageKey::UnexpectedNamedArgument, vec![MessageArg::Name(bad.into())]);
     }
 
     match args.items.as_slice() {
@@ -46,25 +79,28 @@ pub fn native_str(
                 if let Value::Int(i) = v {
                     let base = match base_val {
                         Value::Int(b) => *b as u32,
-                        other => {
-                            return err(format!(
-                                "str() argumento 'base' requer Int, recebeu {}",
-                                other.type_name()
-                            ))
-                        }
+                        other => return expected_found(&["integer"], other),
                     };
                     if !(2..=36).contains(&base) {
-                        return err(format!(
-                            "str() base deve estar entre 2 e 36, recebeu {}",
-                            base
-                        ));
+                        let diagnostic = SourceDiagnostic::error_key(
+                            Span::detached(),
+                            Message::new(
+                                MessageKey::BaseOutOfRange,
+                                vec![MessageArg::Int(2), MessageArg::Int(36)],
+                            ),
+                        );
+                        return Err(vec![if base == 1 && *i > 0 {
+                            diagnostic.with_hint_key(Message::new(
+                                MessageKey::TryUnaryRepresentation,
+                                vec![MessageArg::Int(*i)],
+                            ))
+                        } else {
+                            diagnostic
+                        }]);
                     }
                     return Ok(Value::Str(EcoString::from(format_radix(*i, base))));
                 }
-                return err(format!(
-                    "str() argumento 'base' só se aplica a Int, recebeu {}",
-                    v.type_name()
-                ));
+                return fail(MessageKey::BaseOnlyForIntegers, vec![]);
             }
 
             let s: String = match v {
@@ -81,14 +117,13 @@ pub fn native_str(
                 Value::Angle(a) => format!("{}deg", a.to_deg()),
                 Value::Bytes(b) => match std::str::from_utf8(b.as_slice()) {
                     Ok(s) => s.to_string(),
-                    Err(_) => return err("bytes are not valid UTF-8"),
+                    Err(_) => return fail(MessageKey::BytesNotValidUtf8, vec![]),
                 },
-                Value::Color(_) => return err("str() não suporta color"),
-                other => return err(format!("str() não suporta {}", other.type_name())),
+                other => return expected_found(STR_TYPES, other),
             };
             Ok(Value::Str(EcoString::from(s)))
         }
-        _ => err(format!("str() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_fail(args.items.len(), &["value"]),
     }
 }
 
@@ -103,15 +138,11 @@ pub fn native_str_from_unicode(
     match args.items.as_slice() {
         [Value::Int(i)] => match u32::try_from(*i).ok().and_then(char::from_u32) {
             Some(c) => Ok(Value::Str(EcoString::from(c.to_string()))),
-            _ => err("str.from-unicode() requer um codepoint Unicode válido"),
+            _ if *i < 0 => fail(MessageKey::NumberMustBeAtLeastZero, vec![]),
+            _ => fail(MessageKey::InvalidCodepoint, vec![MessageArg::Text(format!("{i:#x}"))]),
         },
-        [other] => {
-            err(format!("expected integer, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)))
-        }
-        _ => err(format!(
-            "str.from-unicode() requer 1 argumento, recebeu {}",
-            args.items.len()
-        )),
+        [other] => expected_found(&["integer"], other),
+        _ => arity_fail(args.items.len(), &["value"]),
     }
 }
 
@@ -233,9 +264,9 @@ mod tests_p699b_str_bytes {
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0xFF, 0xFE]))]);
         let e = native_str(&mut ctx(), &args, &null_world(), test_file_id()).unwrap_err();
         assert!(
-            e[0].message.contains("bytes are not valid UTF-8"),
+            crate::compiler::stdlib::calc::described(&e[0]) == "BytesNotValidUtf8",
             "msg: {}",
-            e[0].message,
+            crate::compiler::stdlib::calc::described(&e[0]),
         );
     }
 }

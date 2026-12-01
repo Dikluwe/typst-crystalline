@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/erf
-Hash do Código: 2dabca3c
+Hash do Código: 36bb47fe
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/erf.rs`
@@ -33,3 +33,7 @@ Package approved by the owner on 2026-11-24 (“Aprovo A–F”). Measurement, c
 scope and retained divergences: `00_nucleo/diagnostics/calc-numeric-package-2026-11-24.pt-BR.md`.
 The previous text of this owner, with its extraction and earlier repair records,
 is `00_nucleo/prompts/core/compiler/stdlib/calc/erf.md` at commit `f2c737125`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `calc/erf.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

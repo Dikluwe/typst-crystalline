@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/logarithms.md
-//! @prompt-hash 989abf98
+//! @prompt-hash b8e41265
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,16 +15,13 @@ pub(crate) fn calc_exp(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.exp")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             if x.is_nan() || x == f64::INFINITY {
-                return Err(vec![SourceDiagnostic::error(
-                    positional_span(args, 0),
-                    "exponent may not be infinite, subnormal, or NaN",
-                )]);
+                return Err(keyed_list(positional_span(args, 0), MessageKey::ExponentNotNormal));
             }
             Ok(Value::Float(libm::exp(x)))
         }
-        _ => err(format!("calc.exp() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["exponent"]),
     }
 }
 
@@ -37,11 +34,9 @@ pub(crate) fn calc_ln(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.ln()")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             if x <= 0.0 {
-                return err(format!(
-                    "calc.ln() valor deve ser estritamente positivo, recebeu {x}"
-                ));
+                return keyed_err(MessageKey::ValueMustBePositive);
             }
             let r = libm::log(x);
             if r.is_infinite() {
@@ -49,7 +44,7 @@ pub(crate) fn calc_ln(
             }
             Ok(Value::Float(r))
         }
-        _ => err(format!("calc.ln() requer 1 argumento, recebeu {}", args.items.len())),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -66,7 +61,7 @@ pub(crate) fn calc_log(
     let base_from_named = args
         .named
         .get("base")
-        .map(|v| coerce_to_f64(v, "calc.log() base"))
+        .map(|v| coerce_to_f64(v, FLOAT_ARG))
         .transpose()?;
     if args.named.len() > 1 || (args.named.len() == 1 && !args.named.contains_key("base"))
     {
@@ -76,37 +71,28 @@ pub(crate) fn calc_log(
             .find(|k| k.as_str() != "base")
             .map(|k| k.as_str())
             .unwrap_or("?");
-        return err(format!("calc.log() argumento nomeado desconhecido: '{bad}'"));
+        return unexpected_named(bad);
     }
 
     let (x, base) = match args.items.as_slice() {
-        [v] => {
-            (coerce_to_f64(v, "calc.log() valor")?, base_from_named.unwrap_or(10.0_f64))
-        }
+        [v] => (coerce_to_f64(v, NUM_ARG)?, base_from_named.unwrap_or(10.0_f64)),
         [v, b] => {
             if base_from_named.is_some() {
-                return err(
-                    "calc.log() não pode especificar base tanto posicional como nomeado"
-                        .to_string(),
-                );
+                return keyed_err(MessageKey::UnexpectedArgument);
             }
-            (coerce_to_f64(v, "calc.log() valor")?, coerce_to_f64(b, "calc.log() base")?)
+            (coerce_to_f64(v, NUM_ARG)?, coerce_to_f64(b, FLOAT_ARG)?)
         }
-        _ => {
-            return err(format!(
-                "calc.log() requer 1 ou 2 argumentos, recebeu {}",
-                args.items.len()
-            ))
-        }
+        _ => return arity_err(args, &["value"]),
     };
     if x <= 0.0 {
-        return err(format!(
-            "calc.log() valor deve ser estritamente positivo, recebeu {x}"
-        ));
+        return keyed_err(MessageKey::ValueMustBePositive);
     }
     let base = base_from_named.unwrap_or(base);
-    if !base.is_finite() || base <= 0.0 || base == 1.0 {
-        return err(format!("calc.log() base inválida: {base}"));
+    if !base.is_normal() {
+        return keyed_err(MessageKey::BaseNotNormal);
+    }
+    if base < 0.0 || base == 1.0 {
+        return Err(not_a_real_number(args.span));
     }
     // P817-F — paridade vanilla (`calc.rs:506-515`): despacho por base
     // exacta. `ln(x)/ln(10)` dava `log(1000) = 2.9999999999999996`; o
@@ -141,17 +127,13 @@ pub(crate) fn calc_log10(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [v] => {
-            let x = coerce_to_f64(v, "calc.log10()")?;
+            let x = coerce_to_f64(v, NUM_ARG)?;
             if x <= 0.0 {
-                return err(format!(
-                    "calc.log10() valor deve ser estritamente positivo, recebeu {x}"
-                ));
+                return keyed_err(MessageKey::ValueMustBePositive);
             }
             finite_log(libm::log10(x), args.span)
         }
-        _ => {
-            err(format!("calc.log10() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -162,7 +144,7 @@ pub(crate) fn calc_deg(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.deg", args, f64::to_degrees)
+    unary_f64("value", FLOAT_ARG, args, f64::to_degrees)
 }
 
 /// `calc.rad(deg)` — converte graus para radianos.
@@ -172,7 +154,7 @@ pub(crate) fn calc_rad(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    unary_f64("calc.rad", args, f64::to_radians)
+    unary_f64("value", FLOAT_ARG, args, f64::to_radians)
 }
 
 #[cfg(test)]

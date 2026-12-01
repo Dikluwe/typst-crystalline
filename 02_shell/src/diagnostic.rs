@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash a91e81da
+//! @prompt-hash ddc77230
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -572,10 +572,10 @@ mod tests {
                 MessageKey::ExpectedFound,
                 vec![
                     Types(vec!["integer".into(), "boolean".into(), "string".into()]),
-                    Type("length".into())
+                    Type("relative length".into())
                 ]
             )),
-            "esperado inteiro, booleano ou texto, encontrado length"
+            "esperado inteiro, booleano ou texto, encontrado relative length"
         );
         assert_eq!(
             render(msg(

@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/abs
-Hash do Código: dc254124
+Hash do Código: ab53a8ce
 
 ## Evidence before specification
 
@@ -26,3 +26,7 @@ Without a positional, select the first named value occurrence even after another
 ## Acceptance and limits
 
 Structural RED is current future-variant acceptance versus desired E0004; current control compiles. Do not fabricate functional RED for runtime-preserving policy cleanup. Use isolated rustc probe with extracted productive bodies/minimal payloads outside Cargo target, preservation tests for aliases/generic names/error-before-extras/numeric-dimensional values and repeat 39 pairs separating two literal debts. Full build/suite/Clippy/Rustdoc/four indexes/fmt/diff/bidirectional lineage/differential SARIF, restricted owner-consumer reseal after valid graph; global gate remains open for other V16. Heavy commands sequential 12GiB/High10GiB/swap 0/jobs1. Preserve protected TS1/RG1 manifests/candidates/sources; they are excluded.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `calc/abs.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

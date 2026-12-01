@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/norm.md
-//! @prompt-hash d8ce9a78
+//! @prompt-hash e2223918
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -17,12 +17,7 @@ pub(crate) fn calc_norm(
     let p = match args.named.get("p") {
         Some(Value::Float(f)) => *f,
         Some(Value::Int(i)) => *i as f64,
-        Some(other) => {
-            return err(format!(
-                "calc.norm() argumento 'p' requer Int ou Float, recebeu {}",
-                other.type_name(),
-            ))
-        }
+        Some(other) => return Err(expected_found(Span::detached(), FLOAT_ARG, other)),
         None => 2.0,
     };
     if args.named.len() > 1 || (args.named.len() == 1 && !args.named.contains_key("p")) {
@@ -33,7 +28,7 @@ pub(crate) fn calc_norm(
             .find(|k| k.as_str() != "p")
             .map(|k| k.as_str())
             .unwrap_or("?");
-        return err(format!("calc.norm() argumento nomeado desconhecido: '{bad}'"));
+        return unexpected_named(bad);
     }
 
     if p <= 0.0 {
@@ -45,12 +40,12 @@ pub(crate) fn calc_norm(
             })
             .map(|arg| arg.value_span)
             .unwrap_or_else(Span::detached);
-        return Err(vec![SourceDiagnostic::error(span, "p must be greater than zero")]);
+        return Err(keyed_list(span, MessageKey::PMustBeGreaterThanZero));
     }
 
     let mut magnitudes = Vec::with_capacity(args.items.len());
     for v in &args.items {
-        magnitudes.push(coerce_to_f64(v, "calc.norm() valor")?.abs());
+        magnitudes.push(coerce_to_f64(v, FLOAT_ARG)?.abs());
     }
     if magnitudes.is_empty() {
         return Ok(Value::Float(0.0));

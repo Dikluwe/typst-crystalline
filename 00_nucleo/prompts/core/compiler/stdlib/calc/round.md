@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/round
-Hash do Código: 0a6d9896
+Hash do Código: 03f15b1b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/decimal-rounding.toml sha256:dcf8dc8e474613bab33bbf5dff39124b8711f2facb85b731e5d63363a347e6d3
@@ -41,3 +41,7 @@ Package approved by the owner on 2026-11-24 (“Aprovo A–F”). Measurement, c
 scope and retained divergences: `00_nucleo/diagnostics/calc-numeric-package-2026-11-24.pt-BR.md`.
 The previous text of this owner, with its extraction and earlier repair records,
 is `00_nucleo/prompts/core/compiler/stdlib/calc/round.md` at commit `f2c737125`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `calc/round.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

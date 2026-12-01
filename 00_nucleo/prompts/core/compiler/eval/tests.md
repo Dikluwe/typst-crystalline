@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: cf7d1367
+Hash do Código: a41aba29
 
 
 
@@ -827,3 +827,7 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 A dynamic `text.lang` read outside `context` carries the language's two hints: `` try wrapping this in a `context` expression `` and `` the `context` expression should wrap everything that depends on this function ``.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test module asserts the keyed identity and arguments of the migrated diagnostics (`Key(arg, ...)`) instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

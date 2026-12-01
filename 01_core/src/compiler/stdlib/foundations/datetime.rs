@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/datetime.md
-//! @prompt-hash 362b8b74
+//! @prompt-hash 98846c0a
 //! @layer L1
 //! @updated 2026-08-24
 
@@ -12,7 +12,10 @@ use crate::entities::args::Args;
 use crate::entities::duration::Duration;
 use crate::entities::file_id::FileId;
 use crate::entities::func::Func;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::value::Value;
 use crate::entities::world_types::Datetime;
 
@@ -34,21 +37,46 @@ pub fn datetime_type_field(field: &str) -> Option<Value> {
     }))
 }
 
-fn error(args: &Args, message: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(args.span, message.into())]
+/// One keyed error (ADR-0133) at the call's arguments.
+fn error(args: &Args, key: MessageKey, margs: Vec<MessageArg>) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(args.span, Message::new(key, margs))]
+}
+
+/// `unexpected argument`.
+fn unexpected(args: &Args) -> Vec<SourceDiagnostic> {
+    error(args, MessageKey::UnexpectedArgument, vec![])
+}
+
+/// `missing argument: {name}`.
+fn missing(args: &Args, name: &str) -> Vec<SourceDiagnostic> {
+    error(args, MessageKey::MissingArgument, vec![MessageArg::Name(name.into())])
+}
+
+/// `expected {accepted}, found {type of found}`.
+fn expected(args: &Args, accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
+    error(
+        args,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
 }
 
 fn self_only(args: &Args) -> Result<Datetime, Vec<SourceDiagnostic>> {
     if !args.named.is_empty() {
-        return Err(error(args, "the argument `self` is positional"));
+        return Err(error(
+            args,
+            MessageKey::PositionalNamed,
+            vec![MessageArg::Name("self".into())],
+        ));
     }
     match args.items.as_slice() {
         [Value::Datetime(value)] => Ok(*value),
-        [] => Err(error(args, "missing argument: self")),
-        [other] => {
-            Err(error(args, format!("expected datetime, found {}", other.type_name())))
-        }
-        _ => Err(error(args, "unexpected argument")),
+        [] => Err(missing(args, "self")),
+        [other] => Err(expected(args, &["datetime"], other)),
+        _ => Err(unexpected(args)),
     }
 }
 
@@ -85,29 +113,27 @@ fn native_datetime_today(
     _current_file: FileId,
 ) -> NativeResult {
     if !args.items.is_empty() {
-        return Err(error(args, "the argument `offset` is named"));
+        return Err(error(
+            args,
+            MessageKey::ArgumentIsNamed,
+            vec![MessageArg::Name("offset".into())],
+        ));
     }
     if args.named.keys().any(|name| name.as_str() != "offset") {
-        return Err(error(args, "unexpected argument"));
+        return Err(unexpected(args));
     }
     let offset = match args.named.get("offset") {
         None | Some(Value::Auto) => None,
         Some(Value::Int(hours)) => Some(Duration::from_hours(*hours)),
         Some(Value::Duration(duration)) => Some(*duration),
         Some(other) => {
-            return Err(error(
-                args,
-                format!(
-                    "expected auto, integer, or duration, found {}",
-                    other.type_name()
-                ),
-            ))
+            return Err(expected(args, &["duration", "integer", "auto"], other))
         }
     };
     world
         .today(offset)
         .map(Value::Datetime)
-        .ok_or_else(|| error(args, "unable to get the current date"))
+        .ok_or_else(|| error(args, MessageKey::UnableToGetCurrentDate, vec![]))
 }
 
 fn native_datetime_display(
@@ -117,26 +143,24 @@ fn native_datetime_display(
     _current_file: FileId,
 ) -> NativeResult {
     if !args.named.is_empty() {
-        return Err(error(args, "the arguments `self` and `pattern` are positional"));
+        return Err(error(
+            args,
+            MessageKey::PositionalNamedPair,
+            vec![MessageArg::Name("self".into()), MessageArg::Name("pattern".into())],
+        ));
     }
     let (value, pattern) = match args.items.as_slice() {
         [Value::Datetime(value)] => (*value, None),
         [Value::Datetime(value), Value::Auto] => (*value, None),
         [Value::Datetime(value), Value::Str(pattern)] => (*value, Some(pattern.as_str())),
-        [] => return Err(error(args, "missing argument: self")),
+        [] => return Err(missing(args, "self")),
         [other, ..] if !matches!(other, Value::Datetime(_)) => {
-            return Err(error(
-                args,
-                format!("expected datetime, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["datetime"], other))
         }
         [Value::Datetime(_), other] => {
-            return Err(error(
-                args,
-                format!("expected auto or string, found {}", other.type_name()),
-            ))
+            return Err(expected(args, &["string", "auto"], other))
         }
-        _ => return Err(error(args, "unexpected argument")),
+        _ => return Err(unexpected(args)),
     };
 
     let pattern = pattern.unwrap_or_else(|| match (value.year(), value.hour()) {
@@ -146,7 +170,7 @@ fn native_datetime_display(
         (None, None) => unreachable!("Datetime invariant"),
     });
     let format = time::format_description::parse_owned::<2>(pattern)
-        .map_err(|e| error(args, format_invalid_description(e)))?;
+        .map_err(|e| invalid_description_error(args, e))?;
     let rendered = match (
         value.year(),
         value.month(),
@@ -172,43 +196,81 @@ fn native_datetime_display(
         }
         _ => unreachable!("Datetime invariant"),
     }
-    .map_err(|e| error(args, format_error(e)))?;
+    .map_err(|e| format_failure(args, e))?;
     Ok(Value::Str(EcoString::from(rendered)))
 }
 
-fn format_error(error: Format) -> String {
-    match error {
-        Format::InvalidComponent(name) => format!("invalid component '{name}'"),
+fn format_failure(args: &Args, failure: Format) -> Vec<SourceDiagnostic> {
+    match failure {
+        Format::InvalidComponent(name) => error(
+            args,
+            MessageKey::DatetimeFormatInvalidComponent,
+            vec![MessageArg::Text(name.to_string())],
+        ),
         Format::InsufficientTypeInformation { .. } => {
-            "failed to format datetime (insufficient information)".into()
+            error(args, MessageKey::DatetimeFormatInsufficientInformation, vec![])
         }
-        err => format!("failed to format datetime in the requested format ({err})"),
+        err => error(
+            args,
+            MessageKey::DatetimeFormatFailed,
+            vec![MessageArg::External(err.to_string())],
+        ),
     }
 }
 
-fn format_invalid_description(error: InvalidFormatDescription) -> String {
-    match error {
-        InvalidFormatDescription::UnclosedOpeningBracket { index, .. } => {
-            format!("missing closing bracket for bracket at index {index}")
+fn invalid_description_error(
+    args: &Args,
+    failure: InvalidFormatDescription,
+) -> Vec<SourceDiagnostic> {
+    let index = |index: usize| MessageArg::Int(index as i64);
+    match failure {
+        InvalidFormatDescription::UnclosedOpeningBracket { index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseUnclosedBracket,
+            vec![index(at)],
+        ),
+        InvalidFormatDescription::InvalidComponentName { name, index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseInvalidComponentName,
+            vec![MessageArg::Text(name.to_string()), index(at)],
+        ),
+        InvalidFormatDescription::InvalidModifier { value, index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseInvalidModifier,
+            vec![MessageArg::Text(value.to_string()), index(at)],
+        ),
+        InvalidFormatDescription::Expected { what, index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseExpected,
+            vec![MessageArg::External(what.to_string()), index(at)],
+        ),
+        InvalidFormatDescription::MissingComponentName { index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseMissingComponentName,
+            vec![index(at)],
+        ),
+        InvalidFormatDescription::MissingRequiredModifier { name, index: at, .. } => {
+            error(
+                args,
+                MessageKey::DatetimeParseMissingRequiredModifier,
+                vec![MessageArg::External(name.to_string()), index(at)],
+            )
         }
-        InvalidFormatDescription::InvalidComponentName { name, index, .. } => {
-            format!("invalid component name '{name}' at index {index}")
+        InvalidFormatDescription::NotSupported { context, what, index: at, .. } => {
+            error(
+                args,
+                MessageKey::DatetimeParseNotSupported,
+                vec![
+                    MessageArg::External(what.to_string()),
+                    MessageArg::External(context.to_string()),
+                    index(at),
+                ],
+            )
         }
-        InvalidFormatDescription::InvalidModifier { value, index, .. } => {
-            format!("invalid modifier '{value}' at index {index}")
-        }
-        InvalidFormatDescription::Expected { what, index, .. } => {
-            format!("expected {what} at index {index}")
-        }
-        InvalidFormatDescription::MissingComponentName { index, .. } => {
-            format!("expected component name at index {index}")
-        }
-        InvalidFormatDescription::MissingRequiredModifier { name, index, .. } => {
-            format!("missing required modifier {name} for component at index {index}")
-        }
-        InvalidFormatDescription::NotSupported { context, what, index, .. } => {
-            format!("{what} is not supported in {context} at index {index}")
-        }
-        err => format!("failed to parse datetime format ({err})"),
+        err => error(
+            args,
+            MessageKey::DatetimeParseFailed,
+            vec![MessageArg::External(err.to_string())],
+        ),
     }
 }

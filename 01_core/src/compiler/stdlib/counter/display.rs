@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter/display.md
-//! @prompt-hash a36cf120
+//! @prompt-hash 5f4db613
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -19,17 +19,8 @@ pub(super) fn render(
     ctx.mark_filtered_counter_read(&counter.key);
     let requested = args.named.get("at").unwrap_or(&Value::Auto);
     if matches!(requested, Value::Auto) {
-        if !ctx.in_context {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                "counter.display() can only be used inside context",
-            )]);
-        }
-        if ctx.current_location.is_none() {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                "counter.display() requer uma localização de contexto",
-            )]);
+        if !ctx.in_context || ctx.current_location.is_none() {
+            return Err(context_required(span));
         }
     }
     let location = match resolve_counter_location(requested, ctx, span)? {
@@ -42,20 +33,16 @@ pub(super) fn render(
         .iter()
         .find(|(name, _)| name.as_str() != "at" && name.as_str() != "both")
     {
-        return Err(vec![SourceDiagnostic::error(
+        return fail(
             span,
-            format!("unexpected argument: {name}"),
-        )]);
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(name.to_string())],
+        );
     }
     let both = match args.named.get("both") {
         None => false,
         Some(Value::Bool(value)) => *value,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("expected boolean, found {}", other.type_name()),
-            )])
-        }
+        Some(other) => return expected_found(span, &["boolean"], other),
     };
 
     let history = if is_filtered_key(&counter.key) {
@@ -192,17 +179,8 @@ pub(super) fn render(
             )?;
             Ok(Value::Content(super::super::state::value_to_content(&result)))
         }
-        [other] => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "counter.display() requer string ou função como argumento, recebeu {}",
-                other.type_name()
-            ),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            span,
-            "counter.display() requer 0 ou 1 argumentos".to_string(),
-        )]),
+        [other] => expected_found(span, &["string", "function", "auto"], other),
+        _ => fail(span, MessageKey::UnexpectedArgument, vec![]),
     }
 }
 
@@ -356,8 +334,8 @@ mod batch_f_tests {
             )
             .unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "counter.display() can only be used inside context"
+                errors[0].keyed.as_ref().map(|message| message.key),
+                Some(MessageKey::ContextRequired)
             );
         });
     }

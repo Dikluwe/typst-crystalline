@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/combinatorics
-Hash do Código: 031649f5
+Hash do Código: 8dc93d84
 
 ## Ownership and evidence
 
@@ -14,3 +14,7 @@ Accept only Int arguments and keep the existing diagnostics of this consumer. Mo
 ## Acceptance
 
 Preserve the L1 suite and calc tests, build, and pass `crystalline-lint .` with correct ownership and hashes. Do not infer performance gains from this separation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `calc/combinatorics.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

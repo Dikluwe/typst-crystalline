@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter/filtered_reads.md
-//! @prompt-hash d842cbb1
+//! @prompt-hash 8e50571f
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -38,22 +38,14 @@ pub(super) fn resolve_counter_location(
         Value::Location(location) => Ok(Value::Location(*location)),
         Value::Selector(selector) => match ctx.introspector.query(selector).as_slice() {
             [location] => Ok(Value::Location(*location)),
-            [] => Err(vec![SourceDiagnostic::error(
-                span,
-                "selector does not match any element",
-            )]),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                "selector matches multiple elements",
-            )]),
+            [] => fail(span, MessageKey::SelectorMatchesNothing, vec![]),
+            _ => fail(span, MessageKey::SelectorMatchesMultiple, vec![]),
         },
-        other => Err(vec![SourceDiagnostic::error(
+        other => expected_found(
             span,
-            format!(
-                "expected label, function, location, selector, or auto, found {}",
-                other.type_name()
-            ),
-        )]),
+            &["label", "function", "location", "selector", "auto"],
+            other,
+        ),
     };
     ctx.observe_context_read(
         crate::compiler::eval::ContextReadRequest::CounterResolve {
@@ -113,16 +105,10 @@ pub(crate) fn counter_get_owned(
     }
     ctx.mark_filtered_counter_read(&counter.key);
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "counter.get() can only be used inside context",
-        )]);
+        return Err(context_required(span));
     }
     let Some(location) = ctx.current_location else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "counter.get() requer uma localização de contexto",
-        )]);
+        return Err(context_required(span));
     };
     counter_at_location_owned(counter, location, ctx, scopes, engine, span)
 }
@@ -203,14 +189,7 @@ pub(crate) fn counter_final_owned(
         ctx.mark_filtered_counter_read(&counter.key);
     }
     if !ctx.in_context || ctx.current_location.is_none() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "can only be used when context is known",
-        )
-        .with_hint("try wrapping this in a `context` expression")
-        .with_hint(
-            "the `context` expression should wrap everything that depends on this function",
-        )]);
+        return Err(context_required(span));
     }
     if !filtered {
         return counter_final(counter, ctx, span);
@@ -486,13 +465,16 @@ mod tests {
         assert_eq!(errors.len(), 1);
         let error = &errors[0];
         assert_eq!(error.severity, Severity::Error);
-        assert_eq!(error.message, "can only be used when context is known");
+        assert_eq!(
+            error.keyed.as_ref().map(|message| message.key),
+            Some(MessageKey::ContextRequired)
+        );
         assert_eq!(error.span, span);
         assert_eq!(source.span_byte_range(error.span), Some(0..source.text().len()));
-        assert_eq!(error.hints, vec![
-            "try wrapping this in a `context` expression",
-            "the `context` expression should wrap everything that depends on this function",
-        ]);
+        assert_eq!(
+            error.keyed_hints.iter().map(|hint| hint.key).collect::<Vec<_>>(),
+            vec![MessageKey::TryWrappingInContext, MessageKey::ContextShouldWrapDependents]
+        );
         assert!(error.trace.is_empty());
     }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/round.md
-//! @prompt-hash 2a4da0c3
+//! @prompt-hash 045905b8
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -20,13 +20,8 @@ pub(crate) fn calc_floor(
         [Value::Decimal(d)] => {
             d.floor().to_i64().map(Value::Int).ok_or_else(|| too_large(args.span))
         }
-        [other] => err(format!(
-            "calc.floor() requer Int ou Float, recebeu {}",
-            other.type_name()
-        )),
-        _ => {
-            err(format!("calc.floor() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -44,10 +39,8 @@ pub(crate) fn calc_ceil(
         [Value::Decimal(d)] => {
             d.ceil().to_i64().map(Value::Int).ok_or_else(|| too_large(args.span))
         }
-        [other] => {
-            err(format!("calc.ceil() requer Int ou Float, recebeu {}", other.type_name()))
-        }
-        _ => err(format!("calc.ceil() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -61,12 +54,7 @@ pub(crate) fn calc_round(
     let digits: i64 = match args.named.get("digits") {
         Some(v) => match v {
             Value::Int(i) => *i,
-            other => {
-                return err(format!(
-                    "calc.round() argumento 'digits' requer Int, recebeu {}",
-                    other.type_name()
-                ))
-            }
+            other => return Err(expected_found(Span::detached(), INT_ARG, other)),
         },
         None => 0,
     };
@@ -79,7 +67,7 @@ pub(crate) fn calc_round(
             .find(|k| k.as_str() != "digits")
             .map(|k| k.as_str())
             .unwrap_or("?");
-        return err(format!("calc.round() argumento nomeado desconhecido: '{bad}'"));
+        return unexpected_named(bad);
     }
 
     match args.items.as_slice() {
@@ -90,12 +78,9 @@ pub(crate) fn calc_round(
             if digits >= 0 {
                 Ok(Value::Int(*i))
             } else {
-                round_int_com_precisao(*i, digits).map(Value::Int).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        "calc.round() resultado fora do alcance i64".to_string(),
-                    )]
-                })
+                round_int_com_precisao(*i, digits)
+                    .map(Value::Int)
+                    .ok_or_else(|| too_large(args.span))
             }
         }
         // P817-D — paridade vanilla: `round(Float)` → `Float` (não `Int`).
@@ -124,20 +109,10 @@ pub(crate) fn calc_round(
         // (midpoint away from zero).
         [Value::Decimal(d)] => {
             let digits = digits.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-            d.round_with_digits(digits).map(Value::Decimal).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    "calc.round() resultado fora do alcance decimal".to_string(),
-                )]
-            })
+            d.round_with_digits(digits).map(Value::Decimal).ok_or_else(|| too_large(args.span))
         }
-        [other] => err(format!(
-            "calc.round() requer Int ou Float, recebeu {}",
-            other.type_name()
-        )),
-        _ => {
-            err(format!("calc.round() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -185,13 +160,8 @@ pub(crate) fn calc_trunc(
         [Value::Decimal(d)] => {
             d.trunc().to_i64().map(Value::Int).ok_or_else(|| too_large(args.span))
         }
-        [other] => err(format!(
-            "calc.trunc() requer Int ou Float, recebeu {}",
-            other.type_name()
-        )),
-        _ => {
-            err(format!("calc.trunc() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 
@@ -208,13 +178,8 @@ pub(crate) fn calc_fract(
         [Value::Float(f)] => Ok(Value::Float(f.fract())),
         // P817-D — paridade vanilla `calc.fract(decimal)` → decimal.
         [Value::Decimal(d)] => Ok(Value::Decimal(d.fract())),
-        [other] => err(format!(
-            "calc.fract() requer Int ou Float, recebeu {}",
-            other.type_name()
-        )),
-        _ => {
-            err(format!("calc.fract() requer 1 argumento, recebeu {}", args.items.len()))
-        }
+        [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
+        _ => arity_err(args, &["value"]),
     }
 }
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: a4a57c8d
+Hash do Código: aa737901
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -382,3 +382,7 @@ Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contr
 `int`, `float` and `range` emit keyed diagnostics instead of English literals: each `error` text of `## Contracts` is now the `en` rendering of a `MessageKey` (`MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` with the hint `TryRemovingName`, `ExpectedFound` with `Types` and `Type` arguments, `IntegerTooLarge` and `IntegerTooSmall` with the hints `ValueDoesNotFitI64` and `TryUsingFloat`, `StringMustNotBeEmpty`, `StringInvalidDigits`, `StringInvalidDigitsBase`, `BaseOnlyForStrings`, `BaseOutOfRange`, `NumberTooLarge`, `InvalidFloat`, `NumberMustNotBeZero`). The English rendering is byte-identical to the previous literals. `bytes`, `datetime` and `symbol` keep their literals and are migrated later.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `foundations/cast.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

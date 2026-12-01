@@ -1,14 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/version.md
-//! @prompt-hash a6306fc5
+//! @prompt-hash 0f1ef4f1
 //! @layer L1
 //! @updated 2026-08-23
 
-use super::super::err;
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use crate::entities::version::Version;
@@ -22,13 +24,33 @@ fn version_required(args: &mut Args, name: &str) -> SourceResult<ArgOccurrence> 
         return Ok(arg);
     }
     if let Some(arg) = occurrences.iter().find(|arg| arg.name.as_deref() == Some(name)) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             version_anchor(arg.span, args.span),
-            format!("the argument `{name}` is positional"),
+            Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
         )
-        .with_hint(format!("try removing `{name}:`"))]);
+        .with_hint_key(Message::new(
+            MessageKey::TryRemovingName,
+            vec![MessageArg::Name(name.into())],
+        ))]);
     }
-    Err(vec![SourceDiagnostic::error(args.span, format!("missing argument: {name}"))])
+    fail(args.span, MessageKey::MissingArgument, vec![MessageArg::Name(name.into())])
+}
+
+/// One keyed error (ADR-0133) at `span`.
+fn fail<T>(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(span, Message::new(key, args))])
+}
+
+/// `expected {accepted}, found {type of found}` at `span`.
+fn expected_found<T>(span: Span, accepted: &[&str], found: &Value) -> SourceResult<T> {
+    fail(
+        span,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
 }
 
 fn version_anchor(span: Span, fallback: Span) -> Span {
@@ -45,36 +67,42 @@ fn native_version_at(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     let mut args = args.clone();
     let receiver = version_required(&mut args, "self")?;
     let Value::Version(version) = receiver.value else {
-        return Err(vec![SourceDiagnostic::error(
+        return expected_found(
             version_anchor(receiver.value_span, args.span),
-            format!("expected version, found {}", vanilla_type_name(&receiver.value)),
-        )]);
+            &["version"],
+            &receiver.value,
+        );
     };
     let arg = version_required(&mut args, "index")?;
     let Value::Int(index) = arg.value else {
-        return Err(vec![SourceDiagnostic::error(
+        return expected_found(
             version_anchor(arg.value_span, args.span),
-            format!("expected integer, found {}", vanilla_type_name(&arg.value)),
-        )]);
+            &["integer"],
+            &arg.value,
+        );
     };
     if let Some(arg) = args.occurrence_sequence().first() {
         let message = match &arg.name {
-            Some(name) => format!("unexpected argument: {name}"),
-            None => "unexpected argument".into(),
+            Some(name) => Message::new(
+                MessageKey::UnexpectedNamedArgument,
+                vec![MessageArg::Name(name.to_string())],
+            ),
+            None => Message::new(MessageKey::UnexpectedArgument, vec![]),
         };
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             version_anchor(arg.span, args.span),
             message,
         )]);
     }
-    version
-        .at(index)
-        .map(Value::Int)
-        .map_err(|message| vec![SourceDiagnostic::error(args.span, message)])
+    version.at(index).map(Value::Int).map_err(|message| {
+        vec![SourceDiagnostic::error_key(
+            args.span,
+            Message::new(MessageKey::External, vec![MessageArg::External(message)]),
+        )]
+    })
 }
 
 pub(crate) fn version_type_field(field: &str) -> Option<Value> {
@@ -108,6 +136,16 @@ pub(crate) fn dispatch_version_method(
     }
 }
 
+/// `unexpected argument: {name}` for the first named argument.
+fn named_error(args: &Args) -> SourceResult<Value> {
+    let name = args.named.keys().next().map(|name| name.to_string()).unwrap_or_default();
+    fail(
+        Span::detached(),
+        MessageKey::UnexpectedNamedArgument,
+        vec![MessageArg::Name(name)],
+    )
+}
+
 /// Sem `pre`/`build` (não existem no Typst — ver P684); argumentos nomeados são erro.
 /// `version(...)` → `Value::Version`.
 ///
@@ -122,17 +160,13 @@ pub fn native_version(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    fn as_nonneg_int(v: &Value, name: &str) -> Result<u64, String> {
+    fn as_nonneg_int(v: &Value, accepted: &[&str]) -> SourceResult<u64> {
         match v {
             Value::Int(i) if *i < 0 => {
-                Err(format!("version(): '{}' não pode ser negativo", name))
+                fail(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![])
             }
             Value::Int(i) => Ok(*i as u64),
-            other => Err(format!(
-                "version(): '{}' espera Int, recebeu {}",
-                name,
-                other.type_name()
-            )),
+            other => expected_found(Span::detached(), accepted, other),
         }
     }
 
@@ -144,7 +178,11 @@ pub fn native_version(
         return match args.items.as_slice() {
             [Value::Str(s)] => match Version::from_str(s) {
                 Some(v) => Ok(Value::Version(Arc::new(v))),
-                None => err(format!("version(): string inválida: '{}'", s)),
+                None => fail(
+                    Span::detached(),
+                    MessageKey::InvalidVersionString,
+                    vec![MessageArg::Text(s.to_string())],
+                ),
             },
             _ => unreachable!(),
         };
@@ -155,16 +193,13 @@ pub fn native_version(
         && matches!(args.items[0], Value::Str(_))
         && !args.named.is_empty()
     {
-        return err(
-            "version(): não pode misturar string posicional com argumentos nomeados"
-                .to_string(),
-        );
+        return named_error(args);
     }
 
     // Nas formas de componentes (posicional ou array) o vanilla não aceita
     // argumentos nomeados (`pre`/`build` não existem — P684).
     if !args.named.is_empty() {
-        return err("version(): não aceita argumentos nomeados".to_string());
+        return named_error(args);
     }
 
     // Forma array (P682): único posicional `Array` → componentes; caso contrário
@@ -178,17 +213,15 @@ pub fn native_version(
         args.items.iter().collect()
     };
 
-    let mut components = Vec::with_capacity(components_values.len());
-    for (i, v) in components_values.iter().enumerate() {
-        let name = match i {
-            0 => "major",
-            1 => "minor",
-            2 => "patch",
-            _ => "componente",
+    let accepted: &[&str] =
+        if matches!(args.items.as_slice(), [Value::Array(_)]) {
+            &["integer"]
+        } else {
+            &["integer", "array"]
         };
-        let n = as_nonneg_int(v, name)
-            .map_err(|msg| vec![SourceDiagnostic::error(Span::detached(), msg)])?;
-        components.push(n);
+    let mut components = Vec::with_capacity(components_values.len());
+    for v in components_values.iter() {
+        components.push(as_nonneg_int(v, accepted)?);
     }
 
     Ok(Value::Version(Arc::new(Version::from_components(components))))
@@ -212,17 +245,17 @@ mod tests {
             assert_eq!(result.unwrap(), expected, "{expression}");
         }
         for (expression, message) in [
-            ("version.at(version())", "missing argument: index"),
+            ("version.at(version())", "MissingArgument(index)"),
             (
                 "version.at(version(),-1)",
-                "component index out of bounds (index: -1, len: 0)",
+                "External(component index out of bounds (index: -1, len: 0))",
             ),
-            ("version.at(version(1),index:0)", "the argument `index` is positional"),
-            ("version(1).at(0,other:1)", "unexpected argument: other"),
-            ("version.at(version(1),0.0)", "expected integer, found float"),
+            ("version.at(version(1),index:0)", "PositionalNamed(index)"),
+            ("version(1).at(0,other:1)", "UnexpectedNamedArgument(other)"),
+            ("version.at(version(1),0.0)", "ExpectedFound(integer, float)"),
         ] {
             let (result, _) = eval_expression(&world, expression);
-            assert_eq!(result.unwrap_err()[0].message, message, "{expression}");
+            assert_eq!(crate::compiler::stdlib::calc::described(&result.unwrap_err()[0]), message, "{expression}");
         }
     }
 

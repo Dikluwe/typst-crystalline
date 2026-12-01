@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: eb079d71
+Hash do Código: 1e9e64a0
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -65,3 +65,5 @@ The original specification and its construction chronology are preserved in
 `MessageKey` is a closed enumeration of diagnostic messages, with `ALL` and `name()`. `MessageArg` is the typed argument (`Name`, `Type`, `Types`, `Repr`, `Int`, `Text`, `External`) and `Message` pairs a key with its arguments. `SourceDiagnostic` gains `keyed: Option<Message>` and `keyed_hints: Vec<Message>`, built with `error_key`, `warning_key` and `with_hint_key`; a keyed diagnostic has an empty `message` and empty `hints`. The text of a key is owned by the L2 catalog, never by L1. The legacy `message` and `hints` stay as the migration channel.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch1` (ADR-0133) added the keys of the `calc`, `counter`, `foundations` and `primitives_constructors` stdlib messages to `message_keys!` (for example `ResultTooLarge`, `NumberOutOfRange`, `ContextRequired`, `DatetimeParse*`, `External`), each documented with its English template.

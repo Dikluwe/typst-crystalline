@@ -1,5 +1,5 @@
 # L0 — counter object and methods
-Hash do Código: 37906336
+Hash do Código: 7c8a69ba
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde
@@ -45,3 +45,7 @@ Under cfg(p1339_observation) only, semantic occurrence event uses actual key/act
 Construct user-vs-element collision/Footnote distinct keys, canonical bare-selector equality/real count, actual aliases/homonyms/nonlocatable Cell/Text/StrongEmph; update scalar/array/Func/step levels, six static-bound equivalents, contextual get/at/final/display/both logical numbers. Test demanded future invalid Func/get-before-error, lazy unread callbacks, moved labels, old-string outputs/fallbacks and callback own reads without duplicate numbering. Page tests per-PDF1,explicit 7/mid update/step/total/final/HTML/no-realized-fallback, no leakage across bundle. Args Some/None receiver/default/leftover/no consumed carrier and dead-wrapper absence preserve observable behavior.
 
 Preserve existing source-value spans/diag exactness; language values/text/morphology/pages govern, not Rust Eq/PDF bytes. Functional RED→GREEN/bilateral controls, valid 1:1/V26 before restricted owner reseal/build/workspace/doctests/strict Clippy/Rustdoc/fmt/strict-reverse V1/V5/V15/V26/V16 no increase, sequential 12GiB/High8GiB/swap0/jobs1. debug 0/incremental0 validation only/no inferred product gain. Unverified BeforeAfter/Args public gates, unsupported key kinds and legacy diagnostics remain explicit, no universal counter/selector/render certification from façade support.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `counter.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

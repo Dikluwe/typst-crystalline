@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 5b9779d5
+//! @prompt-hash 295ca80d
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -333,6 +333,30 @@ pub(crate) fn eval_for_test_with_limits<W: World>(
 
 #[cfg(test)]
 mod regressions {
+    /// A diagnostic's keyed message as `Key(arg, ...)` (ADR-0133), or its
+    /// legacy text; lists of types are joined with `|`.
+    fn described(d: &crate::entities::source_result::SourceDiagnostic) -> String {
+        use crate::entities::source_result::MessageArg;
+        let Some(message) = &d.keyed else { return d.message.clone() };
+        if message.args.is_empty() {
+            return message.key.name().to_string();
+        }
+        let args: Vec<String> = message
+            .args
+            .iter()
+            .map(|arg| match arg {
+                MessageArg::Name(text)
+                | MessageArg::Type(text)
+                | MessageArg::Repr(text)
+                | MessageArg::Text(text)
+                | MessageArg::External(text) => text.clone(),
+                MessageArg::Types(items) => items.join("|"),
+                MessageArg::Int(number) => number.to_string(),
+            })
+            .collect();
+        format!("{}({})", message.key.name(), args.join(", "))
+    }
+
     use super::*;
     use crate::compiler::scopes::Scopes;
     use crate::contracts::world::World;
@@ -4060,7 +4084,7 @@ mod regressions {
         // observável em mensagens de erro; vanilla `version.rs:124-127`).
         assert!(
             err.iter().any(
-                |d| d.message == "component index out of bounds (index: -10, len: 3)"
+                |d| described(d) == "External(component index out of bounds (index: -10, len: 3))"
             ),
             "recebido: {:?}",
             err.iter().map(|d| &d.message).collect::<Vec<_>>()
@@ -5658,17 +5682,13 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let result = eval_for_test(&world, &src);
         let err = result.unwrap_err();
+        assert_eq!(described(&err[0]), "CannotApplyDecimalFloat");
         assert!(
-            err[0]
-                .message
-                .contains("cannot apply this operation to a decimal and a float"),
-            "mensagem dedicada decimal×float: {:?}",
-            err[0].message
-        );
-        assert!(
-            err[0].hints.iter().any(|h| h.contains("float(value)")),
+            err[0].keyed_hints.iter().any(|h| {
+                h.key == crate::entities::source_result::MessageKey::TryCastingDecimalToFloat
+            }),
             "hint de cast explícito: {:?}",
-            err[0].hints
+            err[0].keyed_hints
         );
     }
 
@@ -10580,9 +10600,9 @@ mod regressions {
         assert!(result.is_err(), "regex inválida deve produzir erro");
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("regex"),
+            described(&err[0]).contains("regex"),
             "mensagem deve mencionar regex: {:?}",
-            err[0].message
+            err[0]
         );
     }
 
@@ -11124,14 +11144,9 @@ mod regressions {
         let world = MockWorld::new("#target()");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "can only be used when context is known");
-        assert_eq!(
-            diags[0].hints,
-            vec![
-                "try wrapping this in a `context` expression".to_string(),
-                "the `context` expression should wrap everything that depends on this function".to_string(),
-            ]
-        );
+        assert_eq!(described(&diags[0]), "ContextRequired");
+        let hints: Vec<&str> = diags[0].keyed_hints.iter().map(|m| m.key.name()).collect();
+        assert_eq!(hints, ["TryWrappingInContext", "ContextShouldWrapDependents"]);
     }
 
     #[test]
@@ -11140,7 +11155,7 @@ mod regressions {
         let world = MockWorld::new("#target(1)");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "unexpected argument");
+        assert_eq!(described(&diags[0]), "UnexpectedArgument");
     }
 
     #[test]
@@ -11149,7 +11164,7 @@ mod regressions {
         let world = MockWorld::new("#target(x: 1)");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "unexpected argument: x");
+        assert_eq!(described(&diags[0]), "UnexpectedNamedArgument(x)");
     }
 
     #[test]
@@ -19023,10 +19038,10 @@ mod regressions {
             let world = MockWorld::new(source);
             let diagnostics = eval_for_test(&world, &world.source).unwrap_err();
             let diagnostic = diagnostics.first().expect("diagnóstico obrigatório");
-            assert!(diagnostic.message.starts_with("invalid variant value: \""));
+            assert!(described(diagnostic).starts_with("InvalidVariantValue(\""));
             assert_eq!(
-                diagnostic.hints,
-                ["variant value must be exactly one grapheme cluster"]
+                diagnostic.keyed_hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
+                ["VariantValueOneGrapheme"]
             );
         }
     }
@@ -21343,10 +21358,10 @@ mod regressions {
     fn p640_counter_display_at_invalid_message() {
         let world = MockWorld::new("#let x = counter(\"x\").display(\"1.\", at: 123)");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(
             msg.contains(
-                "expected label, function, location, selector, or auto, found int"
+                "ExpectedFound(label|function|location|selector|auto, integer)"
             ),
             "mensagem inesperada: {msg}"
         );
@@ -23823,11 +23838,11 @@ mod regressions {
         // - Float → "expected integer or ratio, found float"
         // - Ratio fora de [0%,100%] → "ratio must be between 0% and 100%"
         let e = p729_eval("#rgb(300, 0, 0)").unwrap_err();
-        assert_eq!(e[0].message, "number must be between 0 and 255");
+        assert_eq!(described(&e[0]), "NumberOutOfRange(0, 255)");
         let e2 = p729_eval("#rgb(0.5, 0, 0)").unwrap_err();
-        assert_eq!(e2[0].message, "expected integer or ratio, found float");
+        assert_eq!(described(&e2[0]), "ExpectedFound(integer|ratio, float)");
         let e3 = p729_eval("#rgb(150%, 0%, 0%)").unwrap_err();
-        assert_eq!(e3[0].message, "ratio must be between 0% and 100%");
+        assert_eq!(described(&e3[0]), "RatioOutOfRange");
     }
 
     // ── Passo 740E — repr de NaN e ±inf ────────────────────────────────────
@@ -24423,7 +24438,7 @@ mod regressions {
         }
 
         fn p843_erro(code: &str) -> String {
-            p843_eval(code).unwrap_err()[0].message.to_string()
+            described(&p843_eval(code).unwrap_err()[0])
         }
 
         // ── F1 — constructor `duration(weeks: ...)` (suporte ao repr) ──────────
@@ -24520,7 +24535,7 @@ mod regressions {
         fn p843_f4_bytes_int_erra_mensagem_vanilla() {
             assert_eq!(
                 p843_erro("#let r = bytes(3)"),
-                "expected string, array, or bytes, found integer"
+                "ExpectedFound(string|array|bytes, integer)"
             );
         }
 
@@ -24528,11 +24543,11 @@ mod regressions {
         fn p843_f4_bytes_fora_de_faixa_erra() {
             assert_eq!(
                 p843_erro("#let r = bytes((256,))"),
-                "number must be between 0 and 255"
+                "NumberOutOfRange(0, 255)"
             );
             assert_eq!(
                 p843_erro("#let r = bytes((-1,))"),
-                "number must be between 0 and 255"
+                "NumberOutOfRange(0, 255)"
             );
         }
 
@@ -24583,24 +24598,24 @@ mod regressions {
         fn p843_f5_datetime_validacoes_vanilla() {
             assert_eq!(
                 p843_erro("#let r = datetime(year: 2024, month: 13, day: 1)"),
-                "month is invalid"
+                "MonthInvalid"
             );
             assert_eq!(
                 p843_erro("#let r = datetime(year: 2024, month: 2, day: 30)"),
-                "date is invalid"
+                "DateInvalid"
             );
             assert_eq!(
                 p843_erro("#let r = datetime(hour: 25, minute: 0, second: 0)"),
-                "time is invalid"
+                "TimeInvalid"
             );
-            assert_eq!(p843_erro("#let r = datetime(year: 2024)"), "date is incomplete");
+            assert_eq!(p843_erro("#let r = datetime(year: 2024)"), "DateIncomplete");
             assert_eq!(
                 p843_erro("#let r = datetime(year: 2024, month: 1, day: 1, hour: 14)"),
-                "time is incomplete"
+                "TimeIncomplete"
             );
             assert_eq!(
                 p843_erro("#let r = datetime()"),
-                "at least one of date or time must be fully specified"
+                "DateOrTimeMustBeComplete"
             );
         }
 
@@ -27473,11 +27488,9 @@ mod regressions {
             "#let d = datetime(year: 2024, month: 2, day: 29)\n#let x = datetime.display(d, \"[hour]\")",
         )
         .unwrap_err();
-        assert!(errors.iter().any(|error| {
-            error
-                .message
-                .contains("failed to format datetime (insufficient information)")
-        }));
+        assert!(errors
+            .iter()
+            .any(|error| described(error) == "DatetimeFormatInsufficientInformation"));
     }
 
     #[test]
@@ -32814,7 +32827,7 @@ mod regressions {
                 ),
                 (
                     "#selector([].func().with(()))",
-                    "only element functions can be used as selectors",
+                    "OnlyElementFunctionsAsSelectors",
                 ),
                 (
                     "#[].func().with(()).where()",
@@ -32822,12 +32835,12 @@ mod regressions {
                 ),
                 (
                     "#let sequence=()=>[]\n#selector(sequence)",
-                    "only element functions can be used as selectors",
+                    "OnlyElementFunctionsAsSelectors",
                 ),
             ] {
                 let world = MockWorld::new(source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(errors[0].message, message, "{source}: {errors:?}");
+                assert_eq!(described(&errors[0]), message, "{source}: {errors:?}");
             }
         }
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/query
-Hash do Código: 33f15fe5
+Hash do Código: 4f0593f9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -43,3 +43,7 @@ query/locate validate new selector locatability before selection or read observa
 Preserve existing syntax/semantics/morphology/diagnostics/hints/spans/defaults/bindings/public identity and exact snapshot/observation boundaries. This consolidation changes no code/compatibility/public contract/product default/phase. The bare-selector approval covers carrier/construction/repr/equality/composition/locatability only. Cell show/body/fields/explicit-implicit realization/positions/padding/spans/header-footer/lexical scope require their separate measured owners and public/phase gates; subsequent independent approvals do not imply universal table parity. Preserve negative controls. Atomic materialization follows language-functional RED before safe static code,1:1/V26 before restricted manifest reseal/build/core suite/lint, and bare/where/true-alias equality/direct-composed query-counter/homonym/partial/closure revalidation, preserving Equation/query controls.
 
 For catalog refinement require functional RED→GREEN/bilateral controls, valid 1:1/pins before restricted reseal/build/workspace/strict Clippy/Rustdoc/fmt/strict-reverse lineage, sequential 12GiB/High 8GiB/swap 0/jobs 1. debug 0/incremental 0 is validation environment only; measured resources, not presumed product gain. Unrelated counter/realization/phase gaps retain separate gates.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The error and hint messages built in `foundations/query.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

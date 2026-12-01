@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc.md
-//! @prompt-hash c53948cf
+//! @prompt-hash b7f3ada3
 //! @layer L1
 //! @updated 2026-05-20
 //!
@@ -22,13 +22,15 @@ use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
-use super::{err, expect_no_named};
+use super::expect_no_named;
 
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::func::Func;
 use crate::entities::layout_types::{Abs, Angle, Length, Ratio};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -61,8 +63,10 @@ pub(crate) use self::logarithms::{
 };
 pub(crate) use self::norm::calc_norm;
 use self::numeric::{
-    coerce_to_f64, decimal_and_float, float_to_int, not_a_real_number, positional_span,
-    reject_nan, too_large, DecNum, DecNumPair,
+    arity_err, coerce_to_f64, decimal_and_float, expected_found,
+    expected_integers, float_to_int, keyed, keyed_err, keyed_list,
+    not_a_real_number, positional_span, reject_nan, too_large, unexpected_named, DecNum,
+    DecNumPair, DEC_NUM_ARG, FLOAT_ARG, INT_ARG, NUM_ARG,
 };
 pub(crate) use self::power::{calc_pow, calc_root, calc_sqrt};
 pub(crate) use self::round::{calc_ceil, calc_floor, calc_fract, calc_round, calc_trunc};
@@ -221,6 +225,30 @@ mod calc_test_support {
     }
 }
 
+/// A diagnostic's keyed message as `Key(arg, ...)`, to assert its identity
+/// and arguments (ADR-0133); lists of types are joined with `|`.
+#[cfg(test)]
+pub(in crate::compiler::stdlib) fn described(d: &SourceDiagnostic) -> String {
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
+}
+
 #[cfg(test)]
 mod p1328_tests {
     use crate::compiler::eval::{
@@ -250,7 +278,7 @@ mod p1328_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -329,7 +357,7 @@ mod p1328_tests {
     fn bare_diagnostic(errors: &[SourceDiagnostic], message: &str, span: Span) {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let d = &errors[0];
-        assert_eq!(d.message, message);
+        assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
         assert!(d.hints.is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
@@ -426,7 +454,7 @@ mod p1328_tests {
                 bare_diagnostic(
                     &native(&args, features).unwrap_err(),
                     &if count == 0 {
-                        String::from("missing argument: value")
+                        String::from("MissingArgument(value)")
                     } else {
                         CONTENT_ERROR.into()
                     },
@@ -436,7 +464,7 @@ mod p1328_tests {
             bare_diagnostic(
                 &native(&Args::positional(vec![Value::Int(i64::MIN)]), features)
                     .unwrap_err(),
-                "the result is too large",
+                "ResultTooLarge",
                 Span::detached(),
             );
             for (input, expected) in [
@@ -461,7 +489,7 @@ mod p1328_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, CONTENT_ERROR, "{text}");
+            assert_eq!(super::described(d), CONTENT_ERROR, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}: {d:?}");
             let start = text.rfind(anchor).unwrap();
@@ -524,7 +552,7 @@ mod p1328_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1);
             let d = &errors[0];
-            assert_eq!(d.message, CONTENT_ERROR);
+            assert_eq!(super::described(d), CONTENT_ERROR);
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             assert!(d.trace.is_empty());
@@ -557,7 +585,7 @@ mod p1328_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1);
             let d = &errors[0];
-            assert_eq!(d.message, "the result is too large");
+            assert_eq!(super::described(d), "ResultTooLarge");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             assert!(d.trace.is_empty());
@@ -571,17 +599,17 @@ mod p1328_tests {
             for (expr, message, name) in [
                 (
                     "calc.abs(\"x\")",
-                    "expected integer, float, length, angle, ratio, fraction, or decimal, found string",
+                    "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, string)",
                     "abs",
                 ),
                 (
                     "calc.abs(sym.alpha)",
-                    "expected integer, float, length, angle, ratio, fraction, or decimal, found symbol",
+                    "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, symbol)",
                     "abs",
                 ),
                 (
                     "calc.sqrt([x])",
-                    "calc.sqrt(): esperava Int ou Float, recebeu content",
+                    "ExpectedFound(integer|float, content)",
                     "calc.sqrt",
                 ),
             ] {
@@ -591,7 +619,7 @@ mod p1328_tests {
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1, "{expr}: {errors:?}");
                 let d = &errors[0];
-                assert_eq!(d.message, message);
+                assert_eq!(super::described(d), message);
                 assert_eq!(d.severity, Severity::Error);
                 assert!(d.hints.is_empty());
                 let source = Source::new_with_parser(
@@ -639,7 +667,7 @@ mod p1329_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -718,7 +746,7 @@ mod p1329_tests {
     fn bare_diagnostic(errors: &[SourceDiagnostic], message: &str, span: Span) {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let d = &errors[0];
-        assert_eq!(d.message, message);
+        assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
         assert!(d.hints.is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
@@ -731,7 +759,7 @@ mod p1329_tests {
         super::calc_abs(&mut ctx, args, &world, world.main())
     }
 
-    const MIXED_ERROR: &str = "cannot take absolute value of this length";
+    const MIXED_ERROR: &str = "CannotTakeAbsoluteLength";
 
     // Observe the public language species and scalar magnitude, not render bytes
     // or Value's structural PartialEq. NaN is observed as a class, never equality.
@@ -930,7 +958,7 @@ mod p1329_tests {
                     {
                         MIXED_ERROR
                     } else {
-                        "unexpected argument"
+                        "UnexpectedArgument"
                     },
                     Span::detached(),
                 );
@@ -941,7 +969,7 @@ mod p1329_tests {
                     {
                         MIXED_ERROR
                     } else {
-                        "unexpected argument"
+                        "UnexpectedArgument"
                     },
                     Span::detached(),
                 );
@@ -987,7 +1015,7 @@ mod p1329_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             let start = text.rfind(anchor).unwrap();
@@ -1064,7 +1092,7 @@ mod p1329_tests {
                     let start = text.find("2pt + 3em").unwrap();
                     let errors = result.unwrap_err();
                     assert_eq!(errors.len(), 1);
-                    assert_eq!(errors[0].message, MIXED_ERROR);
+                    assert_eq!(super::described(&errors[0]), MIXED_ERROR);
                     assert_eq!(errors[0].severity, Severity::Error);
                     assert!(errors[0].hints.is_empty());
                     assert!(errors[0].trace.is_empty());
@@ -1104,7 +1132,7 @@ mod p1330_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -1183,7 +1211,7 @@ mod p1330_tests {
     fn bare_diagnostic(errors: &[SourceDiagnostic], message: &str, span: Span) {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let d = &errors[0];
-        assert_eq!(d.message, message);
+        assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
         assert!(d.hints.is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
@@ -1203,7 +1231,7 @@ mod p1330_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             let start = text.rfind(anchor).unwrap();
@@ -1224,7 +1252,7 @@ mod p1330_tests {
         }
     }
 
-    const OVERFLOW: &str = "the result is too large";
+    const OVERFLOW: &str = "ResultTooLarge";
 
     #[test]
     fn p1330_native_large_noninteger_species_do_not_inherit_integer_limit() {
@@ -1355,7 +1383,7 @@ mod p1330_tests {
                 args.named.insert("bad".into(), Value::Int(1));
                 bare_diagnostic(
                     &native(&args, features).unwrap_err(),
-                    if count == 0 { "missing argument: value" } else { OVERFLOW },
+                    if count == 0 { "MissingArgument(value)" } else { OVERFLOW },
                     Span::detached(),
                 );
                 if count != 1 {
@@ -1363,7 +1391,7 @@ mod p1330_tests {
                     bare_diagnostic(
                         &native(&args, features).unwrap_err(),
                         &if count == 0 {
-                            String::from("missing argument: value")
+                            String::from("MissingArgument(value)")
                         } else {
                             OVERFLOW.into()
                         },
@@ -1445,7 +1473,7 @@ mod p1330_tests {
                     let errors = result.unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(d.message, OVERFLOW);
+                    assert_eq!(super::described(d), OVERFLOW);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
                     assert!(d.trace.is_empty());
@@ -1492,7 +1520,7 @@ mod p1331_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -1586,7 +1614,7 @@ mod p1331_tests {
     fn bare_diagnostic(errors: &[SourceDiagnostic], message: &str, span: Span) {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let d = &errors[0];
-        assert_eq!(d.message, message);
+        assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
         assert!(d.hints.is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
@@ -1606,7 +1634,7 @@ mod p1331_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             let start = text.rfind(anchor).unwrap();
@@ -1628,7 +1656,7 @@ mod p1331_tests {
     }
 
     fn rejection(kind: &str) -> String {
-        format!("expected integer, float, length, angle, ratio, fraction, or decimal, found {kind}")
+        format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})")
     }
 
     fn family_values(features: Features) -> Vec<(Value, &'static str)> {
@@ -1767,7 +1795,7 @@ mod p1331_tests {
                     bare_diagnostic(
                         &native(&args, features).unwrap_err(),
                         &if count == 0 {
-                            "missing argument: value".into()
+                            "MissingArgument(value)".into()
                         } else {
                             rejection(kind)
                         },
@@ -1778,7 +1806,7 @@ mod p1331_tests {
                         bare_diagnostic(
                             &native(&args, features).unwrap_err(),
                             &if count == 0 {
-                                String::from("missing argument: value")
+                                String::from("MissingArgument(value)")
                             } else {
                                 rejection(kind)
                             },
@@ -1881,7 +1909,7 @@ mod p1331_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1);
             let d = &errors[0];
-            assert_eq!(d.message, rejection("boolean"));
+            assert_eq!(super::described(d), rejection("boolean"));
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             assert!(d.trace.is_empty());
@@ -1930,13 +1958,13 @@ mod p1331_tests {
         public_error(
             "#calc.abs(-9223372036854775807 - 1)",
             "-9223372036854775807 - 1",
-            "the result is too large",
+            "ResultTooLarge",
             None,
         );
         public_error(
             "#calc.abs(2pt + 3em)",
             "2pt + 3em",
-            "cannot take absolute value of this length",
+            "CannotTakeAbsoluteLength",
             None,
         );
         public_error("#calc.abs([x])", "[x]", CONTENT_ERROR, None);
@@ -2171,7 +2199,7 @@ mod p1332_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             if let Some(anchor) = anchor {
@@ -2184,7 +2212,7 @@ mod p1332_tests {
             } else {
                 assert!(d.span.is_detached(), "{text}: {d:?}");
             }
-            if message == "missing argument: value" {
+            if message == "MissingArgument(value)" {
                 assert!(d.trace.is_empty(), "{text}: {d:?}");
                 continue;
             }
@@ -2201,11 +2229,11 @@ mod p1332_tests {
     #[test]
     fn p1332_imported_abs_external_origins_all_error_families() {
         for (value, message) in [
-            ("[x]", "expected integer, float, length, angle, ratio, fraction, or decimal, found content"),
-            ("2pt + 3em", "cannot take absolute value of this length"),
-            ("-9223372036854775807 - 1", "the result is too large"),
-            ("false", "expected integer, float, length, angle, ratio, fraction, or decimal, found boolean"),
-            ("\"x\"", "expected integer, float, length, angle, ratio, fraction, or decimal, found string"),
+            ("[x]", "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)"),
+            ("2pt + 3em", "CannotTakeAbsoluteLength"),
+            ("-9223372036854775807 - 1", "ResultTooLarge"),
+            ("false", "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, boolean)"),
+            ("\"x\"", "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, string)"),
         ] {
             for text in [
                 format!("#import calc: abs\n#let a=abs.with({value})\n#a()"),
@@ -2222,24 +2250,24 @@ mod p1332_tests {
         traced_error(
             "#import std\n#let café=calc.abs.with([á])\n#café()",
             Some("[á]"),
-            "expected integer, float, length, angle, ratio, fraction, or decimal, found content",
+            "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)",
             "café()", "abs", true,
         );
         for (text, message, call) in [
-            ("#calc.abs()", "missing argument: value", "calc.abs()"),
+            ("#calc.abs()", "MissingArgument(value)", "calc.abs()"),
             (
                 "#let a=calc.abs.with()\n#a()",
-                "missing argument: value",
+                "MissingArgument(value)",
                 "a()",
             ),
             (
                 "#let a=calc.abs.with(false, 1)\n#a()",
-                "expected integer, float, length, angle, ratio, fraction, or decimal, found boolean",
+                "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, boolean)",
                 "a()",
             ),
             (
                 "#let a=calc.abs.with(false, bad: 1)\n#a()",
-                "expected integer, float, length, angle, ratio, fraction, or decimal, found boolean",
+                "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, boolean)",
                 "a()",
             ),
         ] {
@@ -2248,7 +2276,7 @@ mod p1332_tests {
         traced_error(
             "#let a=calc.sqrt.with(\"x\")\n#a()",
             None,
-            "calc.sqrt(): esperava Int ou Float, recebeu str",
+            "ExpectedFound(integer|float, string)",
             "a()",
             "calc.sqrt",
             false,
@@ -2286,7 +2314,7 @@ mod p1333_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -2380,7 +2408,7 @@ mod p1333_tests {
     fn bare_diagnostic(errors: &[SourceDiagnostic], message: &str, span: Span) {
         assert_eq!(errors.len(), 1, "{errors:?}");
         let d = &errors[0];
-        assert_eq!(d.message, message);
+        assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
         assert!(d.hints.is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
@@ -2400,7 +2428,7 @@ mod p1333_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}: {errors:?}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty());
             let start = text.rfind(anchor).unwrap();
@@ -2422,7 +2450,7 @@ mod p1333_tests {
     }
 
     fn rejection(kind: &str) -> String {
-        format!("expected integer, float, length, angle, ratio, fraction, or decimal, found {kind}")
+        format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})")
     }
 
     fn family_values(features: Features) -> Vec<(Value, &'static str)> {
@@ -2500,7 +2528,7 @@ mod p1333_tests {
                 ),
                 CONTENT_ERROR.into(),
             ),
-            (Value::Int(i64::MIN), "the result is too large".into()),
+            (Value::Int(i64::MIN), "ResultTooLarge".into()),
         ]);
         for abs in [-2.0, 2.0] {
             for em in [-3.0, 3.0] {
@@ -2509,7 +2537,7 @@ mod p1333_tests {
                         abs: crate::entities::layout_types::Abs::pt(abs),
                         em,
                     }),
-                    "cannot take absolute value of this length".into(),
+                    "CannotTakeAbsoluteLength".into(),
                 ));
             }
         }
@@ -2623,19 +2651,19 @@ mod p1333_tests {
                     );
                     bare_diagnostic(
                         &native(&args, features).unwrap_err(),
-                        "unexpected argument",
+                        "UnexpectedArgument",
                         Span::detached(),
                     );
                     args.named.insert("bad".into(), Value::Int(1));
                     bare_diagnostic(
                         &native(&args, features).unwrap_err(),
-                        "unexpected argument",
+                        "UnexpectedArgument",
                         Span::detached(),
                     );
                     args.items.truncate(1);
                     bare_diagnostic(
                         &native(&args, features).unwrap_err(),
-                        "unexpected argument: bad",
+                        "UnexpectedNamedArgument(bad)",
                         Span::detached(),
                     );
                 }
@@ -2644,13 +2672,13 @@ mod p1333_tests {
             // P1334: coherent synthetic missing fixture (historical Some was stale).
             bare_diagnostic(
                 &native(&args, features).unwrap_err(),
-                "missing argument: value",
+                "MissingArgument(value)",
                 aggregate,
             );
             args.named.insert("bad".into(), Value::Int(1));
             bare_diagnostic(
                 &native(&args, features).unwrap_err(),
-                "missing argument: value",
+                "MissingArgument(value)",
                 aggregate,
             );
         }
@@ -2662,8 +2690,8 @@ mod p1333_tests {
             ("false", rejection("boolean")),
             ("\"-19\"", rejection("string")),
             ("[x]", CONTENT_ERROR.into()),
-            ("-9223372036854775807 - 1", "the result is too large".into()),
-            ("2pt + 3em", "cannot take absolute value of this length".into()),
+            ("-9223372036854775807 - 1", "ResultTooLarge".into()),
+            ("2pt + 3em", "CannotTakeAbsoluteLength".into()),
         ] {
             for text in [
                 format!("#calc.abs({value}, 2)"),
@@ -2750,7 +2778,7 @@ mod p1334_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "expected integer, float, length, angle, ratio, fraction, or decimal, found content";
+    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -2867,12 +2895,12 @@ mod p1334_tests {
             let errors = native(args, features).unwrap_err();
             assert_eq!(errors.len(), 1);
             let d = &errors[0];
-            assert_eq!(d.message, message);
+            assert_eq!(super::described(d), message);
             assert_eq!(d.severity, Severity::Error);
             assert_eq!(d.span, span);
             assert!(d.trace.is_empty());
-            let hints: Vec<&str> = d.hints.iter().map(|s| s.as_str()).collect();
-            assert_eq!(hints, if hint { vec!["try removing `value:`"] } else { vec![] });
+            let hints: Vec<&str> = d.keyed_hints.iter().map(|m| m.key.name()).collect();
+            assert_eq!(hints, if hint { vec!["TryRemovingName"] } else { vec![] });
             let after = args.occurrence_sequence();
             assert_eq!(before.len(), after.len());
             for (a, b) in before.iter().zip(&after) {
@@ -2900,7 +2928,7 @@ mod p1334_tests {
                 ),
                 Args::from_parts(vec![], Default::default(), aggregate),
             ] {
-                diagnostic(&args, "missing argument: value", aggregate, false);
+                diagnostic(&args, "MissingArgument(value)", aggregate, false);
             }
         }
     }
@@ -2935,14 +2963,14 @@ mod p1334_tests {
                     ),
                 ],
             );
-            diagnostic(&args, "the argument `value` is positional", argspan, true);
+            diagnostic(&args, "PositionalNamed(value)", argspan, true);
         }
         let mut synthetic = Args::from_parts(vec![], Default::default(), aggregate);
         synthetic.named.insert("bad".into(), Value::Int(1));
         synthetic.named.insert("value".into(), Value::Bool(false));
         diagnostic(
             &synthetic,
-            "the argument `value` is positional",
+            "PositionalNamed(value)",
             Span::detached(),
             true,
         );
@@ -2973,17 +3001,17 @@ mod p1334_tests {
         for (sequence, message, span) in [
             (
                 vec![first.clone(), extra.clone(), named.clone()],
-                "unexpected argument",
+                "UnexpectedArgument",
                 extra.span,
             ),
             (
                 vec![named.clone(), first.clone(), extra.clone()],
-                "unexpected argument: value",
+                "UnexpectedNamedArgument(value)",
                 named.span,
             ),
             (
                 vec![first.clone(), named.clone(), extra.clone()],
-                "unexpected argument: value",
+                "UnexpectedNamedArgument(value)",
                 named.span,
             ),
         ] {
@@ -3000,9 +3028,9 @@ mod p1334_tests {
             aggregate,
         );
         synthetic.named.insert("value".into(), Value::Int(1));
-        diagnostic(&synthetic, "unexpected argument", Span::detached(), false);
+        diagnostic(&synthetic, "UnexpectedArgument", Span::detached(), false);
         synthetic.items.truncate(1);
-        diagnostic(&synthetic, "unexpected argument: value", Span::detached(), false);
+        diagnostic(&synthetic, "UnexpectedNamedArgument(value)", Span::detached(), false);
     }
     #[test]
     fn p1334_coherent_first_invalid_remains_so_before_any_surplus() {
@@ -3012,10 +3040,10 @@ mod p1334_tests {
             .expect("valid Source test fixture");
         let aggregate = Span::from_range(source.id(), 0..27);
         for (value,message) in [
-            (Value::Bool(false),"expected integer, float, length, angle, ratio, fraction, or decimal, found boolean"),
+            (Value::Bool(false),"ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, boolean)"),
             (Value::Content(Content::empty()),CONTENT_ERROR),
-            (Value::Int(i64::MIN),"the result is too large"),
-            (Value::Length(Length { abs: Abs::pt(2.0), em: 3.0 }),"cannot take absolute value of this length"),
+            (Value::Int(i64::MIN),"ResultTooLarge"),
+            (Value::Length(Length { abs: Abs::pt(2.0), em: 3.0 }),"CannotTakeAbsoluteLength"),
         ] {
             for origin in [Span::from_range(source.id(),11..15),Span::detached()] {
                 let args=Args::from_occurrences(aggregate,vec![
@@ -3052,7 +3080,7 @@ mod p1334_tests {
                     occurrence(None, Value::Int(i64::MIN), extra, Span::detached()),
                 ],
             );
-            diagnostic(&args, "unexpected argument", extra, false);
+            diagnostic(&args, "UnexpectedArgument", extra, false);
         }
     }
     fn public_error(
@@ -3068,7 +3096,7 @@ mod p1334_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1);
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
@@ -3076,8 +3104,8 @@ mod p1334_tests {
                 Some(start..start + anchor.len()),
                 "{text}"
             );
-            let hints: Vec<&str> = d.hints.iter().map(|x| x.as_str()).collect();
-            assert_eq!(hints, if hint { vec!["try removing `value:`"] } else { vec![] });
+            let hints: Vec<&str> = d.keyed_hints.iter().map(|m| m.key.name()).collect();
+            assert_eq!(hints, if hint { vec!["TryRemovingName"] } else { vec![] });
             assert_eq!(d.trace.len(), usize::from(trace.is_some()), "{text}: {d:?}");
             if let Some(call) = trace {
                 let start = text.rfind(call).unwrap();
@@ -3101,7 +3129,7 @@ mod p1334_tests {
             ("#let aa=arguments()\n#calc.abs(..aa)", "calc.abs(..aa)"),
             ("$std.calc.abs()$", "std.calc.abs()"),
         ] {
-            public_error(text, anchor, "missing argument: value", false, None);
+            public_error(text, anchor, "MissingArgument(value)", false, None);
         }
     }
     #[test]
@@ -3110,54 +3138,54 @@ mod p1334_tests {
             (
                 "#calc.abs(bad: 1, value: false)",
                 "value: false",
-                "the argument `value` is positional",
+                "PositionalNamed(value)",
                 true,
                 None,
             ),
             (
                 "#let a=calc.abs.with(bad: 1).with(value: false).with(value: -1)\n#a()",
                 "value: false",
-                "the argument `value` is positional",
+                "PositionalNamed(value)",
                 true,
                 Some("a()"),
             ),
             (
                 "#let aa=arguments(bad: 1, value: false)\n#calc.abs(..aa)",
                 "value: false",
-                "the argument `value` is positional",
+                "PositionalNamed(value)",
                 true,
                 Some("calc.abs(..aa)"),
             ),
             (
                 "#calc.abs(..(value: false))",
                 "..(value: false)",
-                "the argument `value` is positional",
+                "PositionalNamed(value)",
                 true,
                 None,
             ),
-            ("#calc.abs(-1, 2, bad: 1)", "2", "unexpected argument", false, None),
+            ("#calc.abs(-1, 2, bad: 1)", "2", "UnexpectedArgument", false, None),
             (
                 "#calc.abs(value: 2, -1)",
                 "value: 2",
-                "unexpected argument: value",
+                "UnexpectedNamedArgument(value)",
                 false,
                 None,
             ),
             (
                 "#let a=calc.abs.with(-1, bad: false).with(2)\n#a()",
                 "bad: false",
-                "unexpected argument: bad",
+                "UnexpectedNamedArgument(bad)",
                 false,
                 Some("a()"),
             ),
             (
                 "#let aa=arguments(-1, 2, bad: 1)\n#calc.abs(..aa)",
                 "2",
-                "unexpected argument",
+                "UnexpectedArgument",
                 false,
                 Some("calc.abs(..aa)"),
             ),
-            ("#calc.abs(..(-1,2))", "..(-1,2)", "unexpected argument", false, None),
+            ("#calc.abs(..(-1,2))", "..(-1,2)", "UnexpectedArgument", false, None),
         ] {
             public_error(text, anchor, message, hint, trace);
         }

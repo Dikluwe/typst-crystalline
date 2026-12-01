@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/extrema.md
-//! @prompt-hash 4b0d899f
+//! @prompt-hash 1b0c4d97
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -14,7 +14,7 @@ pub(crate) fn calc_min(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    extremum("calc.min", args, Ordering::Less)
+    extremum(args, Ordering::Less)
 }
 
 pub(crate) fn calc_max(
@@ -23,20 +23,24 @@ pub(crate) fn calc_max(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    extremum("calc.max", args, Ordering::Greater)
+    extremum(args, Ordering::Greater)
 }
 
 /// Compara cada valor com o extremo retido pela ordenação da linguagem e
 /// devolve o argumento original.
-fn extremum(name: &str, args: &Args, goal: Ordering) -> SourceResult<Value> {
+fn extremum(args: &Args, goal: Ordering) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     let Some((first, rest)) = args.items.split_first() else {
-        return err(format!("{name}() requer pelo menos 1 argumento"));
+        return keyed_err(MessageKey::ExpectedAtLeastOneValue);
     };
     let mut result = first;
     for (index, value) in rest.iter().enumerate() {
         let ordering = compare(value, result).map_err(|message| {
-            vec![SourceDiagnostic::error(positional_span(args, index + 1), message)]
+            vec![keyed(
+                positional_span(args, index + 1),
+                MessageKey::External,
+                vec![MessageArg::External(message)],
+            )]
         })?;
         if ordering == goal {
             result = value;
@@ -53,19 +57,16 @@ pub(crate) fn calc_clamp(
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     if args.items.len() != 3 {
-        return err(format!(
-            "calc.clamp() requer 3 argumentos, recebeu {}",
-            args.items.len()
-        ));
+        return arity_err(args, &["value", "min", "max"]);
     }
     let value = DecNum::from_arg(args, 0)?;
     let min = DecNum::from_arg(args, 1)?;
     let max = DecNum::from_arg(args, 2)?;
     if min.is_nan() {
-        return bound_error(args, 1, "min must not be NaN");
+        return bound_error(args, 1, MessageKey::MinMustNotBeNaN);
     }
     if max.is_nan() {
-        return bound_error(args, 2, "max must not be NaN");
+        return bound_error(args, 2, MessageKey::MaxMustNotBeNaN);
     }
     let reversed = match min.pair(max) {
         Some(DecNumPair::Int(lo, hi)) => lo > hi,
@@ -74,7 +75,7 @@ pub(crate) fn calc_clamp(
         None => false,
     };
     if reversed {
-        return bound_error(args, 2, "max must be greater than or equal to min");
+        return bound_error(args, 2, MessageKey::MaxLessThanMin);
     }
     match (value, min, max) {
         (DecNum::Int(v), DecNum::Int(lo), DecNum::Int(hi)) => {
@@ -111,13 +112,14 @@ fn select<T: PartialOrd>(value: T, lo: T, hi: T) -> T {
     }
 }
 
-fn bound_error(args: &Args, positional: usize, message: &str) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(positional_span(args, positional), message)])
+fn bound_error(args: &Args, positional: usize, key: MessageKey) -> SourceResult<Value> {
+    Err(keyed_list(positional_span(args, positional), key))
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::calc_test_support::call;
+    use super::super::described;
     use super::*;
 
     #[test]
@@ -135,7 +137,7 @@ mod tests {
                 call(calc_clamp, vec![Value::Int(5), Value::Int(lo), Value::Int(hi)])
                     .expect_err("reversed bounds must return a diagnostic");
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, "max must be greater than or equal to min");
+            assert_eq!(described(&errors[0]), "MaxLessThanMin");
         }
     }
 
@@ -147,21 +149,21 @@ mod tests {
         )
         .expect_err("reversed bounds must return a diagnostic");
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].message, "max must be greater than or equal to min");
+        assert_eq!(described(&errors[0]), "MaxLessThanMin");
     }
 
     #[test]
     fn no_panic_clamp_nan_bounds_are_diagnostics() {
         for (lo, hi, message) in [
-            (f64::NAN, 2.0, "min must not be NaN"),
-            (0.0, f64::NAN, "max must not be NaN"),
-            (f64::NAN, f64::NAN, "min must not be NaN"),
+            (f64::NAN, 2.0, "MinMustNotBeNaN"),
+            (0.0, f64::NAN, "MaxMustNotBeNaN"),
+            (f64::NAN, f64::NAN, "MinMustNotBeNaN"),
         ] {
             let errors =
                 call(calc_clamp, vec![Value::Int(1), Value::Float(lo), Value::Float(hi)])
                     .expect_err("unordered bounds must return a diagnostic");
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(described(&errors[0]), message);
         }
     }
 

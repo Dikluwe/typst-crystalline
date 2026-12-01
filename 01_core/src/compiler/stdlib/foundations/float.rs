@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/float.md
-//! @prompt-hash f478ba15
+//! @prompt-hash 5460e0c4
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -13,9 +13,28 @@ use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::bytes::Bytes;
 use crate::entities::file_id::FileId;
 use crate::entities::func::Func;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
+
+/// One keyed error (ADR-0133) at `span`.
+fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(span, Message::new(key, args))]
+}
+
+/// `expected {accepted}, found {type of found}` at `span`.
+fn expected_found(span: Span, accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
+    keyed(
+        span,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
+}
 
 fn native_is_infinite(
     _ctx: &mut EvalContext,
@@ -24,33 +43,25 @@ fn native_is_infinite(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some((name, _)) = args.named.first() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(keyed(
             args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(name.to_string())],
+        ));
     }
 
     let value = match args.items.as_slice() {
         [] => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(keyed(
                 args.span,
-                "missing argument: self".to_string(),
-            )])
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name("self".into())],
+            ))
         }
         [Value::Float(value)] => *value,
         [Value::Int(value)] => *value as f64,
-        [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected float, found {}", vanilla_type_name(other)),
-            )])
-        }
-        [_, ..] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "unexpected argument".to_string(),
-            )])
-        }
+        [other] => return Err(expected_found(args.span, &["float"], other)),
+        [_, ..] => return Err(keyed(args.span, MessageKey::UnexpectedArgument, vec![])),
     };
 
     Ok(Value::Bool(value.is_infinite()))
@@ -63,33 +74,25 @@ fn native_is_nan(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some((name, _)) = args.named.first() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(keyed(
             args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(name.to_string())],
+        ));
     }
 
     let value = match args.items.as_slice() {
         [] => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(keyed(
                 args.span,
-                "missing argument: self".to_string(),
-            )])
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name("self".into())],
+            ))
         }
         [Value::Float(value)] => *value,
         [Value::Int(value)] => *value as f64,
-        [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected float, found {}", vanilla_type_name(other)),
-            )])
-        }
-        [_, ..] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "unexpected argument".to_string(),
-            )])
-        }
+        [other] => return Err(expected_found(args.span, &["float"], other)),
+        [_, ..] => return Err(keyed(args.span, MessageKey::UnexpectedArgument, vec![])),
     };
 
     Ok(Value::Bool(value.is_nan()))
@@ -125,13 +128,16 @@ impl FloatCallArgs {
         if let Some(arg) =
             self.remaining.iter().find(|arg| arg.name.as_deref() == Some(name))
         {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![SourceDiagnostic::error_key(
                 self.anchor(arg.span),
-                format!("the argument `{name}` is positional"),
+                Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
             )
-            .with_hint(format!("try removing `{name}:`"))]);
+            .with_hint_key(Message::new(
+                MessageKey::TryRemovingName,
+                vec![MessageArg::Name(name.into())],
+            ))]);
         }
-        Err(vec![SourceDiagnostic::error(self.span, format!("missing argument: {name}"))])
+        Err(keyed(self.span, MessageKey::MissingArgument, vec![MessageArg::Name(name.into())]))
     }
 
     fn named<T>(
@@ -153,11 +159,14 @@ impl FloatCallArgs {
 
     fn finish(&self) -> SourceResult<()> {
         if let Some(arg) = self.remaining.first() {
-            let message = match &arg.name {
-                Some(name) => format!("unexpected argument: {name}"),
-                None => "unexpected argument".into(),
-            };
-            return Err(vec![SourceDiagnostic::error(self.anchor(arg.span), message)]);
+            return Err(match &arg.name {
+                Some(name) => keyed(
+                    self.anchor(arg.span),
+                    MessageKey::UnexpectedNamedArgument,
+                    vec![MessageArg::Name(name.to_string())],
+                ),
+                None => keyed(self.anchor(arg.span), MessageKey::UnexpectedArgument, vec![]),
+            });
         }
         Ok(())
     }
@@ -167,10 +176,7 @@ impl FloatCallArgs {
         match arg.value {
             Value::Float(value) => Ok(value),
             Value::Int(value) => Ok(value as f64),
-            other => Err(vec![SourceDiagnostic::error(
-                self.anchor(arg.value_span),
-                format!("expected float, found {}", vanilla_type_name(&other)),
-            )]),
+            other => Err(expected_found(self.anchor(arg.value_span), &["float"], &other)),
         }
     }
 }
@@ -179,30 +185,24 @@ fn float_endian(value: Value, span: Span) -> SourceResult<bool> {
     match value {
         Value::Str(value) if value == "little" => Ok(false),
         Value::Str(value) if value == "big" => Ok(true),
-        other => {
-            let message = if matches!(other, Value::Str(_)) {
-                "expected \"big\" or \"little\"".to_string()
-            } else {
-                format!(
-                    "expected \"big\" or \"little\", found {}",
-                    vanilla_type_name(&other)
-                )
-            };
-            Err(vec![SourceDiagnostic::error(span, message)])
-        }
+        Value::Str(_) => Err(keyed(span, MessageKey::ExpectedEndian, vec![])),
+        other => Err(keyed(
+            span,
+            MessageKey::ExpectedEndianFound,
+            vec![MessageArg::Type(vanilla_type_name(&other).to_string())],
+        )),
     }
 }
 
 fn float_byte_size(value: Value, span: Span) -> SourceResult<u32> {
-    let message = match value {
-        Value::Int(value) if value < 0 => "number must be at least zero".into(),
-        Value::Int(value) => {
-            return u32::try_from(value)
-                .map_err(|_| vec![SourceDiagnostic::error(span, "number too large")])
+    match value {
+        Value::Int(value) if value < 0 => {
+            Err(keyed(span, MessageKey::NumberMustBeAtLeastZero, vec![]))
         }
-        other => format!("expected integer, found {}", vanilla_type_name(&other)),
-    };
-    Err(vec![SourceDiagnostic::error(span, message)])
+        Value::Int(value) => u32::try_from(value)
+            .map_err(|_| keyed(span, MessageKey::NumberTooLarge, vec![])),
+        other => Err(expected_found(span, &["integer"], &other)),
+    }
 }
 
 fn native_signum(
@@ -226,10 +226,7 @@ fn native_from_bytes(
     let mut call = FloatCallArgs::new(args);
     let arg = call.required("bytes")?;
     let Value::Bytes(bytes) = arg.value else {
-        return Err(vec![SourceDiagnostic::error(
-            call.anchor(arg.value_span),
-            format!("expected bytes, found {}", vanilla_type_name(&arg.value)),
-        )]);
+        return Err(expected_found(call.anchor(arg.value_span), &["bytes"], &arg.value));
     };
     let big = call.named("endian", false, float_endian)?;
     call.finish()?;
@@ -248,10 +245,7 @@ fn native_from_bytes(
             }
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                call.span,
-                "bytes must have a length of 4 or 8",
-            )])
+            return Err(keyed(call.span, MessageKey::BytesLengthFourOrEight, vec![]))
         }
     };
     Ok(Value::Float(value))
@@ -285,10 +279,7 @@ fn native_to_bytes(
             }
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                call.span,
-                "size must be either 4 or 8",
-            )])
+            return Err(keyed(call.span, MessageKey::SizeFourOrEight, vec![]))
         }
     };
     Ok(Value::Bytes(Bytes::new(bytes)))
@@ -462,27 +453,27 @@ mod tests_p1293_is_nan {
         for (expression, message, needle, hint) in [
             (
                 "float.signum(self:1.0)",
-                "the argument `self` is positional",
+                "PositionalNamed(self)",
                 "self:1.0",
-                Some("try removing `self:`"),
+                Some("TryRemovingName"),
             ),
-            ("float.to-bytes(1.0,size:-1)", "number must be at least zero", "-1", None),
+            ("float.to-bytes(1.0,size:-1)", "NumberMustBeAtLeastZero", "-1", None),
             (
                 "float.to-bytes(1.0,size:3)",
-                "size must be either 4 or 8",
+                "SizeFourOrEight",
                 "float.to-bytes(1.0,size:3)",
                 None,
             ),
             (
                 "float.from-bytes(bytes((0,0,0)))",
-                "bytes must have a length of 4 or 8",
+                "BytesLengthFourOrEight",
                 "float.from-bytes(bytes((0,0,0)))",
                 None,
             ),
-            ("float.signum(true)", "expected float, found boolean", "true", None),
+            ("float.signum(true)", "ExpectedFound(float, boolean)", "true", None),
             (
                 "float.to-bytes(1.0,endian:\"middle\")",
-                "expected \"big\" or \"little\"",
+                "ExpectedEndian",
                 "\"middle\"",
                 None,
             ),
@@ -490,8 +481,11 @@ mod tests_p1293_is_nan {
             let world = NullWorld::default();
             let (result, _) = eval_expression(&world, expression);
             let errors = result.unwrap_err();
-            assert_eq!(errors[0].message, message, "{expression}");
-            assert_eq!(errors[0].hints, hint.into_iter().collect::<Vec<_>>());
+            assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), message, "{expression}");
+            assert_eq!(
+                errors[0].keyed_hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
+                hint.into_iter().collect::<Vec<_>>()
+            );
             let source = Source::new_with_parser(
                 world.main(),
                 expression.into(),
@@ -586,20 +580,20 @@ mod tests_p1293_is_nan {
     #[test]
     fn p1293_is_nan_fecha_aridade_named_e_tipo() {
         let missing = call_static(Args::positional(vec![])).unwrap_err();
-        assert_eq!(missing[0].message, "missing argument: self");
+        assert_eq!(crate::compiler::stdlib::calc::described(&missing[0]), "MissingArgument(self)");
 
         let extra =
             call_static(Args::positional(vec![Value::Float(0.0), Value::Float(1.0)]))
                 .unwrap_err();
-        assert_eq!(extra[0].message, "unexpected argument");
+        assert_eq!(crate::compiler::stdlib::calc::described(&extra[0]), "UnexpectedArgument");
 
         let mut named = Args::positional(vec![Value::Float(0.0)]);
         named.named.insert("other".into(), Value::Bool(true));
         let named = call_static(named).unwrap_err();
-        assert_eq!(named[0].message, "unexpected argument: other");
+        assert_eq!(crate::compiler::stdlib::calc::described(&named[0]), "UnexpectedNamedArgument(other)");
 
         let invalid = call_static(Args::positional(vec![Value::Bool(true)])).unwrap_err();
-        assert_eq!(invalid[0].message, "expected float, found boolean");
+        assert_eq!(crate::compiler::stdlib::calc::described(&invalid[0]), "ExpectedFound(float, boolean)");
     }
 
     #[test]

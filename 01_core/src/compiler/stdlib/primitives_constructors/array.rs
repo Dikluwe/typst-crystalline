@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/array.md
-//! @prompt-hash 548b1e8c
+//! @prompt-hash 7928117c
 //! @layer L1
 //! @updated 2026-09-10
 
@@ -8,7 +8,9 @@ use crate::compiler::eval::EvalContext;
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::value::Value;
 
 /// Narrow Bytes conversion; the dispatcher retains all other Array routes.
@@ -20,18 +22,24 @@ pub(crate) fn native_array_bytes(
 ) -> SourceResult<Value> {
     let mut remaining = args.clone();
     let Some(Value::Bytes(bytes)) = remaining.remove_positional(0) else {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             args.span,
-            "type array does not have a constructor",
+            Message::new(
+                MessageKey::TypeHasNoConstructor,
+                vec![MessageArg::Type("array".into())],
+            ),
         )]);
     };
     if let Some(arg) = remaining.occurrence_sequence().first() {
         let message = match &arg.name {
-            Some(name) => format!("unexpected argument: {name}"),
-            None => "unexpected argument".into(),
+            Some(name) => Message::new(
+                MessageKey::UnexpectedNamedArgument,
+                vec![MessageArg::Name(name.to_string())],
+            ),
+            None => Message::new(MessageKey::UnexpectedArgument, vec![]),
         };
         let span = if arg.span.is_detached() { args.span } else { arg.span };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![SourceDiagnostic::error_key(span, message)]);
     }
     Ok(Value::Array(
         bytes
@@ -77,12 +85,12 @@ mod tests {
     fn p1339_array_bytes_rejects_surplus() {
         let world = null_world();
         for (expression, message) in [
-            ("array(bytes((1,)), 2)", "unexpected argument"),
-            ("array(bytes((1,)), extra: 2)", "unexpected argument: extra"),
+            ("array(bytes((1,)), 2)", "UnexpectedArgument"),
+            ("array(bytes((1,)), extra: 2)", "UnexpectedNamedArgument(extra)"),
         ] {
             let (result, _) = eval_expression(&world, expression);
             let errors = result.expect_err(expression);
-            assert_eq!(errors[0].message.as_str(), message, "{expression}");
+            assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), message, "{expression}");
         }
     }
 
@@ -95,7 +103,7 @@ mod tests {
             "{ let a = arguments(bytes((1,)), other: 2); array(..a) }",
         );
         let errors = result.expect_err("spread surplus must fail");
-        assert_eq!(errors[0].message, "unexpected argument: other");
+        assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), "UnexpectedNamedArgument(other)");
         assert_eq!(errors[0].trace.len(), 1);
         assert_eq!(errors[0].trace[0].v, Tracepoint::Call(Some("array".into())));
     }
@@ -113,7 +121,7 @@ mod tests {
             let (result, _) = eval_expression(&world, expression);
             let errors = result.expect_err(expression);
             assert_eq!(
-                errors[0].message.as_str(),
+                crate::compiler::stdlib::calc::described(&errors[0]),
                 "type array does not have a constructor",
                 "{expression}"
             );

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/color.md
-//! @prompt-hash 1a09909b
+//! @prompt-hash ec8a2df4
 //! @layer L1
 //! @updated 2026-09-12
 //!
@@ -11,11 +11,87 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Color, ColorSpace, Length};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-use crate::compiler::stdlib::{err, expect_no_named};
+use crate::compiler::stdlib::expect_no_named;
+
+/// One keyed error (ADR-0133) at `span`.
+fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(span, Message::new(key, args))
+}
+
+/// A keyed error without arguments, at `span`.
+fn plain(span: Span, key: MessageKey) -> Vec<SourceDiagnostic> {
+    vec![keyed(span, key, vec![])]
+}
+
+/// `expected {accepted}, found {type of found}` at `span`.
+fn expected_found(span: Span, accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
+    vec![keyed(
+        span,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )]
+}
+
+/// The language's report of a wrong number of components: the first one not
+/// given when too few, otherwise an unexpected argument.
+fn arity_error(args: &Args, names: &[&str], max: usize) -> Vec<SourceDiagnostic> {
+    match names.get(args.items.len()) {
+        Some(name) => vec![keyed(
+            args.span,
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name((*name).into())],
+        )],
+        None => plain(positional_span(args, max), MessageKey::UnexpectedArgument),
+    }
+}
+
+/// The `ratio must be between 0% and 100%` error.
+fn ratio_out_of_range(span: Span) -> Vec<SourceDiagnostic> {
+    plain(span, MessageKey::RatioOutOfRange)
+}
+
+/// The `number must be between 0 and 255` error.
+fn byte_out_of_range(span: Span) -> Vec<SourceDiagnostic> {
+    vec![keyed(
+        span,
+        MessageKey::NumberOutOfRange,
+        vec![MessageArg::Int(0), MessageArg::Int(255)],
+    )]
+}
+
+/// A diagnostic's keyed message as `Key(arg, ...)`, to assert its identity
+/// and arguments (ADR-0133); lists of types are joined with `|`.
+#[cfg(test)]
+fn described(d: &SourceDiagnostic) -> String {
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
+}
 
 /// `rgb(r, g, b)` ou `rgb(r, g, b, a)` → Color.
 ///
@@ -37,7 +113,7 @@ pub fn native_rgb(
         [Value::Str(s)] => parse_hex_color(s.as_str()),
         [Value::Color(color)] => {
             Ok(Value::Color(color.clone().to_space(ColorSpace::Srgb).map_err(|_| {
-                vec![SourceDiagnostic::error(args.span, "cannot convert color to rgb")]
+                plain(args.span, MessageKey::CannotConvertColor)
             })?))
         }
         [r, g, b] => Ok(Value::Color(Color::srgb_f32(
@@ -52,10 +128,7 @@ pub fn native_rgb(
             luma_component(b, positional_span(args, 2))?,
             luma_component(a, positional_span(args, 3))?,
         ))),
-        _ => err(format!(
-            "rgb() requer 3 ou 4 componentes (Int/Ratio), recebeu {} args",
-            args.items.len()
-        )),
+        _ => Err(arity_error(args, &["red component", "green component", "blue component"], 4)),
     }
 }
 
@@ -66,14 +139,14 @@ pub fn native_rgb(
 fn parse_hex_color(s: &str) -> SourceResult<Value> {
     let hex = s.strip_prefix('#').unwrap_or(s);
     if hex.chars().any(|c| !c.is_ascii_hexdigit()) {
-        return err("color string contains non-hexadecimal letters");
+        return Err(plain(Span::detached(), MessageKey::ColorStringNonHexadecimal));
     }
     let len = hex.len();
     let long = len == 6 || len == 8;
     let short = len == 3 || len == 4;
     let has_alpha = len == 4 || len == 8;
     if !long && !short {
-        return err("color string has wrong length");
+        return Err(plain(Span::detached(), MessageKey::ColorStringWrongLength));
     }
     let count = if has_alpha { 4 } else { 3 };
     let item_len = if long { 2 } else { 1 };
@@ -113,38 +186,36 @@ pub fn native_luma(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![keyed(
             named_span(args, key),
-            format!("unexpected argument: {key}"),
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(key.to_string())],
         )]);
     }
     match args.items.as_slice() {
-        [] => Err(vec![SourceDiagnostic::error(
+        [] => Err(vec![keyed(
             args.span,
-            "missing argument: lightness component",
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name("lightness component".into())],
         )
-        .with_hint("try writing `white` or `luma(100%)`")]),
+        .with_hint_key(Message::new(MessageKey::TryWritingWhiteOrLuma, vec![]))]),
         [Value::Color(color)] => {
             Ok(Value::Color(color.clone().to_space(ColorSpace::Luma).map_err(|_| {
-                vec![SourceDiagnostic::error(args.span, "cannot convert color to luma")]
+                plain(args.span, MessageKey::CannotConvertColor)
             })?))
         }
         [lightness] => Ok(Value::Color(Color::Luma {
             l: luma_component(lightness, positional_span(args, 0))?,
             a: 1.0,
         })),
-        [Value::Color(_), _] => Err(vec![SourceDiagnostic::error(
-            positional_span(args, 1),
-            "unexpected argument",
-        )]),
+        [Value::Color(_), _] => {
+            Err(plain(positional_span(args, 1), MessageKey::UnexpectedArgument))
+        }
         [lightness, alpha] => Ok(Value::Color(Color::Luma {
             l: luma_component(lightness, positional_span(args, 0))?,
             a: luma_component(alpha, positional_span(args, 1))?,
         })),
-        _ => Err(vec![SourceDiagnostic::error(
-            positional_span(args, 2),
-            "unexpected argument",
-        )]),
+        _ => Err(plain(positional_span(args, 2), MessageKey::UnexpectedArgument)),
     }
 }
 
@@ -171,13 +242,9 @@ fn named_span(args: &Args, name: &str) -> Span {
 fn luma_component(v: &Value, span: Span) -> SourceResult<f32> {
     match v {
         Value::Int(i) if (0..=255).contains(i) => Ok(*i as f32 / 255.0),
-        Value::Int(_) => {
-            Err(vec![SourceDiagnostic::error(span, "number must be between 0 and 255")])
-        }
+        Value::Int(_) => Err(byte_out_of_range(span)),
         Value::Ratio(r) if (0.0..=1.0).contains(&r.get()) => Ok(r.get() as f32),
-        Value::Ratio(_) => {
-            Err(vec![SourceDiagnostic::error(span, "ratio must be between 0% and 100%")])
-        }
+        Value::Ratio(_) => Err(ratio_out_of_range(span)),
         // P705 — percentagens simples (`50%`, `v * 1%`) avaliavam para
         // Value::Relative neste cristalino (unificado com `length`);
         // desde P842 (#32) avaliam para `Value::Ratio` (braço acima) —
@@ -192,16 +259,8 @@ fn luma_component(v: &Value, span: Span) -> SourceResult<f32> {
         {
             Ok(rel.rel as f32)
         }
-        Value::Relative(rel) if rel.abs == Length::ZERO => {
-            Err(vec![SourceDiagnostic::error(span, "ratio must be between 0% and 100%")])
-        }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected integer or ratio, found {}",
-                if matches!(other, Value::Str(_)) { "string" } else { other.type_name() }
-            ),
-        )]),
+        Value::Relative(rel) if rel.abs == Length::ZERO => Err(ratio_out_of_range(span)),
+        other => Err(expected_found(span, &["integer", "ratio"], other)),
     }
 }
 
@@ -218,15 +277,17 @@ fn converted_color_argument(
         })?;
     if args.items.len() != 1 {
         let unexpected = usize::from(index == 0);
-        return Some(Err(vec![SourceDiagnostic::error(
+        return Some(Err(plain(
             positional_span(args, unexpected),
-            "unexpected argument",
-        )]));
+            MessageKey::UnexpectedArgument,
+        )));
     }
     Some(
-        color.clone().to_space(target).map(Value::Color).map_err(|_| {
-            vec![SourceDiagnostic::error(args.span, "cannot convert color")]
-        }),
+        color
+            .clone()
+            .to_space(target)
+            .map(Value::Color)
+            .map_err(|_| plain(args.span, MessageKey::CannotConvertColor)),
     )
 }
 
@@ -255,9 +316,10 @@ pub fn native_oklab(
             chroma_component(b)?,
             ratio_component(alpha)?,
         ))),
-        _ => err(format!(
-            "oklab() requer 3 ou 4 Float/Int, recebeu {} args",
-            args.items.len()
+        _ => Err(arity_error(
+            args,
+            &["lightness component", "A component", "B component"],
+            4,
         )),
     }
 }
@@ -287,9 +349,10 @@ pub fn native_oklch(
             angle_component(h)?,
             ratio_component(alpha)?,
         ))),
-        _ => err(format!(
-            "oklch() requer 3 ou 4 Float/Int, recebeu {} args",
-            args.items.len()
+        _ => Err(arity_error(
+            args,
+            &["lightness component", "chroma component", "hue component"],
+            4,
         )),
     }
 }
@@ -319,10 +382,7 @@ pub fn native_linear_rgb(
             luma_component(b, positional_span(args, 2))?,
             luma_component(a, positional_span(args, 3))?,
         ))),
-        _ => err(format!(
-            "linear_rgb() requer 3 ou 4 argumentos (Int/Ratio), recebeu {} args",
-            args.items.len()
-        )),
+        _ => Err(arity_error(args, &["red component", "green component", "blue component"], 4)),
     }
 }
 
@@ -343,26 +403,17 @@ pub fn native_cmyk(
             Value::Ratio(ratio) if (0.0..=1.0).contains(&ratio.get()) => {
                 Ok(ratio.get() as f32)
             }
-            Value::Ratio(_) => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "ratio must be between 0% and 100%",
-            )]),
+            Value::Ratio(_) => Err(ratio_out_of_range(Span::detached())),
             // Compatibilidade com árvores anteriores à materialização de
             // `Value::Ratio`; a superfície atual produz o braço acima.
             Value::Relative(relative) if relative.abs.is_zero() => {
                 if (0.0..=1.0).contains(&relative.rel) {
                     Ok(relative.rel as f32)
                 } else {
-                    Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        "ratio must be between 0% and 100%",
-                    )])
+                    Err(ratio_out_of_range(Span::detached()))
                 }
             }
-            other => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected ratio, found {}", other.type_name()),
-            )]),
+            other => Err(expected_found(Span::detached(), &["ratio"], other)),
         }
     };
     match args.items.as_slice() {
@@ -372,7 +423,16 @@ pub fn native_cmyk(
             component(y)?,
             component(k)?,
         ))),
-        _ => err(format!("cmyk() requer 4 Ratio, recebeu {} args", args.items.len())),
+        _ => Err(arity_error(
+            args,
+            &[
+                "cyan component",
+                "magenta component",
+                "yellow component",
+                "key/black component",
+            ],
+            4,
+        )),
     }
 }
 
@@ -401,9 +461,10 @@ pub fn native_hsl(
             color_component(l)?,
             color_component(a)?,
         ))),
-        _ => err(format!(
-            "hsl() requer 3 ou 4 Float/Int, recebeu {} args",
-            args.items.len()
+        _ => Err(arity_error(
+            args,
+            &["hue component", "saturation component", "lightness component"],
+            4,
         )),
     }
 }
@@ -433,9 +494,10 @@ pub fn native_hsv(
             color_component(v)?,
             color_component(a)?,
         ))),
-        _ => err(format!(
-            "hsv() requer 3 ou 4 Float/Int, recebeu {} args",
-            args.items.len()
+        _ => Err(arity_error(
+            args,
+            &["hue component", "saturation component", "value component"],
+            4,
         )),
     }
 }
@@ -445,39 +507,24 @@ fn ratio_component(value: &Value) -> SourceResult<f32> {
         Value::Ratio(ratio) if (0.0..=1.0).contains(&ratio.get()) => {
             Ok(ratio.get() as f32)
         }
-        Value::Ratio(_) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "ratio must be between 0% and 100%",
-        )]),
+        Value::Ratio(_) => Err(ratio_out_of_range(Span::detached())),
         Value::Relative(relative) if relative.abs.is_zero() => {
             if (0.0..=1.0).contains(&relative.rel) {
                 Ok(relative.rel as f32)
             } else {
-                Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    "ratio must be between 0% and 100%",
-                )])
+                Err(ratio_out_of_range(Span::detached()))
             }
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected ratio, found {}", other.type_name()),
-        )]),
+        other => Err(expected_found(Span::detached(), &["ratio"], other)),
     }
 }
 
 fn color_component(value: &Value) -> SourceResult<f32> {
     match value {
         Value::Int(integer) if (0..=255).contains(integer) => Ok(*integer as f32 / 255.0),
-        Value::Int(_) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "number must be between 0 and 255",
-        )]),
+        Value::Int(_) => Err(byte_out_of_range(Span::detached())),
         Value::Ratio(_) | Value::Relative(_) => ratio_component(value),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected integer or ratio, found {}", other.type_name()),
-        )]),
+        other => Err(expected_found(Span::detached(), &["integer", "ratio"], other)),
     }
 }
 
@@ -489,20 +536,14 @@ fn chroma_component(value: &Value) -> SourceResult<f32> {
         Value::Relative(relative) if relative.abs.is_zero() => {
             Ok(relative.rel as f32 * 0.4)
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected float or ratio, found {}", other.type_name()),
-        )]),
+        other => Err(expected_found(Span::detached(), &["float", "ratio"], other)),
     }
 }
 
 fn angle_component(value: &Value) -> SourceResult<f32> {
     match value {
         Value::Angle(angle) => Ok(angle.to_deg() as f32),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected angle, found {}", other.type_name()),
-        )]),
+        other => Err(expected_found(Span::detached(), &["angle"], other)),
     }
 }
 
@@ -570,9 +611,9 @@ mod tests_p703_rgb_hex {
     fn hex_invalido_erro_verbatim() {
         let e = parse_hex_color("nothex").unwrap_err();
         assert!(
-            e[0].message.contains("color string contains non-hexadecimal letters"),
+            described(&e[0]) == "ColorStringNonHexadecimal",
             "msg: {}",
-            e[0].message,
+            described(&e[0]),
         );
     }
 
@@ -581,9 +622,9 @@ mod tests_p703_rgb_hex {
         // "red" não é hex válido — o vanilla também erra aqui, não é feature.
         let e = parse_hex_color("red").unwrap_err();
         assert!(
-            e[0].message.contains("color string contains non-hexadecimal letters"),
+            described(&e[0]) == "ColorStringNonHexadecimal",
             "msg: {}",
-            e[0].message,
+            described(&e[0]),
         );
     }
 
@@ -591,9 +632,9 @@ mod tests_p703_rgb_hex {
     fn hex_comprimento_errado_erro_verbatim() {
         let e = parse_hex_color("FFFFF").unwrap_err(); // 5 dígitos
         assert!(
-            e[0].message.contains("color string has wrong length"),
+            described(&e[0]) == "ColorStringWrongLength",
             "msg: {}",
-            e[0].message,
+            described(&e[0]),
         );
     }
 
@@ -760,14 +801,14 @@ mod tests_p703_rgb_hex {
         ] {
             let expected = if let Value::Relative(value) = &component {
                 if value.abs.is_zero() {
-                    "ratio must be between 0% and 100%"
+                    "RatioOutOfRange"
                 } else {
-                    "expected ratio, found relative length"
+                    "ExpectedFound(ratio, relative length)"
                 }
             } else {
                 unreachable!("fixture is a Relative")
             };
-            assert_eq!(ratio_component(&component).unwrap_err()[0].message, expected);
+            assert_eq!(described(&ratio_component(&component).unwrap_err()[0]), expected);
             let errors = colors_ci_call(
                 native_cmyk,
                 vec![
@@ -778,7 +819,7 @@ mod tests_p703_rgb_hex {
                 ],
             )
             .unwrap_err();
-            assert_eq!(errors[0].message, expected);
+            assert_eq!(described(&errors[0]), expected);
         }
     }
 
@@ -830,7 +871,7 @@ mod tests_p703_rgb_hex {
                 vec![Value::Int(0), Value::Color(Color::rgb(0, 0, 0))],
             ] {
                 let errors = colors_ci_call(native, values).unwrap_err();
-                assert_eq!(errors[0].message, "unexpected argument");
+                assert_eq!(described(&errors[0]), "UnexpectedArgument");
             }
         }
     }
@@ -883,11 +924,11 @@ mod tests_p703_rgb_hex {
                 let errors = colors_ci_call(native_linear_rgb, values)
                     .expect_err("invalid Component accepted");
                 let expected = if matches!(invalid, Value::Int(_)) {
-                    "number must be between 0 and 255"
+                    "NumberOutOfRange(0, 255)"
                 } else {
-                    "ratio must be between 0% and 100%"
+                    "RatioOutOfRange"
                 };
-                assert_eq!(errors[0].message, expected);
+                assert_eq!(described(&errors[0]), expected);
             }
         }
     }
@@ -1008,7 +1049,7 @@ mod tests_p705_luma_ratio {
         use crate::entities::rel::Rel;
         let rel = Value::Relative(Rel { rel: 0.5, abs: Length::pt(1.0) });
         let error = p1358_error(Args::positional(vec![rel]));
-        assert_eq!(error.message, "expected integer or ratio, found relative length");
+        assert_eq!(described(&error), "ExpectedFound(integer|ratio, relative length)");
     }
 
     #[test]
@@ -1021,8 +1062,8 @@ mod tests_p705_luma_ratio {
     fn int_fora_de_gama_propaga_erro() {
         for value in [300, 256] {
             assert_eq!(
-                p1358_error(Args::positional(vec![Value::Int(value)])).message,
-                "number must be between 0 and 255"
+                described(&p1358_error(Args::positional(vec![Value::Int(value)]))),
+                "NumberOutOfRange(0, 255)"
             );
         }
     }
@@ -1031,8 +1072,8 @@ mod tests_p705_luma_ratio {
     fn ratio_fora_de_gama_propaga_erro() {
         for value in [1.5, -0.2] {
             assert_eq!(
-                p1358_error(Args::positional(vec![Value::Ratio(Ratio(value))])).message,
-                "ratio must be between 0% and 100%"
+                described(&p1358_error(Args::positional(vec![Value::Ratio(Ratio(value))]))),
+                "RatioOutOfRange"
             );
         }
     }
@@ -1040,16 +1081,19 @@ mod tests_p705_luma_ratio {
     #[test]
     fn tipo_errado_propaga_erro() {
         assert_eq!(
-            p1358_error(Args::positional(vec![Value::Str("bad".into())])).message,
-            "expected integer or ratio, found string"
+            described(&p1358_error(Args::positional(vec![Value::Str("bad".into())]))),
+            "ExpectedFound(integer|ratio, string)"
         );
     }
 
     #[test]
     fn sem_argumentos_propaga_erro_com_hint() {
         let error = p1358_error(Args::positional(vec![]));
-        assert_eq!(error.message, "missing argument: lightness component");
-        assert_eq!(error.hints, ["try writing `white` or `luma(100%)`"]);
+        assert_eq!(described(&error), "MissingArgument(lightness component)");
+        assert_eq!(
+            error.keyed_hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
+            ["TryWritingWhiteOrLuma"]
+        );
     }
 
     #[test]
@@ -1061,7 +1105,7 @@ mod tests_p705_luma_ratio {
             tfid(),
         )
         .unwrap_err();
-        assert!(e[0].message.starts_with("unexpected argument"), "msg: {}", e[0].message);
+        assert_eq!(described(&e[0]), "UnexpectedArgument");
     }
 
     // ── P1043: Pares de independência testcase() para color.rs:87 e color.rs:155 ─
@@ -1082,7 +1126,7 @@ mod tests_p705_luma_ratio {
         // 87 - C1=T, C2=F: r.abs.is_zero() && !contains -> Err(ratio must be between...)
         let v = Value::Relative(Rel { rel: 1.5, abs: Length::ZERO });
         let err = luma_component(&v, Span::detached()).unwrap_err();
-        assert!(err[0].message.contains("ratio must be between 0% and 100%"));
+        assert_eq!(described(&err[0]), "RatioOutOfRange");
     }
 
     #[test]
@@ -1092,7 +1136,7 @@ mod tests_p705_luma_ratio {
         // 87 - C1=F, C2=_: !r.abs.is_zero() -> Err(expected integer or ratio)
         let v = Value::Relative(Rel { rel: 0.5, abs: Length::pt(1.0) });
         let err = luma_component(&v, Span::detached()).unwrap_err();
-        assert!(err[0].message.contains("expected integer or ratio"));
+        assert_eq!(described(&err[0]), "ExpectedFound(integer|ratio, relative length)");
     }
 
     #[test]
@@ -1143,8 +1187,11 @@ mod tests_p705_luma_ratio {
     #[test]
     fn p1358_lightness_ausente_tem_mensagem_e_hint_publicos() {
         let error = p1358_error(Args::positional(vec![]));
-        assert_eq!(error.message, "missing argument: lightness component");
-        assert_eq!(error.hints, ["try writing `white` or `luma(100%)`"]);
+        assert_eq!(described(&error), "MissingArgument(lightness component)");
+        assert_eq!(
+            error.keyed_hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
+            ["TryWritingWhiteOrLuma"]
+        );
     }
 
     #[test]
@@ -1152,18 +1199,18 @@ mod tests_p705_luma_ratio {
         for (items, expected) in [
             (
                 vec![Value::Str("invalid".into())],
-                "expected integer or ratio, found string",
+                "ExpectedFound(integer|ratio, string)",
             ),
-            (vec![Value::Int(-1)], "number must be between 0 and 255"),
-            (vec![Value::Int(256)], "number must be between 0 and 255"),
-            (vec![Value::Ratio(Ratio(-0.01))], "ratio must be between 0% and 100%"),
-            (vec![Value::Ratio(Ratio(1.01))], "ratio must be between 0% and 100%"),
+            (vec![Value::Int(-1)], "NumberOutOfRange(0, 255)"),
+            (vec![Value::Int(256)], "NumberOutOfRange(0, 255)"),
+            (vec![Value::Ratio(Ratio(-0.01))], "RatioOutOfRange"),
+            (vec![Value::Ratio(Ratio(1.01))], "RatioOutOfRange"),
             (
                 vec![Value::Ratio(Ratio(0.1)), Value::Float(0.5)],
-                "expected integer or ratio, found float",
+                "ExpectedFound(integer|ratio, float)",
             ),
         ] {
-            assert_eq!(p1358_error(Args::positional(items)).message, expected);
+            assert_eq!(described(&p1358_error(Args::positional(items))), expected);
         }
     }
 
@@ -1171,16 +1218,16 @@ mod tests_p705_luma_ratio {
     fn p1358_named_e_excesso_sao_unexpected_argument() {
         let mut named = Args::positional(vec![Value::Int(128)]);
         named.named.insert("alpha".into(), Value::Ratio(Ratio(0.4)));
-        assert_eq!(p1358_error(named).message, "unexpected argument: alpha");
+        assert_eq!(described(&p1358_error(named)), "UnexpectedNamedArgument(alpha)");
 
         let excessive =
             Args::positional(vec![Value::Int(25), Value::Int(50), Value::Int(1)]);
-        assert!(p1358_error(excessive).message.starts_with("unexpected argument"));
+        assert_eq!(described(&p1358_error(excessive)), "UnexpectedArgument");
 
         let color_alpha = Args::positional(vec![
             Value::Color(Color::rgb(255, 0, 0)),
             Value::Ratio(Ratio(0.5)),
         ]);
-        assert!(p1358_error(color_alpha).message.starts_with("unexpected argument"));
+        assert_eq!(described(&p1358_error(color_alpha)), "UnexpectedArgument");
     }
 }
