@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 0731c73c
+Hash do Código: 6add27ec
 
 
 **Layer:** L1
@@ -562,3 +562,9 @@ Relative-length validation/staging belongs to
 transient row views remain with their math owners. No unrelated table entry
 or warning/default/schema changes. Revalidate source-level math set tests,
 full core/math controls, build and lint after restricted resealing.
+
+## Get rules package
+
+Expose the set-rule schema to the evaluator as `set_schema`, for get rules.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

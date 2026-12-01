@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 0470aedd
+Hash do Código: 96e79f2c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -618,3 +618,9 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 `eval_source_with_target_features_and_introspector` evaluates a ready expression for an explicit target; the existing entry delegates with the paged target.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Get rules package
+
+`EvalContext` holds `set_args`, the argument list span of the set rule being applied and the arguments captured from its one evaluation, opened and closed by the set rule and filled by `eval_args`.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

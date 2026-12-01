@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/style.md
-//! @prompt-hash 008c08de
+//! @prompt-hash b74d4de0
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -52,6 +52,8 @@ impl ObservationEq for crate::entities::style_chain::StyleDelta {
             subscript_size: _,
             superscript_size: _,
             custom: _,
+            // Get-rule records only; the effect is observed through the other channels.
+            declared: _,
         } = self;
         ObservationRelation::Same
             .and(self.bold.observation_relation(&other.bold))

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style.md
-//! @prompt-hash 3175c1b5
+//! @prompt-hash 599b9357
 //! @layer L1
 //! @updated 2026-06-17
 //!
@@ -323,6 +323,15 @@ impl Styles {
         value: crate::entities::value::Value,
     ) -> Self {
         self.delta.custom.push((key.into(), value));
+        self
+    }
+
+    /// Attach set-rule declarations, read only by get rules.
+    pub fn declare(
+        mut self,
+        entries: Vec<(ecow::EcoString, crate::entities::value::Value)>,
+    ) -> Self {
+        self.delta.declared.extend(entries);
         self
     }
 }

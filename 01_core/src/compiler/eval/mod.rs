@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash 3bcdf88c
+//! @prompt-hash a7fa786a
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -301,6 +301,9 @@ pub struct EvalContext {
     pub(in crate::compiler) lorem_chain: Option<Box<lipsum::MarkovChain<'static>>>,
     context_reads: RefCell<ContextReads>,
     stdlib_snapshot: RefCell<Option<Arc<stdlib_snapshot::StdlibSnapshot>>>,
+    /// The arguments of the set rule being applied, captured from their one
+    /// evaluation for get rules: the argument list's span and its values.
+    pub(in crate::compiler::eval) set_args: Option<(Span, Option<crate::entities::args::Args>)>,
     pub target: EvalTarget,
     pub features: crate::entities::compiler_features::Features,
     // ADR-0036 Regra 4: contador monotónico global — limite de segurança
@@ -429,6 +432,7 @@ impl EvalContext {
             lorem_chain: None,
             context_reads: RefCell::new(ContextReads::new()),
             stdlib_snapshot: RefCell::new(None),
+            set_args: None,
             target: EvalTarget::Paged,
             features: crate::entities::compiler_features::Features::default(),
             loop_iterations: 0,

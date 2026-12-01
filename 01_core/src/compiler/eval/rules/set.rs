@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash a0dba92c
+//! @prompt-hash 875c1344
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -10,13 +10,86 @@ use super::*;
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 
 mod page;
-pub(super) mod schema;
+pub(in crate::compiler::eval) mod schema;
 mod text;
 
 use self::page::eval_set_page;
 use self::text::eval_set_text;
 
 pub(crate) fn eval_set_rule(
+    set: SetRule<'_>,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Value> {
+    let before = engine.styles.clone();
+    let outer = ctx.set_args.replace((set.args().span(), None));
+    let applied = apply_set_rule(set, scopes, ctx, engine);
+    let captured = std::mem::replace(&mut ctx.set_args, outer).and_then(|(_, args)| args);
+    let result = applied?;
+    let changed = !engine.styles.same_top(&before);
+    if set.condition().is_none() || changed {
+        record_declared(set, captured, scopes, ctx, engine);
+    }
+    Ok(result)
+}
+
+/// Record the arguments a set rule declared, for get rules.
+fn record_declared(
+    set: SetRule<'_>,
+    captured: Option<crate::entities::args::Args>,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) {
+    if !rereadable(set.target().to_untyped()) {
+        return;
+    }
+    let Ok(Value::Func(function)) = eval_expr(set.target(), scopes, ctx, engine) else {
+        return;
+    };
+    let Some(element) = schema::element_key(&function) else { return };
+    // Arguments are evaluated once; a rule that evaluated them item by item is
+    // evaluated again only when that cannot change any binding.
+    let args = match captured {
+        Some(args) => args,
+        None if rereadable(set.args().to_untyped()) => {
+            match call_dispatch::eval_args(set.args(), scopes, ctx, engine) {
+                Ok(args) => args,
+                Err(_) => return,
+            }
+        }
+        None => return,
+    };
+    let entries = schema::declarations(element, &args);
+    if entries.is_empty() {
+        return;
+    }
+    // The declarations take a level of their own, so the levels the rule
+    // pushed keep their identity.
+    *engine.styles = engine.styles.push(crate::entities::style_chain::StyleDelta {
+        declared: entries,
+        ..crate::entities::style_chain::StyleDelta::empty()
+    });
+}
+
+/// Whether evaluating the syntax again can change no binding: it assigns
+/// nothing and calls no mutating method.
+fn rereadable(node: &crate::entities::syntax_node::SyntaxNode) -> bool {
+    use crate::entities::syntax_kind::SyntaxKind;
+    let mutating = match node.kind() {
+        SyntaxKind::PlusEq | SyntaxKind::HyphEq | SyntaxKind::StarEq | SyntaxKind::SlashEq => true,
+        SyntaxKind::Binary => node.children().any(|child| child.kind() == SyntaxKind::Eq),
+        SyntaxKind::FieldAccess => node
+            .children()
+            .last()
+            .is_some_and(|field| matches!(field.text_str(), "push" | "pop" | "insert" | "remove")),
+        _ => false,
+    };
+    !mutating && node.children().all(rereadable)
+}
+
+fn apply_set_rule(
     set: SetRule<'_>,
     scopes: &mut Scopes<'_>,
     ctx: &mut EvalContext,

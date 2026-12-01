@@ -1,5 +1,5 @@
 # L0 — compiler/layout/sequence/inline_prefix
-Hash do Código: c69cadd1
+Hash do Código: 2e1db240
 
 
 Núcleos Tekt:
@@ -58,3 +58,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Get rules package
+
+The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

@@ -1,5 +1,5 @@
 # Prompt L0 — Style and Styles
-Hash do Código: 5b65b805
+Hash do Código: 258a7ed6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -69,3 +69,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Fill carries Paint. Style projection into the delta preserves the whole Paint. Solid fills keep their previous result.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Get rules package
+
+`Styles::declare` attaches set-rule declarations to the facade delta, so a set boundary in markup carries them into its styled content.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

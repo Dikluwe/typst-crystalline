@@ -1,5 +1,5 @@
 # L0 — certified inline fractional allocation
-Hash do Código: acd1dfd5
+Hash do Código: 5ce87f9c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -654,3 +654,9 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Get rules package
+
+The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

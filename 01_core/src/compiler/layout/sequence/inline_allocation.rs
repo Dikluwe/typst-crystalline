@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_allocation.md
-//! @prompt-hash 9440de61
+//! @prompt-hash 144714e9
 //! @layer L1
 //! @updated 2026-10-21
 //!
@@ -704,6 +704,8 @@ fn styles_supported(styles: &Styles, body: &Content) -> bool {
     permitted.weight = d.weight;
     permitted.lang = d.lang;
     permitted.font = d.font.clone();
+    // Get-rule declarations are inert for layout.
+    permitted.declared = d.declared.clone();
     for (key, value) in &d.custom {
         let outline_marker = match key.as_str() {
             "pdf.marker.tag" => {

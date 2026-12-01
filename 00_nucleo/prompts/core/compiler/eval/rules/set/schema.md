@@ -1,5 +1,5 @@
 # L0 — eval/rules/set/schema
-Hash do Código: 0be2b72b
+Hash do Código: 676d73f7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:b4b40ae19e8c22e62a22af00459e257fa4a6c9d8c518d101cd0798cbf4f97744
@@ -39,3 +39,13 @@ cover each type group, literals, positional arguments, duplicate public names an
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/set-contract-package-2026-11-24.pt-BR.md`.
 The table was extracted from the diagnostics of the pinned reference with an
 inadmissible value for every parameter.
+
+## Get rules package
+
+Own the get-rule read of a settable property: `get(element, field, styles)` answers whether the field is readable and, when it is, its value. Readable fields are the listed properties, the fields of `text` and `page`, `strong.delta`, `math.equation` and `math.root.index`, less the write-only names the language refuses (`block.spacing`, `circle.radius`, `square.size`, `pad.x`, `pad.y`, `pad.rest`, `grid.gutter`, `table.gutter`, `table.numbering`, `math.mat.gap`).
+
+The value folds the declarations recorded by set rules, outermost first, over the field's default. Defaults are a table measured against the pinned vanilla, written as language source and evaluated in the standard scope. Folding follows the language: a relative length is read as relative, a length in absolute points where the language resolves it; sides and corners merge per side and read as one value when all four are set and equal, else as a dictionary of the set sides in language order; strokes merge per specified field and read as strokes; `block.spacing` declares `above` and `below`, an explicit `above` or `below` in the same rule wins, and both read as given; `box.baseline`, `par.first-line-indent`, `text.costs`, `text.variations`, `text.features`, `text.font`, `text.weight`, `text.size`, `page.width`, `page.height` and `page.margin` read in the language's form. `text.fill` reads the typed paint when the chain has one. `document.author` and `document.keywords` read a string as an array; a field typed content and not string reads a string as content. Any other field reads the latest declared value as given; a relative-length field reads a length or ratio as relative.
+
+The read decides no effect and changes no style; layout keeps its own channels.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

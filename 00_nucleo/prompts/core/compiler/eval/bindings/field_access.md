@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access
-Hash do Código: e2aa9837
+Hash do Código: 6a1b6a1c
 
 
 **Layer:** L1
@@ -330,3 +330,9 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 Reexport `value_scope`, `NoScope` and `module_field_gate` from `fields` to the evaluator, with the same visibility as the other field helpers.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Get rules package
+
+Re-export `get_rule_callee_error` from the field module to the evaluator.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

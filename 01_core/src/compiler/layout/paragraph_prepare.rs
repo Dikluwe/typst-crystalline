@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash 074d39b0
+//! @prompt-hash 00d292d0
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -75,6 +75,8 @@ fn styles_supported(styles: &Styles) -> bool {
     permitted.weight = d.weight;
     permitted.lang = d.lang;
     permitted.font = d.font.clone();
+    // Get-rule declarations are inert for layout.
+    permitted.declared = d.declared.clone();
     for (key, value) in &d.custom {
         if !matches!(
             key.as_str(),

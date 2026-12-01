@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash d494a49c
+//! @prompt-hash 4897b2e1
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -112,6 +112,14 @@ pub(crate) fn values_eq(a: &Value, b: &Value) -> bool {
         }
         (Value::Array(x), Value::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y.iter()).all(|(u, v)| values_eq(u, v))
+        }
+        (Value::Stroke(x), Value::Stroke(y)) => stroke_eq(x, y),
+        // Arguments are equal by their positional and named values; spans are not part of them.
+        (Value::Args(x), Value::Args(y)) => {
+            x.items.len() == y.items.len()
+                && x.items.iter().zip(y.items.iter()).all(|(u, v)| values_eq(u, v))
+                && x.named.len() == y.named.len()
+                && x.named.iter().zip(y.named.iter()).all(|((k, u), (l, v))| k == l && values_eq(u, v))
         }
         (Value::Dict(x), Value::Dict(y)) => {
             x.len() == y.len()
@@ -1038,4 +1046,24 @@ mod batch_g_context_tests {
         }
         assert!(!values_eq(&Value::Float(f64::NAN), &Value::Float(f64::NAN)));
     }
+}
+
+/// Strokes are equal when the components they give are equal; how a stroke was
+/// built and its layout overhang are not part of the value.
+fn stroke_eq(x: &crate::entities::geometry::Stroke, y: &crate::entities::geometry::Stroke) -> bool {
+    let (a, b) = (&x.specified, &y.specified);
+    let none = crate::entities::geometry::StrokeFields::default();
+    if *a == none || *b == none {
+        let mut y = y.clone();
+        y.overhang = x.overhang;
+        y.specified = x.specified;
+        return *x == y;
+    }
+    a == b
+        && (!a.paint || x.paint == y.paint)
+        && (!a.thickness || x.thickness == y.thickness)
+        && (!a.cap || x.cap == y.cap)
+        && (!a.join || x.join == y.join)
+        && (!a.dash || x.dash == y.dash)
+        && (!a.miter_limit || x.miter_limit == y.miter_limit)
 }

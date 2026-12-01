@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash 6b0409a0
+//! @prompt-hash 5822e97a
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -111,6 +111,9 @@ pub struct StyleDelta {
     /// `EcoString` (clone O(1)); valor é o `Value` fechado (espelho da
     /// linguagem). Vazio na maioria dos nós (custo marginal só onde há `#set`).
     pub custom: Vec<(EcoString, Value)>,
+    /// Arguments declared by the set rule that produced this delta, keyed
+    /// `element.field`. Read only by get rules.
+    pub declared: Vec<(EcoString, Value)>,
 }
 
 impl StyleDelta {
@@ -138,6 +141,7 @@ impl StyleDelta {
             subscript_size: None,
             superscript_size: None,
             custom: Vec::new(),
+            declared: Vec::new(),
         }
     }
 
@@ -266,7 +270,12 @@ impl StyleDelta {
                 styles = styles.push_custom(k.clone(), v.clone());
             }
         }
-        styles
+        let introduced = if self.declared.starts_with(&other.declared) {
+            &self.declared[other.declared.len()..]
+        } else {
+            &self.declared[..]
+        };
+        styles.declare(introduced.to_vec())
     }
 }
 
@@ -327,6 +336,27 @@ impl StyleChain {
 
     /// Cria uma nova cadeia que herda desta e aplica `delta` por cima.
     /// Custo: O(1) — cria um novo `Arc`.
+    /// Whether both chains share the same top level.
+    pub fn same_top(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
+    /// Values declared for `key` by set rules, outermost first.
+    pub fn declared_values(&self, key: &str) -> Vec<&Value> {
+        let mut values: Vec<&Value> = self
+            .raw_deltas()
+            .flat_map(|delta| {
+                delta.declared.iter().rev().filter(|(k, _)| k == key).map(|(_, v)| v)
+            })
+            .collect();
+        values.reverse();
+        values
+    }
+
     pub fn push(&self, delta: StyleDelta) -> Self {
         let node = StyleNode { delta, parent: self.0.clone() };
         StyleChain(Some(Arc::new(node)))
@@ -390,9 +420,11 @@ impl StyleChain {
         let mut size = None;
         let mut typed_size = false;
         let mut fill_defined = false;
+        let mut declared = Vec::new();
         let mut node = self.0.as_deref();
         while let Some(n) = node {
             let d = &n.delta;
+            declared.push(&d.declared);
             if out.bold.is_none() {
                 out.bold = d.bold;
             }
@@ -458,6 +490,7 @@ impl StyleChain {
         } else if let Some(size) = size {
             out.custom.insert(0, ("text.size".into(), Value::Length(size)));
         }
+        out.declared = declared.into_iter().rev().flatten().cloned().collect();
         out
     }
 

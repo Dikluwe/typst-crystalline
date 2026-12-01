@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/arguments
-Hash do Código: 6c0d0a36
+Hash do Código: 320d736a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -94,3 +94,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 The candidate1 diagnostic-red.json records missing Symbol text argument anchored to args instead of full call. Include only the typed native_symbol_element callback in the existing full-call span transport, including aliases/with; never infer identity from function names.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Get rules package (arguments)
+
+`eval_args` keeps the arguments of the set rule being applied, matched by the argument list's span, in the context slot the set rule opens, so get rules record them from their one evaluation.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

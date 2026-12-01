@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 06f8d992
+//! @prompt-hash 5b9779d5
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -24069,7 +24069,7 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].message, "can only be used when context is known");
-        assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression"]);
+        assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression", "the `context` expression should wrap everything that depends on this function"]);
         let start = world.source.text().find("text.lang").unwrap() + "text.".len();
         assert_eq!(
             world.source.span_byte_range(errors[0].span),

@@ -1,5 +1,5 @@
 # L0 — math/layout/callbacks
-Hash do Código: 4029b4ca
+Hash do Código: 337d168c
 
 
 Núcleos Tekt:
@@ -140,3 +140,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Style snapshots preserve the text Paint.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Get rules package
+
+The snapshot delta carries no set-rule declarations.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

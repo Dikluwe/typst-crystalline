@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 7d8dcf80
+//! @prompt-hash 17b7cf20
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -4911,6 +4911,306 @@ mod grid_lines_package {
                 expected.iter().map(|(c, n)| (c.to_string(), *n)).collect();
             assert_eq!(found, expected, "{body}");
             fs::remove_dir_all(dir).unwrap();
+        }
+    }
+}
+
+/// Get-rules package: a settable field read in context gives the language's value.
+mod get_rules_package {
+    use super::BIN;
+    use std::fs;
+    use std::process::{Command, Output};
+
+    fn compile(name: &str, text: &str) -> Output {
+        let dir = std::env::temp_dir()
+            .join(format!("tekt-get-rules-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("main.typ"), text).unwrap();
+        let output = Command::new(BIN)
+            .current_dir(&dir)
+            .args(["compile", "main.typ", "o.pdf"])
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        fs::remove_dir_all(dir).unwrap();
+        output
+    }
+
+    /// The first error, up to its location line.
+    fn error(output: &Output) -> String {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        stderr
+            .lines()
+            .skip_while(|line| !line.starts_with("error"))
+            .take_while(|line| !line.trim_start().starts_with('┌'))
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn hints(output: &Output) -> Vec<String> {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        stderr
+            .lines()
+            .skip_while(|line| !line.starts_with("error"))
+            .take_while(|line| !line.starts_with("warning"))
+            .filter_map(|line| line.trim().strip_prefix("= hint: ").map(str::to_owned))
+            .collect()
+    }
+
+    #[test]
+    fn reads_follow_the_language() {
+        for (index, (text, message)) in [
+            ("#set block(inset: 5pt); #context panic(repr(block.inset))",
+             "error: panicked with: 0% + 5pt"),
+            ("#set block(stroke: red); #set block(stroke: 2pt); #context panic(repr(block.stroke))",
+             "error: panicked with: 2pt + rgb(\"#ff4136\")"),
+            ("#set rect(stroke: red); #context panic(repr(rect.stroke))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set box(baseline: 2pt); #context panic(repr(box.baseline))",
+             "error: panicked with: (shift: 0% + 2pt)"),
+            ("#set heading(numbering: \"1.\"); #context panic(repr(heading.numbering))",
+             "error: panicked with: \"1.\""),
+            ("#set par(spacing: 2em); #context panic(repr(par.spacing))",
+             "error: panicked with: 2em"),
+            ("#set page(margin: 1cm); #context panic(repr(page.margin))",
+             "error: panicked with: 0% + 28.35pt"),
+            ("#set text(costs: (hyphenation: 50%)); #context panic(repr(text.costs))",
+             "error: panicked with: (\n  hyphenation: 50%,\n  runt: 100%,\n  widow: 100%,\n  orphan: 100%,\n)"),
+            ("#set block(above: 3pt); #context panic(repr(block.above))",
+             "error: panicked with: 3pt"),
+            ("#set block(spacing: 3pt); #context panic(repr(block.above))",
+             "error: panicked with: 3pt"),
+            ("#set block(spacing: 3pt, below: 1pt); #context panic(repr((block.above, block.below)))",
+             "error: panicked with: (3pt, 1pt)"),
+            ("#set block(width: 50%); #context panic(repr(block.width))",
+             "error: panicked with: 50% + 0pt"),
+            ("#context panic(repr(heading.body))",
+             "error: function `heading` does not contain field `body`"),
+            ("#panic(repr(heading.numbering))",
+             "error: can only be used when context is known"),
+            ("#set text(red); #context panic(repr(text.fill))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set block(inset: (left: 5pt)); #context panic(repr(block.inset))",
+             "error: panicked with: (left: 0% + 5pt)"),
+            ("#set block(inset: 5pt); #set block(inset: (left: 2pt)); #context panic(repr(block.inset))",
+             "error: panicked with: (\n  left: 0% + 2pt,\n  top: 0% + 5pt,\n  right: 0% + 5pt,\n  bottom: 0% + 5pt,\n)"),
+            ("#set block(inset: (x: 2pt, y: 3pt)); #context panic(repr(block.inset))",
+             "error: panicked with: (\n  left: 0% + 2pt,\n  top: 0% + 3pt,\n  right: 0% + 2pt,\n  bottom: 0% + 3pt,\n)"),
+            ("#set block(inset: (rest: 2pt)); #context panic(repr(block.inset))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set block(inset: 10%); #context panic(repr(block.inset))",
+             "error: panicked with: 10% + 0pt"),
+            ("#set block(radius: 5pt); #context panic(repr(block.radius))",
+             "error: panicked with: 0% + 5pt"),
+            ("#set block(radius: (top-left: 5pt)); #context panic(repr(block.radius))",
+             "error: panicked with: (top-left: 0% + 5pt)"),
+            ("#set block(radius: (top: 5pt)); #context panic(repr(block.radius))",
+             "error: panicked with: (top-left: 0% + 5pt, top-right: 0% + 5pt)"),
+            ("#set block(stroke: (left: red)); #context panic(repr(block.stroke))",
+             "error: panicked with: (left: rgb(\"#ff4136\"))"),
+            ("#set block(stroke: red); #set block(stroke: (left: 2pt)); #context panic(repr(block.stroke))",
+             "error: panicked with: (\n  left: 2pt + rgb(\"#ff4136\"),\n  top: rgb(\"#ff4136\"),\n  right: rgb(\"#ff4136\"),\n  bottom: rgb(\"#ff4136\"),\n)"),
+            ("#set rect(stroke: red); #set rect(stroke: 4pt); #context panic(repr(rect.stroke))",
+             "error: panicked with: 4pt + rgb(\"#ff4136\")"),
+            ("#set rect(stroke: (left: red)); #context panic(repr(rect.stroke))",
+             "error: panicked with: (left: rgb(\"#ff4136\"))"),
+            ("#set line(stroke: red); #set line(stroke: 2pt); #context panic(repr(line.stroke))",
+             "error: panicked with: 2pt + rgb(\"#ff4136\")"),
+            ("#set block(stroke: none); #context panic(repr(block.stroke))",
+             "error: panicked with: none"),
+            ("#set box(baseline: 20%); #context panic(repr(box.baseline))",
+             "error: panicked with: (shift: 20% + 0pt)"),
+            ("#set box(baseline: bottom); #context panic(repr(box.baseline))",
+             "error: panicked with: (at: bottom)"),
+            ("#set block(above: 1fr); #context panic(repr(block.above))",
+             "error: panicked with: 1fr"),
+            ("#set block(height: 2pt); #context panic(repr(block.height))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set page(margin: (left: 1cm)); #context panic(repr(page.margin))",
+             "error: panicked with: (left: 0% + 28.35pt)"),
+            ("#set page(margin: (x: 1cm)); #context panic(repr(page.margin))",
+             "error: panicked with: (left: 0% + 28.35pt, right: 0% + 28.35pt)"),
+            ("#set page(margin: (inside: 1cm)); #context panic(repr(page.margin))",
+             "error: panicked with: (inside: 0% + 28.35pt)"),
+            ("#set page(width: 10cm); #context panic(repr(page.width))",
+             "error: panicked with: 283.46pt"),
+            ("#set page(\"a5\"); #context panic(repr(page.width))",
+             "error: panicked with: 419.53pt"),
+            ("#set page(paper: \"a5\"); #context panic(repr(page.height))",
+             "error: panicked with: 595.28pt"),
+            ("#set par(first-line-indent: 1em); #context panic(repr(par.first-line-indent))",
+             "error: panicked with: (amount: 1em, all: false)"),
+            ("#set par(first-line-indent: (amount: 1em)); #context panic(repr(par.first-line-indent))",
+             "error: panicked with: (amount: 1em, all: false)"),
+            ("#set text(font: \"New Computer Modern\"); #context panic(repr(text.font))",
+             "error: panicked with: \"new computer modern\""),
+            ("#set text(font: (\"A\", \"B\")); #context panic(repr(text.font))",
+             "error: panicked with: (\"a\", \"b\")"),
+            ("#set text(weight: \"bold\"); #context panic(repr(text.weight))",
+             "error: panicked with: \"bold\""),
+            ("#set text(weight: 500); #context panic(repr(text.weight))",
+             "error: panicked with: \"medium\""),
+            ("#set text(variations: (wght: 300)); #set text(variations: (wdth: 50)); #context panic(repr(text.variations))",
+             "error: panicked with: (wght: 300.0, wdth: 50.0)"),
+            ("#set text(features: (\"frac\",)); #context panic(repr(text.features))",
+             "error: panicked with: (frac: 1)"),
+            ("#set text(stroke: red); #context panic(repr(text.stroke))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set text(tracking: 1pt); #context panic(repr(text.tracking))",
+             "error: panicked with: 1pt"),
+            ("#set text(size: 2em); #context panic(repr(text.size))",
+             "error: panicked with: 22pt"),
+            ("#set text(region: \"BR\"); #context panic(repr(text.region))",
+             "error: panicked with: \"BR\""),
+            ("#set text(top-edge: 2pt); #context panic(repr(text.top-edge))",
+             "error: panicked with: 2pt"),
+            ("#set grid(stroke: red); #context panic(repr(grid.stroke))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set grid(inset: 2pt); #context panic(repr(grid.inset))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set table(fill: red); #context panic(repr(table.fill))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set heading(supplement: [X]); #context panic(repr(heading.supplement))",
+             "error: panicked with: [X]"),
+            ("#set list(marker: [-]); #context panic(repr(list.marker))",
+             "error: panicked with: [-]"),
+            ("#set enum(numbering: \"a)\"); #context panic(repr(enum.numbering))",
+             "error: panicked with: \"a)\""),
+            ("#set columns(gutter: 2pt); #context panic(repr(columns.gutter))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set place(dx: 2pt); #context panic(repr(place.dx))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set rect(width: 2pt); #context panic(repr(rect.width))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set image(width: 2pt); #context panic(repr(image.width))",
+             "error: panicked with: 0% + 2pt"),
+            ("#set text(fill: gradient.linear(red, blue)); #context panic(repr(type(text.fill)))",
+             "error: panicked with: gradient"),
+            ("#set rect(stroke: red); #context panic(repr(type(rect.stroke)))",
+             "error: panicked with: stroke"),
+            ("#set rect(stroke: red); #context panic(rect.stroke == stroke(red))",
+             "error: panicked with: true"),
+            ("#set rect(stroke: red); #[#set rect(stroke: 4pt); #context panic(rect.stroke == 4pt + red)]",
+             "error: panicked with: true"),
+            ("#set heading(numbering: (..n) => n); #context panic(repr((heading.numbering)(1, 2)))",
+             "error: panicked with: arguments(1, 2)"),
+            ("#set heading(numbering: (..n) => none); #context heading.numbering(1)",
+             "error: `numbering` is not a valid method for type `function`"),
+            ("#set heading(numbering: \"1.\"); #context heading.numbering(1)",
+             "error: `numbering` is not a valid method for type `function`"),
+            ("#set heading(numbering: (..n) => none); #heading.numbering(1)",
+             "error: can only be used when context is known"),
+            ("#set heading(numbering: (..n) => none); #context $std.heading.numbering(#1)$",
+             "error: `numbering` is not a valid method for type `function`"),
+            ("#set heading(numbering: \"1.\"); #context $std.heading.numbering(#1)$",
+             "error: `numbering` is not a valid method for type `function`"),
+            ("#set math.equation(numbering: \"(1)\"); #context panic(repr(math.equation.numbering))",
+             "error: panicked with: \"(1)\""),
+            ("#set math.equation(block: true); #context panic(repr(math.equation.block))",
+             "error: panicked with: true"),
+            ("#set strong(delta: 100); #context panic(repr(strong.delta))",
+             "error: panicked with: 100"),
+            ("#set text(lang: \"de\"); #context panic(repr(text.lang))",
+             "error: panicked with: \"de\""),
+            ("#text(lang: \"es\", context panic(repr(text.lang)))",
+             "error: panicked with: \"es\""),
+            ("#text(fill: red, context panic(repr(text.fill)))",
+             "error: panicked with: rgb(\"#ff4136\")"),
+            ("#set text(size: 20pt); #context panic(repr(text.size))",
+             "error: panicked with: 20pt"),
+            ("#set rotate(45deg); #context panic(repr(rotate.angle))",
+             "error: panicked with: 45deg"),
+            ("#set scale(50%); #context panic(repr(scale.x))",
+             "error: panicked with: 50%"),
+            ("#set outline(indent: auto); #context panic(repr(outline.indent))",
+             "error: panicked with: auto"),
+            ("#show heading: set text(blue); #heading[A #context panic(repr(text.fill))]",
+             "error: panicked with: rgb(\"#0074d9\")"),
+            ("#show heading: set block(above: 7pt); #heading[A #context panic(repr(block.above))]",
+             "error: panicked with: 7pt"),
+            ("#set document(author: \"x\"); #context panic(repr(document.author))",
+             "error: panicked with: (\"x\",)"),
+            ("#set par(first-line-indent: 1em); #set par(first-line-indent: (all: true)); #context panic(repr(par.first-line-indent))",
+             "error: panicked with: (amount: 1em, all: true)"),
+            ("#set figure(supplement: \"Fig\"); #context panic(repr(figure.supplement))",
+             "error: panicked with: [Fig]"),
+            ("#set rect(radius: (left: 2pt)); #context panic(repr(rect.radius))",
+             "error: panicked with: (top-left: 0% + 2pt, bottom-left: 0% + 2pt)"),
+            ("#set text(costs: (hyphenation: 50%)); #set text(costs: (runt: 20%)); #context panic(repr(text.costs))",
+             "error: panicked with: (\n  hyphenation: 50%,\n  runt: 20%,\n  widow: 100%,\n  orphan: 100%,\n)"),
+            ("#context panic(repr(block.inset))",
+             "error: panicked with: (:)"),
+            ("#context panic(repr(text.font))",
+             "error: panicked with: \"libertinus serif\""),
+            ("#context panic(repr(page.number-align))",
+             "error: panicked with: center + bottom"),
+            ("#context panic(repr(par.justification-limits))",
+             "error: panicked with: (\n  spacing: (min: 66.67% + 0pt, max: 150% + 0pt),\n  tracking: (min: 0pt, max: 0pt),\n)"),
+            ("#context panic(repr(heading.body))",
+             "error: function `heading` does not contain field `body`"),
+            ("#context panic(repr(block.spacing))",
+             "error: function `block` does not contain field `spacing`"),
+            ("#context panic(repr(type(figure.caption)))",
+             "error: panicked with: function"),
+            ("#panic(repr(block.above))",
+             "error: can only be used when context is known"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let output = compile(&format!("read-{index}"), text);
+            assert_eq!(error(&output), message, "{text}");
+        }
+    }
+
+    #[test]
+    fn calls_of_get_rules_follow_the_language() {
+        let context = vec![
+            "try wrapping this in a `context` expression".to_owned(),
+            "the `context` expression should wrap everything that depends on this function".to_owned(),
+        ];
+        for (index, (text, message, expected)) in [
+            ("#set heading(numbering: (..n) => none)\n#heading.numbering(1)",
+             "error: can only be used when context is known", context.clone()),
+            ("#text.lang", "error: can only be used when context is known", context.clone()),
+            ("#block.above", "error: can only be used when context is known", context.clone()),
+            ("#set heading(numbering: (..n) => none)\n#context heading.numbering(1)",
+             "error: `numbering` is not a valid method for type `function`",
+             vec!["to call the stored function, wrap the field access in parentheses: `(heading.numbering)(..)`".to_owned()]),
+            ("#set heading(numbering: \"1.\")\n#context heading.numbering(1)",
+             "error: `numbering` is not a valid method for type `function`",
+             vec!["to access the `numbering` field, remove the function arguments: `heading.numbering`".to_owned()]),
+            ("#set heading(numbering: (..n) => none)\n#context $std.heading.numbering(#1)$",
+             "error: `numbering` is not a valid method for type `function`",
+             vec!["to call the stored function, use code mode and wrap the field access in parentheses: `#(std.heading.numbering)(..)`".to_owned()]),
+            ("#set heading(numbering: \"1.\")\n#context $std.heading.numbering(#1)$",
+             "error: `numbering` is not a valid method for type `function`",
+             vec!["try adding a space before the parentheses".to_owned()]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let output = compile(&format!("call-{index}"), text);
+            assert_eq!(error(&output), message, "{text}");
+            assert_eq!(hints(&output), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn get_rules_compile_like_the_language() {
+        for (index, text) in [
+            "#set rect(stroke: red)\n#context { assert(type(rect.stroke) == stroke); assert(rect.stroke.paint == red) }\n#[#set rect(stroke: 4pt)\n#context assert(rect.stroke == 4pt + red)]\n#context assert(rect.stroke == stroke(red))",
+            "#set heading(numbering: (..n) => n)\n#context assert((heading.numbering)(1, 2) == arguments(1, 2))",
+            "#context assert(type(figure.caption) == function)",
+            "#set block(spacing: 3pt)\n#context assert(block.above == 3pt and block.below == 3pt)",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let output = compile(&format!("ok-{index}"), text);
+            assert!(output.status.success(), "{text}: {}", String::from_utf8_lossy(&output.stderr));
         }
     }
 }

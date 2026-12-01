@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: 367c5d90
+Hash do Código: 1130b500
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -175,3 +175,9 @@ preparation fail. The quote context is the layouter's context: callers that
 abandon a preparation restore it (see `paragraph_plan`).
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Get rules package
+
+The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

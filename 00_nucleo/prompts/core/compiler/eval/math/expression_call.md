@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression_call
-Hash do Código: 4f50744e
+Hash do Código: e18a208a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/selected-symbol-accent-call.toml sha256:c6ef1be7fbad9f9513c172b144b3dbe314ba24a6d4c8c09a26a9bca6c6f8b48b
@@ -87,3 +87,9 @@ L0 precedes actual functional RED, then implementation/GREEN; preserve old tests
 source-bound bilateral PDF/SVG/error/effect controls, full core/workspace, build,
 strict lint/Clippy/rustdoc/fmt and both lineage directions. Validate V15/V26 before
 resealing. No completion/performance/JPEG qualification from a finite call fix.
+
+## Get rules package
+
+A math call of `target.field` on a native element function whose field is a get rule fails with `get_rule_callee_error` in math form, after the existing field callee error and before the field is resolved.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

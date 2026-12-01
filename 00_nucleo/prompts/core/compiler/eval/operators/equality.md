@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: 506dd75d
+Hash do Código: 2e93583e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -363,3 +363,9 @@ public signature/entity/trait/default/compatibility change. L0-first
 implementation, actual RED→GREEN, relevant enum-evolution witnesses, full
 validation, paths and graph-valid bilateral resealing remain required. No broad
 equality/hash rewrite, suppression or complete Content parity claim follows.
+
+## Get rules package
+
+Language equality compares strokes by the components they give, not by how they were built or by their layout overhang; when either side gives no components, all components are compared. Arguments are equal when their positional values and their named values, in order, are equal; spans are not part of them.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

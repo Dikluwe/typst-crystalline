@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/arguments.md
-//! @prompt-hash 925b39e6
+//! @prompt-hash e735d459
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -16,6 +16,22 @@ use super::*;
 /// spread {ty}` — **sem** o sufixo "into X" das mensagens de literal
 /// (`Expr::Array`/`Expr::Dict`, `mod.rs`), mensagem distinta no vanilla.
 pub(in crate::compiler::eval) fn eval_args(
+    args_node: crate::entities::ast::expr::Args<'_>,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Args> {
+    let args = evaluate_args(args_node, scopes, ctx, engine)?;
+    // The set rule being applied keeps its arguments for get rules.
+    if let Some((span, slot @ None)) = &mut ctx.set_args {
+        if *span == args_node.span() {
+            *slot = Some(args.clone());
+        }
+    }
+    Ok(args)
+}
+
+fn evaluate_args(
     args_node: crate::entities::ast::expr::Args<'_>,
     scopes: &mut Scopes<'_>,
     ctx: &mut EvalContext,

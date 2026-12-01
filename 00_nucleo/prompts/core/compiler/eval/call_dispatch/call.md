@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/call
-Hash do Código: 6b04e0de
+Hash do Código: b665a9a9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -190,3 +190,9 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 After every native method dispatch, a field call whose target is not a type, module, function or symbol calls the function of that name in the scope of the target's type, with the target as first argument. Only when no such function exists is the method missing.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Get rules package
+
+Before resolving a call of `target.field` on a native element function, a field that is a get rule fails with the field module's `get_rule_callee_error`.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

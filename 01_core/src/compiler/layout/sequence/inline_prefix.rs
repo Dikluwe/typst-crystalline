@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_prefix.md
-//! @prompt-hash bc503247
+//! @prompt-hash f7e30c3c
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -81,6 +81,8 @@ fn p1383_size_only_styles(styles: &crate::entities::style::Styles) -> bool {
     let delta = styles.delta();
     let mut size_only = crate::entities::style_chain::StyleDelta::empty();
     size_only.size = delta.size;
+    // Get-rule declarations are inert for layout.
+    size_only.declared = delta.declared.clone();
     delta.size.is_some() && delta == &size_only
 }
 

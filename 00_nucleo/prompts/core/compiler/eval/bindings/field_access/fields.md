@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: cdc41032
+Hash do Código: 49da5335
 
 
 
@@ -565,3 +565,11 @@ Expose the scope that `import` reads from a value, as `value_scope`, with lookup
 Split the module field feature gate into a lookup of the gating feature, `module_field_gate`, used both by field access, with its existing messages, and by `import`.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Get rules package
+
+A field of a native element function that is not in its namespace is a get rule when the set-rule schema reads it. Inside `context` it evaluates to that value. Outside `context` it fails with `can only be used when context is known` at the access span, with the hints `` try wrapping this in a `context` expression `` and `` the `context` expression should wrap everything that depends on this function ``. Any other field keeps `` function `NAME` does not contain field `FIELD` ``. The transform family and `text.size` keep their storage reads; `text.lang` reads the typed language, then the stored one. `figure.caption` stays the element.
+
+Expose `get_rule_callee_error` for a call of such a field: outside `context` the error above; inside, `` `FIELD` is not a valid method for type `function` `` with the hint `` to call the stored function, wrap the field access in parentheses: `(TEXT)(..)` `` when the value is a function, else `` to access the `FIELD` field, remove the function arguments: `TEXT` ``.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

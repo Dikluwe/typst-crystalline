@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/style
-Hash do Código: 8dac7d35
+Hash do Código: 00e88da5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
@@ -48,3 +48,9 @@ node/value/order/presence difference is Different, and otherwise opaque data
 remains Unproven. Test independent equal chains, reversed nodes, empty nodes,
 changed shadowed values, and a shared opaque dynamic value hidden by an inner
 custom declaration. No change to global Func observation or query contracts.
+
+## Get rules package
+
+The `declared` channel of a delta records set-rule arguments for get rules only and is not observed; the effect of a set rule is observed through the other channels.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

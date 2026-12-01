@@ -1,5 +1,5 @@
 # Prompt L0 — StyleChain
-Hash do Código: 589507ec
+Hash do Código: e438f9dc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/text-gradient-paint.toml sha256:fa3c28e2415136777f2f215bb4e3e2cf8501a15ecb41b063d5368e232e7ccd4d
@@ -101,3 +101,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. StyleDelta.fill and StyleChain::fill use Option<Paint>, with the nearest declaration winning across the typed and custom `text.fill` carriers. Check both channels at each node before stepping outward. A typed fill takes precedence within the same delta. Valid custom declarations carry Color or Gradient. Preserve the winning carrier when collapsing nodes so capture and replay keep the same effective Paint. Resolved TextStyle receives that Paint.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Get rules package
+
+A delta carries `declared`, the arguments of the set rule that produced it, read only by get rules. A delta holding only declarations is empty for every other purpose. `same_top` tells whether two chains share their top level. `declared_values(key)` yields the recorded values for a key, outermost first. `collapse` keeps every level's declarations, outermost first, and `diff_styles` carries the declarations a delta introduced over another.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

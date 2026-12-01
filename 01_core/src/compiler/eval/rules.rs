@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash a01317d2
+//! @prompt-hash 2a948085
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -72,6 +72,7 @@ pub(crate) use self::pdf::pdf_standards_conflict_diagnostic;
 use self::pdf::validate_pdf_page_range_element;
 pub(crate) use self::realize::{realize_node, realize_paragraphs};
 pub(super) use self::set::eval_set_rule;
+pub(in crate::compiler::eval) use self::set::schema as set_schema;
 pub(super) use self::show::{capture_show_transformation, eval_show_rule};
 
 /// P636 — mensagem de mismatch de tipo no formato do vanilla

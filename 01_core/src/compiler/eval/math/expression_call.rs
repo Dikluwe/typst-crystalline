@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression_call.md
-//! @prompt-hash f8d029e5
+//! @prompt-hash 84d1ef2d
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -160,6 +160,11 @@ pub(super) fn eval_math_func_call(
             let callee_value = if let Expr::FieldAccess(access) = other_callee {
                 let target = eval_math_callee(scopes, ctx, engine, access.target())?;
                 if let Some(err) = super::bindings::field_callee_error(&target, access) {
+                    return Err(err);
+                }
+                if let Some(err) = super::bindings::get_rule_callee_error(
+                    &target, access, true, ctx, engine,
+                ) {
                     return Err(err);
                 }
                 super::bindings::eval_value_field_access(

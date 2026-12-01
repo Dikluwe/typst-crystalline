@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/bindings/mod
-Hash do Código: 1a35d9b1
+Hash do Código: 419fd138
 
 
 **Layer:** L1
@@ -169,3 +169,9 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 Reexport `value_scope`, `NoScope` and `module_field_gate` from field access to the evaluator.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Get rules package
+
+Re-export `get_rule_callee_error` with the other field-access errors.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

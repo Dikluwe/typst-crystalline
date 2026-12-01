@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: bd9d53ea
+Hash do Código: fee4ed48
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -366,3 +366,9 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 Cover line positions, line validation, line strokes from dictionaries and tilings, and per-side strokes of grids, tables and cells, by stroke colours in the SVG as the pinned vanilla draws them.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Get rules package
+
+Module `get_rules_package`: get-rule reads after set rules, calls of get-rule fields with their hints, and documents that compile, each with the message of the pinned vanilla.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

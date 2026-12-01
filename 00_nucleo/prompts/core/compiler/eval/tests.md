@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 5e957a1c
+Hash do Código: cf7d1367
 
 
 
@@ -821,3 +821,9 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Non-module sources of `import` expect `expected path, module, function, or type, found integer`, and cycles expect `cyclic import`. `import std as std` warns `unnecessary import rename to same name`, as in the language, and still never `this import has no effect`.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Get rules package
+
+A dynamic `text.lang` read outside `context` carries the language's two hints: `` try wrapping this in a `context` expression `` and `` the `context` expression should wrap everything that depends on this function ``.
+
+Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.

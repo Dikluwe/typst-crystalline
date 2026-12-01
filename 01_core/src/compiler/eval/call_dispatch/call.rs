@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash d3b02bb1
+//! @prompt-hash b9145a02
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -31,6 +31,14 @@ pub(super) fn resolve_callee<'a>(
         let value = if let Expr::FieldAccess(access) = call.callee() {
             if cached_receiver.is_none() {
                 resolve_receiver(access, cached_receiver, scopes, ctx, engine)?;
+            }
+            if let Some(receiver) = cached_receiver.as_ref() {
+                let receiver = receiver.clone();
+                if let Some(error) = bindings::get_rule_callee_error(
+                    &receiver, access, false, ctx, engine,
+                ) {
+                    return Err(error);
+                }
             }
             bindings::eval_field_access_with_target(
                 access,

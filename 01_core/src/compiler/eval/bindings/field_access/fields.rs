@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 28e154df
+//! @prompt-hash 12097a46
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -309,11 +309,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
     if let Value::Func(ref f) = target {
         if f.name() == Some("text") {
             if matches!(field, "size" | "lang") && !ctx.in_context {
-                return Err(vec![SourceDiagnostic::error(
-                    access.field().span(),
-                    "can only be used when context is known",
-                )
-                .with_hint("try wrapping this in a `context` expression")]);
+                return Err(context_unknown(access.field().span()));
             }
             match field {
                 "size" => {
@@ -322,14 +318,26 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
                     )));
                 }
                 "lang" => {
-                    let lang = match engine.styles.custom("text.lang") {
-                        Some(Value::Str(s)) => s.clone(),
+                    let lang = match (engine.styles.lang(), engine.styles.custom("text.lang")) {
+                        (Some(lang), _) => lang.as_str().into(),
+                        (None, Some(Value::Str(s))) => s.clone(),
                         _ => "en".into(),
                     };
                     return Ok(Value::Str(lang));
                 }
                 _ => {} // cai no eval_value_field_access normal
             }
+        }
+    }
+
+    // A settable field of an element function reads the active styles.
+    if let Some(element) = get_rule_element(&target, field) {
+        if !ctx.in_context {
+            return Err(context_unknown(access.field().span()));
+        }
+        let read = crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
+        if let Some(result) = read {
+            return result;
         }
     }
 
@@ -1166,7 +1174,7 @@ mod builtin_module_identity_tests {
             let errors = result.expect_err(expression);
             assert_eq!(errors.len(), 1);
             assert_eq!(errors[0].message, "can only be used when context is known");
-            assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression"]);
+            assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression", "the `context` expression should wrap everything that depends on this function"]);
             assert!(warnings.is_empty());
         }
     }
@@ -1367,4 +1375,59 @@ mod import_sources_package_tests {
         assert!(matches!(value_scope(&Value::Int(1)), Err(NoScope::NotScoped)));
         assert!(matches!(value_scope(&Value::Type(Type::Array)), Ok(ValueScope::Type(Type::Array))));
     }
+}
+
+/// The get-rule element of `target.field`, when the field is a get rule.
+fn get_rule_element(target: &Value, field: &str) -> Option<&'static str> {
+    use crate::compiler::eval::rules::set_schema;
+    let Value::Func(function) = target else { return None };
+    if function.namespace().is_some_and(|scope| scope.get(field).is_some()) {
+        return None;
+    }
+    let element = set_schema::get_key(set_schema::element_key(function)?);
+    set_schema::readable(element, field).then_some(element)
+}
+
+fn context_unknown(span: crate::entities::span::Span) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error(span, "can only be used when context is known")
+        .with_hint("try wrapping this in a `context` expression")
+        .with_hint(
+            "the `context` expression should wrap everything that depends on this function",
+        )]
+}
+
+/// The error for calling a get-rule field as a method.
+pub(in crate::compiler::eval) fn get_rule_callee_error(
+    target: &Value,
+    access: crate::entities::ast::expr::FieldAccess<'_>,
+    math: bool,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> Option<Vec<SourceDiagnostic>> {
+    use crate::entities::ast::AstNode;
+    let field = access.field().as_str();
+    let element = match (target, field) {
+        (Value::Func(function), "size" | "lang") if function.name() == Some("text") => "text",
+        _ => get_rule_element(target, field)?,
+    };
+    if !ctx.in_context {
+        return Some(context_unknown(access.field().span()));
+    }
+    let value = crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
+    let full_text = access.to_untyped().clone().into_text();
+    let function = matches!(value, Some(Ok(Value::Func(_))));
+    let hint = if function && math {
+        format!("to call the stored function, use code mode and wrap the field access in parentheses: `#({full_text})(..)`")
+    } else if function {
+        format!("to call the stored function, wrap the field access in parentheses: `({full_text})(..)`")
+    } else if math {
+        "try adding a space before the parentheses".to_string()
+    } else {
+        format!("to access the `{field}` field, remove the function arguments: `{full_text}`")
+    };
+    Some(vec![SourceDiagnostic::error(
+        access.span(),
+        format!("`{field}` is not a valid method for type `function`"),
+    )
+    .with_hint(hint)])
 }
