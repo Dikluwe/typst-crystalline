@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 89b8a880
+//! @prompt-hash 5718bebb
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,9 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::bytes::Bytes;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::symbol::{Symbol, SymbolVariant};
 use crate::entities::value::Value;
@@ -22,19 +24,39 @@ use crate::entities::world_types::Datetime;
 
 use crate::compiler::stdlib::{err, expect_no_named};
 
-/// One error at the call's arguments.
-fn fail(args: &Args, message: impl Into<String>) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(args.span, message.into())])
+/// One keyed error (ADR-0133) at the call's arguments.
+fn fail<T>(args: &Args, key: MessageKey, message_args: Vec<MessageArg>) -> SourceResult<T> {
+    Err(vec![SourceDiagnostic::error_key(args.span, Message::new(key, message_args))])
 }
+
+/// `expected {types}, found {type of value}`.
+fn expected_found<T>(args: &Args, accepted: &[&str], found: &Value) -> SourceResult<T> {
+    fail(
+        args,
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+            MessageArg::Type(vanilla_type_name(found).to_string()),
+        ],
+    )
+}
+
+/// The types `int` accepts, in the language's order.
+const INT_TYPES: &[&str] = &["integer", "boolean", "float", "decimal", "string"];
+/// The types `float` accepts, in the language's order.
+const FLOAT_TYPES: &[&str] = &["float", "boolean", "integer", "decimal", "ratio", "string"];
 
 /// A positional parameter given by name, as the language reports it.
 fn positional_named(args: &Args, names: &[&str]) -> SourceResult<()> {
     match names.iter().find(|name| args.named.contains_key(**name)) {
-        Some(name) => Err(vec![SourceDiagnostic::error(
+        Some(name) => Err(vec![SourceDiagnostic::error_key(
             args.span,
-            format!("the argument `{name}` is positional"),
+            Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.to_string())]),
         )
-        .with_hint(format!("try removing `{name}:`"))]),
+        .with_hint_key(Message::new(
+            MessageKey::TryRemovingName,
+            vec![MessageArg::Name(name.to_string())],
+        ))]),
         None => Ok(()),
     }
 }
@@ -46,13 +68,14 @@ fn leftover(args: &Args, positional: usize, allowed: &[&str]) -> SourceResult<()
     for occurrence in args.occurrence_sequence() {
         match occurrence.name.as_deref() {
             None if seen < positional => seen += 1,
-            None => return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+            None => return fail(args, MessageKey::UnexpectedArgument, vec![]),
             Some(name) if allowed.contains(&name) => {}
             Some(name) => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unexpected argument: {name}"),
-                )])
+                return fail(
+                    args,
+                    MessageKey::UnexpectedNamedArgument,
+                    vec![MessageArg::Name(name.to_string())],
+                )
             }
         }
     }
@@ -63,7 +86,7 @@ fn leftover(args: &Args, positional: usize, allowed: &[&str]) -> SourceResult<()
 fn first_value<'a>(args: &'a Args, name: &str) -> SourceResult<&'a Value> {
     match args.items.first() {
         Some(value) => Ok(value),
-        None => Err(vec![SourceDiagnostic::error(args.span, format!("missing argument: {name}"))]),
+        None => fail(args, MessageKey::MissingArgument, vec![MessageArg::Name(name.to_string())]),
     }
 }
 
@@ -80,27 +103,23 @@ pub fn native_int(
         value,
         Value::Int(_) | Value::Bool(_) | Value::Float(_) | Value::Decimal(_) | Value::Str(_)
     ) {
-        return fail(
-            args,
-            format!(
-                "expected integer, boolean, float, decimal, or string, found {}",
-                vanilla_type_name(value)
-            ),
-        );
+        return expected_found(args, INT_TYPES, value);
     }
     let base = match args.named.get("base") {
         None => None,
         Some(Value::Int(base)) => Some(*base),
-        Some(other) => {
-            return fail(args, format!("expected integer, found {}", vanilla_type_name(other)))
-        }
+        Some(other) => return expected_found(args, &["integer"], other),
     };
     leftover(args, 1, &["base"])?;
     if let (Some(_), false) = (base, matches!(value, Value::Str(_))) {
-        return fail(args, "base is only supported for strings");
+        return fail(args, MessageKey::BaseOnlyForStrings, vec![]);
     }
     if base.is_some_and(|base| !(2..=36).contains(&base)) {
-        return fail(args, "base must be between 2 and 36");
+        return fail(
+            args,
+            MessageKey::BaseOutOfRange,
+            vec![MessageArg::Int(2), MessageArg::Int(36)],
+        );
     }
     match value {
         Value::Int(n) => Ok(Value::Int(*n)),
@@ -108,16 +127,10 @@ pub fn native_int(
         Value::Float(f) => float_to_int(args, *f),
         Value::Decimal(decimal) => match decimal.trunc().to_i64() {
             Some(n) => Ok(Value::Int(n)),
-            None => fail(args, "number too large"),
+            None => fail(args, MessageKey::NumberTooLarge, vec![]),
         },
         Value::Str(text) => parse_int(args, text, base),
-        other => fail(
-            args,
-            format!(
-                "expected integer, boolean, float, decimal, or string, found {}",
-                vanilla_type_name(other)
-            ),
-        ),
+        other => expected_found(args, INT_TYPES, other),
     }
 }
 
@@ -129,7 +142,7 @@ fn float_to_int(args: &Args, f: f64) -> SourceResult<Value> {
     // The open interval (-2^63, 2^63): the float -2^63 cannot be told from a
     // smaller literal, so the language rejects it too.
     if f <= -9_223_372_036_854_775_808.0 || f >= 9_223_372_036_854_775_808.0 {
-        return fail(args, "number too large");
+        return fail(args, MessageKey::NumberTooLarge, vec![]);
     }
     Ok(Value::Int(f.trunc() as i64))
 }
@@ -137,7 +150,7 @@ fn float_to_int(args: &Args, f: f64) -> SourceResult<Value> {
 /// An optional sign (`+`, `-` or U+2212) and digits of the base.
 fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> {
     if text.is_empty() {
-        return fail(args, "string must not be empty");
+        return fail(args, MessageKey::StringMustNotBeEmpty, vec![]);
     }
     let radix = base.unwrap_or(10) as u32;
     let (negative, digits) = if let Some(rest) = text.strip_prefix('-') {
@@ -148,8 +161,10 @@ fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> 
         (false, text.strip_prefix('+').unwrap_or(text))
     };
     let invalid = || match base {
-        Some(base) => fail(args, format!("string contains invalid digits for a base {base} integer")),
-        None => fail(args, "string contains invalid digits"),
+        Some(base) => {
+            fail(args, MessageKey::StringInvalidDigitsBase, vec![MessageArg::Int(base)])
+        }
+        None => fail(args, MessageKey::StringInvalidDigits, vec![]),
     };
     if digits.is_empty() {
         return invalid();
@@ -159,19 +174,19 @@ fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> 
         let Some(digit) = c.to_digit(radix) else { return invalid() };
         magnitude = (magnitude * u128::from(radix) + u128::from(digit)).min(u128::from(u64::MAX) + 1);
     }
-    let overflow = |message: &str| {
-        Err(vec![SourceDiagnostic::error(args.span, message)
-            .with_hint("value does not fit into a signed 64-bit integer")
-            .with_hint("try using a floating point number")])
+    let overflow = |key: MessageKey| {
+        Err(vec![SourceDiagnostic::error_key(args.span, Message::new(key, vec![]))
+            .with_hint_key(Message::new(MessageKey::ValueDoesNotFitI64, vec![]))
+            .with_hint_key(Message::new(MessageKey::TryUsingFloat, vec![]))])
     };
     if negative {
         if magnitude > u128::from(i64::MIN.unsigned_abs()) {
-            return overflow("integer value is too small");
+            return overflow(MessageKey::IntegerTooSmall);
         }
         Ok(Value::Int((magnitude as u64).wrapping_neg() as i64))
     } else {
         if magnitude > i64::MAX as u128 {
-            return overflow("integer value is too large");
+            return overflow(MessageKey::IntegerTooLarge);
         }
         Ok(Value::Int(magnitude as i64))
     }
@@ -195,13 +210,7 @@ pub fn native_float(
             | Value::Ratio(_)
             | Value::Str(_)
     ) {
-        return fail(
-            args,
-            format!(
-                "expected float, boolean, integer, decimal, ratio, or string, found {}",
-                vanilla_type_name(value)
-            ),
-        );
+        return expected_found(args, FLOAT_TYPES, value);
     }
     leftover(args, 1, &[])?;
     match value {
@@ -211,7 +220,9 @@ pub fn native_float(
         // The decimal's exact digits, read as the nearest float.
         Value::Decimal(decimal) => match decimal.to_string().parse::<f64>() {
             Ok(f) => Ok(Value::Float(f)),
-            Err(_) => fail(args, format!("invalid float: {decimal}")),
+            Err(_) => {
+                fail(args, MessageKey::InvalidFloat, vec![MessageArg::Text(decimal.to_string())])
+            }
         },
         Value::Ratio(ratio) => Ok(Value::Float(ratio.0)),
         Value::Str(text) => {
@@ -221,16 +232,12 @@ pub fn native_float(
             };
             match ascii.parse::<f64>() {
                 Ok(f) => Ok(Value::Float(f)),
-                Err(_) => fail(args, format!("invalid float: {text}")),
+                Err(_) => {
+                    fail(args, MessageKey::InvalidFloat, vec![MessageArg::Text(text.to_string())])
+                }
             }
         }
-        other => fail(
-            args,
-            format!(
-                "expected float, boolean, integer, decimal, ratio, or string, found {}",
-                vanilla_type_name(other)
-            ),
-        ),
+        other => expected_found(args, FLOAT_TYPES, other),
     }
 }
 
@@ -247,10 +254,7 @@ pub fn native_range(
     positional_named(args, &["end", "start"])?;
     let integer = |value: &Value| match value {
         Value::Int(n) => Ok(*n),
-        other => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("expected integer, found {}", vanilla_type_name(other)),
-        )]),
+        other => expected_found(args, &["integer"], other),
     };
     let first = integer(first_value(args, "end")?)?;
     let (start, end) = match args.items.get(1) {
@@ -259,9 +263,7 @@ pub fn native_range(
     };
     let inclusive = match args.named.get("inclusive") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return fail(args, format!("expected boolean, found {}", vanilla_type_name(other)))
-        }
+        Some(other) => return expected_found(args, &["boolean"], other),
         None => false,
     };
     let step = match args.named.get("step") {
@@ -269,7 +271,7 @@ pub fn native_range(
         None => 1,
     };
     if step == 0 {
-        return fail(args, "number must not be zero");
+        return fail(args, MessageKey::NumberMustNotBeZero, vec![]);
     }
     leftover(args, 2, &["inclusive", "step"])?;
     Ok(Value::Array(stepped_range(start, end, step, inclusive)))
@@ -764,10 +766,11 @@ mod tests_p704_range_step {
         args.named.insert("step".into(), Value::Int(0));
         let e =
             native_range(&mut ctx(), &args, &NullWorld::default(), tfid()).unwrap_err();
-        assert!(
-            e[0].message.contains("number must not be zero"),
-            "msg: {}",
-            e[0].message
+        assert_eq!(
+            e[0].keyed,
+            Some(Message::new(MessageKey::NumberMustNotBeZero, vec![])),
+            "{:?}",
+            e[0]
         );
     }
 }

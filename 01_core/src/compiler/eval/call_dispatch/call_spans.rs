@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call_spans.md
-//! @prompt-hash 77bc5b27
+//! @prompt-hash d16e70ca
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -299,7 +299,9 @@ impl P1293HtmlCallSpans {
         Self { kind, positional, named, has_spread }
     }
 
-    pub(super) fn anchor(&self, args: &Args, message: &str) -> Span {
+    /// `unexpected` names the argument an "unexpected argument" error reports,
+    /// read from the diagnostic's key or, for legacy text, its message.
+    pub(super) fn anchor(&self, args: &Args, unexpected: Option<&str>) -> Span {
         if self.has_spread {
             return args.span;
         }
@@ -322,7 +324,7 @@ impl P1293HtmlCallSpans {
                 }
             }
         }
-        if let Some(name) = message.strip_prefix("unexpected argument: ") {
+        if let Some(name) = unexpected {
             return self.named.get(name).map(|span| span.full).unwrap_or(args.span);
         }
         self.named.first().map(|(_, span)| span.value).unwrap_or(args.span)
@@ -504,18 +506,18 @@ mod v16_c_structural_tests {
                 "unknown".into(),
                 P1293NamedSpan { full: span(4), value: span(5) },
             );
-            assert_eq!(capture.anchor(&args, "bad type"), span(expected));
+            assert_eq!(capture.anchor(&args, None), span(expected));
             assert_eq!(
-                capture.anchor(&args, "unexpected argument: unknown"),
+                capture.anchor(&args, Some("unknown")),
                 span(if expected == 5 { 4 } else { expected })
             );
             capture.positional.clear();
             assert_eq!(
-                capture.anchor(&args, "bad type"),
+                capture.anchor(&args, None),
                 span(if expected == 5 { 5 } else { 9 })
             );
             capture.has_spread = true;
-            assert_eq!(capture.anchor(&args, "unexpected argument: unknown"), span(9));
+            assert_eq!(capture.anchor(&args, Some("unknown")), span(9));
         }
     }
 }

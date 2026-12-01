@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/encoding.md
-//! @prompt-hash 88d87510
+//! @prompt-hash 61b938d8
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -234,7 +234,11 @@ pub(super) fn textual_content_fields(value: &Value) -> Result<Dict, String> {
         .map_err(|diagnostics| {
             diagnostics
                 .into_iter()
-                .map(|diagnostic| diagnostic.message)
+                .map(|diagnostic| match diagnostic.keyed {
+                    // ADR-0133: a keyed diagnostic has no text in L1; name its key.
+                    Some(keyed) => keyed.key.name().to_string(),
+                    None => diagnostic.message,
+                })
                 .collect::<Vec<_>>()
                 .join("; ")
         })?;

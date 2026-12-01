@@ -1,5 +1,5 @@
 # Prompt L0 — Sink
-Hash do Código: 1a0641db
+Hash do Código: 7f249ee2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/sink.rs`
@@ -55,3 +55,9 @@ until verified by its owning contract.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/sink.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog package (ADR-0133)
+
+Warnings are deduplicated by `(span, message, keyed)`: a keyed warning has an empty `message`, so the keyed message takes part in the dedup key and distinct keyed warnings do not merge.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

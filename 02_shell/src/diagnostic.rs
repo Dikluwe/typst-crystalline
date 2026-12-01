@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash be921dde
+//! @prompt-hash a91e81da
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -9,7 +9,164 @@
 
 use typst_core::entities::file_id::FileId;
 use typst_core::entities::source::Source;
-use typst_core::entities::source_result::{Severity, SourceDiagnostic};
+use typst_core::entities::source_result::{
+    Message, MessageArg, Severity, SourceDiagnostic,
+};
+
+/// The language a diagnostic message is rendered in (ADR-0133). English is the
+/// canonical text, equal to the pinned vanilla.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Locale {
+    /// The vanilla text.
+    #[default]
+    En,
+    /// Brazilian Portuguese, a translation of the English text.
+    PtBr,
+}
+
+/// One locale's catalog, read from its embedded JSON file.
+struct Catalog {
+    messages: std::collections::HashMap<String, String>,
+    types: std::collections::HashMap<String, String>,
+    conjunction: String,
+    oxford_comma: bool,
+}
+
+impl Catalog {
+    fn parse(json: &str) -> Self {
+        let root: serde_json::Value =
+            serde_json::from_str(json).expect("embedded locale catalog is valid JSON");
+        let table = |name: &str| -> std::collections::HashMap<String, String> {
+            root.get(name)
+                .and_then(serde_json::Value::as_object)
+                .map(|object| {
+                    object
+                        .iter()
+                        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_string())))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        Self {
+            messages: table("messages"),
+            types: table("types"),
+            conjunction: root
+                .get("conjunction")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("or")
+                .to_string(),
+            oxford_comma: root
+                .get("oxford_comma")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(true),
+        }
+    }
+
+    fn type_name(&self, name: &str) -> String {
+        self.types.get(name).cloned().unwrap_or_else(|| name.to_string())
+    }
+
+    /// `a`; `a or b`; `a, b, or c` (the comma before the conjunction is the
+    /// locale's rule).
+    fn list(&self, items: &[String]) -> String {
+        let items: Vec<String> = items.iter().map(|item| self.type_name(item)).collect();
+        match items.as_slice() {
+            [] => String::new(),
+            [only] => only.clone(),
+            [first, second] => format!("{first} {} {second}", self.conjunction),
+            [init @ .., last] => {
+                let comma = if self.oxford_comma { "," } else { "" };
+                format!("{}{comma} {} {last}", init.join(", "), self.conjunction)
+            }
+        }
+    }
+}
+
+const EN_CATALOG: &str = include_str!("../locales/en.json");
+const PT_BR_CATALOG: &str = include_str!("../locales/pt-BR.json");
+
+fn catalog(locale: Locale) -> &'static Catalog {
+    static EN: std::sync::OnceLock<Catalog> = std::sync::OnceLock::new();
+    static PT_BR: std::sync::OnceLock<Catalog> = std::sync::OnceLock::new();
+    match locale {
+        Locale::En => EN.get_or_init(|| Catalog::parse(EN_CATALOG)),
+        Locale::PtBr => PT_BR.get_or_init(|| Catalog::parse(PT_BR_CATALOG)),
+    }
+}
+
+fn render_arg(arg: &MessageArg, catalog: &Catalog) -> String {
+    match arg {
+        MessageArg::Name(text)
+        | MessageArg::Repr(text)
+        | MessageArg::Text(text)
+        | MessageArg::External(text) => text.clone(),
+        MessageArg::Type(name) => catalog.type_name(name),
+        MessageArg::Types(items) => catalog.list(items),
+        MessageArg::Int(number) => number.to_string(),
+    }
+}
+
+/// Fill `{0}`, `{1}`, … of `template` from `args`, in one pass (inserted
+/// text is never scanned again).
+fn fill(template: &str, args: &[String]) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let tail = &rest[open..];
+        let index = tail.find('}').and_then(|close| {
+            let value = tail[1..close].parse::<usize>().ok()?;
+            Some((value, close))
+        });
+        match index {
+            Some((value, close)) => {
+                if let Some(arg) = args.get(value) {
+                    out.push_str(arg);
+                }
+                rest = &tail[close + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Render a keyed message for `locale`; a key missing from the locale falls
+/// back to English.
+pub fn render_message(message: &Message, locale: Locale) -> String {
+    let name = message.key.name();
+    let catalog_for_locale = catalog(locale);
+    let template = catalog_for_locale
+        .messages
+        .get(name)
+        .or_else(|| catalog(Locale::En).messages.get(name));
+    let Some(template) = template else { return name.to_string() };
+    let args: Vec<String> =
+        message.args.iter().map(|arg| render_arg(arg, catalog_for_locale)).collect();
+    fill(template, &args)
+}
+
+/// The text of a diagnostic's message: the keyed message rendered, or the
+/// legacy text. Callers outside L2 that report a diagnostic as one line use it.
+pub fn message_text(diag: &SourceDiagnostic) -> String {
+    match &diag.keyed {
+        Some(keyed) => render_message(keyed, Locale::En),
+        None => diag.message.clone(),
+    }
+}
+
+/// The hints of a diagnostic: legacy hints first, then keyed hints rendered.
+fn hint_texts(diag: &SourceDiagnostic) -> Vec<String> {
+    diag.hints
+        .iter()
+        .cloned()
+        .chain(diag.keyed_hints.iter().map(|hint| render_message(hint, Locale::En)))
+        .collect()
+}
 
 struct DiagnosticFiles<'a> {
     sources: &'a [DiagnosticSource],
@@ -147,7 +304,7 @@ pub fn format_diagnostic_short(
         Severity::Error => Diagnostic::error(),
         Severity::Warning => Diagnostic::warning(),
     }
-    .with_message(diag.message.clone())
+    .with_message(message_text(diag))
     .with_labels(vec![label]);
     let mut buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
     let config = term::Config {
@@ -197,8 +354,8 @@ fn format_diagnostic_impl(
         Severity::Error => Diagnostic::error(),
         Severity::Warning => Diagnostic::warning(),
     }
-    .with_message(diag.message.clone())
-    .with_notes(diag.hints.iter().map(|hint| format!("hint: {hint}")).collect())
+    .with_message(message_text(diag))
+    .with_notes(hint_texts(diag).iter().map(|hint| format!("hint: {hint}")).collect())
     .with_labels(label.into_iter().collect());
 
     let mut buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
@@ -272,8 +429,8 @@ fn fallback_diagnostic(diag: &SourceDiagnostic) -> String {
         Severity::Error => "error",
         Severity::Warning => "warning",
     };
-    let mut out = format!("{severity}: {}\n", diag.message);
-    for hint in &diag.hints {
+    let mut out = format!("{severity}: {}\n", message_text(diag));
+    for hint in &hint_texts(diag) {
         out.push_str(&format!(" = hint: {hint}\n"));
     }
     out.push('\n');
@@ -286,7 +443,7 @@ mod tests {
 
     use super::*;
     use typst_core::entities::file_id::FileId;
-    use typst_core::entities::source_result::Tracepoint;
+    use typst_core::entities::source_result::{MessageKey, Tracepoint};
     use typst_core::entities::span::{Span, Spanned};
 
     fn source(id: u16, text: &str) -> Source {
@@ -310,6 +467,159 @@ mod tests {
             }
         }
         output
+    }
+
+    fn msg(key: MessageKey, args: Vec<MessageArg>) -> Message {
+        Message::new(key, args)
+    }
+
+    fn placeholders(template: &str) -> Vec<usize> {
+        let mut found = Vec::new();
+        let mut rest = template;
+        while let Some(open) = rest.find('{') {
+            let close = rest[open..].find('}').expect("closed placeholder") + open;
+            found.push(rest[open + 1..close].parse().expect("numeric placeholder"));
+            rest = &rest[close + 1..];
+        }
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
+
+    fn arity_table() -> std::collections::HashMap<String, usize> {
+        let root: serde_json::Value = serde_json::from_str(EN_CATALOG).unwrap();
+        root["arity"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(key, value)| (key.clone(), value.as_u64().unwrap() as usize))
+            .collect()
+    }
+
+    #[test]
+    fn adr0133_every_key_has_an_english_template_and_arity() {
+        let en = catalog(Locale::En);
+        let arity = arity_table();
+        for key in MessageKey::ALL {
+            assert!(en.messages.contains_key(key.name()), "en lacks {}", key.name());
+            assert!(arity.contains_key(key.name()), "arity lacks {}", key.name());
+        }
+        assert_eq!(en.messages.len(), MessageKey::ALL.len(), "en has unknown keys");
+        assert_eq!(arity.len(), MessageKey::ALL.len(), "arity has unknown keys");
+    }
+
+    #[test]
+    fn adr0133_placeholders_match_arity_in_both_locales() {
+        let arity = arity_table();
+        for locale in [Locale::En, Locale::PtBr] {
+            for (name, template) in &catalog(locale).messages {
+                let expected: Vec<usize> = (0..arity[name]).collect();
+                assert_eq!(placeholders(template), expected, "{locale:?} {name}");
+            }
+        }
+    }
+
+    #[test]
+    fn adr0133_english_golden() {
+        use MessageArg::*;
+        let render = |m: Message| render_message(&m, Locale::En);
+        assert_eq!(
+            render(msg(MessageKey::MissingArgument, vec![Name("value".into())])),
+            "missing argument: value"
+        );
+        assert_eq!(
+            render(msg(
+                MessageKey::ExpectedFound,
+                vec![
+                    Types(vec!["integer".into(), "boolean".into(), "string".into()]),
+                    Type("length".into())
+                ]
+            )),
+            "expected integer, boolean, or string, found length"
+        );
+        assert_eq!(
+            render(msg(MessageKey::ExpectedFound, vec![Types(vec!["integer".into()]), Type("none".into())])),
+            "expected integer, found none"
+        );
+        assert_eq!(
+            render(msg(
+                MessageKey::ExpectedFound,
+                vec![Types(vec!["float".into(), "string".into()]), Type("none".into())]
+            )),
+            "expected float or string, found none"
+        );
+        assert_eq!(
+            render(msg(MessageKey::BaseOutOfRange, vec![Int(2), Int(36)])),
+            "base must be between 2 and 36"
+        );
+        assert_eq!(
+            render(msg(MessageKey::InvalidFloat, vec![Text("{0}".into())])),
+            "invalid float: {0}",
+            "inserted text is never scanned again"
+        );
+        assert_eq!(
+            render(msg(MessageKey::PositionalNamed, vec![Name("value".into())])),
+            "the argument `value` is positional"
+        );
+    }
+
+    #[test]
+    fn adr0133_portuguese_golden() {
+        use MessageArg::*;
+        let render = |m: Message| render_message(&m, Locale::PtBr);
+        assert_eq!(
+            render(msg(
+                MessageKey::ExpectedFound,
+                vec![
+                    Types(vec!["integer".into(), "boolean".into(), "string".into()]),
+                    Type("length".into())
+                ]
+            )),
+            "esperado inteiro, booleano ou texto, encontrado length"
+        );
+        assert_eq!(
+            render(msg(
+                MessageKey::ExpectedFound,
+                vec![Types(vec!["integer".into(), "float".into()]), Type("string".into())]
+            )),
+            "esperado inteiro ou float, encontrado texto"
+        );
+        assert_eq!(
+            render(msg(MessageKey::InvalidFloat, vec![External("x".into())])),
+            "número de ponto flutuante inválido: x"
+        );
+        assert_eq!(
+            render(msg(MessageKey::NumberMustNotBeZero, vec![])),
+            "o número não pode ser zero"
+        );
+    }
+
+    #[test]
+    fn adr0133_missing_portuguese_key_falls_back_to_english() {
+        let mut pt = Catalog::parse(PT_BR_CATALOG);
+        pt.messages.remove("TryUsingFloat");
+        assert!(!pt.messages.contains_key("TryUsingFloat"));
+        let en = catalog(Locale::En);
+        let name = MessageKey::TryUsingFloat.name();
+        let template = pt.messages.get(name).or_else(|| en.messages.get(name));
+        assert_eq!(template.map(String::as_str), Some("try using a floating point number"));
+    }
+
+    #[test]
+    fn adr0133_keyed_diagnostic_is_formatted_with_hints_in_order() {
+        let diag = SourceDiagnostic::error_key(
+            Span::detached(),
+            msg(MessageKey::IntegerTooLarge, vec![]),
+        )
+        .with_hint("legacy")
+        .with_hint_key(msg(MessageKey::ValueDoesNotFitI64, vec![]))
+        .with_hint_key(msg(MessageKey::TryUsingFloat, vec![]));
+        let out = format_diagnostic(&diag, &[], false);
+        assert!(out.starts_with("error: integer value is too large\n"), "{out}");
+        let legacy = out.find("hint: legacy").unwrap();
+        let first = out.find("hint: value does not fit").unwrap();
+        let second = out.find("hint: try using a floating point number").unwrap();
+        assert!(legacy < first && first < second, "{out}");
     }
 
     #[test]

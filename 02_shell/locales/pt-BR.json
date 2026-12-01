@@ -1,0 +1,32 @@
+{
+  "messages": {
+    "MissingArgument": "argumento ausente: {0}",
+    "UnexpectedArgument": "argumento inesperado",
+    "UnexpectedNamedArgument": "argumento inesperado: {0}",
+    "PositionalNamed": "o argumento `{0}` é posicional",
+    "TryRemovingName": "tente remover `{0}:`",
+    "ExpectedFound": "esperado {0}, encontrado {1}",
+    "IntegerTooLarge": "o valor inteiro é grande demais",
+    "IntegerTooSmall": "o valor inteiro é pequeno demais",
+    "ValueDoesNotFitI64": "o valor não cabe em um inteiro de 64 bits com sinal",
+    "TryUsingFloat": "tente usar um número de ponto flutuante",
+    "StringMustNotBeEmpty": "o texto não pode ser vazio",
+    "StringInvalidDigits": "o texto contém dígitos inválidos",
+    "StringInvalidDigitsBase": "o texto contém dígitos inválidos para um inteiro na base {0}",
+    "BaseOnlyForStrings": "a base só é aceita para textos",
+    "BaseOutOfRange": "a base deve estar entre {0} e {1}",
+    "NumberTooLarge": "número grande demais",
+    "InvalidFloat": "número de ponto flutuante inválido: {0}",
+    "NumberMustNotBeZero": "o número não pode ser zero"
+  },
+  "types": {
+    "integer": "inteiro",
+    "boolean": "booleano",
+    "float": "float",
+    "decimal": "decimal",
+    "string": "texto",
+    "ratio": "proporção"
+  },
+  "conjunction": "ou",
+  "oxford_comma": false
+}

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch.md
-//! @prompt-hash c46cafe3
+//! @prompt-hash c6dbd62c
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -276,8 +276,8 @@ mod tests {
         };
         let mut args = Args::positional(vec![]);
         args.named.insert("width".into(), Value::Int(-1));
-        assert_eq!(spans.anchor(&args, "number must be at least zero"), p1293_span(21));
-        assert_eq!(spans.anchor(&args, "unexpected argument: width"), p1293_span(20));
+        assert_eq!(spans.anchor(&args, None), p1293_span(21));
+        assert_eq!(spans.anchor(&args, Some("width")), p1293_span(20));
     }
 
     /// Host de teste (sem WASM) para o braço `call_plugin`. Conta chamadas e

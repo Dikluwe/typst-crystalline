@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash 521e1264
+//! @prompt-hash bb34af93
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -736,6 +736,10 @@ pub fn query_to_summary(
 pub enum CompiledQueryError {
     Compilation(Vec<SourceDiagnostic>),
     Retrieval(String),
+    /// The selector expression failed; its diagnostics are rendered in L2 (ADR-0133).
+    Selector(Vec<SourceDiagnostic>),
+    /// Reading the query result failed; its diagnostics are rendered in L2 (ADR-0133).
+    Evaluation(Vec<SourceDiagnostic>),
 }
 
 /// Queries the complete paged context, preserving captured language values.
@@ -757,14 +761,7 @@ pub fn query_compiled_elements(
         Ok(expression) => expression,
         Err(errors) => {
             return (
-                Err(CompiledQueryError::Retrieval(format!(
-                    "failed to evaluate selector: {}",
-                    errors
-                        .into_iter()
-                        .map(|error| error.message)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ))),
+                Err(CompiledQueryError::Selector(errors)),
                 warnings,
             )
         }
@@ -776,21 +773,11 @@ pub fn query_compiled_elements(
             typst_core::entities::compiler_features::Features::default(),
             &TagIntrospector::empty(),
         );
-    let messages = |errors: Vec<SourceDiagnostic>| {
-        errors
-            .into_iter()
-            .map(|error| error.message)
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
     let value = match evaluated {
         Ok(value) => value,
         Err(errors) => {
             return (
-                Err(CompiledQueryError::Retrieval(format!(
-                    "failed to evaluate selector: {}",
-                    messages(errors),
-                ))),
+                Err(CompiledQueryError::Selector(errors)),
                 warnings,
             )
         }
@@ -838,7 +825,7 @@ pub fn query_compiled_elements(
         Ok(_) => {
             Err(CompiledQueryError::Retrieval("query result is not an array".into()))
         }
-        Err(errors) => Err(CompiledQueryError::Retrieval(messages(errors))),
+        Err(errors) => Err(CompiledQueryError::Evaluation(errors)),
     };
     (result, warnings)
 }
@@ -1317,7 +1304,7 @@ mod compiled_query_tests {
         assert!(matches!(&values[0], Value::LocatedContent(_, _)));
         let (result, _) = query_compiled_elements(&world, &source, "unknown_selector");
         assert!(
-            matches!(result, Err(CompiledQueryError::Retrieval(message)) if message == "failed to evaluate selector: unknown variable `unknown_selector`")
+            matches!(&result, Err(CompiledQueryError::Selector(errors)) if errors[0].message == "unknown variable `unknown_selector`")
         );
         let (result, _) = query_compiled_elements(&world, &source, "\"x\"");
         assert!(

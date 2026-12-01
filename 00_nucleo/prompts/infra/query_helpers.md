@@ -1,5 +1,5 @@
 # L0 — Query parsing, summaries and located results
-Hash do Código: d5593bde
+Hash do Código: 1d31b59b
 
 
 **Layer:** L3
@@ -270,3 +270,9 @@ A list or enum count includes each container of that kind and those inside its i
 Loose sequences keep their earlier approximate count.
 
 Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+L3 does not join diagnostics into text. A failed selector returns `CompiledQueryError::Selector` and a failed result read returns `CompiledQueryError::Evaluation`, both carrying the diagnostics, so L4 renders their text through the L2 catalog.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

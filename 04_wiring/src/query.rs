@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/query.md
-//! @prompt-hash 52a287c0
+//! @prompt-hash 4dcb383e
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -111,6 +111,16 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
             write_stderr(&format!("error: {message}\n"))?;
             return Ok(ExitCode::from(1));
         }
+        // ADR-0133: the diagnostics' text comes from the L2 catalog.
+        Err(CompiledQueryError::Selector(errors)) => {
+            let message = joined_messages(&errors);
+            write_stderr(&format!("error: failed to evaluate selector: {message}\n"))?;
+            return Ok(ExitCode::from(1));
+        }
+        Err(CompiledQueryError::Evaluation(errors)) => {
+            write_stderr(&format!("error: {}\n", joined_messages(&errors)))?;
+            return Ok(ExitCode::from(1));
+        }
     };
     let bytes = match cli::serialize_query_with_format(
         &elements,
@@ -150,4 +160,9 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
         cli::query_deprecation_hint(&intent)
     ))?;
     Ok(ExitCode::SUCCESS)
+}
+
+/// The messages of several diagnostics on one line, rendered by L2.
+fn joined_messages(errors: &[typst_core::entities::source_result::SourceDiagnostic]) -> String {
+    errors.iter().map(typst_shell::diagnostic::message_text).collect::<Vec<_>>().join(", ")
 }

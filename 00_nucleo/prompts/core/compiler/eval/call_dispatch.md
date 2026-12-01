@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch
-Hash do Código: d3b1e9b5
+Hash do Código: b02d9df3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -282,3 +282,9 @@ commit/merge/release or global-objective closure claim.
 Re-export `invoke_resolved_call` to the evaluator, so math calls a local type as its constructor with math arguments.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+The tests of `P1293HtmlCallSpans::anchor` pass the unexpected argument name (`Option<&str>`) instead of the error text.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

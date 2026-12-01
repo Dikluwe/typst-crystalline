@@ -25,6 +25,7 @@ Read the decisions that apply to the change, then the component’s owning L0. E
 | [ADR-0044](adr-0044-engine-eval-state-aggregator.md) | Engine construction and the boundaries of Route and Routines | Identify the approvals and owning clauses for the public Engine, Route and Routines interfaces. [00_nucleo/prompts/core/entities/world_types.md](../prompts/core/entities/world_types.md) · [00_nucleo/prompts/core/entities/engine.md](../prompts/core/entities/engine.md). |
 | [ADR-0101](adr-0101-ieee754-stdlib-restriction.md) | Numeric results of the standard library, with divergences declared by function owners | Reconcile the remaining numeric owners outside `calc` with the same rule. |
 | [ADR-0105](adr-0105-element-model-d-to-f-destination.md) | The accepted conditional PropMap destination and its exhaustiveness safeguard | Resolve the conditional destination explicitly, including how a missing handler would be detected. |
+| [ADR-0133](adr-0133-diagnostic-messages-in-l2-catalog.md) | Diagnostic messages as closed keys in L1 and a localized catalog in L2, English canonical | Retire the transitional legacy message variant when its count reaches zero. |
 
 ## Proposals
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: e1fb9bbc
+Hash do Código: a4a57c8d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -376,3 +376,9 @@ aspects = ["iteration strategy"]
 `int`, `float` and `range` realize the clauses of `## Contracts`. Rejections follow `rejects_order`. The contract tests live in this module (`contract_domain_properties`, one property per `domain` clause) and in the CLI module `domain_contracts_pilot` (one case per `reference` probe).
 
 Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contracts-pilot-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+`int`, `float` and `range` emit keyed diagnostics instead of English literals: each `error` text of `## Contracts` is now the `en` rendering of a `MessageKey` (`MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` with the hint `TryRemovingName`, `ExpectedFound` with `Types` and `Type` arguments, `IntegerTooLarge` and `IntegerTooSmall` with the hints `ValueDoesNotFitI64` and `TryUsingFloat`, `StringMustNotBeEmpty`, `StringInvalidDigits`, `StringInvalidDigitsBase`, `BaseOnlyForStrings`, `BaseOutOfRange`, `NumberTooLarge`, `InvalidFloat`, `NumberMustNotBeZero`). The English rendering is byte-identical to the previous literals. `bytes`, `datetime` and `symbol` keep their literals and are migrated later.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

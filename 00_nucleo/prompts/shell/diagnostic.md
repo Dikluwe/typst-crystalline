@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 35c813c5
+Hash do Código: dbb8d918
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -156,3 +156,11 @@ Approval receipt: `lab/results/world-metadata-errors-2026-10-22/trace-format-app
 `format_diagnostic_short` renders one diagnostic as the language's short form, `path:line:column: severity: message`, through codespan's short display style; hints and traces are not printed. Diagnostics without a resolvable span keep the human form.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+Every formatting path renders `SourceDiagnostic::keyed` and `keyed_hints` (after the legacy `hints`) through `render_message(message, Locale)`. The catalog is data: `02_shell/locales/en.json` (canonical, equal to the pinned vanilla text) and `02_shell/locales/pt-BR.json` (translation), embedded with `include_str!` and parsed with `serde_json`. Shape: `messages` (template per key, arguments by position `{0}`, `{1}`, …), `types` (localized type names) and `arity` (the number of arguments of each key). A key missing in `pt-BR` falls back to `en`. `Types` renders as a language list (`a`, `a or b`, `a, b, or c`; pt-BR `ou`); `Type` and each `Types` item go through `types`; `Name`, `Text`, `Repr`, `Int` and `External` are inserted verbatim. The locale is `Locale::En` everywhere; no flag or environment variable selects another one yet. Tests prove that every `MessageKey` has an `en` template, that placeholders match the arity, and that `pt-BR` uses the same placeholders.
+
+`message_text` is public: L4 uses it to report a diagnostic's message on one line.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

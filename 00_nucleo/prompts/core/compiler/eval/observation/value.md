@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/value
-Hash do Código: 389ebb49
+Hash do Código: 03993690
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
@@ -108,3 +108,9 @@ note or treat one path as group proof. Matrix of five kinds with fixed name/
 callback/namespace isolates witness; separately vary callback/name/namespace to
 show each causal axis matters. Execute no function. Public Eq may stay true while
 observation is Different.
+
+## Diagnostic catalog package (ADR-0133)
+
+The `SourceDiagnostic` observation relation also compares the new `keyed` and `keyed_hints` fields, by equality of their keys and typed arguments.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

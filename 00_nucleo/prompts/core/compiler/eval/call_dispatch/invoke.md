@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 5d5fb12c
+Hash do Código: 2d9a61bc
 
 
 Núcleos Tekt:
@@ -380,3 +380,9 @@ heading.offset before interception.
 `invoke_resolved_call` is visible to the evaluator, for math calls of a local type.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+The span anchor of a native HTML call no longer reads the text of the error: it asks `unexpected_argument_name`, which reads the key `UnexpectedNamedArgument` of a keyed diagnostic and, for legacy diagnostics, the prefix of the message. Behaviour for legacy diagnostics is unchanged.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

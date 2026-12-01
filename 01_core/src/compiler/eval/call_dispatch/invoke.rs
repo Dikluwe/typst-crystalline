@@ -1,11 +1,35 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash 54c9afb8
+//! @prompt-hash b6808dbd
 //! @layer L1
 //! @updated 2026-10-07
 
 use super::*;
 use crate::entities::content::Content;
+
+/// The argument an "unexpected argument" error names, if it is one. A keyed
+/// diagnostic (ADR-0133) is read by its key; legacy text by its message.
+fn unexpected_argument_name(error: &SourceDiagnostic) -> Option<&str> {
+    use crate::entities::source_result::{MessageArg, MessageKey};
+    match &error.keyed {
+        Some(message) => {
+            if message.key != MessageKey::UnexpectedNamedArgument {
+                return None;
+            }
+            match message.args.first() {
+                Some(MessageArg::Name(name)) => Some(name.as_str()),
+                Some(MessageArg::Text(name)) => Some(name.as_str()),
+                Some(MessageArg::Type(_))
+                | Some(MessageArg::Types(_))
+                | Some(MessageArg::Repr(_))
+                | Some(MessageArg::Int(_))
+                | Some(MessageArg::External(_))
+                | None => None,
+            }
+        }
+        None => error.message.strip_prefix("unexpected argument: "),
+    }
+}
 
 pub(in crate::compiler::eval) fn invoke_resolved_call(
     resolved_callee: Option<Value>,
@@ -45,7 +69,7 @@ pub(in crate::compiler::eval) fn invoke_resolved_call(
                 (p1293_html_spans.as_ref(), html_args.as_ref(), &mut result)
             {
                 if let Some(error) = errors.first_mut() {
-                    error.span = spans.anchor(args, &error.message);
+                    error.span = spans.anchor(args, unexpected_argument_name(error));
                 }
             }
             // **P846 (#57)** — call trace: um `Tracepoint::Call` por chamada

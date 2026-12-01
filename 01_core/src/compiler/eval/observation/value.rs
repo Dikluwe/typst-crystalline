@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/value.md
-//! @prompt-hash 43df620c
+//! @prompt-hash b365e031
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -394,6 +394,8 @@ impl ObservationEq for crate::entities::source_result::SourceDiagnostic {
             span: _,
             message: _,
             hints: _,
+            keyed: _,
+            keyed_hints: _,
             trace: _,
         } = self;
         ObservationRelation::Same
@@ -401,6 +403,9 @@ impl ObservationEq for crate::entities::source_result::SourceDiagnostic {
             .and(self.span.observation_relation(&other.span))
             .and(self.message.observation_relation(&other.message))
             .and(self.hints.observation_relation(&other.hints))
+            // ADR-0133: keys and typed arguments hold only strings and integers.
+            .and(ObservationRelation::exact(self.keyed == other.keyed))
+            .and(ObservationRelation::exact(self.keyed_hints == other.keyed_hints))
             .and(self.trace.observation_relation(&other.trace))
     }
 }

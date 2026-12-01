@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/validation — Shared validation and casts
-Hash do Código: a1c20694
+Hash do Código: 772f26e3
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/validation.rs`
@@ -97,3 +97,9 @@ afterward. This does not change constructor identity, admission or diagnostics.
 The higher-order control `("bad",).map(int)` expects the `int` contract message `string contains invalid digits`.
 
 Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contracts-pilot-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog package (ADR-0133)
+
+The test that checks `int` as a higher-order callable asserts the message key `StringInvalidDigits` of the keyed diagnostic instead of the English text, because `int` now emits keyed diagnostics and the text belongs to the L2 catalog.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

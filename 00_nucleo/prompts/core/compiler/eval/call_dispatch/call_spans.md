@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/call_spans
-Hash do Código: e07b0bf6
+Hash do Código: 41e0679d
 
 ## Ownership and evidence
 
@@ -125,3 +125,9 @@ strict Clippy/Rustdoc, path checks, direct/reverse lineage and differential SARI
 without new errors or warnings outside the selected repairs. Heavy checks are
 serialized under one job, 12 GiB maximum, 8 GiB high and zero swap. Historical
 parity claims and unresolved scope exclusions above remain bounded.
+
+## Diagnostic catalog package (ADR-0133)
+
+`P1293HtmlCallSpans::anchor` receives the name of the unexpected argument (`Option<&str>`) instead of the error text, so the decision does not depend on wording.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

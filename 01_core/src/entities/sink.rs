@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/sink.md
-//! @prompt-hash 709e13de
+//! @prompt-hash ef49b3fa
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -18,13 +18,13 @@
 
 use rustc_hash::FxHashSet;
 
-use crate::entities::source_result::SourceDiagnostic;
+use crate::entities::source_result::{Message, SourceDiagnostic};
 use crate::entities::span::Span;
 
 /// Colector de diagnósticos não-fatais (warnings).
 ///
-/// Dedup: duas warnings com o mesmo `(span, message)` contam como
-/// uma. `severity`, `hints` e `trace` não participam na chave.
+/// Dedup: duas warnings com o mesmo `(span, message, keyed)` contam como
+/// uma (ADR-0133: a mensagem com chave participa na chave). `severity`, `hints` e `trace` não participam na chave.
 ///
 /// `Clone` derivado para satisfazer o contrato de `#[comemo::track]`
 /// (Passo 106, ADR-0043) — comemo precisa de clonar o estado
@@ -34,7 +34,7 @@ use crate::entities::span::Span;
 #[derive(Clone, Default)]
 pub struct Sink {
     diagnostics: Vec<SourceDiagnostic>,
-    seen: FxHashSet<(Span, String)>,
+    seen: FxHashSet<(Span, String, Option<Message>)>,
 }
 
 impl Sink {
@@ -53,7 +53,7 @@ impl Sink {
     /// método tracked (`warn` em `#[comemo::track] impl Sink`) — garante
     /// dedup consistente (ADR-0043, Passo 106).
     pub(crate) fn record(&mut self, diag: SourceDiagnostic) {
-        let key = (diag.span, diag.message.clone());
+        let key = (diag.span, diag.message.clone(), diag.keyed.clone());
         if self.seen.insert(key) {
             self.diagnostics.push(diag);
         }
@@ -185,5 +185,16 @@ mod tests {
         // Este teste valida apenas que a chamada compila e devolve vec.
         let v = s.into_diagnostics();
         assert_eq!(v.len(), 1);
+    }
+
+    #[test]
+    fn warn_keyed_distintos_nao_deduplicam() {
+        use crate::entities::source_result::{Message, MessageKey};
+        let mut s = Sink::new();
+        let sp = Span::detached();
+        s.warn(SourceDiagnostic::warning_key(sp, Message::new(MessageKey::TryUsingFloat, vec![])));
+        s.warn(SourceDiagnostic::warning_key(sp, Message::new(MessageKey::TryUsingFloat, vec![])));
+        s.warn(SourceDiagnostic::warning_key(sp, Message::new(MessageKey::NumberTooLarge, vec![])));
+        assert_eq!(s.into_diagnostics().len(), 2, "a mensagem com chave participa na chave");
     }
 }

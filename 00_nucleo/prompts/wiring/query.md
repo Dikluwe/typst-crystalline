@@ -1,5 +1,5 @@
 # L0 — wiring/query
-Hash do Código: fc43af4c
+Hash do Código: 6654415e
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/query.rs`
@@ -143,3 +143,9 @@ only, without public signature/flag/default mode or eval/layout phase change
 (ADR-0127). Retain healthy message bytes/order and all existing alerts/contracts.
 Require measured RED→GREEN, healthy parity, tests, hashes and direct/reverse lineage;
 no suppression or weakened assertion is authorized.
+
+## Diagnostic catalog package (ADR-0133)
+
+`CompiledQueryError::Selector` prints `error: failed to evaluate selector: ` followed by the diagnostics' messages joined with `, `, and `CompiledQueryError::Evaluation` prints the joined messages, each message rendered by `typst_shell::diagnostic::message_text`.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

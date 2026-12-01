@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/encoding
-Hash do Código: 1b0f42a4
+Hash do Código: ab730a41
 
 
 Núcleos Tekt:
@@ -142,3 +142,9 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
 A Block with an outline is encoded under its element name.
+
+## Diagnostic catalog package (ADR-0133)
+
+The `fields` projection still joins its diagnostics into the encoder's error text. No keyed diagnostic reaches it today; a keyed one would show its key name, because L1 holds no text. This path must carry diagnostics instead of text before any owner whose diagnostics can reach it is migrated.
+
+Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

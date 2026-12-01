@@ -1,0 +1,114 @@
+# ADR-0133 — Diagnostic messages as keys in L1 and a localized catalog in L2
+
+**Status:** ACCEPTED
+**Date:** 2026-12-01
+**Accepted:** 2026-12-01, by the owner in chat (“Aceito”).
+**Decision owners:** Typst Crystalline maintainers; the direction was stated by the owner on 2026-12-01 (“as mensagens devem viver no L2 … e nunca em hardcode. E as mensagens devem estar em inglês, português é a tradução”).
+
+## Evidence
+
+[Catalog of L1 diagnostic outputs](../diagnostics/message-catalog-l1-2026-12-01.pt-BR.md), commit `a67e6b6d3`. Every non-test L1 file was scanned with `lab/tools/contracts/message_catalog.py`; three hand-labelled samples brought false positives to 0 of 60.
+
+| Measurement | Value |
+|---|---|
+| Diagnostic message arguments in L1 | 2,073 in 250 owners |
+| Judgeable messages that are not texts of the language | 857 of 1,901 (45%), in 170 owners |
+| … of which Portuguese | about 633, in 125 owners |
+| Messages built from a variable, a constant or parts (not judgeable) | 172 |
+| Reads of `SourceDiagnostic::message` in L1 production code | 19, in 13 files |
+| Reads of `.message` in L1 tests | 941, in 147 files |
+| Files in L3, L4 and wiring tests that read `.message` | 15 |
+
+**How the outputs drifted.** The origin trace (`lab/tools/contracts/message_origin.py`) found no English invented message that translates an earlier Portuguese one. Each executor wrote, in the language of the moment, the message that seemed right, inline at the call site.
+
+**Code that decides from text.** At least one production path in L1 decides from the text: `call_dispatch/invoke.rs` anchors an error's span using `error.message`.
+
+**Messages that are not the compiler's own text.** Some messages pass external text through verbatim:
+- the payload of a user's `panic`;
+- an error returned by a WebAssembly plugin;
+- parser errors from admitted crates (YAML, BibTeX, CSL).
+
+**Earlier intent.** In 2026-06, step 386 set the goal of making the compiler ready for full i18n, with a catalog keyed by message and by `Lang`, English by default for parity, and the compiler's message language kept separate from the document's language. Step 387, which was to deliver that inventory and ADR, was never carried out (`lab/results/construction/diagnostics/typst-i18n-adiado-para-passo-387-passo-386.md`).
+
+**Current structure.** L2 already owns diagnostic presentation (`02_shell/src/diagnostic.rs`). Today it receives `SourceDiagnostic { message: String, hints: Vec<String>, … }` with text already built in L1.
+
+*Inference:* text built at the call site is why outputs drifted, because nothing closes the set of messages and nothing separates the canonical text from its translations. *Refuted by:* a measurement showing comparable drift where messages already come from a closed catalog, for example the lexer and parser, whose messages all match the language.
+
+## Decision
+
+### 1. L1 emits message keys and typed arguments, never text
+
+A diagnostic in L1 carries a message identity and its arguments, not prose:
+
+- `message: Message { key: MessageKey, args: Vec<MessageArg> }`, and each hint is a `Message` too.
+- `MessageKey` is a closed enumeration owned by L1 entities. Each variant names one message of the language, such as `MissingArgument` or `ExpectedFound`, with an explicit name and no free-form string.
+- `MessageArg` holds typed values: a parameter name, a type name, a list of accepted types, a value's `repr`, a number, a path, a span-free source excerpt. Text from outside the compiler (a user's `panic` payload, a plugin's error, a third-party parser's message) is carried as `MessageArg::External(String)` and shown verbatim. It is never translated or interpreted.
+
+L1 never matches on rendered text: logic that today reads `message` reads the key.
+
+### 2. L2 owns the catalog and renders the text
+
+- The catalog lives in L2 as data, one JSON file per locale under `02_shell/locales/`, embedded at build time and read with the JSON support L2 already has. It maps every `MessageKey` to a template whose placeholders name the arguments.
+- **English is canonical.** The `en` text of a key is the pinned vanilla's text for that message (ADR-0107). A key with no vanilla counterpart (a crystalline-only limit, an internal invariant) has an English text decided with its owner.
+- **Portuguese is a translation.** `pt-BR` translates the English text. A key missing from a translation falls back to English.
+- Rendering (`02_shell/src/diagnostic.rs`) resolves key and arguments into text for the selected locale. Type names, lists and values are formatted by the catalog's rules for that locale.
+
+### 3. Locale selection is an explicit mode, default English
+
+The default output stays English and byte-equal to the vanilla text. Selecting another locale is a new CLI mode (an option and an environment variable), which this ADR authorizes in principle. Its exact surface is decided in the change that implements it, under ADR-0127. The message locale is independent of the document's `text.lang`.
+
+### 4. A gate keeps text out of L1
+
+A check (initially `lab/tools/contracts/message_catalog.py`, later a linter rule) rejects any string literal or format template passed as a diagnostic message or hint in L1. A completeness test in L2 proves:
+- every `MessageKey` has an `en` text;
+- every `en` text names exactly the arguments its key carries;
+- translations name the same placeholders.
+
+### 5. Migration
+
+While the migration lasts, `SourceDiagnostic` keeps its text fields (`message`, `hints`) as the legacy channel, which L2 shows as-is, beside the keyed fields (`keyed`, `keyed_hints`). Keeping the field types avoids changing about 950 test reads at once. The gate counts the legacy sites and the count only goes down, owner by owner.
+
+Each migrated owner:
+- replaces its literals with keys, taking the English text from the vanilla (measured, as in the domain-contracts pilot);
+- moves its Portuguese wording, where it adds nothing, to the `pt-BR` translation of the same key;
+- updates its tests to assert keys and arguments in L1, with rendered text asserted in L2 or wiring tests.
+
+Owners whose messages change observable text follow ADR-0127 per package. The legacy fields are removed when the count reaches zero.
+
+## Consequences
+
+**Positive**
+- One English text per message, equal to the language's, and translations kept apart from it.
+- The set of messages is closed and checkable, which removes the drift measured in the catalog. It also gives proposed domain contracts (Tekt ADR-0006 pilot) a key to name in `rejects` clauses.
+- Presentation and wording leave L1. L1 tests become independent of wording.
+- Portuguese output becomes possible as a deliberate translation, not as untranslated leftovers.
+
+**Negative**
+- About 2,000 message sites and about 950 test assertions change. This is a long migration.
+- Every new message needs a key and a catalog entry before code: more friction, by design.
+- Rendering rules for lists and type names move to L2 and must match the vanilla exactly in English.
+
+**Neutral**
+- Spans, severity and traces stay in L1 unchanged.
+
+## Rejected alternatives
+
+| Alternative | Reason |
+|---|---|
+| Keep text in L1 and add a translation table keyed by the English string | The English text stays scattered and unchecked; any wording change breaks the table silently. |
+| Put the catalog in L1 | Text and locale are presentation; L1 would gain locale state and data files. |
+| Free-form string keys (`"int.missing-value"`) | Not closed; a typo creates a new message silently. An enumeration is checked by the compiler. |
+| Translate in place, keeping Portuguese as default | Contradicts language parity (ADR-0107) and the owner's direction. |
+
+## Relation to other decisions
+
+- **Refines** ADR-0107: the English rendering is the observable message.
+- **Respects** ADR-0127: changes of observable text and the new locale mode remain gated per package. It extends the presentation role of L2 already established by the diagnostic formatter.
+- **Takes up** the i18n goal of step 386, which never reached a decision.
+
+## Reevaluation
+
+Revisit if:
+- the migration stalls with a large legacy count;
+- the vanilla's own messages move to a keyed catalog that could be reused directly;
+- the rendering rules cannot reproduce the vanilla English text for some family of messages without losing the key structure.
