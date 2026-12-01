@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/stdlib_snapshot/tests
-Hash do Código: 8447fe5f
+Hash do Código: 5e07c363
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -89,3 +89,9 @@ instead of a nine-argument helper. Test FontList HashMap/HashSet contracts throu
 generic Eq+Hash helpers so immutable regex backend caches do not trigger a
 concrete mutable-key lint; keep actual map lookup, deduplication and field coverage.
 No lint suppression or productive algorithm change is permitted by this cleanup.
+
+## Import sources package
+
+The cyclic import test expects `cyclic import`.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

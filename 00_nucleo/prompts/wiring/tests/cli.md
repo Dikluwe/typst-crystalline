@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 83065455
+Hash do Código: 959322fb
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -354,3 +354,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 The older root tests give the input path relative to the current directory, the missing-input test expects exit 1, and the missing-import test expects `file not found (searched at …)`, as in the language. Cover relative, dotted, parent and symlinked inputs, `eval --in`, every `--root` form, the root, containment and missing-input errors, path escape, and the file access messages of `image`, `read`, `json`, `include` and directories.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Import sources package
+
+Cover `import` and `include` of a directory, a cyclic import, and dynamic string and path imports on real files.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 454721d1
+Hash do Código: 5e957a1c
 
 
 
@@ -815,3 +815,9 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 Cover content repetition, header and footer container errors, header levels, empty and repeated headers.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Import sources package
+
+Non-module sources of `import` expect `expected path, module, function, or type, found integer`, and cycles expect `cyclic import`. `import std as std` warns `unnecessary import rename to same name`, as in the language, and still never `this import has no effect`.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

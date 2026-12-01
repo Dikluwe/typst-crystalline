@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 4623a949
+Hash do Código: cdc41032
 
 
 
@@ -557,3 +557,11 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 A figure carrying its own styles is presence content.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Import sources package
+
+Expose the scope that `import` reads from a value, as `value_scope`, with lookup and enumeration. A module gives its bindings. A native function gives its namespace, empty when it has none; a user closure, or a `with` of one, has no scope. A type gives the members of its language scope, from a table of names per type measured against the pinned vanilla, each resolved by the existing type field access. Every other value has no scope.
+
+Split the module field feature gate into a lookup of the gating feature, `module_field_gate`, used both by field access, with its existing messages, and by `import`.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

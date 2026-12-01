@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash cebe6371
+//! @prompt-hash 752521e8
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -4744,5 +4744,53 @@ mod paths_package {
             assert_eq!(first_error(&output), message, "{source}");
         }
         fs::remove_dir_all(base).unwrap();
+    }
+}
+
+// Import sources package (2026-11-30): file sources of `import` and `include`
+// on a real project, with the language's messages.
+mod import_sources_package {
+    use super::BIN;
+    use std::fs;
+    use std::process::{Command, Output};
+
+    fn run(dir: &std::path::Path, file: &str, text: &str) -> Output {
+        fs::write(dir.join(file), text).unwrap();
+        Command::new(BIN)
+            .current_dir(dir)
+            .args(["compile", file, "o.pdf"])
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap()
+    }
+
+    fn first_error(output: &Output) -> String {
+        String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or_default().to_owned()
+    }
+
+    #[test]
+    fn file_sources_follow_the_language() {
+        let dir = std::env::temp_dir()
+            .join(format!("tekt-import-sources-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("folder")).unwrap();
+        fs::write(dir.join("m.typ"), "#let v = 1\n").unwrap();
+        for (file, text) in [
+            ("dyn.typ", "#let p = \"m.typ\"\n#import p as q\n#assert.eq(q.v, 1)\n"),
+            ("path.typ", "#import path(\"m.typ\"): v\n#assert.eq(v, 1)\n"),
+        ] {
+            let output = run(&dir, file, text);
+            assert!(output.status.success(), "{file}: {}", first_error(&output));
+        }
+        for (file, text, message) in [
+            ("dir-import.typ", "#import \"folder\"\n", "error: failed to load file (is a directory)"),
+            ("dir-include.typ", "#include \"folder\"\n", "error: failed to load file (is a directory)"),
+            ("cycle.typ", "#import \"cycle.typ\"\n", "error: cyclic import"),
+        ] {
+            let output = run(&dir, file, text);
+            assert_eq!(output.status.code(), Some(1), "{file}");
+            assert_eq!(first_error(&output), message, "{file}");
+        }
+        fs::remove_dir_all(dir).unwrap();
     }
 }

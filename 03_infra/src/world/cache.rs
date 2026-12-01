@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/cache.md
-//! @prompt-hash c6a24291
+//! @prompt-hash 96150716
 //! @layer L3
 //! @updated 2026-10-08
 
@@ -81,6 +81,9 @@ impl SourceSlot {
                 let text = std::fs::read_to_string(&self.path).map_err(|e| {
                     if e.kind() == std::io::ErrorKind::NotFound {
                         FileError::NotFound
+                    } else if self.path.is_dir() {
+                        // The language reports `failed to load file (is a directory)`.
+                        FileError::Other("is a directory".to_owned())
                     } else {
                         FileError::Other(e.to_string())
                     }

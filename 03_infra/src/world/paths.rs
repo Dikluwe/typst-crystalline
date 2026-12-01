@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/paths.md
-//! @prompt-hash ea785f92
+//! @prompt-hash 63bc807d
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -161,7 +161,8 @@ impl SystemWorld {
             FileError::NotFound => {
                 format!("file not found (searched at {})", full_path.display())
             }
-            other => other.to_string(),
+            FileError::AccessDenied => "failed to load file (access denied)".to_string(),
+            FileError::Other(e) => format!("failed to load file ({e})"),
         })
     }
 
@@ -208,7 +209,8 @@ impl SystemWorld {
             FileError::NotFound => {
                 format!("file not found (searched at {})", abs_path.display())
             }
-            other => other.to_string(),
+            FileError::AccessDenied => "failed to load file (access denied)".to_string(),
+            FileError::Other(e) => format!("failed to load file ({e})"),
         })
     }
 }

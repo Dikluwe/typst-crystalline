@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access.md
-//! @prompt-hash 983b5686
+//! @prompt-hash fb315566
 //! @layer L1
 //! @updated 2026-09-20
 //!
@@ -458,7 +458,7 @@ pub(crate) use self::content_methods::{
 };
 pub(in crate::compiler::eval) use self::fields::{
     check_module_field_feature, eval_field_access, eval_field_access_with_target,
-    eval_value_field_access,
+    eval_value_field_access, module_field_gate, value_scope, NoScope,
 };
 pub(in crate::compiler::eval) use self::identity::warn_deprecated_symbol_binding;
 use self::{content_methods::*, identity::*};

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/modules
-Hash do Código: 157420e1
+Hash do Código: dc56d22b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -336,3 +336,50 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Import sources, item paths and file diagnostics — 2026-11-30
+
+Evidence: `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`
+(HEAD `5252a1518`, pinned vanilla `crates/typst-eval/src/import.rs:23-168`).
+This section supersedes the earlier string-literal/module-only source rule, the
+Portuguese cycle and include literals, and the rename-warning limitation above.
+
+- **Source.** Evaluate the import source as an expression (a string literal is
+  its string value) and decide by the value. `str` and `path` load a package or
+  file (cycle check, syntax validation, isolated evaluation and import trace as
+  before); `module`, native `function` and `type` are used directly. A user
+  closure, or a `with` of one, fails with `cannot import from user-defined
+  functions`. Any other value fails with `expected path, module, function, or
+  type, found <vanilla type name>` at the source span.
+- **Module names.** A loaded file module is named by its path stem and a
+  package by its spec name; the name no longer gates `as`/items imports.
+- **Bare imports.** Without `as` and items, a literal string, identifier or
+  field source binds its lexical name. A dynamic string or path source fails
+  with `dynamic import requires an explicit name` and the existing hint; an
+  invalid literal file name fails with `module name would not be a valid
+  identifier` and hint ``you can rename the import with `as` ``.
+- **Rename.** `as` binds the source value (module, function or type) before
+  items are handled, so `as` with items binds both. `x as x` on an identifier
+  source and `item as item` warn `unnecessary import rename to same name` at
+  the new name.
+- **Scopes.** Wildcards and items read the value scope from the field-access
+  owner (`value_scope`): module bindings, the native function namespace, or the
+  type scope table.
+- **Item paths.** Each item path is walked component by component. A missing
+  component pushes `unresolved import` at that component and stops that item; a
+  non-final component without a scope pushes `cannot import from user-defined
+  functions` for a closure or `expected module, function, or type, found
+  <vanilla type name>` otherwise. All item errors are returned together after
+  the remaining items are bound. A feature-gated module field fails with
+  `cannot import `<field>` because the `<feature>` feature is not enabled` and
+  the same two hints as field access.
+- **File diagnostics.** A cycle fails with `cyclic import` at the source span,
+  for imports and includes. `include` of a value that is not `str` or `path`
+  fails with `expected path or module, found <vanilla type name>`.
+  `include` of a module value stays unsupported in this owner: imported files
+  are evaluated without show rules and drop their content, so including that
+  content would differ from including the file. It fails with `cannot include
+  a module value` and hint `include the module's file path instead`.
+
+Approved on 2026-11-30 (“Aprovo A–C”):
+`00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

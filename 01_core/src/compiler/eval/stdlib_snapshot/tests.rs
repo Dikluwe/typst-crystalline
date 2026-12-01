@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot/tests.md
-//! @prompt-hash e0f1a733
+//! @prompt-hash 6c368582
 //! @layer L1
 
 #![cfg(test)]
@@ -528,9 +528,7 @@ fn cyclic_import_remains_an_error_instead_of_becoming_a_cached_module() {
         &[("child.typ", "#import \"main.typ\" as parent")],
     );
     let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
-    assert!(result.unwrap_err()[0]
-        .message
-        .contains("ciclo de importação detectado"));
+    assert_eq!(result.unwrap_err()[0].message, "cyclic import");
     assert_eq!(world.input_calls.load(Ordering::SeqCst), 2);
 }
 

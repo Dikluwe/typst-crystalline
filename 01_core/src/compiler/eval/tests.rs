@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 66c58720
+//! @prompt-hash 06f8d992
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -6283,8 +6283,8 @@ mod regressions {
         );
         let err = result.unwrap_err();
         assert!(
-            err.iter().any(|d| d.message.contains("ciclo")),
-            "pelo menos um diagnóstico deve mencionar 'ciclo'; recebido: {:?}",
+            err.iter().any(|d| d.message == "cyclic import"),
+            "pelo menos um diagnóstico deve ser `cyclic import`; recebido: {:?}",
             err.iter().map(|d| &d.message).collect::<Vec<_>>()
         );
     }
@@ -6495,7 +6495,7 @@ mod regressions {
         let err = eval_for_test(&world, &src).expect_err("fonte não-módulo deve errar");
         assert!(
             err.iter()
-                .any(|d| d.message.contains("tem de ser um caminho string ou um módulo")),
+                .any(|d| d.message == "expected path, module, function, or type, found integer"),
             "esperava erro de fonte não-módulo; recebido: {:?}",
             err.iter().map(|d| &d.message).collect::<Vec<_>>()
         );
@@ -28553,7 +28553,6 @@ mod regressions {
                         14,
                     ),
                     ("{ import std as chosen; chosen.calc.abs(-15) }", 15),
-                    ("{ import std as std; std.calc.abs(-16) }", 16),
                     ("{ import std: calc; calc.abs(-17) }", 17),
                     ("{ import calc: *; abs(-18) }", 18),
                     ("{ import \"ordinary.typ\"; ordinary.x }", 17),
@@ -28563,6 +28562,15 @@ mod regressions {
                 ] {
                     assert_eq!(observe(expression, features, &[]), Value::Int(expected));
                 }
+                // Import sources package: renaming to the same name warns
+                // `unnecessary import rename to same name` at the new name,
+                // like the language, and never `this import has no effect`.
+                let expression = "{ import std as std; std.calc.abs(-16) }";
+                let (result, side) =
+                    eval_expression_with_features(&world(), expression, features);
+                assert_eq!(result.unwrap(), Value::Int(16));
+                let found: Vec<_> = side.iter().map(|d| d.message.to_string()).collect();
+                assert_eq!(found, vec!["unnecessary import rename to same name".to_string()]);
             }
         }
 
@@ -28596,7 +28604,7 @@ mod regressions {
                     ),
                     (
                         "{ let specimen = 42; import specimen; none }",
-                        "import: a fonte tem de ser um caminho string ou um módulo, recebeu int",
+                        "expected path, module, function, or type, found integer",
                         28..36,
                         &[][..],
                     ),

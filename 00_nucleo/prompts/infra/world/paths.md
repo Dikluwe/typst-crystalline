@@ -1,5 +1,5 @@
 # L0 — infra/system-world/paths
-Hash do Código: b8083112
+Hash do Código: 568ea101
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/paths.rs`
@@ -73,3 +73,9 @@ Approval of this exact metadata correction is retained in `lab/results/world-met
 A missing included or imported file reports `file not found (searched at <path>)`, like other file access.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Import sources package
+
+An included or imported file that cannot be read for another reason reports `failed to load file (<reason>)`, like other file access.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

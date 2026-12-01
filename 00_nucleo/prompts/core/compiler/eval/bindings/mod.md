@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/bindings/mod
-Hash do Código: a3f06121
+Hash do Código: 1a35d9b1
 
 
 **Layer:** L1
@@ -163,3 +163,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Reexport the typed native Symbol element callback through existing bindings composition; no new public signature or evaluator phase.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Import sources package
+
+Reexport `value_scope`, `NoScope` and `module_field_gate` from field access to the evaluator.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

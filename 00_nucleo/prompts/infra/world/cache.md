@@ -1,5 +1,5 @@
 # L0 — infra/system-world/cache
-Hash do Código: 19b9d0c1
+Hash do Código: c09291ff
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb
@@ -168,3 +168,9 @@ Approval of this exact metadata correction is retained in `lab/results/world-met
 Reading a directory fails with `is a directory`, which file access reports as `failed to load file (is a directory)`.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Import sources package
+
+Reading a directory as a source fails with `is a directory` too, so `import` and `include` of a directory report `failed to load file (is a directory)`.
+
+Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.

@@ -1,10 +1,44 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 23159e2a
+//! @prompt-hash 28e154df
 //! @layer L1
 //! @updated 2026-10-07
 
 use super::*;
+
+/// Feature that gates `field` on `target`, when it is not enabled.
+///
+/// Field access and `import` share these gates: `std.asset`, `std.html`,
+/// `format.html`, `format.bundle` and the accessibility fields of `pdf`.
+pub(in crate::compiler::eval) fn module_field_gate(
+    target: &Value,
+    field: &str,
+    features: crate::entities::compiler_features::Features,
+) -> Option<&'static str> {
+    use crate::entities::compiler_features::Feature;
+    let (feature, name) = match field {
+        // P1484 — gate apenas no std efetivo; módulos e dicts homônimos não são gated.
+        "asset" if matches!(target, Value::Module(module) if is_effective_std_module(module)) => {
+            (Feature::Bundle, "bundle")
+        }
+        // `std.html` e `format.html` existem internamente em todos os perfis, mas
+        // o acesso público é feature-gated.
+        "html"
+            if matches!(target, Value::Module(module) if is_effective_std_module(module) || is_effective_format_module(module)) =>
+        {
+            (Feature::Html, "html")
+        }
+        "bundle" if matches!(target, Value::Module(module) if is_effective_format_module(module)) => {
+            (Feature::Bundle, "bundle")
+        }
+        // P1464 — o módulo global e a função format.pdf partilham o gate a11y-extras.
+        "table-summary" | "header-cell" | "data-cell" if is_a11y_pdf_target(target) => {
+            (Feature::A11yExtras, "a11y-extras")
+        }
+        _ => return None,
+    };
+    (!features.contains(feature)).then_some(name)
+}
 
 pub(in crate::compiler::eval) fn check_module_field_feature(
     target: &Value,
@@ -12,47 +46,169 @@ pub(in crate::compiler::eval) fn check_module_field_feature(
     span: Span,
     features: crate::entities::compiler_features::Features,
 ) -> SourceResult<()> {
-    // P1484 — gate apenas no std efetivo; módulos e dicts homônimos não são gated.
-    if field == "asset"
-        && matches!(target, Value::Module(module) if is_effective_std_module(module))
-        && !features.contains(crate::entities::compiler_features::Feature::Bundle)
-    {
-        return Err(vec![SourceDiagnostic::error(
+    // A checagem ocorre antes do lookup e, portanto, antes de qualquer
+    // avaliação dos argumentos de uma set rule. O gate a11y-extras é checado
+    // depois do despacho de coleções, em `eval_field_access_with_target`.
+    match module_field_gate(target, field, features) {
+        Some(feature) if feature != "a11y-extras" => Err(vec![SourceDiagnostic::error(
             span,
-            "cannot access field `asset` because the `bundle` feature is not enabled",
+            format!(
+                "cannot access field `{field}` because the `{feature}` feature is not enabled"
+            ),
         )
-        .with_hint("try enabling the `bundle` feature")
-        .with_hint("see https://typst.app/help/compiler-features for more details")]);
+        .with_hint(format!("try enabling the `{feature}` feature"))
+        .with_hint("see https://typst.app/help/compiler-features for more details")]),
+        _ => Ok(()),
+    }
+}
+
+/// The scope that `import` reads from a value.
+pub(in crate::compiler::eval) enum ValueScope<'a> {
+    /// The bindings of a module.
+    Module(&'a crate::entities::module::Module),
+    /// The namespace of a native function, empty when it has none.
+    Func(Option<&'a crate::entities::scope::Scope>),
+    /// The language scope of a type.
+    Type(Type),
+}
+
+/// Why a value has no scope to import from.
+pub(in crate::compiler::eval) enum NoScope {
+    /// A user closure, or a `with` of one.
+    UserFunction,
+    /// Any value that is not a module, function or type.
+    NotScoped,
+}
+
+/// The scope of `value`, as `import` reads it.
+pub(in crate::compiler::eval) fn value_scope(value: &Value) -> Result<ValueScope<'_>, NoScope> {
+    match value {
+        Value::Module(module) => Ok(ValueScope::Module(module)),
+        Value::Func(func) if is_user_defined_closure(func) => Err(NoScope::UserFunction),
+        Value::Func(func) => Ok(ValueScope::Func(func.namespace())),
+        Value::Type(ty) => Ok(ValueScope::Type(*ty)),
+        _ => Err(NoScope::NotScoped),
+    }
+}
+
+impl ValueScope<'_> {
+    /// The member `name` of the scope.
+    pub(in crate::compiler::eval) fn get(&self, name: &str) -> Option<Value> {
+        match self {
+            Self::Module(module) => module.scope().get(name).cloned(),
+            Self::Func(namespace) => namespace.and_then(|scope| scope.get(name)).cloned(),
+            Self::Type(ty) => type_scope_names(*ty)
+                .contains(&name)
+                .then(|| eval_value_field_access(Value::Type(*ty), name, Span::detached()).ok())
+                .flatten(),
+        }
     }
 
-    // `std.html` e `format.html` existem internamente em todos os perfis, mas
-    // o acesso público é feature-gated. A checagem ocorre antes do lookup e,
-    // portanto, antes de qualquer avaliação dos argumentos de uma set rule.
-    if field == "html"
-        && matches!(target, Value::Module(module) if is_effective_std_module(module) || is_effective_format_module(module))
-        && !features.contains(crate::entities::compiler_features::Feature::Html)
-    {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "cannot access field `html` because the `html` feature is not enabled",
-        )
-        .with_hint("try enabling the `html` feature")
-        .with_hint("see https://typst.app/help/compiler-features for more details")]);
+    /// Every member of the scope, in scope order.
+    pub(in crate::compiler::eval) fn members(&self) -> Vec<(String, Value)> {
+        match self {
+            Self::Module(module) => module
+                .scope()
+                .iter()
+                .map(|(name, binding)| (name.to_string(), binding.value().clone()))
+                .collect(),
+            Self::Func(namespace) => namespace
+                .map(|scope| {
+                    scope
+                        .iter()
+                        .map(|(name, binding)| (name.to_string(), binding.value().clone()))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            Self::Type(ty) => type_scope_names(*ty)
+                .iter()
+                .filter_map(|name| self.get(name).map(|value| (name.to_string(), value)))
+                .collect(),
+        }
     }
+}
 
-    if field == "bundle"
-        && matches!(target, Value::Module(module) if is_effective_format_module(module))
-        && !features.contains(crate::entities::compiler_features::Feature::Bundle)
-    {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "cannot access field `bundle` because the `bundle` feature is not enabled",
-        )
-        .with_hint("try enabling the `bundle` feature")
-        .with_hint("see https://typst.app/help/compiler-features for more details")]);
+/// Members of each type's language scope, measured against the pinned vanilla
+/// (`00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`). Each
+/// name resolves through the type field access below.
+fn type_scope_names(ty: Type) -> &'static [&'static str] {
+    match ty {
+        Type::Int => &[
+            "bit-and", "bit-lshift", "bit-not", "bit-or", "bit-rshift", "bit-xor",
+            "from-bytes", "max", "min", "signum", "to-bytes",
+        ],
+        Type::Float => {
+            &["from-bytes", "inf", "is-infinite", "is-nan", "nan", "signum", "to-bytes"]
+        }
+        Type::Str => &[
+            "at", "clusters", "codepoints", "contains", "ends-with", "find", "first",
+            "from-unicode", "last", "len", "match", "matches", "normalize", "position",
+            "replace", "rev", "slice", "split", "starts-with", "to-unicode", "trim",
+        ],
+        Type::Array => &[
+            "all", "any", "at", "chunks", "contains", "dedup", "enumerate", "filter",
+            "find", "first", "flatten", "fold", "insert", "intersperse", "join", "last",
+            "len", "map", "pop", "position", "product", "push", "range", "reduce",
+            "remove", "rev", "slice", "sorted", "split", "sum", "to-dict", "windows",
+            "zip",
+        ],
+        Type::Dictionary => {
+            &["at", "filter", "insert", "keys", "len", "map", "pairs", "remove", "values"]
+        }
+        Type::Datetime => &[
+            "day", "display", "hour", "minute", "month", "ordinal", "second", "today",
+            "weekday", "year",
+        ],
+        Type::Function => &["where", "with"],
+        Type::Content => &["at", "fields", "func", "has", "location"],
+        Type::Length => &["cm", "inches", "mm", "pt", "to-absolute"],
+        Type::Angle => &["deg", "rad"],
+        Type::Color => &[
+            "aqua", "black", "blue", "cmyk", "components", "darken", "desaturate",
+            "eastern", "fuchsia", "gray", "green", "hsl", "hsv", "lighten", "lime",
+            "linear-rgb", "luma", "map", "maroon", "mix", "navy", "negate", "oklab",
+            "oklch", "olive", "opacify", "orange", "purple", "red", "rgb", "rotate",
+            "saturate", "silver", "space", "teal", "to-hex", "transparentize", "white",
+            "yellow",
+        ],
+        Type::Alignment => &[
+            "axis", "bottom", "center", "end", "horizon", "inv", "left", "right",
+            "start", "top",
+        ],
+        Type::Location => &["page", "page-numbering", "position"],
+        Type::Gradient => &[
+            "angle", "center", "conic", "focal-center", "focal-radius", "kind", "linear",
+            "radial", "radius", "relative", "repeat", "sample", "samples", "sharp",
+            "space", "stops",
+        ],
+        Type::Bytes => &["at", "len", "slice"],
+        Type::Duration => &["days", "hours", "minutes", "seconds", "weeks"],
+        Type::Version => &["at"],
+        Type::Selector => &["after", "and", "before", "or", "within"],
+        Type::Arguments => &["at", "filter", "len", "map", "named", "pos"],
+        Type::State => &["at", "final", "get", "update"],
+        Type::Counter => &["at", "display", "final", "get", "step", "update"],
+        Type::Direction => &[
+            "axis", "btt", "end", "from", "inv", "ltr", "rtl", "sign", "start", "to",
+            "ttb",
+        ],
+        Type::None
+        | Type::Auto
+        | Type::Bool
+        | Type::Module
+        | Type::Ratio
+        | Type::Relative
+        | Type::Stroke
+        | Type::Fraction
+        | Type::Regex
+        | Type::Tiling
+        | Type::Decimal
+        | Type::Symbol
+        | Type::Label
+        | Type::Path
+        | Type::Type => &[],
+        Type::SpotColorant => &["tint"],
     }
-
-    Ok(())
 }
 
 pub(in crate::compiler::eval) fn eval_field_access(
@@ -1176,5 +1332,39 @@ mod v16_c_structural_tests {
                 .unwrap(),
             Value::Str("real".into())
         );
+    }
+}
+
+#[cfg(test)]
+mod import_sources_package_tests {
+    use super::*;
+
+    const TYPES: &[Type] = &[
+        Type::None, Type::Auto, Type::Bool, Type::Int, Type::Float, Type::Str,
+        Type::Array, Type::Dictionary, Type::Module, Type::Datetime, Type::Function,
+        Type::Content, Type::Length, Type::Ratio, Type::Relative, Type::Angle,
+        Type::Color, Type::Stroke, Type::Fraction, Type::Alignment, Type::Location,
+        Type::Gradient, Type::Regex, Type::Tiling, Type::Bytes, Type::Decimal,
+        Type::Duration, Type::Version, Type::Selector, Type::Symbol, Type::Arguments,
+        Type::State, Type::Counter, Type::Label, Type::Direction, Type::Path,
+        Type::Type, Type::SpotColorant,
+    ];
+
+    #[test]
+    fn every_type_scope_member_resolves_through_field_access() {
+        for &ty in TYPES {
+            let scope = ValueScope::Type(ty);
+            for name in type_scope_names(ty) {
+                assert!(scope.get(name).is_some(), "{}.{name}", ty.name());
+            }
+            assert_eq!(scope.members().len(), type_scope_names(ty).len(), "{}", ty.name());
+            assert!(scope.get("construct").is_none());
+        }
+    }
+
+    #[test]
+    fn only_modules_functions_and_types_are_scoped() {
+        assert!(matches!(value_scope(&Value::Int(1)), Err(NoScope::NotScoped)));
+        assert!(matches!(value_scope(&Value::Type(Type::Array)), Ok(ValueScope::Type(Type::Array))));
     }
 }
