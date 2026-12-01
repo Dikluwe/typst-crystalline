@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/validation — Shared validation and casts
-Hash do Código: b1d888f8
+Hash do Código: a1c20694
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/validation.rs`
@@ -91,3 +91,9 @@ oracle expectation remains unchanged. Comparison belongs exclusively to
 owner adds integration acceptance without duplicating sorting or conversion.
 Require focused semantic RED before the comparator correction and exact replay
 afterward. This does not change constructor identity, admission or diagnostics.
+
+## Domain contracts pilot
+
+The higher-order control `("bad",).map(int)` expects the `int` contract message `string contains invalid digits`.
+
+Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contracts-pilot-2026-12-01.pt-BR.md`.

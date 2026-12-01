@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 2b1f036c
+Hash do Código: bb3a217a
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -378,3 +378,9 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 Module `math_calls_package`: values of math calls on functions, two-dimensional arguments, calls on values that are not functions with their hints, callable delimiter symbols, the content cast of `vec`, and errors inside math arguments, each with the result of the pinned vanilla.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Domain contracts pilot
+
+Module `domain_contracts_pilot`: each `reference` probe of the `int`, `float` and `range` contracts, including the rejection-order probes, with the message and hints of the pinned vanilla. `int(decimal("1e30"))` is excluded: it stops in `decimal()`, another owner.
+
+Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contracts-pilot-2026-12-01.pt-BR.md`.

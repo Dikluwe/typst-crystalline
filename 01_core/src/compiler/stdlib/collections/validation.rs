@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/validation.md
-//! @prompt-hash 189884bd
+//! @prompt-hash 4d2915b8
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -438,7 +438,7 @@ mod batch_f_tests {
         )
         .0
         .unwrap_err();
-        assert_eq!(errors[0].message, "int() não consegue parsear \"bad\"");
+        assert_eq!(errors[0].message, "string contains invalid digits");
     }
     #[test]
     fn batch_f_higher_order_constructors_remain_lazy() {

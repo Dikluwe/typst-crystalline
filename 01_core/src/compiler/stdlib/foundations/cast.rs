@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash bbae8994
+//! @prompt-hash 89b8a880
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -22,127 +22,215 @@ use crate::entities::world_types::Datetime;
 
 use crate::compiler::stdlib::{err, expect_no_named};
 
-/// `int(v)` → inteiro. Aceita Int, Str, Bool, Float e Decimal.
-/// P504: `int(str, base: n)` parseia string na base indicada (2–36).
+/// One error at the call's arguments.
+fn fail(args: &Args, message: impl Into<String>) -> SourceResult<Value> {
+    Err(vec![SourceDiagnostic::error(args.span, message.into())])
+}
+
+/// A positional parameter given by name, as the language reports it.
+fn positional_named(args: &Args, names: &[&str]) -> SourceResult<()> {
+    match names.iter().find(|name| args.named.contains_key(**name)) {
+        Some(name) => Err(vec![SourceDiagnostic::error(
+            args.span,
+            format!("the argument `{name}` is positional"),
+        )
+        .with_hint(format!("try removing `{name}:`"))]),
+        None => Ok(()),
+    }
+}
+
+/// The first argument left over, in source order: an extra positional value
+/// or a name outside `allowed`.
+fn leftover(args: &Args, positional: usize, allowed: &[&str]) -> SourceResult<()> {
+    let mut seen = 0;
+    for occurrence in args.occurrence_sequence() {
+        match occurrence.name.as_deref() {
+            None if seen < positional => seen += 1,
+            None => return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+            Some(name) if allowed.contains(&name) => {}
+            Some(name) => {
+                return Err(vec![SourceDiagnostic::error(
+                    args.span,
+                    format!("unexpected argument: {name}"),
+                )])
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The first positional value, or `missing argument: NAME`.
+fn first_value<'a>(args: &'a Args, name: &str) -> SourceResult<&'a Value> {
+    match args.items.first() {
+        Some(value) => Ok(value),
+        None => Err(vec![SourceDiagnostic::error(args.span, format!("missing argument: {name}"))]),
+    }
+}
+
+/// `int(value, base: auto)`, as the `int` contract of the owner L0 states.
 pub fn native_int(
     _ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    // P504 — arg nomeado `base` (apenas este é aceite).
-    let base = match args.named.get("base") {
-        Some(Value::Int(b)) => {
-            let base = *b as u32;
-            if !(2..=36).contains(&base) {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("int() base deve estar entre 2 e 36, recebeu {}", b),
-                )]);
-            }
-            Some(base)
-        }
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "int() argumento 'base' requer Int, recebeu {}",
-                    other.type_name()
-                ),
-            )]);
-        }
-        None => None,
-    };
-    if args.named.len() > 1 || (args.named.len() == 1 && !args.named.contains_key("base"))
-    {
-        let bad = args
-            .named
-            .keys()
-            .find(|k| k.as_str() != "base")
-            .map(|k| k.as_str())
-            .unwrap_or("?");
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("int() argumento nomeado desconhecido: '{bad}'"),
-        )]);
+    positional_named(args, &["value"])?;
+    let value = first_value(args, "value")?;
+    if !matches!(
+        value,
+        Value::Int(_) | Value::Bool(_) | Value::Float(_) | Value::Decimal(_) | Value::Str(_)
+    ) {
+        return fail(
+            args,
+            format!(
+                "expected integer, boolean, float, decimal, or string, found {}",
+                vanilla_type_name(value)
+            ),
+        );
     }
-
-    match args.items.as_slice() {
-        [Value::Int(i)] if base.is_none() => Ok(Value::Int(*i)),
-        [Value::Bool(b)] if base.is_none() => Ok(Value::Int(if *b { 1 } else { 0 })),
-        [Value::Float(f)] if base.is_none() => {
-            if *f <= i64::MIN as f64 - 1.0 || *f >= i64::MAX as f64 + 1.0 {
-                err("number too large")
-            } else {
-                Ok(Value::Int(*f as i64))
-            }
+    let base = match args.named.get("base") {
+        None => None,
+        Some(Value::Int(base)) => Some(*base),
+        Some(other) => {
+            return fail(args, format!("expected integer, found {}", vanilla_type_name(other)))
         }
-        [Value::Decimal(decimal)] if base.is_none() => {
-            decimal.trunc().to_i64().map(Value::Int).ok_or_else(|| {
-                vec![SourceDiagnostic::error(args.span, "number too large")]
-            })
-        }
-        [Value::Str(s)] => {
-            let text = s
-                .strip_prefix('−')
-                .map(|rest| format!("-{rest}"))
-                .unwrap_or_else(|| s.to_string());
-            if let Some(base) = base {
-                let negative = text.strip_prefix('-');
-                let parsed = if let Some(digits) = negative {
-                    u64::from_str_radix(digits, base).ok().and_then(|value| {
-                        (value <= i64::MIN.unsigned_abs())
-                            .then_some(value.wrapping_neg() as i64)
-                    })
-                } else {
-                    i64::from_str_radix(&text, base).ok()
-                };
-                parsed.map(Value::Int).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "int() não consegue parsear {:?} na base {}",
-                            s.as_str(),
-                            base
-                        ),
-                    )]
-                })
-            } else {
-                text.parse::<i64>().map(Value::Int).map_err(|_| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("int() não consegue parsear {:?}", s.as_str()),
-                    )]
-                })
-            }
-        }
-        [_] if base.is_some() => err("base is only supported for strings"),
-        [other] => err(format!("int() não suporta {}", other.type_name())),
-        [] => Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]),
-        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+    };
+    leftover(args, 1, &["base"])?;
+    if let (Some(_), false) = (base, matches!(value, Value::Str(_))) {
+        return fail(args, "base is only supported for strings");
+    }
+    if base.is_some_and(|base| !(2..=36).contains(&base)) {
+        return fail(args, "base must be between 2 and 36");
+    }
+    match value {
+        Value::Int(n) => Ok(Value::Int(*n)),
+        Value::Bool(b) => Ok(Value::Int(i64::from(*b))),
+        Value::Float(f) => float_to_int(args, *f),
+        Value::Decimal(decimal) => match decimal.trunc().to_i64() {
+            Some(n) => Ok(Value::Int(n)),
+            None => fail(args, "number too large"),
+        },
+        Value::Str(text) => parse_int(args, text, base),
+        other => fail(
+            args,
+            format!(
+                "expected integer, boolean, float, decimal, or string, found {}",
+                vanilla_type_name(other)
+            ),
+        ),
     }
 }
 
-/// `float(v)` → float. Aceita Float, Int (coerção), Str.
+/// A float truncated toward zero; NaN is zero; outside (-2^63, 2^63) is too large.
+fn float_to_int(args: &Args, f: f64) -> SourceResult<Value> {
+    if f.is_nan() {
+        return Ok(Value::Int(0));
+    }
+    // The open interval (-2^63, 2^63): the float -2^63 cannot be told from a
+    // smaller literal, so the language rejects it too.
+    if f <= -9_223_372_036_854_775_808.0 || f >= 9_223_372_036_854_775_808.0 {
+        return fail(args, "number too large");
+    }
+    Ok(Value::Int(f.trunc() as i64))
+}
+
+/// An optional sign (`+`, `-` or U+2212) and digits of the base.
+fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> {
+    if text.is_empty() {
+        return fail(args, "string must not be empty");
+    }
+    let radix = base.unwrap_or(10) as u32;
+    let (negative, digits) = if let Some(rest) = text.strip_prefix('-') {
+        (true, rest)
+    } else if let Some(rest) = text.strip_prefix('\u{2212}') {
+        (true, rest)
+    } else {
+        (false, text.strip_prefix('+').unwrap_or(text))
+    };
+    let invalid = || match base {
+        Some(base) => fail(args, format!("string contains invalid digits for a base {base} integer")),
+        None => fail(args, "string contains invalid digits"),
+    };
+    if digits.is_empty() {
+        return invalid();
+    }
+    let mut magnitude: u128 = 0;
+    for c in digits.chars() {
+        let Some(digit) = c.to_digit(radix) else { return invalid() };
+        magnitude = (magnitude * u128::from(radix) + u128::from(digit)).min(u128::from(u64::MAX) + 1);
+    }
+    let overflow = |message: &str| {
+        Err(vec![SourceDiagnostic::error(args.span, message)
+            .with_hint("value does not fit into a signed 64-bit integer")
+            .with_hint("try using a floating point number")])
+    };
+    if negative {
+        if magnitude > u128::from(i64::MIN.unsigned_abs()) {
+            return overflow("integer value is too small");
+        }
+        Ok(Value::Int((magnitude as u64).wrapping_neg() as i64))
+    } else {
+        if magnitude > i64::MAX as u128 {
+            return overflow("integer value is too large");
+        }
+        Ok(Value::Int(magnitude as i64))
+    }
+}
+
+/// `float(value)`, as the `float` contract of the owner L0 states.
 pub fn native_float(
     _ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    expect_no_named(&args.named)?;
-    match args.items.as_slice() {
-        [Value::Float(f)] => Ok(Value::Float(*f)),
-        [Value::Int(i)] => Ok(Value::Float(*i as f64)),
-        [Value::Str(s)] => s.parse::<f64>().map(Value::Float).map_err(|_| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                format!("float() não consegue parsear {:?}", s.as_str()),
-            )]
-        }),
-        [other] => err(format!("float() não suporta {}", other.type_name())),
-        [] => Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]),
-        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+    positional_named(args, &["value"])?;
+    let value = first_value(args, "value")?;
+    if !matches!(
+        value,
+        Value::Float(_)
+            | Value::Int(_)
+            | Value::Bool(_)
+            | Value::Decimal(_)
+            | Value::Ratio(_)
+            | Value::Str(_)
+    ) {
+        return fail(
+            args,
+            format!(
+                "expected float, boolean, integer, decimal, ratio, or string, found {}",
+                vanilla_type_name(value)
+            ),
+        );
+    }
+    leftover(args, 1, &[])?;
+    match value {
+        Value::Float(f) => Ok(Value::Float(*f)),
+        Value::Int(n) => Ok(Value::Float(*n as f64)),
+        Value::Bool(b) => Ok(Value::Float(if *b { 1.0 } else { 0.0 })),
+        // The decimal's exact digits, read as the nearest float.
+        Value::Decimal(decimal) => match decimal.to_string().parse::<f64>() {
+            Ok(f) => Ok(Value::Float(f)),
+            Err(_) => fail(args, format!("invalid float: {decimal}")),
+        },
+        Value::Ratio(ratio) => Ok(Value::Float(ratio.0)),
+        Value::Str(text) => {
+            let ascii = match text.strip_prefix('\u{2212}') {
+                Some(rest) => format!("-{rest}"),
+                None => text.to_string(),
+            };
+            match ascii.parse::<f64>() {
+                Ok(f) => Ok(Value::Float(f)),
+                Err(_) => fail(args, format!("invalid float: {text}")),
+            }
+        }
+        other => fail(
+            args,
+            format!(
+                "expected float, boolean, integer, decimal, ratio, or string, found {}",
+                vanilla_type_name(other)
+            ),
+        ),
     }
 }
 
@@ -156,53 +244,35 @@ pub fn native_range(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    positional_named(args, &["end", "start"])?;
+    let integer = |value: &Value| match value {
+        Value::Int(n) => Ok(*n),
+        other => Err(vec![SourceDiagnostic::error(
+            args.span,
+            format!("expected integer, found {}", vanilla_type_name(other)),
+        )]),
+    };
+    let first = integer(first_value(args, "end")?)?;
+    let (start, end) = match args.items.get(1) {
+        Some(end) => (first, integer(end)?),
+        None => (0, first),
+    };
     let inclusive = match args.named.get("inclusive") {
         Some(Value::Bool(b)) => *b,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "range() argumento 'inclusive' requer bool, recebeu {}",
-                    other.type_name()
-                ),
-            )]);
+            return fail(args, format!("expected boolean, found {}", vanilla_type_name(other)))
         }
         None => false,
     };
-    let step: i64 = match args.named.get("step") {
-        Some(Value::Int(0)) => return err("number must not be zero"),
-        Some(Value::Int(s)) => *s,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected integer, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)),
-            )]);
-        }
+    let step = match args.named.get("step") {
+        Some(value) => integer(value)?,
         None => 1,
     };
-    if let Some(bad) = args
-        .named
-        .keys()
-        .find(|k| k.as_str() != "inclusive" && k.as_str() != "step")
-    {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("range() argumento nomeado desconhecido: '{bad}'"),
-        )]);
+    if step == 0 {
+        return fail(args, "number must not be zero");
     }
-
-    match args.items.as_slice() {
-        [Value::Int(n)] => Ok(Value::Array(stepped_range(0, *n, step, inclusive))),
-        [Value::Int(start), Value::Int(end)] => {
-            Ok(Value::Array(stepped_range(*start, *end, step, inclusive)))
-        }
-        // The language's own messages: the first non-integer, then arity.
-        [] => err("missing argument: end".to_string()),
-        items => match items.iter().take(2).find(|value| !matches!(value, Value::Int(_))) {
-            Some(other) => err(format!("expected integer, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(other))),
-            None => err("unexpected argument".to_string()),
-        },
-    }
+    leftover(args, 2, &["inclusive", "step"])?;
+    Ok(Value::Array(stepped_range(start, end, step, inclusive)))
 }
 
 fn stepped_range(start: i64, end: i64, step: i64, inclusive: bool) -> Vec<Value> {
@@ -535,7 +605,7 @@ mod tests_p704_range_step {
     }
 
     #[derive(Default)]
-    struct NullWorld {
+    pub(super) struct NullWorld {
         library: crate::entities::world_types::Library,
         book: crate::entities::font_book::FontBook,
     }
@@ -579,6 +649,10 @@ mod tests_p704_range_step {
         ) -> Result<std::sync::Arc<Vec<u8>>, String> {
             Err(format!("ficheiro não encontrado: {}", path))
         }
+    }
+
+    pub(super) fn null_world() -> NullWorld {
+        NullWorld::default()
     }
 
     fn r(items: Vec<Value>, named: &[(&str, Value)]) -> Value {
@@ -695,5 +769,166 @@ mod tests_p704_range_step {
             "msg: {}",
             e[0].message
         );
+    }
+}
+
+/// Property tests for the `domain` clauses of the `int`, `float` and `range`
+/// contracts in the owner L0 (domain contracts pilot).
+#[cfg(test)]
+mod contract_domain_properties {
+    use super::*;
+
+    /// A small deterministic generator; no external crate.
+    struct Gen(u64);
+    impl Gen {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            self.0 >> 11
+        }
+        fn int(&mut self) -> i64 {
+            match self.next() % 4 {
+                0 => (self.next() % 2001) as i64 - 1000,
+                1 => self.next() as i64,
+                2 => -(self.next() as i64),
+                _ => [i64::MIN, i64::MAX, 0, -1, 1][(self.next() % 5) as usize],
+            }
+        }
+    }
+
+    fn call(
+        f: fn(&mut EvalContext, &Args, &dyn crate::contracts::world::World, FileId) -> SourceResult<Value>,
+        value: Value,
+        named: &[(&str, Value)],
+    ) -> SourceResult<Value> {
+        let mut args = Args::positional(vec![value]);
+        for (k, v) in named {
+            args.named.insert((*k).into(), v.clone());
+        }
+        let world = super::tests_p704_range_step::null_world();
+        let file = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
+        f(&mut EvalContext::new(), &args, &world, file)
+    }
+
+    /// The language writes a negative number with U+2212.
+    fn language_str(text: String) -> String {
+        match text.strip_prefix('-') {
+            Some(rest) => format!("\u{2212}{rest}"),
+            None => text,
+        }
+    }
+
+    fn in_base(n: i64, base: u32) -> String {
+        let digits = "0123456789abcdefghijklmnopqrstuvwxyz".as_bytes();
+        let mut magnitude = n.unsigned_abs();
+        let mut out = Vec::new();
+        loop {
+            out.push(digits[(magnitude % base as u64) as usize]);
+            magnitude /= base as u64;
+            if magnitude == 0 {
+                break;
+            }
+        }
+        if n < 0 {
+            out.push(b'-');
+        }
+        out.reverse();
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn int_integer_identity_and_round_trip() {
+        let mut gen = Gen(1);
+        for _ in 0..2000 {
+            let n = gen.int();
+            assert_eq!(call(native_int, Value::Int(n), &[]).unwrap(), Value::Int(n));
+            let text = language_str(n.to_string());
+            assert_eq!(
+                call(native_int, Value::Str(text.as_str().into()), &[]).unwrap(),
+                Value::Int(n),
+                "int(str({n}))"
+            );
+        }
+    }
+
+    #[test]
+    fn int_string_value_in_every_base() {
+        let mut gen = Gen(2);
+        for _ in 0..2000 {
+            let n = gen.int();
+            let base = 2 + (gen.next() % 35) as u32;
+            let text = in_base(n, base);
+            assert_eq!(
+                call(native_int, Value::Str(text.as_str().into()), &[("base", Value::Int(base as i64))])
+                    .unwrap(),
+                Value::Int(n),
+                "int({text:?}, base: {base})"
+            );
+        }
+    }
+
+    #[test]
+    fn float_identity_integer_and_round_trip() {
+        let mut gen = Gen(3);
+        for _ in 0..2000 {
+            let x = f64::from_bits(gen.next() << 11 | gen.next() & 0x7ff);
+            if x.is_finite() {
+                assert_eq!(call(native_float, Value::Float(x), &[]).unwrap(), Value::Float(x));
+                let text = language_str(format!("{x}"));
+                assert_eq!(
+                    call(native_float, Value::Str(text.as_str().into()), &[]).unwrap(),
+                    Value::Float(x),
+                    "float(str({x}))"
+                );
+            }
+            let n = gen.int();
+            assert_eq!(call(native_float, Value::Int(n), &[]).unwrap(), Value::Float(n as f64));
+        }
+    }
+
+    #[test]
+    fn float_decimal_is_the_nearest_float() {
+        let mut gen = Gen(4);
+        for _ in 0..2000 {
+            let text = format!("{}.{}", gen.int() % 1_000_000_000, gen.next() % 1_000_000);
+            let decimal = crate::entities::decimal::Decimal::from_str(&text).unwrap();
+            let expected: f64 = text.parse().unwrap();
+            assert_eq!(
+                call(native_float, Value::Decimal(decimal), &[]).unwrap(),
+                Value::Float(expected),
+                "float(decimal({text:?}))"
+            );
+        }
+    }
+
+    #[test]
+    fn range_is_the_progression_without_overflow() {
+        let mut gen = Gen(5);
+        for _ in 0..500 {
+            let start = (gen.next() % 41) as i64 - 20;
+            let end = (gen.next() % 41) as i64 - 20;
+            let step = match (gen.next() % 9) as i64 - 4 {
+                0 => 1,
+                other => other,
+            };
+            let inclusive = gen.next() % 2 == 0;
+            let mut expected = Vec::new();
+            let mut k = start;
+            while (step > 0 && (k < end || inclusive && k == end))
+                || (step < 0 && (k > end || inclusive && k == end))
+            {
+                expected.push(Value::Int(k));
+                k += step;
+            }
+            let mut args = Args::positional(vec![Value::Int(start), Value::Int(end)]);
+            args.named.insert("step".into(), Value::Int(step));
+            args.named.insert("inclusive".into(), Value::Bool(inclusive));
+            let world = super::tests_p704_range_step::null_world();
+            let file = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
+            assert_eq!(
+                native_range(&mut EvalContext::new(), &args, &world, file).unwrap(),
+                Value::Array(expected),
+                "range({start}, {end}, step: {step}, inclusive: {inclusive})"
+            );
+        }
     }
 }

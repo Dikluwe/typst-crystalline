@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 6a8fd5d0
+//! @prompt-hash 13f65f52
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -5336,5 +5336,172 @@ mod math_calls_package {
                 "to render the dots as text, add a space: `.. z`",
             ]
         );
+    }
+}
+
+/// Domain contracts pilot: `int`, `float` and `range` follow the clauses of
+/// their L0 contracts, measured against the pinned vanilla.
+mod domain_contracts_pilot {
+    use super::BIN;
+    use std::fs;
+    use std::process::Command;
+
+    #[test]
+    fn reference_clauses_follow_the_language() {
+        let dir = std::env::temp_dir().join(format!("tekt-contracts-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let mut failures = Vec::new();
+        for (index, (text, message, hints)) in [
+            ("#panic(repr(int(5)))", "error: panicked with: 5", &[][..]),
+            ("#panic(repr(int(-5)))", "error: panicked with: -5", &[][..]),
+            ("#panic(repr(int(true)))", "error: panicked with: 1", &[][..]),
+            ("#panic(repr(int(false)))", "error: panicked with: 0", &[][..]),
+            ("#panic(repr(int(3.9)))", "error: panicked with: 3", &[][..]),
+            ("#panic(repr(int(-3.9)))", "error: panicked with: -3", &[][..]),
+            ("#panic(repr(int(1e300)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(float.nan)))", "error: panicked with: 0", &[][..]),
+            ("#panic(repr(int(float.inf)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(decimal(\"2.7\"))))", "error: panicked with: 2", &[][..]),
+            ("#panic(repr(int(decimal(\"-2.7\"))))", "error: panicked with: -2", &[][..]),
+            // `int(decimal("1e30"))` stops in `decimal()`, another owner, outside the pilot.
+            // Float and decimal bounds of `int`.
+            ("#panic(repr(int(-9223372036854775809.5)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(-9223372036854775808.0)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(-9223372036854775807.0)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(-9223372036854774784.0)))", "error: panicked with: -9223372036854774784", &[][..]),
+            ("#panic(repr(int(9223372036854775807.0)))", "error: number too large", &[][..]),
+            ("#panic(repr(int(9223372036854774784.0)))", "error: panicked with: 9223372036854774784", &[][..]),
+            ("#panic(repr(int(decimal(\"-9223372036854775808\"))))", "error: panicked with: -9223372036854775808", &[][..]),
+            ("#panic(repr(int(decimal(\"-9223372036854775809\"))))", "error: number too large", &[][..]),
+            // Rejection order (`rejects_order`), measured with further probes.
+            ("#panic(repr(int(\"1\", base: \"x\")))", "error: expected integer, found string", &[][..]),
+            ("#panic(repr(int(\"1\", base: 2.5)))", "error: expected integer, found float", &[][..]),
+            ("#panic(repr(int(5pt, base: 1)))", "error: expected integer, boolean, float, decimal, or string, found length", &[][..]),
+            ("#panic(repr(int(\"1\", base: 1, foo: 2)))", "error: unexpected argument: foo", &[][..]),
+            ("#panic(repr(int(foo: 1)))", "error: missing argument: value", &[][..]),
+            ("#panic(repr(int(1, 2, foo: 3)))", "error: unexpected argument", &[][..]),
+            ("#panic(repr(int(foo: 3, 1, 2)))", "error: unexpected argument: foo", &[][..]),
+            ("#panic(repr(int(5pt, 2)))", "error: expected integer, boolean, float, decimal, or string, found length", &[][..]),
+            ("#panic(repr(int(5pt, foo: 1)))", "error: expected integer, boolean, float, decimal, or string, found length", &[][..]),
+            ("#panic(repr(int(5pt, base: \"x\")))", "error: expected integer, boolean, float, decimal, or string, found length", &[][..]),
+            ("#panic(repr(int(\"1\", 2, base: \"x\")))", "error: expected integer, found string", &[][..]),
+            ("#panic(repr(int(value: 1, foo: 2)))", "error: the argument `value` is positional", &["try removing `value:`"][..]),
+            ("#panic(repr(int(foo: 2, value: 1)))", "error: the argument `value` is positional", &["try removing `value:`"][..]),
+            ("#panic(repr(float(foo: 1)))", "error: missing argument: value", &[][..]),
+            ("#panic(repr(float(5pt, 2)))", "error: expected float, boolean, integer, decimal, ratio, or string, found length", &[][..]),
+            ("#panic(repr(float(5pt, foo: 1)))", "error: expected float, boolean, integer, decimal, ratio, or string, found length", &[][..]),
+            ("#panic(repr(range(foo: 1)))", "error: missing argument: end", &[][..]),
+            ("#panic(repr(range(1.5, foo: 1)))", "error: expected integer, found float", &[][..]),
+            ("#panic(repr(range(1, foo: 1, step: 0)))", "error: number must not be zero", &[][..]),
+            ("#panic(repr(range(1, step: 0, foo: 1)))", "error: number must not be zero", &[][..]),
+            ("#panic(repr(range(1, step: 1.5, inclusive: 2)))", "error: expected boolean, found integer", &[][..]),
+            ("#panic(repr(range(1, inclusive: 2, step: 1.5)))", "error: expected boolean, found integer", &[][..]),
+            ("#panic(repr(range(end: 1, foo: 2)))", "error: the argument `end` is positional", &["try removing `end:`"][..]),
+            ("#panic(repr(int(\"42\")))", "error: panicked with: 42", &[][..]),
+            ("#panic(repr(int(\"-42\")))", "error: panicked with: -42", &[][..]),
+            ("#panic(repr(int(\"+42\")))", "error: panicked with: 42", &[][..]),
+            ("#panic(repr(int(\"−42\")))", "error: panicked with: -42", &[][..]),
+            ("#panic(repr(int(\" 42\")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(\"42 \")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(\"4_2\")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(\"\")))", "error: string must not be empty", &[][..]),
+            ("#panic(repr(int(\"abc\")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(\"9223372036854775807\")))", "error: panicked with: 9223372036854775807", &[][..]),
+            ("#panic(repr(int(\"9223372036854775808\")))", "error: integer value is too large", &["value does not fit into a signed 64-bit integer", "try using a floating point number"][..]),
+            ("#panic(repr(int(\"-9223372036854775808\")))", "error: panicked with: -9223372036854775808", &[][..]),
+            ("#panic(repr(int(\"-9223372036854775809\")))", "error: integer value is too small", &["value does not fit into a signed 64-bit integer", "try using a floating point number"][..]),
+            ("#panic(repr(int(\"ff\", base: 16)))", "error: panicked with: 255", &[][..]),
+            ("#panic(repr(int(\"FF\", base: 16)))", "error: panicked with: 255", &[][..]),
+            ("#panic(repr(int(\"-ff\", base: 16)))", "error: panicked with: -255", &[][..]),
+            ("#panic(repr(int(\"z\", base: 36)))", "error: panicked with: 35", &[][..]),
+            ("#panic(repr(int(\"2\", base: 2)))", "error: string contains invalid digits for a base 2 integer", &[][..]),
+            ("#panic(repr(int(\"10\", base: 1)))", "error: base must be between 2 and 36", &[][..]),
+            ("#panic(repr(int(\"10\", base: 37)))", "error: base must be between 2 and 36", &[][..]),
+            ("#panic(repr(int(10, base: 16)))", "error: base is only supported for strings", &[][..]),
+            ("#panic(repr(int(\"\", base: 16)))", "error: string must not be empty", &[][..]),
+            ("#panic(repr(int(\"0x10\")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(\"1.5\")))", "error: string contains invalid digits", &[][..]),
+            ("#panic(repr(int(5pt)))", "error: expected integer, boolean, float, decimal, or string, found length", &[][..]),
+            ("#panic(repr(int([5])))", "error: expected integer, boolean, float, decimal, or string, found content", &[][..]),
+            ("#panic(repr(int(none)))", "error: expected integer, boolean, float, decimal, or string, found none", &[][..]),
+            ("#panic(repr(int()))", "error: missing argument: value", &[][..]),
+            ("#panic(repr(int(1, 2)))", "error: unexpected argument", &[][..]),
+            ("#panic(repr(int(1, foo: 2)))", "error: unexpected argument: foo", &[][..]),
+            ("#panic(repr(int(50%)))", "error: expected integer, boolean, float, decimal, or string, found ratio", &[][..]),
+            ("#panic(repr(int(2fr)))", "error: expected integer, boolean, float, decimal, or string, found fraction", &[][..]),
+            ("#panic(repr(int(int)))", "error: expected integer, boolean, float, decimal, or string, found type", &[][..]),
+            ("#panic(repr(float(1.5)))", "error: panicked with: 1.5", &[][..]),
+            ("#panic(repr(float(2)))", "error: panicked with: 2.0", &[][..]),
+            ("#panic(repr(float(true)))", "error: panicked with: 1.0", &[][..]),
+            ("#panic(repr(float(false)))", "error: panicked with: 0.0", &[][..]),
+            ("#panic(repr(float(\"1.5\")))", "error: panicked with: 1.5", &[][..]),
+            ("#panic(repr(float(\"-1.5\")))", "error: panicked with: -1.5", &[][..]),
+            ("#panic(repr(float(\"−1.5\")))", "error: panicked with: -1.5", &[][..]),
+            ("#panic(repr(float(\"1e3\")))", "error: panicked with: 1000.0", &[][..]),
+            ("#panic(repr(float(\"inf\")))", "error: panicked with: float.inf", &[][..]),
+            ("#panic(repr(float(\"-inf\")))", "error: panicked with: -float.inf", &[][..]),
+            ("#panic(repr(float(\"nan\")))", "error: panicked with: float.nan", &[][..]),
+            ("#panic(repr(float(\"NaN\")))", "error: panicked with: float.nan", &[][..]),
+            ("#panic(repr(float(\"\")))", "error: invalid float: ", &[][..]),
+            ("#panic(repr(float(\"abc\")))", "error: invalid float: abc", &[][..]),
+            ("#panic(repr(float(\" 1.5\")))", "error: invalid float:  1.5", &[][..]),
+            ("#panic(repr(float(decimal(\"1.5\"))))", "error: panicked with: 1.5", &[][..]),
+            ("#panic(repr(float(50%)))", "error: panicked with: 0.5", &[][..]),
+            ("#panic(repr(float(5pt)))", "error: expected float, boolean, integer, decimal, ratio, or string, found length", &[][..]),
+            ("#panic(repr(float([1])))", "error: expected float, boolean, integer, decimal, ratio, or string, found content", &[][..]),
+            ("#panic(repr(float(none)))", "error: expected float, boolean, integer, decimal, ratio, or string, found none", &[][..]),
+            ("#panic(repr(float()))", "error: missing argument: value", &[][..]),
+            ("#panic(repr(float(1, 2)))", "error: unexpected argument", &[][..]),
+            ("#panic(repr(float(1, foo: 2)))", "error: unexpected argument: foo", &[][..]),
+            ("#panic(repr(range(5)))", "error: panicked with: (0, 1, 2, 3, 4)", &[][..]),
+            ("#panic(repr(range(2, 5)))", "error: panicked with: (2, 3, 4)", &[][..]),
+            ("#panic(repr(range(5, 2)))", "error: panicked with: ()", &[][..]),
+            ("#panic(repr(range(0, 10, step: 3)))", "error: panicked with: (0, 3, 6, 9)", &[][..]),
+            ("#panic(repr(range(10, 0, step: -3)))", "error: panicked with: (10, 7, 4, 1)", &[][..]),
+            ("#panic(repr(range(0, 5, step: 0)))", "error: number must not be zero", &[][..]),
+            ("#panic(repr(range(0, 5, step: 1.5)))", "error: expected integer, found float", &[][..]),
+            ("#panic(repr(range(1.5)))", "error: expected integer, found float", &[][..]),
+            ("#panic(repr(range(\"5\")))", "error: expected integer, found string", &[][..]),
+            ("#panic(repr(range()))", "error: missing argument: end", &[][..]),
+            ("#panic(repr(range(1, 2, 3)))", "error: unexpected argument", &[][..]),
+            ("#panic(repr(range(0, 5, foo: 1)))", "error: unexpected argument: foo", &[][..]),
+            ("#panic(repr(range(-3)))", "error: panicked with: ()", &[][..]),
+            ("#panic(repr(range(0)))", "error: panicked with: ()", &[][..]),
+            ("#panic(repr(range(2, 3, step: 9223372036854775807)))", "error: panicked with: (2,)", &[][..]),
+            ("#panic(repr(int(value: 5)))", "error: the argument `value` is positional", &["try removing `value:`"][..]),
+            ("#panic(repr(float(value: 5)))", "error: the argument `value` is positional", &["try removing `value:`"][..]),
+            ("#panic(repr(range(end: 3)))", "error: the argument `end` is positional", &["try removing `end:`"][..]),
+            ("#panic(repr(range(start: 1, end: 3)))", "error: the argument `end` is positional", &["try removing `end:`"][..]),
+            ("#panic(repr(range(0, 3, inclusive: true)))", "error: panicked with: (0, 1, 2, 3)", &[][..]),
+            ("#panic(repr(range(5, inclusive: true)))", "error: panicked with: (0, 1, 2, 3, 4, 5)", &[][..]),
+            ("#panic(repr(range(0, 3, inclusive: 1)))", "error: expected boolean, found integer", &[][..]),
+            ("#panic(repr(range(0, 3, step: 1, inclusive: true)))", "error: panicked with: (0, 1, 2, 3)", &[][..]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let file = format!("case-{index}.typ");
+            fs::write(dir.join(&file), text).unwrap();
+            let output = Command::new(BIN)
+                .current_dir(&dir)
+                .args(["compile", &file, "o.pdf"])
+                .env("NO_COLOR", "1")
+                .output()
+                .unwrap();
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let first = stderr.lines().find(|line| line.starts_with("error")).unwrap_or_default();
+            let got: Vec<&str> = stderr
+                .lines()
+                .skip_while(|line| !line.starts_with("error"))
+                .take_while(|line| !line.starts_with("warning"))
+                .filter_map(|line| line.trim().strip_prefix("= hint: "))
+                .collect();
+            if first != message || got != hints {
+                failures.push(format!("{text}\n  want: {message} {hints:?}\n  got:  {first} {got:?}"));
+            }
+        }
+        fs::remove_dir_all(dir).unwrap();
+        assert!(failures.is_empty(), "{} clause cases differ:\n{}", failures.len(), failures.join("\n"));
     }
 }
