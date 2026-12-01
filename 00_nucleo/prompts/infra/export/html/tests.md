@@ -1,5 +1,5 @@
 # L0 — html/tests
-Hash do Código: 3b2858cc
+Hash do Código: 2ccea42a
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/html/tests.rs`
@@ -227,3 +227,9 @@ forward/reverse lineage/lint. All compilation/tests use only the exclusive RAM
 target /dev/shm/typst-crystalline-8954-target; no fallback to disk. Rich interactions
 remain bounded; no global parity or PDF/UA claim. Additional public/phase changes
 require a new gate; the approved fields are not inferred from diagnostics.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

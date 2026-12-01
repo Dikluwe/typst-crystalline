@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/grid_cell.md
-//! @prompt-hash 0f60a254
+//! @prompt-hash 2cc25f5d
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -26,6 +26,7 @@ pub struct GridCellElem {
     pub colspan: Option<usize>,
     pub rowspan: Option<usize>,
     pub stroke: Option<Stroke>,
+    pub side_strokes: Option<std::sync::Arc<super::table_cell::CellStrokes>>,
     pub fill: Option<Color>,
     pub align: Option<Align2D>,
     pub inset: Option<Sides<Length>>,
@@ -60,6 +61,7 @@ impl Element for GridCellElem {
             colspan: self.colspan,
             rowspan: self.rowspan,
             stroke: self.stroke.clone(),
+            side_strokes: self.side_strokes.clone(),
             fill: self.fill.clone(),
             align: self.align,
             inset: self.inset,
@@ -78,6 +80,7 @@ impl Element for GridCellElem {
             colspan: self.colspan,
             rowspan: self.rowspan,
             stroke: self.stroke.clone(),
+            side_strokes: self.side_strokes.clone(),
             fill: self.fill.clone(),
             align: self.align,
             inset: self.inset,
@@ -100,6 +103,7 @@ mod tests {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

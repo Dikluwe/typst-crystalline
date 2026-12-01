@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/table_cell.md
-//! @prompt-hash 36fba78f
+//! @prompt-hash 46062015
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -57,6 +57,20 @@ pub struct TableCellPresence {
     pub breakable: CellFieldPresence,
 }
 
+/// Per-side stroke specification (grid lines package): `None` leaves a side
+/// unspecified, `Some(None)` removes it, `Some(Some(stroke))` sets it.
+pub type StrokeSides = Sides<Option<Option<Stroke>>>;
+
+/// Per-side strokes of a grid or table cell.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CellStrokes {
+    /// What the cell itself gives per side; these sides have priority.
+    pub own: Option<StrokeSides>,
+    /// What the grid or table gives this cell per side, from a sides
+    /// dictionary, an array or a function.
+    pub grid: Option<StrokeSides>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TableCellStage {
     Prepared,
@@ -72,6 +86,7 @@ pub struct TableCellResolved {
     pub rowspan: usize,
     pub fill: Option<Color>,
     pub stroke: Option<Stroke>,
+    pub side_strokes: Option<Arc<CellStrokes>>,
     pub align: Option<Align2D>,
     pub inset: Sides<Length>,
     pub breakable: bool,
@@ -90,6 +105,7 @@ pub(crate) struct TableCellProperties {
     pub(crate) fill: Option<Color>,
     pub(crate) stroke: Option<Stroke>,
     pub(crate) stroke_inherited: Option<Stroke>,
+    pub(crate) side_strokes: Option<Arc<CellStrokes>>,
     pub(crate) align: Option<Align2D>,
     pub(crate) inset: Option<Sides<Option<Length>>>,
     pub(crate) breakable: Option<bool>,
@@ -244,6 +260,7 @@ impl TableCellElem {
                 rowspan: Some(r.rowspan),
                 fill: r.fill.clone(),
                 stroke: r.stroke.clone(),
+                side_strokes: r.side_strokes.clone(),
                 stroke_inherited: None,
                 align: r.align,
                 inset: Some(Sides::new(
@@ -277,6 +294,7 @@ impl TableCellElem {
             rowspan: self.rowspan,
             fill: self.fill.clone(),
             stroke: self.stroke.clone(),
+            side_strokes: self.side_strokes.clone(),
             stroke_inherited: None,
             align: self.align,
             inset: self.inset.map(|s| {
@@ -349,6 +367,7 @@ pub struct TableCellElem {
     pub colspan: Option<usize>,
     pub rowspan: Option<usize>,
     pub stroke: Option<Stroke>,
+    pub side_strokes: Option<Arc<CellStrokes>>,
     pub fill: Option<Color>,
     pub align: Option<Align2D>,
     pub inset: Option<Sides<Length>>,
@@ -626,6 +645,7 @@ impl Element for TableCellElem {
             colspan: self.colspan,
             rowspan: self.rowspan,
             stroke: self.stroke.clone(),
+            side_strokes: self.side_strokes.clone(),
             fill: self.fill.clone(),
             align: self.align,
             inset: self.inset,
@@ -672,6 +692,7 @@ mod tests {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 959322fb
+Hash do Código: bd9d53ea
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -360,3 +360,9 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 Cover `import` and `include` of a directory, a cyclic import, and dynamic string and path imports on real files.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Grid lines package
+
+Cover line positions, line validation, line strokes from dictionaries and tilings, and per-side strokes of grids, tables and cells, by stroke colours in the SVG as the pinned vanilla draws them.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

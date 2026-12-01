@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/geometry.md
-//! @prompt-hash 101b884e
+//! @prompt-hash 3c33a8da
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -418,6 +418,15 @@ impl<T: ObservationEq> ObservationEq for crate::entities::corners::Corners<T> {
             .and(self.bottom_left.observation_relation(&other.bottom_left))
     }
 }
+impl ObservationEq for crate::entities::elements::table_cell::CellStrokes {
+    fn observation_relation(&self, other: &Self) -> ObservationRelation {
+        let Self { own: _, grid: _ } = self;
+        ObservationRelation::Same
+            .and(self.own.observation_relation(&other.own))
+            .and(self.grid.observation_relation(&other.grid))
+    }
+}
+
 impl<T: ObservationEq> ObservationEq for crate::entities::sides::Sides<T> {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
         let Self { left: _, top: _, right: _, bottom: _ } = self;

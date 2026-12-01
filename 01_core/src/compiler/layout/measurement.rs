@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash 979bd3e0
+//! @prompt-hash a4436434
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1261,6 +1261,7 @@ mod issue_8780_tests {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/casting.md
-//! @prompt-hash 8b3ebc39
+//! @prompt-hash 22adf7bb
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -260,6 +260,11 @@ pub(crate) fn extract_stroke(
             ..Stroke::default()
         },
         Value::Stroke(s) => s.as_ref().clone(),
+        // Grid lines package — dictionaries, gradients and tilings convert
+        // like the language, through the same path `rect` uses.
+        Value::Dict(_) | Value::Gradient(_) | Value::Tiling(_) => {
+            crate::compiler::stdlib::layout::positional_stroke(val, Span::detached())?
+        }
         other => {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
@@ -284,6 +289,71 @@ pub(crate) fn extract_stroke(
         )]);
     }
     Ok(stroke)
+}
+
+/// Per-side stroke specification of a sides dictionary (grid lines package).
+///
+/// Returns `None` when `val` is not a dictionary with side keys. Within it,
+/// `rest` < `x`/`y` < the named side, like the language; `none` removes a
+/// side, `auto` leaves it unspecified and any other value is a stroke.
+pub(crate) fn stroke_sides(
+    val: &Value,
+    fn_name: &str,
+) -> SourceResult<Option<crate::entities::elements::table_cell::StrokeSides>> {
+    use crate::entities::sides::Sides;
+    const SIDE_KEYS: [&str; 7] = ["left", "top", "right", "bottom", "x", "y", "rest"];
+    let Value::Dict(dict) = val else { return Ok(None) };
+    if !dict.keys().any(|key| SIDE_KEYS.contains(&key.as_str())) {
+        return Ok(None);
+    }
+    let mut parsed = std::collections::HashMap::new();
+    for (key, value) in dict.iter() {
+        if !SIDE_KEYS.contains(&key.as_str()) {
+            return Err(vec![SourceDiagnostic::error(
+                Span::detached(),
+                format!("unexpected key \"{key}\", valid keys are \"left\", \"top\", \"right\", \"bottom\", \"x\", \"y\", and \"rest\""),
+            )]);
+        }
+        let side = match value {
+            Value::Auto => None,
+            Value::None => Some(None),
+            other => Some(Some(super::block::specified_stroke(other, fn_name)?)),
+        };
+        parsed.insert(key.as_str(), side);
+    }
+    let pick = |side: &str, axis: &str| {
+        parsed
+            .get(side)
+            .or_else(|| parsed.get(axis))
+            .or_else(|| parsed.get("rest"))
+            .cloned()
+            .flatten()
+    };
+    Ok(Some(Sides::new(
+        pick("left", "x"),
+        pick("top", "y"),
+        pick("right", "x"),
+        pick("bottom", "y"),
+    )))
+}
+
+/// Per-side strokes of any cell stroke value (grid lines package): a sides
+/// dictionary per side, `none` removes every side, `auto` leaves every side
+/// unspecified, and any other value is the same stroke on every side.
+pub(crate) fn cell_stroke_value(
+    val: &Value,
+    fn_name: &str,
+) -> SourceResult<crate::entities::elements::table_cell::StrokeSides> {
+    use crate::entities::sides::Sides;
+    if let Some(sides) = stroke_sides(val, fn_name)? {
+        return Ok(sides);
+    }
+    let side = match val {
+        Value::None => Some(None),
+        Value::Auto => None,
+        other => Some(Some(super::block::specified_stroke(other, fn_name)?)),
+    };
+    Ok(Sides::new(side.clone(), side.clone(), side.clone(), side))
 }
 
 /// Helper Passo 156L: parse named args left/top/right/bottom + atalhos

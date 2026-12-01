@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 07d8bb90
+//! @prompt-hash 4318862b
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -1348,6 +1348,7 @@ impl Content {
             colspan: e.colspan,
             rowspan: e.rowspan,
             stroke: e.stroke.clone(),
+            side_strokes: e.side_strokes.clone(),
             fill: e.fill.clone(),
             align: e.align,
             inset: e.inset,
@@ -1416,6 +1417,7 @@ impl Content {
             colspan: e.colspan,
             rowspan: e.rowspan,
             stroke: e.stroke.clone(),
+            side_strokes: e.side_strokes.clone(),
             fill: e.fill.clone(),
             align: e.align,
             inset: e.inset,
@@ -1989,6 +1991,7 @@ mod change_aware_tests {
                 rowspan: 1,
                 fill: None,
                 stroke: None,
+                side_strokes: None,
                 align: None,
                 inset: Default::default(),
                 breakable: false,

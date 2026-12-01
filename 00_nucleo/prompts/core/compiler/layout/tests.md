@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: 98cc38d5
+Hash do Código: 0dad8117
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -666,3 +666,9 @@ with its word, and that planned and single-line paragraphs resolve quotes in
 order.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another. The divergent-stroke test expects one segment per boundary, folded like the language: the side the cell gave wins over the side inherited from the grid.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

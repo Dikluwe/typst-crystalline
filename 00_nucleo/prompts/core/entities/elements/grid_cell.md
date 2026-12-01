@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/grid_cell` — `GridCellElem`
-Hash do Código: 27ac91b7
+Hash do Código: 6f4f1609
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/grid_cell.rs`
@@ -47,3 +47,9 @@ transparency, maps, all metadata, and structural equality.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/grid_cell.md`. Historical observations are not a new parity certification.
+
+## Grid lines package
+
+D. Grid cells carry `side_strokes`, the own and grid per-cell per-side stroke specifications, absent when nothing is given per side.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/rules.md
-//! @prompt-hash e80807cf
+//! @prompt-hash eec05619
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -24,6 +24,71 @@ pub(super) fn emit_explicit_rules<
     resolved_widths: &[f64],
     layouter: &mut super::super::Layouter<M, S>,
 ) {
+    // Grid lines package — a vline is drawn after its column for `end`, and
+    // for `right`/`left` in left-to-right/right-to-left text.
+    let rtl = super::super::paragraph::chain_direction(&layouter.chain)
+        == crate::entities::dir::Dir::RTL;
+    let after = |position: &str| match position {
+        "end" => true,
+        "right" => !rtl,
+        "left" => rtl,
+        _ => false,
+    };
+    // Grid lines package — lines are checked against the laid-out grid,
+    // like the language (`typst-library/src/layout/grid/resolve.rs:1726-1779`).
+    for h in hlines {
+        let y = h.row();
+        let message = if y > num_rows_produced_final {
+            Some((format!("cannot place horizontal line at invalid row {y}"), None))
+        } else if y == num_rows_produced_final && h.position() == "bottom" {
+            Some((
+                format!(
+                    "cannot place horizontal line at the 'bottom' position of the bottom border (y = {y})"
+                ),
+                Some("set the line's position to 'top' or place it at a smaller 'y' index"),
+            ))
+        } else {
+            None
+        };
+        if let Some((message, hint)) = message {
+            let mut error = crate::entities::source_result::SourceDiagnostic::error(
+                layouter.current_source_span,
+                message,
+            );
+            if let Some(hint) = hint {
+                error = error.with_hint(hint);
+            }
+            layouter.layout_errors.push(error);
+            return;
+        }
+    }
+    for v in vlines {
+        let x = v.col();
+        let message = if x > num_cols {
+            Some((format!("cannot place vertical line at invalid column {x}"), None))
+        } else if x == num_cols && after(v.position()) {
+            Some((
+                format!(
+                    "cannot place vertical line at the 'end' position of the end border (x = {x})"
+                ),
+                Some("set the line's position to 'start' or place it at a smaller 'x' index"),
+            ))
+        } else {
+            None
+        };
+        if let Some((message, hint)) = message {
+            let mut error = crate::entities::source_result::SourceDiagnostic::error(
+                layouter.current_source_span,
+                message,
+            );
+            if let Some(hint) = hint {
+                error = error.with_hint(hint);
+            }
+            layouter.layout_errors.push(error);
+            return;
+        }
+    }
+
     // P512 — desenhar hlines/vlines por cima das células, usando os
     // Y reais emitidos (já consideraram paginação).
     if !hlines.is_empty() || !vlines.is_empty() {
@@ -82,7 +147,7 @@ pub(super) fn emit_explicit_rules<
             let col = v.col().min(num_cols.saturating_sub(1));
             let x = match v.position() {
                 _ if past => col_right(col),
-                "right" => col_right(col),
+                position if after(position) => col_right(col),
                 _ => col_starts.get(col).copied().unwrap_or(grid_left),
             };
             let start = v.start().min(num_rows_produced_final);

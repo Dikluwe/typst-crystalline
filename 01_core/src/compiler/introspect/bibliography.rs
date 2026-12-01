@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/bibliography.md
-//! @prompt-hash b468b965
+//! @prompt-hash 879245d1
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -486,6 +486,7 @@ mod static_boundaries_regressions {
                 rowspan: 1,
                 fill: None,
                 stroke: None,
+                side_strokes: None,
                 align: None,
                 inset: Default::default(),
                 breakable: false,

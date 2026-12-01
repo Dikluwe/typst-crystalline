@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/mod
-Hash do Código: 0e22099f
+Hash do Código: f4239f77
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/matrix-morphology.toml sha256:dced4bcb1e45b09423bb3b9739af4da3cd440d500d6a620e08e13219236d1735
@@ -171,3 +171,9 @@ a prepared scalar is compared to its declarative source, explicitly resolve
 that source with the fixture font; do not relax expected geometry or tolerance.
 This test migration implements only the approved field representation change;
 existing non-stroke obligations and prior approvals remain intact.
+
+## Grid lines package
+
+The default vline position is `start`.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

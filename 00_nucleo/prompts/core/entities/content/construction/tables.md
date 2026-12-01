@@ -1,5 +1,5 @@
 # L0 — entities/content/construction/tables
-Hash do Código: d9f3f32a
+Hash do Código: ccf01bef
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/table/cell-occurrence.toml sha256:bba33b336e651ccd6d41f88b0e16449932d0a986de1ee2cc3c1fdf5c8fb8c6dc
@@ -94,3 +94,9 @@ require a new gate; the approved fields are not inferred from diagnostics.
 Constructed tables carry no declared surface.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

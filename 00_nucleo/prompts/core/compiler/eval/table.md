@@ -1,5 +1,5 @@
 # L0 — compiler/eval/table
-Hash do Código: 40b13995
+Hash do Código: 9c1c8c83
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/table/cell-occurrence.toml sha256:bba33b336e651ccd6d41f88b0e16449932d0a986de1ee2cc3c1fdf5c8fb8c6dc
@@ -163,3 +163,9 @@ implementation promise follows from that scope-out. General Table defaults/
 equality, rich casts/paint/strokes/insets, rows/gutters/multipage spans, PDF/UA
 and general nonlocatable policy remain open. Do not fix/normalize the preexisting
 empty-file eval warning merely to claim parity.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

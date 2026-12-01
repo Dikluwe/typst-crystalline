@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash a6461cf6
+//! @prompt-hash f10e73d0
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -945,6 +945,7 @@ mod v16_d_boundaries {
             rowspan: 1,
             fill: None,
             stroke: None,
+            side_strokes: None,
             align: None,
             inset: Sides::uniform(Length::pt(17.0)),
             breakable: true,

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/borders
-Hash do Código: acabcc0c
+Hash do Código: e920ecf6
 
 
 Núcleos Tekt:
@@ -201,3 +201,9 @@ contract rather than reverting it to a scalar.
 A span's width runs from its first column's left edge to its last column's right edge, covering gutters.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+D. Strokes are resolved per side like the language. The cell own side folds over the grid side and marks the side as overridden. At a boundary the prioritized cell side folds over the other: the overridden side wins, and on a tie the cell below or to the right. Horizontal borders are resolved per column at each row boundary and merged into runs; a row boundary covered by a rowspan draws nothing. A uniform table only takes the uniform path when no cell has per-side strokes. Explicit lines keep being drawn over the cell borders. A stroke that marks no field as given is complete and does not take fields from the other side.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

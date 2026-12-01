@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/tables.md
-//! @prompt-hash 1225da68
+//! @prompt-hash 66c7b4a7
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -106,6 +106,7 @@ impl Content {
             colspan,
             rowspan,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

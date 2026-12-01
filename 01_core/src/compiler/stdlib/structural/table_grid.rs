@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash b178eb8a
+//! @prompt-hash a7a3c605
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -188,12 +188,28 @@ pub fn native_table(
             Value::Content(Content::TableVLine(e)) => {
                 let mut vline = (**e).clone();
                 if vline.position == "auto" {
-                    vline.position = EcoString::from("left");
+                    vline.position = EcoString::from("start");
                 }
                 if vline.col == usize::MAX {
-                    vline.col = col;
+                    // Grid lines package — after the latest automatically
+                    // placed cell, like the language: a completed row puts
+                    // the line at the end border, not back at the start.
+                    vline.col = if col == 0 && row > 0 { num_cols } else { col };
                 }
                 vlines.push(vline);
+            }
+            // Grid lines package — grid lines are not table lines.
+            Value::Content(Content::GridHLine(_)) => {
+                return Err(vec![SourceDiagnostic::error(
+                    v_span(v),
+                    "cannot use `grid.hline` as a table line",
+                )]);
+            }
+            Value::Content(Content::GridVLine(_)) => {
+                return Err(vec![SourceDiagnostic::error(
+                    v_span(v),
+                    "cannot use `grid.vline` as a table line",
+                )]);
             }
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
             Value::Content(Content::GridHeader(_)) => {
@@ -705,6 +721,8 @@ pub fn native_table_cell(
     let mut rowspan: Option<usize> = None;
 
     let mut stroke: Option<crate::entities::geometry::Stroke> = None;
+    // Grid lines package — a sides dictionary is the cell own per-side stroke.
+    let mut side_strokes: Option<std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>> = None;
     let mut fill: Option<crate::entities::layout_types::Color> = None;
     // P235 — 3 named args algorítmicos paralelo GridCell.
     let mut align: Option<crate::entities::layout_types::Align2D> = None;
@@ -758,6 +776,13 @@ pub fn native_table_cell(
             }
             "stroke" => {
                 presence.stroke = true;
+                if let Some(sides) = crate::compiler::stdlib::layout::stroke_sides(value, "table_cell")
+                    .map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?
+                {
+                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes { own: Some(sides), grid: None }));
+                    stroke = None;
+                    continue;
+                }
                 stroke = if matches!(value, Value::None) { None }
                 else {
                     if matches!(value, Value::Auto) {
@@ -822,6 +847,7 @@ pub fn native_table_cell(
             colspan,
             rowspan,
             stroke,
+            side_strokes,
             fill,
             align,
             inset,
@@ -1047,6 +1073,7 @@ pub fn native_table_header(
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -1389,6 +1416,8 @@ pub fn native_grid_cell(
     let mut colspan: Option<usize> = None;
     let mut rowspan: Option<usize> = None;
     let mut stroke: Option<crate::entities::geometry::Stroke> = None;
+    // Grid lines package — a sides dictionary is the cell own per-side stroke.
+    let mut side_strokes: Option<std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>> = None;
     let mut fill: Option<crate::entities::layout_types::Color> = None;
     // P235 — 3 named args algorítmicos.
     let mut align: Option<crate::entities::layout_types::Align2D> = None;
@@ -1406,11 +1435,23 @@ pub fn native_grid_cell(
             // P230 — stroke/fill per-cell (override Grid-level via .or()).
             // Reuso `extract_stroke` helper P227 (N=1 → 2 cumulativo).
             // P726 — `stroke: none` / `fill: none` aceites (= omitido, paridade vanilla).
-            "stroke" => stroke = if matches!(value, Value::None) {
-                None
-            } else {
-                Some(crate::compiler::stdlib::layout::extract_stroke(value, "grid_cell", "stroke")?)
-            },
+            "stroke" => {
+                if let Some(sides) = crate::compiler::stdlib::layout::stroke_sides(value, "grid_cell")? {
+                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes { own: Some(sides), grid: None }));
+                    stroke = None;
+                } else if matches!(value, Value::None) {
+                    // Grid lines package — `none` removes every side of the cell.
+                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes {
+                        own: Some(crate::entities::sides::Sides::new(Some(None), Some(None), Some(None), Some(None))),
+                        grid: None,
+                    }));
+                    stroke = None;
+                } else {
+                    // Grid lines package — keep which fields were given, so
+                    // that the stroke folds like the language.
+                    stroke = Some(crate::compiler::stdlib::layout::specified_stroke(value, "grid_cell")?);
+                }
+            }
             "fill" => match value {
                 Value::Color(c) => fill = Some(c.clone()),
                 Value::None => fill = None,
@@ -1446,6 +1487,7 @@ pub fn native_grid_cell(
             colspan,
             rowspan,
             stroke,
+            side_strokes,
             fill,
             align,
             inset,

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/rules
-Hash do Código: 8ee5faa5
+Hash do Código: d137d2a7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -25,3 +25,9 @@ Apply the pinned nucleus. Ratification supersedes older clauses awaiting approva
 `hline(y:)` and `vline(x:)` place the line at that track; past the last track, at its far edge.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+B. A vline is drawn after its column for `end`, for `right` in left-to-right text and for `left` in right-to-left text, and before it otherwise. C. Before drawing, lines are checked against the laid-out grid like the language: an hline beyond the last row fails with `cannot place horizontal line at invalid row <y>`, an hline after the bottom border with the bottom-border message and hint, a vline beyond the last column with `cannot place vertical line at invalid column <x>`, and a vline after the end border with the end-border message and hint.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

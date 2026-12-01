@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash d43c9103
+//! @prompt-hash b4149283
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -914,6 +914,7 @@ impl ObservationEq for crate::entities::elements::grid_cell::GridCellElem {
             colspan: _,
             rowspan: _,
             stroke: _,
+            side_strokes: _,
             fill: _,
             align: _,
             inset: _,
@@ -926,6 +927,7 @@ impl ObservationEq for crate::entities::elements::grid_cell::GridCellElem {
             .and(self.colspan.observation_relation(&other.colspan))
             .and(self.rowspan.observation_relation(&other.rowspan))
             .and(self.stroke.observation_relation(&other.stroke))
+            .and(self.side_strokes.observation_relation(&other.side_strokes))
             .and(self.fill.observation_relation(&other.fill))
             .and(self.align.observation_relation(&other.align))
             .and(self.inset.observation_relation(&other.inset))
@@ -1209,6 +1211,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellElem {
             colspan: _,
             rowspan: _,
             stroke: _,
+            side_strokes: _,
             fill: _,
             align: _,
             inset: _,
@@ -1226,6 +1229,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellElem {
             .and(self.colspan.observation_relation(&other.colspan))
             .and(self.rowspan.observation_relation(&other.rowspan))
             .and(self.stroke.observation_relation(&other.stroke))
+            .and(self.side_strokes.observation_relation(&other.side_strokes))
             .and(self.fill.observation_relation(&other.fill))
             .and(self.align.observation_relation(&other.align))
             .and(self.inset.observation_relation(&other.inset))
@@ -1450,6 +1454,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellResolved 
             rowspan: _,
             fill: _,
             stroke: _,
+            side_strokes: _,
             align: _,
             inset: _,
             breakable: _,
@@ -1464,6 +1469,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellResolved 
             .and(self.rowspan.observation_relation(&other.rowspan))
             .and(self.fill.observation_relation(&other.fill))
             .and(self.stroke.observation_relation(&other.stroke))
+            .and(self.side_strokes.observation_relation(&other.side_strokes))
             .and(self.align.observation_relation(&other.align))
             .and(self.inset.observation_relation(&other.inset))
             .and(self.breakable.observation_relation(&other.breakable))
@@ -1506,6 +1512,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellPropertie
             rowspan: _,
             fill: _,
             stroke: _,
+            side_strokes: _,
             stroke_inherited: _,
             align: _,
             inset: _,
@@ -1519,6 +1526,7 @@ impl ObservationEq for crate::entities::elements::table_cell::TableCellPropertie
             .and(self.rowspan.observation_relation(&other.rowspan))
             .and(self.fill.observation_relation(&other.fill))
             .and(self.stroke.observation_relation(&other.stroke))
+            .and(self.side_strokes.observation_relation(&other.side_strokes))
             .and(self.stroke_inherited.observation_relation(&other.stroke_inherited))
             .and(self.align.observation_relation(&other.align))
             .and(self.inset.observation_relation(&other.inset))

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash d33d2161
+//! @prompt-hash 750f7cb4
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -9347,6 +9347,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -9575,6 +9576,7 @@ mod tests_show_rule_integration {
             colspan: None,
             rowspan: None,
             stroke: Some(red.clone()),
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -9634,30 +9636,15 @@ mod tests_show_rule_integration {
             by_x.len(),
             by_x
         );
-        let divergent =
-            by_x.values().find(|strokes| strokes.len() == 2).unwrap_or_else(|| {
-                panic!(
-                    "esperava exactamente uma fronteira com 2 segmentos (a divergente); \
-                     grupos encontrados: {:?}",
-                    by_x
-                )
-            });
-        assert!(
-            divergent.contains(&red.paint),
-            "segmento vermelho (override da célula A) deve estar presente na fronteira divergente"
-        );
-        assert!(
-            divergent.contains(&blue.paint),
-            "segmento azul (herdado do grid pela célula B) deve estar presente na fronteira divergente"
-        );
-        // As duas fronteiras externas (só uma célula de cada lado) têm 1
-        // segmento cada — não duplicam nem desaparecem.
-        let externas: Vec<_> = by_x.values().filter(|s| s.len() == 1).collect();
-        assert_eq!(
-            externas.len(),
-            2,
-            "as 2 fronteiras externas devem ter 1 segmento cada"
-        );
+        // Grid lines package — the shared boundary is drawn once, folded
+        // like the language: the side the cell itself gave (red, cell A)
+        // wins over the side inherited from the grid (blue, cell B).
+        assert!(by_x.values().all(|strokes| strokes.len() == 1), "{by_x:?}");
+        let mut xs: Vec<_> = by_x.keys().copied().collect();
+        xs.sort();
+        assert_eq!(by_x[&xs[0]], vec![red.paint.clone()]);
+        assert_eq!(by_x[&xs[1]], vec![red.paint.clone()]);
+        assert_eq!(by_x[&xs[2]], vec![blue.paint.clone()]);
     }
 
     /// P887 (achado 3 de P885, extensão) — as `FrameItem::Shape::Line` das
@@ -10109,6 +10096,7 @@ mod tests_show_rule_integration {
                 colspan: Some(2),
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -10123,6 +10111,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -10173,6 +10162,7 @@ mod tests_show_rule_integration {
                 colspan: Some(3),
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -10233,6 +10223,7 @@ mod tests_show_rule_integration {
                     overhang: false,
                     ..Stroke::default()
                 }),
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -10293,6 +10284,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(0, 255, 0)), // cell green
                 align: None,
                 inset: None,
@@ -10403,6 +10395,7 @@ mod tests_show_rule_integration {
                     overhang: false,
                     ..Stroke::default()
                 }),
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -10469,6 +10462,7 @@ mod tests_show_rule_integration {
                     ..Stroke::default()
                 }), // cell stroke
                 fill: None,
+                side_strokes: None,
                 align: None,
                 inset: None,
                 breakable: None,
@@ -11661,6 +11655,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -11745,6 +11740,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -11837,6 +11833,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(220, 220, 50)),
                 align: None,
                 inset: None,
@@ -11937,6 +11934,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -12171,6 +12169,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -13022,6 +13021,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -13113,6 +13113,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -13177,6 +13178,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -13277,6 +13279,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -13363,6 +13366,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(100, 100, 50)),
                 align: None,
                 inset: None,
@@ -13470,6 +13474,7 @@ mod tests_show_rule_integration {
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -14480,6 +14485,7 @@ mod tests_show_rule_integration {
                 colspan: Some(2),
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(0, 200, 0)),
                 align: None,
                 inset: None,
@@ -14537,6 +14543,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: Some(2),
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(0, 0, 200)),
                 align: None,
                 inset: None,
@@ -14600,6 +14607,7 @@ mod tests_show_rule_integration {
                     overhang: false,
                     ..Stroke::default()
                 }),
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -14663,6 +14671,7 @@ mod tests_show_rule_integration {
                     overhang: false,
                     ..Stroke::default()
                 }),
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -14879,6 +14888,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -14926,6 +14936,7 @@ mod tests_show_rule_integration {
                 colspan: Some(2),
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(123, 45, 67)),
                 align: None,
                 inset: None,
@@ -14983,6 +14994,7 @@ mod tests_show_rule_integration {
                 colspan: Some(2),
                 rowspan: Some(2),
                 stroke: None,
+                side_strokes: None,
                 fill: Some(Color::rgb(11, 22, 33)),
                 align: None,
                 inset: None,
@@ -15051,6 +15063,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: Some(Sides::uniform(Length::pt(10.0))),
@@ -15096,6 +15109,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None, // inherit Grid
@@ -15139,6 +15153,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -15185,6 +15200,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: Some(Align2D::from_string("center")),
                 inset: None,
@@ -15230,6 +15246,7 @@ mod tests_show_rule_integration {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None, // inherit Grid
                 inset: None,

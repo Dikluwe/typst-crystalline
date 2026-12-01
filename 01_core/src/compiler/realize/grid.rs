@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/grid.md
-//! @prompt-hash 63996cbf
+//! @prompt-hash 2251f021
 //! @layer L1
 //! @updated 2026-11-25
 //!
@@ -52,7 +52,7 @@ pub(super) fn cell_value(
 }
 
 /// Applies a per-cell value to a grid cell that does not set it itself.
-fn apply(cell: &mut GridCellElem, name: &str, value: &Value) -> SourceResult<()> {
+fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> SourceResult<()> {
     let span = crate::entities::span::Span::detached();
     let error = |expected: &str| {
         vec![SourceDiagnostic::error(
@@ -69,13 +69,33 @@ fn apply(cell: &mut GridCellElem, name: &str, value: &Value) -> SourceResult<()>
             Value::None | Value::Auto => {}
             _ => return Err(error("color, gradient, tiling, or none")),
         },
-        "stroke" if cell.stroke.is_none() => match value {
-            Value::None | Value::Auto => {}
-            _ => {
-                cell.stroke =
-                    Some(crate::compiler::stdlib::extract_stroke(value, "grid", "stroke")?)
+        // Grid lines package — a per-cell grid stroke is the cell grid
+        // specification, so the cell keeps priority only for its own strokes.
+        "stroke" if !own => {
+            let sides = crate::compiler::stdlib::cell_stroke_value(value, "grid")?;
+            let mut strokes = cell.side_strokes.as_deref().cloned().unwrap_or_default();
+            strokes.grid = Some(sides);
+            cell.side_strokes = Some(Arc::new(strokes));
+        }
+        "stroke" => {
+            let unset = cell.stroke.is_none()
+                && cell.side_strokes.as_ref().is_none_or(|s| s.own.is_none());
+            if unset && !matches!(value, Value::None | Value::Auto) {
+                match crate::compiler::stdlib::stroke_sides(value, "grid")? {
+                    Some(sides) => {
+                        let mut strokes =
+                            cell.side_strokes.as_deref().cloned().unwrap_or_default();
+                        strokes.own = Some(sides);
+                        cell.side_strokes = Some(Arc::new(strokes));
+                    }
+                    None => {
+                        cell.stroke = Some(crate::compiler::stdlib::extract_stroke(
+                            value, "grid", "stroke",
+                        )?)
+                    }
+                }
             }
-        },
+        }
         "align" if cell.align.is_none() => match value {
             Value::Align(align) => cell.align = Some(*align),
             Value::Auto | Value::None => {}
@@ -189,6 +209,7 @@ pub(super) fn prepare(
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -196,11 +217,11 @@ pub(super) fn prepare(
                 },
             };
             for (name, value) in &declared_cell {
-                apply(&mut cell, name, value)?;
+                apply(&mut cell, name, value, true)?;
             }
             for (name, value) in &celled {
                 let value = cell_value(value, x, y, ctx, engine)?;
-                apply(&mut cell, name, &value)?;
+                apply(&mut cell, name, &value, false)?;
             }
             match index {
                 Some(index) => grid.cells[index] = Content::GridCell(Arc::new(cell)),

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: 33ecf316
+Hash do Código: 1c1bcc32
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -552,3 +552,9 @@ A contextual contribution in the paged target is grouped and prepared the same w
 Own the `grid` preparation module.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

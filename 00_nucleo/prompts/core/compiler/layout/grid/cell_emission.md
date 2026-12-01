@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: f8e65ee3
+Hash do Código: 66e9973d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -395,3 +395,9 @@ A repeating footer is reserved in every region: when the next row would leave no
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
 
 A header taller than the region is laid out once, may break across regions and does not repeat; headers that would leave no room for the next row are not repeated in that region. Neither case is an error, as in the language.
+
+## Grid lines package
+
+D. The row border emission learns whether the previous row is on the same page, so the boundary between two rows is drawn once, folded. With gutters, every cell draws each side with its own resolved side stroke.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

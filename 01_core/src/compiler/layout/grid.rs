@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash c1ae6306
+//! @prompt-hash 8c9ef73a
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -251,6 +251,7 @@ fn positioned_cell(placed: PlacedCell) -> Content {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -675,6 +676,7 @@ mod smoke {
             2,
             Some(&stroke),
             false,
+            false,
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -734,6 +736,7 @@ mod smoke {
             2,
             Some(&stroke),
             false,
+            false,
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -771,6 +774,7 @@ mod smoke {
             colspan: None,
             rowspan: None,
             stroke: Some(stroke1),
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -783,6 +787,7 @@ mod smoke {
             colspan: None,
             rowspan: None,
             stroke: Some(stroke2),
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -823,6 +828,7 @@ mod smoke {
             &[50.0, 50.0],
             2,
             None,
+            false,
             false,
         );
         let h_lines: Vec<_> = layouter

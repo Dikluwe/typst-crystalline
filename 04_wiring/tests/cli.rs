@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 752521e8
+//! @prompt-hash 7d8dcf80
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -4792,5 +4792,125 @@ mod import_sources_package {
             assert_eq!(first_error(&output), message, "{file}");
         }
         fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+// Grid lines package (2026-11-30): line strokes and positions, line
+// validation and per-side cell strokes, measured against the language.
+mod grid_lines_package {
+    use super::BIN;
+    use std::fs;
+    use std::process::{Command, Output};
+
+    fn compile(name: &str, text: &str, out: &str) -> (Output, std::path::PathBuf) {
+        let dir = std::env::temp_dir()
+            .join(format!("tekt-grid-lines-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("main.typ"), text).unwrap();
+        let output = Command::new(BIN)
+            .current_dir(&dir)
+            .args(["compile", "main.typ", out])
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap();
+        (output, dir)
+    }
+
+    fn first_error(output: &Output) -> String {
+        String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or_default().to_owned()
+    }
+
+    #[test]
+    fn line_positions_and_validation_follow_the_language() {
+        for (index, (text, message)) in [
+            ("#grid(columns: 2, grid.hline(position: horizon), [a], [b])",
+             "error: expected `top` or `bottom`, found horizon"),
+            ("#table(columns: 2, table.vline(position: center), [a], [b])",
+             "error: expected `start`, `left`, `right`, or `end`, found center"),
+            ("#grid(columns: 2, grid.hline(y: 3), [a], [b])",
+             "error: cannot place horizontal line at invalid row 3"),
+            ("#grid(columns: 2, grid.hline(y: 1, position: bottom), [a], [b])",
+             "error: cannot place horizontal line at the 'bottom' position of the bottom border (y = 1)"),
+            ("#grid(columns: 2, grid.vline(x: 3), [a], [b])",
+             "error: cannot place vertical line at invalid column 3"),
+            ("#grid(columns: 2, grid.vline(x: 2, position: end), [a], [b])",
+             "error: cannot place vertical line at the 'end' position of the end border (x = 2)"),
+            ("#set text(dir: rtl)\n#grid([a], grid.vline(position: left))",
+             "error: cannot place vertical line at the 'end' position of the end border (x = 1)"),
+            ("#grid(columns: 2, table.hline(), [a], [b])",
+             "error: cannot use `table.hline` as a grid line"),
+            ("#grid(columns: 2, table.vline(), [a], [b])",
+             "error: cannot use `table.vline` as a grid line"),
+            ("#table(columns: 2, grid.hline(), [a], [b])",
+             "error: cannot use `grid.hline` as a table line"),
+            ("#table(columns: 2, grid.vline(), [a], [b])",
+             "error: cannot use `grid.vline` as a table line"),
+            ("#grid(columns: 2, grid.hline(start: 2, end: 1), [a], [b])",
+             "error: line cannot end before it starts"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (output, dir) = compile(&format!("error-{index}"), text, "o.pdf");
+            assert_eq!(output.status.code(), Some(1), "{text}");
+            assert_eq!(first_error(&output), message, "{text}");
+            fs::remove_dir_all(dir).unwrap();
+        }
+        for (index, text) in [
+            "#grid(columns: 2, grid.hline(stroke: (paint: red, thickness: 2pt)), [a], [b])",
+            "#grid(columns: 2, grid.hline(stroke: tiling(size: (4pt, 4pt), square(size: 2pt))), [a], [b])",
+            "#block(stroke: (paint: red, thickness: 2pt))[a]",
+            "#grid(columns: 2, grid.vline(x: 1, position: end), [a], [b])",
+            "#grid(columns: 2, grid.vline(x: 1, position: start), [a], [b])",
+            "#grid(columns: 2, grid.hline(y: 1, position: top), [a], [b])",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (output, dir) = compile(&format!("ok-{index}"), text, "o.pdf");
+            assert!(output.status.success(), "{text}: {}", first_error(&output));
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn per_side_strokes_draw_like_the_language() {
+        // Stroke segments per colour in the SVG, as the pinned vanilla draws
+        // them on a page large enough for one page.
+        for (index, (body, expected)) in [
+            ("#table(columns: 2, stroke: (x: red), [a], [b])",
+             &[("#000000", 2), ("#ff4136", 3)][..]),
+            ("#table(columns: 2, table.cell(stroke: (left: red))[a], [b])",
+             &[("#000000", 4), ("#ff4136", 1)]),
+            ("#grid(columns: 2, stroke: (top: red), [a], [b])", &[("#ff4136", 1)]),
+            ("#table(columns: 2, stroke: black, table.cell(stroke: red)[a], [b], [c], [d])",
+             &[("#000000", 6), ("#ff4136", 4)]),
+            ("#table(columns: 2, [a], table.cell(stroke: blue)[b], [c], [d])",
+             &[("#000000", 6), ("#0074d9", 4)]),
+            ("#table(columns: 2, stroke: (x, y) => if y == 0 { (bottom: blue) }, [a], [b], [c], [d])",
+             &[("#0074d9", 1)]),
+            ("#grid(columns: 2, stroke: (x, y) => (right: red), [a], [b])", &[("#ff4136", 2)]),
+            ("#table(columns: 2, table.cell(stroke: (top: none))[a], [b])", &[("#000000", 5)]),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let text = format!("#set page(width: 80pt, height: 200pt, margin: 5pt)\n{body}\n");
+            let (output, dir) = compile(&format!("sides-{index}"), &text, "o.svg");
+            assert!(output.status.success(), "{body}: {}", first_error(&output));
+            let svg = fs::read_to_string(dir.join("o.svg")).unwrap();
+            let mut found = std::collections::BTreeMap::new();
+            let mut rest = svg.as_str();
+            while let Some(at) = rest.find("stroke=\"#") {
+                let color = &rest[at + 8..at + 15];
+                *found.entry(color.to_string()).or_insert(0) += 1;
+                rest = &rest[at + 15..];
+            }
+            let expected: std::collections::BTreeMap<_, _> =
+                expected.iter().map(|(c, n)| (c.to_string(), *n)).collect();
+            assert_eq!(found, expected, "{body}");
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 }

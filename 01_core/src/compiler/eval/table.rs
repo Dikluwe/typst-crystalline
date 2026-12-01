@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/table.md
-//! @prompt-hash 45c00404
+//! @prompt-hash 947a06df
 //! @layer L1
 
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
@@ -26,6 +26,7 @@ pub(crate) fn normalize_table_cell(value: &Value) -> SourceResult<TableCellElem>
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

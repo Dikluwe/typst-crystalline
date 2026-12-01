@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/borders.md
-//! @prompt-hash b2449826
+//! @prompt-hash 9fbe342e
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -236,6 +236,14 @@ pub(super) fn uniform_table_stroke(
                 return None;
             }
             let stroke = cell_effective_stroke(&placed.body, grid_stroke)?;
+            // Grid lines package — per-side strokes leave the uniform path.
+            let sides = cell_sides(&placed.body, grid_stroke).strokes;
+            if [&sides.left, &sides.top, &sides.right, &sides.bottom]
+                .iter()
+                .any(|side| side.as_ref() != Some(&stroke))
+            {
+                return None;
+            }
             let thickness = stroke.thickness.resolve_pt(font_size);
             if !matches!(stroke.paint, Paint::Solid(_))
                 || stroke.cap != LineCap::Butt
@@ -383,76 +391,133 @@ pub(super) fn flush_all_vsegments<M: FontMetrics, S: ImageSizer>(
     }
 }
 
-/// Resolve only actual next-row starts, before preparing any paint.
-fn next_top_runs(
-    row: usize,
-    owners: &[Option<usize>],
-    cells: &[PlacedCell],
-    starts: &[f64],
-    widths: &[f64],
-    stroke: Option<&Stroke>,
-) -> Vec<(f64, f64, Stroke)> {
-    let mut runs: Vec<(f64, f64, Stroke)> = Vec::new();
-    let mut previous_owner = None;
-    let mut can_join = false;
-    for &owner in owners {
-        if owner == previous_owner {
-            continue;
-        }
-        previous_owner = owner;
-        let Some(cell) = owner.and_then(|idx| cells.get(idx)).filter(|c| c.row == row)
-        else {
-            can_join = false;
-            continue;
-        };
-        let Some(stroke) = cell_effective_stroke(&cell.body, stroke) else {
-            can_join = false;
-            continue;
-        };
-        let x0 = starts.get(cell.col).copied().unwrap_or(0.0);
-        let width: f64 = (cell.col..cell.col + cell.colspan)
-            .map(|i| widths.get(i).copied().unwrap_or(0.0))
-            .sum();
-        if can_join {
-            if let Some((_, end, old)) = runs.last_mut() {
-                if *old == stroke && (*end - x0).abs() < 1e-6 {
-                    *end = x0 + width;
-                    continue;
-                }
-            }
-        }
-        can_join = true;
-        runs.push((x0, x0 + width, stroke));
-    }
-    runs
+/// Resolved per-side strokes of a cell and which sides the cell itself gave
+/// (grid lines package, `typst-layout/src/grid/lines.rs:276-530`).
+pub(super) struct CellSides {
+    pub(super) strokes: Sides<Option<Stroke>>,
+    pub(super) overridden: Sides<bool>,
 }
 
-/// P888 — para a linha `row_idx`, emite as bordas de topo/fundo fundidas
-/// (runs contíguos de células com o mesmo `effective_stroke`) e actualiza
-/// `open_vsegments` com a continuação/quebra dos segmentos verticais.
+/// The cell own side folds over the grid side; an own side marks the side as
+/// overridden, which gives it priority at a boundary.
+pub(super) fn cell_sides(cell: &Content, grid_stroke: Option<&Stroke>) -> CellSides {
+    use crate::entities::elements::table_cell::TableCellProperties;
+    let (spec, own_single) = if let Content::TableCell(e) = cell {
+        match &e.resolved {
+            Some(r) => (r.side_strokes.as_deref(), None),
+            None => (e.side_strokes.as_deref(), e.stroke.as_ref()),
+        }
+    } else if let Content::GridCell(e) = cell {
+        (e.side_strokes.as_deref(), e.stroke.as_ref())
+    } else {
+        (None, None)
+    };
+    let Some(spec) = spec else {
+        let stroke = cell_effective_stroke(cell, grid_stroke);
+        let overridden = own_single.is_some();
+        return CellSides {
+            strokes: Sides::new(stroke.clone(), stroke.clone(), stroke.clone(), stroke),
+            overridden: Sides::new(overridden, overridden, overridden, overridden),
+        };
+    };
+    let own_splat = own_single.map(|s| {
+        let side = Some(Some(s.clone()));
+        Sides::new(side.clone(), side.clone(), side.clone(), side)
+    });
+    let own = spec.own.as_ref().or(own_splat.as_ref());
+    let side = |pick: fn(&crate::entities::elements::table_cell::StrokeSides) -> &Option<Option<Stroke>>| {
+        let grid = match &spec.grid {
+            Some(grid) => pick(grid).clone().flatten(),
+            None => grid_stroke.cloned(),
+        };
+        match own.map(pick) {
+            Some(Some(Some(stroke))) => {
+                (Some(TableCellProperties::fold_stroke(stroke, grid.as_ref())), true)
+            }
+            Some(Some(None)) => (None, true),
+            Some(None) | None => (grid, false),
+        }
+    };
+    let (left, left_o) = side(|s| &s.left);
+    let (top, top_o) = side(|s| &s.top);
+    let (right, right_o) = side(|s| &s.right);
+    let (bottom, bottom_o) = side(|s| &s.bottom);
+    CellSides {
+        strokes: Sides::new(left, top, right, bottom),
+        overridden: Sides::new(left_o, top_o, right_o, bottom_o),
+    }
+}
+
+/// The stroke of a boundary between two cell sides: the prioritized side
+/// folds over the other, and a missing side yields to the other
+/// (`fold_or`). `first` wins only when it is overridden and `second` is not.
+fn boundary_stroke(
+    first: Option<(Option<Stroke>, bool)>,
+    second: Option<(Option<Stroke>, bool)>,
+) -> Option<Stroke> {
+    use crate::entities::elements::table_cell::TableCellProperties;
+    let (first, first_o) = first.unwrap_or((None, false));
+    let (second, second_o) = second.unwrap_or((None, false));
+    let (prioritized, other) =
+        if first_o && !second_o { (first, second) } else { (second, first) };
+    match (prioritized, other) {
+        // A stroke that marks no field as given (a plain stroke value) is
+        // complete and does not take fields from the other side.
+        (Some(a), Some(_)) if a.specified == Default::default() => Some(a),
+        (Some(a), Some(b)) => Some(TableCellProperties::fold_stroke(&a, Some(&b))),
+        (Some(a), None) => Some(a),
+        (None, other) => other,
+    }
+}
+
+/// Emits merged horizontal runs of per-column strokes at `y`.
+fn emit_hruns<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut super::super::Layouter<M, S>,
+    strokes: Vec<Option<Stroke>>,
+    col_starts: &[f64],
+    resolved_widths: &[f64],
+    y: f64,
+) {
+    let mut run: Option<(f64, f64, Stroke)> = None;
+    for (col, stroke) in strokes.into_iter().enumerate() {
+        let x0 = col_starts.get(col).copied().unwrap_or(0.0);
+        let x1 = x0 + resolved_widths.get(col).copied().unwrap_or(0.0);
+        let extends = matches!(
+            (&run, &stroke),
+            (Some((_, end, current)), Some(stroke)) if current == stroke && (end - x0).abs() < 1e-6
+        );
+        if extends {
+            if let Some((_, end, _)) = run.as_mut() {
+                *end = x1;
+            }
+            continue;
+        }
+        if let Some((a, b, current)) = run.take() {
+            emit_hsegment(layouter, a, b, y, current);
+        }
+        run = stroke.map(|stroke| (x0, x1, stroke));
+    }
+    if let Some((a, b, current)) = run {
+        emit_hsegment(layouter, a, b, y, current);
+    }
+}
+
+/// P888 / grid lines package — emits the borders of row `row_idx`.
 ///
-/// Substitui a antiga "Opção β simplificada" (4 `FrameItem::Shape::Line`
-/// por célula, sempre) por fusão: bordas horizontais fundem dentro da
-/// própria linha; runs idênticos compartilhados com a próxima linha
-/// na mesma página conservam só o topo posterior; bordas verticais fundem entre linhas via `open_vsegments`,
-/// que persiste ao longo da chamada a `layout_grid` e é descarregado em
-/// quebras de stroke, quebras de página, ou no fim da função.
-///
-/// **Segurança com `stroke` por célula divergente** (`table.cell(stroke:
-/// ..)`/`grid.cell(stroke: ..)`, confirmado activo em `grid.rs` — ver
-/// `typst-passo-888-relatorio.md` secção 1): quando os dois lados de uma
-/// fronteira (horizontal ou vertical) têm `effective_stroke` diferentes,
-/// **não funde** — em vez de tentar decidir um vencedor (como o sistema de
-/// prioridade do vanilla, `lines.rs::StrokePriority`, fora de âmbito desta
-/// correcção per ADR-0107), desenha os dois lados separadamente, tal como
-/// o comportamento anterior a este passo — sem risco de regressão visual.
+/// Horizontal borders are resolved per column at the top of the row (folded
+/// with the row above when it is on the same page) and, when the next row is
+/// not on the same page, at its bottom (folded with the row below). A
+/// boundary inside a rowspan draws nothing. Vertical borders fold the right
+/// side of the left cell with the left side of the right cell, and merge
+/// across rows through `open_vsegments`, which persists across the call and
+/// is flushed on stroke changes, page breaks and at the end.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn emit_row_borders<M: FontMetrics, S: ImageSizer>(
     layouter: &mut super::super::Layouter<M, S>,
     row_idx: usize,
     row_start_y: f64,
     row_h: f64,
-    row_cells_sorted: &[usize],
+    _row_cells_sorted: &[usize],
     placed_cells: &[PlacedCell],
     grid_owner: &[Vec<Option<usize>>],
     open_vsegments: &mut [Option<(f64, f64, Stroke)>],
@@ -461,116 +526,76 @@ pub(super) fn emit_row_borders<M: FontMetrics, S: ImageSizer>(
     num_cols: usize,
     grid_stroke: Option<&Stroke>,
     next_on_same_page: bool,
+    prev_on_same_page: bool,
 ) {
-    let next_runs = if next_on_same_page {
-        grid_owner
-            .get(row_idx + 1)
-            .map(|owners| {
-                next_top_runs(
-                    row_idx + 1,
-                    owners,
-                    placed_cells,
-                    col_starts,
-                    resolved_widths,
-                    grid_stroke,
-                )
-            })
-            .unwrap_or_default()
-    } else {
-        Vec::new()
+    let sides = |owner: Option<usize>| {
+        owner
+            .and_then(|i| placed_cells.get(i))
+            .map(|placed| cell_sides(&placed.body, grid_stroke))
     };
-    let shared = |x0: f64, x1: f64, stroke: &Stroke| {
-        next_runs.iter().any(|(a, b, s)| {
-            (x0 - a).abs() < 1e-6 && (x1 - b).abs() < 1e-6 && stroke == s
-        })
+    let row_owners = grid_owner.get(row_idx);
+    let owner_at = |row: usize, col: usize| {
+        grid_owner.get(row).and_then(|owners| owners.get(col)).copied().flatten()
     };
-    // ── Bordas horizontais (topo + fundo), fundidas dentro da linha ──
-    let mut top_run: Option<(f64, f64, Stroke)> = None; // (x0, x1, stroke)
-    let mut bottom_run: Option<(f64, f64, Stroke)> = None;
-    let can_extend_run = |same_stroke: bool, right: f64, next_left: f64| {
-        same_stroke && (right - next_left).abs() < 1e-6
-    };
-    for &placed_idx in row_cells_sorted {
-        let placed = &placed_cells[placed_idx];
-        // Largura real (cobre colspan) directamente de `col_starts`/
-        // `resolved_widths` — não usa `cell_bounds` aqui porque a altura
-        // desta linha (`row_h`) já vem resolvida do caller (que soma
-        // `row_heights[row..row+rowspan]` para linhas com rowspan); só a
-        // posição/largura X é necessária para as bordas horizontais.
-        let cx = col_starts.get(placed.col).copied().unwrap_or(0.0);
-        let cw: f64 = (placed.col..placed.col + placed.colspan)
-            .map(|i| resolved_widths.get(i).copied().unwrap_or(0.0))
-            .sum();
-        let stroke = cell_effective_stroke(&placed.body, grid_stroke);
 
-        match (&top_run, &stroke) {
-            (Some((rx0, rx1, rs)), Some(s)) if can_extend_run(rs == s, *rx1, cx) => {
-                top_run = Some((*rx0, cx + cw, rs.clone()));
-            }
-            _ => {
-                if let Some((rx0, rx1, rs)) = top_run.take() {
-                    emit_hsegment(layouter, rx0, rx1, row_start_y, rs);
-                }
-                top_run = stroke.clone().map(|s| (cx, cx + cw, s));
-            }
-        }
-        match (&bottom_run, &stroke) {
-            (Some((rx0, rx1, rs)), Some(s)) if can_extend_run(rs == s, *rx1, cx) => {
-                bottom_run = Some((*rx0, cx + cw, rs.clone()));
-            }
-            _ => {
-                if let Some((rx0, rx1, rs)) = bottom_run.take() {
-                    if !shared(rx0, rx1, &rs) {
-                        emit_hsegment(layouter, rx0, rx1, row_start_y + row_h, rs);
-                    }
-                }
-                bottom_run = stroke.map(|s| (cx, cx + cw, s));
-            }
-        }
-    }
-    if let Some((rx0, rx1, rs)) = top_run {
-        emit_hsegment(layouter, rx0, rx1, row_start_y, rs);
-    }
-    if let Some((rx0, rx1, rs)) = bottom_run {
-        if !shared(rx0, rx1, &rs) {
-            emit_hsegment(layouter, rx0, rx1, row_start_y + row_h, rs);
-        }
-    }
-
-    // ── Bordas verticais, fundidas entre linhas via `open_vsegments` ──
-    let row_end_y = row_start_y + row_h;
-    for x_idx in 0..=num_cols {
-        let left_owner = if x_idx > 0 { grid_owner[row_idx][x_idx - 1] } else { None };
-        let right_owner =
-            if x_idx < num_cols { grid_owner[row_idx][x_idx] } else { None };
-
-        // Interior de colspan (as duas posições pertencem à mesma célula):
-        // não desenhar linha aqui (paridade vanilla, `lines.rs::
-        // vline_stroke_at_row`, "returns None" quando cruza colspan).
-        let resolved: Option<Stroke> = if left_owner.is_some()
-            && left_owner == right_owner
+    // ── Top of the row ──
+    let mut top = Vec::with_capacity(num_cols);
+    for col in 0..num_cols {
+        let owner = row_owners.and_then(|o| o.get(col)).copied().flatten();
+        let stroke = if owner.is_none()
+            || (row_idx > 0 && prev_on_same_page && owner_at(row_idx - 1, col) == owner)
         {
             None
         } else {
-            let left_stroke = left_owner
-                .and_then(|i| cell_effective_stroke(&placed_cells[i].body, grid_stroke));
-            let right_stroke = right_owner
-                .and_then(|i| cell_effective_stroke(&placed_cells[i].body, grid_stroke));
-            match (left_stroke, right_stroke) {
-                (Some(l), Some(r)) if l == r => Some(l),
-                (Some(l), Some(r)) => {
-                    // Strokes divergentes dos dois lados: não funde — desenha
-                    // os dois directamente para esta linha (comportamento
-                    // seguro, idêntico ao pré-P888 nesta posição específica).
-                    let x = vline_x(x_idx, col_starts, resolved_widths, num_cols);
-                    emit_vsegment(layouter, x, row_start_y, row_end_y, l);
-                    emit_vsegment(layouter, x, row_start_y, row_end_y, r);
-                    None
-                }
-                (Some(l), None) => Some(l),
-                (None, Some(r)) => Some(r),
-                (None, None) => None,
-            }
+            let below = sides(owner).map(|s| (s.strokes.top, s.overridden.top));
+            let above = if row_idx == 0 {
+                None
+            } else if prev_on_same_page {
+                sides(owner_at(row_idx - 1, col))
+                    .map(|s| (s.strokes.bottom, s.overridden.bottom))
+            } else {
+                // At the top of a later page, the line folds with the top
+                // border stroke of the first row.
+                sides(owner_at(0, col)).map(|s| (s.strokes.top, s.overridden.top))
+            };
+            boundary_stroke(above, below)
+        };
+        top.push(stroke);
+    }
+    emit_hruns(layouter, top, col_starts, resolved_widths, row_start_y);
+
+    // ── Bottom of the row, when the next row does not draw it ──
+    if !next_on_same_page {
+        let mut bottom = Vec::with_capacity(num_cols);
+        for col in 0..num_cols {
+            let owner = row_owners.and_then(|o| o.get(col)).copied().flatten();
+            let stroke = if owner.is_none() {
+                None
+            } else {
+                let above = sides(owner).map(|s| (s.strokes.bottom, s.overridden.bottom));
+                let below = sides(owner_at(row_idx + 1, col))
+                    .filter(|_| owner_at(row_idx + 1, col) != owner)
+                    .map(|s| (s.strokes.top, s.overridden.top));
+                boundary_stroke(above, below)
+            };
+            bottom.push(stroke);
+        }
+        emit_hruns(layouter, bottom, col_starts, resolved_widths, row_start_y + row_h);
+    }
+
+    // ── Vertical borders, merged across rows via `open_vsegments` ──
+    let row_end_y = row_start_y + row_h;
+    for x_idx in 0..=num_cols {
+        let left_owner = if x_idx > 0 { owner_at(row_idx, x_idx - 1) } else { None };
+        let right_owner = if x_idx < num_cols { owner_at(row_idx, x_idx) } else { None };
+        // Inside a colspan nothing is drawn (`lines.rs::vline_stroke_at_row`).
+        let resolved: Option<Stroke> = if left_owner.is_some() && left_owner == right_owner {
+            None
+        } else {
+            boundary_stroke(
+                sides(left_owner).map(|s| (s.strokes.right, s.overridden.right)),
+                sides(right_owner).map(|s| (s.strokes.left, s.overridden.left)),
+            )
         };
 
         let continues = matches!(
@@ -607,6 +632,7 @@ pub(super) fn emit_placed_row_borders<M: FontMetrics, S: ImageSizer>(
     num_cols: usize,
     stroke: Option<&Stroke>,
     next_on_same_page: bool,
+    prev_on_same_page: bool,
 ) {
     let mut sorted = row_cells.to_vec();
     sorted.sort_by_key(|&idx| placed_cells[idx].col);
@@ -624,6 +650,7 @@ pub(super) fn emit_placed_row_borders<M: FontMetrics, S: ImageSizer>(
         num_cols,
         stroke,
         next_on_same_page,
+        prev_on_same_page,
     );
 }
 
@@ -756,6 +783,7 @@ mod d08b3c_tests {
                 rowspan: 1,
                 fill: None,
                 stroke: stroke.clone(),
+                side_strokes: None,
                 align: None,
                 inset: Sides::uniform(Length::pt(5.0)),
                 breakable: true,
@@ -859,6 +887,7 @@ mod r5_paint_tests {
                 1,
                 Some(&stroke),
                 row == 0,
+                false,
             );
         }
         for y in [20.0, 40.0, 60.0] {

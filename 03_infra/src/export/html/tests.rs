@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/html/tests.md
-//! @prompt-hash bb7fc5b6
+//! @prompt-hash d56d1764
 //! @layer L3
 //! @updated 2026-10-07
 
@@ -423,6 +423,7 @@ fn semantic_table_preserves_header_spans_and_cell_escaping() {
         colspan: Some(2),
         rowspan: Some(3),
         stroke: None,
+        side_strokes: None,
         fill: None,
         align: None,
         inset: None,

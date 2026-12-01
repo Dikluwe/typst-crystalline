@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: 4eac36e7
+Hash do Código: e34e597f
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -105,3 +105,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 `grid` refuses `table.header` and `table.footer` children with `cannot use `table.header` as a grid header` and `cannot use `table.footer` as a grid footer`. Without explicit lines, a grid with headers or a footer keeps its children in document order in `cells`, headers and footer included, so several headers with levels are accepted.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+C. `table.hline` and `table.vline` given to `grid` fail with ``cannot use `table.hline` as a grid line`` and ``cannot use `table.vline` as a grid line``. An automatic `grid.vline` goes after the latest automatically placed cell: after a completed row it sits at the end border, as in the language.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout.md
-//! @prompt-hash 21acb2d0
+//! @prompt-hash 44e78d94
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -44,7 +44,7 @@ pub(super) use self::block::extract_parity;
 pub use self::block::native_block;
 pub(crate) use self::box_elem::{declare_box, declared_box};
 pub(crate) use self::block::{
-    declare_block, declare_sides, declare_stroke, declared_block,
+    declare_block, declare_sides, declare_stroke, declared_block, specified_stroke,
 };
 pub use self::box_elem::native_box;
 pub(super) use self::casting::extract_block_height;
@@ -54,7 +54,7 @@ pub(crate) use self::casting::extract_corners_length_value;
 pub(super) use self::casting::extract_length;
 pub(super) use self::casting::extract_sides_from_value;
 pub(super) use self::casting::extract_sides_lengths;
-pub(crate) use self::casting::extract_stroke;
+pub(crate) use self::casting::{cell_stroke_value, extract_stroke, stroke_sides};
 pub(super) use self::casting::page_type_error;
 pub use self::columns::native_colbreak;
 pub use self::columns::native_columns;

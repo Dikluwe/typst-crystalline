@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid_placement.md
-//! @prompt-hash 282acb7b
+//! @prompt-hash 71459d9e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -709,6 +709,7 @@ mod tests {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -732,6 +733,7 @@ mod tests {
                     colspan: Some(2),
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -763,6 +765,7 @@ mod tests {
                     colspan: None,
                     rowspan: Some(2),
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -791,6 +794,7 @@ mod tests {
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -805,6 +809,7 @@ mod tests {
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -826,6 +831,7 @@ mod tests {
                 colspan: Some(5),
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -851,6 +857,7 @@ mod tests {
                     colspan: None,
                     rowspan: None,
                     stroke: None,
+                    side_strokes: None,
                     fill: None,
                     align: None,
                     inset: None,
@@ -896,6 +903,7 @@ mod tests {
                 colspan,
                 rowspan,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -1036,6 +1044,7 @@ mod v16_d_boundaries {
             colspan: span,
             rowspan: span,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -1121,6 +1130,7 @@ mod physical_page_placement_routes {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,

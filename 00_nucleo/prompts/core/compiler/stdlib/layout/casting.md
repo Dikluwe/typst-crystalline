@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/casting — dimension and side conversions
-Hash do Código: 45f6fa75
+Hash do Código: 6fe0e474
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/casting.rs`
@@ -42,3 +42,9 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Grid lines package
+
+A. `extract_stroke` also accepts a stroke dictionary, a gradient and a tiling through `positional_stroke`, the same conversion `rect` uses, with the user overhang. D. `stroke_sides` reads a sides dictionary (`left`, `top`, `right`, `bottom`, `x`, `y`, `rest`, with the language precedence rest < axis < side) into per-side specifications: an omitted side stays unspecified, `none` removes the side, `auto` leaves it unspecified, and any other value is a stroke. A dictionary without side keys is not a sides dictionary. Side strokes keep which fields were given, like `specified_stroke`, so that they fold like the language. `cell_stroke_value` turns any cell stroke value into per-side strokes: a sides dictionary per side, `none` removes every side, `auto` leaves every side unspecified, and any other value is the same stroke on every side.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

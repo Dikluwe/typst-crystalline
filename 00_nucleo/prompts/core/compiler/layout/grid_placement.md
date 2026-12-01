@@ -1,5 +1,5 @@
 # L0 — grid placement
-Hash do Código: 828e04b4
+Hash do Código: 151207df
 
 
 **Layer:** L1
@@ -206,3 +206,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Grid items in document order are placed with the grid cell positions, keeping header and footer rows as groups.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

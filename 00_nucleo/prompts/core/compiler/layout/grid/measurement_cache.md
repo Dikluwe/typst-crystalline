@@ -1,5 +1,5 @@
 # L0 — grid/measurement_cache
-Hash do Código: e5752aa5
+Hash do Código: 388245e5
 
 
 **Layer:** L1
@@ -174,3 +174,9 @@ whole financial document. Final stable batch requires valid V15/V26, resealed
 forward/reverse lineage, full warning-denying lint, twelve gates, historical
 1720 flags and both original JPEG resource/timing campaigns under one job,
 12GiB/High8GiB/swap0. Keep failures and unrelated readiness debt explicit.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

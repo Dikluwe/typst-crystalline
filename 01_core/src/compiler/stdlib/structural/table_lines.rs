@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_lines.md
-//! @prompt-hash 3cfa8857
+//! @prompt-hash 69e5fa75
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -90,7 +90,92 @@ fn extract_line_range(
         },
         None => None,
     };
+    if end.is_some_and(|end| end < start) {
+        return Err(vec![SourceDiagnostic::error(
+            args.span,
+            "line cannot end before it starts",
+        )]);
+    }
     Ok((start, end))
+}
+
+/// Position of an hline: `top`, `bottom` or `auto` (grid lines package).
+fn hline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
+    let position = match args.named.get("position") {
+        Some(Value::Str(s)) => s.clone(),
+        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Top) })) => EcoString::from("top"),
+        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Bottom) })) => {
+            EcoString::from("bottom")
+        }
+        Some(value @ Value::Align(_)) => {
+            return Err(vec![SourceDiagnostic::error(
+                crate::compiler::stdlib::layout::named_value_span(args, "position"),
+                format!(
+                    "expected `top` or `bottom`, found {}",
+                    crate::compiler::eval::repr::repr_value(value)
+                ),
+            )])
+        }
+        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("auto"),
+        Some(other) => {
+            return Err(vec![SourceDiagnostic::error(
+                Span::detached(),
+                format!(
+                    "{fn_name}(position): espera str, alignment ou auto, recebeu {}",
+                    other.type_name()
+                ),
+            )])
+        }
+    };
+    if !matches!(position.as_str(), "top" | "bottom" | "auto") {
+        return Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            format!("{fn_name}(position): deve ser 'top', 'bottom' ou 'auto'"),
+        )]);
+    }
+    Ok(position)
+}
+
+/// Position of a vline: `start`, `left`, `right` or `end`, kept as given and
+/// resolved by the text direction at layout; `auto` is `start`.
+fn vline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
+    let position = match args.named.get("position") {
+        Some(Value::Str(s)) => s.clone(),
+        Some(Value::Align(Align2D { h: Some(h), v: None })) if *h != HAlign::Center => {
+            EcoString::from(match h {
+                HAlign::Start => "start",
+                HAlign::Left => "left",
+                HAlign::Right => "right",
+                HAlign::End | HAlign::Center => "end",
+            })
+        }
+        Some(value @ Value::Align(_)) => {
+            return Err(vec![SourceDiagnostic::error(
+                crate::compiler::stdlib::layout::named_value_span(args, "position"),
+                format!(
+                    "expected `start`, `left`, `right`, or `end`, found {}",
+                    crate::compiler::eval::repr::repr_value(value)
+                ),
+            )])
+        }
+        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("start"),
+        Some(other) => {
+            return Err(vec![SourceDiagnostic::error(
+                Span::detached(),
+                format!(
+                    "{fn_name}(position): espera str, alignment ou auto, recebeu {}",
+                    other.type_name()
+                ),
+            )])
+        }
+    };
+    if !matches!(position.as_str(), "start" | "left" | "right" | "end" | "auto") {
+        return Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            format!("{fn_name}(position): deve ser 'start', 'left', 'right', 'end' ou 'auto'"),
+        )]);
+    }
+    Ok(position)
 }
 
 /// `grid.hline(start, end, stroke, position)` — Passo 512.
@@ -112,31 +197,7 @@ pub fn native_grid_hline(
         )?),
         None => Some(default_hline_stroke()),
     };
-    let position = match args.named.get("position") {
-        Some(Value::Str(s)) => s.clone(),
-        Some(Value::Align(Align2D { v: Some(VAlign::Top), .. })) => {
-            EcoString::from("top")
-        }
-        Some(Value::Align(Align2D { v: Some(VAlign::Bottom), .. })) => {
-            EcoString::from("bottom")
-        }
-        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("auto"),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "grid.hline(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-    };
-    if !matches!(position.as_str(), "top" | "bottom" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "grid.hline(position): deve ser 'top', 'bottom' ou 'auto'".to_string(),
-        )]);
-    }
+    let position = hline_position(args, "grid.hline")?;
     Ok(Value::Content(Content::grid_hline(start, end, line_track(args, "y")?, stroke, position)))
 }
 
@@ -157,31 +218,7 @@ pub fn native_grid_vline(
         )?),
         None => Some(default_hline_stroke()),
     };
-    let position = match args.named.get("position") {
-        Some(Value::Str(s)) => s.clone(),
-        Some(Value::Align(Align2D { h: Some(HAlign::Left), .. })) => {
-            EcoString::from("left")
-        }
-        Some(Value::Align(Align2D { h: Some(HAlign::Right), .. })) => {
-            EcoString::from("right")
-        }
-        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("left"),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "grid.vline(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-    };
-    if !matches!(position.as_str(), "left" | "right" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "grid.vline(position): deve ser 'left', 'right' ou 'auto'".to_string(),
-        )]);
-    }
+    let position = vline_position(args, "grid.vline")?;
     Ok(Value::Content(Content::grid_vline(start, end, line_track(args, "x")?, stroke, position)))
 }
 
@@ -202,31 +239,7 @@ pub fn native_table_hline(
         )?),
         None => Some(default_hline_stroke()),
     };
-    let position = match args.named.get("position") {
-        Some(Value::Str(s)) => s.clone(),
-        Some(Value::Align(Align2D { v: Some(VAlign::Top), .. })) => {
-            EcoString::from("top")
-        }
-        Some(Value::Align(Align2D { v: Some(VAlign::Bottom), .. })) => {
-            EcoString::from("bottom")
-        }
-        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("auto"),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "table.hline(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-    };
-    if !matches!(position.as_str(), "top" | "bottom" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "table.hline(position): deve ser 'top', 'bottom' ou 'auto'".to_string(),
-        )]);
-    }
+    let position = hline_position(args, "table.hline")?;
     Ok(Value::Content(Content::table_hline(start, end, line_track(args, "y")?, stroke, position)))
 }
 
@@ -247,30 +260,6 @@ pub fn native_table_vline(
         )?),
         None => Some(default_hline_stroke()),
     };
-    let position = match args.named.get("position") {
-        Some(Value::Str(s)) => s.clone(),
-        Some(Value::Align(Align2D { h: Some(HAlign::Left), .. })) => {
-            EcoString::from("left")
-        }
-        Some(Value::Align(Align2D { h: Some(HAlign::Right), .. })) => {
-            EcoString::from("right")
-        }
-        Some(Value::Auto) | Some(Value::None) | None => EcoString::from("left"),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "table.vline(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-    };
-    if !matches!(position.as_str(), "left" | "right" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "table.vline(position): deve ser 'left', 'right' ou 'auto'".to_string(),
-        )]);
-    }
+    let position = vline_position(args, "table.vline")?;
     Ok(Value::Content(Content::table_vline(start, end, line_track(args, "x")?, stroke, position)))
 }

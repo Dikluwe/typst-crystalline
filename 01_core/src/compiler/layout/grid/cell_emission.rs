@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 00e579bc
+//! @prompt-hash ebaa33e1
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -119,6 +119,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             None
         };
         let mut border_boundaries = Vec::new();
+        // Grid lines package — the last row whose borders were emitted, its
+        // page and whether it left its bottom to the next row.
+        let mut previous_border: Option<(usize, usize, bool)> = None;
 
         if header_groups.iter().enumerate().any(|(i, g)| {
             g.level == 0
@@ -469,11 +472,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             } else if paint_borders && gapped {
                 for &index in &cells_per_row[row_idx] {
                     let placed = &placed_cells[index];
-                    let own = match &placed.body {
-                        Content::GridCell(cell) => cell.stroke.as_ref(),
-                        _ => None,
-                    };
-                    let Some(cell_stroke) = own.or(stroke).cloned() else { continue };
+                    // Grid lines package — with gutters every cell draws each
+                    // side with its own resolved side stroke.
+                    let sides = super::borders::cell_sides(&placed.body, stroke).strokes;
                     let last = (placed.col + placed.colspan.max(1) - 1).min(num_cols - 1);
                     let x0 = col_starts[placed.col];
                     let x1 = col_starts[last] + resolved_widths[last];
@@ -487,10 +488,18 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             .take(placed.rowspan.max(1) - 1)
                             .map(|row| self.grid_row_gaps.get(row).copied().unwrap_or(0.0))
                             .sum::<f64>();
-                    emit_hsegment(self, x0, x1, row_start_y, cell_stroke.clone());
-                    emit_hsegment(self, x0, x1, y1, cell_stroke.clone());
-                    emit_vsegment(self, x0, row_start_y, y1, cell_stroke.clone());
-                    emit_vsegment(self, x1, row_start_y, y1, cell_stroke);
+                    if let Some(side) = sides.top {
+                        emit_hsegment(self, x0, x1, row_start_y, side);
+                    }
+                    if let Some(side) = sides.bottom {
+                        emit_hsegment(self, x0, x1, y1, side);
+                    }
+                    if let Some(side) = sides.left {
+                        emit_vsegment(self, x0, row_start_y, y1, side);
+                    }
+                    if let Some(side) = sides.right {
+                        emit_vsegment(self, x1, row_start_y, y1, side);
+                    }
                 }
             } else if paint_borders {
                 let next_on_same_page =
@@ -505,6 +514,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 });
                             !self.grid_row_breaks(row_start_y + row_h, required)
                         });
+                let prev_on_same_page = row_idx > 0
+                    && previous_border == Some((row_idx - 1, self.pages.len(), true));
                 emit_placed_row_borders(
                     self,
                     row_idx,
@@ -519,7 +530,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     num_cols,
                     stroke,
                     next_on_same_page,
+                    prev_on_same_page,
                 );
+                previous_border = Some((row_idx, self.pages.len(), next_on_same_page));
             }
 
             if capture
@@ -804,6 +817,7 @@ mod intersection_tests {
                         rowspan: 1,
                         fill: None,
                         stroke: Some(stroke.clone()),
+                        side_strokes: None,
                         align: None,
                         inset: Sides::uniform(Length::pt(5.0)),
                         breakable: false,
@@ -885,6 +899,7 @@ mod intersection_tests {
                         rowspan: 1,
                         fill: None,
                         stroke: Some(stroke.clone()),
+                        side_strokes: None,
                         align: None,
                         inset: Sides::uniform(Length::pt(5.0)),
                         breakable: false,
@@ -1002,6 +1017,7 @@ mod issue_8935_legacy_tests {
                         rowspan: 1,
                         fill: None,
                         stroke: None,
+                        side_strokes: None,
                         align: None,
                         inset: Sides::uniform(Length::pt(2.0)),
                         breakable: false,

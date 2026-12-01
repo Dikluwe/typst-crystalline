@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash f52288d8
+//! @prompt-hash 56258950
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -839,6 +839,7 @@ mod smoke {
             rowspan: 1,
             fill: Some(red.clone()),
             stroke: None,
+            side_strokes: None,
             align: None,
             inset: Sides::uniform(Length::pt(5.0)),
             breakable: true,
@@ -894,6 +895,7 @@ mod v16_d_boundaries {
             rowspan: 1,
             fill: None,
             stroke: None,
+            side_strokes: None,
             align: None,
             inset: Sides::uniform(Length::pt(17.0)),
             breakable: true,

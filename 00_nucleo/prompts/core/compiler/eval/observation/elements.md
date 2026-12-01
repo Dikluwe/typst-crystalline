@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: 20ccc0af
+Hash do Código: 52d962ae
 
 
 **Layer:** L1
@@ -553,3 +553,9 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Grid header observation compares the header level.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+Cell observation compares `side_strokes` next to `stroke` for grid cells, table cells, their resolved form and their properties.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

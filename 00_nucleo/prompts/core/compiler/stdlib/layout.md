@@ -1,5 +1,5 @@
 # L0 — stdlib/layout — layout façade and alignment
-Hash do Código: e327465b
+Hash do Código: 9e289d80
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/layout.rs`
@@ -115,3 +115,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Own the layout declarations: which properties of `pad`, `place`, `stack`, `repeat`, `outline`, `quote`, `raw`, `figure.caption`, `pagebreak` and `linebreak` `set` carries, the presence bits of their calls, and the effective elements and outlines with declarations applied where the call left them out. `pad` sides expand from `x`, `y` and `rest`.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+Reexport `stroke_sides` and `cell_stroke_value` from `casting` next to `extract_stroke`, and `specified_stroke` from `block`.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

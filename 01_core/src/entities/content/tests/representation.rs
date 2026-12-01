@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/representation.md
-//! @prompt-hash b2b4916c
+//! @prompt-hash 108457ff
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -671,6 +671,7 @@ fn p224_gridcell_variant_aceita_5_fields() {
             colspan: Some(3),
             rowspan: Some(4),
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -699,6 +700,7 @@ fn p224_gridcell_partial_eq_5_fields() {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -924,6 +926,7 @@ fn p230_gridcell_variant_aceita_stroke_fill() {
                 overhang: false,
                 ..Stroke::default()
             }),
+            side_strokes: None,
             fill: Some(Color::rgb(255, 255, 0)),
             align: None,
             inset: None,
@@ -955,6 +958,7 @@ fn p230_tablecell_variant_aceita_stroke_fill() {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: Some(Color::rgb(0, 255, 0)),
             align: None,
             inset: None,
@@ -981,6 +985,7 @@ fn p230_gridcell_partial_eq_inclui_stroke_fill() {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill,
                 align: None,
                 inset: None,
@@ -1004,6 +1009,7 @@ fn p235_gridcell_variant_aceita_align_inset_breakable() {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: Some(Align2D::from_string("center")),
             inset: Some(Sides::uniform(Length::pt(7.0))),
@@ -1041,6 +1047,7 @@ fn p235_tablecell_variant_aceita_align_inset_breakable() {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: Some(Align2D::from_string("right")),
             inset: Some(Sides::uniform(Length::pt(3.0))),
@@ -1068,6 +1075,7 @@ fn p235_gridcell_partial_eq_inclui_3_fields() {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: ec3d9531
+Hash do Código: a186e481
 
 
 
@@ -211,3 +211,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 `grid.header` and `table.header` take `level`, a positive integer with default 1. A header or footer may be empty. A header or footer placed inside another header or footer reports the language's `cannot place a … within another header or footer` errors. `table` refuses `grid.header` and `grid.footer` children with `cannot use `grid.header` as a table header` and `cannot use `grid.footer` as a table footer`. Several table headers keep their own levels in document order; a later header replaces the repeating ones of equal or higher level.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+C. `grid.hline` and `grid.vline` given to `table` fail with ``cannot use `grid.hline` as a table line`` and ``cannot use `grid.vline` as a table line``. D. `table.cell` and `grid.cell` accept a sides dictionary as `stroke` and keep it as the cell own per-side specification. A `table` stroke given as a sides dictionary applies per cell, like arrays and functions. An automatic `table.vline` goes after the latest automatically placed cell: after a completed row it sits at the end border, as in the language. A `grid.cell` stroke keeps which fields were given, like `table.cell`, so that it folds like the language; `none` removes every side of the grid cell.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash f944e2ec
+//! @prompt-hash 34b3e6b8
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -328,6 +328,7 @@ fn as_grid_cell(content: &Content) -> Content {
                 colspan: None,
                 rowspan: None,
                 stroke: None,
+                side_strokes: None,
                 fill: None,
                 align: None,
                 inset: None,
@@ -560,13 +561,29 @@ pub fn native_grid(
             Content::GridVLine(e) => {
                 let mut vline = (**e).clone();
                 if vline.position == "auto" {
-                    vline.position = EcoString::from("left");
+                    vline.position = EcoString::from("start");
                 }
                 if vline.col == usize::MAX {
-                    vline.col = col;
+                    // Grid lines package — after the latest automatically
+                    // placed cell, like the language: a completed row puts
+                    // the line at the end border, not back at the start.
+                    vline.col = if col == 0 && row > 0 { num_cols } else { col };
                 }
                 source_order.push(GridChildOrder::VLine(vlines.len()));
                 vlines.push(vline);
+            }
+            // Grid lines package — table lines are not grid lines.
+            Content::TableHLine(_) => {
+                return Err(vec![SourceDiagnostic::error(
+                    positional_value_span(args, index),
+                    "cannot use `table.hline` as a grid line",
+                )]);
+            }
+            Content::TableVLine(_) => {
+                return Err(vec![SourceDiagnostic::error(
+                    positional_value_span(args, index),
+                    "cannot use `table.vline` as a grid line",
+                )]);
             }
             // P772i — header and footer are children, outside auto-placement.
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500

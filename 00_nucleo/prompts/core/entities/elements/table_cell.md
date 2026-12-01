@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/table_cell` — `TableCellElem`
-Hash do Código: 0a97dc46
+Hash do Código: c5261e4d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -505,3 +505,9 @@ geometry or diagnostic refutes preservation. Broader parity limitations in
 this owner remain open.
 
 Current unsupported top-level categories are: `None`, `Bool`, `Int`, `Float`, `Str`, `Array`, `Module`, `Datetime`, `Func`, `Content`, `LocatedContent`, `Auto`, `Relative`, `Ratio`, `Angle`, `Color`, `Stroke`, `Fraction`, `Align`, `Location`, `Gradient`, `Regex`, `Tiling`, `Bytes`, `Decimal`, `Duration`, `Version`, `Selector`, `Symbol`, `Args`, `State`, `Counter`, `Label`, `Dir`, `Path`, `Type`, `SpotColorant`. `Auto` remains an explicit reset accepted by the set caller, not by this bounded projection.
+
+## Grid lines package
+
+D. Define `StrokeSides`, the per-side stroke specification (`None` unspecified, `Some(None)` removed), and `CellStrokes`, the cell own and grid per-cell specifications. Table cells, their properties and their resolved form carry `side_strokes`, absent when nothing is given per side.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

@@ -1,5 +1,5 @@
 # L0 — realize/grid
-Hash do Código: 2a457252
+Hash do Código: 55233708
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/grid.rs`
@@ -25,3 +25,9 @@ and `set grid.cell` against the pinned reference.
 ## Evidence
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+D. A per-cell grid stroke from an array, a function or a sides dictionary becomes the cell grid specification instead of the cell own stroke, so the cell keeps its priority only for strokes it was given. Declared `grid.cell` strokes stay the cell own.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

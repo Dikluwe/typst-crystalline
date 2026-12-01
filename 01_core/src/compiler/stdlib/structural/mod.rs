@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/mod.md
-//! @prompt-hash efd53472
+//! @prompt-hash a1f36098
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -993,7 +993,8 @@ mod tests {
             assert_eq!(e.end, None);
             // Without `x` the line follows the automatic position.
             assert_eq!(e.col, usize::MAX);
-            assert_eq!(e.position.as_str(), "left");
+            // Grid lines package — the default vline position is `start`.
+            assert_eq!(e.position.as_str(), "start");
         } else {
             panic!("esperado GridVLine");
         }
@@ -1021,7 +1022,8 @@ mod tests {
             assert_eq!(e.end, None);
             // Without `x` the line follows the automatic position.
             assert_eq!(e.col, usize::MAX);
-            assert_eq!(e.position.as_str(), "left");
+            // Grid lines package — the default vline position is `start`.
+            assert_eq!(e.position.as_str(), "start");
         } else {
             panic!("esperado TableVLine");
         }

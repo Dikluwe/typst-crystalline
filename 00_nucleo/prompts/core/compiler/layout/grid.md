@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 37b7c75f
+Hash do Código: 7ea7dbf7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -250,3 +250,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 A grid whose `cells` hold headers or a footer is placed in document order with the grid cell positions, and its header and footer row groups drive repetition. A grid with a single leading header and explicit lines still repeats that header when `repeat` is true.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Grid lines package
+
+Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another. The border tests pass whether the previous row is on the same page.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.

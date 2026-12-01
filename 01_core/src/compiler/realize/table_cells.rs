@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash 234569ef
+//! @prompt-hash 004f9c89
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1372,6 +1372,8 @@ fn prepare_table(
                 .filter(|value| {
                     matches!(value, Value::Func(_))
                         || (name != "align" && matches!(value, Value::Array(_)))
+                        // Grid lines package — a sides dictionary applies per cell.
+                        || (name == "stroke" && matches!(value, Value::Dict(_)))
                 })
                 .map(|value| (name, value))
         })
@@ -1429,8 +1431,38 @@ fn prepare_table(
         let mut stroke = stroke;
         let mut own_align = properties.align;
         let mut own_inset = properties.inset;
-        for (name, value) in &celled {
-            let value = super::grid::cell_value(value, p.col, p.row, ctx, engine)?;
+        let mut grid_sides: Option<crate::entities::elements::table_cell::StrokeSides> = None;
+        for (name, given) in &celled {
+            let value = super::grid::cell_value(given, p.col, p.row, ctx, engine)?;
+            if *name == "stroke" {
+                // Grid lines package — the table stroke of this cell, per side.
+                // A sides dictionary folds over the default stroke; array and
+                // function results do not, like the language.
+                let mut sides =
+                    crate::compiler::stdlib::cell_stroke_value(&value, "table")?;
+                if matches!(given, Value::Dict(_)) {
+                    // The table default stroke: 1pt black (`model/table.rs:268-270`).
+                    let default = crate::entities::geometry::Stroke {
+                        paint: crate::entities::paint::Paint::Solid(
+                            crate::entities::layout_types::Color::rgb(0, 0, 0),
+                        ),
+                        thickness: crate::entities::layout_types::Length::pt(1.0),
+                        overhang: true,
+                        ..crate::entities::geometry::Stroke::default()
+                    };
+                    for side in [&mut sides.left, &mut sides.top, &mut sides.right, &mut sides.bottom] {
+                        *side = match side.take() {
+                            None => Some(Some(default.clone())),
+                            Some(Some(stroke)) => Some(Some(TableCellProperties::fold_stroke(&stroke, Some(&default)))),
+                            Some(None) => Some(None),
+                        };
+                    }
+                }
+                grid_sides = Some(sides);
+                if crate::compiler::stdlib::stroke_sides(&value, "table")?.is_some() {
+                    continue;
+                }
+            }
             match *name {
                 "fill" if properties.presence.fill != CellFieldPresence::Explicit => {
                     fill = match value {
@@ -1470,6 +1502,20 @@ fn prepare_table(
             rowspan: p.rowspan,
             fill,
             stroke,
+            side_strokes: {
+                // Grid lines package — the cell own sides have priority.
+                let own = properties.side_strokes.as_ref().and_then(|s| s.own.clone()).or_else(|| {
+                    properties.presence.stroke.then(|| {
+                        let side = Some(properties.stroke.as_ref().map(|s| {
+                            TableCellProperties::fold_stroke(s, properties.stroke_inherited.as_ref())
+                        }));
+                        crate::entities::sides::Sides::new(side.clone(), side.clone(), side.clone(), side)
+                    })
+                });
+                (own.is_some() || grid_sides.is_some()).then(|| {
+                    Arc::new(crate::entities::elements::table_cell::CellStrokes { own, grid: grid_sides })
+                })
+            },
             align: fold_align(
                 own_align,
                 table_alignment.and_then(|align| {

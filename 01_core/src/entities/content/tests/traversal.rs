@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/traversal.md
-//! @prompt-hash cd212919
+//! @prompt-hash f1224762
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -489,6 +489,7 @@ fn p224_gridcell_map_content_preserva_fields() {
             colspan: Some(2),
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: None,
             inset: None,
@@ -594,6 +595,7 @@ fn p230_gridcell_map_content_preserva_stroke_fill() {
             colspan: None,
             rowspan: None,
             stroke: Some(stroke_orig.clone()),
+            side_strokes: None,
             fill: Some(fill_orig.clone()),
             align: None,
             inset: None,
@@ -623,6 +625,7 @@ fn p235_gridcell_map_content_preserva_3_fields() {
             colspan: None,
             rowspan: None,
             stroke: None,
+            side_strokes: None,
             fill: None,
             align: Some(Align2D::from_string("top")),
             inset: Some(Sides::uniform(Length::pt(2.0))),

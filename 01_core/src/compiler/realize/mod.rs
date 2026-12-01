@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 3eda9adb
+//! @prompt-hash 2946c322
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -770,6 +770,7 @@ mod finish_occurrences_tests {
             rowspan: 1,
             fill: None,
             stroke: None,
+            side_strokes: None,
             align: None,
             inset: Sides::uniform(Length::pt(0.0)),
             breakable: true,

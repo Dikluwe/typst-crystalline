@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 323dc156
+Hash do Código: d87ff20a
 
 
 
@@ -901,3 +901,9 @@ column it had.
 Unprepared grids are prepared by `compiler/realize/grid` during the table walk. A table's fill, stroke, align and inset given or declared as arrays or functions apply per cell where the cell sets none; declared gutters apply where the call gives none.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Grid lines package
+
+D. The resolved table cell carries its own per-side specification and the per-cell table specification from arrays, functions and sides dictionaries. A table sides dictionary folds over the default stroke; array and function results do not.
+
+Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
