@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 5c4bfecc
+//! @prompt-hash f7766390
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -844,22 +844,12 @@ pub(crate) fn native_sequence(
                     items.iter().find(|arg| arg.name.as_deref() == Some("children"))
                 })
                 .map_or(args.span, |arg| arg.span.or(args.span));
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                "the argument `children` is positional",
-            )
-            .with_hint("try removing `children:`")]);
+            return Err(vec![positional_named_diag(span, "children")]);
         }
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "missing argument: children",
-        )]);
+        return Err(missing_arg_diags(args.span, "children"));
     };
     let Value::Array(values) = value else {
-        return Err(vec![SourceDiagnostic::error(
-            value_span,
-            format!("expected array, found {}", vanilla_type_name(value)),
-        )]);
+        return Err(found_diags(value_span, &["array"], value));
     };
     let children: Vec<Content> = values
         .iter()
@@ -902,10 +892,7 @@ pub(crate) fn native_sequence(
             | Value::Dir(..)
             | Value::Path(..)
             | Value::Type(..)
-            | Value::SpotColorant(..)) => Err(vec![SourceDiagnostic::error(
-                value_span,
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )]),
+            | Value::SpotColorant(..)) => Err(found_diags(value_span, &["content"], other)),
         })
         .collect::<SourceResult<_>>()?;
     let extra = if let Some(items) = occurrences {
@@ -927,11 +914,10 @@ pub(crate) fn native_sequence(
         args.named.first().map(|(name, _)| (args.span, Some(name.as_str())))
     };
     if let Some((span, name)) = extra {
-        let message = name.map_or_else(
-            || "unexpected argument".to_string(),
-            |name| format!("unexpected argument: {name}"),
-        );
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![match name {
+            Some(name) => unexpected_named_diag(span, name),
+            None => unexpected_arg_diag(span),
+        }]);
     }
     Ok(Value::Content(Content::Sequence(children.into())))
 }
@@ -947,10 +933,7 @@ pub(super) fn content_func_not_callable(
     _world: &dyn crate::contracts::world::World,
     _current_file: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "calling this element function is not supported".to_string(),
-    )])
+    Err(key_diags(Span::detached(), MessageKey::CallingElementUnsupported, vec![]))
 }
 
 /// Project the retained native callback without executing it. Public element
@@ -1138,7 +1121,7 @@ pub(crate) fn eval_outline_entry_body_method(
     entry
         .body()
         .map(Value::Content)
-        .map_err(|message| vec![SourceDiagnostic::error(span, message)])
+        .map_err(|message| external_diags(span, message))
 }
 
 /// **P829** — mirror dos métodos do `#[scope]` de `Content` do vanilla
@@ -1367,10 +1350,7 @@ pub(super) fn content_method_with_fields(
             let field = match field_value {
                 Value::Str(s) => s,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!("expected string, found {}", vanilla_type_name(&other)),
-                    )]);
+                    return Err(found_diags(span, &["string"], &other));
                 }
             };
             let default =
@@ -1391,23 +1371,25 @@ pub(super) fn content_method_with_fields(
                     ContentField::Set(v) => Ok(v),
                     ContentField::Unset => match default {
                         Some(v) => Ok(v),
-                        None => Err(vec![SourceDiagnostic::error(
+                        None => Err(key_diags(
                             span,
-                            format!(
-                                "field \"{field}\" in {} is not known at this point and no default was specified",
-                                c.elem_name()
-                            ),
-                        )]),
+                            MessageKey::FieldNotKnownYetNoDefault,
+                            vec![
+                                MessageArg::Name(field.to_string()),
+                                MessageArg::Name(c.elem_name().to_string()),
+                            ],
+                        )),
                     },
                     ContentField::Undeclared => match default {
                         Some(v) => Ok(v),
-                        None => Err(vec![SourceDiagnostic::error(
+                        None => Err(key_diags(
                             span,
-                            format!(
-                                "{} does not have field \"{field}\" and no default was specified",
-                                c.elem_name()
-                            ),
-                        )]),
+                            MessageKey::ElementNoFieldNoDefault,
+                            vec![
+                                MessageArg::Name(c.elem_name().to_string()),
+                                MessageArg::Name(field.to_string()),
+                            ],
+                        )),
                     },
                 },
             }
@@ -1418,21 +1400,15 @@ pub(super) fn content_method_with_fields(
 
 pub(super) fn static_content_receiver(
     args: &Args,
-    name: &str,
+    _name: &str,
 ) -> SourceResult<(Value, Args)> {
     let Some(first) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{name} requires content as its first argument"),
-        )]);
+        return Err(missing_arg_diags(args.span, "self"));
     };
     let content = match first {
         Value::Content(_) | Value::LocatedContent(_, _) => first.clone(),
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("{name} requires content as its first argument"),
-            )]);
+            return Err(found_diags(args.span, &["content"], first));
         }
     };
     let mut rest = args.clone();
@@ -1496,14 +1472,10 @@ pub(crate) fn native_symbol_element(
     _file: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
     if args.named.contains_key("text") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "the argument `text` is positional",
-        )
-        .with_hint("try removing `text:`")]);
+        return Err(vec![positional_named_diag(args.span, "text")]);
     }
     let Some(value) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: text")]);
+        return Err(missing_arg_diags(args.span, "text"));
     };
     let value_span = args
         .occurrences
@@ -1511,13 +1483,10 @@ pub(crate) fn native_symbol_element(
         .and_then(|items| items.iter().find(|arg| arg.name.is_none()))
         .map_or(args.span, |arg| arg.value_span.or(arg.span).or(args.span));
     let Value::Str(text) = value else {
-        return Err(vec![SourceDiagnostic::error(
-            value_span,
-            format!("expected string, found {}", vanilla_type_name(value)),
-        )]);
+        return Err(found_diags(value_span, &["string"], value));
     };
     if args.items.len() > 1 || !args.named.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     Ok(Value::Content(crate::entities::content::Content::Symbol(text.clone())))
 }

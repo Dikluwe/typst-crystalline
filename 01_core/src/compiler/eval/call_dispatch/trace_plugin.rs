@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/trace_plugin.md
-//! @prompt-hash cc9871d4
+//! @prompt-hash 2e8ef4dd
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -116,10 +116,7 @@ pub(super) fn merge_with_args(pre: &Args, new: Args) -> Args {
 ///   nome longo) e span do callsite (`args.span`, P772s) em vez de detached.
 pub(super) fn call_plugin(p: &PluginFunc, args: &Args) -> SourceResult<Value> {
     if let Some(k) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("argumento nomeado inesperado em {}(): '{k}'", p.name),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, k)]);
     }
 
     let mut bufs: Vec<Bytes> = Vec::with_capacity(args.items.len());
@@ -127,16 +124,13 @@ pub(super) fn call_plugin(p: &PluginFunc, args: &Args) -> SourceResult<Value> {
         match v {
             Value::Bytes(b) => bufs.push(b.clone()),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected bytes, found {}", vanilla_type_name(other),),
-                )]);
+                return Err(found_diags(args.span, &["bytes"], other));
             }
         }
     }
 
     match p.call(bufs) {
         Ok(bytes) => Ok(Value::Bytes(bytes)),
-        Err(e) => Err(vec![SourceDiagnostic::error(args.span, e.message.to_string())]),
+        Err(e) => Err(external_diags(args.span, e.message.to_string())),
     }
 }

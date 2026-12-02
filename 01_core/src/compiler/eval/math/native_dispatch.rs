@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_dispatch.md
-//! @prompt-hash 08eb4c4b
+//! @prompt-hash c3917056
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -30,13 +30,11 @@ pub(super) fn dispatch_math_native(
                 })
                 .collect();
             if args.len() != 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "sqrt espera exactamente 1 argumento, recebeu {}",
-                        args.len()
-                    ),
-                )]);
+                return Err(if args.is_empty() {
+                    missing_arg_diags(call.span(), "radicand")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let radicand = eval_math_expr(scopes, ctx, engine, args[0])?;
             Ok(crate::compiler::stdlib::sqrt_content(radicand))
@@ -52,14 +50,11 @@ pub(super) fn dispatch_math_native(
                 })
                 .collect();
             if args.len() != 2 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    if args.len() < 2 {
-                        "missing argument: radicand".to_string()
-                    } else {
-                        "unexpected argument".to_string()
-                    },
-                )]);
+                return Err(if args.len() < 2 {
+                    missing_arg_diags(call.span(), "radicand")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let index = match eval_math_arg_value(scopes, ctx, engine, args[0])? {
                 Value::None => None,
@@ -90,14 +85,11 @@ pub(super) fn dispatch_math_native(
         "hat" | "tilde" | "dot" | "dot.double" => {
             let args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
             if args.items.len() != 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    if args.items.is_empty() {
-                        "missing argument: base".to_string()
-                    } else {
-                        "unexpected argument".to_string()
-                    },
-                )]);
+                return Err(if args.items.is_empty() {
+                    missing_arg_diags(call.span(), "base")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let accent_char = match name.as_str() {
                 "hat" => '\u{0302}',
@@ -200,14 +192,11 @@ pub(super) fn dispatch_math_native(
                 })
                 .collect();
             if pos_args.len() != 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "{} espera exactamente 1 argumento, recebeu {}",
-                        name,
-                        pos_args.len()
-                    ),
-                )]);
+                return Err(if pos_args.is_empty() {
+                    missing_arg_diags(call.span(), "body")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let (open, close) = match name.as_str() {
                 "bar" => ('|', '|'),

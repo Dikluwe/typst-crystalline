@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 0e9cf55c
+//! @prompt-hash 15f7f7a7
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -697,6 +697,156 @@ message_keys! {
     /// Crystalline-only: `dx` and `dy` are placement arguments the language does not give to `line`.
     /// ``dx` and `dy` cannot be combined with `end`, `length` or `angle``.
     LineDxDyConflict,
+    /// Hint: ``use `insert` to add or update values``.
+    UseInsertToAddValues,
+    /// `` unknown variable `{0}` ``.
+    UnknownVariable,
+    /// Hint: `` if you meant to use subtraction, try adding spaces around the minus sign: `{0}` ``.
+    TrySpacesAroundMinus,
+    /// Hint: `` if you meant to use subtraction, try adding spaces around the minus signs: `{0}` ``.
+    TrySpacesAroundMinuses,
+    /// `variables from outside the function are read-only and cannot be modified`.
+    CapturedReadOnlyFunction,
+    /// `variables from outside the context expression are read-only and cannot be modified`.
+    CapturedReadOnlyContext,
+    /// `cannot mutate a constant: {0}`.
+    CannotMutateConstant,
+    /// `cannot mutate a temporary value`.
+    CannotMutateTemporary,
+    /// `cannot mutate fields on {0}`.
+    CannotMutateFields,
+    /// `fields on {0} are not yet mutable`.
+    FieldsNotYetMutable,
+    /// Hint: `try creating a new {0} with the updated field value instead`.
+    TryCreatingNewWithField,
+    /// `{0} does not have accessible fields`.
+    NoAccessibleFields,
+    /// `cannot destructure {0}`.
+    CannotDestructure,
+    /// `cannot destructure named pattern from an array`.
+    CannotDestructureNamedFromArray,
+    /// `cannot destructure unnamed pattern from dictionary`.
+    CannotDestructureUnnamedFromDict,
+    /// `cannot assign to this expression`.
+    CannotAssignToExpression,
+    /// `too many elements to destructure`.
+    TooManyElementsToDestructure,
+    /// `not enough elements to destructure`.
+    NotEnoughElementsToDestructure,
+    /// Hint: `the provided array has a length of {0}, but the pattern expects an empty array`.
+    DestructureExpectsEmpty,
+    /// Hint: `the provided array has a length of {0}, but the pattern expects a single element`.
+    DestructureExpectsOne,
+    /// Hint: `the provided array has a length of {0}, but the pattern expects {1} elements`.
+    DestructureExpectsCount,
+    /// Hint: `the provided array has a length of {0}, but the pattern expects at least 1 element`.
+    DestructureExpectsAtLeastOne,
+    /// Hint: `the provided array has a length of {0}, but the pattern expects at least {1} elements`.
+    DestructureExpectsAtLeast,
+    /// `cannot directly call dictionary keys as functions`.
+    CannotCallDictKeys,
+    /// `cannot directly call named argument fields as functions`.
+    CannotCallNamedFields,
+    /// `` `{0}` is not a valid method for type `{1}` ``.
+    NotValidMethodForType,
+    /// `` `{0}` is not a valid method for element `{1}` ``.
+    NotValidMethodForElement,
+    /// `` element {0} has no method `{1}` ``.
+    ElementHasNoMethod,
+    /// Hint: `` to call the stored function, wrap the field access in parentheses: `({0})(..)` ``.
+    TryCallStoredFunction,
+    /// Hint: `` to call the stored function, use code mode and wrap the field access in parentheses: `#({0})(..)` ``.
+    TryCallStoredFunctionMath,
+    /// Hint: `try adding a space before the parentheses`.
+    TryAddSpaceBeforeParens,
+    /// Hint: `` to access the `{0}` field, remove the function arguments: `{1}` ``.
+    TryAccessFieldRemovingArguments,
+    /// Hint: `` to access the `{0}` key, remove the function arguments: `{1}` ``.
+    TryAccessKeyRemovingArguments,
+    /// Hint: `` to access the `{0}` argument, remove the function arguments: `{1}` ``.
+    TryAccessArgumentRemovingArguments,
+    /// Hint: `dictionary keys cannot be used with method syntax as keys could conflict with built-in method names`.
+    DictKeysNoMethodSyntax,
+    /// Hint: `named arguments cannot be used with method syntax as argument names could conflict with built-in method names`.
+    NamedArgsNoMethodSyntax,
+    /// Crystalline-only: the language exposes a constructor for every element, this implementation has none for internal variants.
+    /// `calling this element function is not supported`.
+    CallingElementUnsupported,
+    /// ``cannot access field `{0}` because the `{1}` feature is not enabled``.
+    FieldFeatureNotEnabled,
+    /// Hint: ``try enabling the `{0}` feature``.
+    TryEnablingFeature,
+    /// Hint: `see https://typst.app/help/compiler-features for more details`.
+    SeeCompilerFeatures,
+    /// `field "{0}" in {1} is not known at this point`.
+    FieldNotKnownYet,
+    /// `field "{0}" in {1} is not known at this point and no default was specified`.
+    FieldNotKnownYetNoDefault,
+    /// `{0} does not have field "{1}"`.
+    ElementNoField,
+    /// `{0} does not have field "{1}" and no default was specified`.
+    ElementNoFieldNoDefault,
+    /// `{0} does not contain field "{1}"`.
+    DoesNotContainField,
+    /// `type {0} does not contain field "{1}"`.
+    TypeDoesNotContainField,
+    /// `` type {0} does not contain field `{1}` ``.
+    TypeDoesNotContainFieldTicks,
+    /// `cannot access fields on type {0}`.
+    CannotAccessFieldsOnType,
+    /// `cannot access fields on user-defined functions`.
+    CannotAccessFieldsOnUserFunctions,
+    /// `` function `{0}` does not contain field `{1}` ``.
+    FunctionNoField,
+    /// `` module `{0}` does not contain `{1}` ``.
+    ModuleNoItem,
+    /// `unknown symbol modifier`.
+    UnknownSymbolModifier,
+    /// `cannot spread {0}`.
+    CannotSpread,
+    /// Crystalline-only: the language accepts a spread in `counter.display`, the call is evaluated syntactically here.
+    /// `spread not allowed in counter.display()`.
+    CounterDisplaySpreadUnsupported,
+    /// `` `where()` can only be called on element functions ``.
+    WhereOnlyOnElementFunctions,
+    /// `` element `{0}` does not have field `{1}` ``.
+    ElementWhereNoField,
+    /// `{0} is not locatable`.
+    NotLocatable,
+    /// ``label `<{0}>` does not exist in the document``.
+    LabelDoesNotExist,
+    /// `cannot convert this alignment to a side`.
+    CannotConvertAlignmentToSide,
+    /// ``cannot convert a length with non-zero em units (`{0}`) to {1}``.
+    LengthEmConversion,
+    /// Hint: ``use `length.to-absolute()` to resolve its em component (requires context)``.
+    TryLengthToAbsolute,
+    /// Hint: ``or use `length.abs.{0}()` instead to ignore its em component``.
+    TryLengthAbsUnit,
+    /// `named-argument syntax can only be used with functions`.
+    NamedArgSyntaxFunctionsOnly,
+    /// `spread-argument syntax can only be used with functions`.
+    SpreadArgSyntaxFunctionsOnly,
+    /// Hint: `` `{0}` is not a function ``.
+    NotAFunction,
+    /// Hint: `` to render the colon as text, escape it: `{0}` ``.
+    TryEscapeColon,
+    /// Hint: `` to render the dots as text, add a space: `{0}` ``.
+    TryAddSpaceAfterDots,
+    /// ``expected `start`, `left`, `center`, `right`, or `end`, found {0}``.
+    ExpectedHorizontalAlignment,
+    /// Hint: `` if you meant to use a literal, try adding a hash before it: `#{0}` ``.
+    TryHashLiteral,
+    /// Hint: `` `{0}` is not available directly in math, but is in the standard library ``.
+    NotAvailableInMath,
+    /// Hint: `` to access `{0}` in code mode you can add a hash: `#{0}` ``.
+    TryHashCodeMode,
+    /// Hint: `` or access `{0}` in math mode by using the `std` module: `std.{0}` ``.
+    TryStdModule,
+    /// Hint: `` if you meant to display multiple letters as is, try adding spaces between each letter: `{0}` ``.
+    TrySpacedLetters,
+    /// Hint: `` or if you meant to display this as text, try placing it in quotes: `"{0}"` ``.
+    TryQuotedText,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -816,6 +966,23 @@ pub(crate) fn described(d: &SourceDiagnostic) -> String {
     match &d.keyed {
         Some(message) => described_message(message),
         None => d.message.clone(),
+    }
+}
+
+#[cfg(test)]
+impl SourceDiagnostic {
+    /// The message as `Key(arg, ...)` (or its legacy text), for tests of L1.
+    pub(crate) fn described(&self) -> String {
+        described(self)
+    }
+
+    /// The hints as text or `Key(arg, ...)`, legacy hints first, for tests of L1.
+    pub(crate) fn described_hints(&self) -> Vec<String> {
+        self.hints
+            .iter()
+            .cloned()
+            .chain(self.keyed_hints.iter().map(described_message))
+            .collect()
     }
 }
 

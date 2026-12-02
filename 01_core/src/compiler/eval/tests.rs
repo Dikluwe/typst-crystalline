@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 97cddeb6
+//! @prompt-hash 43e02377
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -3333,9 +3333,9 @@ mod regressions {
         let err = eval_for_test(&world, &world.source)
             .expect_err("aridade errada deve abortar");
         assert!(
-            err[0].message.contains("too many elements to destructure"),
+            err[0].described().contains("TooManyElementsToDestructure"),
             "mensagem vanilla esperada: {:?}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -4004,9 +4004,9 @@ mod regressions {
         let err =
             eval_for_test(&world, &src).expect_err("`.pre` já não existe em version");
         assert!(
-            err.iter().any(|d| d.message.contains("does not contain field")),
+            err.iter().any(|d| d.described().contains("DoesNotContainField(version")),
             "esperava 'version does not contain field'; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -4017,9 +4017,9 @@ mod regressions {
         let err =
             eval_for_test(&world, &src).expect_err("`.build` já não existe em version");
         assert!(
-            err.iter().any(|d| d.message.contains("does not contain field")),
+            err.iter().any(|d| d.described().contains("DoesNotContainField(version")),
             "esperava 'version does not contain field'; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7374,7 +7374,7 @@ mod regressions {
         let diags = sink.into_diagnostics();
         assert!(
             diags.iter().any(|d| d
-                .message
+                .described()
                 .contains("`join` is deprecated, use `bowtie.big` instead")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
@@ -7392,7 +7392,7 @@ mod regressions {
         let diags = sink.into_diagnostics();
         assert!(
             diags.iter().any(|d| d
-                .message
+                .described()
                 .contains("`join` is deprecated, use `bowtie.big` instead")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
@@ -7411,7 +7411,7 @@ mod regressions {
         let diags = sink.into_diagnostics();
         assert!(
             diags.iter().any(|d| d
-                .message
+                .described()
                 .contains("`join` is deprecated, use `bowtie.big` instead")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
@@ -7436,7 +7436,7 @@ mod regressions {
             assert!(result.is_ok(), "{source}: spacebar deve resolver: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.message == MESSAGE).count(),
+                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
                 1,
                 "{source}: warning exato uma vez: {diags:?}"
             );
@@ -7461,7 +7461,7 @@ mod regressions {
             assert!(result.is_ok(), "{source}: alias legado deve resolver: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.message == MESSAGE).count(),
+                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
                 expected,
                 "{source}: politica historica de warning: {diags:?}"
             );
@@ -7603,7 +7603,7 @@ mod regressions {
             assert!(result.is_ok(), "{source}: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.message == MESSAGE).count(),
+                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
                 1,
                 "{source}: {diags:?}"
             );
@@ -7649,9 +7649,9 @@ mod regressions {
         let (result, _sink) = eval_for_test_keep_sink(&world, &src);
         let errs = result.expect_err("foo desconhecido deve erro");
         assert!(
-            errs.iter().any(|e| e.message.contains("unknown variable `foo`")),
+            errs.iter().any(|e| e.described().contains("UnknownVariable(foo)")),
             "mensagem inglesa do vanilla esperada; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
             errs.iter().all(|e| !e.message.contains("variável desconhecida")),
@@ -10636,7 +10636,7 @@ mod regressions {
         let diags = eval_for_test(&world, &src)
             .expect_err("eval não deve ver a variável x do scope do chamador");
         assert!(
-            diags.iter().any(|d| d.message.contains("unknown variable `x`")),
+            diags.iter().any(|d| d.described().contains("UnknownVariable(x)")),
             "esperado 'unknown variable: x': {diags:?}"
         );
     }
@@ -10716,43 +10716,43 @@ mod regressions {
     fn p815_metodo_inexistente_int() {
         // Medido no vanilla (P810/P815): `type integer has no method `foo``.
         let diags = p815_err("#(1).foo()");
-        assert_eq!(diags[0].message, "type integer has no method `foo`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(integer, foo)");
     }
 
     #[test]
     fn p815_metodo_inexistente_str() {
         let diags = p815_err("#\"texto\".zzz()");
-        assert_eq!(diags[0].message, "type string has no method `zzz`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(string, zzz)");
     }
 
     #[test]
     fn p815_metodo_inexistente_float() {
         let diags = p815_err("#(1.5).foo()");
-        assert_eq!(diags[0].message, "type float has no method `foo`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(float, foo)");
     }
 
     #[test]
     fn p815_metodo_inexistente_array() {
         let diags = p815_err("#(1, 2).zzz()");
-        assert_eq!(diags[0].message, "type array has no method `zzz`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(array, zzz)");
     }
 
     #[test]
     fn p815_dict_key_ausente_chamada() {
         let diags = p815_err("#let d = (y: 1)\n#d.zzz()");
-        assert_eq!(diags[0].message, "type dictionary has no method `zzz`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(dictionary, zzz)");
     }
 
     #[test]
     fn p815_dict_key_chamada_como_funcao() {
         // Medido no vanilla (P810): erro + 2 hints verbatim.
         let diags = p815_err("#let d = (x: 1)\n#d.x()");
-        assert_eq!(diags[0].message, "cannot directly call dictionary keys as functions");
+        assert_eq!(diags[0].described(), "CannotCallDictKeys");
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to access the `x` key, remove the function arguments: `d.x`".to_string(),
-                "dictionary keys cannot be used with method syntax as keys could conflict with built-in method names".to_string(),
+                "TryAccessKeyRemovingArguments(x, d.x)".to_string(),
+                "DictKeysNoMethodSyntax".to_string(),
             ]
         );
     }
@@ -10761,12 +10761,12 @@ mod regressions {
     fn p815_dict_key_com_funcao_chamada() {
         // Medido no vanilla: o hint muda quando o valor guardado é função.
         let diags = p815_err("#let d = (f: x => x * 2)\n#d.f()");
-        assert_eq!(diags[0].message, "cannot directly call dictionary keys as functions");
+        assert_eq!(diags[0].described(), "CannotCallDictKeys");
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to call the stored function, wrap the field access in parentheses: `(d.f)(..)`".to_string(),
-                "dictionary keys cannot be used with method syntax as keys could conflict with built-in method names".to_string(),
+                "TryCallStoredFunction(d.f)".to_string(),
+                "DictKeysNoMethodSyntax".to_string(),
             ]
         );
     }
@@ -10774,11 +10774,11 @@ mod regressions {
     #[test]
     fn p815_length_field_call() {
         let diags = p815_err("#(10pt).abs()");
-        assert_eq!(diags[0].message, "`abs` is not a valid method for type `length`");
+        assert_eq!(diags[0].described(), "NotValidMethodForType(abs, length)");
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to access the `abs` field, remove the function arguments: `(10pt).abs`"
+                "TryAccessFieldRemovingArguments(abs, (10pt).abs)"
                     .to_string()
             ]
         );
@@ -10787,17 +10787,17 @@ mod regressions {
     #[test]
     fn p815_content_field_call() {
         let diags = p815_err("#strong[x].body()");
-        assert_eq!(diags[0].message, "`body` is not a valid method for element `strong`");
+        assert_eq!(diags[0].described(), "NotValidMethodForElement(body, strong)");
         assert_eq!(
-            diags[0].hints,
-            vec!["to access the `body` field, remove the function arguments: `strong[x].body`".to_string()]
+            diags[0].described_hints(),
+            vec!["TryAccessFieldRemovingArguments(body, strong[x].body)".to_string()]
         );
     }
 
     #[test]
     fn p815_content_metodo_inexistente() {
         let diags = p815_err("#strong[x].zzz()");
-        assert_eq!(diags[0].message, "element strong has no method `zzz`");
+        assert_eq!(diags[0].described(), "ElementHasNoMethod(strong, zzz)");
     }
 
     #[test]
@@ -10806,14 +10806,14 @@ mod regressions {
         // as functions` para campos de `arguments` chamados como função.
         let diags = p815_err("#let f(..args) = args.positional()\n#f(1, 2)");
         assert_eq!(
-            diags[0].message,
-            "cannot directly call named argument fields as functions"
+            diags[0].described(),
+            "CannotCallNamedFields"
         );
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to access the `positional` argument, remove the function arguments: `args.positional`".to_string(),
-                "named arguments cannot be used with method syntax as argument names could conflict with built-in method names".to_string(),
+                "TryAccessArgumentRemovingArguments(positional, args.positional)".to_string(),
+                "NamedArgsNoMethodSyntax".to_string(),
             ]
         );
     }
@@ -10822,7 +10822,7 @@ mod regressions {
     fn p815_controlo_push_temporario() {
         // Controlo de regressão — já em paridade antes de P815.
         let diags = p815_err("#\"ab\".push(\"c\")");
-        assert_eq!(diags[0].message, "cannot mutate a temporary value");
+        assert_eq!(diags[0].described(), "CannotMutateTemporary");
     }
 
     #[test]
@@ -10976,8 +10976,8 @@ mod regressions {
         // Vanilla b3b — verbatim.
         let diags = p829_err("#heading[H].at(\"level\")");
         assert_eq!(
-            diags[0].message,
-            "field \"level\" in heading is not known at this point and no default was specified"
+            diags[0].described(),
+            "FieldNotKnownYetNoDefault(level, heading)"
         );
     }
 
@@ -10986,8 +10986,8 @@ mod regressions {
         // Vanilla b3c — `delta` é declarado em strong mas não assente.
         let diags = p829_err("#strong[x].at(\"delta\")");
         assert_eq!(
-            diags[0].message,
-            "field \"delta\" in strong is not known at this point and no default was specified"
+            diags[0].described(),
+            "FieldNotKnownYetNoDefault(delta, strong)"
         );
     }
 
@@ -10996,8 +10996,8 @@ mod regressions {
         // Vanilla b6 — verbatim.
         let diags = p829_err("#strong[x].at(\"foo\")");
         assert_eq!(
-            diags[0].message,
-            "strong does not have field \"foo\" and no default was specified"
+            diags[0].described(),
+            "ElementNoFieldNoDefault(strong, foo)"
         );
     }
 
@@ -11005,11 +11005,11 @@ mod regressions {
     fn p829b_at_erros_de_argumentos() {
         // Vanilla b13/b15/b14 — verbatim.
         let diags = p829_err("#strong[x].at()");
-        assert_eq!(diags[0].message, "missing argument: field");
+        assert_eq!(diags[0].described(), "MissingArgument(field)");
         let diags = p829_err("#strong[x].at(1)");
-        assert_eq!(diags[0].message, "expected string, found integer");
+        assert_eq!(diags[0].described(), "ExpectedFound(string, integer)");
         let diags = p829_err("#strong[x].at(\"body\", 1)");
-        assert_eq!(diags[0].message, "unexpected argument");
+        assert_eq!(diags[0].described(), "UnexpectedArgument");
     }
 
     #[test]
@@ -11089,12 +11089,12 @@ mod regressions {
     fn p829c_math_dict_key_call() {
         // Vanilla c1 — erro + 2 hints verbatim, igual ao caminho não-math.
         let diags = p829_err("#let d = (x: 1)\n$#d.x()$");
-        assert_eq!(diags[0].message, "cannot directly call dictionary keys as functions");
+        assert_eq!(diags[0].described(), "CannotCallDictKeys");
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to access the `x` key, remove the function arguments: `d.x`".to_string(),
-                "dictionary keys cannot be used with method syntax as keys could conflict with built-in method names".to_string(),
+                "TryAccessKeyRemovingArguments(x, d.x)".to_string(),
+                "DictKeysNoMethodSyntax".to_string(),
             ]
         );
     }
@@ -11103,19 +11103,19 @@ mod regressions {
     fn p829c_math_dict_key_ausente() {
         // Vanilla c2.
         let diags = p829_err("#let d = (x: 1)\n$#d.zzz()$");
-        assert_eq!(diags[0].message, "type dictionary has no method `zzz`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(dictionary, zzz)");
     }
 
     #[test]
     fn p829c_math_dict_func_guardada_nao_chamada() {
         // Vanilla c3 — a função guardada NÃO é chamada (hint `(d.f)(..)`).
         let diags = p829_err("#let d = (f: x => x * 2)\n$#d.f()$");
-        assert_eq!(diags[0].message, "cannot directly call dictionary keys as functions");
+        assert_eq!(diags[0].described(), "CannotCallDictKeys");
         assert_eq!(
-            diags[0].hints,
+            diags[0].described_hints(),
             vec![
-                "to call the stored function, wrap the field access in parentheses: `(d.f)(..)`".to_string(),
-                "dictionary keys cannot be used with method syntax as keys could conflict with built-in method names".to_string(),
+                "TryCallStoredFunction(d.f)".to_string(),
+                "DictKeysNoMethodSyntax".to_string(),
             ]
         );
     }
@@ -11124,7 +11124,7 @@ mod regressions {
     fn p829c_math_metodo_inexistente_int() {
         // Vanilla c4.
         let diags = p829_err("$#(1).foo()$");
-        assert_eq!(diags[0].message, "type integer has no method `foo`");
+        assert_eq!(diags[0].described(), "TypeHasNoMethod(integer, foo)");
     }
 
     #[test]
@@ -11542,7 +11542,7 @@ mod regressions {
         let world = MockWorld::new("#eval(\"zzz + 1\")");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "unknown variable `zzz`");
+        assert_eq!(diags[0].described(), "UnknownVariable(zzz)");
         assert!(!diags[0].span.is_detached(), "span não pode ser <detached>");
         // P846 (#56) — medido no vanilla `1:6` (o literal string).
         assert_eq!(src.span_to_line_col(diags[0].span), Some((1, 6)));
@@ -17587,11 +17587,11 @@ mod regressions {
         let errors =
             eval_for_test(&world, &src).expect_err("unresolved mathematical head");
         assert_eq!(errors[0].severity, crate::entities::source_result::Severity::Error);
-        assert_eq!(errors[0].message, "unknown variable `undef`");
+        assert_eq!(errors[0].described(), "UnknownVariable(undef)");
         assert_eq!(src.span_byte_range(errors[0].span), Some(1..6));
-        assert_eq!(errors[0].hints.len(), 2);
-        assert!(errors[0].hints[0].contains("u n d e f"));
-        assert!(errors[0].hints[1].contains("\"undef\""));
+        assert_eq!(errors[0].described_hints().len(), 2);
+        assert_eq!(errors[0].described_hints()[0], "TrySpacedLetters(u n d e f)");
+        assert_eq!(errors[0].described_hints()[1], "TryQuotedText(undef)");
     }
 
     #[test]
@@ -17601,11 +17601,11 @@ mod regressions {
         let errors =
             eval_for_test(&world, &src).expect_err("unresolved mathematical head");
         assert_eq!(errors[0].severity, crate::entities::source_result::Severity::Error);
-        assert_eq!(errors[0].message, "unknown variable `undef`");
+        assert_eq!(errors[0].described(), "UnknownVariable(undef)");
         assert_eq!(src.span_byte_range(errors[0].span), Some(1..6));
-        assert_eq!(errors[0].hints.len(), 2);
-        assert!(errors[0].hints[0].contains("u n d e f"));
-        assert!(errors[0].hints[1].contains("\"undef\""));
+        assert_eq!(errors[0].described_hints().len(), 2);
+        assert_eq!(errors[0].described_hints()[0], "TrySpacedLetters(u n d e f)");
+        assert_eq!(errors[0].described_hints()[1], "TryQuotedText(undef)");
     }
 
     #[test]
@@ -17615,11 +17615,11 @@ mod regressions {
         let errors =
             eval_for_test(&world, &src).expect_err("unresolved mathematical head");
         assert_eq!(errors[0].severity, crate::entities::source_result::Severity::Error);
-        assert_eq!(errors[0].message, "unknown variable `undef`");
+        assert_eq!(errors[0].described(), "UnknownVariable(undef)");
         assert_eq!(src.span_byte_range(errors[0].span), Some(1..6));
-        assert_eq!(errors[0].hints.len(), 2);
-        assert!(errors[0].hints[0].contains("u n d e f"));
-        assert!(errors[0].hints[1].contains("\"undef\""));
+        assert_eq!(errors[0].described_hints().len(), 2);
+        assert_eq!(errors[0].described_hints()[0], "TrySpacedLetters(u n d e f)");
+        assert_eq!(errors[0].described_hints()[1], "TryQuotedText(undef)");
     }
 
     #[test]
@@ -17629,11 +17629,11 @@ mod regressions {
         let errors =
             eval_for_test(&world, &src).expect_err("unresolved mathematical head");
         assert_eq!(errors[0].severity, crate::entities::source_result::Severity::Error);
-        assert_eq!(errors[0].message, "unknown variable `undef`");
+        assert_eq!(errors[0].described(), "UnknownVariable(undef)");
         assert_eq!(src.span_byte_range(errors[0].span), Some(1..6));
-        assert_eq!(errors[0].hints.len(), 2);
-        assert!(errors[0].hints[0].contains("u n d e f"));
-        assert!(errors[0].hints[1].contains("\"undef\""));
+        assert_eq!(errors[0].described_hints().len(), 2);
+        assert_eq!(errors[0].described_hints()[0], "TrySpacedLetters(u n d e f)");
+        assert_eq!(errors[0].described_hints()[1], "TryQuotedText(undef)");
     }
 
     // ── P958 — símbolos gregos com args (`Gamma(z)` → Γ(𝑧)) ────────────
@@ -18195,12 +18195,12 @@ mod regressions {
         let world = MockWorld::new("$undef$");
         let src = world.source(world.main()).unwrap();
         let err = eval_for_test(&world, &src).expect_err("undef deve errar em modo math");
-        assert_eq!(err[0].message, "unknown variable `undef`");
+        assert_eq!(err[0].described(), "UnknownVariable(undef)");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "if you meant to display multiple letters as is, try adding spaces between each letter: `u n d e f`",
-                "or if you meant to display this as text, try placing it in quotes: `\"undef\"`",
+                "TrySpacedLetters(u n d e f)",
+                "TryQuotedText(undef)",
             ]
         );
     }
@@ -18227,9 +18227,9 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let err = eval_for_test(&world, &src).expect_err("bare sym.* deve errar");
         assert!(
-            err.iter().any(|d| d.message.contains("unknown variable `sym`")),
+            err.iter().any(|d| d.described().contains("UnknownVariable(sym)")),
             "esperava 'unknown variable: sym' em: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -18255,9 +18255,9 @@ mod regressions {
     fn p825b_math_class_bare_erro_unknown_variable() {
         let err = eval_math_err("$ math.class(\"relation\", \"x\") $");
         assert!(
-            err.iter().any(|d| d.message.contains("unknown variable `math`")),
+            err.iter().any(|d| d.described().contains("UnknownVariable(math)")),
             "esperava 'unknown variable: math': {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -18265,23 +18265,23 @@ mod regressions {
     fn p825b_calc_bare_erro_unknown_variable() {
         let err = eval_math_err("$ calc.gcd(4, 6) $");
         assert!(
-            err.iter().any(|d| d.message.contains("unknown variable `calc`")),
+            err.iter().any(|d| d.described().contains("UnknownVariable(calc)")),
             "esperava 'unknown variable: calc': {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
     #[test]
     fn p825b_hints_verbatim_vanilla() {
         let err = eval_math_err("$ math.class(\"relation\", \"x\") $");
-        let hints: Vec<&str> =
-            err.iter().flat_map(|d| d.hints.iter().map(|h| h.as_str())).collect();
+        let hints: Vec<String> =
+            err.iter().flat_map(|d| d.described_hints()).collect();
         for esperado in [
-            "`math` is not available directly in math, but is in the standard library",
-            "to access `math` in code mode you can add a hash: `#math`",
-            "or access `math` in math mode by using the `std` module: `std.math`",
+            "NotAvailableInMath(math)",
+            "TryHashCodeMode(math)",
+            "TryStdModule(math)",
         ] {
-            assert!(hints.contains(&esperado), "hint em falta {esperado:?}: {hints:?}");
+            assert!(hints.iter().any(|h| h == esperado), "hint em falta {esperado:?}: {hints:?}");
         }
     }
 
@@ -19533,7 +19533,7 @@ mod regressions {
     fn p865_text_size_int_erro() {
         let world = MockWorld::new("#let x = text(\"hello\", size: 12)");
         let err = eval_for_test(&world, &world.source).expect_err("size int deve falhar");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(
             msg.contains("expected length, found integer"),
             "mensagem deve bater com #set text; obtida: {msg}"
@@ -20703,7 +20703,7 @@ mod regressions {
         );
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(msg.contains("unexpected argument"), "msg: {msg}");
     }
 
@@ -20790,9 +20790,9 @@ mod regressions {
         let err = eval_for_test(&world, &world.source)
             .expect_err("destructuring sobre int deve errar");
         assert!(
-            err[0].message.contains("cannot destructure"),
+            err[0].described().contains("CannotDestructure"),
             "mensagem esperada: {:?}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -20881,7 +20881,7 @@ mod regressions {
         let err = eval_for_test(&world, &src).unwrap_err();
         assert!(
             err.iter()
-                .any(|d| d.message.contains("measure() can only be used inside context")),
+                .any(|d| d.described().contains("ContextRequired")),
             "esperado erro de gate de context, recebeu {err:?}"
         );
     }
@@ -20895,7 +20895,7 @@ mod regressions {
         let err = eval_for_test(&world, &src).unwrap_err();
         assert!(
             err.iter()
-                .any(|d| d.message.contains("measure() can only be used inside context")),
+                .any(|d| d.described().contains("ContextRequired")),
             "esperado erro de gate de context (forma std.measure), recebeu {err:?}"
         );
     }
@@ -21344,9 +21344,9 @@ mod regressions {
             "#let sec = <sec>\n#let x = counter(\"x\").display(123, at: sec)",
         );
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(
-            msg.contains("expected string, function, or auto, found int"),
+            msg.contains("ExpectedFound(string|function|auto, integer)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -21395,7 +21395,7 @@ mod regressions {
     fn p643_invalid_unicode_escape_code_string_errors() {
         let world = MockWorld::new("#let x = \"\\u{FFFFFFFF}\"");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(
             msg.contains("invalid Unicode codepoint: FFFFFFFF"),
             "mensagem inesperada: {msg}"
@@ -21426,7 +21426,7 @@ mod regressions {
     fn p648_invalid_unicode_escape_markup_errors() {
         let world = MockWorld::new("#let x = [\\u{FFFFFFFF}]");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(
             msg.contains("invalid Unicode codepoint: FFFFFFFF"),
             "mensagem inesperada: {msg}"
@@ -21439,7 +21439,7 @@ mod regressions {
     fn p786a_unclosed_delimiter_errors() {
         let world = MockWorld::new("#let x = (");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(msg.contains("unclosed delimiter"), "mensagem inesperada: {msg}");
     }
 
@@ -21448,7 +21448,7 @@ mod regressions {
     fn p786a_lone_star_errors() {
         let world = MockWorld::new("*");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(msg.contains("unclosed delimiter"), "mensagem inesperada: {msg}");
     }
 
@@ -21458,7 +21458,7 @@ mod regressions {
     fn p786a_hash_in_code_errors() {
         let world = MockWorld::new("#let x = {\n  #set text(fill: red)\n  [body]\n}");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(msg.contains("not valid in code"), "mensagem inesperada: {msg}");
     }
 
@@ -21467,7 +21467,7 @@ mod regressions {
     fn p786a_unexpected_closing_paren_errors() {
         let world = MockWorld::new("#let y = )");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert!(msg.contains("expected expression"), "mensagem inesperada: {msg}");
     }
 
@@ -21772,8 +21772,8 @@ mod regressions {
         let world = MockWorld::new("#let (a, b, c) = (1, 2)");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        assert!(err[0].message.contains("not enough elements to destructure"));
-        assert!(err[0].hints.iter().any(|h| h.contains("length of 2")));
+        assert!(err[0].described().contains("NotEnoughElementsToDestructure"));
+        assert!(err[0].described_hints().iter().any(|h| h.starts_with("DestructureExpectsCount(2,")));
     }
 
     #[test]
@@ -21799,7 +21799,7 @@ mod regressions {
         let world = MockWorld::new("#{ (nope, also_nope) = (1, 2) }");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        assert!(err[0].message.contains("unknown variable"));
+        assert!(err[0].described().contains("UnknownVariable"));
     }
 
     #[test]
@@ -21831,7 +21831,7 @@ mod regressions {
         let world = MockWorld::new("#{ nope = 1 }");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        assert!(err[0].message.contains("unknown variable"));
+        assert!(err[0].described().contains("UnknownVariable"));
     }
 
     #[test]
@@ -21842,7 +21842,7 @@ mod regressions {
         let world = MockWorld::new("#{ 5 = 1 }");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        assert!(err[0].message.contains("cannot mutate a temporary value"));
+        assert!(err[0].described().contains("CannotMutateTemporary"));
     }
 
     #[test]
@@ -21903,8 +21903,8 @@ mod regressions {
     fn p716_assign_composto_dict_campo_inexistente_erra() {
         // `+=` não passa pelo caso especial de insert — vai a `Dict::at_mut`.
         let err = p716_eval("#let d = (a: 1)\n#{ d.b += 1 }").unwrap_err();
-        assert!(err[0].message.contains("dictionary does not contain key \"b\""));
-        assert!(err[0].hints.iter().any(|h| h.contains("insert")));
+        assert!(err[0].described().contains("DictMissingKey(\"b\")"));
+        assert!(err[0].described_hints().iter().any(|h| h == "UseInsertToAddValues"));
     }
 
     #[test]
@@ -21929,7 +21929,7 @@ mod regressions {
     #[test]
     fn p716_assign_array_at_fora_de_limites_erra() {
         let err = p716_eval("#let arr2 = (1, 2, 3)\n#{ arr2.at(5) = 20 }").unwrap_err();
-        assert_eq!(err[0].message, "array index out of bounds (index: 5, len: 3)");
+        assert_eq!(err[0].described(), "ArrayIndexOutOfBounds(5, 3)");
     }
 
     #[test]
@@ -21937,19 +21937,19 @@ mod regressions {
         // `default:` não faz sentido como alvo de escrita — args.finish().
         let err = p716_eval("#let arr = (1, 2, 3)\n#{ arr.at(1, default: 0) = 20 }")
             .unwrap_err();
-        assert_eq!(err[0].message, "unexpected argument: default");
+        assert_eq!(err[0].described(), "UnexpectedNamedArgument(default)");
     }
 
     #[test]
     fn p716_assign_array_at_sem_indice_erra() {
         let err = p716_eval("#let arr = (1, 2)\n#{ arr.at() = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "missing argument: index");
+        assert_eq!(err[0].described(), "MissingArgument(index)");
     }
 
     #[test]
     fn p716_assign_array_at_indice_nao_int_erra() {
         let err = p716_eval("#let arr = (1, 2)\n#{ arr.at(\"x\") = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "expected integer, found string");
+        assert_eq!(err[0].described(), "ExpectedFound(integer, string)");
     }
 
     #[test]
@@ -21966,7 +21966,7 @@ mod regressions {
     #[test]
     fn p716_assign_array_first_vazio_erra() {
         let err = p716_eval("#let a = ()\n#{ a.first() = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "array is empty");
+        assert_eq!(err[0].described(), "ArrayIsEmpty");
     }
 
     #[test]
@@ -21982,14 +21982,14 @@ mod regressions {
     fn p716_assign_dict_at_chave_inexistente_erra() {
         // Ao contrário de `d.campo = v`, `d.at("campo") = v` NÃO insere.
         let err = p716_eval("#let d = (a: 1)\n#{ d.at(\"outro\") = 7 }").unwrap_err();
-        assert!(err[0].message.contains("dictionary does not contain key \"outro\""));
-        assert!(err[0].hints.iter().any(|h| h.contains("insert")));
+        assert!(err[0].described().contains("DictMissingKey(\"outro\")"));
+        assert!(err[0].described_hints().iter().any(|h| h == "UseInsertToAddValues"));
     }
 
     #[test]
     fn p716_assign_dict_at_sem_chave_erra() {
         let err = p716_eval("#let d = (a: 1)\n#{ d.at() = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "missing argument: key");
+        assert_eq!(err[0].described(), "MissingArgument(key)");
     }
 
     #[test]
@@ -22006,33 +22006,33 @@ mod regressions {
     fn p716_assign_str_accessor_erra_temporario() {
         // str tem método `at` (read) mas não é mutável — vanilla methods.rs:73-80.
         let err = p716_eval("#let s = \"ab\"\n#{ s.at(0) = \"x\" }").unwrap_err();
-        assert!(err[0].message.contains("cannot mutate a temporary value"));
+        assert!(err[0].described().contains("CannotMutateTemporary"));
     }
 
     #[test]
     fn p716_assign_int_metodo_inexistente_erra() {
         let err = p716_eval("#let x = 5\n#{ x.at(0) = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "type integer has no method `at`");
+        assert_eq!(err[0].described(), "TypeHasNoMethod(integer, at)");
     }
 
     #[test]
     fn p716_assign_nao_accessor_erra_temporario() {
         // `len` não é accessor method — avalia e erra (vanilla access.rs:71-72).
         let err = p716_eval("#let s = \"ab\"\n#{ s.len() = 1 }").unwrap_err();
-        assert!(err[0].message.contains("cannot mutate a temporary value"));
+        assert!(err[0].described().contains("CannotMutateTemporary"));
     }
 
     #[test]
     fn p716_assign_campo_em_int_erra() {
         // Nome longo do tipo na mensagem (vanilla): "integer", não "int".
         let err = p716_eval("#let x = 5\n#{ x.a = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "integer does not have accessible fields");
+        assert_eq!(err[0].described(), "NoAccessibleFields(integer)");
     }
 
     #[test]
     fn p716_assign_campo_em_content_erra() {
         let err = p716_eval("#let c = [oi]\n#{ c.body = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "cannot mutate fields on content");
+        assert_eq!(err[0].described(), "CannotMutateFields(content)");
     }
 
     #[test]
@@ -22040,8 +22040,8 @@ mod regressions {
         // Length está em fields_on (vanilla fields.rs:77-91) → braço "not yet
         // mutable" com hint.
         let err = p716_eval("#let l = 5pt\n#{ l.abs = 1pt }").unwrap_err();
-        assert_eq!(err[0].message, "fields on length are not yet mutable");
-        assert!(err[0].hints.iter().any(|h| h.contains("updated field value")));
+        assert_eq!(err[0].described(), "FieldsNotYetMutable(length)");
+        assert!(err[0].described_hints().iter().any(|h| h.starts_with("TryCreatingNewWithField")));
     }
 
     #[test]
@@ -22061,7 +22061,7 @@ mod regressions {
         // A folha da desestruturação usa o Access puro (binding.rs:30-42), sem
         // o caso especial de insert do `=` — chave nova erra.
         let err = p716_eval("#let d = (a: 1)\n#{ (d.novo,) = (2,) }").unwrap_err();
-        assert!(err[0].message.contains("dictionary does not contain key \"novo\""));
+        assert!(err[0].described().contains("DictMissingKey(\"novo\")"));
     }
 
     #[test]
@@ -22114,7 +22114,7 @@ mod regressions {
     #[test]
     fn p717_pop_vazio_erra() {
         let err = p716_eval("#let a = ()\n#{ a.pop() }").unwrap_err();
-        assert_eq!(err[0].message, "array is empty");
+        assert_eq!(err[0].described(), "ArrayIsEmpty");
     }
 
     #[test]
@@ -22159,7 +22159,7 @@ mod regressions {
     #[test]
     fn p717_insert_fora_de_limites_erra_sem_sufixo() {
         let err = p716_eval("#let a = (1, 2, 3)\n#{ a.insert(4, 9) }").unwrap_err();
-        assert_eq!(err[0].message, "array index out of bounds (index: 4, len: 3)");
+        assert_eq!(err[0].described(), "ArrayIndexOutOfBounds(4, 3)");
     }
 
     #[test]
@@ -22177,8 +22177,8 @@ mod regressions {
         // Ao contrário do insert, remove tem default: → o erro tem o sufixo.
         let err = p716_eval("#let a = (1, 2, 3)\n#{ a.remove(5) }").unwrap_err();
         assert_eq!(
-            err[0].message,
-            "array index out of bounds (index: 5, len: 3) and no default value was specified"
+            err[0].described(),
+            "ArrayIndexOutOfBoundsNoDefault(5, 3)"
         );
     }
 
@@ -22196,31 +22196,31 @@ mod regressions {
     #[test]
     fn p717_remove_arg_nomeado_desconhecido_erra() {
         let err = p716_eval("#let a = (1, 2)\n#{ a.remove(0, bad: 1) }").unwrap_err();
-        assert_eq!(err[0].message, "unexpected argument: bad");
+        assert_eq!(err[0].described(), "UnexpectedNamedArgument(bad)");
     }
 
     #[test]
     fn p717_pop_com_arg_erra() {
         let err = p716_eval("#let a = (1, 2)\n#{ a.pop(1) }").unwrap_err();
-        assert_eq!(err[0].message, "unexpected argument");
+        assert_eq!(err[0].described(), "UnexpectedArgument");
     }
 
     #[test]
     fn p717_push_sem_arg_erra() {
         let err = p716_eval("#let a = (1, 2)\n#{ a.push() }").unwrap_err();
-        assert_eq!(err[0].message, "missing argument: value");
+        assert_eq!(err[0].described(), "MissingArgument(value)");
     }
 
     #[test]
     fn p717_insert_sem_value_erra() {
         let err = p716_eval("#let a = (1, 2)\n#{ a.insert(1) }").unwrap_err();
-        assert_eq!(err[0].message, "missing argument: value");
+        assert_eq!(err[0].described(), "MissingArgument(value)");
     }
 
     #[test]
     fn p717_insert_indice_nao_int_erra() {
         let err = p716_eval("#let a = (1, 2)\n#{ a.insert(\"x\", 9) }").unwrap_err();
-        assert_eq!(err[0].message, "expected integer, found string");
+        assert_eq!(err[0].described(), "ExpectedFound(integer, string)");
     }
 
     #[test]
@@ -22238,7 +22238,7 @@ mod regressions {
     #[test]
     fn p717_dict_insert_chave_nao_str_erra() {
         let err = p716_eval("#let d = (a: 1)\n#{ d.insert(5, 2) }").unwrap_err();
-        assert_eq!(err[0].message, "expected string, found integer");
+        assert_eq!(err[0].described(), "ExpectedFound(string, integer)");
     }
 
     #[test]
@@ -22258,7 +22258,7 @@ mod regressions {
     fn p717_dict_remove_chave_ausente_erra_sem_hint() {
         // Ao contrário do at_mut (P716), o erro do remove NÃO tem hint.
         let err = p716_eval("#let d = (a: 1)\n#{ d.remove(\"x\") }").unwrap_err();
-        assert_eq!(err[0].message, "dictionary does not contain key \"x\"");
+        assert_eq!(err[0].described(), "DictMissingKey(\"x\")");
         assert!(err[0].hints.is_empty());
     }
 
@@ -22274,25 +22274,25 @@ mod regressions {
         // push/pop não são dict-mutating; dicts não resolvem campos como
         // métodos (vanilla call.rs:233-238) → mesma mensagem, sem fall-through.
         let err = p716_eval("#let d = (a: 1)\n#{ d.push(2) }").unwrap_err();
-        assert_eq!(err[0].message, "type dictionary has no method `push`");
+        assert_eq!(err[0].described(), "TypeHasNoMethod(dictionary, push)");
     }
 
     #[test]
     fn p717_str_push_erra_missing_method() {
         let err = p716_eval("#let s = \"ab\"\n#{ s.push(\"c\") }").unwrap_err();
-        assert_eq!(err[0].message, "type string has no method `push`");
+        assert_eq!(err[0].described(), "TypeHasNoMethod(string, push)");
     }
 
     #[test]
     fn p717_temporario_erra() {
         let err = p716_eval("#{ (1, 2).push(3) }").unwrap_err();
-        assert!(err[0].message.contains("cannot mutate a temporary value"));
+        assert!(err[0].described().contains("CannotMutateTemporary"));
     }
 
     #[test]
     fn p717_variavel_inexistente_erra() {
         let err = p716_eval("#{ nope.push(1) }").unwrap_err();
-        assert!(err[0].message.contains("unknown variable `nope`"));
+        assert!(err[0].described().contains("UnknownVariable(nope)"));
     }
 
     #[test]
@@ -22419,7 +22419,7 @@ mod regressions {
     #[test]
     fn p718_call_spread_tipo_invalido_erra_sem_into() {
         let err = p716_eval("#let f(a, b) = a + b\n#{ f(..5) }").unwrap_err();
-        assert_eq!(err[0].message, "cannot spread integer");
+        assert_eq!(err[0].described(), "CannotSpread(integer)");
     }
 
     #[test]
@@ -22500,7 +22500,7 @@ mod regressions {
         let world = MockWorld::new("#for (a, b, c) in (x: 1, y: 2) [x]");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        assert!(err[0].message.contains("destructure"));
+        assert!(err[0].described().contains("Destructure"));
     }
 
     #[test]
@@ -22900,7 +22900,7 @@ mod regressions {
         let world = MockWorld::new("#let f(a) = a\n#let x = f(1, z: 2)");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert_eq!(msg, "unexpected argument: z", "msg: {msg}");
     }
 
@@ -22949,7 +22949,7 @@ mod regressions {
         let world = MockWorld::new("#let f(a) = a\n#let x = f(1, 2, z: 3)");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(described).unwrap_or_default();
         assert_eq!(msg, "unexpected argument", "msg: {msg}");
     }
 
@@ -23187,9 +23187,9 @@ mod regressions {
         for name in ["cyan", "magenta", "none", "pink", "ostrich"] {
             let source = format!("#color.{name}");
             let err = p729_eval(&source).expect_err("extra não deve ser field de color");
-            let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+            let msg = err.first().map(described).unwrap_or_default();
             assert!(
-                msg.contains(&format!("type color does not contain field `{name}`")),
+                msg.contains(&format!("TypeDoesNotContainFieldTicks(color, {name})")),
                 "{name}: {msg}"
             );
         }
@@ -23244,8 +23244,8 @@ mod regressions {
         // Medido vanilla: `#color.foo` → "type color does not contain field `foo`".
         let m = p729_eval("#color.foo");
         let err = m.expect_err("color.foo deve ser erro");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert_eq!(msg, "type color does not contain field `foo`", "msg: {msg}");
+        let msg = err.first().map(described).unwrap_or_default();
+        assert_eq!(msg, "TypeDoesNotContainFieldTicks(color, foo)", "msg: {msg}");
     }
 
     #[test]
@@ -23254,8 +23254,8 @@ mod regressions {
         // a constructor" (tipo não chamável, ao contrário de int/str).
         let m = p729_eval("#color(\"#ff0000\")");
         let err = m.expect_err("color(...) deve ser erro");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert!(msg.contains("does not have a constructor"), "msg: {msg}");
+        let msg = err.first().map(described).unwrap_or_default();
+        assert!(msg.contains("TypeHasNoConstructor(color)"), "msg: {msg}");
     }
 
     #[test]
@@ -23415,8 +23415,8 @@ mod regressions {
         // `type color has no method `foo`` (medido no vanilla com
         // `#rgb("#ff0000").foo()` — verbatim).
         let err = p729_eval("#red.foo()").expect_err("red.foo() deve ser erro");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert_eq!(msg, "type color has no method `foo`", "msg: {msg}");
+        let msg = err.first().map(described).unwrap_or_default();
+        assert_eq!(msg, "TypeHasNoMethod(color, foo)", "msg: {msg}");
     }
 
     // ── P744 — `space:` em mix/negate/rotate, to-hex/transparentize/opacify,
@@ -23469,8 +23469,8 @@ mod regressions {
     fn p744_instancia_mix_nao_aceita_weight() {
         let err =
             p729_eval("#red.mix(blue, weight: 50%)").expect_err("weight deve ser erro");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert!(msg.contains("unexpected argument: weight"), "msg: {msg}");
+        let msg = err.first().map(described).unwrap_or_default();
+        assert!(msg.contains("UnexpectedNamedArgument(weight)"), "msg: {msg}");
     }
 
     #[test]
@@ -23903,27 +23903,27 @@ mod regressions {
     #[test]
     fn p772r_hint_subtracao_um_hifen() {
         let err = p729_eval("#foo-bar").unwrap_err();
-        assert_eq!(err[0].message, "unknown variable `foo-bar`");
+        assert_eq!(err[0].described(), "UnknownVariable(foo-bar)");
         assert_eq!(
-            err[0].hints,
-            vec!["if you meant to use subtraction, try adding spaces around the minus sign: `foo - bar`".to_string()]
+            err[0].described_hints(),
+            vec!["TrySpacesAroundMinus(foo - bar)".to_string()]
         );
     }
 
     #[test]
     fn p772r_hint_subtracao_hifens_multiplos_plural() {
         let err = p729_eval("#foo-bar-baz").unwrap_err();
-        assert_eq!(err[0].message, "unknown variable `foo-bar-baz`");
+        assert_eq!(err[0].described(), "UnknownVariable(foo-bar-baz)");
         assert_eq!(
-            err[0].hints,
-            vec!["if you meant to use subtraction, try adding spaces around the minus signs: `foo - bar - baz`".to_string()]
+            err[0].described_hints(),
+            vec!["TrySpacesAroundMinuses(foo - bar - baz)".to_string()]
         );
     }
 
     #[test]
     fn p772r_sem_hifen_sem_hint() {
         let err = p729_eval("#simplyunknown").unwrap_err();
-        assert_eq!(err[0].message, "unknown variable `simplyunknown`");
+        assert_eq!(err[0].described(), "UnknownVariable(simplyunknown)");
         assert!(err[0].hints.is_empty(), "sem hífen não deve ter hint");
     }
 
@@ -23932,10 +23932,10 @@ mod regressions {
         // access() (mutação) usa o mesmo helper que eval_expr (leitura) —
         // paridade vanilla: as duas usam a mesma `unknown_variable()`.
         let err = p729_eval("#{ foo-bar = 1 }").unwrap_err();
-        assert_eq!(err[0].message, "unknown variable `foo-bar`");
+        assert_eq!(err[0].described(), "UnknownVariable(foo-bar)");
         assert_eq!(
-            err[0].hints,
-            vec!["if you meant to use subtraction, try adding spaces around the minus sign: `foo - bar`".to_string()]
+            err[0].described_hints(),
+            vec!["TrySpacesAroundMinus(foo - bar)".to_string()]
         );
     }
 
@@ -24083,8 +24083,8 @@ mod regressions {
         let world = MockWorld::new("#set text(lang: \"pt\")\n#let lang1 = text.lang");
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].message, "can only be used when context is known");
-        assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression", "the `context` expression should wrap everything that depends on this function"]);
+        assert_eq!(errors[0].described(), "ContextRequired");
+        assert_eq!(errors[0].described_hints(), ["TryWrappingInContext", "ContextShouldWrapDependents"]);
         let start = world.source.text().find("text.lang").unwrap() + "text.".len();
         assert_eq!(
             world.source.span_byte_range(errors[0].span),
@@ -26286,7 +26286,7 @@ mod regressions {
             eval_for_test(&world, &src)
                 .unwrap_err()
                 .iter()
-                .map(|d| d.message.clone().to_string())
+                .map(|d| d.described())
                 .collect()
         }
 
@@ -26296,7 +26296,7 @@ mod regressions {
         fn p992b_scripts_named_arg_desconhecido_erro_vanilla() {
             let errs = eval_err("$ scripts(A, foo: 1) $");
             assert!(
-                errs.iter().any(|m| m.contains("unexpected argument: foo")),
+                errs.iter().any(|m| m.contains("UnexpectedNamedArgument(foo)")),
                 "deve rejeitar named arg desconhecido como o vanilla: {errs:?}"
             );
         }
@@ -26307,7 +26307,7 @@ mod regressions {
         fn p992b_limits_named_arg_desconhecido_erro_vanilla() {
             let errs = eval_err("$ limits(A, foo: 1) $");
             assert!(
-                errs.iter().any(|m| m.contains("unexpected argument: foo")),
+                errs.iter().any(|m| m.contains("UnexpectedNamedArgument(foo)")),
                 "deve rejeitar named arg desconhecido como o vanilla: {errs:?}"
             );
         }
@@ -26320,7 +26320,7 @@ mod regressions {
         fn p992b_limits_inline_nao_booleano_erro_vanilla() {
             let errs = eval_err("$ limits(A, inline: 5) $");
             assert!(
-                errs.iter().any(|m| m.contains("expected boolean, found content")),
+                errs.iter().any(|m| m.contains("ExpectedFound(boolean, content)")),
                 "deve rejeitar inline não-booleano como o vanilla: {errs:?}"
             );
         }
@@ -27703,16 +27703,16 @@ mod regressions {
             assert_eq!(diagnostics.len(), 1, "{profile}/{expression}: {diagnostics:?}");
             let diagnostic = &diagnostics[0];
             let expected_message = if under_std {
-                format!("module `global` does not contain `{name}`")
+                format!("ModuleNoItem(global, {name})")
             } else {
-                format!("unknown variable `{name}`")
+                format!("UnknownVariable({name})")
             };
             let expected_span_start = if under_std { "std.".len() } else { 0 };
-            assert_eq!(diagnostic.message, expected_message, "{profile}/{expression}");
+            assert_eq!(diagnostic.described(), expected_message, "{profile}/{expression}");
             assert!(
-                diagnostic.hints.is_empty(),
+                diagnostic.described_hints().is_empty(),
                 "{profile}/{expression}: {:?}",
-                diagnostic.hints
+                diagnostic.described_hints()
             );
             assert_eq!(
                 source.span_to_line_col(diagnostic.span),
@@ -27907,15 +27907,15 @@ mod regressions {
             ));
         } else {
             let diagnostic = &diagnostics[0];
-            if diagnostic.message != expected_message {
+            if diagnostic.described() != expected_message {
                 mismatches.push(format!(
                     "mensagem esperada {expected_message:?}, obtida {:?}",
-                    diagnostic.message
+                    diagnostic.described()
                 ));
             }
-            if !diagnostic.hints.is_empty() {
+            if !diagnostic.described_hints().is_empty() {
                 mismatches
-                    .push(format!("hints esperados [], obtidos {:?}", diagnostic.hints));
+                    .push(format!("hints esperados [], obtidos {:?}", diagnostic.described_hints()));
             }
             let observed_span = source.span_byte_range(diagnostic.span);
             if observed_span != Some(expected_span.clone()) {
@@ -27931,9 +27931,9 @@ mod regressions {
     #[test]
     fn p1301_std_aliases_mensagem_vanilla_e_span_field_only_nos_quatro_perfis() {
         let cases = [
-            ("hsl", "module `global` does not contain `hsl`", 14..17),
-            ("hsv", "module `global` does not contain `hsv`", 14..17),
-            ("linear_rgb", "module `global` does not contain `linear_rgb`", 14..24),
+            ("hsl", "ModuleNoItem(global, hsl)", 14..17),
+            ("hsv", "ModuleNoItem(global, hsv)", 14..17),
+            ("linear_rgb", "ModuleNoItem(global, linear_rgb)", 14..24),
         ];
         let mut mismatches = Vec::new();
         for (profile, features) in p1300_profiles() {
@@ -27958,19 +27958,19 @@ mod regressions {
             (
                 "calc.nope",
                 "repr(type(calc.nope))",
-                "module `calc` does not contain `nope`",
+                "ModuleNoItem(calc, nope)",
                 15..19,
             ),
             (
                 "sym.nope",
                 "repr(type(sym.nope))",
-                "module `sym` does not contain `nope`",
+                "ModuleNoItem(sym, nope)",
                 14..18,
             ),
             (
                 "color.map.nope",
                 "repr(type(color.map.nope))",
-                "module `map` does not contain `nope`",
+                "ModuleNoItem(map, nope)",
                 20..24,
             ),
         ];
@@ -28018,7 +28018,7 @@ mod regressions {
         let mismatch = p1301_missing_module_field_mismatch(
             expression,
             Features::empty(),
-            "dictionary does not contain key \"missing\"",
+            "DictMissingKey(\"missing\")",
             14..21,
         );
         if let Some(mismatch) = mismatch {
@@ -28070,14 +28070,15 @@ mod regressions {
         }
 
         let diagnostic = &diagnostics[0];
-        if diagnostic.message != expected_message {
+        if diagnostic.described() != expected_message {
             mismatches.push(format!(
                 "mensagem esperada {expected_message:?}, obtida {:?}",
-                diagnostic.message
+                diagnostic.described()
             ));
         }
+        let described_hints = diagnostic.described_hints();
         let observed_hints =
-            diagnostic.hints.iter().map(|hint| hint.as_str()).collect::<Vec<_>>();
+            described_hints.iter().map(|hint| hint.as_str()).collect::<Vec<_>>();
         if observed_hints != expected_hints {
             mismatches.push(format!(
                 "hints esperados {expected_hints:?}, obtidos {observed_hints:?}"
@@ -28110,8 +28111,8 @@ mod regressions {
             [("data-cell", 14..23), ("header-cell", 14..25), ("table-summary", 14..27)];
         let profiles = [("default", Features::empty()), ("html", Features::html())];
         let expected_hints = [
-            "try enabling the `a11y-extras` feature",
-            "see https://typst.app/help/compiler-features for more details",
+            "TryEnablingFeature(a11y-extras)",
+            "SeeCompilerFeatures",
         ];
         let mut failures = Vec::new();
 
@@ -28119,7 +28120,7 @@ mod regressions {
             for (field, expected_span) in &cases {
                 let expression = format!("repr(type(pdf.{field}))");
                 let expected_message = format!(
-                    "cannot access field `{field}` because the `a11y-extras` feature is not enabled"
+                    "FieldFeatureNotEnabled({field}, a11y-extras)"
                 );
                 let mismatches = p1303_error_mismatches(
                     &expression,
@@ -28196,37 +28197,37 @@ mod regressions {
             (
                 "std.nope",
                 "repr(type(std.nope))",
-                "module `global` does not contain `nope`",
+                "ModuleNoItem(global, nope)",
                 14..18,
             ),
             (
                 "calc.nope",
                 "repr(type(calc.nope))",
-                "module `calc` does not contain `nope`",
+                "ModuleNoItem(calc, nope)",
                 15..19,
             ),
             (
                 "sym.nope",
                 "repr(type(sym.nope))",
-                "module `sym` does not contain `nope`",
+                "ModuleNoItem(sym, nope)",
                 14..18,
             ),
             (
                 "color.map.nope",
                 "repr(type(color.map.nope))",
-                "module `map` does not contain `nope`",
+                "ModuleNoItem(map, nope)",
                 20..24,
             ),
             (
                 "dictionary.nope",
                 "repr(type((:).nope))",
-                "dictionary does not contain key \"nope\"",
+                "DictMissingKey(\"nope\")",
                 14..18,
             ),
             (
                 "float.is-nan",
                 "repr(type(float(\"NaN\").is-nan))",
-                "cannot access fields on type float",
+                "CannotAccessFieldsOnType(float)",
                 23..29,
             ),
         ];
@@ -28341,7 +28342,7 @@ mod regressions {
             |diagnostic: &crate::entities::source_result::SourceDiagnostic| {
                 P1303DiagnosticObservation {
                     message: crate::entities::source_result::described(diagnostic),
-                    hints: diagnostic.hints.iter().map(ToString::to_string).collect(),
+                    hints: diagnostic.described_hints(),
                     span: source.span_byte_range(diagnostic.span),
                 }
             };
@@ -28545,7 +28546,7 @@ mod regressions {
                     assert_warnings(expression, &side, &[warning]);
                     let errors = result.expect_err(expression);
                     assert_eq!(errors.len(), 1);
-                    assert_eq!(errors[0].message, "unknown variable `global`");
+                    assert_eq!(errors[0].described(), "UnknownVariable(global)");
                     assert_eq!(errors[0].severity, Severity::Error);
                     assert!(errors[0].hints.is_empty());
                     assert!(errors[0].trace.is_empty());
@@ -28608,7 +28609,7 @@ mod regressions {
                     ),
                     (
                         "{ import absent; none }",
-                        "unknown variable `absent`",
+                        "UnknownVariable(absent)",
                         9..15,
                         &[][..],
                     ),
@@ -28620,7 +28621,7 @@ mod regressions {
                     ),
                     (
                         "{ global; import std; none }",
-                        "unknown variable `global`",
+                        "UnknownVariable(global)",
                         2..8,
                         &[][..],
                     ),
@@ -28635,7 +28636,7 @@ mod regressions {
                     assert_warnings(expression, &side, &[]);
                     let errors = result.expect_err(expression);
                     assert_eq!(errors.len(), 1);
-                    assert_eq!(errors[0].message, message);
+                    assert_eq!(errors[0].described(), message);
                     assert_eq!(errors[0].severity, Severity::Error);
                     assert_eq!(
                         errors[0].hints.iter().map(|h| h.as_str()).collect::<Vec<_>>(),
@@ -29817,16 +29818,16 @@ mod regressions {
         #[test]
         fn p1305_import_binding_negatives_and_dynamic_spans() {
             let cases: [(&str, &str, std::ops::Range<usize>, &[&str]); 6] = [
-                ("{ import std; global }", "unknown variable `global`", 14..20, &[]),
+                ("{ import std; global }", "UnknownVariable(global)", 14..20, &[]),
                 (
                     "{ let renamed = std; import renamed; global }",
-                    "unknown variable `global`",
+                    "UnknownVariable(global)",
                     37..43,
                     &[],
                 ),
                 (
                     "{ import \"ordinary/holder.typ\" as holder; import holder.saved; global }",
-                    "unknown variable `global`",
+                    "UnknownVariable(global)",
                     63..69,
                     &[],
                 ),
@@ -29878,7 +29879,7 @@ mod regressions {
                     let diagnostics = result.expect_err(expression);
                     assert_eq!(diagnostics.len(), 1, "{profile}/{expression}");
                     assert_eq!(
-                        diagnostics[0].message, *message,
+                        diagnostics[0].described(), *message,
                         "{profile}/{expression}"
                     );
                     assert_eq!(
@@ -30098,7 +30099,7 @@ mod regressions {
                             source_text.rfind(field).expect("fixed fixture field");
                         let expected = start..start + field.len();
                         let message =
-                            format!("module `{name}` does not contain `{field}`");
+                            format!("ModuleNoItem({name}, {field})");
                         let (result, side) =
                             eval_expression_with_features(&world, expression, features);
                         if !side.is_empty() {
@@ -30133,10 +30134,10 @@ mod regressions {
                                     && expression_source.span_byte_range(point.span)
                                         == Some(2..36)
                             });
-                        if error.message != message
+                        if error.described() != message
                             || error.severity
                                 != crate::entities::source_result::Severity::Error
-                            || !error.hints.is_empty()
+                            || !error.described_hints().is_empty()
                             || !trace_matches
                             || range != Some(expected.clone())
                         {
@@ -30288,11 +30289,11 @@ mod regressions {
                             &expression,
                             features,
                             &format!(
-                                "cannot access field `{field}` because the `a11y-extras` feature is not enabled"
+                                "FieldFeatureNotEnabled({field}, a11y-extras)"
                             ),
                             &[
-                                "try enabling the `a11y-extras` feature",
-                                "see https://typst.app/help/compiler-features for more details",
+                                "TryEnablingFeature(a11y-extras)",
+                                "SeeCompilerFeatures",
                             ],
                             14..14 + field.len(),
                         );
@@ -30305,13 +30306,13 @@ mod regressions {
                 for (expression, message, hints, range) in [
                     (
                         "repr(type((:).nope))",
-                        "dictionary does not contain key \"nope\"",
+                        "DictMissingKey(\"nope\")",
                         &[][..],
                         14..18,
                     ),
                     (
                         "repr(type(float(\"NaN\").is-nan))",
-                        "cannot access fields on type float",
+                        "CannotAccessFieldsOnType(float)",
                         &[][..],
                         23..29,
                     ),
@@ -31341,7 +31342,7 @@ mod regressions {
             ),
             (
                 "std.asset",
-                "cannot access field `asset` because the `bundle` feature is not enabled",
+                "FieldFeatureNotEnabled(asset, bundle)",
                 4..9,
             ),
         ] {
@@ -31353,14 +31354,16 @@ mod regressions {
             assert_eq!(errors.len(), 1, "{expression}: {errors:?}");
             assert_eq!(errors[0].message, message, "{expression}");
             assert_eq!(errors[0].span, Some(span), "{expression}");
-            assert_eq!(
-                errors[0].hints,
+            // `std.asset` is keyed; the bare `asset` gate is still legacy text.
+            let expected_hints = if message.starts_with("FieldFeatureNotEnabled") {
+                ["TryEnablingFeature(bundle)", "SeeCompilerFeatures"]
+            } else {
                 [
                     "try enabling the `bundle` feature",
                     "see https://typst.app/help/compiler-features for more details",
-                ],
-                "{expression}",
-            );
+                ]
+            };
+            assert_eq!(errors[0].hints, expected_hints, "{expression}");
         }
 
         let local = p1303_observe("{ let asset = 1; asset }", Features::empty());
@@ -31375,7 +31378,7 @@ mod regressions {
         };
         assert_eq!(
             errors[0].message,
-            "cannot access field `asset` because the `bundle` feature is not enabled"
+            "FieldFeatureNotEnabled(asset, bundle)"
         );
     }
     #[test]
@@ -31398,11 +31401,11 @@ mod regressions {
                 ),
                 (
                     "std.asset",
-                    "cannot access field `asset` because the `bundle` feature is not enabled",
+                    "FieldFeatureNotEnabled(asset, bundle)",
                 ),
                 (
                     "format.bundle",
-                    "cannot access field `bundle` because the `bundle` feature is not enabled",
+                    "FieldFeatureNotEnabled(bundle, bundle)",
                 ),
             ] {
                 let observation = p1303_observe(expression, features);
@@ -32691,20 +32694,20 @@ mod regressions {
         for (field, expected) in [
             (
                 "block",
-                "field \"block\" in raw is not known at this point and no default was specified",
+                "FieldNotKnownYetNoDefault(block, raw)",
             ),
             (
                 "lang",
-                "field \"lang\" in raw is not known at this point and no default was specified",
+                "FieldNotKnownYetNoDefault(lang, raw)",
             ),
             (
                 "missing",
-                "raw does not have field \"missing\" and no default was specified",
+                "ElementNoFieldNoDefault(raw, missing)",
             ),
         ] {
             let world = MockWorld::new(&format!("#raw(\"x\").at(\"{field}\")"));
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert!(errors.iter().any(|e| e.message == expected), "{errors:?}");
+            assert!(errors.iter().any(|e| e.described() == expected), "{errors:?}");
         }
     }
 
@@ -32748,16 +32751,16 @@ mod regressions {
         #[test]
         fn sequence_reflection_unknown_field_uses_language_identity() {
             for (source, message) in [
-                (r#"#[].missing"#, "sequence does not have field \"missing\""),
+                (r#"#[].missing"#, "ElementNoField(sequence, missing)"),
                 (
                     r#"#[].at("missing")"#,
-                    "sequence does not have field \"missing\" and no default was specified",
+                    "ElementNoFieldNoDefault(sequence, missing)",
                 ),
-                (r#"#[X].children"#, "text does not have field \"children\""),
+                (r#"#[X].children"#, "ElementNoField(text, children)"),
             ] {
                 let world = MockWorld::new(source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert!(errors.iter().any(|e| e.message == message), "{errors:?}");
+                assert!(errors.iter().any(|e| e.described() == message), "{errors:?}");
             }
         }
 
@@ -32803,15 +32806,15 @@ mod regressions {
         #[test]
         fn sequence_constructor_argument_errors_and_priority() {
             for (call, message) in [
-                ("f()", "missing argument: children"),
-                ("f(x:1)", "missing argument: children"),
-                ("f(children:12)", "the argument `children` is positional"),
-                ("f(12,x:2)", "expected array, found integer"),
-                ("f([A])", "expected array, found content"),
-                ("f((1,),x:2)", "expected content, found integer"),
-                ("f((),())", "unexpected argument"),
-                ("f(x:1,(),())", "unexpected argument: x"),
-                ("f((),children:())", "unexpected argument: children"),
+                ("f()", "MissingArgument(children)"),
+                ("f(x:1)", "MissingArgument(children)"),
+                ("f(children:12)", "PositionalNamed(children)"),
+                ("f(12,x:2)", "ExpectedFound(array, integer)"),
+                ("f([A])", "ExpectedFound(array, content)"),
+                ("f((1,),x:2)", "ExpectedFound(content, integer)"),
+                ("f((),())", "UnexpectedArgument"),
+                ("f(x:1,(),())", "UnexpectedNamedArgument(x)"),
+                ("f((),children:())", "UnexpectedNamedArgument(children)"),
             ] {
                 let source = format!("#let f=[].func()\n#{call}");
                 let world = MockWorld::new(&source);
@@ -32819,7 +32822,7 @@ mod regressions {
                 assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{source}: {errors:?}");
                 assert!(!errors[0].span.is_detached(), "{errors:?}");
                 if call == "f(children:12)" {
-                    assert_eq!(errors[0].hints, vec!["try removing `children:`"]);
+                    assert_eq!(errors[0].described_hints(), vec!["TryRemovingName(children)"]);
                 }
             }
         }
@@ -32835,10 +32838,10 @@ mod regressions {
                 assert!(result.is_ok(), "{source}: {result:?}");
             }
             for (source, message) in [
-                ("#counter([].func())", "sequence is not locatable"),
+                ("#counter([].func())", "NotLocatable(sequence)"),
                 (
                     "#[].func().where(missing:1)",
-                    "element `sequence` does not have field `missing`",
+                    "ElementWhereNoField(sequence, missing)",
                 ),
                 (
                     "#selector([].func().with(()))",
@@ -32846,7 +32849,7 @@ mod regressions {
                 ),
                 (
                     "#[].func().with(()).where()",
-                    "`where()` can only be called on element functions",
+                    "WhereOnlyOnElementFunctions",
                 ),
                 (
                     "#let sequence=()=>[]\n#selector(sequence)",
@@ -33019,8 +33022,8 @@ mod regressions {
             );
             let errors = eval_for_test(&world, &world.source).unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "variables from outside the function are read-only and cannot be modified"
+                errors[0].described(),
+                "CapturedReadOnlyFunction"
             );
             assert!(!errors[0].span.is_detached());
             let world = MockWorld::new(

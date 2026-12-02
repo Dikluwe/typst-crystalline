@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/counter
-Hash do Código: 667fd6c4
+Hash do Código: d7f2878d
 
 ## Ownership and evidence
 
@@ -14,3 +14,7 @@ Own Counter instance and static method adapters, display argument validation and
 ## Acceptance
 
 L1 tests, `cargo build` and `crystalline-lint .` must pass. Do not infer performance gains from structural separation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

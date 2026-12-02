@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/lookup.md
-//! @prompt-hash 25269078
+//! @prompt-hash 808dcf1e
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -77,29 +77,23 @@ pub(super) fn unknown_variable_math(
     name: &str,
     in_global: bool,
 ) -> SourceDiagnostic {
-    let diag = SourceDiagnostic::error(span, format!("unknown variable `{name}`"));
+    let diag = key_diag(
+        span,
+        MessageKey::UnknownVariable,
+        vec![MessageArg::Name(name.to_string())],
+    );
+    let hint = |key: MessageKey, text: &str| {
+        Message::new(key, vec![MessageArg::Name(text.to_string())])
+    };
     if matches!(name, "none" | "auto" | "false" | "true") {
-        diag.with_hint(format!(
-            "if you meant to use a literal, try adding a hash before it: `#{name}`"
-        ))
+        diag.with_hint_key(hint(MessageKey::TryHashLiteral, name))
     } else if in_global {
-        diag.with_hint(format!(
-            "`{name}` is not available directly in math, but is in the standard library"
-        ))
-        .with_hint(format!(
-            "to access `{name}` in code mode you can add a hash: `#{name}`"
-        ))
-        .with_hint(format!(
-            "or access `{name}` in math mode by using the `std` module: `std.{name}`"
-        ))
+        diag.with_hint_key(hint(MessageKey::NotAvailableInMath, name))
+            .with_hint_key(hint(MessageKey::TryHashCodeMode, name))
+            .with_hint_key(hint(MessageKey::TryStdModule, name))
     } else {
         let spaced: String = name.chars().flat_map(|c| [' ', c]).skip(1).collect();
-        diag.with_hint(format!(
-            "if you meant to display multiple letters as is, \
-             try adding spaces between each letter: `{spaced}`"
-        ))
-        .with_hint(format!(
-            "or if you meant to display this as text, try placing it in quotes: `\"{name}\"`"
-        ))
+        diag.with_hint_key(hint(MessageKey::TrySpacedLetters, &spaced))
+            .with_hint_key(hint(MessageKey::TryQuotedText, name))
     }
 }

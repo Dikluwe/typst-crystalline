@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/array.md
-//! @prompt-hash 7928117c
+//! @prompt-hash 6fcd8c8b
 //! @layer L1
 //! @updated 2026-09-10
 
@@ -122,7 +122,7 @@ mod tests {
             let errors = result.expect_err(expression);
             assert_eq!(
                 crate::compiler::stdlib::calc::described(&errors[0]),
-                "type array does not have a constructor",
+                "TypeHasNoConstructor(array)",
                 "{expression}"
             );
         }

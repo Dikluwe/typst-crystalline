@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/state.md
-//! @prompt-hash 708ec9bf
+//! @prompt-hash fcc1bb57
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -22,22 +22,21 @@ pub(in crate::compiler::eval) fn eval_state_method(
         "update" => {
             let args = eval_args(args, scopes, ctx, engine)?;
             match args.items.as_slice() {
-                [value] if args.named.is_empty() => {
-                    Ok(crate::compiler::stdlib::state::state_method_update(
+                [] => Err(missing_arg_diags(span, "update")),
+                [value] => match args.named.keys().next() {
+                    None => Ok(crate::compiler::stdlib::state::state_method_update(
                         state.key.clone(),
                         value.clone(),
-                    ))
-                }
-                _ => Err(vec![SourceDiagnostic::error(
-                    span,
-                    "state.update() requer 1 argumento".to_string(),
-                )]),
+                    )),
+                    Some(name) => Err(vec![unexpected_named_diag(span, name)]),
+                },
+                _ => Err(unexpected_arg_diags(span)),
             }
         }
         "get" => {
             let args = eval_args(args, scopes, ctx, engine)?;
             if !args.items.is_empty() || !args.named.is_empty() {
-                return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+                return Err(unexpected_arg_diags(span));
             }
             state_get(state, ctx, engine, span)
         }
@@ -54,17 +53,15 @@ pub(in crate::compiler::eval) fn eval_state_method(
             // Mensagens verbatim medidas no vanilla 0.15.0:
             // `s.final(1)` → "unexpected argument".
             if !args.items.is_empty() || !args.named.is_empty() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "unexpected argument".to_string(),
-                )]);
+                return Err(unexpected_arg_diags(span));
             }
             state_final(state, ctx, engine, span)
         }
-        _ => Err(vec![SourceDiagnostic::error(
+        _ => Err(key_diags(
             span,
-            format!("state não tem método '{}'", method),
-        )]),
+            MessageKey::TypeHasNoMethod,
+            vec![MessageArg::Type("state".to_string()), MessageArg::Name(method.to_string())],
+        )),
     }
 }
 
@@ -89,16 +86,10 @@ fn state_at_dispatch(
 ) -> SourceResult<Value> {
     let mut items = args.items();
     let Some(first) = items.next() else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "missing argument: selector".to_string(),
-        )]);
+        return Err(missing_arg_diags(span, "selector"));
     };
     if items.next().is_some() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "unexpected argument".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(span));
     }
 
     // Resolve o selector para uma Location (label → lookup no introspector).
@@ -127,27 +118,18 @@ fn state_at_dispatch(
                     let loc = resolve_label(&label, ctx)?;
                     state_at_location(state, loc, ctx, engine, span)
                 }
-                Value::Str(_) => Err(vec![SourceDiagnostic::error(
+                Value::Str(_) => Err(key_diags(span, MessageKey::TextNotLocatable, vec![])),
+                other => Err(found_diags(
                     span,
-                    "text is not locatable".to_string(),
-                )]),
-                other => Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected label, function, location, or selector, found {}",
-                        vanilla_type_name(&other)
-                    ),
-                )]),
+                    &["label", "function", "location", "selector"],
+                    &other,
+                )),
             }
         }
-        Arg::Named(named) => Err(vec![SourceDiagnostic::error(
-            named.span(),
-            format!("unexpected argument: {}", named.name().as_str()),
-        )]),
-        Arg::Spread(spread) => Err(vec![SourceDiagnostic::error(
-            spread.span(),
-            "unexpected argument".to_string(),
-        )]),
+        Arg::Named(named) => {
+            Err(vec![unexpected_named_diag(named.span(), named.name().as_str())])
+        }
+        Arg::Spread(spread) => Err(unexpected_arg_diags(spread.span())),
     }
 }
 
@@ -162,10 +144,11 @@ pub(crate) fn resolve_state_label(
         .query_by_label(label)
         .map(Value::Location)
         .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
+            key_diags(
                 span,
-                format!("label `<{}>` does not exist in the document", label.0),
-            )]
+                MessageKey::LabelDoesNotExist,
+                vec![MessageArg::Name(label.0.to_string())],
+            )
         });
     match ctx.observe_context_read(
         crate::compiler::eval::ContextReadRequest::StateResolveLabel {

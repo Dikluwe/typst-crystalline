@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math
-Hash do Código: 58a22e24
+Hash do Código: eb32d19f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -136,3 +136,7 @@ arguments or manufacture Empty for invalid arity. In particular:
 Keep parser, AST, Args/Value public signatures, default target and pipeline phase
 unchanged. Constructor schemas, render geometry and general public repr belong
 to their respective owners, not duplicated parsers here.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

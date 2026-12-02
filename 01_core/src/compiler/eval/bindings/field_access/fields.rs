@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 2d0127a2
+//! @prompt-hash d6e3c990
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -50,16 +50,26 @@ pub(in crate::compiler::eval) fn check_module_field_feature(
     // avaliação dos argumentos de uma set rule. O gate a11y-extras é checado
     // depois do despacho de coleções, em `eval_field_access_with_target`.
     match module_field_gate(target, field, features) {
-        Some(feature) if feature != "a11y-extras" => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "cannot access field `{field}` because the `{feature}` feature is not enabled"
-            ),
-        )
-        .with_hint(format!("try enabling the `{feature}` feature"))
-        .with_hint("see https://typst.app/help/compiler-features for more details")]),
+        Some(feature) if feature != "a11y-extras" => {
+            Err(vec![feature_not_enabled(span, field, feature)])
+        }
         _ => Ok(()),
     }
+}
+
+/// ``cannot access field `{field}` because the `{feature}` feature is not
+/// enabled``, with the vanilla's two hints.
+fn feature_not_enabled(span: Span, field: &str, feature: &str) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::FieldFeatureNotEnabled,
+        vec![MessageArg::Name(field.to_string()), MessageArg::Name(feature.to_string())],
+    )
+    .with_hint_key(Message::new(
+        MessageKey::TryEnablingFeature,
+        vec![MessageArg::Name(feature.to_string())],
+    ))
+    .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
 }
 
 /// The scope that `import` reads from a value.
@@ -285,11 +295,15 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
                 };
                 if let Some(default) = default {
                     if !ctx.in_context {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(vec![key_diag(
                             access.span(),
-                            "can only be used when context is known",
+                            MessageKey::ContextRequired,
+                            vec![],
                         )
-                        .with_hint("try wrapping this in a `context` expression")]);
+                        .with_hint_key(Message::new(
+                            MessageKey::TryWrappingInContext,
+                            vec![],
+                        ))]);
                     }
                     let value = engine.styles.custom(&format!("{name}.{field}")).cloned();
                     return Ok(match (value, default) {
@@ -350,14 +364,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
             .features
             .contains(crate::entities::compiler_features::Feature::A11yExtras)
     {
-        return Err(vec![SourceDiagnostic::error(
-            access.field().span(),
-            format!(
-                "cannot access field `{field}` because the `a11y-extras` feature is not enabled"
-            ),
-        )
-        .with_hint("try enabling the `a11y-extras` feature")
-        .with_hint("see https://typst.app/help/compiler-features for more details")]);
+        return Err(vec![feature_not_enabled(access.field().span(), field, "a11y-extras")]);
     }
 
     // Guardar só a identidade Arc do módulo, para consultar metadata
@@ -405,13 +412,13 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
     field: &str,
     span: Span,
 ) -> SourceResult<Value> {
-    use crate::entities::source_result::SourceDiagnostic;
     match target {
         Value::Dict(d) => d.get(field).cloned().ok_or_else(|| {
-            vec![SourceDiagnostic::error(
+            key_diags(
                 span,
-                format!("dictionary does not contain key \"{field}\""),
-            )]
+                MessageKey::DictMissingKey,
+                vec![MessageArg::Repr(format!("{field:?}"))],
+            )
         }),
         // Field access em elementos estruturados — usado por show rules (Passo 68).
         Value::LocatedContent(c, _) => {
@@ -434,44 +441,23 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                     ContentField::Set(_) | ContentField::Unset
                 )
             {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "field \"{field}\" in {} is not known at this point",
-                        c.content().elem_name()
-                    ),
-                )]);
+                return Err(field_not_known(span, field, c.content().elem_name()));
             }
-            value.ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "{} does not have field \"{field}\"",
-                        c.content().elem_name()
-                    ),
-                )]
-            })
+            value.ok_or_else(|| element_no_field(span, c.content().elem_name(), field))
         }
         Value::Content(c) => {
             if is_presence_content(&c) || is_matrix_or_cell_content(&c) {
                 declared_content_field_access(&c, field, span)
             } else {
-                c.get_field(field).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("{} does not have field \"{field}\"", c.elem_name()),
-                    )]
-                })
+                c.get_field(field)
+                    .ok_or_else(|| element_no_field(span, c.elem_name(), field))
             }
         }
         // P785b — Field access em Value::Relative (RelativeLength / Rel)
         Value::Relative(rel) => match field {
             "ratio" => Ok(Value::Ratio(crate::entities::layout_types::Ratio(rel.rel))),
             "length" => Ok(Value::Length(rel.abs)),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("relative length does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "relative length", field)),
         },
         // P785b — Field access em Value::Align (Alignment)
         Value::Align(align) => match field {
@@ -493,10 +479,7 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                     })
                 })
                 .unwrap_or(Value::None)),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("alignment does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "alignment", field)),
         },
         // P785b — Field access em Value::Length
         Value::Length(len) => match field {
@@ -504,29 +487,20 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             "abs" => Ok(Value::Length(crate::entities::layout_types::Length::pt(
                 len.abs.to_pt(),
             ))),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("length does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "length", field)),
         },
         // P785b — Field access em Value::Stroke
         Value::Stroke(stroke) => match field {
             "paint" => Ok(Value::Color(stroke.paint.to_color())),
             "thickness" => Ok(Value::Length(stroke.thickness)),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("stroke does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "stroke", field)),
         },
         // P684 — Field access em Value::Version
         Value::Version(v) => match field {
             "major" => Ok(Value::Int(v.component(0) as i64)),
             "minor" => Ok(Value::Int(v.component(1) as i64)),
             "patch" => Ok(Value::Int(v.component(2) as i64)),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("version does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "version", field)),
         },
         // P412 — Field access em Value::Duration
         Value::Duration(d) => {
@@ -539,10 +513,7 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                 "minutes" => Ok(Value::Float(d.nanos as f64 / NANOS_PER_MINUTE)),
                 "hours" => Ok(Value::Float(d.nanos as f64 / NANOS_PER_HOUR)),
                 "days" => Ok(Value::Float(d.nanos as f64 / NANOS_PER_DAY)),
-                _ => Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!("duration does not contain field \"{field}\""),
-                )]),
+                _ => Err(value_no_field(span, "duration", field)),
             }
         }
         // P493a — Field access em Value::Array
@@ -550,74 +521,55 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             "len" => Ok(Value::Int(arr.len() as i64)),
             "first" => Ok(arr.first().cloned().unwrap_or(Value::None)),
             "last" => Ok(arr.last().cloned().unwrap_or(Value::None)),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                "cannot access fields on type array",
-            )]),
+            _ => Err(no_fields_on(span, "array")),
         },
         // P504 — Field access em Value::Args
         Value::Args(a) => match field {
             "named" => Ok(Value::Dict(a.named.clone())),
             "positional" => Ok(Value::Array(a.items.clone())),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("arguments does not contain field \"{field}\""),
-            )]),
+            _ => Err(value_no_field(span, "arguments", field)),
         },
         // P493b — Field access em Value::Func com namespace
         Value::Func(f) => match f.namespace().and_then(|ns| ns.get(field)) {
             Some(value) => Ok(value.clone()),
-            None => Err(vec![SourceDiagnostic::error(
-                span,
-                match native_public_name(&f) {
-                    Some(name) => {
-                        format!("function `{name}` does not contain field `{field}`")
-                    }
-                    None if is_user_defined_closure(&f) => {
-                        "cannot access fields on user-defined functions".to_string()
-                    }
-                    None => "cannot access fields on type function".to_string(),
-                },
-            )]),
+            None => Err(match native_public_name(&f) {
+                Some(name) => key_diags(
+                    span,
+                    MessageKey::FunctionNoField,
+                    vec![
+                        MessageArg::Name(name.to_string()),
+                        MessageArg::Name(field.to_string()),
+                    ],
+                ),
+                None if is_user_defined_closure(&f) => {
+                    key_diags(span, MessageKey::CannotAccessFieldsOnUserFunctions, vec![])
+                }
+                None => no_fields_on(span, "function"),
+            }),
         },
         // P685 — Field access em valor-tipo
         Value::Type(t) => match (t, field) {
             (Type::Version, _) => crate::compiler::stdlib::version_type_field(field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type version does not contain field \"{field}\""),
-                    )]
+                    type_no_field(span, "version", field, false)
                 }),
             (Type::Float, _) => crate::compiler::stdlib::float_type_field(field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type float does not contain field \"{field}\""),
-                    )]
+                    type_no_field(span, "float", field, false)
                 }),
             (Type::Int, _) => {
                 crate::compiler::stdlib::int_type_field(field).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type int does not contain field \"{field}\""),
-                    )]
+                    type_no_field(span, "int", field, false)
                 })
             }
             (Type::Counter, _) => crate::compiler::stdlib::counter::counter_type_field(
                 field,
             )
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    format!("type counter does not contain field \"{field}\""),
-                )]
+                type_no_field(span, "counter", field, false)
             }),
             (Type::Content, _) => content_type_field(field).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    format!("type content does not contain field \"{field}\""),
-                )]
+                type_no_field(span, "content", field, false)
             }),
             (Type::Str, "from-unicode") => {
                 Ok(Value::Func(Func::native("str.from-unicode", native_str_from_unicode)))
@@ -625,46 +577,31 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             (Type::Array, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Array, field)
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            format!("type array does not contain field `{field}`"),
-                        )]
+                        type_no_field(span, "array", field, true)
                     })
             }
             (Type::Dictionary, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Dictionary, field)
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            format!("type dictionary does not contain field \"{field}\""),
-                        )]
+                        type_no_field(span, "dictionary", field, false)
                     })
             }
             (Type::Str, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Str, field)
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            format!("type str does not contain field \"{field}\""),
-                        )]
+                        type_no_field(span, "str", field, false)
                     })
             }
             (Type::Bytes, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Bytes, field)
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            format!("type bytes does not contain field \"{field}\""),
-                        )]
+                        type_no_field(span, "bytes", field, false)
                     })
             }
             (Type::Arguments, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Arguments, field)
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            format!("type arguments does not contain field \"{field}\""),
-                        )]
+                        type_no_field(span, "arguments", field, false)
                     })
             }
             (
@@ -680,10 +617,7 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                 _,
             ) => crate::compiler::eval::call_dispatch::p1284_type_field(t, field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type {} does not contain field \"{field}\"", t.name()),
-                    )]
+                    type_no_field(span, t.name(), field, false)
                 }),
             (Type::SpotColorant, "tint") => Ok(Value::Func(Func::native(
                 "tint",
@@ -691,37 +625,25 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             ))),
             (Type::Color, _) => crate::compiler::stdlib::color_type_field(field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type color does not contain field `{field}`"),
-                    )]
+                    type_no_field(span, "color", field, true)
                 }),
             (Type::Gradient, _) => crate::compiler::stdlib::gradient_type_field(field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type gradient does not contain field `{field}`"),
-                    )]
+                    type_no_field(span, "gradient", field, true)
                 }),
             (Type::Datetime, _) => crate::compiler::stdlib::datetime_type_field(field)
                 .ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        span,
-                        format!("type datetime does not contain field \"{field}\""),
-                    )]
+                    type_no_field(span, "datetime", field, false)
                 }),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("type {} does not contain field \"{field}\"", t.name()),
-            )]),
+            _ => Err(type_no_field(span, t.name(), field, false)),
         },
         // P679 — Field access em Value::Module
         Value::Module(m) => m.scope().get(field).cloned().ok_or_else(|| {
-            let name = m.name();
-            vec![SourceDiagnostic::error(
+            key_diags(
                 span,
-                format!("module `{name}` does not contain `{field}`"),
-            )]
+                MessageKey::ModuleNoItem,
+                vec![MessageArg::Name(m.name().to_string()), MessageArg::Name(field.to_string())],
+            )
         }),
         // P765a — Field access em Value::Symbol
         Value::Symbol(s) => {
@@ -752,23 +674,14 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                 }
                 None
             });
-            modified.map(Value::Symbol).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    format!("unknown symbol modifier '{field}'"),
-                )]
-            })
+            modified
+                .map(Value::Symbol)
+                .ok_or_else(|| key_diags(span, MessageKey::UnknownSymbolModifier, vec![]))
         }
         other @ (Value::Bool(_) | Value::Int(_) | Value::Str(_)) => {
-            Err(vec![SourceDiagnostic::error(
-                span,
-                format!("cannot access fields on type {}", vanilla_type_name(&other)),
-            )])
+            Err(no_fields_on(span, vanilla_type_name(&other)))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("cannot access fields on type {}", other.type_name()),
-        )]),
+        other => Err(no_fields_on(span, other.type_name())),
     }
 }
 
@@ -911,6 +824,53 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
     }
 }
 
+/// `field "{field}" in {element} is not known at this point`.
+fn field_not_known(span: Span, field: &str, element: &str) -> Vec<SourceDiagnostic> {
+    key_diags(
+        span,
+        MessageKey::FieldNotKnownYet,
+        vec![MessageArg::Name(field.to_string()), MessageArg::Name(element.to_string())],
+    )
+}
+
+/// `{element} does not have field "{field}"`.
+fn element_no_field(span: Span, element: &str, field: &str) -> Vec<SourceDiagnostic> {
+    key_diags(
+        span,
+        MessageKey::ElementNoField,
+        vec![MessageArg::Name(element.to_string()), MessageArg::Name(field.to_string())],
+    )
+}
+
+/// `{owner} does not contain field "{field}"`.
+fn value_no_field(span: Span, owner: &str, field: &str) -> Vec<SourceDiagnostic> {
+    key_diags(
+        span,
+        MessageKey::DoesNotContainField,
+        vec![MessageArg::Type(owner.to_string()), MessageArg::Name(field.to_string())],
+    )
+}
+
+/// `type {ty} does not contain field "{field}"` (or with the field in
+/// backticks, as the vanilla does for some types).
+fn type_no_field(span: Span, ty: &str, field: &str, ticks: bool) -> Vec<SourceDiagnostic> {
+    let key = if ticks {
+        MessageKey::TypeDoesNotContainFieldTicks
+    } else {
+        MessageKey::TypeDoesNotContainField
+    };
+    key_diags(
+        span,
+        key,
+        vec![MessageArg::Name(ty.to_string()), MessageArg::Name(field.to_string())],
+    )
+}
+
+/// `cannot access fields on type {ty}`.
+fn no_fields_on(span: Span, ty: &str) -> Vec<SourceDiagnostic> {
+    key_diags(span, MessageKey::CannotAccessFieldsOnType, vec![MessageArg::Type(ty.to_string())])
+}
+
 fn declared_content_field_access(
     content: &crate::entities::content::Content,
     field: &str,
@@ -918,17 +878,8 @@ fn declared_content_field_access(
 ) -> SourceResult<Value> {
     match content_field(content, field) {
         ContentField::Set(value) => Ok(value),
-        ContentField::Unset => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "field \"{field}\" in {} is not known at this point",
-                content.elem_name()
-            ),
-        )]),
-        ContentField::Undeclared => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("{} does not have field \"{field}\"", content.elem_name()),
-        )]),
+        ContentField::Unset => Err(field_not_known(span, field, content.elem_name())),
+        ContentField::Undeclared => Err(element_no_field(span, content.elem_name(), field)),
     }
 }
 
@@ -1076,13 +1027,13 @@ mod smartquote_presence_tests {
             eval_value_field_access(Value::Content(omitted.clone()), "double", span)
                 .unwrap_err();
         assert_eq!(
-            error[0].message,
-            "field \"double\" in smartquote is not known at this point"
+            error[0].described(),
+            "FieldNotKnownYet(double, smartquote)"
         );
         assert_eq!(error[0].span, span);
         let error =
             eval_value_field_access(Value::Content(omitted), "other", span).unwrap_err();
-        assert_eq!(error[0].message, "smartquote does not have field \"other\"");
+        assert_eq!(error[0].described(), "ElementNoField(smartquote, other)");
         assert_eq!(
             eval_value_field_access(
                 Value::Content(Content::smartquote(false)),
@@ -1173,8 +1124,8 @@ mod builtin_module_identity_tests {
                 eval_expression_with_features(&world, expression, Features::empty());
             let errors = result.expect_err(expression);
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, "can only be used when context is known");
-            assert_eq!(errors[0].hints, ["try wrapping this in a `context` expression", "the `context` expression should wrap everything that depends on this function"]);
+            assert_eq!(errors[0].described(), "ContextRequired");
+            assert_eq!(errors[0].described_hints(), ["TryWrappingInContext", "ContextShouldWrapDependents"]);
             assert!(warnings.is_empty());
         }
     }
@@ -1197,8 +1148,8 @@ mod builtin_module_identity_tests {
                     if mask & bit == 0 {
                         let errors = result.expect_err(&expr);
                         assert_eq!(errors.len(), 1);
-                        assert_eq!(errors[0].message, format!("cannot access field `{field}` because the `{feature}` feature is not enabled"), "{expr}/{mask}");
-                        assert_eq!(errors[0].hints, [format!("try enabling the `{feature}` feature"), "see https://typst.app/help/compiler-features for more details".into()]);
+                        assert_eq!(errors[0].described(), format!("FieldFeatureNotEnabled({field}, {feature})"), "{expr}/{mask}");
+                        assert_eq!(errors[0].described_hints(), [format!("TryEnablingFeature({feature})"), "SeeCompilerFeatures".into()]);
                     } else {
                         assert!(matches!(result, Ok(Value::Func(_))), "{expr}/{mask}: {result:?}");
                     }
@@ -1245,7 +1196,7 @@ mod builtin_module_identity_tests {
                 );
                 let errors = result.expect_err(text);
                 assert_eq!(errors.len(), 1, "{text}: {errors:?}");
-                assert_eq!(errors[0].message, "cannot access field `html` because the `html` feature is not enabled", "{text}");
+                assert_eq!(errors[0].described(), "FieldFeatureNotEnabled(html, html)", "{text}");
                 let start = text.find("html").unwrap();
                 assert_eq!(
                     world.source.span_byte_range(errors[0].span),
@@ -1253,10 +1204,10 @@ mod builtin_module_identity_tests {
                     "{text}"
                 );
                 assert_eq!(
-                    errors[0].hints,
+                    errors[0].described_hints(),
                     [
-                        "try enabling the `html` feature",
-                        "see https://typst.app/help/compiler-features for more details"
+                        "TryEnablingFeature(html)",
+                        "SeeCompilerFeatures"
                     ]
                 );
                 assert!(errors[0].trace.is_empty());
@@ -1312,12 +1263,12 @@ mod v16_c_structural_tests {
                 let errors =
                     eval_value_field_access(Value::Content(c.clone()), field, span)
                         .unwrap_err();
-                assert!(errors[0].message.contains("is not known at this point"));
+                assert!(errors[0].described().starts_with("FieldNotKnownYet"));
                 assert_eq!(errors[0].span, span);
                 let errors =
                     eval_value_field_access(Value::Content(c), "__missing", span)
                         .unwrap_err();
-                assert!(errors[0].message.contains("does not have field"));
+                assert!(errors[0].described().starts_with("ElementNoField"));
             }
             assert!(!is_matrix_or_cell_content(&Content::styled(
                 leaf.clone(),
@@ -1389,11 +1340,7 @@ fn get_rule_element(target: &Value, field: &str) -> Option<&'static str> {
 }
 
 fn context_unknown(span: crate::entities::span::Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(span, "can only be used when context is known")
-        .with_hint("try wrapping this in a `context` expression")
-        .with_hint(
-            "the `context` expression should wrap everything that depends on this function",
-        )]
+    context_required_diags(span)
 }
 
 /// The error for calling a get-rule field as a method.
@@ -1417,17 +1364,21 @@ pub(in crate::compiler::eval) fn get_rule_callee_error(
     let full_text = access.to_untyped().clone().into_text();
     let function = matches!(value, Some(Ok(Value::Func(_))));
     let hint = if function && math {
-        format!("to call the stored function, use code mode and wrap the field access in parentheses: `#({full_text})(..)`")
+        Message::new(MessageKey::TryCallStoredFunctionMath, vec![MessageArg::Text(full_text.to_string())])
     } else if function {
-        format!("to call the stored function, wrap the field access in parentheses: `({full_text})(..)`")
+        Message::new(MessageKey::TryCallStoredFunction, vec![MessageArg::Text(full_text.to_string())])
     } else if math {
-        "try adding a space before the parentheses".to_string()
+        Message::new(MessageKey::TryAddSpaceBeforeParens, vec![])
     } else {
-        format!("to access the `{field}` field, remove the function arguments: `{full_text}`")
+        Message::new(
+            MessageKey::TryAccessFieldRemovingArguments,
+            vec![MessageArg::Name(field.to_string()), MessageArg::Text(full_text.to_string())],
+        )
     };
-    Some(vec![SourceDiagnostic::error(
+    Some(vec![key_diag(
         access.span(),
-        format!("`{field}` is not a valid method for type `function`"),
+        MessageKey::NotValidMethodForType,
+        vec![MessageArg::Name(field.to_string()), MessageArg::Name("function".to_string())],
     )
-    .with_hint(hint)])
+    .with_hint_key(hint)])
 }

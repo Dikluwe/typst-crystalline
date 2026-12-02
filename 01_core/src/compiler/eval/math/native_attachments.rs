@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_attachments.md
-//! @prompt-hash d5da3094
+//! @prompt-hash 96f5bd34
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -30,10 +30,9 @@ pub(super) fn dispatch_math_attachment(
             for arg in call.args().items() {
                 match arg {
                     Arg::Pos(e) => pos_args.push(e),
-                    Arg::Named(n) => errors.push(SourceDiagnostic::error(
-                        n.name().span(),
-                        format!("unexpected argument: {}", n.name().as_str()),
-                    )),
+                    Arg::Named(n) => {
+                        errors.push(unexpected_named_diag(n.name().span(), n.name().as_str()))
+                    }
                     Arg::Spread(_) => {}
                 }
             }
@@ -41,13 +40,11 @@ pub(super) fn dispatch_math_attachment(
                 return Err(errors);
             }
             if pos_args.len() != 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "scripts espera exactamente 1 argumento, recebeu {}",
-                        pos_args.len()
-                    ),
-                )]);
+                return Err(if pos_args.is_empty() {
+                    missing_arg_diags(call.span(), "body")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let body = eval_math_expr(scopes, ctx, engine, pos_args[0])?;
             Ok(Content::math_limits_override(body, false, true, false))
@@ -88,12 +85,10 @@ pub(super) fn dispatch_math_attachment(
                                 // preso em `true`.
                                 match eval_math_arg_value(scopes, ctx, engine, other) {
                                     Ok(Value::Bool(b)) => inline = b,
-                                    Ok(v) => errors.push(SourceDiagnostic::error(
+                                    Ok(v) => errors.extend(found_diags(
                                         n.expr().span(),
-                                        format!(
-                                            "expected boolean, found {}",
-                                            v.type_name()
-                                        ),
+                                        &["boolean"],
+                                        &v,
                                     )),
                                     Err(mut e) => errors.append(&mut e),
                                 }
@@ -103,10 +98,9 @@ pub(super) fn dispatch_math_attachment(
                     // **P992b** — named arg desconhecido é erro
                     // (`unexpected argument: foo`, vanilla medido) —
                     // antes `_ => {}` silencioso.
-                    Arg::Named(n) => errors.push(SourceDiagnostic::error(
-                        n.name().span(),
-                        format!("unexpected argument: {}", n.name().as_str()),
-                    )),
+                    Arg::Named(n) => {
+                        errors.push(unexpected_named_diag(n.name().span(), n.name().as_str()))
+                    }
                     Arg::Spread(_) => {}
                 }
             }
@@ -114,13 +108,11 @@ pub(super) fn dispatch_math_attachment(
                 return Err(errors);
             }
             if pos_args.len() != 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    call.span(),
-                    format!(
-                        "limits espera exactamente 1 argumento, recebeu {}",
-                        pos_args.len()
-                    ),
-                )]);
+                return Err(if pos_args.is_empty() {
+                    missing_arg_diags(call.span(), "body")
+                } else {
+                    unexpected_arg_diags(call.span())
+                });
             }
             let body = eval_math_expr(scopes, ctx, engine, pos_args[0])?;
             Ok(Content::math_limits_override(body, true, inline, inline_explicit))

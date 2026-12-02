@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression_call.md
-//! @prompt-hash c5f756b0
+//! @prompt-hash 4a919302
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -390,7 +390,7 @@ mod readiness_math_code_tests {
             assert!(accent_nodes(&module).is_empty(), "{source}");
         }
         let errors = evaluate("#sym.beta(panic(\"ARG_EFFECT\"))").unwrap_err();
-        assert!(errors.iter().any(|e| e.message == "expected function, found symbol"));
+        assert!(errors.iter().any(|e| e.described() == "ExpectedFound(function, symbol)"));
         assert!(!errors.iter().any(|e| e.message.contains("ARG_EFFECT")));
     }
 }

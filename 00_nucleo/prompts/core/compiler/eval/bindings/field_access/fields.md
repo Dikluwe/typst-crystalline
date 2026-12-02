@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 49da5335
+Hash do Código: 7ea022e3
 
 
 
@@ -574,3 +574,7 @@ A field of a native element function that is not in its namespace is a get rule 
 Expose `get_rule_callee_error` for a call of such a field: outside `context` the error above; inside, `` `FIELD` is not a valid method for type `function` `` with the hint `` to call the stored function, wrap the field access in parentheses: `(TEXT)(..)` `` when the value is a function, else `` to access the `FIELD` field, remove the function arguments: `TEXT` ``.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

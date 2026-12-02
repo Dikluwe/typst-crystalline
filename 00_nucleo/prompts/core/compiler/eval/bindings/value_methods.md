@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods
-Hash do Código: 6fd78a27
+Hash do Código: 9d239687
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/value_methods.rs`
@@ -85,3 +85,7 @@ Ratified reader gate review SHA
 `lab/history/construction/records/00_nucleo/materialization/state-reader-runtime-2026-10-17/review.md`.
 Remove only this hub import; preserve modules/reexports/other receivers. State
 implementation stays child-owned, no new hub logic. L0 first, strict Clippy/lineage.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

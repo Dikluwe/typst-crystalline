@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot/tests.md
-//! @prompt-hash ab30d671
+//! @prompt-hash 3f7ecf31
 //! @layer L1
 
 #![cfg(test)]
@@ -417,12 +417,12 @@ fn feature_case(
         let errors = result.unwrap_err();
         assert_eq!(errors.len(), 1);
         let error = &errors[0];
-        assert_eq!(error.message, format!("cannot access field `{field}` because the `{label}` feature is not enabled"));
+        assert_eq!(error.described(), format!("FieldFeatureNotEnabled({field}, {label})"));
         assert_eq!(
-            error.hints,
+            error.described_hints(),
             [
-                format!("try enabling the `{label}` feature"),
-                "see https://typst.app/help/compiler-features for more details"
+                format!("TryEnablingFeature({label})"),
+                "SeeCompilerFeatures"
                     .to_owned()
             ]
         );
@@ -470,7 +470,7 @@ fn disabled_builtin_gates_precede_argument_effects_in_imports() {
         let errors = result.unwrap_err();
         assert!(!crate::entities::source_result::described(&errors[0]).contains("ARGUMENT RAN"), "{access}");
         assert!(
-            crate::entities::source_result::described(&errors[0]).contains("feature is not enabled"),
+            crate::entities::source_result::described(&errors[0]).contains("FieldFeatureNotEnabled"),
             "{access}: {errors:?}"
         );
         let (result, _) = evaluate(&world, flags(7), EvalTarget::Paged);

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/element_where.md
-//! @prompt-hash 60466c91
+//! @prompt-hash f8531e5f
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -12,23 +12,21 @@ pub(crate) fn eval_element_where(
     args: &Args,
 ) -> SourceResult<Selector> {
     let Some((name, valid, _)) = native_element_fields(function) else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "`where()` can only be called on element functions",
-        )]);
+        return Err(key_diags(args.span, MessageKey::WhereOnlyOnElementFunctions, vec![]));
     };
     // A view mantém a primeira posição e o último valor de cada chave.
     for field in args.named.keys() {
         if field.as_str() != "label" && !valid.contains(&field.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(key_diags(
                 args.span,
-                format!("element `{name}` does not have field `{field}`"),
-            )]);
+                MessageKey::ElementWhereNoField,
+                vec![MessageArg::Name(name.to_string()), MessageArg::Name(field.to_string())],
+            ));
         }
     }
     if let Some(extra) = args.occurrence_sequence().iter().find(|arg| arg.name.is_none())
     {
-        return Err(vec![SourceDiagnostic::error(extra.span, "unexpected argument")]);
+        return Err(unexpected_arg_diags(extra.span));
     }
     Ok(Selector::Element {
         function: function.clone(),
@@ -49,10 +47,7 @@ pub(crate) fn native_function_where(
     let (receiver, span, rest) =
         crate::compiler::eval::call_dispatch::take_p1339_self(args)?;
     let Value::Func(function) = receiver else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected function, found {}", vanilla_type_name(&receiver)),
-        )]);
+        return Err(found_diags(span, &["function"], &receiver));
     };
     eval_element_where(&function, &rest).map(Value::Selector)
 }
@@ -627,10 +622,11 @@ pub(crate) fn validate_element_locatability(
     match selector {
         Selector::NativeElement(function) | Selector::Element { function, .. } => {
             if let Some((name, _, false)) = native_element_fields(function) {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     span,
-                    format!("{name} is not locatable"),
-                )]);
+                    MessageKey::NotLocatable,
+                    vec![MessageArg::Name(name.to_string())],
+                ));
             }
         }
         Selector::And(children) | Selector::Or(children) => {
@@ -694,8 +690,8 @@ mod equation_where_tests {
             .unwrap();
             args.named.insert("size".into(), Value::Auto);
             assert_eq!(
-                eval_element_where(&f, &args).unwrap_err()[0].message,
-                "element `equation` does not have field `size`"
+                eval_element_where(&f, &args).unwrap_err()[0].described(),
+                "ElementWhereNoField(equation, size)"
             );
         }
         let fake = crate::entities::func::Func::native(
@@ -768,15 +764,15 @@ mod native_catalogue_tests {
                 result.unwrap();
             } else {
                 assert_eq!(
-                    result.unwrap_err()[0].message,
-                    format!("{name} is not locatable")
+                    result.unwrap_err()[0].described(),
+                    format!("NotLocatable({name})")
                 );
             }
         }
         args.named.insert("__audit_missing".into(), Value::Auto);
         assert_eq!(
-            eval_element_where(&function, &args).unwrap_err()[0].message,
-            format!("element `{name}` does not have field `__audit_missing`")
+            eval_element_where(&function, &args).unwrap_err()[0].described(),
+            format!("ElementWhereNoField({name}, __audit_missing)")
         );
         assert!(native_element_fields(&function.with(Args::positional(vec![]))).is_none());
     }
@@ -961,8 +957,8 @@ mod native_math_catalogue_tests {
             for selector in [selector, Selector::NativeElement(function.clone())] {
                 assert_eq!(
                     validate_element_locatability(&selector, args.span).unwrap_err()[0]
-                        .message,
-                    format!("{name} is not locatable")
+                        .described(),
+                    format!("NotLocatable({name})")
                 );
             }
             for field in
@@ -970,8 +966,8 @@ mod native_math_catalogue_tests {
             {
                 args.named.insert(field.into(), Value::Auto);
                 assert_eq!(
-                    eval_element_where(&function, &args).unwrap_err()[0].message,
-                    format!("element `{name}` does not have field `{field}`")
+                    eval_element_where(&function, &args).unwrap_err()[0].described(),
+                    format!("ElementWhereNoField({name}, {field})")
                 );
                 args.named.shift_remove(field);
             }
@@ -1202,8 +1198,8 @@ mod native_format_catalogue_tests {
                 result.unwrap();
             } else {
                 assert_eq!(
-                    result.unwrap_err()[0].message,
-                    format!("{name} is not locatable")
+                    result.unwrap_err()[0].described(),
+                    format!("NotLocatable({name})")
                 );
             }
             for field in
@@ -1211,8 +1207,8 @@ mod native_format_catalogue_tests {
             {
                 args.named.insert(field.into(), Value::Auto);
                 assert_eq!(
-                    eval_element_where(&function, &args).unwrap_err()[0].message,
-                    format!("element `{name}` does not have field `{field}`")
+                    eval_element_where(&function, &args).unwrap_err()[0].described(),
+                    format!("ElementWhereNoField({name}, {field})")
                 );
                 args.named.shift_remove(field);
             }
@@ -1382,7 +1378,7 @@ mod sequence_constructor_tests {
         let errors =
             validate_element_locatability(&Selector::NativeElement(f), Span::detached())
                 .unwrap_err();
-        assert_eq!(errors[0].message, "sequence is not locatable");
+        assert_eq!(errors[0].described(), "NotLocatable(sequence)");
     }
 }
 
@@ -1449,7 +1445,7 @@ mod v16_c_structural_tests {
             }
             for selector in cases {
                 let e = validate_element_locatability(&selector, span).unwrap_err();
-                assert_eq!(e[0].message, "mat is not locatable");
+                assert_eq!(e[0].described(), "NotLocatable(mat)");
                 assert_eq!(e[0].span, span);
             }
         }

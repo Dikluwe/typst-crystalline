@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math.md
-//! @prompt-hash cdd32239
+//! @prompt-hash b2b452e8
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -17,7 +17,13 @@ use crate::entities::ast::AstNode;
 use crate::entities::content::Content;
 use crate::entities::elements::math_attach::MathAttachSlot;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diag,
+};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 

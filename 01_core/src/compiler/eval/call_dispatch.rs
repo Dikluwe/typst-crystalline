@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch.md
-//! @prompt-hash c6dbd62c
+//! @prompt-hash b5c6870c
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -54,7 +54,12 @@ use crate::entities::bytes::Bytes;
 use crate::entities::engine::Engine;
 use crate::entities::func::{Func, FuncRepr};
 use crate::entities::plugin_func::PluginFunc;
-use crate::entities::source_result::SourceDiagnostic;
+use crate::compiler::stdlib::{
+    context_required_diags, external_diags, found_diags, key_diag, key_diags,
+    missing_arg_diags, positional_named_diag, unexpected_arg_diag, unexpected_arg_diags,
+    unexpected_named_diag,
+};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 use crate::entities::source_result::SourceResult;
 use crate::entities::source_result::Tracepoint;
 use crate::entities::span::{Span, Spanned};
@@ -349,10 +354,10 @@ mod tests {
         let e = call_plugin(&pf, &args).unwrap_err();
         // P819 — verbatim do vanilla (medido t6: `expected bytes, found integer`).
         assert_eq!(
-            e[0].message.as_str(),
-            "expected bytes, found integer",
+            e[0].described().as_str(),
+            "ExpectedFound(bytes, integer)",
             "msg: {}",
-            e[0].message
+            e[0].described()
         );
     }
 
@@ -368,9 +373,9 @@ mod tests {
         );
         let e = call_plugin(&pf, &args).unwrap_err();
         assert!(
-            e[0].message.contains("argumento nomeado inesperado"),
+            e[0].described() == "UnexpectedNamedArgument(x)",
             "msg: {}",
-            e[0].message,
+            e[0].described(),
         );
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_decorations.md
-//! @prompt-hash 40543e59
+//! @prompt-hash f9cc2e02
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -145,12 +145,6 @@ fn vec_child(value: Value, span: crate::entities::span::Span) -> SourceResult<Co
         Value::Str(text) => Ok(Content::text(text.as_str())),
         Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value)),
         Value::None => Ok(Content::Empty),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected content, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
-            ),
-        )]),
+        other => Err(found_diags(span, &["content"], &other)),
     }
 }

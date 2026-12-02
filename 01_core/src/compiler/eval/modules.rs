@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash 2699b148
+//! @prompt-hash ce03a8ba
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -799,7 +799,7 @@ mod import_syntax_tests {
                         Some(Value::Module(_))
                     ));
                 } else {
-                    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]),format!("cannot access field `{field}` because the `{feature}` feature is not enabled"));
+                    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]),format!("FieldFeatureNotEnabled({field}, {feature})"));
                 }
             }
         }

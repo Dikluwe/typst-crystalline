@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/state
-Hash do Código: 64d3a70c
+Hash do Código: e17771f6
 
 ## Ownership and evidence
 
@@ -54,3 +54,7 @@ contracts. Validate build/workspace/doctests, strict Clippy/Rustdoc, fmt,
 V1/V5/V15/V26 and reverse lineage; no increase in V16. Limits:
 MemoryMax 12 GiB/High 8 GiB/swap0/jobs1; heavy tasks sequentially. Measure consumption
 without inferring global benefit from representation alone.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

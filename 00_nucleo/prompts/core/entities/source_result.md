@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: f718a473
+Hash do Código: 0894993a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -77,3 +77,7 @@ Batch `batch3` (ADR-0133) added the keys of the `structural` stdlib messages to 
 Batch `batch4` (ADR-0133) added the keys of the root stdlib files and of `stdlib/text` to `message_keys!` (for example `AssertionFailed`, `PanickedWith`, `LabelNameEmpty`, `TryLengthUnit`, `ArrayTwoItems`, `TileSizeAbsolute`, `UnknownImageFormat`, `TextPaintRelativeParent`, `FontFallbackEmpty`, `WillBecomeHardError`), each documented with its English template and, when the language has no such message, with a `Crystalline-only:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch5` (ADR-0133) added the keys of `stdlib/shapes`, `stdlib/html` and `stdlib/layout` to `message_keys!` (for example `UnexpectedKey`, `UnexpectedKeyValid`, `NegativeUnsupported`, `ArrayItemContainsComma`, `TagNameEmpty`, `PlaceParentNeedsFloat`, `InsideOutsideExclusive`, `TableHlineAsGridLine`, `CurveSegmentPoints`, `PolygonNeedsVertex`), each documented with its English template and, when the language has no such message, with a `Crystalline-only:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+For tests of L1, `SourceDiagnostic::described()` and `SourceDiagnostic::described_hints()` (both `#[cfg(test)]`) render the keyed message and the hints as `Key(args)`, falling back to the legacy text.

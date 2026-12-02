@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/access.md
-//! @prompt-hash ba445a59
+//! @prompt-hash 1869f0a2
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -19,7 +19,10 @@ use crate::compiler::scopes::Scopes;
 use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{key_diag, key_diags};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -31,11 +34,12 @@ use super::method_dispatch::{call_method_access, is_accessor_method};
 /// **P716** — erro de chave ausente do vanilla (`Dict::at_mut`,
 /// `foundations/dict.rs:99-104`), com o hint.
 pub(super) fn missing_key(span: Span, key: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
+    vec![key_diag(
         span,
-        format!("dictionary does not contain key {key:?}"),
+        MessageKey::DictMissingKey,
+        vec![MessageArg::Repr(format!("{key:?}"))],
     )
-    .with_hint("use `insert` to add or update values".to_string())]
+    .with_hint_key(Message::new(MessageKey::UseInsertToAddValues, vec![]))]
 }
 
 /// **P772r** — erro de variável desconhecida, paridade vanilla
@@ -51,12 +55,20 @@ pub(in crate::compiler::eval) fn unknown_variable(
     span: Span,
     name: &str,
 ) -> SourceDiagnostic {
-    let diag = SourceDiagnostic::error(span, format!("unknown variable `{name}`"));
+    let diag = key_diag(
+        span,
+        MessageKey::UnknownVariable,
+        vec![MessageArg::Name(name.to_string())],
+    );
     if name.contains('-') {
-        let plural = if name.matches('-').count() > 1 { "s" } else { "" };
-        diag.with_hint(format!(
-            "if you meant to use subtraction, try adding spaces around the minus sign{plural}: `{}`",
-            name.replace('-', " - ")
+        let key = if name.matches('-').count() > 1 {
+            MessageKey::TrySpacesAroundMinuses
+        } else {
+            MessageKey::TrySpacesAroundMinus
+        };
+        diag.with_hint_key(Message::new(
+            key,
+            vec![MessageArg::Text(name.replace('-', " - "))],
         ))
     } else {
         diag
@@ -86,20 +98,20 @@ pub(super) fn access<'s>(
                 // `Captured` falha em `.write()`, sem chegar a `base`.
                 // Ver `rules/eval.md` §P772q, §P772n, §P772r.
                 let diag = if let Some(capturer) = scopes.captured_by(name) {
-                    let origin = match capturer {
-                        crate::entities::scope::Capturer::Function => "function",
-                        crate::entities::scope::Capturer::Context => "context expression",
+                    let key = match capturer {
+                        crate::entities::scope::Capturer::Function => {
+                            MessageKey::CapturedReadOnlyFunction
+                        }
+                        crate::entities::scope::Capturer::Context => {
+                            MessageKey::CapturedReadOnlyContext
+                        }
                     };
-                    SourceDiagnostic::error(
-                        ident.span(),
-                        format!(
-                            "variables from outside the {origin} are read-only and cannot be modified"
-                        ),
-                    )
+                    key_diag(ident.span(), key, vec![])
                 } else if scopes.is_constant(name) {
-                    SourceDiagnostic::error(
+                    key_diag(
                         ident.span(),
-                        format!("cannot mutate a constant: {name}"),
+                        MessageKey::CannotMutateConstant,
+                        vec![MessageArg::Name(name.to_string())],
                     )
                 } else {
                     unknown_variable(ident.span(), name)
@@ -139,17 +151,11 @@ pub(super) fn access<'s>(
                 }
             }
             let _ = eval_expr(expr, scopes, ctx, engine)?;
-            Err(vec![SourceDiagnostic::error(
-                expr.span(),
-                "cannot mutate a temporary value".to_string(),
-            )])
+            Err(key_diags(expr.span(), MessageKey::CannotMutateTemporary, vec![]))
         }
         other => {
             let _ = eval_expr(other, scopes, ctx, engine)?;
-            Err(vec![SourceDiagnostic::error(
-                other.span(),
-                "cannot mutate a temporary value".to_string(),
-            )])
+            Err(key_diags(other.span(), MessageKey::CannotMutateTemporary, vec![]))
         }
     }
 }
@@ -178,25 +184,29 @@ pub(super) fn access_dict<'s>(
                 | Value::Content(_)
                 | Value::Module(_)
                 | Value::Func(_)
-                | Value::Args(_) => Err(vec![SourceDiagnostic::error(
+                | Value::Args(_) => Err(key_diags(
                     target_span,
-                    format!("cannot mutate fields on {ty}"),
-                )]),
+                    MessageKey::CannotMutateFields,
+                    vec![MessageArg::Type(ty.to_string())],
+                )),
                 Value::Version(_)
                 | Value::Length(_)
                 | Value::Relative(_)
                 | Value::Stroke(_)
-                | Value::Align(_) => Err(vec![SourceDiagnostic::error(
+                | Value::Align(_) => Err(vec![key_diag(
                     target_span,
-                    format!("fields on {ty} are not yet mutable"),
+                    MessageKey::FieldsNotYetMutable,
+                    vec![MessageArg::Type(ty.to_string())],
                 )
-                .with_hint(format!(
-                    "try creating a new {ty} with the updated field value instead"
+                .with_hint_key(Message::new(
+                    MessageKey::TryCreatingNewWithField,
+                    vec![MessageArg::Type(ty.to_string())],
                 ))]),
-                _ => Err(vec![SourceDiagnostic::error(
+                _ => Err(key_diags(
                     target_span,
-                    format!("{ty} does not have accessible fields"),
-                )]),
+                    MessageKey::NoAccessibleFields,
+                    vec![MessageArg::Type(ty.to_string())],
+                )),
             }
         }
     }

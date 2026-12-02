@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_dispatch
-Hash do Código: fd92036c
+Hash do Código: 1ed4b7ee
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Own exhaustive static dispatch for recognized bare math function names. Delegate
 ## Acceptance
 
 L1 tests, `cargo build` and `crystalline-lint .` must pass. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

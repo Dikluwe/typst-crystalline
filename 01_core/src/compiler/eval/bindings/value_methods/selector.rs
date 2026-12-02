@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/selector.md
-//! @prompt-hash 1ad9d141
+//! @prompt-hash ccf40d90
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -163,23 +163,17 @@ pub(in crate::compiler::eval) fn eval_selector_or_and<'a>(
     let args =
         crate::compiler::eval::call_dispatch::eval_args(args_node, scopes, ctx, engine)?;
     if !args.named.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args_node.span(),
-            "unexpected argument",
-        )]);
+        return Err(unexpected_arg_diags(args_node.span()));
     }
     // As in the language, the receiver follows the others.
     let mut selectors = Vec::with_capacity(args.items.len() + 1);
     for other in args.items {
         let Some(other_sel) = value_to_query_selector(&other) else {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 args_node.span(),
-                format!(
-                    "selector.{}() espera um selector, recebeu {}",
-                    method,
-                    other.type_name()
-                ),
-            )]);
+                &["string", "function", "label", "regex", "location", "selector"],
+                &other,
+            ));
         };
         selectors.push(other_sel);
     }
@@ -206,20 +200,17 @@ pub(in crate::compiler::eval) fn eval_selector_within<'a>(
 
     let args =
         crate::compiler::eval::call_dispatch::eval_args(args_node, scopes, ctx, engine)?;
-    let other = args.items.into_iter().next().ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            args_node.span(),
-            "selector.within() requer um argumento posicional".to_string(),
-        )]
-    })?;
+    let other = args
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| missing_arg_diags(args_node.span(), "ancestor"))?;
     let Some(ancestor) = value_to_query_selector(&other) else {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(found_diags(
             args_node.span(),
-            format!(
-                "selector.within() espera um selector, recebeu {}",
-                other.type_name()
-            ),
-        )]);
+            &["label", "function", "location", "selector"],
+            &other,
+        ));
     };
 
     crate::compiler::eval::call_dispatch::validate_contextual_selector(
@@ -488,7 +479,7 @@ mod batch_c_selector_tests {
         ] {
             let errors = evaluate(&format!("#let s = {expression}")).unwrap_err();
             assert!(
-                errors.iter().any(|error| error.message.contains("is not locatable")),
+                errors.iter().any(|error| error.described().starts_with("NotLocatable")),
                 "{expression}: {errors:?}"
             );
         }

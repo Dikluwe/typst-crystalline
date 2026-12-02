@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/math_root_evaluation_tests
-Hash do Código: 5cc04204
+Hash do Código: 9b93f8ca
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/eval/math_root_evaluation_tests.rs`
@@ -155,3 +155,7 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

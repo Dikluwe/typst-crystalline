@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash b6808dbd
+//! @prompt-hash da30532f
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -179,10 +179,11 @@ pub(in crate::compiler::eval) fn invoke_resolved_call(
                 Type::SpotColorant => {
                     native_spot_colorant_construct(ctx, &args, world, current_file)
                 }
-                other => Err(vec![SourceDiagnostic::error(
+                other => Err(key_diags(
                     call.callee().span(),
-                    format!("type {} does not have a constructor", other.name()),
-                )]),
+                    MessageKey::TypeHasNoConstructor,
+                    vec![MessageArg::Type(other.name().to_string())],
+                )),
             }
         }
         Value::None
@@ -221,10 +222,9 @@ pub(in crate::compiler::eval) fn invoke_resolved_call(
         | Value::Label(..)
         | Value::Dir(..)
         | Value::Path(..)
-        | Value::SpotColorant(..) => Err(vec![SourceDiagnostic::error(
-            call.callee().span(),
-            format!("expected function, found {}", vanilla_type_name(&callee)),
-        )]),
+        | Value::SpotColorant(..) => {
+            Err(found_diags(call.callee().span(), &["function"], &callee))
+        }
     }
 }
 

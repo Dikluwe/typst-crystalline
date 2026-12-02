@@ -1,5 +1,5 @@
 # L0 — Query parsing, summaries and located results
-Hash do Código: 1d31b59b
+Hash do Código: 39a4518b
 
 
 **Layer:** L3
@@ -276,3 +276,7 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 L3 does not join diagnostics into text. A failed selector returns `CompiledQueryError::Selector` and a failed result read returns `CompiledQueryError::Evaluation`, both carrying the diagnostics, so L4 renders their text through the L2 catalog.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

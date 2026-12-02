@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash bb34af93
+//! @prompt-hash 8c5662cf
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -1304,7 +1304,10 @@ mod compiled_query_tests {
         assert!(matches!(&values[0], Value::LocatedContent(_, _)));
         let (result, _) = query_compiled_elements(&world, &source, "unknown_selector");
         assert!(
-            matches!(&result, Err(CompiledQueryError::Selector(errors)) if errors[0].message == "unknown variable `unknown_selector`")
+            matches!(&result, Err(CompiledQueryError::Selector(errors)) if errors[0].keyed == Some(typst_core::entities::source_result::Message::new(
+                typst_core::entities::source_result::MessageKey::UnknownVariable,
+                vec![typst_core::entities::source_result::MessageArg::Name("unknown_selector".into())],
+            )))
         );
         let (result, _) = query_compiled_elements(&world, &source, "\"x\"");
         assert!(

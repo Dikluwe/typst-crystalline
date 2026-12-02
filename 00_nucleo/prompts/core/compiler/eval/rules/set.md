@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: 84c78727
+Hash do Código: fd039ce3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -775,3 +775,7 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 After a set rule, record its declared arguments for get rules on a level of their own, so the levels the rule pushed keep their identity; a conditional rule records only when it changed the chain. Entries are keyed `element.field` by the schema key, with no effect on any other channel. The arguments come from their one evaluation, captured through the context slot `set_args`; a rule that evaluates its arguments item by item has them evaluated again only when the syntax assigns nothing and calls no mutating method, and records nothing otherwise. A positional `text` argument records `fill` for a paint and `size` for a length; a `page` paper, named or positional, records its `width` and `height`; a positional `rotate` angle records `angle` and a positional `scale` factor records `x` and `y`; `block.spacing` records `above` and `below` unless the same rule gives them.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

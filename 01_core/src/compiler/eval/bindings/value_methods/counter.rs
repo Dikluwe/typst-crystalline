@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/counter.md
-//! @prompt-hash c67420cc
+//! @prompt-hash 819b89bb
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -47,10 +47,7 @@ fn parse_counter_display_args(
                 });
             }
             Arg::Named(named) => {
-                return Err(vec![SourceDiagnostic::error(
-                    named.span(),
-                    format!("unexpected argument: {}", named.name().as_str()),
-                )]);
+                return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
             }
             Arg::Pos(expr) if !has_positional => {
                 let value = eval_expr(expr, scopes, ctx, engine)?;
@@ -65,27 +62,19 @@ fn parse_counter_display_args(
                         has_positional = true;
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             expr.span(),
-                            format!(
-                                "expected string, function, or auto, found {}",
-                                other.type_name()
-                            ),
-                        )]);
+                            &["string", "function", "auto"],
+                            &other,
+                        ));
                     }
                 }
             }
             Arg::Pos(expr) => {
-                return Err(vec![SourceDiagnostic::error(
-                    expr.span(),
-                    "counter.display() takes at most one positional argument".to_string(),
-                )]);
+                return Err(unexpected_arg_diags(expr.span()));
             }
             Arg::Spread(spread) => {
-                return Err(vec![SourceDiagnostic::error(
-                    spread.span(),
-                    "spread not allowed in counter.display()".to_string(),
-                )]);
+                return Err(key_diags(spread.span(), MessageKey::CounterDisplaySpreadUnsupported, vec![]));
             }
         }
     }
@@ -124,14 +113,11 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
                 Value::Int(i) if i > 0 => {
                     std::num::NonZeroUsize::new(i as usize).unwrap()
                 }
+                Value::Int(_) => {
+                    return Err(key_diags(span, MessageKey::NumberMustBePositive, vec![]));
+                }
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "expected positive integer, found {}",
-                            vanilla_type_name(&other)
-                        ),
-                    )]);
+                    return Err(found_diags(span, &["integer"], &other));
                 }
             };
             Ok(counter_step(counter.key.clone(), level))
@@ -158,16 +144,10 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
             // `expected label, function, location, or selector, found integer`.
             let mut items = args.items();
             let Some(first) = items.next() else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "missing argument: selector".to_string(),
-                )]);
+                return Err(missing_arg_diags(span, "selector"));
             };
             if items.next().is_some() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "unexpected argument".to_string(),
-                )]);
+                return Err(unexpected_arg_diags(span));
             }
             match first {
                 Arg::Pos(Expr::Label(node)) => {
@@ -201,23 +181,17 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
                         Value::Location(loc) => {
                             counter_at_location(counter, loc, ctx, scopes, engine, span)
                         }
-                        other => Err(vec![SourceDiagnostic::error(
+                        other => Err(found_diags(
                             span,
-                            format!(
-                                "expected label, function, location, or selector, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]),
+                            &["label", "function", "location", "selector"],
+                            &other,
+                        )),
                     }
                 }
-                Arg::Named(named) => Err(vec![SourceDiagnostic::error(
-                    named.span(),
-                    format!("unexpected argument: {}", named.name().as_str()),
-                )]),
-                Arg::Spread(spread) => Err(vec![SourceDiagnostic::error(
-                    spread.span(),
-                    "unexpected argument".to_string(),
-                )]),
+                Arg::Named(named) => {
+                    Err(vec![unexpected_named_diag(named.span(), named.name().as_str())])
+                }
+                Arg::Spread(spread) => Err(unexpected_arg_diags(spread.span())),
             }
         }
         // **P844** (achado #49 de P831) — `counter.final()` existia como
@@ -227,17 +201,15 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
         "final" => {
             let args = eval_args(args, scopes, ctx, engine)?;
             if !args.items.is_empty() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "unexpected argument".to_string(),
-                )]);
+                return Err(unexpected_arg_diags(span));
             }
             counter_final(counter, ctx, scopes, engine, span)
         }
-        _ => Err(vec![SourceDiagnostic::error(
+        _ => Err(key_diags(
             span,
-            format!("counter não tem método '{}'", method),
-        )]),
+            MessageKey::TypeHasNoMethod,
+            vec![MessageArg::Type("counter".to_string()), MessageArg::Name(method.to_string())],
+        )),
     }
 }
 
@@ -255,23 +227,20 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
     let span = args.span();
     let mut items = args.items();
     let Some(Arg::Pos(receiver_expr)) = items.next() else {
-        return Err(vec![SourceDiagnostic::error(span, "missing counter receiver")]);
+        return Err(missing_arg_diags(span, "self"));
     };
     let receiver = eval_expr(receiver_expr, scopes, ctx, engine)?;
     let Value::Counter(counter) = receiver else {
-        return Err(vec![SourceDiagnostic::error(span, "expected counter receiver")]);
+        return Err(found_diags(span, &["counter"], &receiver));
     };
 
     match method {
         "at" => {
             let Some(arg) = items.next() else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "missing argument: selector",
-                )]);
+                return Err(missing_arg_diags(span, "selector"));
             };
             if items.next().is_some() {
-                return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+                return Err(unexpected_arg_diags(span));
             }
             let value = match arg {
                 Arg::Pos(Expr::Label(node)) => {
@@ -279,16 +248,10 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                 }
                 Arg::Pos(expr) => eval_expr(expr, scopes, ctx, engine)?,
                 Arg::Named(named) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.span(),
-                        format!("unexpected argument: {}", named.name().as_str()),
-                    )]);
+                    return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
                 }
                 Arg::Spread(spread) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        spread.span(),
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(spread.span()));
                 }
             };
             match value {
@@ -306,13 +269,11 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                 Value::Location(location) => {
                     counter_at_location(&counter, location, ctx, scopes, engine, span)
                 }
-                other => Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected label, function, location, or selector, found {}",
-                        vanilla_type_name(&other)
-                    ),
-                )]),
+                other => Err(found_diags(
+                            span,
+                            &["label", "function", "location", "selector"],
+                            &other,
+                        )),
             }
         }
         "display" => {
@@ -330,10 +291,7 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                         has_positional = true;
                     }
                     Arg::Pos(expr) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            expr.span(),
-                            "counter.display() takes at most one positional argument",
-                        )]);
+                        return Err(unexpected_arg_diags(expr.span()));
                     }
                     Arg::Named(named) if named.name().as_str() == "at" => {
                         let value = match named.expr() {
@@ -359,16 +317,10 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                         });
                     }
                     Arg::Named(named) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.span(),
-                            format!("unexpected argument: {}", named.name().as_str()),
-                        )]);
+                        return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
                     }
                     Arg::Spread(spread) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            spread.span(),
-                            "spread not allowed in counter.display()",
-                        )]);
+                        return Err(key_diags(spread.span(), MessageKey::CounterDisplaySpreadUnsupported, vec![]));
                     }
                 }
             }

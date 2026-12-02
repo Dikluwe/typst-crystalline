@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash dce3cde2
+//! @prompt-hash 03b7c727
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -1726,7 +1726,7 @@ mod v16_c_structural_tests {
                 crate::compiler::eval::tests::eval_for_test(&world, &world.source)
                     .unwrap_err();
             assert!(!errors[0].message.contains("argument executed"));
-            assert!(errors[0].message.contains("missing"));
+            assert!(errors[0].described().contains("missing"));
         }
         let world = TestWorld::new("#let p=page\n#set p(width:120pt)\nOK");
         crate::compiler::eval::tests::eval_for_test(&world, &world.source).unwrap();

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/callee
-Hash do Código: e2e305e1
+Hash do Código: 6c809c33
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Resolve mathematical namespace callees while preserving the target and its ident
 ## Acceptance
 
 The L1 suite and math tests must pass; `crystalline-lint .` must validate ownership and hashes. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

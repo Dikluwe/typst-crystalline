@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/binding.md
-//! @prompt-hash 3e32d48c
+//! @prompt-hash 25258af0
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -21,7 +21,10 @@ use crate::entities::ast::expr::{
 };
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{external_diags, key_diag, key_diags};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::value::Value;
 
 use crate::compiler::eval::{eval_expr, EvalContext};
@@ -102,10 +105,11 @@ where
             Value::Array(arr) => destructure_array(d, arr, scopes, ctx, engine, f)?,
             Value::Dict(dict) => destructure_dict(d, dict, scopes, ctx, engine, f)?,
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     pattern.span(),
-                    format!("cannot destructure {}", other.type_name()),
-                )]);
+                    MessageKey::CannotDestructure,
+                    vec![MessageArg::Type(other.type_name().to_string())],
+                ));
             }
         },
     }
@@ -167,10 +171,11 @@ where
                 i += sink_size;
             }
             DestructuringItem::Named(named) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     named.span(),
-                    "cannot destructure named pattern from an array".to_string(),
-                )]);
+                    MessageKey::CannotDestructureNamedFromArray,
+                    vec![],
+                ));
             }
         }
     }
@@ -212,10 +217,11 @@ where
             DestructuringItem::Pattern(Pattern::Normal(Expr::Ident(ident))) => {
                 let key = ident.as_str();
                 let v = dict.get(key).cloned().ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
+                    key_diags(
                         ident.span(),
-                        format!("dictionary does not contain key {:?}", key),
-                    )]
+                        MessageKey::DictMissingKey,
+                        vec![MessageArg::Repr(format!("{key:?}"))],
+                    )
                 })?;
                 f(scopes, ctx, engine, Expr::Ident(ident), v)?;
                 used.insert(EcoString::from(key));
@@ -224,10 +230,11 @@ where
                 let name = named.name();
                 let key = name.as_str();
                 let v = dict.get(key).cloned().ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
+                    key_diags(
                         name.span(),
-                        format!("dictionary does not contain key {:?}", key),
-                    )]
+                        MessageKey::DictMissingKey,
+                        vec![MessageArg::Repr(format!("{key:?}"))],
+                    )
                 })?;
                 destructure_pattern(named.pattern(), v, scopes, ctx, engine, f)?;
                 used.insert(EcoString::from(key));
@@ -236,10 +243,11 @@ where
                 sink = spread.sink_expr();
             }
             DestructuringItem::Pattern(other) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     other.span(),
-                    "cannot destructure unnamed pattern from dictionary".to_string(),
-                )]);
+                    MessageKey::CannotDestructureUnnamedFromDict,
+                    vec![],
+                ));
             }
         }
     }
@@ -270,25 +278,33 @@ fn wrong_number_of_elements(d: Destructuring<'_>, len: usize) -> SourceDiagnosti
         }
     }
 
-    let quantifier = if len > count { "too many" } else { "not enough" };
-    let expected = if spread {
+    let key = if len > count {
+        MessageKey::TooManyElementsToDestructure
+    } else {
+        MessageKey::NotEnoughElementsToDestructure
+    };
+    let length = MessageArg::Int(len as i64);
+    let hint = if spread {
         if count == 1 {
-            "at least 1 element".to_string()
+            Message::new(MessageKey::DestructureExpectsAtLeastOne, vec![length])
         } else {
-            format!("at least {count} elements")
+            Message::new(
+                MessageKey::DestructureExpectsAtLeast,
+                vec![length, MessageArg::Int(count as i64)],
+            )
         }
     } else {
         match count {
-            0 => "an empty array".to_string(),
-            1 => "a single element".to_string(),
-            c => format!("{c} elements"),
+            0 => Message::new(MessageKey::DestructureExpectsEmpty, vec![length]),
+            1 => Message::new(MessageKey::DestructureExpectsOne, vec![length]),
+            c => Message::new(
+                MessageKey::DestructureExpectsCount,
+                vec![length, MessageArg::Int(c as i64)],
+            ),
         }
     };
 
-    SourceDiagnostic::error(d.span(), format!("{quantifier} elements to destructure"))
-        .with_hint(format!(
-            "the provided array has a length of {len}, but the pattern expects {expected}"
-        ))
+    key_diag(d.span(), key, vec![]).with_hint_key(hint)
 }
 
 /// **P715** — desestruturação para `#let`: cada folha tem de ser um `Ident`
@@ -315,10 +331,9 @@ pub(in crate::compiler::eval) fn destructure_let(
                 scopes.define(ident.as_str(), value);
                 Ok(())
             }
-            other => Err(vec![SourceDiagnostic::error(
-                other.span(),
-                "cannot assign to this expression".to_string(),
-            )]),
+            other => {
+                Err(key_diags(other.span(), MessageKey::CannotAssignToExpression, vec![]))
+            }
         },
     )
 }
@@ -390,7 +405,7 @@ pub(in crate::compiler::eval) fn eval_assign(
                 _ => unreachable!("filtrado por eval_expr antes de chamar eval_assign"),
             };
             crate::compiler::eval::operators::eval_binary_op(underlying, current, rhs)
-                .map_err(|msg| vec![SourceDiagnostic::error(binary.span(), msg)])?
+                .map_err(|msg| external_diags(binary.span(), msg))?
         }
     };
     *location = new_value;

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_root.md
-//! @prompt-hash 2874c555
+//! @prompt-hash 4f037903
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.root` P1426.
@@ -86,7 +86,7 @@ fn p1426_assinatura_publica_preserva_diagnosticos() {
         ("#math.root([3], 1)", "ExpectedFound(content, integer)"),
         ("#math.root([3], radicand: [x])", "PositionalNamed(radicand)"),
         ("#math.root([3], [x], foo: 1)", "UnexpectedNamedArgument(foo)"),
-        ("$root(x)$", "missing argument: radicand"),
+        ("$root(x)$", "MissingArgument(radicand)"),
     ] {
         let error = compile(source).unwrap_err();
         assert!(error.contains(expected), "{source}: {error}");

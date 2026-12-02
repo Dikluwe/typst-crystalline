@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/method_dispatch.md
-//! @prompt-hash 39f01675
+//! @prompt-hash 5e436c75
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -15,7 +15,11 @@ use ecow::EcoString;
 use crate::compiler::scopes::Scopes;
 use crate::entities::args::Args;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_name_diag, key_diag, key_diags, missing_arg_diags, unexpected_arg_diags,
+    unexpected_named_diags,
+};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -38,10 +42,7 @@ pub(super) fn expect_positional(
     what: &str,
 ) -> SourceResult<Value> {
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("missing argument: {what}"),
-        )]);
+        return Err(missing_arg_diags(span, what));
     }
     Ok(args.remove_positional(0).unwrap())
 }
@@ -51,16 +52,10 @@ pub(super) fn expect_positional(
 /// default: 0)` erra out-of-bounds, não unexpected argument).
 pub(super) fn finish_args(args: &Args, span: Span) -> SourceResult<()> {
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(unexpected_named_diags(span, name));
     }
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "unexpected argument".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(span));
     }
     Ok(())
 }
@@ -96,11 +91,15 @@ pub(super) fn call_method_access<'a>(
 ) -> SourceResult<&'a mut Value> {
     if !matches!(value, Value::Array(_) | Value::Dict(_)) {
         return Err(vec![if has_readonly_method(value, method) {
-            SourceDiagnostic::error(span, "cannot mutate a temporary value".to_string())
+            key_diag(span, MessageKey::CannotMutateTemporary, vec![])
         } else {
-            SourceDiagnostic::error(
+            key_diag(
                 span,
-                format!("type {} has no method `{method}`", vanilla_type_name(value)),
+                MessageKey::TypeHasNoMethod,
+                vec![
+                    MessageArg::Type(vanilla_type_name(value).to_string()),
+                    MessageArg::Name(method.to_string()),
+                ],
             )
         }]);
     }
@@ -110,32 +109,20 @@ pub(super) fn call_method_access<'a>(
             "first" => match arr.first_mut() {
                 Some(slot) => slot,
                 None => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "array is empty".to_string(),
-                    )]);
+                    return Err(key_diags(span, MessageKey::ArrayIsEmpty, vec![]));
                 }
             },
             "last" => match arr.last_mut() {
                 Some(slot) => slot,
                 None => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "array is empty".to_string(),
-                    )]);
+                    return Err(key_diags(span, MessageKey::ArrayIsEmpty, vec![]));
                 }
             },
             "at" => {
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected integer, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
                     }
                 };
                 let len = arr.len() as i64;
@@ -147,12 +134,11 @@ pub(super) fn call_method_access<'a>(
                 {
                     Some(slot) => slot,
                     None => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             span,
-                            format!(
-                                "array index out of bounds (index: {index}, len: {len})"
-                            ),
-                        )]);
+                            MessageKey::ArrayIndexOutOfBounds,
+                            vec![MessageArg::Int(index), MessageArg::Int(len)],
+                        ));
                     }
                 }
             }
@@ -163,13 +149,7 @@ pub(super) fn call_method_access<'a>(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected string, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
                     }
                 };
                 match dict.get_mut(key.as_str()) {
@@ -179,10 +159,14 @@ pub(super) fn call_method_access<'a>(
             }
             // dict não tem `first`/`last` (nem no vanilla) → missing method.
             _ => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     span,
-                    format!("type dictionary has no method `{method}`"),
-                )]);
+                    MessageKey::TypeHasNoMethod,
+                    vec![
+                        MessageArg::Type("dictionary".to_string()),
+                        MessageArg::Name(method.to_string()),
+                    ],
+                ));
             }
         },
         _ => unreachable!("filtrado pelo guard acima"),
@@ -233,10 +217,14 @@ pub(in crate::compiler::eval) fn try_eval_mutating_method(
         // como métodos (vanilla `call.rs:233-238`) — mesma mensagem que o
         // fall-through do vanilla produz, sem a maquinaria.
         Value::Dict(_) if !is_dict_mutating_method(method.as_str()) => {
-            Err(vec![SourceDiagnostic::error(
+            Err(key_diags(
                 span,
-                format!("type dictionary has no method `{method}`"),
-            )])
+                MessageKey::TypeHasNoMethod,
+                vec![
+                    MessageArg::Type("dictionary".to_string()),
+                    MessageArg::Name(method.to_string()),
+                ],
+            ))
         }
         target @ (Value::Array(_) | Value::Dict(_)) => {
             call_method_mut(target, method.as_str(), args, span)
@@ -251,10 +239,14 @@ pub(in crate::compiler::eval) fn try_eval_mutating_method(
         }
         // Restantes tipos (escalares, str, bytes, …): nenhum caminho pode
         // resolver o método — erro verbatim do vanilla (medido para string).
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(key_diags(
             span,
-            format!("type {} has no method `{method}`", vanilla_type_name(other)),
-        )]),
+            MessageKey::TypeHasNoMethod,
+            vec![
+                MessageArg::Type(vanilla_type_name(other).to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
+        )),
     }
 }
 
@@ -285,10 +277,7 @@ fn call_method_mut(
                 output = match arr.pop() {
                     Some(v) => v,
                     None => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            "array is empty".to_string(),
-                        )]);
+                        return Err(key_diags(span, MessageKey::ArrayIsEmpty, vec![]));
                     }
                 };
             }
@@ -296,13 +285,7 @@ fn call_method_mut(
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected integer, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
                     }
                 };
                 let v = expect_positional(&mut args, span, "value")?;
@@ -312,12 +295,11 @@ fn call_method_mut(
                 match resolved.filter(|&i| i >= 0 && i <= len) {
                     Some(i) => arr.insert(i as usize, v),
                     None => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             span,
-                            format!(
-                                "array index out of bounds (index: {index}, len: {len})"
-                            ),
-                        )]);
+                            MessageKey::ArrayIndexOutOfBounds,
+                            vec![MessageArg::Int(index), MessageArg::Int(len)],
+                        ));
                     }
                 }
             }
@@ -325,13 +307,7 @@ fn call_method_mut(
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected integer, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
                     }
                 };
                 let default = args.remove_named("default");
@@ -343,13 +319,11 @@ fn call_method_mut(
                     None => match default {
                         Some(v) => v,
                         None => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 span,
-                                format!(
-                                    "array index out of bounds (index: {index}, len: {len}) \
-                                     and no default value was specified"
-                                ),
-                            )]);
+                                MessageKey::ArrayIndexOutOfBoundsNoDefault,
+                                vec![MessageArg::Int(index), MessageArg::Int(len)],
+                            ));
                         }
                     },
                 };
@@ -361,13 +335,7 @@ fn call_method_mut(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected string, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
                     }
                 };
                 let v = expect_positional(&mut args, span, "value")?;
@@ -377,13 +345,7 @@ fn call_method_mut(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "expected string, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )]);
+                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
                     }
                 };
                 let default = args.remove_named("default");
@@ -392,13 +354,11 @@ fn call_method_mut(
                     None => match default {
                         Some(v) => v,
                         None => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 span,
-                                format!(
-                                    "dictionary does not contain key {:?}",
-                                    key.as_str()
-                                ),
-                            )]);
+                                MessageKey::DictMissingKey,
+                                vec![MessageArg::Repr(format!("{:?}", key.as_str()))],
+                            ));
                         }
                     },
                 };

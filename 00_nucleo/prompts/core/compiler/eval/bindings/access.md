@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/access
-Hash do Código: fc6f9833
+Hash do Código: a8658342
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/access.rs`
@@ -29,3 +29,7 @@ mutation and dictionary-key diagnostic priorities; canonical long type names
 delegate to 00_nucleo/prompts/core/compiler/eval/operators/error_formatting.md.
 Assignment may insert a new dictionary key through the existing assignment
 path; place lookup must not invent values or change lexical capture semantics.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

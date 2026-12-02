@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/delimiters.md
-//! @prompt-hash 224a7ca3
+//! @prompt-hash 5aa71109
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -118,28 +118,26 @@ pub(super) fn apply_syntax_vec_option(
     match name {
         "delim" => {
             *delim = parse_delim_val(value).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
+                vec![found_name_diag(
                     span,
-                    format!(
-                        "expected array, none, symbol, or string, found {}",
-                        type_name(value)
-                    ),
+                    &["array", "none", "symbol", "string"],
+                    type_name(value),
                 )]
             })?;
             presence.delim |= explicit;
         }
         "align" => {
             let Value::Align(value) = value else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!("expected alignment, found {}", type_name(value)),
-                )]);
+                return Err(vec![found_name_diag(span, &["alignment"], type_name(value))]);
             };
             let Some(horizontal) = value.h.filter(|_| value.v.is_none()) else {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     span,
-                    "expected horizontal alignment".to_string(),
-                )]);
+                    MessageKey::ExpectedHorizontalAlignment,
+                    vec![MessageArg::Text(crate::compiler::eval::repr::repr_value(
+                        &Value::Align(*value),
+                    ))],
+                ));
             };
             *align = horizontal;
             presence.align |= explicit;
@@ -155,19 +153,17 @@ pub(super) fn apply_syntax_vec_option(
                     crate::entities::rel::Rel { rel: 0.0, abs: *value }
                 }
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(vec![found_name_diag(
                         span,
-                        format!("expected relative length, found {}", type_name(other)),
+                        &["relative length"],
+                        type_name(other),
                     )]);
                 }
             };
             presence.gap |= explicit;
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unexpected argument: {other}"),
-            )]);
+            return Err(vec![unexpected_named_diag(span, other)]);
         }
     }
     Ok(())

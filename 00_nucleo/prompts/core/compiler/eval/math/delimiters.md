@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/delimiters
-Hash do Código: 35140159
+Hash do Código: b1580b19
 
 ## Ownership and evidence
 
@@ -55,3 +55,7 @@ workspace, all-targets Clippy with warnings/unfulfilled expectations as errors,
 fmt, strict Rustdoc, V1/V5/V15/V26 and reverse lineage. Heavy commands run
 sequentially under 12 GiB, zero swap and one Cargo job. Preserve commands,
 source/hashes and UTC, and unrelated source.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

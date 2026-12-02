@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 783a08f2
+//! @prompt-hash 19bb2593
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -3523,7 +3523,7 @@ fn query_compiled_context_reports_callback_and_retains_final_metadata_and_warnin
     let (result, warnings) = compile_query_context(&world, &world.source);
     assert!(warnings.is_empty());
     let errors = result.unwrap_err();
-    assert!(errors[0].message.contains("unknown variable `unknown`"));
+    assert!(diag_text(&errors[0]).contains("UnknownVariable(unknown)"));
     assert_eq!(errors[0].span.id(), Some(world.source.id()));
     assert!(!errors[0].trace.is_empty(), "callback trace must survive compilation");
 

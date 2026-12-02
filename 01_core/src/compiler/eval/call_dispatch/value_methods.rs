@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/value_methods.md
-//! @prompt-hash 6e31ee1e
+//! @prompt-hash 0d52ec85
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -17,31 +17,22 @@ pub(crate) fn take_p1339_self(args: &Args) -> SourceResult<(Value, Span, Args)> 
     if let Some(arg) = occurrences.iter().find(|arg| arg.name.as_deref() == Some("self"))
     {
         let span = if arg.span.is_detached() { args.span } else { arg.span };
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "the argument `self` is positional",
-        )
-        .with_hint("try removing `self:`")]);
+        return Err(vec![positional_named_diag(span, "self")]);
     }
-    Err(vec![SourceDiagnostic::error(args.span, "missing argument: self")])
+    Err(missing_arg_diags(args.span, "self"))
 }
 
 pub(super) fn angle_conversion(args: &Args, degrees: bool) -> SourceResult<Value> {
     let (receiver, span, rest) = take_p1339_self(args)?;
     let Value::Angle(angle) = receiver else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected angle, found {}", vanilla_type_name(&receiver)),
-        )]);
+        return Err(found_diags(span, &["angle"], &receiver));
     };
     if let Some(arg) = rest.occurrence_sequence().first() {
-        let message = arg
-            .name
-            .as_ref()
-            .map(|name| format!("unexpected argument: {name}"))
-            .unwrap_or_else(|| "unexpected argument".into());
         let span = if arg.span.is_detached() { args.span } else { arg.span };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![match arg.name.as_ref() {
+            Some(name) => unexpected_named_diag(span, name),
+            None => unexpected_arg_diag(span),
+        }]);
     }
     Ok(Value::Float(if degrees { angle.to_deg() } else { angle.to_rad() }))
 }
@@ -72,10 +63,7 @@ pub(super) fn function_with_static(
 ) -> SourceResult<Value> {
     let (receiver, span, rest) = take_p1339_self(args)?;
     let Value::Func(function) = receiver else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected function, found {}", vanilla_type_name(&receiver)),
-        )]);
+        return Err(found_diags(span, &["function"], &receiver));
     };
     Ok(function_with(function, rest))
 }
@@ -86,7 +74,7 @@ pub(super) fn function_with(function: Func, args: Args) -> Value {
 
 pub(super) fn p1284_no_args(args: &Args) -> SourceResult<()> {
     if !args.items.is_empty() || !args.named.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(unexpected_arg_diags(args.span));
     }
     Ok(())
 }
@@ -99,7 +87,7 @@ pub(super) fn p1284_static_call(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     let Some(target) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: self")]);
+        return Err(missing_arg_diags(args.span, "self"));
     };
     let mut rest = args.clone();
     rest.remove_positional(0);
@@ -185,8 +173,14 @@ pub(super) fn direction_to(
 pub(super) fn direction_from_to(args: &Args, to: bool) -> SourceResult<Value> {
     use crate::entities::dir::Dir;
     use crate::entities::layout_types::{HAlign, VAlign};
-    if !args.named.is_empty() || args.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(args.span, "expected one side")]);
+    if args.items.is_empty() {
+        return Err(missing_arg_diags(args.span, "side"));
+    }
+    if args.items.len() > 1 {
+        return Err(unexpected_arg_diags(args.span));
+    }
+    if let Some(name) = args.named.keys().next() {
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
     let direction = match &args.items[0] {
         Value::Align(align) => match (align.h, align.v, to) {
@@ -199,17 +193,15 @@ pub(super) fn direction_from_to(args: &Args, to: bool) -> SourceResult<Value> {
             (None, Some(VAlign::Bottom), true) => Dir::TTB,
             (None, Some(VAlign::Top), true) => Dir::BTT,
             _ => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     args.span,
-                    "expected side alignment",
-                )]);
+                    MessageKey::CannotConvertAlignmentToSide,
+                    vec![],
+                ));
             }
         },
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected alignment, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(found_diags(args.span, &["alignment"], other));
         }
     };
     Ok(Value::Dir(direction))
@@ -273,10 +265,11 @@ pub(super) fn dispatch_p1284_value_method(
                     Value::Align(alignment)
                 }
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        "unknown method",
-                    )]);
+                        MessageKey::TypeHasNoMethod,
+                        vec![MessageArg::Type("direction".to_string()), MessageArg::Name(method.to_string())],
+                    ));
                 }
             })
         }
@@ -293,10 +286,11 @@ pub(super) fn dispatch_p1284_value_method(
                     v: alignment.v.map(inverse_v),
                 }),
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        "unknown method",
-                    )]);
+                        MessageKey::TypeHasNoMethod,
+                        vec![MessageArg::Type("alignment".to_string()), MessageArg::Name(method.to_string())],
+                    ));
                 }
             })
         }
@@ -310,10 +304,11 @@ pub(super) fn dispatch_p1284_value_method(
                 "days" => seconds / 86_400.0,
                 "weeks" => seconds / 604_800.0,
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        "unknown method",
-                    )]);
+                        MessageKey::TypeHasNoMethod,
+                        vec![MessageArg::Type("duration".to_string()), MessageArg::Name(method.to_string())],
+                    ));
                 }
             }))
         }
@@ -321,19 +316,23 @@ pub(super) fn dispatch_p1284_value_method(
             p1284_no_args(&args)?;
             if method == "to-absolute" {
                 if !ctx.in_context {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "can only be used when context is known",
-                    )]);
+                    return Err(context_required_diags(args.span));
                 }
                 let points = length.abs.to_pt() + length.em * engine.styles.size();
                 return Ok(Value::Length(Length { abs: Abs(points), em: 0.0 }));
             }
             if length.em != 0.0 {
-                return Err(vec![SourceDiagnostic::error(
+                let repr = crate::compiler::eval::repr::repr_value(&Value::Length(length));
+                return Err(vec![key_diag(
                     args.span,
-                    "relative length cannot be converted without context",
-                )]);
+                    MessageKey::LengthEmConversion,
+                    vec![MessageArg::Repr(repr), MessageArg::Name(method.to_string())],
+                )
+                .with_hint_key(Message::new(MessageKey::TryLengthToAbsolute, vec![]))
+                .with_hint_key(Message::new(
+                    MessageKey::TryLengthAbsUnit,
+                    vec![MessageArg::Name(method.to_string())],
+                ))]);
             }
             let points = length.abs.to_pt();
             Ok(Value::Float(match method {
@@ -343,10 +342,11 @@ pub(super) fn dispatch_p1284_value_method(
                 "cm" => points * 127.0 / 3600.0,
                 "inches" => points * 127.0 / 9144.0,
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        "unknown method",
-                    )]);
+                        MessageKey::TypeHasNoMethod,
+                        vec![MessageArg::Type("length".to_string()), MessageArg::Name(method.to_string())],
+                    ));
                 }
             }))
         }
@@ -354,11 +354,8 @@ pub(super) fn dispatch_p1284_value_method(
             if method == "before" || method == "after" {
                 return selector_before_after(base, method, args).map(Value::Selector);
             }
-            if !args.named.is_empty() {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    "unexpected argument",
-                )]);
+            if let Some(name) = args.named.keys().next() {
+                return Err(vec![unexpected_named_diag(args.span, name)]);
             }
             match method {
                 "and" | "or" => {
@@ -367,13 +364,14 @@ pub(super) fn dispatch_p1284_value_method(
                     for value in &args.items {
                         let selector = bindings::value_to_query_selector(value)
                             .ok_or_else(|| {
-                                vec![SourceDiagnostic::error(
+                                found_diags(
                                     args.span,
-                                    format!(
-                                        "expected selector, found {}",
-                                        value.type_name()
-                                    ),
-                                )]
+                                    &[
+                                        "string", "function", "label", "regex", "location",
+                                        "selector",
+                                    ],
+                                    value,
+                                )
                             })?;
                         selectors.push(selector);
                     }
@@ -386,20 +384,19 @@ pub(super) fn dispatch_p1284_value_method(
                 }
                 "within" => {
                     let [ancestor] = args.items.as_slice() else {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            "within requires one ancestor",
-                        )]);
+                        return Err(if args.items.is_empty() {
+                            missing_arg_diags(args.span, "ancestor")
+                        } else {
+                            unexpected_arg_diags(args.span)
+                        });
                     };
                     let ancestor = bindings::value_to_query_selector(ancestor)
                         .ok_or_else(|| {
-                            vec![SourceDiagnostic::error(
+                            found_diags(
                                 args.span,
-                                format!(
-                                    "expected selector, found {}",
-                                    ancestor.type_name()
-                                ),
-                            )]
+                                &["label", "function", "location", "selector"],
+                                ancestor,
+                            )
                         })?;
                     validate_contextual_selector(&ancestor, args.span)?;
                     Ok(Value::Selector(crate::entities::selector::Selector::Within {
@@ -407,7 +404,14 @@ pub(super) fn dispatch_p1284_value_method(
                         ancestor: Box::new(ancestor),
                     }))
                 }
-                _ => Err(vec![SourceDiagnostic::error(args.span, "unknown method")]),
+                _ => Err(key_diags(
+                    args.span,
+                    MessageKey::TypeHasNoMethod,
+                    vec![
+                        MessageArg::Type("selector".to_string()),
+                        MessageArg::Name(method.to_string()),
+                    ],
+                )),
             }
         }
         Value::State(state) => {
@@ -416,16 +420,15 @@ pub(super) fn dispatch_p1284_value_method(
             };
             match method {
                 "update" => match args.items.as_slice() {
-                    [value] if args.named.is_empty() => {
-                        Ok(crate::compiler::stdlib::state::state_method_update(
+                    [] => Err(missing_arg_diags(args.span, "update")),
+                    [value] => match args.named.keys().next() {
+                        None => Ok(crate::compiler::stdlib::state::state_method_update(
                             state.key.clone(),
                             value.clone(),
-                        ))
-                    }
-                    _ => Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "state.update() requires one argument",
-                    )]),
+                        )),
+                        Some(name) => Err(vec![unexpected_named_diag(args.span, name)]),
+                    },
+                    _ => Err(unexpected_arg_diags(args.span)),
                 },
                 "get" => {
                     p1284_no_args(&args)?;
@@ -436,29 +439,40 @@ pub(super) fn dispatch_p1284_value_method(
                     state_final(&state, ctx, engine, args.span)
                 }
                 "at" => match args.items.as_slice() {
-                    [Value::Location(location)] if args.named.is_empty() => {
-                        state_at_location(&state, *location, ctx, engine, args.span)
-                    }
-                    [other] => Err(vec![SourceDiagnostic::error(
+                    [] => Err(missing_arg_diags(args.span, "selector")),
+                    [Value::Location(location)] => match args.named.keys().next() {
+                        None => state_at_location(&state, *location, ctx, engine, args.span),
+                        Some(name) => Err(vec![unexpected_named_diag(args.span, name)]),
+                    },
+                    [other] => Err(found_diags(
                         args.span,
-                        format!("expected location, found {}", other.type_name()),
-                    )]),
-                    _ => Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "state.at() requires one selector",
-                    )]),
+                        &["label", "function", "location", "selector"],
+                        other,
+                    )),
+                    _ => Err(unexpected_arg_diags(args.span)),
                 },
-                _ => Err(vec![SourceDiagnostic::error(args.span, "unknown method")]),
+                _ => Err(key_diags(
+                    args.span,
+                    MessageKey::TypeHasNoMethod,
+                    vec![
+                        MessageArg::Type("state".to_string()),
+                        MessageArg::Name(method.to_string()),
+                    ],
+                )),
             }
         }
         Value::Location(location) => {
             p1284_no_args(&args)?;
             eval_location_method(location, method, ctx, args.span)
         }
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(key_diags(
             args.span,
-            format!("type {} has no method `{method}`", other.type_name()),
-        )]),
+            MessageKey::TypeHasNoMethod,
+            vec![
+                MessageArg::Type(vanilla_type_name(&other).to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
+        )),
     }
 }
 
@@ -469,7 +483,7 @@ pub(in crate::compiler::eval) fn validate_contextual_selector(
     use crate::entities::selector::Selector;
     match selector {
         Selector::Regex(_) => {
-            Err(vec![SourceDiagnostic::error(span, "text is not locatable")])
+            Err(key_diags(span, MessageKey::TextNotLocatable, vec![]))
         }
         Selector::NativeElement(_) | Selector::Element { .. } => {
             bindings::validate_element_locatability(selector, span)
@@ -506,29 +520,25 @@ pub(in crate::compiler::eval) fn selector_before_after(
         None => true,
         Some(Value::Bool(value)) => value,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected boolean, found {}", other.type_name()),
-            )]);
+            return Err(found_diags(args.span, &["boolean"], &other));
         }
     };
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
     let [boundary] = args.items.as_slice() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{method} requires one selector"),
-        )]);
+        return Err(if args.items.is_empty() {
+            missing_arg_diags(args.span, if method == "before" { "end" } else { "start" })
+        } else {
+            unexpected_arg_diags(args.span)
+        });
     };
     let boundary = bindings::value_to_query_selector(boundary).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
+        found_diags(
             args.span,
-            format!("expected selector, found {}", boundary.type_name()),
-        )]
+            &["label", "function", "location", "selector"],
+            boundary,
+        )
     })?;
     validate_contextual_selector(&boundary, args.span)?;
     let selector = if method == "before" {
@@ -563,7 +573,7 @@ mod batch_c_contextual_selector_tests {
         let error =
             selector_before_after(Selector::Kind(ElementKind::Heading), "before", args)
                 .unwrap_err();
-        assert!(error[0].message.contains("expected boolean"));
+        assert!(error[0].described().contains("ExpectedFound(boolean, integer)"));
         let ok = selector_before_after(
             Selector::Kind(ElementKind::Heading),
             "after",
@@ -593,7 +603,7 @@ mod batch_c_contextual_selector_tests {
                         Args::positional(vec![value]),
                     )
                     .unwrap_err();
-                    assert!(errors[0].message.contains("is not locatable"));
+                    assert!(errors[0].described().starts_with("NotLocatable"));
                 }
             }
             for value in [
@@ -612,7 +622,7 @@ mod batch_c_contextual_selector_tests {
                     Args::positional(vec![value]),
                 )
                 .unwrap_err();
-                assert_eq!(errors[0].message, "text is not locatable");
+                assert_eq!(errors[0].described(), "TextNotLocatable");
             }
             assert!(selector_before_after(
                 Selector::NativeElement(Func::native("cell", native_table_cell)),

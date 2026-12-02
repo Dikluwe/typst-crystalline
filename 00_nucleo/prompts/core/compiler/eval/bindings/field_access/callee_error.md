@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/callee_error
-Hash do Código: a39f4be1
+Hash do Código: 697f5440
 
 ## Ownership and evidence
 
@@ -59,3 +59,7 @@ other diagnostics. Validate build/workspace suite, strict Clippy, fmt, Rustdoc
 and lineage under 12 GiB, zero swap and one Cargo job. The global gate stays open
 while external V16 remain. The parser false positive for explicit None is a
 separate investigation and must not be hidden here.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

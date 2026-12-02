@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/instance_methods.md
-//! @prompt-hash 47b8ecd5
+//! @prompt-hash b09ad266
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -471,7 +471,7 @@ mod v16_c_structural_tests {
                 if matches!(&before, Value::State(_) | Value::Counter(_)) {
                     let errors = result.unwrap_err();
                     assert!(!errors[0].message.contains("argument executed"));
-                    assert!(errors[0].message.contains("__missing"));
+                    assert!(errors[0].described().contains("__missing"));
                 } else {
                     assert!(result.unwrap().is_none());
                 }

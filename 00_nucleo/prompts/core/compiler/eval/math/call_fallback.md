@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/call_fallback
-Hash do Código: 30e8add5
+Hash do Código: 0d9bc96b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -99,3 +99,7 @@ resealing. No completion/performance/JPEG qualification from a finite call fix.
 A global function's or accent's return value is displayed as `$#x$` displays a value. A math operator or symbol called with arguments is followed by `unparse_math_args`, keeping the source punctuation and reporting named and spread arguments as the language does.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 09a3d029
+//! @prompt-hash 801214c6
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -4450,18 +4450,16 @@ mod integration {
         // found integer"; `state.final(1)` → "unexpected argument".
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.at()");
         assert!(
-            errs.iter().any(|m| m.contains("missing argument: selector")),
+            errs.iter().any(|m| m.contains("MissingArgument")),
             "errs: {errs:?}"
         );
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.at(1)");
         assert!(
-            errs.iter().any(|m| m.contains(
-                "expected label, function, location, or selector, found integer"
-            )),
+            errs.iter().any(|m| m.contains("ExpectedFound")),
             "errs: {errs:?}"
         );
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.final(1)");
-        assert!(errs.iter().any(|m| m.contains("unexpected argument")), "errs: {errs:?}");
+        assert!(errs.iter().any(|m| m.contains("UnexpectedArgument")), "errs: {errs:?}");
     }
 
     #[test]

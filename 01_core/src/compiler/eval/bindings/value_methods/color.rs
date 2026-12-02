@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/color.md
-//! @prompt-hash 6205d184
+//! @prompt-hash 2ebf2be3
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -53,10 +53,7 @@ pub(in crate::compiler::eval) fn eval_color_method(
             // `weight:` (só `space:`); o peso é sempre 0.5. A estática
             // `color.mix(red, blue, weight: ...)` mantém o argumento.
             if synth.named.contains_key("weight") {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "unexpected argument: weight".to_string(),
-                )]);
+                return Err(vec![unexpected_named_diag(span, "weight")]);
             }
             color_rules::native_color_mix(ctx, &synth, world, current_file)
         }
@@ -77,9 +74,10 @@ pub(in crate::compiler::eval) fn eval_color_method(
             color_rules::native_color_transparentize(ctx, &synth, world, current_file)
         }
         "opacify" => color_rules::native_color_opacify(ctx, &synth, world, current_file),
-        _ => Err(vec![SourceDiagnostic::error(
+        _ => Err(key_diags(
             span,
-            format!("color não tem método '{method}'"),
-        )]),
+            MessageKey::TypeHasNoMethod,
+            vec![MessageArg::Type("color".to_string()), MessageArg::Name(method.to_string())],
+        )),
     }
 }

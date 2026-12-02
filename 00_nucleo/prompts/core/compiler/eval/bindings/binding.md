@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/binding
-Hash do Código: d9e8c4d8
+Hash do Código: b5238c8f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/binding.rs`
@@ -32,3 +32,7 @@ resolved place; compound assignment delegates the operator to
 00_nucleo/prompts/core/compiler/eval/operators/mod.md. Destructuring assignment reuses
 mutable-place lookup rather than creating new bindings. Keep scopes and the
 existing evaluation/error order; do not mutate closure snapshots indirectly.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

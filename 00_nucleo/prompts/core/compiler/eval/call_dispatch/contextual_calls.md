@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/contextual_calls
-Hash do Código: 17ede1df
+Hash do Código: f34ea047
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -69,3 +69,7 @@ fmt/V1/V5/V15/V26/reverse/differential SARIF without new error. Uniform V19 stay
 informational with alternative matrix/behavior relation; no suppression/config
 change. Heavy commands sequential under 12 GiB/High 10 GiB/swap0/jobs1. No publication/
 commit/merge/release or global-objective closure claim.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

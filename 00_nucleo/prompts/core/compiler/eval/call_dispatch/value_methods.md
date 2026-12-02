@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/value_methods
-Hash do Código: 188db92e
+Hash do Código: 9a764979
 
 ## Ownership and evidence
 
@@ -114,3 +114,7 @@ exact SARIF delta. Preserve all earlier contracts and separately reported debts.
 `mm`, `cm` and `inches` convert through the language's raw scale (127 per point; 360 per mm, 3600 per cm, 9144 per inch). The selector functions take any selectable value as receiver; `and` and `or` place it after the others.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

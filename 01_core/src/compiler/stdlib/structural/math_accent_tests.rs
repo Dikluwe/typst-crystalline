@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_accent_tests.md
-//! @prompt-hash 8b08681d
+//! @prompt-hash 561f3741
 //! @layer L1
 #![cfg(test)]
 //!
@@ -487,7 +487,7 @@ fn p1429_rotas_bare_qualificada_e_wrappers_convergem() {
     }
 
     for (source, fragment) in [
-        ("$hat(x, y)$", "unexpected argument"),
+        ("$hat(x, y)$", "UnexpectedArgument"),
         ("$hat(foo: #1, x)$", "UnexpectedNamedArgument(foo)"),
         ("#set math.accent(foo: 1); $hat(x)$", "unknown property"),
         ("#set math.accent(size: 1); $hat(x)$", "relative length"),

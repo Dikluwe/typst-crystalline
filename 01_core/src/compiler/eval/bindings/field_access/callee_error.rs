@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/callee_error.md
-//! @prompt-hash d983fff2
+//! @prompt-hash d2793454
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -102,56 +102,58 @@ pub(in crate::compiler::eval) fn field_callee_error(
     match eval_value_field_access(target.clone(), field, span) {
         Ok(callee_value) => {
             let mut err = if is_dict {
-                SourceDiagnostic::error(
-                    span,
-                    "cannot directly call dictionary keys as functions",
-                )
+                key_diag(span, MessageKey::CannotCallDictKeys, vec![])
             } else if is_named {
-                SourceDiagnostic::error(
-                    span,
-                    "cannot directly call named argument fields as functions",
-                )
+                key_diag(span, MessageKey::CannotCallNamedFields, vec![])
             } else {
                 let (kind, name) = element_or_type_with_name(target);
-                SourceDiagnostic::error(
+                let key = if kind == "element" {
+                    MessageKey::NotValidMethodForElement
+                } else {
+                    MessageKey::NotValidMethodForType
+                };
+                key_diag(
                     span,
-                    format!("`{field}` is not a valid method for {kind} `{name}`"),
+                    key,
+                    vec![MessageArg::Name(field.to_string()), MessageArg::Name(name)],
                 )
             };
             let full_text = access.to_untyped().clone().into_text();
             if matches!(callee_value, Value::Func(_)) {
-                err = err.with_hint(format!(
-                    "to call the stored function, wrap the field access in parentheses: `({full_text})(..)`"
+                err = err.with_hint_key(Message::new(
+                    MessageKey::TryCallStoredFunction,
+                    vec![MessageArg::Text(full_text.to_string())],
                 ));
             } else {
-                let what = if is_dict {
-                    "key"
+                let key = if is_dict {
+                    MessageKey::TryAccessKeyRemovingArguments
                 } else if is_named {
-                    "argument"
+                    MessageKey::TryAccessArgumentRemovingArguments
                 } else {
-                    "field"
+                    MessageKey::TryAccessFieldRemovingArguments
                 };
-                err = err.with_hint(format!(
-                    "to access the `{field}` {what}, remove the function arguments: `{full_text}`"
+                err = err.with_hint_key(Message::new(
+                    key,
+                    vec![MessageArg::Name(field.to_string()), MessageArg::Text(full_text.to_string())],
                 ));
             }
             if is_dict {
-                err = err.with_hint(
-                    "dictionary keys cannot be used with method syntax as keys could conflict with built-in method names".to_string(),
-                );
+                err = err.with_hint_key(Message::new(MessageKey::DictKeysNoMethodSyntax, vec![]));
             } else if is_named {
-                err = err.with_hint(
-                    "named arguments cannot be used with method syntax as argument names could conflict with built-in method names".to_string(),
-                );
+                err = err.with_hint_key(Message::new(MessageKey::NamedArgsNoMethodSyntax, vec![]));
             }
             Some(vec![err])
         }
         Err(_) => {
             let (kind, name) = element_or_type_with_name(target);
-            Some(vec![SourceDiagnostic::error(
-                span,
-                format!("{kind} {name} has no method `{field}`"),
-            )])
+            let key = if kind == "element" {
+                MessageKey::ElementHasNoMethod
+            } else {
+                MessageKey::TypeHasNoMethod
+            };
+            let name_arg =
+                if kind == "element" { MessageArg::Name(name) } else { MessageArg::Type(name) };
+            Some(key_diags(span, key, vec![name_arg, MessageArg::Name(field.to_string())]))
         }
     }
 }

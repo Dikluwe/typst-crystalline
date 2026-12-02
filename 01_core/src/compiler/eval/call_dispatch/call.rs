@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash de1f13cd
+//! @prompt-hash 97a3c560
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -449,14 +449,14 @@ mod call_once_tests {
     fn call_once_unknown_methods_do_not_execute_arguments() {
         let world = ImportMockWorld::new("", &[]);
         for (receiver, message) in [
-            ("calc", "module `calc` does not contain `__missing`"),
-            ("array", "type array does not contain field `__missing`"),
-            ("[abc]", "element text has no method `__missing`"),
-            ("(1,2)", "type array has no method `__missing`"),
-            ("(a:1)", "type dictionary has no method `__missing`"),
-            ("\"abc\"", "type string has no method `__missing`"),
-            ("42", "type integer has no method `__missing`"),
-            ("version(1,2,3)", "type version has no method `__missing`"),
+            ("calc", "ModuleNoItem(calc, __missing)"),
+            ("array", "TypeDoesNotContainFieldTicks(array, __missing)"),
+            ("[abc]", "ElementHasNoMethod(text, __missing)"),
+            ("(1,2)", "TypeHasNoMethod(array, __missing)"),
+            ("(a:1)", "TypeHasNoMethod(dictionary, __missing)"),
+            ("\"abc\"", "TypeHasNoMethod(string, __missing)"),
+            ("42", "TypeHasNoMethod(integer, __missing)"),
+            ("version(1,2,3)", "TypeHasNoMethod(version, __missing)"),
         ] {
             let expr = format!("({receiver}).__missing(panic(\"argument executed\"))");
             let (result, _) = eval_expression(&world, &expr);
@@ -665,7 +665,7 @@ mod call_once_tests {
                 let expected = if callable {
                     "PanickedWith(argument executed)".to_owned()
                 } else {
-                    format!("expected function, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(&value))
+                    format!("ExpectedFound(function, {})", crate::compiler::eval::operators::error_formatting::vanilla_type_name(&value))
                 };
                 let errors = super::super::invoke::invoke_resolved_call(
                     Some(value),
@@ -994,10 +994,10 @@ mod borrowed_len_tests {
         error(
             &world,
             "{let a=(1,2);a.__missing(panic(\"must not run\"))}",
-            "type array has no method `__missing`",
+            "TypeHasNoMethod(array, __missing)",
         );
-        error(&world, "{let a=7;a.len()}", "type integer has no method `len`");
-        error(&world, "missing_c15.len()", "unknown variable `missing_c15`");
+        error(&world, "{let a=7;a.len()}", "TypeHasNoMethod(integer, len)");
+        error(&world, "missing_c15.len()", "UnknownVariable(missing_c15)");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/identity.md
-//! @prompt-hash 2a888ce9
+//! @prompt-hash 667f6dbd
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -121,7 +121,10 @@ pub(in crate::compiler::eval) fn warn_deprecated_symbol_binding(
     let in_math = is_effective_symbol_module(scopes, module, "math");
     if in_sym || (in_math && field != "join") {
         if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(field) {
-            engine.sink.warn_note(span, msg, "");
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                span,
+                Message::new(MessageKey::External, vec![MessageArg::External(msg.to_string())]),
+            ));
         }
     }
 }

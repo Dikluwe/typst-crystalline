@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/arguments.md
-//! @prompt-hash e735d459
+//! @prompt-hash 497fab9a
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -84,10 +84,11 @@ fn evaluate_args(
                         occurrences.extend(args.occurrence_sequence());
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             spread.span(),
-                            format!("cannot spread {}", vanilla_type_name(&other)),
-                        )]);
+                            MessageKey::CannotSpread,
+                            vec![MessageArg::Type(vanilla_type_name(&other).to_string())],
+                        ));
                     }
                 }
             }

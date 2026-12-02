@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 2a948085
+//! @prompt-hash 7dc8532f
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -715,7 +715,7 @@ mod tests {
         assert!(
             html_errors
                 .iter()
-                .any(|e| e.message.contains("the `html` feature is not enabled")),
+                .any(|e| e.described() == "FieldFeatureNotEnabled(html, html)"),
             "{html_errors:?}"
         );
     }
@@ -949,7 +949,7 @@ mod tests {
         assert!(
             html_errors
                 .iter()
-                .any(|e| e.message.contains("the `html` feature is not enabled")),
+                .any(|e| e.described() == "FieldFeatureNotEnabled(html, html)"),
             "{html_errors:?}"
         );
     }
@@ -1243,7 +1243,7 @@ mod tests {
         assert!(
             html_errors
                 .iter()
-                .any(|e| e.message.contains("the `html` feature is not enabled")),
+                .any(|e| e.described() == "FieldFeatureNotEnabled(html, html)"),
             "{html_errors:?}"
         );
     }

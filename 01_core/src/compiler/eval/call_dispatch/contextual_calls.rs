@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md
-//! @prompt-hash 678372ad
+//! @prompt-hash 7db4170b
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -46,10 +46,7 @@ pub(super) fn try_contextual_call(
                 std::ptr::fn_addr_eq(addr, native_measure as fn(_, _, _, _) -> _)
             }) {
                 if !ctx.in_context {
-                    return Err(vec![SourceDiagnostic::error(
-                        call.callee().span(),
-                        "measure() can only be used inside context".to_string(),
-                    )]);
+                    return Err(context_required_diags(call.callee().span()));
                 }
                 let args = eval_args(call.args(), scopes, ctx, engine)?;
                 let body = extract_measure_body(&args)?;
@@ -107,19 +104,17 @@ pub(super) fn try_contextual_call(
                 let func = match args.items.as_slice() {
                     [Value::Func(f)] => f.clone(),
                     [other] => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             call.callee().span(),
-                            format!(
-                                "layout() requer uma função, recebeu {}",
-                                other.type_name()
-                            ),
-                        )]);
+                            &["function"],
+                            other,
+                        ));
+                    }
+                    [] => {
+                        return Err(missing_arg_diags(call.callee().span(), "func"));
                     }
                     _ => {
-                        return Err(vec![SourceDiagnostic::error(
-                            call.callee().span(),
-                            "layout() requer exatamente 1 argumento".to_string(),
-                        )]);
+                        return Err(unexpected_arg_diags(call.callee().span()));
                     }
                 };
                 // Dimensões do container (single-pass graded — P792 scope-out two-pass).

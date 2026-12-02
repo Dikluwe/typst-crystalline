@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 2d9a61bc
+Hash do Código: 189cc880
 
 
 Núcleos Tekt:
@@ -386,3 +386,7 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 The span anchor of a native HTML call no longer reads the text of the error: it asks `unexpected_argument_name`, which reads the key `UnexpectedNamedArgument` of a keyed diagnostic and, for legacy diagnostics, the prefix of the message. Behaviour for legacy diagnostics is unchanged.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

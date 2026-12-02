@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_root_evaluation_tests.md
-//! @prompt-hash e4106d25
+//! @prompt-hash 7778f489
 //! @layer L1
 #![cfg(test)]
 //!
@@ -224,7 +224,7 @@ fn p1426_sintaxe_bare_preserva_vazio_none_e_conteudo() {
 fn p1426_root_bare_exige_slots_e_preserva_presenca() {
     let error = evaluate("$root(x)$").unwrap_err();
     assert_eq!(error.len(), 1);
-    assert!(error[0].message.contains("missing argument: radicand"));
+    assert!(error[0].described().contains("MissingArgument(radicand)"));
 
     let empty = evaluated_root("$root(, x)$");
     let none = evaluated_root("$root(#none, x)$");

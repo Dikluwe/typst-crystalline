@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access.md
-//! @prompt-hash f5b3808f
+//! @prompt-hash 48c0f688
 //! @layer L1
 //! @updated 2026-09-20
 //!
@@ -15,11 +15,17 @@ use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
 use crate::compiler::scopes::Scopes;
-use crate::compiler::stdlib::native_str_from_unicode;
+use crate::compiler::stdlib::{
+    context_required_diags, external_diags, found_diags, key_diag, key_diags,
+    missing_arg_diags, native_str_from_unicode, positional_named_diag,
+    unexpected_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::engine::Engine;
 use crate::entities::func::Func;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::{Type, Value};
 
@@ -112,7 +118,7 @@ mod p1324_tests {
                                     field,
                                     span,
                                     &format!(
-                                        "function `{public}` does not contain field `{field}`"
+                                        "FunctionNoField({public}, {field})"
                                     ),
                                 );
                             }
@@ -143,7 +149,7 @@ mod p1324_tests {
                         f.clone(),
                         "missing",
                         span,
-                        "function `owner` does not contain field `missing`",
+                        "FunctionNoField(owner, missing)",
                     );
                     for (field, expected) in [
                         ("present", Value::Int(713)),
@@ -178,7 +184,7 @@ mod p1324_tests {
                         f.clone(),
                         "different",
                         span,
-                        "function `original` does not contain field `different`",
+                        "FunctionNoField(original, different)",
                     );
                 }
                 assert!(f.namespace().is_none());
@@ -206,7 +212,7 @@ mod p1324_tests {
                     wrapped(closure.clone(), depth),
                     "missing",
                     span,
-                    "cannot access fields on user-defined functions",
+                    "CannotAccessFieldsOnUserFunctions",
                 );
             }
         }
@@ -217,7 +223,7 @@ mod p1324_tests {
                         wrapped(f.clone(), depth),
                         "missing",
                         span,
-                        "cannot access fields on type function",
+                        "CannotAccessFieldsOnType(function)",
                     );
                 }
             }
@@ -267,7 +273,7 @@ mod p1324_tests {
                     wrapped(f.clone(), depth),
                     "missing",
                     span,
-                    "cannot access fields on type function",
+                    "CannotAccessFieldsOnType(function)",
                 );
             }
         }
@@ -305,7 +311,7 @@ mod tests {
         for name in ["csv", "read", "xml", "unlisted-native"] {
             assert_error(
                 native(name),
-                &format!("function `{name}` does not contain field `missing`"),
+                &format!("FunctionNoField({name}, missing)"),
             );
         }
     }
@@ -318,7 +324,7 @@ mod tests {
                 .with(Args::positional(vec![Value::Int(7)]))
                 .with(Args::positional(vec![])),
         ] {
-            assert_error(f, "function `abs` does not contain field `missing`");
+            assert_error(f, "FunctionNoField(abs, missing)");
         }
     }
 
@@ -327,7 +333,7 @@ mod tests {
         let f = Func::native_with_engine("eval", |_, _, _, _, _, _| {
             panic!("field lookup must not call engine native")
         });
-        assert_error(f, "function `eval` does not contain field `missing`");
+        assert_error(f, "FunctionNoField(eval, missing)");
     }
 
     #[test]
@@ -362,11 +368,11 @@ mod tests {
                 }
                 assert_error(
                     f.clone(),
-                    "function `same-name` does not contain field `missing`",
+                    "FunctionNoField(same-name, missing)",
                 );
                 assert_error(
                     f.with(Args::positional(vec![])),
-                    "function `same-name` does not contain field `missing`",
+                    "FunctionNoField(same-name, missing)",
                 );
             }
         }
@@ -418,16 +424,16 @@ mod tests {
             module: PluginModuleId(1),
             name: "csv".into(),
         });
-        assert_error(closure.clone(), "cannot access fields on user-defined functions");
+        assert_error(closure.clone(), "CannotAccessFieldsOnUserFunctions");
         assert_error(
             closure.with(Args::positional(vec![])),
-            "cannot access fields on user-defined functions",
+            "CannotAccessFieldsOnUserFunctions",
         );
         for f in [element, plugin] {
-            assert_error(f.clone(), "cannot access fields on type function");
+            assert_error(f.clone(), "CannotAccessFieldsOnType(function)");
             assert_error(
                 f.with(Args::positional(vec![])),
-                "cannot access fields on type function",
+                "CannotAccessFieldsOnType(function)",
             );
         }
     }
@@ -544,7 +550,7 @@ mod p1325_tests {
                 features,
             );
             let errors = match result {
-                Ok(_) => panic!("expected error for {text}"),
+                Ok(_) => panic!("Expected(error for {text})"),
                 Err(errors) => errors,
             };
             assert_eq!(errors.len(), 1, "{text}");
@@ -574,7 +580,7 @@ mod p1325_tests {
             ),
             ("#let result = (\n  (x: 1)\n).absent", "absent"),
         ] {
-            check(text, field, &format!("dictionary does not contain key \"{field}\""));
+            check(text, field, &format!("DictMissingKey(\"{field}\")"));
         }
     }
 
@@ -589,7 +595,7 @@ mod p1325_tests {
                 "strong",
             ),
         ] {
-            check(text, field, &format!("{kind} does not have field \"{field}\""));
+            check(text, field, &format!("ElementNoField({kind}, {field})"));
         }
     }
 
@@ -601,7 +607,7 @@ mod p1325_tests {
             ("#let f = 1.0\n#let result = f.ausência", "ausência"),
             ("#let result = (1.0).is-nan", "is-nan"),
         ] {
-            check(text, field, "cannot access fields on type float");
+            check(text, field, "CannotAccessFieldsOnType(float)");
         }
     }
 
@@ -722,7 +728,7 @@ mod p1325_located_tests {
                 eval_markup(world.source.root(), &mut scopes, &mut ctx, &mut engine)
                     .unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "text does not have field \"nope\"");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "ElementNoField(text, nope)");
             assert_eq!(world.source.span_byte_range(errors[0].span), Some(1..text.len()));
             assert!(errors[0].hints.is_empty());
             assert!(errors[0].trace.is_empty());
@@ -875,7 +881,7 @@ mod p1338_tests {
                     .unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(crate::entities::source_result::described(&d), "cannot access fields on type array");
+                    assert_eq!(crate::entities::source_result::described(&d), "CannotAccessFieldsOnType(array)");
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -927,7 +933,7 @@ mod p1338_tests {
             ("#let início = ()\n#(\n (início)\n .desconhecido\n)", "desconhecido"),
             ("#let repeated = (none,)\n#repeated.repeated", "repeated"),
         ] {
-            check_ast(text, Some(field), "cannot access fields on type array");
+            check_ast(text, Some(field), "CannotAccessFieldsOnType(array)");
         }
     }
 
@@ -941,13 +947,13 @@ mod p1338_tests {
     #[test]
     fn p1338_preserve_other_categories_diagnostics() {
         for (text, anchor, message) in [
-            ("#((1pt).nope)", "(1pt).nope", "length does not contain field \"nope\""),
-            ("#array.nope", "nope", "type array does not contain field `nope`"),
-            ("#(true.nope)", "nope", "cannot access fields on type boolean"),
-            ("#(none.nope)", "nope", "cannot access fields on type none"),
-            ("#(auto.nope)", "nope", "cannot access fields on type auto"),
-            ("#((12).nope)", "nope", "cannot access fields on type integer"),
-            ("#(\"abc\".nope)", "nope", "cannot access fields on type string"),
+            ("#((1pt).nope)", "(1pt).nope", "DoesNotContainField(length, nope)"),
+            ("#array.nope", "nope", "TypeDoesNotContainFieldTicks(array, nope)"),
+            ("#(true.nope)", "nope", "CannotAccessFieldsOnType(boolean)"),
+            ("#(none.nope)", "nope", "CannotAccessFieldsOnType(none)"),
+            ("#(auto.nope)", "nope", "CannotAccessFieldsOnType(auto)"),
+            ("#((12).nope)", "nope", "CannotAccessFieldsOnType(integer)"),
+            ("#(\"abc\".nope)", "nope", "CannotAccessFieldsOnType(string)"),
         ] {
             check_ast(text, Some(anchor), message);
         }
@@ -1093,7 +1099,7 @@ mod p1337_tests {
     #[test]
     fn p1338_successor_array_missing_message_and_field_span() {
         // Array is an excluded baseline debt, not a P1337 parity correction.
-        check_ast("#((1, 2).missing)", "missing", "cannot access fields on type array");
+        check_ast("#((1, 2).missing)", "missing", "CannotAccessFieldsOnType(array)");
     }
 
     #[test]
@@ -1118,7 +1124,7 @@ mod p1337_tests {
                         eval_value_field_access(value.clone(), field, span).unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(crate::entities::source_result::described(&d), format!("cannot access fields on type {name}"));
+                    assert_eq!(crate::entities::source_result::described(&d), format!("CannotAccessFieldsOnType({name})"));
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -1153,7 +1159,7 @@ mod p1337_tests {
                 ),
                 (format!("#let repeated = {literal}\n#repeated.repeated"), "repeated"),
             ] {
-                check_ast(&text, field, &format!("cannot access fields on type {name}"));
+                check_ast(&text, field, &format!("CannotAccessFieldsOnType({name})"));
             }
         }
     }
@@ -1317,7 +1323,7 @@ mod p1336_tests {
                     assert_eq!(errors.len(), 1);
                     assert_eq!(
                         crate::entities::source_result::described(&errors[0]),
-                        format!("cannot access fields on type {name}")
+                        format!("CannotAccessFieldsOnType({name})")
                     );
                     assert_eq!(errors[0].span, span);
                     assert_eq!(errors[0].severity, Severity::Error);
@@ -1338,7 +1344,7 @@ mod p1336_tests {
             ("#let n = 7\n#(\n (n)\n .missing\n)", "missing"),
             ("#((3).bit-and)", "bit-and"),
         ] {
-            check_ast(text, field, "cannot access fields on type integer");
+            check_ast(text, field, "CannotAccessFieldsOnType(integer)");
         }
     }
 
@@ -1351,16 +1357,16 @@ mod p1336_tests {
             ("#let texto = \"ação\"\n#texto.ausência", "ausência"),
             ("#let s = \"abc\"\n#(\n (s)\n .missing\n)", "missing"),
         ] {
-            check_ast(text, field, "cannot access fields on type string");
+            check_ast(text, field, "CannotAccessFieldsOnType(string)");
         }
     }
 
     #[test]
     fn p1337_successor_bool_none_auto_lookup_names_and_ast_span() {
         for (text, anchor, message) in [
-            ("#(true.nope)", "nope", "cannot access fields on type boolean"),
-            ("#(none.nope)", "nope", "cannot access fields on type none"),
-            ("#(auto.nope)", "nope", "cannot access fields on type auto"),
+            ("#(true.nope)", "nope", "CannotAccessFieldsOnType(boolean)"),
+            ("#(none.nope)", "nope", "CannotAccessFieldsOnType(none)"),
+            ("#(auto.nope)", "nope", "CannotAccessFieldsOnType(auto)"),
         ] {
             check_ast(text, anchor, message);
         }
@@ -1520,18 +1526,18 @@ mod p1326_tests {
             ("#let f(x) = panic(\"must not run\")\n#f.nope(7)", "nope"),
             ("#let f(x) = x\n#let alias = f.with(4)\n#alias.nope()", "nope"),
         ] {
-            error(text, field, "cannot access fields on user-defined functions");
+            error(text, field, "CannotAccessFieldsOnUserFunctions");
         }
     }
     #[test]
     fn p1326_full_ast_native_module_dict_content_float_boundaries() {
         for (text, field, message) in [
-            ("#json.nope", "nope", "function `json` does not contain field `nope`"),
-            ("#csv.nope", "nope", "function `csv` does not contain field `nope`"),
-            ("#calc.nope", "nope", "module `calc` does not contain `nope`"),
-            ("#((x: 1).nope)", "nope", "dictionary does not contain key \"nope\""),
-            ("#(strong[x].nope)", "nope", "strong does not have field \"nope\""),
-            ("#((1.0).nope)", "nope", "cannot access fields on type float"),
+            ("#json.nope", "nope", "FunctionNoField(json, nope)"),
+            ("#csv.nope", "nope", "FunctionNoField(csv, nope)"),
+            ("#calc.nope", "nope", "ModuleNoItem(calc, nope)"),
+            ("#((x: 1).nope)", "nope", "DictMissingKey(\"nope\")"),
+            ("#(strong[x].nope)", "nope", "ElementNoField(strong, nope)"),
+            ("#((1.0).nope)", "nope", "CannotAccessFieldsOnType(float)"),
         ] {
             error(text, field, message);
         }
@@ -1686,16 +1692,16 @@ mod p1471_tests {
                     assert_eq!(
                         crate::entities::source_result::described(&d),
                         format!(
-                            "cannot access field `{field}` because the `a11y-extras` feature is not enabled"
+                            "FieldFeatureNotEnabled({field}, a11y-extras)"
                         ),
                         "{expr} em {features:?}"
                     );
                     assert_eq!(d.severity, Severity::Error);
                     assert_eq!(
-                        d.hints,
+                        d.described_hints(),
                         vec![
-                            "try enabling the `a11y-extras` feature".to_string(),
-                            "see https://typst.app/help/compiler-features for more details"
+                            "TryEnablingFeature(a11y-extras)".to_string(),
+                            "SeeCompilerFeatures"
                                 .to_string(),
                         ],
                         "{expr} em {features:?}"
@@ -1737,7 +1743,7 @@ mod p1471_tests {
         assert_eq!(err.len(), 1);
         assert_ne!(
             crate::entities::source_result::described(&err[0]),
-            "cannot access field `table-summary` because the `a11y-extras` feature is not enabled",
+            "FieldFeatureNotEnabled(table-summary, a11y-extras)",
             "eval_value_field_access pura não deve aplicar o gate a11y: {}",
             crate::entities::source_result::described(&err[0])
         );

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 6add27ec
+Hash do Código: ebcdeaef
 
 
 **Layer:** L1
@@ -568,3 +568,7 @@ full core/math controls, build and lint after restricted resealing.
 Expose the set-rule schema to the evaluator as `set_schema`, for get rules.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

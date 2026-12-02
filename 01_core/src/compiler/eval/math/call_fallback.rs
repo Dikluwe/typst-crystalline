@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash 4410427a
+//! @prompt-hash de6ae7c6
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -83,7 +83,10 @@ pub(super) fn eval_math_call_fallback(
         // **P958** — idem via módulo `sym` (símbolos bare de
         // P795), com warning de depreciação verbatim (P820).
         if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(&name) {
-            engine.sink.warn_note(call.callee().span(), msg, "");
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                call.callee().span(),
+                Message::new(MessageKey::External, vec![MessageArg::External(msg.to_string())]),
+            ));
         }
         let func =
             crate::compiler::stdlib::symbol_accent_func(sym.value.as_str(), call.span());
@@ -222,7 +225,7 @@ $class("relation",x)$"#
             "$unknown(..nothere)$",
         ] {
             let error = evaluate(source).expect_err("unresolved head");
-            assert_eq!(error[0].message, "unknown variable `unknown`", "{source}");
+            assert_eq!(error[0].described(), "UnknownVariable(unknown)", "{source}");
             assert!(!error[0].span.is_detached(), "actual callee origin");
         }
     }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash c3825ed6
+//! @prompt-hash 3cc255ea
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -262,10 +262,14 @@ pub(super) fn eval_p1293_math_args(
                         }
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             spread.span(),
-                            format!("cannot spread {}", other.type_name()),
-                        )]);
+                            MessageKey::CannotSpread,
+                            vec![MessageArg::Type(
+                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
+                                    .to_string(),
+                            )],
+                        ));
                     }
                 }
             }
@@ -290,7 +294,9 @@ pub(super) fn unparse_math_args(
     callee: &crate::entities::syntax_node::SyntaxNode,
 ) -> SourceResult<Content> {
     let name = callee.clone().into_text();
-    let not_function = format!("`{name}` is not a function");
+    let not_function = || {
+        Message::new(MessageKey::NotAFunction, vec![MessageArg::Name(name.to_string())])
+    };
     let mut body = Vec::new();
     let mut errors = Vec::new();
     for piece in math_arg_pieces(call_args) {
@@ -316,23 +322,23 @@ pub(super) fn unparse_math_args(
             MathArgPiece::Arg(Arg::Named(named)) => {
                 let fixed = named.to_untyped().clone().into_text().to_string().replacen(':', "\\:", 1);
                 errors.push(
-                    SourceDiagnostic::error(
-                        named.span(),
-                        "named-argument syntax can only be used with functions",
-                    )
-                    .with_hint(not_function.clone())
-                    .with_hint(format!("to render the colon as text, escape it: `{fixed}`")),
+                    key_diag(named.span(), MessageKey::NamedArgSyntaxFunctionsOnly, vec![])
+                        .with_hint_key(not_function())
+                        .with_hint_key(Message::new(
+                            MessageKey::TryEscapeColon,
+                            vec![MessageArg::Text(fixed)],
+                        )),
                 );
             }
             MathArgPiece::Arg(Arg::Spread(spread)) => {
                 let fixed = spread.to_untyped().clone().into_text().to_string().replacen("..", ".. ", 1);
                 errors.push(
-                    SourceDiagnostic::error(
-                        spread.span(),
-                        "spread-argument syntax can only be used with functions",
-                    )
-                    .with_hint(not_function.clone())
-                    .with_hint(format!("to render the dots as text, add a space: `{fixed}`")),
+                    key_diag(spread.span(), MessageKey::SpreadArgSyntaxFunctionsOnly, vec![])
+                        .with_hint_key(not_function())
+                        .with_hint_key(Message::new(
+                            MessageKey::TryAddSpaceAfterDots,
+                            vec![MessageArg::Text(fixed)],
+                        )),
                 );
             }
         }
@@ -393,33 +399,28 @@ pub(super) fn call_lr_wrapper(
                     },
                     Value::Relative(rel) => rel,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             occurrence.value_span,
-                            format!(
-                                "expected relative length, found {}",
-                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
-                            ),
-                        )]);
+                            &["relative length"],
+                            &other,
+                        ));
                     }
                 };
                 size = Some(rel);
             }
             (Some(name), _) => {
-                return Err(vec![SourceDiagnostic::error(
-                    occurrence.span,
-                    format!("unexpected argument: {name}"),
-                )]);
+                return Err(vec![unexpected_named_diag(occurrence.span, name)]);
             }
             (None, value) if body.is_none() => {
                 body = Some(super::value_to_display_content(value).unwrap_or(Content::Empty));
             }
             (None, _) => {
-                return Err(vec![SourceDiagnostic::error(occurrence.span, "unexpected argument")]);
+                return Err(unexpected_arg_diags(occurrence.span));
             }
         }
     }
     let Some(body) = body else {
-        return Err(vec![SourceDiagnostic::error(call.span(), "missing argument: body")]);
+        return Err(missing_arg_diags(call.span(), "body"));
     };
     Ok(match size {
         Some(size) => Content::math_lr(
@@ -559,10 +560,14 @@ pub(super) fn eval_p1431_mat_args(
                     }
                     Value::Args(args) => occurrences.extend(args.occurrence_sequence()),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             spread.span(),
-                            format!("cannot spread {}", other.type_name()),
-                        )]);
+                            MessageKey::CannotSpread,
+                            vec![MessageArg::Type(
+                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
+                                    .to_string(),
+                            )],
+                        ));
                     }
                 }
             }
@@ -668,8 +673,8 @@ $mat(delim:aa,a)$",
             [("$mat(delim:none,a)$", "none"), ("$mat(align:left,a)$", "left")]
         {
             let error = evaluate(source).expect_err("bare math identifier must fail");
-            assert_eq!(error[0].message, format!("unknown variable `{name}`"));
-            assert!(!error[0].hints.is_empty());
+            assert_eq!(error[0].described(), format!("UnknownVariable({name})"));
+            assert!(!error[0].described_hints().is_empty());
         }
         assert!(evaluate("$mat(delim:#none,align:#left,a)$").is_ok());
         assert!(evaluate(

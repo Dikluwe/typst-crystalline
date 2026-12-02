@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/method_dispatch
-Hash do Código: 0a7ed794
+Hash do Código: c678574a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -108,3 +108,7 @@ mutable place as target before match and reference it in complement, or referenc
 original callee with ignored payload. Keep explicit flat groups/same members/
 returns, no V20/V19 suppression or duplicate classification. Preserve39-alternative
 matrices/effects/original pointer.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

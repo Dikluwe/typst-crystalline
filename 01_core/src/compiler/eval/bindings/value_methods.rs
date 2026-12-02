@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods.md
-//! @prompt-hash b2b2cb2f
+//! @prompt-hash f6388a59
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -29,12 +29,14 @@ use crate::entities::counter::Counter;
 use crate::entities::element_kind::ElementKind;
 use crate::entities::engine::Engine;
 use crate::entities::selector::Selector;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_diags, key_diags, missing_arg_diags, unexpected_arg_diags, unexpected_named_diag,
+};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::state::State;
 use crate::entities::value::Value;
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::{eval_expr, EvalContext};
 
 mod color;
