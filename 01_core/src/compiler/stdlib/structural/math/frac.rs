@@ -1,19 +1,21 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/frac.md
-//! @prompt-hash d0d7febe
+//! @prompt-hash ee1e3f52
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Cast e construção semântica de `math.frac`.
 
-use super::vanilla_type_name_class;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{arity_diags, expected_diag, found_diag, positional_named_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
+
+const FRAC_STYLES: [&str; 3] = ["\"vertical\"", "\"skewed\"", "\"horizontal\""];
 
 fn math_frac_style(
     value: &Value,
@@ -26,17 +28,8 @@ fn math_frac_style(
         Value::Str(value) if value.as_str() == "horizontal" => {
             Ok(MathFracStyle::Horizontal)
         }
-        Value::Str(_) => Err(vec![SourceDiagnostic::error(
-            span,
-            "expected \"vertical\", \"skewed\", or \"horizontal\"".to_string(),
-        )]),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected \"vertical\", \"skewed\", or \"horizontal\", found {}",
-                vanilla_type_name_class(other)
-            ),
-        )]),
+        Value::Str(_) => Err(vec![expected_diag(span, &FRAC_STYLES)]),
+        other => Err(vec![found_diag(span, &FRAC_STYLES, other)]),
     }
 }
 
@@ -48,29 +41,15 @@ fn math_frac_operand(value: &Value, span: Span) -> SourceResult<Content> {
 pub(crate) fn math_frac_content(args: &Args) -> SourceResult<Content> {
     for positional in ["num", "denom"] {
         if args.named.contains_key(positional) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("the argument `{positional}` is positional"),
-            )]);
+            return Err(vec![positional_named_diag(args.span, positional)]);
         }
     }
     if let Some((name, _)) = args.named.iter().find(|(name, _)| name.as_str() != "style")
     {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
     let [num, den] = args.items.as_slice() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            match args.items.len() {
-                0 => "missing argument: num",
-                1 => "missing argument: denom",
-                _ => "unexpected argument",
-            }
-            .to_string(),
-        )]);
+        return Err(arity_diags(args.span, args.items.len(), &["num", "denom"]));
     };
     let mut style = None;
     for occurrence in args.occurrence_sequence() {
@@ -230,8 +209,8 @@ $frac(1,2,style:"horizontal")$"#;
         let error = errors
             .iter()
             .find(|e| {
-                e.message
-                    == r#"expected "vertical", "skewed", or "horizontal", found boolean"#
+                crate::entities::source_result::described(&e)
+                    == r#"ExpectedFound("vertical"|"skewed"|"horizontal", boolean)"#
             })
             .unwrap_or_else(|| panic!("{errors:?}"));
         let start = text.find("true").unwrap();

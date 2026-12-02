@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_lines.md
-//! @prompt-hash 69e5fa75
+//! @prompt-hash 22b0a057
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -19,7 +19,8 @@ use crate::entities::content::Content;
 use crate::entities::geometry::Stroke;
 use crate::entities::layout_types::{Align2D, Color, HAlign, VAlign};
 use crate::entities::paint::Paint;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, found_name_diag, found_text_diag, key_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -42,12 +43,10 @@ fn line_track(args: &Args, name: &str) -> SourceResult<usize> {
     match args.named.get(name) {
         None | Some(Value::Auto) => Ok(usize::MAX),
         Some(Value::Int(n)) if *n >= 0 => Ok(*n as usize),
-        Some(other) => Err(vec![SourceDiagnostic::error(
+        Some(other) => Err(vec![found_diag(
             crate::compiler::stdlib::layout::named_value_span(args, name),
-            format!(
-                "expected integer or auto, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)
-            ),
+            &["integer", "auto"],
+            other,
         )]),
     }
 }
@@ -55,21 +54,19 @@ fn line_track(args: &Args, name: &str) -> SourceResult<usize> {
 /// Helper P512 — extrai `start`/`end` comuns a hline/vline.
 fn extract_line_range(
     args: &Args,
-    fn_name: &str,
+    _fn_name: &str,
 ) -> SourceResult<(usize, Option<usize>)> {
     let start = match args.named.get("start") {
         Some(v) => match v {
             Value::Int(n) if *n >= 0 => *n as usize,
-            other => {
-                return Err(vec![SourceDiagnostic::error(
+            Value::Int(_) => {
+                return Err(vec![key_diag(
                     Span::detached(),
-                    format!(
-                        "{}(start): espera int >= 0, recebeu {}",
-                        fn_name,
-                        other.type_name()
-                    ),
+                    MessageKey::NumberMustBeAtLeastZero,
+                    vec![],
                 )])
             }
+            other => return Err(vec![found_diag(Span::detached(), &["integer"], other)]),
         },
         None => 0,
     };
@@ -77,30 +74,27 @@ fn extract_line_range(
         Some(v) => match v {
             Value::Auto | Value::None => None,
             Value::Int(n) if *n >= 0 => Some(*n as usize),
-            other => {
-                return Err(vec![SourceDiagnostic::error(
+            Value::Int(_) => {
+                return Err(vec![key_diag(
                     Span::detached(),
-                    format!(
-                        "{}(end): espera int >= 0 ou auto, recebeu {}",
-                        fn_name,
-                        other.type_name()
-                    ),
+                    MessageKey::NumberMustBePositive,
+                    vec![],
                 )])
+            }
+            other => {
+                return Err(vec![found_diag(Span::detached(), &["integer", "none"], other)])
             }
         },
         None => None,
     };
     if end.is_some_and(|end| end < start) {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "line cannot end before it starts",
-        )]);
+        return Err(vec![key_diag(args.span, MessageKey::LineEndsBeforeStart, vec![])]);
     }
     Ok((start, end))
 }
 
 /// Position of an hline: `top`, `bottom` or `auto` (grid lines package).
-fn hline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
+fn hline_position(args: &Args, _fn_name: &str) -> SourceResult<EcoString> {
     let position = match args.named.get("position") {
         Some(Value::Str(s)) => s.clone(),
         Some(Value::Align(Align2D { h: None, v: Some(VAlign::Top) })) => EcoString::from("top"),
@@ -108,37 +102,26 @@ fn hline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
             EcoString::from("bottom")
         }
         Some(value @ Value::Align(_)) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![found_text_diag(
                 crate::compiler::stdlib::layout::named_value_span(args, "position"),
-                format!(
-                    "expected `top` or `bottom`, found {}",
-                    crate::compiler::eval::repr::repr_value(value)
-                ),
+                &["`top`", "`bottom`"],
+                &crate::compiler::eval::repr::repr_value(value),
             )])
         }
         Some(Value::Auto) | Some(Value::None) | None => EcoString::from("auto"),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{fn_name}(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["alignment"], other)])
         }
     };
     if !matches!(position.as_str(), "top" | "bottom" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{fn_name}(position): deve ser 'top', 'bottom' ou 'auto'"),
-        )]);
+        return Err(vec![found_name_diag(Span::detached(), &["alignment"], "string")]);
     }
     Ok(position)
 }
 
 /// Position of a vline: `start`, `left`, `right` or `end`, kept as given and
 /// resolved by the text direction at layout; `auto` is `start`.
-fn vline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
+fn vline_position(args: &Args, _fn_name: &str) -> SourceResult<EcoString> {
     let position = match args.named.get("position") {
         Some(Value::Str(s)) => s.clone(),
         Some(Value::Align(Align2D { h: Some(h), v: None })) if *h != HAlign::Center => {
@@ -150,30 +133,19 @@ fn vline_position(args: &Args, fn_name: &str) -> SourceResult<EcoString> {
             })
         }
         Some(value @ Value::Align(_)) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![found_text_diag(
                 crate::compiler::stdlib::layout::named_value_span(args, "position"),
-                format!(
-                    "expected `start`, `left`, `right`, or `end`, found {}",
-                    crate::compiler::eval::repr::repr_value(value)
-                ),
+                &["`start`", "`left`", "`right`", "`end`"],
+                &crate::compiler::eval::repr::repr_value(value),
             )])
         }
         Some(Value::Auto) | Some(Value::None) | None => EcoString::from("start"),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{fn_name}(position): espera str, alignment ou auto, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["alignment"], other)])
         }
     };
     if !matches!(position.as_str(), "start" | "left" | "right" | "end" | "auto") {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{fn_name}(position): deve ser 'start', 'left', 'right', 'end' ou 'auto'"),
-        )]);
+        return Err(vec![found_name_diag(Span::detached(), &["alignment"], "string")]);
     }
     Ok(position)
 }

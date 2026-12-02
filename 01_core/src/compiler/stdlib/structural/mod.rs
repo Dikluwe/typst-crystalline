@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/mod.md
-//! @prompt-hash a1f36098
+//! @prompt-hash 95c31112
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -245,9 +245,9 @@ mod tests {
             Value::Content(Content::Parbreak),
         );
         let positional = call(&Args::positional(vec![Value::Int(1)])).unwrap_err();
-        assert_eq!(positional[0].message, "unexpected argument");
+        assert_eq!(crate::entities::source_result::described(&positional[0]), "UnexpectedArgument");
         let named = call(&named_args(&[("foo", Value::Bool(true))])).unwrap_err();
-        assert_eq!(named[0].message, "unexpected argument: foo");
+        assert_eq!(crate::entities::source_result::described(&named[0]), "UnexpectedNamedArgument(foo)");
     }
 
     fn document_args(named: &[(&str, Value)]) -> Args {
@@ -274,12 +274,15 @@ mod tests {
             )
             .unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "constructing a document is only supported in the bundle target",
+                crate::entities::source_result::described(&errors[0]),
+                "DocumentBundleOnly",
                 "{target:?}"
             );
             assert!(
-                errors[0].hints.iter().any(|hint| hint.contains("bundle")),
+                errors[0]
+                    .keyed_hints
+                    .iter()
+                    .any(|hint| hint.key == crate::entities::source_result::MessageKey::TryEnablingBundleTarget),
                 "{target:?}: {errors:?}"
             );
         }
@@ -370,11 +373,11 @@ mod tests {
     #[test]
     fn native_document_requires_path_and_body_and_preserves_metadata_defaults() {
         let missing_path = call_document(Args::positional(vec![])).unwrap_err();
-        assert_eq!(missing_path[0].message, "missing argument: path");
+        assert_eq!(crate::entities::source_result::described(&missing_path[0]), "MissingArgument(path)");
         let missing_body =
             call_document(Args::positional(vec![Value::Str("a.pdf".into())]))
                 .unwrap_err();
-        assert_eq!(missing_body[0].message, "missing argument: body");
+        assert_eq!(crate::entities::source_result::described(&missing_body[0]), "MissingArgument(body)");
 
         let v = call_document(document_args(&[])).unwrap();
         let Value::Content(Content::Document { title, author, date, keywords, .. }) = v
@@ -391,14 +394,14 @@ mod tests {
     fn native_document_rejects_unknown_named() {
         let errors =
             call_document(document_args(&[("foo", Value::Str("x".into()))])).unwrap_err();
-        assert!(errors[0].message.contains("foo"), "{errors:?}");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "UnexpectedNamedArgument(foo)");
     }
 
     #[test]
     fn native_document_rejects_bad_author_type() {
         let errors =
             call_document(document_args(&[("author", Value::Int(1))])).unwrap_err();
-        assert!(errors[0].message.contains("author"), "{errors:?}");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "ExpectedFound(string|array, integer)");
     }
 
     #[test]
@@ -421,7 +424,7 @@ mod tests {
         args.named.insert("path".into(), Value::Str("other.ttf".into()));
         args.items.push(Value::Str("payload".into()));
         let errors = call_asset(args).unwrap_err();
-        assert!(errors[0].message.contains("positional"), "{errors:?}");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "PositionalNamed(path)");
     }
 
     #[test]
@@ -430,7 +433,7 @@ mod tests {
             Args::positional(vec![Value::Str("x".into()), Value::Str("payload".into())]);
         args.named.insert("kind".into(), Value::Str("custom".into()));
         let errors = call_asset(args).unwrap_err();
-        assert_eq!(errors[0].message, "unexpected argument: kind");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "UnexpectedNamedArgument(kind)");
     }
 
     #[test]
@@ -450,16 +453,16 @@ mod tests {
     #[test]
     fn native_asset_rejects_missing_path_data_and_bad_path_type() {
         let missing_path = call_asset(Args::positional(vec![])).unwrap_err();
-        assert_eq!(missing_path[0].message, "missing argument: path");
+        assert_eq!(crate::entities::source_result::described(&missing_path[0]), "MissingArgument(path)");
         let missing_data =
             call_asset(Args::positional(vec![Value::Str("x".into())])).unwrap_err();
-        assert_eq!(missing_data[0].message, "missing argument: data");
+        assert_eq!(crate::entities::source_result::described(&missing_data[0]), "MissingArgument(data)");
         let bad_path = call_asset(Args::positional(vec![
             Value::Int(1),
             Value::Str("payload".into()),
         ]))
         .unwrap_err();
-        assert_eq!(bad_path[0].message, "expected string, found integer");
+        assert_eq!(crate::entities::source_result::described(&bad_path[0]), "ExpectedFound(string, integer)");
     }
 
     fn call_heading(args: Args) -> SourceResult<Value> {
@@ -537,22 +540,14 @@ mod tests {
     fn p806_par_sem_body_erro_literal_vanilla() {
         let args = Args::positional(vec![]);
         let err = call_par(args).unwrap_err();
-        assert!(
-            format!("{:?}", err).contains("missing argument: body"),
-            "mensagem literal do vanilla, obtido: {:?}",
-            err
-        );
+        assert_eq!(crate::entities::source_result::described(&err[0]), "MissingArgument(body)");
     }
 
     #[test]
     fn p806_par_tipo_errado_erro_expected_content() {
         let args = Args::positional(vec![Value::Int(5)]);
         let err = call_par(args).unwrap_err();
-        assert!(
-            format!("{:?}", err).contains("expected content, found int"),
-            "padrão expected/found, obtido: {:?}",
-            err
-        );
+        assert_eq!(crate::entities::source_result::described(&err[0]), "ExpectedFound(content, integer)");
     }
 
     #[test]
@@ -560,11 +555,7 @@ mod tests {
         let mut args = Args::positional(vec![Value::Content(Content::text("abc"))]);
         args.named.insert("foo".into(), Value::Int(1));
         let err = call_par(args).unwrap_err();
-        assert!(
-            format!("{:?}", err).contains("argumento nomeado inesperado em par(): 'foo'"),
-            "obtido: {:?}",
-            err
-        );
+        assert_eq!(crate::entities::source_result::described(&err[0]), "UnexpectedNamedArgument(foo)");
     }
 
     #[test]
@@ -1051,9 +1042,7 @@ mod tests {
     // Current-pin cast: eleven public names including diacritic.
     // Four other internal names remain rejected; historical tests archived.
 
-    const CAST_MSG: &str = "expected \"normal\", \"punctuation\", \"opening\", \
-         \"closing\", \"fence\", \"large\", \"relation\", \"unary\", \"binary\", \
-         \"vary\", or \"diacritic\"";
+    const CAST_ARGS: &str = "\"normal\"|\"punctuation\"|\"opening\"|\"closing\"|\"fence\"|\"large\"|\"relation\"|\"unary\"|\"binary\"|\"vary\"|\"diacritic\"";
 
     fn call_class(args: Args) -> SourceResult<Value> {
         native_math_class(
@@ -1100,15 +1089,10 @@ mod tests {
         for name in ["alphabetic", "glyph-part", "space", "special"] {
             let err = call_class(class_args(Value::Str(name.into())))
                 .expect_err(&format!("{name} deve ser rejeitado (cast vanilla)"));
-            assert!(
-                err[0].message.contains(CAST_MSG),
-                "{name}: mensagem deve ser o cast verbatim do vanilla; obteve: {}",
-                err[0].message
-            );
-            assert!(
-                !err[0].message.contains(", found"),
-                "string fora do domínio não leva sufixo found: {}",
-                err[0].message
+            assert_eq!(
+                crate::entities::source_result::described(&err[0]),
+                format!("Expected({CAST_ARGS})"),
+                "{name}: string fora do domínio não leva sufixo found"
             );
         }
     }
@@ -1116,18 +1100,19 @@ mod tests {
     #[test]
     fn p825a_nome_desconhecido_tem_mesmo_erro_de_cast() {
         let err = call_class(class_args(Value::Str("banana".into()))).unwrap_err();
-        assert!(err[0].message.contains(CAST_MSG), "obteve: {}", err[0].message);
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            format!("Expected({CAST_ARGS})")
+        );
     }
 
     #[test]
     fn p825a_arg_nao_string_reporta_tipo_vanilla() {
         // Current native cast retains the integer type suffix.
         let err = call_class(class_args(Value::Int(3))).unwrap_err();
-        assert!(err[0].message.contains(CAST_MSG), "obteve: {}", err[0].message);
-        assert!(
-            err[0].message.contains(", found integer"),
-            "sufixo de tipo vanilla; obteve: {}",
-            err[0].message
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            format!("ExpectedFound({CAST_ARGS}, integer)")
         );
     }
     #[test]
@@ -1146,8 +1131,8 @@ mod tests {
         assert_eq!(s.body.plain_text(), "x");
         args.named.insert("justify".into(), Value::Int(1));
         assert_eq!(
-            call_par(args).unwrap_err()[0].message,
-            "expected boolean, found integer"
+            crate::entities::source_result::described(&call_par(args).unwrap_err()[0]),
+            "ExpectedFound(boolean, integer)"
         );
     }
 
@@ -1169,8 +1154,8 @@ mod tests {
         let mut args = Args::positional(vec![Value::Content(Content::text("x"))]);
         args.named.insert("linebreaks".into(), Value::Str("nonsense".into()));
         assert_eq!(
-            call_par(args).unwrap_err()[0].message,
-            "expected \"simple\", \"optimized\", or auto"
+            crate::entities::source_result::described(&call_par(args).unwrap_err()[0]),
+            "Expected(\"simple\"|\"optimized\"|auto)"
         );
     }
 }

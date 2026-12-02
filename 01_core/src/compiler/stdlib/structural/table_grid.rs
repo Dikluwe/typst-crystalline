@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash 50f9e5f7
+//! @prompt-hash 323ea806
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -16,7 +16,8 @@ use ecow::EcoString;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -64,10 +65,7 @@ pub fn native_table(
         if !crate::compiler::stdlib::layout::GRID_PROPERTIES.contains(&key.as_str())
             && key.as_str() != "caption"
         {
-            return Err(vec![SourceDiagnostic::error(
-                crate::compiler::stdlib::layout::named_value_span(args, key),
-                format!("unexpected argument: {key}"),
-            )]);
+            return Err(vec![unexpected_named_diag(crate::compiler::stdlib::layout::named_value_span(args, key), key)]);
         }
     }
     let value_span = |name: &str| {
@@ -200,29 +198,17 @@ pub fn native_table(
             }
             // Grid lines package — grid lines are not table lines.
             Value::Content(Content::GridHLine(_)) => {
-                return Err(vec![SourceDiagnostic::error(
-                    v_span(v),
-                    "cannot use `grid.hline` as a table line",
-                )]);
+                return Err(vec![key_diag(v_span(v), MessageKey::GridHlineAsTableLine, vec![])]);
             }
             Value::Content(Content::GridVLine(_)) => {
-                return Err(vec![SourceDiagnostic::error(
-                    v_span(v),
-                    "cannot use `grid.vline` as a table line",
-                )]);
+                return Err(vec![key_diag(v_span(v), MessageKey::GridVlineAsTableLine, vec![])]);
             }
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
             Value::Content(Content::GridHeader(_)) => {
-                return Err(vec![SourceDiagnostic::error(
-                    v_span(v),
-                    "cannot use `grid.header` as a table header",
-                )]);
+                return Err(vec![key_diag(v_span(v), MessageKey::GridHeaderAsTableHeader, vec![])]);
             }
             Value::Content(Content::GridFooter(_)) => {
-                return Err(vec![SourceDiagnostic::error(
-                    v_span(v),
-                    "cannot use `grid.footer` as a table footer",
-                )]);
+                return Err(vec![key_diag(v_span(v), MessageKey::GridFooterAsTableFooter, vec![])]);
             }
             Value::Content(c @ Content::TableHeader(_)) => {
                 if ordered_items.is_some() {
@@ -233,10 +219,7 @@ pub fn native_table(
                     let current_levels = table_header_levels(c);
                     if previous_levels.iter().any(|level| current_levels.contains(level))
                     {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            "table: não pode haver mais do que um header (scope-out — múltiplos headers por `level` não suportados)".to_string(),
-                        )]);
+                        return Err(vec![key_diag(Span::detached(), MessageKey::TableHeaderLevelDuplicate, vec![])]);
                     }
                     let (previous_body, previous_repeat) = match previous {
                         Content::TableHeader(group) => (group.body.clone(), group.repeat),
@@ -255,10 +238,7 @@ pub fn native_table(
             }
             Value::Content(c @ Content::TableFooter(_)) => {
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        "table: não pode haver mais do que um footer".to_string(),
-                    )]);
+                    return Err(vec![key_diag(Span::detached(), MessageKey::MoreThanOneFooter, vec![])]);
                 }
                 footer = Some(c.clone());
             }
@@ -269,10 +249,7 @@ pub fn native_table(
                 // (hline/vline) depois do footer são aceites (medido no
                 // vanilla — sonda P822).
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        "footer must end at the last row".to_string(),
-                    )]);
+                    return Err(vec![key_diag(Span::detached(), MessageKey::FooterMustEndAtLastRow, vec![])]);
                 }
                 children.push(if let Value::Content(original) = v {
                     original.clone()
@@ -288,10 +265,7 @@ pub fn native_table(
             Value::Str(s) => {
                 // P822 — mesma validação do braço Content acima.
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        "footer must end at the last row".to_string(),
-                    )]);
+                    return Err(vec![key_diag(Span::detached(), MessageKey::FooterMustEndAtLastRow, vec![])]);
                 }
                 children.push(Content::text(s.as_str()));
                 col += 1;
@@ -380,14 +354,10 @@ pub fn native_table(
         Some(Value::Color(c)) => Some(c.clone()),
         Some(Value::None | Value::Array(_) | Value::Func(_)) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![found_diag(
                 crate::compiler::stdlib::layout::named_value_span(args, "fill"),
-                format!(
-                    "expected color, gradient, tiling, none, array, or function, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
+                &["color", "gradient", "tiling", "none", "array", "function"],
+                other,
             )])
         }
     };
@@ -426,12 +396,10 @@ pub fn native_table(
                         other,
                     )
                     .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
+                        vec![found_diag(
                             crate::compiler::stdlib::layout::named_value_span(args, "inset"),
-                            format!(
-                                "expected relative length, dictionary, array, function, or none, found {}",
-                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)
-                            ),
+                            &["relative length", "dictionary", "array", "function", "none"],
+                            other,
                         )]
                     })?;
                 let five = crate::entities::layout_types::Length::pt(5.0);
@@ -449,13 +417,7 @@ pub fn native_table(
         Some(Value::Str(s)) => Some(Content::text(s.as_str())),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "table(caption): espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
     };
     let ordered = ordered_items.is_some();
@@ -615,8 +577,8 @@ pub(in crate::compiler) fn declared_table(
 /// vanilla `NonZeroUsize`).
 fn extract_usize_or_none_min(
     val: &Value,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
     min: usize,
 ) -> SourceResult<Option<usize>> {
     match val {
@@ -624,23 +586,20 @@ fn extract_usize_or_none_min(
         Value::None => Ok(None),
         Value::Int(n) => {
             if *n < min as i64 {
-                Err(vec![SourceDiagnostic::error(
+                Err(vec![key_diag(
                     Span::detached(),
-                    format!("{}({}:): valor {} < {} (mínimo)", fn_name, field, n, min),
+                    if min == 0 {
+                        MessageKey::NumberMustBeAtLeastZero
+                    } else {
+                        MessageKey::NumberMustBePositive
+                    },
+                    vec![],
                 )])
             } else {
                 Ok(Some(*n as usize))
             }
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}({}:) espera int ou auto, recebeu {}",
-                fn_name,
-                field,
-                other.type_name()
-            ),
-        )]),
+        other => Err(vec![found_diag(Span::detached(), &["integer", "auto"], other)]),
     }
 }
 
@@ -650,23 +609,15 @@ fn extract_usize_or_none_min(
 /// (named arg single value).
 fn extract_align_value(
     val: &Value,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
 ) -> SourceResult<crate::entities::layout_types::Align2D> {
     match val {
         Value::Align(a) => Ok(*a),
         Value::Str(s) => {
             Ok(crate::entities::layout_types::Align2D::from_string(s.as_str()))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}({}:) espera alignment ou string, recebeu {}",
-                fn_name,
-                field,
-                other.type_name()
-            ),
-        )]),
+        other => Err(vec![found_diag(Span::detached(), &["alignment", "auto"], other)]),
     }
 }
 
@@ -675,8 +626,8 @@ fn extract_align_value(
 /// (sides explícitos por axis) candidato refino futuro.
 fn extract_inset_value(
     val: &Value,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
 ) -> SourceResult<crate::entities::sides::Sides<crate::entities::layout_types::Length>> {
     use crate::entities::layout_types::Length;
     use crate::entities::sides::Sides;
@@ -684,10 +635,13 @@ fn extract_inset_value(
         Value::Length(l) => Ok(Sides::uniform(*l)),
         Value::Float(f)  => Ok(Sides::uniform(Length::pt(*f))),
         Value::Int(n)    => Ok(Sides::uniform(Length::pt(*n as f64))),
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(vec![key_diag(
             Span::detached(),
-            format!("{}({}:) espera length uniforme, recebeu {} (sides explícitos refino futuro)",
-                fn_name, field, other.type_name()),
+            MessageKey::UniformLengthExpected,
+            vec![MessageArg::Type(
+                crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)
+                    .to_string(),
+            )],
         )]),
     }
 }
@@ -705,14 +659,8 @@ pub fn native_table_cell(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s))     => Content::text(s.as_str()),
-        Some(other) => return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("table_cell() espera content ou string como primeiro argumento, recebeu {}", other.type_name()),
-        )]),
-        None => return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "table_cell() exige body como argumento posicional".to_string(),
-        )]),
+        Some(other) => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
+        None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
     let mut x: Option<usize> = None;
@@ -730,7 +678,6 @@ pub fn native_table_cell(
         crate::entities::sides::Sides<crate::entities::layout_types::Length>,
     > = None;
     let mut breakable: Option<bool> = None;
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     use crate::entities::elements::table_cell::{CellFieldPresence, TableCellPresence};
     let mut presence = TableCellPresence::default();
     for (key, value) in args.named.iter() {
@@ -745,12 +692,7 @@ pub fn native_table_cell(
             })
             .map(|item| item.value_span)
             .unwrap_or(args.span);
-        let expected = |types: &str| {
-            vec![SourceDiagnostic::error(
-                span,
-                format!("expected {types}, found {}", vanilla_type_name(value)),
-            )]
-        };
+        let expected = |types: &[&str]| vec![found_diag(span, types, value)];
         let state = if matches!(value, Value::Auto) {
             CellFieldPresence::Auto
         } else {
@@ -762,9 +704,16 @@ pub fn native_table_cell(
                 let cast = match value {
                     Value::Auto if smart => None,
                     Value::Int(n) if *n >= if smart { 0 } else { 1 } => Some(*n as usize),
-                    Value::Int(_) => return Err(vec![SourceDiagnostic::error(span,
-                        if smart { "number must be at least zero" } else { "number must be positive" })]),
-                    _ => return Err(expected(if smart { "integer or auto" } else { "integer" })),
+                    Value::Int(_) => return Err(vec![key_diag(
+                        span,
+                        if smart {
+                            MessageKey::NumberMustBeAtLeastZero
+                        } else {
+                            MessageKey::NumberMustBePositive
+                        },
+                        vec![],
+                    )]),
+                    _ => return Err(expected(if smart { &["integer", "auto"][..] } else { &["integer"][..] })),
                 };
                 match key.as_str() {
                     "x" => { x = cast; presence.x = state; }
@@ -786,7 +735,7 @@ pub fn native_table_cell(
                 stroke = if matches!(value, Value::None) { None }
                 else {
                     if matches!(value, Value::Auto) {
-                        return Err(expected("length, color, gradient, tiling, dictionary, stroke, or none"));
+                        return Err(expected(&["length", "color", "gradient", "tiling", "dictionary", "stroke", "none"]));
                     }
                     let mut parsed = crate::compiler::stdlib::layout::extract_stroke(value, "table_cell", "stroke")
                         .map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?;
@@ -803,14 +752,14 @@ pub fn native_table_cell(
                 fill = match value {
                     Value::Auto | Value::None => None,
                     Value::Color(c) => Some(c.clone()),
-                    _ => return Err(expected("color, gradient, tiling, none, or auto")),
+                    _ => return Err(expected(&["color", "gradient", "tiling", "none", "auto"])),
                 };
             }
             "align" => {
                 presence.align = state;
                 align = match value {
                     Value::Auto => None,
-                    Value::None => return Err(expected("alignment or auto")),
+                    Value::None => return Err(expected(&["alignment", "auto"])),
                     Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Length(_) | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Color(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => Some(extract_align_value(value, "table_cell", "align").map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?),
                 };
             }
@@ -818,8 +767,8 @@ pub fn native_table_cell(
                 presence.inset = state;
                 inset = match value {
                     Value::Auto => None,
-                    Value::None => return Err(expected("relative length, dictionary, or auto")),
-                    Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Length(_) | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Color(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => Some(extract_inset_value(value, "table_cell", "inset").map_err(|_| expected("relative length, dictionary, or auto"))?),
+                    Value::None => return Err(expected(&["relative length", "dictionary", "auto"])),
+                    Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Length(_) | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Color(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => Some(extract_inset_value(value, "table_cell", "inset").map_err(|_| expected(&["relative length", "dictionary", "auto"]))?),
                 };
             }
             "breakable" => {
@@ -827,11 +776,10 @@ pub fn native_table_cell(
                 breakable = match value {
                     Value::Auto => None,
                     Value::Bool(b) => Some(*b),
-                    _ => return Err(expected("boolean or auto")),
+                    _ => return Err(expected(&["boolean", "auto"])),
                 };
             }
-            other => return Err(vec![SourceDiagnostic::error(span,
-                format!("table_cell(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", other))]),
+            other => return Err(vec![unexpected_named_diag(span, &other)]),
         }
     }
 
@@ -878,17 +826,14 @@ pub fn native_table_cell(
 /// ADR-0037.
 fn extract_bool_with_default(
     args: &Args,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
     default: bool,
 ) -> SourceResult<bool> {
-    match args.named.get(field) {
+    match args.named.get(_field) {
         Some(Value::Bool(b)) => Ok(*b),
         Some(Value::None) => Ok(default),
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}({}:) espera bool, recebeu {}", fn_name, field, other.type_name()),
-        )]),
+        Some(other) => Err(vec![found_diag(Span::detached(), &["boolean"], other)]),
         None => Ok(default),
     }
 }
@@ -933,10 +878,7 @@ pub fn native_table_header(
         let content = match v {
             Value::Content(c) => c.clone(),
             Value::Str(s) => Content::text(s.as_str()),
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("table_header() espera content ou string como argumento posicional, recebeu {}", other.type_name()),
-            )]),
+            other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         };
         let origin = content.source_span();
         let source_wrapped = matches!(&content, Content::Source(_));
@@ -1107,10 +1049,7 @@ pub fn native_table_header(
 
     for key in args.named.keys() {
         if !["repeat", "level"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("table_header(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", key),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
         }
     }
 
@@ -1134,17 +1073,11 @@ fn header_level(args: &Args) -> SourceResult<u32> {
             if *value > 0 && *value <= u32::MAX as i64 {
                 *value as u32
             } else {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    "number must be positive",
-                )]);
+                return Err(vec![key_diag(Span::detached(), MessageKey::NumberMustBePositive, vec![])]);
             }
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected integer, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["integer"], other)])
         }
     })
 }
@@ -1153,18 +1086,18 @@ fn header_level(args: &Args) -> SourceResult<u32> {
 /// A header or footer cannot hold another header or footer.
 fn reject_nested_group(value: &Value) -> SourceResult<()> {
     let Value::Content(content) = value else { return Ok(()) };
-    let message = if let Content::GridHeader(_) = content.source_body() {
-        "cannot place a grid header within another header or footer"
+    let key = if let Content::GridHeader(_) = content.source_body() {
+        MessageKey::GridHeaderInGroup
     } else if let Content::TableHeader(_) = content.source_body() {
-        "cannot place a table header within another header or footer"
+        MessageKey::TableHeaderInGroup
     } else if let Content::GridFooter(_) = content.source_body() {
-        "cannot place a grid footer within another footer or header"
+        MessageKey::GridFooterInGroup
     } else if let Content::TableFooter(_) = content.source_body() {
-        "cannot place a table footer within another footer or header"
+        MessageKey::TableFooterInGroup
     } else {
         return Ok(());
     };
-    Err(vec![SourceDiagnostic::error(content.source_span(), message)])
+    Err(vec![key_diag(content.source_span(), key, vec![])])
 }
 
 fn table_header_levels(content: &Content) -> std::collections::BTreeSet<u32> {
@@ -1331,10 +1264,7 @@ pub fn native_table_footer(
         let content = match v {
             Value::Content(c) => c.clone(),
             Value::Str(s) => Content::text(s.as_str()),
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("table_footer() espera content ou string como argumento posicional, recebeu {}", other.type_name()),
-            )]),
+            other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         };
         let origin = content.source_span();
         let source_wrapped = matches!(&content, Content::Source(_));
@@ -1366,10 +1296,7 @@ pub fn native_table_footer(
 
     for key in args.named.keys() {
         if !["repeat"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("table_footer(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", key),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
         }
     }
 
@@ -1401,14 +1328,8 @@ pub fn native_grid_cell(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s))     => Content::text(s.as_str()),
-        Some(other) => return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("grid_cell() espera content ou string como primeiro argumento, recebeu {}", other.type_name()),
-        )]),
-        None => return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "grid_cell() exige body como argumento posicional".to_string(),
-        )]),
+        Some(other) => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
+        None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
     let mut x: Option<usize> = None;
@@ -1455,10 +1376,7 @@ pub fn native_grid_cell(
             "fill" => match value {
                 Value::Color(c) => fill = Some(c.clone()),
                 Value::None => fill = None,
-                other => return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("grid_cell(fill): espera Color, recebeu {}", other.type_name()),
-                )]),
+                other => return Err(vec![found_diag(Span::detached(), &["color", "gradient", "tiling", "none", "auto"], other)]),
             },
             // P235 — align/inset/breakable per-cell (override Grid-level
             // via .or() resolution; pattern N=2 → 3 cumulativo atinge
@@ -1467,15 +1385,9 @@ pub fn native_grid_cell(
             "inset" => inset = Some(extract_inset_value(value, "grid_cell", "inset")?),
             "breakable" => match value {
                 Value::Bool(b) => breakable = Some(*b),
-                other => return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("grid_cell(breakable): espera Bool, recebeu {}", other.type_name()),
-                )]),
+                other => return Err(vec![found_diag(Span::detached(), &["boolean", "auto"], other)]),
             },
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("grid_cell(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", other),
-            )]),
+            other => return Err(vec![unexpected_named_diag(Span::detached(), &other)]),
         }
     }
 
@@ -1528,20 +1440,14 @@ pub fn native_grid_header(
         match &classified {
             Value::Content(c) => cell_values.push(c.clone()),
             Value::Str(s)     => cell_values.push(Content::text(s.as_str())),
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("grid_header() espera content ou string como argumento posicional, recebeu {}", other.type_name()),
-            )]),
+            other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
     let body = Content::sequence(cell_values);
 
     for key in args.named.keys() {
         if !["repeat", "level"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("grid_header(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", key),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
         }
     }
 
@@ -1575,20 +1481,14 @@ pub fn native_grid_footer(
         match &classified {
             Value::Content(c) => cell_values.push(c.clone()),
             Value::Str(s)     => cell_values.push(Content::text(s.as_str())),
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("grid_footer() espera content ou string como argumento posicional, recebeu {}", other.type_name()),
-            )]),
+            other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
     let body = Content::sequence(cell_values);
 
     for key in args.named.keys() {
         if !["repeat"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("grid_footer(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", key),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
         }
     }
 
@@ -1648,15 +1548,7 @@ pub(in crate::compiler) fn table_alignment(
             | Value::Dir(..)
             | Value::Path(..)
             | Value::Type(..)
-            | Value::SpotColorant(..)) => Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected alignment or auto, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )]),
+            | Value::SpotColorant(..)) => Err(vec![found_diag(span, &["alignment", "auto"], other)]),
         }
     }
     match value {
@@ -1703,15 +1595,7 @@ pub(in crate::compiler) fn table_alignment(
         | Value::Dir(..)
         | Value::Path(..)
         | Value::Type(..)
-        | Value::SpotColorant(..)) => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected alignment, auto, array, or function, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                    other
-                )
-            ),
-        )]),
+        | Value::SpotColorant(..)) => Err(vec![found_diag(span, &["alignment", "auto", "array", "function"], other)]),
     }
 }
 
@@ -1849,12 +1733,12 @@ mod cell_presence_tests {
     #[test]
     fn cell_presence_invalid_null_and_auto_use_value_span() {
         for (name, value, message) in [
-            ("x", Value::None, "expected integer or auto, found none"),
-            ("colspan", Value::Auto, "expected integer, found auto"),
-            ("breakable", Value::None, "expected boolean or auto, found none"),
+            ("x", Value::None, "ExpectedFound(integer|auto, none)"),
+            ("colspan", Value::Auto, "ExpectedFound(integer, auto)"),
+            ("breakable", Value::None, "ExpectedFound(boolean|auto, none)"),
         ] {
             let error = cell(name, value).unwrap_err();
-            assert_eq!(error[0].message, message);
+            assert_eq!(crate::entities::source_result::described(&error[0]), message);
             assert_eq!(
                 error[0].span,
                 Span::from_range(NullWorld::default().main(), 7..11)
@@ -2356,7 +2240,7 @@ mod declarative_alignment_tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("expected") && e.message.contains("none")),
+                .any(|e| crate::entities::source_result::described(&e).contains("ExpectedFound") && crate::entities::source_result::described(&e).contains("none")),
             "{errors:?}"
         );
     }
@@ -2368,7 +2252,7 @@ mod declarative_alignment_tests {
             .expect_err("unused invalid style must reject");
         let error = errors
             .iter()
-            .find(|e| e.message.contains("expected alignment or auto, found boolean"))
+            .find(|e| crate::entities::source_result::described(&e).contains("ExpectedFound(alignment|auto, boolean)"))
             .unwrap_or_else(|| panic!("{errors:?}"));
         let start = text.find("(left,true)").unwrap();
         assert_eq!(

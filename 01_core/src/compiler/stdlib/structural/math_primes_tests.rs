@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_primes_tests.md
-//! @prompt-hash 8763d653
+//! @prompt-hash 4fdf444d
 //! @layer L1
 #![cfg(test)]
 
@@ -89,7 +89,7 @@ fn named(mut args: Args, name: &str, value: Value) -> Args {
 }
 
 fn diagnostic(args: Args) -> String {
-    call(args).unwrap_err()[0].message.clone()
+    crate::entities::source_result::described(&call(args).unwrap_err()[0])
 }
 
 #[test]
@@ -113,30 +113,30 @@ fn p1444_binding_count_field_repr_e_identidade() {
 
 #[test]
 fn p1444_assinatura_falha_fechado() {
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: count");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(count)");
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(-1)])),
-        "number must be at least zero"
+        "NumberMustBeAtLeastZero"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Float(1.0)])),
-        "expected integer, found float"
+        "ExpectedFound(integer, float)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Str("3".into())])),
-        "expected integer, found string"
+        "ExpectedFound(integer, string)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "count", Value::Int(3))),
-        "the argument `count` is positional"
+        "PositionalNamed(count)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![Value::Int(3)]), "foo", Value::Int(1))),
-        "unexpected argument: foo"
+        "UnexpectedNamedArgument(foo)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(3), Value::Int(4)])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
 }
 

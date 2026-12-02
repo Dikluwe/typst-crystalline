@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/op.md
-//! @prompt-hash 728b2bac
+//! @prompt-hash 97bd1731
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10,7 +10,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -34,29 +35,17 @@ pub fn native_op(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "op() text espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "op() exige text como argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "text")])
         }
     };
 
     // Validar named args só "limits" permitido.
     for k in args.named.keys() {
         if k.as_str() != "limits" {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("op(): argumento nomeado inesperado '{}' (válido: limits)", k),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), k)]);
         }
     }
 
@@ -64,10 +53,7 @@ pub fn native_op(
         Some(Value::Bool(b)) => *b,
         Some(Value::None) => false,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("op(limits:) espera bool, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
         }
         // **P1030** — sem argumento explícito, a chain decide; sem chain, o
         // default `false`. Precedência arg > chain > default.

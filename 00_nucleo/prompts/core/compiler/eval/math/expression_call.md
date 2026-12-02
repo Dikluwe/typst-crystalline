@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression_call
-Hash do Código: e78863c9
+Hash do Código: c8e17b67
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -101,3 +101,7 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 A call whose callee is a function returns the function's value, displayed as `$#x$` displays a value, never an error for a value that is not content. A local type is called as its constructor with math arguments. A symbol reached through a field that is a left delimiter calls `call_lr_wrapper`. Any other callee that is not a function, local or reached through a field, is displayed and followed by `unparse_math_args`; this replaces the error `chamada em modo math espera função`.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

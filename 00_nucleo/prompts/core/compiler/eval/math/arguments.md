@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: e43619cf
+Hash do Código: 44fab22b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -128,3 +128,7 @@ Expose `lr_wrapper` and `call_lr_wrapper`: a symbol whose value is a single left
 Expose `unparse_math_args` for a callee that is not a function: the arguments and their punctuation, in source order, as content inside `lr`: each comma and semicolon as its symbol, inside the parentheses, spaces dropped as a parenthesized math group drops them, and each positional argument displayed as in `$#x$`, with displayed text as math text. A named argument fails with `named-argument syntax can only be used with functions` and a spread argument with `spread-argument syntax can only be used with functions`, each with the hints `` `NAME` is not a function `` at the callee and the escape the language suggests; all such errors are reported together.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

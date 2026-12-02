@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/equation
-Hash do Código: 58dc3260
+Hash do Código: 2b0c4737
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/equation-constructor-origin.toml sha256:947456f05619642c93f67721453e4ad5577557679dbc422a20a48f397ae97ded
@@ -80,3 +80,7 @@ No new public Rust field/signature/trait method, default mode or phase change.
 Preserve other semantics and all received changes. Record source-bound builds,
 full workspace tests/build/fmt/Clippy/Rustdoc, lineage and full lint zero; replay
 A–H and R1–R3 without reclassifying their existing limitations as parity.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

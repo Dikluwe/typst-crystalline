@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/lists.md
-//! @prompt-hash 847eb4ad
+//! @prompt-hash 39afb158
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -12,7 +12,6 @@
 use crate::entities::file_id::FileId;
 
 pub(crate) use crate::compiler::stdlib::shape_frame::Named;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -20,7 +19,8 @@ use crate::entities::elements::terms::{ListKind, TermsElem};
 use crate::entities::layout_types::{Align2D, HAlign, Length};
 use crate::entities::style_chain::StyleChain;
 use std::sync::Arc;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -134,10 +134,7 @@ pub(crate) fn admit(name: &str, value: &Value, span: Span) -> SourceResult<Value
     if name == "marker" {
         if let Value::Array(markers) = value {
             if markers.is_empty() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "array must contain at least one marker",
-                )]);
+                return Err(vec![key_diag(span, MessageKey::MarkerArrayEmpty, vec![])]);
             }
             return Ok(Value::Array(
                 markers.iter().map(|marker| Value::Content(display(marker))).collect(),
@@ -155,10 +152,10 @@ pub(crate) fn admit(name: &str, value: &Value, span: Span) -> SourceResult<Value
 
 fn admit_number(number: i64, span: Span) -> SourceResult<u32> {
     if number < 0 {
-        return Err(vec![SourceDiagnostic::error(span, "number must be at least zero")]);
+        return Err(vec![key_diag(span, MessageKey::NumberMustBeAtLeastZero, vec![])]);
     }
     u32::try_from(number)
-        .map_err(|_| vec![SourceDiagnostic::error(span, "number too large")])
+        .map_err(|_| vec![key_diag(span, MessageKey::NumberTooLarge, vec![])])
 }
 
 fn display(value: &Value) -> Content {
@@ -178,10 +175,7 @@ fn content(value: &Value, span: Span) -> SourceResult<Content> {
     ) {
         Ok(display(value))
     } else {
-        Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected content, found {}", vanilla_type_name(value)),
-        )])
+        Err(vec![found_diag(span, &["content"], value)])
     }
 }
 
@@ -194,7 +188,7 @@ fn container(kind: ListKind, args: &Args) -> SourceResult<Value> {
         if let Some(name) = arg.name.as_deref() {
             if kind == ListKind::Terms && !known.contains(&name) {
                 if args.occurrence_sequence().iter().any(|arg| arg.name.is_none()) {
-                    return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+                    return Err(vec![unexpected_arg_diag(span)]);
                 }
                 items.push(Content::term_item(
                     Content::text(name),
@@ -237,17 +231,14 @@ fn term(value: &Value, span: Span) -> SourceResult<Content> {
                 content(description, span)?,
             ));
         }
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "array must contain exactly two entries",
-        )]);
+        return Err(vec![key_diag(span, MessageKey::ArrayTwoEntries, vec![])]);
     }
     if let Value::Content(item) = value {
         if crate::compiler::realize::lists::item_kind(item) == Some(ListKind::Terms) {
             return Ok(item.clone());
         }
     }
-    Err(vec![SourceDiagnostic::error(span, "expected term item or array")])
+    Err(vec![key_diag(span, MessageKey::ExpectedTermItemOrArray, vec![])])
 }
 
 // ── P1473 — `list.item`/`enum.item`/`terms.item` qualificados ───────────────
@@ -266,36 +257,23 @@ pub fn native_list_item(
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
         let diagnostic = if key.as_str() == "body" {
-            SourceDiagnostic::error(Span::detached(), "the argument `body` is positional")
-                .with_hint("try removing `body:`")
+            positional_named_diag(Span::detached(), "body")
         } else {
-            SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected argument: {key}"),
-            )
+            unexpected_named_diag(Span::detached(), key)
         };
         return Err(vec![diagnostic]);
     }
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(Span::detached())]);
     }
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(value @ (Value::Str(_) | Value::Symbol(_))) => display(value),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(vec![found_diag(Span::detached(), &["content"], other)]);
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: body".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
     };
     Ok(Value::Content(Content::list_item(body)))
@@ -317,21 +295,14 @@ pub fn native_enum_item(
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
         let diagnostic = if key.as_str() == "body" {
-            SourceDiagnostic::error(Span::detached(), "the argument `body` is positional")
-                .with_hint("try removing `body:`")
+            positional_named_diag(Span::detached(), "body")
         } else {
-            SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected argument: {key}"),
-            )
+            unexpected_named_diag(Span::detached(), key)
         };
         return Err(vec![diagnostic]);
     }
     if args.items.len() > 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(Span::detached())]);
     }
     let mut number: Option<u32> = None;
     let mut body: Option<Content> = None;
@@ -346,20 +317,14 @@ pub fn native_enum_item(
                 body = Some(display(v));
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("expected content, found {}", vanilla_type_name(other)),
-                )]);
+                return Err(vec![found_diag(Span::detached(), &["content"], other)]);
             }
         }
     }
     let body = match body {
         Some(b) => b,
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: body".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
     };
     Ok(Value::Content(Content::enum_item(number, body)))
@@ -378,55 +343,33 @@ pub fn native_terms_item(
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
         let diagnostic = if matches!(key.as_str(), "term" | "description") {
-            SourceDiagnostic::error(
-                Span::detached(),
-                format!("the argument `{key}` is positional"),
-            )
-            .with_hint(format!("try removing `{key}:`"))
+            positional_named_diag(Span::detached(), key)
         } else {
-            SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected argument: {key}"),
-            )
+            unexpected_named_diag(Span::detached(), key)
         };
         return Err(vec![diagnostic]);
     }
     if args.items.len() > 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(Span::detached())]);
     }
     let term = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(value @ (Value::Str(_) | Value::Symbol(_))) => display(value),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(vec![found_diag(Span::detached(), &["content"], other)]);
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: term".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "term")]);
         }
     };
     let description = match args.items.get(1) {
         Some(Value::Content(c)) => c.clone(),
         Some(value @ (Value::Str(_) | Value::Symbol(_))) => display(value),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(vec![found_diag(Span::detached(), &["content"], other)]);
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: description".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "description")]);
         }
     };
     Ok(Value::Content(Content::term_item(term, description)))
@@ -521,7 +464,7 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                errors[0].message.clone()
+                crate::entities::source_result::described(&errors[0])
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -535,7 +478,20 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                (errors[0].message.clone(), errors[0].hints.clone())
+                (
+                    crate::entities::source_result::described(&errors[0]),
+                    errors[0]
+                        .hints
+                        .iter()
+                        .cloned()
+                        .chain(
+                            errors[0]
+                                .keyed_hints
+                                .iter()
+                                .map(crate::entities::source_result::described_message),
+                        )
+                        .collect(),
+                )
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -561,24 +517,24 @@ mod p1473_tests {
 
     #[test]
     fn p1473_list_item_missing_body() {
-        assert_eq!(expect_err_message("list.item()"), "missing argument: body");
+        assert_eq!(expect_err_message("list.item()"), "MissingArgument(body)");
     }
 
     #[test]
     fn p1473_list_item_extra_positional() {
-        assert_eq!(expect_err_message("list.item([a], [b])"), "unexpected argument");
+        assert_eq!(expect_err_message("list.item([a], [b])"), "UnexpectedArgument");
     }
 
     #[test]
     fn p1473_list_item_named_body_is_positional() {
         let (message, hints) = expect_err_message_and_hints("list.item(body: [a])");
-        assert_eq!(message, "the argument `body` is positional");
-        assert_eq!(hints, vec!["try removing `body:`".to_string()]);
+        assert_eq!(message, "PositionalNamed(body)");
+        assert_eq!(hints, vec!["TryRemovingName(body)".to_string()]);
     }
 
     #[test]
     fn p1473_list_item_wrong_type() {
-        assert_eq!(expect_err_message("list.item(5)"), "expected content, found integer");
+        assert_eq!(expect_err_message("list.item(5)"), "ExpectedFound(content, integer)");
     }
 
     // ── `enum.item` ──────────────────────────────────────────────────────
@@ -609,8 +565,8 @@ mod p1473_tests {
 
     #[test]
     fn p1473_enum_item_missing_body() {
-        assert_eq!(expect_err_message("enum.item()"), "missing argument: body");
-        assert_eq!(expect_err_message("enum.item(3)"), "missing argument: body");
+        assert_eq!(expect_err_message("enum.item()"), "MissingArgument(body)");
+        assert_eq!(expect_err_message("enum.item(3)"), "MissingArgument(body)");
     }
 
     #[test]
@@ -620,7 +576,7 @@ mod p1473_tests {
         // quando o valor não é Int, não relata o slot `number`.
         assert_eq!(
             expect_err_message("enum.item(1.5, [a])"),
-            "expected content, found float"
+            "ExpectedFound(content, float)"
         );
     }
 
@@ -643,14 +599,14 @@ mod p1473_tests {
 
     #[test]
     fn p1473_terms_item_missing_term() {
-        assert_eq!(expect_err_message("terms.item()"), "missing argument: term");
+        assert_eq!(expect_err_message("terms.item()"), "MissingArgument(term)");
     }
 
     #[test]
     fn p1473_terms_item_missing_description() {
         assert_eq!(
             expect_err_message("terms.item([t])"),
-            "missing argument: description"
+            "MissingArgument(description)"
         );
     }
 
@@ -658,7 +614,7 @@ mod p1473_tests {
     fn p1473_terms_item_extra_positional() {
         assert_eq!(
             expect_err_message("terms.item([t], [d], [e])"),
-            "unexpected argument"
+            "UnexpectedArgument"
         );
     }
 
@@ -687,7 +643,7 @@ mod p1473_tests {
         // named) — as duas formas não se combinam.
         assert_eq!(
             expect_err_message("terms(terms.item([A], [1]), B: [2])"),
-            "unexpected argument"
+            "UnexpectedArgument"
         );
     }
 

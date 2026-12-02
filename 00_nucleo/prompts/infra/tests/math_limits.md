@@ -1,5 +1,5 @@
 # L0 — Public math limits integration tests
-Hash do Código: a722d1d9
+Hash do Código: 602405ec
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_limits.rs`
@@ -16,3 +16,9 @@ These are current local source anchors, not a new upstream parity measurement.
 Bare syntax and qualified math.limits calls converge in public repr for omitted inline, inline:true and inline:false, preserving explicit presence of the default. Qualified calls retain all five existing signature diagnostics. Bare and qualified scripts remain convergent and do not acquire a named inline parameter.
 
 Use HTML only to expose the public string. DOM structure, bytes, fonts and HTML rendering are not acceptance. Failure, ambiguous or unreadable output receives no credit. No productive or external-artifact contract is owned by this test.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): the diagnostics of `math.limits` are keyed messages, so this test describes each diagnostic as `Key(args)` instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

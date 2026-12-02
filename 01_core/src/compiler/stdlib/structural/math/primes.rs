@@ -1,17 +1,17 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/primes.md
-//! @prompt-hash 4e351bfc
+//! @prompt-hash 51b7ec40
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Comportamento de `math.primes` na camada stdlib.
 
-use super::casts::vanilla_type_name_class;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// `math.primes(count)` — grupo semântico de apóstrofos matemáticos.
@@ -22,44 +22,26 @@ pub fn native_math_primes(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.named.contains_key("count") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "the argument `count` is positional".to_string(),
-        )]);
+        return Err(vec![positional_named_diag(args.span, "count")]);
     }
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
     let count = match args.items.as_slice() {
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: count".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(args.span, "count")])
         }
         [Value::Int(count)] if *count < 0 => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "number must be at least zero".to_string(),
-            )])
+            return Err(vec![key_diag(args.span, MessageKey::NumberMustBeAtLeastZero, vec![])])
         }
         [Value::Int(count)] => usize::try_from(*count).map_err(|_| {
-            vec![SourceDiagnostic::error(args.span, "number is too large".to_string())]
+            vec![key_diag(args.span, MessageKey::NumberTooLarge, vec![])]
         })?,
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected integer, found {}", vanilla_type_name_class(other)),
-            )])
+            return Err(vec![found_diag(args.span, &["integer"], other)])
         }
         [_, _, ..] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "unexpected argument".to_string(),
-            )])
+            return Err(vec![unexpected_arg_diag(args.span)])
         }
     };
     Ok(Value::Content(Content::math_primes(count)))

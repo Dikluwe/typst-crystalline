@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_lr_tests.md
-//! @prompt-hash e2090708
+//! @prompt-hash 5f249a71
 //! @layer L1
 #![cfg(test)]
 
@@ -96,7 +96,7 @@ fn occurrence(name: Option<&str>, value: Value) -> ArgOccurrence {
     }
 }
 fn diagnostic(args: Args) -> String {
-    call(args).unwrap_err()[0].message.clone()
+    crate::entities::source_result::described(&call(args).unwrap_err()[0])
 }
 
 #[test]
@@ -128,19 +128,19 @@ fn p1436_size_presenca_e_carrier_distinto() {
 fn p1436_diagnosticos_fechados() {
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "size", Value::Int(1))),
-        "expected relative length, found integer"
+        "ExpectedFound(relative length, integer)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "body", cv("x"))),
-        "unexpected argument: body"
+        "UnexpectedNamedArgument(body)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "nope", Value::None)),
-        "unexpected argument: nope"
+        "UnexpectedNamedArgument(nope)"
     );
     let duplicate = Args::from_occurrences(
         Span::detached(),
@@ -149,7 +149,7 @@ fn p1436_diagnosticos_fechados() {
             occurrence(Some("size"), Value::Relative(Rel::from_percent(150.0))),
         ],
     );
-    assert_eq!(diagnostic(duplicate), "duplicate argument: size");
+    assert_eq!(diagnostic(duplicate), "DuplicateArgument(size)");
 }
 
 #[test]

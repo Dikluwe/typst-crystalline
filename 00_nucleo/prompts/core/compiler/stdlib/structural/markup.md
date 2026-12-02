@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/markup
-Hash do Código: aca4efa6
+Hash do Código: d4c09f06
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -48,3 +48,7 @@ Validate RED→GREEN tests, suite, build and lineage.
 `raw` accepts `tab-size` (non-negative integer), `align` (horizontal alignment) and `theme` (`none` or `auto`; theme files are I/O and fail explicitly). Unlike the pinned reference, a `tab-size` given to the constructor applies: the reference reads only `set raw`, a proven defect that is not reproduced.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `ThemeFilesUnsupported`, `UrlMustNotBeEmpty`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

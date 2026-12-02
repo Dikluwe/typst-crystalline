@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/quote.md
-//! @prompt-hash 1534a7b6
+//! @prompt-hash ca14c1b1
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -33,19 +34,10 @@ pub fn native_quote(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "quote() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "quote() exige body como argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "body")])
         }
     };
 
@@ -61,45 +53,24 @@ pub fn native_quote(
                     Value::Str(s) => Some(Content::text(s.as_str())),
                     Value::None => None,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                            "quote(attribution:) espera content/string/none, recebeu {}",
-                            other.type_name()
-                        ),
-                        )])
+                        return Err(vec![found_diag(Span::detached(), &["content", "label", "none"], other)])
                     }
                 };
             }
             "block" => match value {
                 Value::Bool(b) => block = *b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "quote(block:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
                 }
             },
             "quotes" => match value {
                 Value::Bool(b) => quotes = *b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "quote(quotes:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(vec![found_diag(Span::detached(), &["boolean", "auto"], other)])
                 }
             },
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("quote(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
             }
         }
     }

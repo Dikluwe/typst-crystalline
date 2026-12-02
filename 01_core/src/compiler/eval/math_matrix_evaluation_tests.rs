@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_matrix_evaluation_tests.md
-//! @prompt-hash 975e798d
+//! @prompt-hash 28c280e3
 //! @layer L1
 #![cfg(test)]
 
@@ -236,17 +236,17 @@ fn p1431_bare_rows_arrays_padding_e_invalidos_usam_construtor_comum() {
         "mat(rows: ((1, 2), (3, [])))"
     );
     for (source, fragment) in [
-        ("$mat((1, 2), x)$", "expected array"),
-        ("$mat(foo: #1)$", "unexpected argument: foo"),
-        ("$mat(rows: #((1, 2),))$", "unexpected argument: rows"),
-        ("$mat(gap: #1)$", "expected relative length"),
-        ("$mat(augment: #\"x\")$", "expected integer, dictionary, or none"),
+        ("$mat((1, 2), x)$", "ExpectedFound(array, content)"),
+        ("$mat(foo: #1)$", "UnexpectedNamedArgument(foo)"),
+        ("$mat(rows: #((1, 2),))$", "UnexpectedNamedArgument(rows)"),
+        ("$mat(gap: #1)$", "relative length"),
+        ("$mat(augment: #\"x\")$", "dictionary"),
         ("$mat(align: #top)$", "start"),
         ("$mat(row-gap: #1em, row-gap: #2em)$", "duplicate argument: row-gap"),
-        ("$mat(delim: #1)$", "expected array, none, symbol, or string"),
-        ("$mat(delim: #(\"[\",))$", "exactly two"),
-        ("$mat(delim: #(\"[\", \"]\", none))$", "exactly two"),
-        ("$mat(column-gap: #1)$", "expected relative length"),
+        ("$mat(delim: #1)$", "symbol"),
+        ("$mat(delim: #(\"[\",))$", "ExpectedDelimiterCount"),
+        ("$mat(delim: #(\"[\", \"]\", none))$", "ExpectedDelimiterCount"),
+        ("$mat(column-gap: #1)$", "relative length"),
         ("$mat(augment: #(hline: \"x\"))$", "integer"),
         ("$mat(delim: #none, delim: #\"[\")$", "duplicate argument: delim"),
         ("$mat(align: #left, align: #right)$", "duplicate argument: align"),
@@ -256,7 +256,7 @@ fn p1431_bare_rows_arrays_padding_e_invalidos_usam_construtor_comum() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "{source}: {errors:?}"
         );
     }
@@ -312,7 +312,7 @@ fn p1431_avaliacao_ocorre_uma_vez_e_na_ordem_causal() {
         assert_eq!(errors.len(), 1, "retried occurrence: {errors:?}");
         let messages = errors
             .iter()
-            .map(|e| e.message.as_str())
+            .map(|e| crate::entities::source_result::described(e))
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(messages.contains(expected), "{messages}");
@@ -359,16 +359,16 @@ fn p1431_cascata_nao_fabrica_presenca_e_explicito_ganha_por_eixo() {
 #[test]
 fn p1431_set_rejeita_named_e_tipos_invalidos() {
     for (source, fragment) in [
-        ("#set math.mat(foo: 1); $mat()$", "unexpected argument: foo"),
-        ("#set math.mat(rows: ((1,),)); $mat()$", "unexpected argument: rows"),
-        ("#set math.mat(delim: 1); $mat()$", "expected array, none, symbol, or string"),
-        ("#set math.mat(gap: 1); $mat()$", "expected relative length"),
-        ("#set math.mat(row-gap: 1); $mat()$", "expected relative length"),
-        ("#set math.mat(column-gap: 1); $mat()$", "expected relative length"),
+        ("#set math.mat(foo: 1); $mat()$", "foo"),
+        ("#set math.mat(rows: ((1,),)); $mat()$", "rows"),
+        ("#set math.mat(delim: 1); $mat()$", "symbol"),
+        ("#set math.mat(gap: 1); $mat()$", "relative length"),
+        ("#set math.mat(row-gap: 1); $mat()$", "relative length"),
+        ("#set math.mat(column-gap: 1); $mat()$", "relative length"),
         ("#set math.mat(align: top); $mat()$", "start"),
         (
             "#set math.mat(augment: \"x\"); $mat()$",
-            "expected integer, dictionary, or none",
+            "dictionary",
         ),
         (
             "#set math.mat(column-gap: 1em, column-gap: 2em); $mat()$",
@@ -377,7 +377,7 @@ fn p1431_set_rejeita_named_e_tipos_invalidos() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

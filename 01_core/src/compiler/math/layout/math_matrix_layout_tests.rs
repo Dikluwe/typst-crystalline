@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/math_matrix_layout_tests.md
-//! @prompt-hash 0d80f435
+//! @prompt-hash 8fb9c3ef
 //! @layer L1
 #![cfg(test)]
 
@@ -662,7 +662,7 @@ fn p1431_offsets_fora_da_dimensao_sao_diagnosticos() {
         let errors = evaluate(source).unwrap_err();
         let message = errors
             .iter()
-            .map(|e| e.message.as_str())
+            .map(|e| crate::entities::source_result::described(e))
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(

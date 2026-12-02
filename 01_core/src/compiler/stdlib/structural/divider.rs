@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/divider.md
-//! @prompt-hash db8da6aa
+//! @prompt-hash 481d81c5
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{unexpected_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -30,10 +31,7 @@ pub fn native_divider(
 ) -> SourceResult<Value> {
     crate::compiler::stdlib::expect_no_named(&args.named)?;
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "divider() não aceita argumentos posicionais".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(Span::detached())]);
     }
     Ok(Value::Content(Content::divider()))
 }

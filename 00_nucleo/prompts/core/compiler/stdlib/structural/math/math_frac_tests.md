@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/math/math_frac_tests
-Hash do Código: d2d52ad3
+Hash do Código: c8811157
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/math/math_frac_tests.rs`
@@ -48,3 +48,7 @@ This repairs a stale test abstraction against measured current language
 semantics; it is not a new public contract/default/phase or generic Args/With
 change. L0 before test edit, archive the failed full-core receipt, then require
 focused/full core and unchanged final build/lint/lineage/history/JPEG gates.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

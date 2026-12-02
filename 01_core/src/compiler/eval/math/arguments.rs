@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash eacb0d36
+//! @prompt-hash c3825ed6
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -657,8 +657,8 @@ $mat(delim:aa,a)$",
         )
         .unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "expected array, none, symbol, or string, found auto"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(array|none|symbol|string, auto)"
         );
     }
 
@@ -794,7 +794,7 @@ mod readiness_math_input_tests {
             .expect_err("content is not a relative length");
         assert!(errors
             .iter()
-            .any(|e| e.message.contains("expected relative length, found content")));
+            .any(|e| crate::entities::source_result::described(&e).contains("ExpectedFound(relative length, content)")));
     }
 
     #[test]
@@ -816,7 +816,7 @@ mod readiness_math_input_tests {
         let errors = evaluate("#math.accent($a$,[̃])").expect_err("prose is not a Symbol");
         assert!(errors
             .iter()
-            .any(|e| e.message.contains("expected a single-codepoint symbol")));
+            .any(|e| crate::entities::source_result::described(&e).contains("ExpectedSingleCodepointSymbol")));
     }
     #[test]
     fn readiness_math_input_escape_callback_observes_symbol_value() {

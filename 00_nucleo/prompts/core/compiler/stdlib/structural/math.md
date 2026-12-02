@@ -1,5 +1,5 @@
 # L0 — native math catalog and composition
-Hash do Código: eb0b9dbf
+Hash do Código: 09538d4b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/math-native-bridges.toml sha256:99bae094b60a12dbe90a88c5e32df53c0422584e53097bdad7892943337ca219
@@ -89,3 +89,7 @@ Approval receipts above are bounded. They do not authorize unrelated public fiel
 ## Historical provenance
 
 The complete original owner is archived at `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/compiler/stdlib/structural/math.md`. Construction records in `lab/history/construction/records/00_nucleo/materialization/` preserve proposals, confirmations, RED/GREEN and invalid/repeated campaigns. Their numbered chronology is evidence, not the active contract's organization. Historical co-moves transferred the listed math natives and catalog as one block; exclusive child owners now define their respective implementation boundaries.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

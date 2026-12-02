@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/markup.md
-//! @prompt-hash 98760be6
+//! @prompt-hash b10dee47
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -17,7 +17,8 @@ use crate::compiler::stdlib::expect_no_named;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -36,13 +37,7 @@ pub fn native_strong(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "strong() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => Content::Empty,
     };
@@ -62,10 +57,7 @@ pub fn native_emph(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("emph() espera content ou string, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => Content::Empty,
     };
@@ -84,10 +76,7 @@ pub fn native_raw(
     let text: EcoString = match args.items.first() {
         Some(Value::Str(s)) => s.clone(),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("raw() espera string, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["string"], other)])
         }
         None => EcoString::default(),
     };
@@ -96,10 +85,7 @@ pub fn native_raw(
         match key.as_str() {
             "lang" | "block" | "tab-size" | "align" | "theme" => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("raw(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
             }
         }
     }
@@ -108,10 +94,7 @@ pub fn native_raw(
         Some(Value::Str(s)) => Some(s.clone()),
         Some(Value::None) | None => None,
         Some(v) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("raw(lang:): espera string, recebeu {}", v.type_name()),
-            )]);
+            return Err(vec![found_diag(Span::detached(), &["string", "none"], v)]);
         }
     };
 
@@ -119,10 +102,7 @@ pub fn native_raw(
         Some(Value::Bool(b)) => *b,
         Some(Value::None) | None => false,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("raw(block:): espera bool, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
         }
     };
 
@@ -156,16 +136,14 @@ pub(crate) fn raw_options(
         options.tab_size = Some(match value {
             Value::Int(size) if *size >= 0 => *size as usize,
             Value::Int(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     span("tab-size"),
-                    "number must be at least zero",
+                    MessageKey::NumberMustBeAtLeastZero,
+                    vec![],
                 )])
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span("tab-size"),
-                    format!("expected integer, found {}", vanilla_type_name(other)),
-                )])
+                return Err(vec![found_diag(span("tab-size"), &["integer"], other)])
             }
         });
     }
@@ -173,10 +151,7 @@ pub(crate) fn raw_options(
         options.align = Some(match value {
             Value::Align(Align2D { h: Some(h), v: None }) => *h,
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span("align"),
-                    format!("expected alignment, found {}", vanilla_type_name(other)),
-                )])
+                return Err(vec![found_diag(span("align"), &["alignment"], other)])
             }
         });
     }
@@ -186,12 +161,10 @@ pub(crate) fn raw_options(
             Value::Auto => false,
             // Loading a theme file is I/O, which the core does not do.
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     span("theme"),
-                    format!(
-                        "theme files are not supported; expected none or auto, found {}",
-                        vanilla_type_name(other)
-                    ),
+                    MessageKey::ThemeFilesUnsupported,
+                    vec![MessageArg::Type(vanilla_type_name(other).to_string())],
                 )])
             }
         });
@@ -217,32 +190,20 @@ pub fn native_link(
     let url = match args.items.first() {
         Some(Value::Str(s)) if !s.is_empty() => s.clone(),
         Some(Value::Str(_)) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "link() URL não pode ser vazia".to_string(),
-            )])
+            return Err(vec![key_diag(Span::detached(), MessageKey::UrlMustNotBeEmpty, vec![])])
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("link() espera URL como string, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["string", "dictionary", "location", "label"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "link() exige URL como argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "destination")])
         }
     };
 
     let body = match args.items.get(1) {
         Some(Value::Content(c)) => c.clone(),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("link() espera body como content, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => Content::text(url.as_str()),
     };

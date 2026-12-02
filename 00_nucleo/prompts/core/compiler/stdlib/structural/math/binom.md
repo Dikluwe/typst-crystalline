@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/binom
-Hash do Código: 95d988c8
+Hash do Código: d1e518d2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/binom.rs`
@@ -34,3 +34,7 @@ This supersedes conflicting historical clauses only. Existing public fields,
 trait declaration/signatures, defaults and pipeline phases stay unchanged;
 ADR-0127 continuous parity flow, L0 before behavioral RED→GREEN, full validation
 and lineage/full lint zero, preserving all received changes.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

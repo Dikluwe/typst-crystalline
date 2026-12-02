@@ -1,5 +1,5 @@
 # L0 — Public math root integration tests
-Hash do Código: 1f3c3317
+Hash do Código: 7e99d2d6
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_root.rs`
@@ -33,3 +33,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 The pinned oracle and candidate1 math_root failure show that bare sqrt now retains a native Symbol x, with repr [x]. Update that representation expectation only; absent-index state, qualified Text morphology and all diagnostics remain controls.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): the diagnostics of `math.root` are keyed messages, so this test describes each diagnostic as `Key(args)` instead of reading `.message`; the bare `root(x)` form still reports text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

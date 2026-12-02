@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/math_frac_tests.md
-//! @prompt-hash 3eb16b23
+//! @prompt-hash 1c00a11d
 //! @layer L1
 #![cfg(test)]
 //!
@@ -89,7 +89,7 @@ fn frac(args: Args) -> std::sync::Arc<MathFracElem> {
 fn diagnostic(args: Args) -> String {
     let errors = call(args).unwrap_err();
     assert_eq!(errors.len(), 1);
-    errors[0].message.clone()
+    crate::entities::source_result::described(&errors[0])
 }
 
 fn hash_of(value: &MathFracElem) -> u64 {
@@ -117,23 +117,23 @@ fn complete(
 #[test]
 fn p1427_binding_assinatura_casts_e_diagnosticos() {
     let _callable = math_func("frac");
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: num");
-    assert_eq!(diagnostic(Args::positional(vec![cv("a")])), "missing argument: denom");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(num)");
+    assert_eq!(diagnostic(Args::positional(vec![cv("a")])), "MissingArgument(denom)");
     assert_eq!(
         diagnostic(Args::positional(vec![cv("a"), cv("b"), cv("c")])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("b")]), "num", cv("a"))),
-        "the argument `num` is positional"
+        "PositionalNamed(num)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("a")]), "denom", cv("b"))),
-        "the argument `denom` is positional"
+        "PositionalNamed(denom)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("a"), cv("b")]), "foo", Value::Int(1))),
-        "unexpected argument: foo"
+        "UnexpectedNamedArgument(foo)"
     );
     assert!(diagnostic(named(
         Args::positional(vec![cv("a"), cv("b")]),
@@ -149,11 +149,11 @@ fn p1427_binding_assinatura_casts_e_diagnosticos() {
     .contains("integer"));
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(1), cv("b")])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![cv("a"), Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
 
     let none = frac(Args::positional(vec![Value::None, Value::None]));

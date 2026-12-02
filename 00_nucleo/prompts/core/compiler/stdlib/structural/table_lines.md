@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_lines
-Hash do Código: c810ae10
+Hash do Código: 593e4e49
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/table_lines.rs`
@@ -48,3 +48,7 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 B. `hline` positions are `top` and `bottom`; `vline` positions are `start`, `left`, `right` and `end`, stored as given and resolved by the text direction at layout (`auto` is `start`). Other alignments fail with ``expected `top` or `bottom`, found <alignment>`` and ``expected `start`, `left`, `right`, or `end`, found <alignment>``. C. A line whose `end` is smaller than its `start` fails with `line cannot end before it starts` at the call.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `NumberMustBePositive`, `LineEndsBeforeStart`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

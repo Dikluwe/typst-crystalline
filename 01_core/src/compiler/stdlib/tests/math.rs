@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/math.md
-//! @prompt-hash 0888b713
+//! @prompt-hash 35cd930b
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -147,7 +147,7 @@ fn p1291_native_cancel_named_angle_cross_e_desconhecido() {
     unknown.named.insert("nope".into(), Value::Bool(true));
     let error = native_cancel(&mut ctx, &unknown, &null_world(), test_file_id())
         .expect_err("named desconhecido deve continuar rejeitado");
-    assert!(format!("{error:?}").contains("unexpected argument: nope"));
+    assert_eq!(crate::entities::source_result::described(&error[0]), "UnexpectedNamedArgument(nope)");
 }
 
 #[test]

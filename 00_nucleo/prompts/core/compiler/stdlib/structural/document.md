@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/document
-Hash do Código: bb17eb4a
+Hash do Código: 36365944
 
 
 **Historical ratified vanilla:** `586e1bd43`, not the current parity target. document is independent; asset belongs to typst-bundle/src/format.rs.
@@ -68,3 +68,7 @@ other diagnostics. Validate build/workspace suite, strict Clippy, fmt, Rustdoc
 and lineage under 12 GiB, zero swap and one Cargo job. The global gate stays open
 while external V16 remain. The parser false positive for explicit None is a
 separate investigation and must not be hidden here.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`DocumentBundleOnly`, `TryEnablingBundleTarget`, `TrySetDocumentRule`, `PathContainsBackslash`, `UseForwardSlashes`, `PathEscapesBundleRoot`, `PathNoComponents`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

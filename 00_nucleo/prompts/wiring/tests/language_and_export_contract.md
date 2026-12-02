@@ -1,5 +1,5 @@
 # L0 — wiring/tests/language_and_export_contract
-Hash do Código: b77b90c3
+Hash do Código: 8b80b064
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/language_and_export_contract.rs`
@@ -212,3 +212,9 @@ theme errors, figure gap and outlined, page parity and block quotes.
 Empty `grid.header()`, `grid.footer()`, `table.header()` and `table.footer()` are accepted, as in the language; the arity transcript keeps only the cell constructors.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): `grid.cell()` and `table.cell()` without a body report the language text `missing argument: body`, which replaces the invented Portuguese message in the expected transcript. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

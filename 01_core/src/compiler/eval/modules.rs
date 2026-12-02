@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash a9b7dd07
+//! @prompt-hash f3418beb
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -820,8 +820,8 @@ mod import_syntax_tests {
                 assert!(matches!(sample.scope().get("child"), Some(Value::Content(_))));
             } else {
                 assert_eq!(
-                    result.unwrap_err()[0].message,
-                    "constructing a document is only supported in the bundle target"
+                    crate::entities::source_result::described(&result.unwrap_err()[0]),
+                    "DocumentBundleOnly"
                 );
             }
         }

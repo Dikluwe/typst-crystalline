@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/bibliography.md
-//! @prompt-hash c37ed624
+//! @prompt-hash 8ae8cec7
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -376,7 +376,7 @@ fn native_cite_form_invalido_rejeitado() {
     args.named.insert("form".into(), Value::Str("xpto".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "form inválido deve retornar Err");
-    let msg = r.unwrap_err()[0].message.clone();
+    let msg = crate::entities::source_result::described(&r.unwrap_err()[0]);
     assert!(
         msg.contains("normal")
             && msg.contains("prose")
@@ -451,8 +451,8 @@ fn native_bibliography_field_opcional_tipo_errado_rejeitado() {
     let args = p(vec![Value::Array(vec![Value::Dict(d)])]);
     let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "volume com tipo Int deve retornar Err");
-    let msg = r.unwrap_err()[0].message.clone();
-    assert!(msg.contains("volume"), "mensagem deve mencionar field 'volume': {}", msg);
+    let msg = crate::entities::source_result::described(&r.unwrap_err()[0]);
+    assert_eq!(msg, "ExpectedFound(string, integer)", "field 'volume'");
 }
 
 #[test]
@@ -513,8 +513,8 @@ fn native_bibliography_url_doi_tipo_errado_rejeitado() {
     let args = p(vec![Value::Array(vec![Value::Dict(d)])]);
     let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "doi com tipo Int deve retornar Err");
-    let msg = r.unwrap_err()[0].message.clone();
-    assert!(msg.contains("doi"), "mensagem deve mencionar field 'doi': {}", msg);
+    let msg = crate::entities::source_result::described(&r.unwrap_err()[0]);
+    assert_eq!(msg, "ExpectedFound(string, integer)", "field 'doi'");
 }
 
 #[test]
@@ -616,8 +616,8 @@ fn native_bibliography_isbn_tipo_errado_rejeitado() {
     let args = p(vec![Value::Array(vec![Value::Dict(d)])]);
     let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "isbn com tipo Int deve retornar Err");
-    let msg = r.unwrap_err()[0].message.clone();
-    assert!(msg.contains("isbn"), "mensagem deve mencionar field 'isbn': {}", msg);
+    let msg = crate::entities::source_result::described(&r.unwrap_err()[0]);
+    assert_eq!(msg, "ExpectedFound(string, integer)", "field 'isbn'");
 }
 
 #[test]

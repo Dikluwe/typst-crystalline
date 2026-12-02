@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/heading
-Hash do Código: e5edb1a8
+Hash do Código: 08828424
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/heading-constructor-supplement.toml sha256:af78eb902348b843414064edfa2fd67612f8eb8ffba669f804dcf1d1be8f1da4
@@ -87,3 +87,7 @@ separate; this snapshot does not certify their diagnostics or general reflection
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/set-contract-package-2026-11-24.pt-BR.md`.
 native_heading admits depth and offset. An explicit level wins; otherwise the level is
 offset plus depth, with the declared offset used only when the argument is omitted.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `HeadingLevelTooLarge`, `NumberMustBeAtLeastZero`, `MissingArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

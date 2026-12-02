@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: 2a861944
+Hash do Código: 64285259
 
 ## Evidence and classification
 
@@ -94,3 +94,5 @@ The complete original, measurements and partial supersessions are retained at `l
 ## Diagnostic catalog migration (ADR-0133)
 
 The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133) re-exports `not_valid_utf8_diags`, the `FileNotValidUtf8` diagnostic, so the bibliography loader reports an invalid UTF-8 file as `read` does. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

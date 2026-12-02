@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/par.md
-//! @prompt-hash 63de5658
+//! @prompt-hash 87b7f011
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -16,7 +16,8 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -30,7 +31,7 @@ pub fn native_par_line(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), "cannot be constructed manually")])
+    Err(vec![key_diag(Span::detached(), MessageKey::CannotBeConstructedManually, vec![])])
 }
 
 /// `parbreak()` → marker de quebra de parágrafo já usado pela sintaxe markup.
@@ -44,17 +45,11 @@ pub fn native_parbreak(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "unexpected argument".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
 
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
 
     Ok(Value::Content(Content::Parbreak))
@@ -87,18 +82,12 @@ pub fn native_par(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected content, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => {
             // Literal vanilla (`typst-library/src/model/par.rs` — medido:
             // `#par()` → "missing argument: body").
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: body".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
     };
 
@@ -109,13 +98,7 @@ pub fn native_par(
             "leading" => match value {
                 Value::Length(l) => leading = Some(*l),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "par(leading:) espera length, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(vec![expected_length_error(other, Span::detached())])
                 }
             },
             "justify" => {
@@ -134,11 +117,7 @@ pub fn native_par(
                         styles = styles.push_custom("par.justify", value.clone())
                     }
                     other => {
-                        return Err(vec![break_policy_error(
-                            "expected boolean",
-                            other,
-                            span,
-                        )])
+                        return Err(vec![found_diag(span, &["boolean"], other)])
                     }
                 }
             }
@@ -153,15 +132,15 @@ pub fn native_par(
                             .find(|item| item.name.as_deref() == Some("linebreaks"))
                     })
                     .map_or(args.span, |item| item.value_span);
-                let expected = "expected \"simple\", \"optimized\", or auto";
+                let expected = ["\"simple\"", "\"optimized\"", "auto"];
                 match value {
                     Value::Auto => {}
                     Value::Str(name)
                         if matches!(name.as_str(), "simple" | "optimized") => {}
                     Value::Str(_) => {
-                        return Err(vec![SourceDiagnostic::error(span, expected)])
+                        return Err(vec![expected_diag(span, &expected)])
                     }
-                    other => return Err(vec![break_policy_error(expected, other, span)]),
+                    other => return Err(vec![found_diag(span, &expected, other)]),
                 }
                 styles = styles.push_custom("par.linebreaks", value.clone());
             }
@@ -193,10 +172,7 @@ pub fn native_par(
             }
             "first-line-indent" | "justification-limits" => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("argumento nomeado inesperado em par(): '{}'", other),
-                )])
+                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
             }
         }
     }
@@ -210,17 +186,6 @@ pub fn native_par(
     } else {
         Content::styled(Box::new(body), styles)
     }))
-}
-
-/// Diagnostic vocabulary differs from the public short names of types.
-fn break_policy_error(expected: &str, found: &Value, span: Span) -> SourceDiagnostic {
-    let name = match found.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    SourceDiagnostic::error(span, format!("{expected}, found {name}"))
 }
 
 #[cfg(test)]
@@ -337,6 +302,6 @@ mod v16_paragraph_spacing_tests {
     fn v16_paragraph_spacing_body_error_precedes_option_error() {
         let mut args = Args::positional(vec![Value::Bool(true)]);
         args.named.insert("spacing".into(), Value::None);
-        assert!(invoke(&args).unwrap_err()[0].message.starts_with("expected content"));
+        assert!(crate::entities::source_result::described(&invoke(&args).unwrap_err()[0]).starts_with("ExpectedFound(content"));
     }
 }

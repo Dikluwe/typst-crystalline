@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 7143c240
+Hash do Código: 3eca8613
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -69,3 +69,5 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 Batch `batch1` (ADR-0133) added the keys of the `calc`, `counter`, `foundations` and `primitives_constructors` stdlib messages to `message_keys!` (for example `ResultTooLarge`, `NumberOutOfRange`, `ContextRequired`, `DatetimeParse*`, `External`), each documented with its English template.
 
 Batch `batch2` (ADR-0133) added the keys of the `collections`, `loading`, `color` and `gradients` stdlib messages and of the shared helpers (for example `Expected`, `ArrayIsEmpty`, `ArrayIndexOutOfBounds`, `StringIndexOutOfBounds`, `DictMissingKey`, `FailedToParse`, `FailedToEncode`, `FileNotValidUtf8`, `GradientTwoStops`, `CannotSaturateSpot`), each documented with its English template; the test helper `described` renders a keyed diagnostic as `Key(args)` for L1 tests. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133) added the keys of the `structural` stdlib messages to `message_keys!` (for example `DuplicateArgument`, `InvalidDelimiter`, `ExpectedDelimiterCount`, `CannotDrawHorizontalLine`, `DocumentBundleOnly`, `ExpectedOutlineEntry`, `GridHlineAsTableLine`, `UnknownStyle`, `HeadingLevelTooLarge`), each documented with its English template; the test helpers `described` and `described_message` render a keyed diagnostic or message as `Key(args)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

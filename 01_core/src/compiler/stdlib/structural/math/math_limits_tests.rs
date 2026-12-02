@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/math_limits_tests.md
-//! @prompt-hash bde45eae
+//! @prompt-hash 91f2d72d
 //! @layer L1
 #![cfg(test)]
 //!
@@ -76,7 +76,7 @@ fn body() -> Value {
 fn diagnostic(args: Args) -> String {
     let errors = call_math("limits", args).unwrap_err();
     assert_eq!(errors.len(), 1, "math.limits must emit one primary diagnostic");
-    errors.into_iter().next().unwrap().message
+    crate::entities::source_result::described(&errors.into_iter().next().unwrap())
 }
 
 fn limits(
@@ -141,21 +141,21 @@ fn p1425_repr_distingue_omissao_de_default_explicito() {
 
 #[test]
 fn p1425_assinatura_publica_rejeita_cinco_classes_invalidas() {
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: body");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(body)");
 
     let mut wrong_type = Args::positional(vec![body()]);
     wrong_type.named.insert("inline".into(), Value::Int(1));
-    assert_eq!(diagnostic(wrong_type), "expected boolean, found integer");
+    assert_eq!(diagnostic(wrong_type), "ExpectedFound(boolean, integer)");
 
     let mut unknown = Args::positional(vec![body()]);
     unknown.named.insert("nope".into(), Value::Bool(true));
-    assert_eq!(diagnostic(unknown), "unexpected argument: nope");
+    assert_eq!(diagnostic(unknown), "UnexpectedNamedArgument(nope)");
 
-    assert_eq!(diagnostic(Args::positional(vec![body(), body()])), "unexpected argument");
+    assert_eq!(diagnostic(Args::positional(vec![body(), body()])), "UnexpectedArgument");
 
     let mut named_body = Args::positional(vec![]);
     named_body.named.insert("body".into(), body());
-    assert_eq!(diagnostic(named_body), "the argument `body` is positional");
+    assert_eq!(diagnostic(named_body), "PositionalNamed(body)");
 }
 
 #[test]

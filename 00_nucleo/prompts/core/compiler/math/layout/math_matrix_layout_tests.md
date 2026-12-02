@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/math_matrix_layout_tests
-Hash do Código: ddf1d2af
+Hash do Código: af5bb7ff
 
 
 **Layer:** L1 (tests)
@@ -182,3 +182,7 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

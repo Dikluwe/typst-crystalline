@@ -53,6 +53,18 @@ L1 never matches on rendered text: logic that today reads `message` reads the ke
 - **Portuguese is a translation.** `pt-BR` translates the English text. A key missing from a translation falls back to English.
 - Rendering (`02_shell/src/diagnostic.rs`) resolves key and arguments into text for the selected locale. Type names, lists and values are formatted by the catalog's rules for that locale.
 
+### 2a. Improvements over the vanilla text are extra hints, decided one by one
+
+Improving the language's error messages remains a goal. An improvement never replaces the vanilla text:
+- The `error:` or `warning:` line keeps the vanilla text (ADR-0107). So do the vanilla's own hints.
+- An improvement is an additional hint with a key of its own, appended after the vanilla hints. Examples: naming the expected signature, or suggesting the likely fix.
+- The key's doc comment starts with `Crystalline-improvement:`, states what the vanilla text lacks, and records the owner's approval in chat. A migration agent never adds one on its own initiative.
+- An improvement must add information the vanilla output does not already give, counting its span marker. Restating the vanilla text in other words is not an improvement.
+
+*Evidence:* `#grid(grid.cell())` gave `grid_cell() exige body como argumento posicional` before the migration. That text named an internal function, added nothing to the vanilla `missing argument: body`, and lost the span marker. A sample of 25 removed messages (batches 1–3) showed the same pattern: restatements of the vanilla text in Portuguese, sometimes with a shorter list of types. Only one form, `recebeu N` (the number of arguments received), added a fact, and the vanilla span marker already shows it.
+
+Approved in chat on 2026-12-02 (“Sim, registre”).
+
 ### 3. Locale selection is an explicit mode, default English
 
 The default output stays English and byte-equal to the vanilla text. Selecting another locale is a new CLI mode (an option and an environment variable), which this ADR authorizes in principle. Its exact surface is decided in the change that implements it, under ADR-0127. The message locale is independent of the document's `text.lang`.

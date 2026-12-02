@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/math_overbracket_tests
-Hash do Código: 95f60bc8
+Hash do Código: 2e7816d8
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/math_overbracket_tests.rs`
@@ -15,3 +15,7 @@ Verify math.overbracket and the bare route converge to Content::MathOverbracket.
 ## Limits
 
 Preserve existing public observations and metadata. This documentary revision does not authorize productive-code, test-code, signature, default, pipeline-phase or compatibility changes. Respect exclusive ownership and pinned shared claims under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

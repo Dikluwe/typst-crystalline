@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/accent
-Hash do Código: 2aa01635
+Hash do Código: 69f2b681
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/selected-symbol-accent-call.toml sha256:c6ef1be7fbad9f9513c172b144b3dbe314ba24a6d4c8c09a26a9bca6c6f8b48b
@@ -127,3 +127,7 @@ L0 precedes actual functional RED, then implementation/GREEN; preserve old tests
 source-bound bilateral PDF/SVG/error/effect controls, full core/workspace, build,
 strict lint/Clippy/rustdoc/fmt and both lineage directions. Validate V15/V26 before
 resealing. No completion/performance/JPEG qualification from a finite call fix.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`ExpectedExactlyOneCharacter`, `ExpectedSingleCodepointSymbol`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`, `DuplicateArgument`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

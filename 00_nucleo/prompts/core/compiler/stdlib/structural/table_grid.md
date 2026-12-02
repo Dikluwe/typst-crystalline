@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: a186e481
+Hash do Código: 74087e46
 
 
 
@@ -217,3 +217,7 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 C. `grid.hline` and `grid.vline` given to `table` fail with ``cannot use `grid.hline` as a table line`` and ``cannot use `grid.vline` as a table line``. D. `table.cell` and `grid.cell` accept a sides dictionary as `stroke` and keep it as the cell own per-side specification. A `table` stroke given as a sides dictionary applies per cell, like arrays and functions. An automatic `table.vline` goes after the latest automatically placed cell: after a completed row it sits at the end border, as in the language. A `grid.cell` stroke keeps which fields were given, like `table.cell`, so that it folds like the language; `none` removes every side of the grid cell.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`GridHlineAsTableLine`, `GridVlineAsTableLine`, `GridHeaderAsTableHeader`, `GridFooterAsTableFooter`, `TableHeaderLevelDuplicate`, `MoreThanOneFooter`, `FooterMustEndAtLastRow`, `NumberMustBeAtLeastZero`, `NumberMustBePositive`, `UniformLengthExpected`, `GridHeaderInGroup`, `TableHeaderInGroup`, `GridFooterInGroup`, `TableFooterInGroup`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

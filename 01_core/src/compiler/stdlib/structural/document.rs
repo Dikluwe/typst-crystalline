@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/document.md
-//! @prompt-hash 4c37d926
+//! @prompt-hash 5d2c9216
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -15,11 +15,14 @@ use ecow::EcoString;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_name_diag, key_diag, missing_arg_diags, positional_named_diag, unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
 // ── Sentinelas e construtores de nós estruturais (Passo 69) ─────────────────
+
+const DOCUMENT_FORMATS: [&str; 5] = ["\"pdf\"", "\"png\"", "\"svg\"", "\"html\"", "auto"];
 
 /// Construct a bundle document. Set rules are handled by eval/rules.
 pub fn native_document(
@@ -30,49 +33,46 @@ pub fn native_document(
 ) -> SourceResult<Value> {
     for name in args.named.keys() {
         if !["format", "title", "author", "date", "keywords"].contains(&name.as_str()) {
-            return Err(error(format!("unexpected argument: {name}")));
+            return Err(unexpected_named_diags(Span::detached(), name));
         }
     }
     if args.items.is_empty() {
-        return Err(error("missing argument: path"));
+        return Err(missing_arg_diags(Span::detached(), "path"));
     }
     if args.items.len() < 2 {
-        return Err(error("missing argument: body"));
+        return Err(missing_arg_diags(Span::detached(), "body"));
     }
     if args.items.len() > 2 {
-        return Err(error("unexpected argument"));
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let path = match &args.items[0] {
         Value::Str(path) => normalize_bundle_path(path)?,
         other => {
-            return Err(error(format!("expected string, found {}", other.type_name())))
+            return Err(vec![found_name_diag(Span::detached(), &["string"], diagnostic_type_name(other))])
         }
     };
     let body = match &args.items[1] {
         Value::Content(body) => body.clone(),
         other => {
-            return Err(error(format!("expected content, found {}", other.type_name())))
+            return Err(vec![found_name_diag(Span::detached(), &["content"], diagnostic_type_name(other))])
         }
     };
     if ctx.target != crate::compiler::eval::EvalTarget::Bundle {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "constructing a document is only supported in the bundle target",
-        )
-        .with_hint("try exporting with --format bundle")
-        .with_hint("use set document to configure document metadata")]);
+        return Err(vec![key_diag(args.span, MessageKey::DocumentBundleOnly, vec![])
+            .with_hint_key(Message::new(MessageKey::TryEnablingBundleTarget, vec![]))
+            .with_hint_key(Message::new(MessageKey::TrySetDocumentRule, vec![]))]);
     }
     let format = match args.named.get("format") {
         None => None,
         Some(Value::Func(func)) => func.name().map(EcoString::from),
         Some(other) => {
-            return Err(error(format!("expected function, found {}", other.type_name())))
+            return Err(vec![found_name_diag(Span::detached(), &DOCUMENT_FORMATS, diagnostic_type_name(other))])
         }
     };
     let title = match args.named.get("title") {
         Some(Value::Content(title)) => Some(title.clone()),
         Some(other) => {
-            return Err(error(format!("expected content, found {}", other.type_name())))
+            return Err(vec![found_name_diag(Span::detached(), &["content"], diagnostic_type_name(other))])
         }
         None => None,
     };
@@ -83,7 +83,7 @@ pub fn native_document(
     let date = match args.named.get("date") {
         Some(Value::Datetime(date)) => Some(*date),
         Some(other) => {
-            return Err(error(format!("expected datetime, found {}", other.type_name())))
+            return Err(vec![found_name_diag(Span::detached(), &["datetime"], diagnostic_type_name(other))])
         }
         None => None,
     };
@@ -104,39 +104,40 @@ pub fn native_asset(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some(name) = args.named.keys().next() {
-        let message = if name.as_str() == "path" || name.as_str() == "data" {
-            format!("the argument {name} is positional")
+        return Err(vec![if name.as_str() == "path" || name.as_str() == "data" {
+            positional_named_diag(Span::detached(), name)
         } else {
-            format!("unexpected argument: {name}")
-        };
-        return Err(error(message));
+            unexpected_named_diag(Span::detached(), name)
+        }]);
     }
     if args.items.is_empty() {
-        return Err(error("missing argument: path"));
+        return Err(missing_arg_diags(Span::detached(), "path"));
     }
     if args.items.len() < 2 {
-        return Err(error("missing argument: data"));
+        return Err(missing_arg_diags(Span::detached(), "data"));
     }
     if args.items.len() > 2 {
-        return Err(error("unexpected argument"));
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let path = match &args.items[0] {
         Value::Str(path) => normalize_bundle_path(path)?,
         other => {
-            return Err(error(format!(
-                "expected string, found {}",
-                diagnostic_type_name(other)
-            )))
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["string"],
+                diagnostic_type_name(other),
+            )])
         }
     };
     let data = match &args.items[1] {
         Value::Str(value) => value.as_bytes().to_vec(),
         Value::Bytes(value) => value.as_slice().to_vec(),
         other => {
-            return Err(error(format!(
-                "expected string or bytes, found {}",
-                diagnostic_type_name(other)
-            )))
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["string", "bytes"],
+                diagnostic_type_name(other),
+            )])
         }
     };
     Ok(Value::Content(Content::asset(path, data)))
@@ -186,17 +187,13 @@ fn diagnostic_type_name(value: &Value) -> &str {
     }
 }
 
-fn error(message: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(Span::detached(), message.into())]
-}
-
 fn normalize_bundle_path(path: &str) -> SourceResult<EcoString> {
     if path.contains('\\') {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "backslashes are not allowed in bundle paths",
-        )
-        .with_hint("use forward slashes instead")]);
+        return Err(vec![key_diag(Span::detached(), MessageKey::PathContainsBackslash, vec![])
+            .with_hint_key(Message::new(
+                MessageKey::UseForwardSlashes,
+                vec![MessageArg::Text(path.replace('\\', "/"))],
+            ))]);
     }
     let mut components = Vec::new();
     for component in path.split('/') {
@@ -204,45 +201,33 @@ fn normalize_bundle_path(path: &str) -> SourceResult<EcoString> {
             "" | "." => {}
             ".." => {
                 if components.pop().is_none() {
-                    return Err(error(format!(
-                        "path {path} would escape the bundle root"
-                    )));
+                    return Err(vec![key_diag(
+                        Span::detached(),
+                        MessageKey::PathEscapesBundleRoot,
+                        vec![MessageArg::Repr(format!("\"{path}\""))],
+                    )]);
                 }
             }
             component => components.push(component),
         }
     }
     if components.is_empty() {
-        return Err(error("path must have at least one component"));
+        return Err(vec![key_diag(Span::detached(), MessageKey::PathNoComponents, vec![])]);
     }
     Ok(EcoString::from(format!("/{}", components.join("/"))))
 }
 
-fn extract_string_list(value: &Value, field: &str) -> SourceResult<Vec<EcoString>> {
+fn extract_string_list(value: &Value, _field: &str) -> SourceResult<Vec<EcoString>> {
     match value {
         Value::Str(s) => Ok(vec![s.clone()]),
         Value::Array(arr) => arr
             .iter()
             .map(|v| match v {
                 Value::Str(s) => Ok(s.clone()),
-                other => Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "{} deve ser string ou array de strings; recebeu {}",
-                        field,
-                        other.type_name()
-                    ),
-                )]),
+                other => Err(vec![found_name_diag(Span::detached(), &["string", "array"], diagnostic_type_name(other))]),
             })
             .collect::<Result<Vec<_>, _>>(),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{} deve ser string ou array de strings; recebeu {}",
-                field,
-                other.type_name()
-            ),
-        )]),
+        other => Err(vec![found_name_diag(Span::detached(), &["string", "array"], diagnostic_type_name(other))]),
     }
 }
 

@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/cancel
-Hash do Código: 3cbcb4e7
+Hash do Código: e8bbfb92
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/cancel.rs`
@@ -138,3 +138,7 @@ a prepared scalar is compared to its declarative source, explicitly resolve
 that source with the fixture font; do not relax expected geometry or tolerance.
 This test migration implements only the approved field representation change;
 existing non-stroke obligations and prior approvals remain intact.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

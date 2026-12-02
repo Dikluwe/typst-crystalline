@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_accent_tests.md
-//! @prompt-hash 0e1f5675
+//! @prompt-hash 8b08681d
 //! @layer L1
 #![cfg(test)]
 //!
@@ -97,7 +97,7 @@ fn repr(args: Args) -> String {
 fn diagnostic(args: Args) -> String {
     let errors = call(args).unwrap_err();
     assert_eq!(errors.len(), 1, "one primary diagnostic expected: {errors:?}");
-    errors[0].message.clone()
+    crate::entities::source_result::described(&errors[0])
 }
 
 fn duplicate(name: &str, first: Value, second: Value) -> Args {
@@ -224,11 +224,11 @@ fn p1429_binding_normalizacao_casts_e_presenca() {
 
 #[test]
 fn p1429_assinatura_fechada_rejeita_casos_atribuiveis() {
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: base");
-    assert_eq!(diagnostic(Args::positional(vec![cv("x")])), "missing argument: accent");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(base)");
+    assert_eq!(diagnostic(Args::positional(vec![cv("x")])), "MissingArgument(accent)");
     assert_eq!(
         diagnostic(Args::positional(vec![cv("x"), Value::Str("^".into()), cv("extra")])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
     assert_eq!(
         diagnostic(named(
@@ -236,7 +236,7 @@ fn p1429_assinatura_fechada_rejeita_casos_atribuiveis() {
             "base",
             cv("x")
         )),
-        "the argument `base` is positional"
+        "PositionalNamed(base)"
     );
     assert_eq!(
         diagnostic(named(
@@ -244,7 +244,7 @@ fn p1429_assinatura_fechada_rejeita_casos_atribuiveis() {
             "accent",
             Value::Str("^".into())
         )),
-        "the argument `accent` is positional"
+        "PositionalNamed(accent)"
     );
     assert_eq!(
         diagnostic(named(
@@ -252,7 +252,7 @@ fn p1429_assinatura_fechada_rejeita_casos_atribuiveis() {
             "foo",
             Value::Int(1)
         )),
-        "unexpected argument: foo"
+        "UnexpectedNamedArgument(foo)"
     );
     assert_eq!(
         diagnostic(duplicate(
@@ -260,30 +260,30 @@ fn p1429_assinatura_fechada_rejeita_casos_atribuiveis() {
             Value::Relative(Rel::<Length>::from_percent(100.0)),
             Value::Relative(Rel::<Length>::from_percent(150.0)),
         )),
-        "duplicate argument: size"
+        "DuplicateArgument(size)"
     );
     assert_eq!(
         diagnostic(duplicate("dotless", Value::Bool(true), Value::Bool(false))),
-        "duplicate argument: dotless"
+        "DuplicateArgument(dotless)"
     );
     assert!(diagnostic(Args::positional(vec![cv("x"), Value::Str("ab".into())]))
-        .contains("expected exactly one character"));
+        .contains("ExpectedExactlyOneCharacter"));
     assert!(diagnostic(Args::positional(vec![cv("x"), cv("ab")]))
-        .contains("expected a single-codepoint symbol"));
+        .contains("ExpectedSingleCodepointSymbol"));
     assert!(diagnostic(Args::positional(vec![cv("x"), Value::None]))
-        .contains("expected a single-codepoint symbol"));
+        .contains("ExpectedSingleCodepointSymbol"));
     assert!(diagnostic(named(
         Args::positional(vec![cv("x"), Value::Str("^".into())]),
         "size",
         Value::Int(1),
     ))
-    .contains("expected relative length, found integer"));
+    .contains("ExpectedFound(relative length, integer)"));
     assert!(diagnostic(named(
         Args::positional(vec![cv("x"), Value::Str("^".into())]),
         "dotless",
         Value::Int(1),
     ))
-    .contains("expected boolean, found integer"));
+    .contains("ExpectedFound(boolean, integer)"));
 }
 
 struct EvalWorld {
@@ -488,14 +488,14 @@ fn p1429_rotas_bare_qualificada_e_wrappers_convergem() {
 
     for (source, fragment) in [
         ("$hat(x, y)$", "unexpected argument"),
-        ("$hat(foo: #1, x)$", "unexpected argument: foo"),
+        ("$hat(foo: #1, x)$", "UnexpectedNamedArgument(foo)"),
         ("#set math.accent(foo: 1); $hat(x)$", "unknown property"),
         ("#set math.accent(size: 1); $hat(x)$", "relative length"),
         ("#set math.accent(dotless: 1); $hat(x)$", "boolean"),
     ] {
         let errors = eval(source).unwrap_err();
         assert!(
-            errors.iter().any(|e| e.message.contains(fragment)),
+            errors.iter().any(|e| crate::entities::source_result::described(&e).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

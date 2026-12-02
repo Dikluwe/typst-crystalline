@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_frac_evaluation_tests.md
-//! @prompt-hash 4839e582
+//! @prompt-hash 801a0bb0
 //! @layer L1
 #![cfg(test)]
 //!
@@ -242,13 +242,13 @@ fn p1427_frac_bare_e_slash_convergem_no_carrier() {
     assert_eq!(slash.den.plain_text(), qualified.den.plain_text());
 
     for (source, fragment) in [
-        ("$frac(a)$", "missing argument: denom"),
-        ("$frac(a,b,c)$", "unexpected argument"),
-        ("$frac(a,b,foo: 1)$", "unexpected argument"),
+        ("$frac(a)$", "MissingArgument(denom)"),
+        ("$frac(a,b,c)$", "UnexpectedArgument"),
+        ("$frac(a,b,foo: 1)$", "UnexpectedNamedArgument(foo)"),
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

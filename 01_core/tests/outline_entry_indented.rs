@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/tests/outline_entry_indented.md
-//! @prompt-hash 908e01a1
+//! @prompt-hash c5827dba
 //! @layer L1
 //! @updated 2026-09-15
 //!
@@ -227,7 +227,10 @@ mod tests {
             None,
         )
         .unwrap_err();
-        assert_eq!(error[0].message, "must be called within the context of an outline");
+        assert_eq!(
+            error[0].keyed.as_ref().map(|message| message.key),
+            Some(typst_core::entities::source_result::MessageKey::MustBeInOutline)
+        );
     }
 
     #[test]
@@ -322,6 +325,15 @@ mod tests {
             None,
         )
         .unwrap_err();
-        assert_eq!(error[0].message, "expected length, found int");
+        assert_eq!(
+            error[0].keyed,
+            Some(typst_core::entities::source_result::Message::new(
+                typst_core::entities::source_result::MessageKey::ExpectedFound,
+                vec![
+                    typst_core::entities::source_result::MessageArg::Types(vec!["length".into()]),
+                    typst_core::entities::source_result::MessageArg::Type("integer".into()),
+                ],
+            ))
+        );
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/root.md
-//! @prompt-hash be706aee
+//! @prompt-hash db3fa5b7
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10,7 +10,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// Construtor puro compartilhado pela função pública e pelo modo math.
@@ -30,10 +31,7 @@ pub fn native_math_sqrt(
         [radicand] => Ok(Value::Content(sqrt_content(
             super::casts::math_lr_content_value(radicand, args.span)?,
         ))),
-        _ => Err(vec![SourceDiagnostic::error(
-            args.span,
-            "unexpected argument".to_string(),
-        )]),
+        _ => Err(vec![unexpected_arg_diag(args.span)]),
     }
 }
 
@@ -45,27 +43,18 @@ pub fn native_math_root(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.named.contains_key("radicand") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "the argument `radicand` is positional".to_string(),
-        )]);
+        return Err(vec![positional_named_diag(args.span, "radicand")]);
     }
     if let Some((name, _)) = args.named.iter().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
 
     let [index, radicand] = args.items.as_slice() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            if args.items.len() < 2 {
-                "missing argument: radicand".to_string()
-            } else {
-                "unexpected argument".to_string()
-            },
-        )]);
+        return Err(if args.items.len() < 2 {
+            vec![missing_arg_diag(args.span, "radicand")]
+        } else {
+            vec![unexpected_arg_diag(args.span)]
+        });
     };
 
     let index = match index {
@@ -228,7 +217,7 @@ mod tests {
                 [(Value::Int(12), "integer"), (Value::Bool(true), "boolean")]
             {
                 let result = r4_call(name, value);
-                if !matches!(&result, Err(e) if e[0].message == format!("expected content, found {kind}"))
+                if !matches!(&result, Err(e) if crate::entities::source_result::described(&e[0]) == format!("ExpectedFound(content, {kind})"))
                 {
                     failures.push(format!("{name}: invalid {kind}: {result:?}"));
                 }

@@ -1,5 +1,5 @@
 # L0 — Public fraction representation and provenance tests
-Hash do Código: 32e720c5
+Hash do Código: 22108e01
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_representation_provenance.rs`
@@ -50,3 +50,9 @@ Revalidate build/full workspace suite/all-target Clippy with warnings and
 unfulfilled expectations as errors/fmt/Rustdoc warnings as errors/strict V1/V5/
 V15/V26/reverse lineage/SARIF without new warnings under 12 GiB, zero swap, one job.
 No unmeasured memory/performance/global-parity claims.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): the diagnostics of `math.frac` are keyed messages, so this test describes each diagnostic as `Key(args)` instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

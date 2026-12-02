@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_matrix_tests.md
-//! @prompt-hash 174389ae
+//! @prompt-hash d07704b0
 //! @layer L1
 #![cfg(test)]
 
@@ -96,7 +96,7 @@ fn named(mut args: Args, name: &str, value: Value) -> Args {
 fn diagnostic(args: Args) -> String {
     let errors = call(args).unwrap_err();
     assert_eq!(errors.len(), 1, "{errors:?}");
-    errors[0].message.clone()
+    crate::entities::source_result::described(&errors[0])
 }
 fn align(h: HAlign) -> Value {
     Value::Align(Align2D { h: Some(h), v: None })
@@ -289,14 +289,14 @@ fn p1431_augment_ignora_chaves_desconhecidas_do_dicionario() {
 fn p1431_rejeita_modos_tipos_named_e_duplicados() {
     let vertical = Value::Align(Align2D { h: None, v: Some(VAlign::Top) });
     for (args, fragment) in [
-        (Args::positional(vec![row(vec![cv("x")]), cv("y")]), "expected array"),
+        (Args::positional(vec![row(vec![cv("x")]), cv("y")]), "ExpectedFound(array, content)"),
         (
             named(Args::positional(vec![]), "delim", Value::Int(1)),
-            "expected array, none, symbol, or string",
+            "ExpectedFound(array|none|symbol|string, integer)",
         ),
         (
             named(Args::positional(vec![]), "delim", row(vec![Value::Str("[".into())])),
-            "exactly two",
+            "ExpectedDelimiterCount",
         ),
         (
             named(
@@ -304,29 +304,29 @@ fn p1431_rejeita_modos_tipos_named_e_duplicados() {
                 "delim",
                 row(vec![Value::Str("[".into()), Value::Str("]".into()), Value::None]),
             ),
-            "exactly two",
+            "ExpectedDelimiterCount",
         ),
-        (named(Args::positional(vec![]), "delim", Value::Str("[[".into())), "single"),
+        (named(Args::positional(vec![]), "delim", Value::Str("[[".into())), "ExpectedExactlyOneCharacter"),
         (
             named(Args::positional(vec![]), "delim", Value::Str("a".into())),
-            "invalid delimiter",
+            "InvalidDelimiter",
         ),
         (named(Args::positional(vec![]), "align", vertical), "start"),
         (
             named(Args::positional(vec![]), "gap", Value::Int(1)),
-            "expected relative length",
+            "ExpectedFound(relative length",
         ),
         (
             named(Args::positional(vec![]), "row-gap", Value::Int(1)),
-            "expected relative length",
+            "ExpectedFound(relative length",
         ),
         (
             named(Args::positional(vec![]), "column-gap", Value::Int(1)),
-            "expected relative length",
+            "ExpectedFound(relative length",
         ),
         (
             named(Args::positional(vec![]), "augment", Value::Str("x".into())),
-            "expected integer, dictionary, or none",
+            "ExpectedFound(integer|dictionary|none",
         ),
         (
             named(
@@ -392,11 +392,11 @@ fn p1431_rejeita_modos_tipos_named_e_duplicados() {
         ),
         (
             named(Args::positional(vec![]), "foo", Value::Int(1)),
-            "unexpected argument: foo",
+            "UnexpectedNamedArgument(foo)",
         ),
         (
             named(Args::positional(vec![]), "rows", row(vec![])),
-            "unexpected argument: rows",
+            "UnexpectedNamedArgument(rows)",
         ),
     ] {
         let observed = diagnostic(args);
@@ -412,7 +412,7 @@ fn p1431_rejeita_modos_tipos_named_e_duplicados() {
     ] {
         assert_eq!(
             diagnostic(duplicate(name, a, b)),
-            format!("duplicate argument: {name}")
+            format!("DuplicateArgument({name})")
         );
     }
 }

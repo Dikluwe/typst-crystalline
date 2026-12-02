@@ -1,17 +1,17 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/class.md
-//! @prompt-hash c55704d4
+//! @prompt-hash fe183e57
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Cast e construção semântica de `math.class`.
 
-use super::vanilla_type_name_class;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{expected_diag, found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -42,28 +42,31 @@ pub fn native_math_class(
         "vary",
         "diacritic",
     ];
-    const CAST_MSG: &str = "expected \"normal\", \"punctuation\", \"opening\", \
-         \"closing\", \"fence\", \"large\", \"relation\", \"unary\", \"binary\", \
-         \"vary\", or \"diacritic\"";
+    const CAST_ACCEPTED: [&str; 11] = [
+        "\"normal\"",
+        "\"punctuation\"",
+        "\"opening\"",
+        "\"closing\"",
+        "\"fence\"",
+        "\"large\"",
+        "\"relation\"",
+        "\"unary\"",
+        "\"binary\"",
+        "\"vary\"",
+        "\"diacritic\"",
+    ];
 
     let class_name = match args.items.first() {
         Some(Value::Str(s)) => s.clone(),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}, found {}", CAST_MSG, vanilla_type_name_class(other)),
-            )])
+            return Err(vec![found_diag(Span::detached(), &CAST_ACCEPTED, other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "class() exige o nome da classe como 1.º argumento posicional"
-                    .to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "class")])
         }
     };
     if !CAST_DOMAIN.contains(&class_name.as_str()) {
-        return Err(vec![SourceDiagnostic::error(Span::detached(), CAST_MSG)]);
+        return Err(vec![expected_diag(Span::detached(), &CAST_ACCEPTED)]);
     }
     // Domínio verificado acima — `parse_math_class` reconhece necessariamente.
     let class = crate::entities::math_class::parse_math_class(class_name.as_str())
@@ -72,18 +75,12 @@ pub fn native_math_class(
     let body = match args.items.get(1) {
         Some(body) => super::casts::math_lr_content_value(body, Span::detached())?,
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "class() exige body como 2.º argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "body")])
         }
     };
 
     if let Some(k) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("class(): argumento nomeado '{}' não suportado", k),
-        )]);
+        return Err(vec![unexpected_named_diag(Span::detached(), k)]);
     }
 
     Ok(Value::Content(Content::math_class_override(class, body)))
@@ -148,8 +145,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            error[0].message,
-            r#"expected "normal", "punctuation", "opening", "closing", "fence", "large", "relation", "unary", "binary", "vary", or "diacritic""#
+            crate::entities::source_result::described(&error[0]),
+            r#"Expected("normal"|"punctuation"|"opening"|"closing"|"fence"|"large"|"relation"|"unary"|"binary"|"vary"|"diacritic")"#
         );
     }
 }

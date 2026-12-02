@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 36f39145
+//! @prompt-hash 6902387a
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -4979,12 +4979,11 @@ mod regressions {
     fn p11404b_equation_number_align_rejeita_center_e_tipo_invalido() {
         let center = p729_eval("#math.equation(number-align: center, [x])")
             .expect_err("center horizontal não pertence ao cast");
-        assert!(center[0]
-            .message
-            .contains("expected `start`, `left`, `right`, or `end`, found center"));
+        assert!(crate::entities::source_result::described(&center[0])
+            .contains("ExpectedFound(`start`|`left`|`right`|`end`, center)"));
         let integer = p729_eval("#math.equation(number-align: 1, [x])")
             .expect_err("int não é alignment");
-        assert!(integer[0].message.contains("expected alignment, found integer"));
+        assert!(crate::entities::source_result::described(&integer[0]).contains("ExpectedFound(alignment, integer)"));
     }
 
     #[test]
@@ -5033,9 +5032,8 @@ mod regressions {
     #[test]
     fn p11404c_supplement_rejeita_tipo_e_set_combina_campos() {
         let err = p729_eval("#math.equation(supplement: 1, [x])").unwrap_err();
-        assert!(err[0]
-            .message
-            .contains("expected content, function, none, or auto, found integer"));
+        assert!(crate::entities::source_result::described(&err[0])
+            .contains("ExpectedFound(content|function|none|auto, integer)"));
         let m =
             p729_eval("#set math.equation(numbering: \"(1)\", supplement: [Eq.])\n$ x $")
                 .unwrap();
@@ -5071,9 +5069,9 @@ mod regressions {
     #[test]
     fn p11405_equation_alt_rejeita_tipo_e_set_transporta() {
         let content = p729_eval("#math.equation(alt: [x], [x])").unwrap_err();
-        assert!(content[0].message.contains("expected string or none, found content"));
+        assert!(crate::entities::source_result::described(&content[0]).contains("ExpectedFound(string|none, content)"));
         let integer = p729_eval("#math.equation(alt: 1, [x])").unwrap_err();
-        assert!(integer[0].message.contains("expected string or none, found integer"));
+        assert!(crate::entities::source_result::described(&integer[0]).contains("ExpectedFound(string|none, integer)"));
 
         let m = p729_eval("#set math.equation(alt: \"set description\")\n$ x $").unwrap();
         let content = m.content().expect("content");
@@ -18324,9 +18322,9 @@ mod regressions {
         // Vanilla: `#math.class(3, "x")` → `expected "normal", ..., or
         // "vary", found integer` (o `3` avalia em modo código após `#`).
         let err = eval_math_err("$ #math.class(3, \"x\") $");
-        let msg = &err[0].message;
+        let msg = &crate::entities::source_result::described(&err[0]);
         assert!(
-            msg.contains("expected \"normal\"") && msg.contains(", found integer"),
+            msg.starts_with("ExpectedFound(\"normal\"") && msg.ends_with(", integer)"),
             "mensagem verbatim com tipo vanilla; obteve: {msg}"
         );
     }
@@ -27053,18 +27051,18 @@ mod regressions {
     fn p1105_attach_named_arg_desconhecido_erro() {
         let errs = eval_math_err("$ attach(A, foo: 1) $");
         assert!(!errs.is_empty(), "esperava erro para named arg 'foo'");
-        assert!(errs.iter().any(|e| e.message.contains("unexpected argument: foo")));
+        assert!(errs.iter().any(|e| crate::entities::source_result::described(&e).contains("UnexpectedNamedArgument(foo)")));
     }
 
     #[test]
     fn p1105_attach_zero_ou_multiplos_args_posicionais_erro() {
         let errs0 = eval_math_err("$ attach() $");
         assert!(!errs0.is_empty(), "esperava erro para 0 args");
-        assert!(errs0.iter().any(|e| e.message == "missing argument: base"));
+        assert!(errs0.iter().any(|e| crate::entities::source_result::described(&e) == "MissingArgument(base)"));
 
         let errs2 = eval_math_err("$ attach(A, B) $");
         assert!(!errs2.is_empty(), "esperava erro para 2 args posicionais");
-        assert!(errs2.iter().any(|e| e.message == "unexpected argument"));
+        assert!(errs2.iter().any(|e| crate::entities::source_result::described(&e) == "UnexpectedArgument"));
     }
 
     #[test]
@@ -28342,7 +28340,7 @@ mod regressions {
         let observe_diagnostic =
             |diagnostic: &crate::entities::source_result::SourceDiagnostic| {
                 P1303DiagnosticObservation {
-                    message: diagnostic.message.to_string(),
+                    message: crate::entities::source_result::described(diagnostic),
                     hints: diagnostic.hints.iter().map(ToString::to_string).collect(),
                     span: source.span_byte_range(diagnostic.span),
                 }
@@ -31454,12 +31452,12 @@ mod regressions {
         let mut features = Features::empty();
         features.enable(Feature::Bundle);
         for (expression, expected) in [
-            ("asset(\"x\")", "missing argument: data"),
-            ("asset(\"x\", 1)", "expected string or bytes, found integer"),
-            ("asset(1, \"x\")", "expected string, found integer"),
-            ("asset(\"x\", \"y\", kind: \"png\")", "unexpected argument: kind"),
-            ("asset(\"\", \"x\")", "path must have at least one component"),
-            ("asset(\".\", \"x\")", "path must have at least one component"),
+            ("asset(\"x\")", "MissingArgument(data)"),
+            ("asset(\"x\", 1)", "ExpectedFound(string|bytes, integer)"),
+            ("asset(1, \"x\")", "ExpectedFound(string, integer)"),
+            ("asset(\"x\", \"y\", kind: \"png\")", "UnexpectedNamedArgument(kind)"),
+            ("asset(\"\", \"x\")", "PathNoComponents"),
+            ("asset(\".\", \"x\")", "PathNoComponents"),
         ] {
             let observation = p1303_observe(expression, features);
             let P1303Outcome::Failure(errors) = observation.outcome else {
@@ -31676,10 +31674,12 @@ mod regressions {
     fn break_policy_rejects_invalid_justify_in_set_and_constructor() {
         for source in ["#set par(justify: 1)\nx", "#par(justify: 1)[x]"] {
             let (result, _) = break_policy_eval(source);
-            assert_eq!(
-                result.expect_err(source)[0].message,
-                "expected boolean, found integer",
-                "{source}"
+            // The `set` rule still reports text; the constructor reports a key.
+            let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
+            assert!(
+                message == "expected boolean, found integer"
+                    || message == "ExpectedFound(boolean, integer)",
+                "{source}: {message}"
             );
         }
     }
@@ -31690,10 +31690,11 @@ mod regressions {
             ["#set par(linebreaks: \"nonsense\")\nx", "#par(linebreaks: \"nonsense\")[x]"]
         {
             let (result, _) = break_policy_eval(source);
-            assert_eq!(
-                result.expect_err(source)[0].message,
-                "expected \"simple\", \"optimized\", or auto",
-                "{source}"
+            let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
+            assert!(
+                message == "expected \"simple\", \"optimized\", or auto"
+                    || message == "Expected(\"simple\"|\"optimized\"|auto)",
+                "{source}: {message}"
             );
         }
     }
@@ -32547,16 +32548,16 @@ mod regressions {
         for (source, message) in [
             (
                 "#set table.cell(fill:false)\n#table.cell[a]",
-                "expected color, gradient, tiling, none, or auto, found boolean",
+                "ExpectedFound(color|gradient|tiling|none|auto, boolean)",
             ),
             (
                 "#table.cell(inset:())[a]",
-                "expected relative length, dictionary, or auto, found array",
+                "ExpectedFound(relative length|dictionary|auto, array)",
             ),
         ] {
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert!(errors.iter().any(|e| e.message == message), "{errors:?}");
+            assert!(errors.iter().any(|e| crate::entities::source_result::described(&e) == message), "{errors:?}");
         }
     }
 
@@ -33158,8 +33159,8 @@ mod regressions {
             }
             let world = MockWorld::new("#par(hanging-indent:1em)");
             assert_eq!(
-                eval_for_test(&world, &world.source).unwrap_err()[0].message,
-                "missing argument: body"
+                crate::entities::source_result::described(&eval_for_test(&world, &world.source).unwrap_err()[0]),
+                "MissingArgument(body)"
             );
         }
 
@@ -34229,7 +34230,7 @@ mod regressions {
             let src = World::source(&world, World::main(&world)).unwrap();
             eval_for_test(&world, &src)
                 .map(|_| ())
-                .map_err(|errors| errors.iter().map(|d| d.message.to_string()).collect())
+                .map_err(|errors| errors.iter().map(|d| crate::entities::source_result::described(d)).collect())
         }
 
         fn fails_with(source: &str, message: &str) {
@@ -34248,19 +34249,19 @@ mod regressions {
         fn headers_and_footers_belong_to_their_container() {
             fails_with("#grid(table.header[a])", "cannot use `table.header` as a grid header");
             fails_with("#grid(table.footer[a])", "cannot use `table.footer` as a grid footer");
-            fails_with("#table(grid.header[a])", "cannot use `grid.header` as a table header");
-            fails_with("#table(grid.footer[a])", "cannot use `grid.footer` as a table footer");
+            fails_with("#table(grid.header[a])", "GridHeaderAsTableHeader");
+            fails_with("#table(grid.footer[a])", "GridFooterAsTableFooter");
             fails_with(
                 "#grid.header(grid.header[a])",
-                "cannot place a grid header within another header or footer",
+                "GridHeaderInGroup",
             );
             fails_with(
                 "#table.footer(table.header[a])",
-                "cannot place a table header within another header or footer",
+                "TableHeaderInGroup",
             );
             fails_with(
                 "#grid.header(grid.footer[a])",
-                "cannot place a grid footer within another footer or header",
+                "GridFooterInGroup",
             );
         }
 

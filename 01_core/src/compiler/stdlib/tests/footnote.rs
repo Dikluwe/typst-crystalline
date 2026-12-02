@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/footnote.md
-//! @prompt-hash f4d72ebd
+//! @prompt-hash 95f1dbb5
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -44,7 +44,10 @@ fn p295_native_footnote_sem_body_retorna_err() {
     null_ctx!(ctx);
     let r = native_footnote(&mut ctx, &p(vec![]), &null_world(), test_file_id());
     assert!(r.is_err());
-    assert!(format!("{:?}", r).contains("posicional"));
+    assert_eq!(
+        crate::entities::source_result::described(&r.unwrap_err()[0]),
+        "MissingArgument(body)"
+    );
 }
 
 #[test]

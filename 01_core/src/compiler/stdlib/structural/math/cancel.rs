@@ -1,12 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/cancel.md
-//! @prompt-hash 6dd6d8f5
+//! @prompt-hash 205eb2b0
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Cast e construção semântica de `math.cancel`.
 
-use super::vanilla_type_name_class;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -14,8 +13,8 @@ use crate::entities::elements::math_cancel::{MathCancelAngle, MathCancelExplicit
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
-use crate::entities::source_result::SourceDiagnostic;
 use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// `cancel(body)` — emite `Content::MathCancel { body }`.
@@ -29,12 +28,9 @@ pub fn native_cancel(
     let body = match args.items.as_slice() {
         [body] => super::casts::math_lr_content_value(body, args.span)?,
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: body".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(args.span, "body")])
         }
-        _ => return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+        _ => return Err(vec![unexpected_arg_diag(args.span)]),
     };
 
     let mut length = Rel::from_percent(100.0) + Length::em(0.3);
@@ -55,13 +51,7 @@ pub fn native_cancel(
                         length = Rel { rel: value.get(), abs: Length::ZERO }
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected relative length, found {}",
-                                vanilla_type_name_class(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, &["relative length"], other)])
                     }
                 }
             }
@@ -70,13 +60,7 @@ pub fn native_cancel(
                 match value {
                     Value::Bool(value) => inverted = *value,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected boolean, found {}",
-                                vanilla_type_name_class(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, &["boolean"], other)])
                     }
                 }
             }
@@ -85,13 +69,7 @@ pub fn native_cancel(
                 match value {
                     Value::Bool(value) => cross = *value,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected boolean, found {}",
-                                vanilla_type_name_class(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, &["boolean"], other)])
                     }
                 }
             }
@@ -102,13 +80,7 @@ pub fn native_cancel(
                     Value::Angle(value) => angle = MathCancelAngle::Angle(*value),
                     Value::Func(value) => angle = MathCancelAngle::Func(value.clone()),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected angle, function, or auto, found {}",
-                                vanilla_type_name_class(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, &["angle", "function", "auto"], other)])
                     }
                 }
             }
@@ -134,21 +106,12 @@ pub fn native_cancel(
                 match value {
                     Value::Bool(value) => background = *value,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected boolean, found {}",
-                                vanilla_type_name_class(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, &["boolean"], other)])
                     }
                 }
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unexpected argument: {other}"),
-                )])
+                return Err(vec![unexpected_named_diag(args.span, &other)])
             }
         }
     }

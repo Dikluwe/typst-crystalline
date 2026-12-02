@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/read.md
-//! @prompt-hash dd89bc19
+//! @prompt-hash 29652d47
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -108,19 +108,26 @@ pub fn native_read(
 fn read_utf8(data: &[u8], path: &str) -> SourceResult<Value> {
     match std::str::from_utf8(data) {
         Ok(text) => Ok(Value::Str(text.into())),
-        Err(e) => {
-            let (line, col) = vanilla_line_col(&data[..e.valid_up_to()]);
-            Err(key_diags(
-                Span::detached(),
-                MessageKey::FileNotValidUtf8,
-                vec![
-                    MessageArg::Name(path.to_string()),
-                    MessageArg::Int(line as i64),
-                    MessageArg::Int(col as i64),
-                ],
-            ))
-        }
+        Err(e) => Err(not_valid_utf8_diags(data, e.valid_up_to(), path)),
     }
+}
+
+/// The error of a file that is not valid UTF-8, positioned as the language does.
+pub(in crate::compiler) fn not_valid_utf8_diags(
+    data: &[u8],
+    valid_up_to: usize,
+    path: &str,
+) -> Vec<SourceDiagnostic> {
+    let (line, col) = vanilla_line_col(&data[..valid_up_to]);
+    key_diags(
+        Span::detached(),
+        MessageKey::FileNotValidUtf8,
+        vec![
+            MessageArg::Name(path.to_string()),
+            MessageArg::Int(line as i64),
+            MessageArg::Int(col as i64),
+        ],
+    )
 }
 
 /// (linha, coluna) 1-based do fim de `prefix`, replicando

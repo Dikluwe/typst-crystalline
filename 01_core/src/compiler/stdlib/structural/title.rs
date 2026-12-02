@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/title.md
-//! @prompt-hash 07fb5cb5
+//! @prompt-hash cef376c7
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -35,13 +36,7 @@ pub fn native_title(
         Value::Content(c) => Some(Ok(c.clone())),
         Value::Str(s) => Some(Ok(Content::text(s.as_str()))),
         Value::None => None,
-        other => Some(Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "title(body:): espera content ou string, recebeu {}",
-                other.type_name()
-            ),
-        )])),
+        other => Some(Err(vec![found_diag(Span::detached(), &["content"], other)])),
     });
 
     let body_positional = if args.items.is_empty() {
@@ -50,24 +45,14 @@ pub fn native_title(
         match args.items.first() {
             Some(Value::Content(c)) => Some(Ok(c.clone())),
             Some(Value::Str(s)) => Some(Ok(Content::text(s.as_str()))),
-            Some(other) => Some(Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "title(): body espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])),
+            Some(other) => Some(Err(vec![found_diag(Span::detached(), &["content"], other)])),
             None => None,
         }
     };
 
     let body = match (body_named, body_positional) {
         (Some(Ok(_)), Some(Ok(_))) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "title(): não pode usar body posicional e named `body` simultaneamente"
-                    .to_string(),
-            )])
+            return Err(vec![unexpected_named_diag(Span::detached(), "body")])
         }
         (Some(Ok(b)), _) => b,
         (Some(Err(e)), _) => return Err(e),
@@ -76,10 +61,13 @@ pub fn native_title(
         (None, None) => match &ctx.document_info.title {
             Some(t) => Content::text(t.as_str()),
             None => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     Span::detached(),
-                    "title() exige body ou metadado document.title".to_string(),
-                )])
+                    MessageKey::DocumentTitleNotSet,
+                    vec![],
+                )
+                .with_hint_key(Message::new(MessageKey::TrySetDocumentTitle, vec![]))
+                .with_hint_key(Message::new(MessageKey::TryTitleBody, vec![]))])
             }
         },
     };

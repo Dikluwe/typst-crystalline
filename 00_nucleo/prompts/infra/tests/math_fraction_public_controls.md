@@ -1,5 +1,5 @@
 # L0 — Public math fraction integration controls
-Hash do Código: 879819da
+Hash do Código: e2680be3
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_public_controls.rs`
@@ -23,3 +23,9 @@ Decoded public repr/style-cascade observation and num/den causal parenthesis bit
 ## Verification boundary
 
 Failures, timeouts and unreadable observations are Unknown and block acceptance. Existing test names and fixture cases remain unchanged.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): the diagnostics of `math.frac` are keyed messages, so this test describes each diagnostic as `Key(args)` instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

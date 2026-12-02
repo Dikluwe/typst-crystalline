@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md
-//! @prompt-hash d453876c
+//! @prompt-hash 853d0e83
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -17,9 +17,115 @@ use crate::entities::file_id::FileId;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
+
+/// The styles the language accepts for `cite(style:)`, as its message lists them.
+const CITE_STYLES: [&str; 97] = [
+    "path",
+    "string",
+    "bytes",
+    "\"alphanumeric\"",
+    "\"american-anthropological-association\"",
+    "\"american-chemical-society\"",
+    "\"american-geophysical-union\"",
+    "\"american-institute-of-aeronautics-and-astronautics\"",
+    "\"american-institute-of-physics\"",
+    "\"american-medical-association\"",
+    "\"american-meteorological-society\"",
+    "\"american-physics-society\"",
+    "\"american-physiological-society\"",
+    "\"american-political-science-association\"",
+    "\"american-psychological-association\"",
+    "\"apa\"",
+    "\"american-society-for-microbiology\"",
+    "\"american-society-of-civil-engineers\"",
+    "\"american-society-of-mechanical-engineers\"",
+    "\"american-sociological-association\"",
+    "\"angewandte-chemie\"",
+    "\"annual-reviews\"",
+    "\"annual-reviews-author-date\"",
+    "\"associacao-brasileira-de-normas-tecnicas\"",
+    "\"association-for-computing-machinery\"",
+    "\"biomed-central\"",
+    "\"bristol-university-press\"",
+    "\"british-medical-journal\"",
+    "\"bmj\"",
+    "\"cell\"",
+    "\"chicago-author-date\"",
+    "\"chicago-notes\"",
+    "\"chicago-fullnotes\"",
+    "\"chicago-shortened-notes\"",
+    "\"copernicus\"",
+    "\"cse-citation-sequence-brackets-8th-edition\"",
+    "\"council-of-science-editors\"",
+    "\"cse-name-year\"",
+    "\"council-of-science-editors-author-date\"",
+    "\"current-opinion\"",
+    "\"deutsche-gesellschaft-für-psychologie\"",
+    "\"deutsche-sprache\"",
+    "\"elsevier-harvard\"",
+    "\"elsevier-vancouver\"",
+    "\"elsevier-with-titles\"",
+    "\"frontiers\"",
+    "\"future-medicine\"",
+    "\"future-science\"",
+    "\"gb-7714-2005-numeric\"",
+    "\"gb-7714-2015-author-date\"",
+    "\"gb-7714-2015-note\"",
+    "\"gb-7714-2015-numeric\"",
+    "\"gost-r-705-2008-numeric\"",
+    "\"harvard-cite-them-right\"",
+    "\"institute-of-electrical-and-electronics-engineers\"",
+    "\"ieee\"",
+    "\"institute-of-physics-numeric\"",
+    "\"iso-690-author-date\"",
+    "\"iso-690-numeric\"",
+    "\"karger\"",
+    "\"mary-ann-liebert-vancouver\"",
+    "\"modern-humanities-research-association-notes\"",
+    "\"modern-humanities-research-association\"",
+    "\"modern-language-association\"",
+    "\"mla\"",
+    "\"modern-language-association-8\"",
+    "\"mla-8\"",
+    "\"multidisciplinary-digital-publishing-institute\"",
+    "\"nature\"",
+    "\"nlm-citation-sequence\"",
+    "\"vancouver\"",
+    "\"nlm-citation-sequence-superscript\"",
+    "\"vancouver-superscript\"",
+    "\"pensoft\"",
+    "\"public-library-of-science\"",
+    "\"plos\"",
+    "\"royal-society-of-chemistry\"",
+    "\"sage-vancouver\"",
+    "\"sist02\"",
+    "\"spie\"",
+    "\"springer-basic\"",
+    "\"springer-basic-author-date\"",
+    "\"springer-fachzeitschriften-medizin-psychologie\"",
+    "\"springer-humanities-author-date\"",
+    "\"springer-lecture-notes-in-computer-science\"",
+    "\"springer-mathphys\"",
+    "\"springer-socpsych-author-date\"",
+    "\"springer-vancouver\"",
+    "\"taylor-and-francis-chicago-author-date\"",
+    "\"taylor-and-francis-national-library-of-medicine\"",
+    "\"the-institution-of-engineering-and-technology\"",
+    "\"the-lancet\"",
+    "\"thieme\"",
+    "\"trends\"",
+    "\"turabian-author-date\"",
+    "\"turabian-fullnote-8\"",
+    "auto",
+];
+
+/// The `form` values the language accepts for `cite`, as its message lists them.
+const CITE_FORMS: [&str; 6] = ["\"normal\"", "\"prose\"", "\"full\"", "\"author\"", "\"year\"", "none"];
+
 
 // ── Sentinelas e construtores de nós estruturais (Passo 69) ─────────────────
 
@@ -52,131 +158,60 @@ fn extract_bib_entries(
     let arr = match val {
         Some(Value::Array(a)) => a,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "bibliography(entries:) espera array de dict, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["path", "string", "bytes", "array"], other)])
         }
         None => return Ok(Vec::new()), // entries vazio aceitável
     };
 
     let mut entries = Vec::with_capacity(arr.len());
-    for (idx, val) in arr.iter().enumerate() {
+    for val in arr.iter() {
         let dict = match val {
             Value::Dict(d) => d,
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}]) espera dict, recebeu {}",
-                        idx,
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["dictionary"], other)])
             }
         };
 
         let key = match dict.get("key") {
             Some(Value::Str(s)) => s.to_string(),
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].key) espera string, recebeu {}",
-                        idx,
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
             None => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}]) sem field obrigatório 'key'",
-                        idx
-                    ),
-                )])
+                return Err(vec![missing_arg_diag(Span::detached(), "key")])
             }
         };
 
         let author = match dict.get("author") {
             Some(Value::Str(s)) => s.to_string(),
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].author) espera string, recebeu {}",
-                        idx,
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
             None => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}]) sem field obrigatório 'author'",
-                        idx
-                    ),
-                )])
+                return Err(vec![missing_arg_diag(Span::detached(), "author")])
             }
         };
 
         let title = match dict.get("title") {
             Some(Value::Str(s)) => s.to_string(),
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].title) espera string, recebeu {}",
-                        idx,
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
             None => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}]) sem field obrigatório 'title'",
-                        idx
-                    ),
-                )])
+                return Err(vec![missing_arg_diag(Span::detached(), "title")])
             }
         };
 
         let year = match dict.get("year") {
             Some(Value::Int(n)) if *n >= 0 => *n as u32,
-            Some(Value::Int(n)) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].year) espera int >= 0, recebeu {}",
-                        idx, n
-                    ),
-                )])
+            Some(Value::Int(_)) => {
+                return Err(vec![key_diag(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![])])
             }
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].year) espera int, recebeu {}",
-                        idx,
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["integer"], other)])
             }
             None => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}]) sem field obrigatório 'year'",
-                        idx
-                    ),
-                )])
+                return Err(vec![missing_arg_diag(Span::detached(), "year")])
             }
         };
 
@@ -185,15 +220,7 @@ fn extract_bib_entries(
         let optional_str = |field: &str| -> SourceResult<Option<String>> {
             match dict.get(field) {
                 Some(Value::Str(s)) => Ok(Some(s.to_string())),
-                Some(other) => Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "bibliography(entries: [{}].{}) espera string, recebeu {}",
-                        idx,
-                        field,
-                        other.type_name()
-                    ),
-                )]),
+                Some(other) => Err(vec![found_diag(Span::detached(), &["string"], other)]),
                 None => Ok(None),
             }
         };
@@ -272,10 +299,7 @@ pub fn native_bibliography(
     // Validar named args.
     for key in args.named.keys() {
         if !["entries", "title", "style", "locale"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("bibliography(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro NÃO reservado)", key),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
         }
     }
 
@@ -290,10 +314,11 @@ pub fn native_bibliography(
                         ?;
                 let path = rooted.vpath().get_with_slash();
                 let content = std::str::from_utf8(&bytes).map_err(|error| {
-                    vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("bibliography file is not valid UTF-8: {error}"),
-                    )]
+                    crate::compiler::stdlib::loading::not_valid_utf8_diags(
+                        &bytes,
+                        error.valid_up_to(),
+                        path,
+                    )
                 })?;
                 let loaded = crate::compiler::eval::bibliography::parse_bibliography(
                     content, path,
@@ -422,32 +447,20 @@ pub fn native_cite(
     let key = match args.items.first() {
         Some(Value::Str(s)) if !s.is_empty() => s.to_string(),
         Some(Value::Str(_)) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "cite() key não pode ser vazia".to_string(),
-            )])
+            return Err(vec![key_diag(Span::detached(), MessageKey::StringMustNotBeEmpty, vec![])])
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("cite() espera key como string, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["label"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "cite() exige key como argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "key")])
         }
     };
 
     // Validar named args.
     for k in args.named.keys() {
         if !["supplement", "form", "style"].contains(&k.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("cite(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro NÃO reservado)", k),
-            )]);
+            return Err(vec![unexpected_named_diag(Span::detached(), &k)]);
         }
     }
 
@@ -480,18 +493,9 @@ fn extract_citation_form(
             "prose" => Ok(Some(CitationForm::Prose)),
             "author" => Ok(Some(CitationForm::Author)),
             "year" => Ok(Some(CitationForm::Year)),
-            other => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "cite(): form '{}' inválido (válidos: normal, prose, author, year)",
-                    other
-                ),
-            )]),
+            _ => Err(vec![expected_diag(Span::detached(), &CITE_FORMS)]),
         },
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("cite(): form espera string, recebeu {}", other.type_name()),
-        )]),
+        Some(other) => Err(vec![found_diag(Span::detached(), &CITE_FORMS, other)]),
     }
 }
 
@@ -510,18 +514,9 @@ fn extract_citation_style(
             "numeric" => Ok(Some(CitationStyle::Numeric)),
             "author-date" => Ok(Some(CitationStyle::AuthorDate)),
             "alphabetic" => Ok(Some(CitationStyle::Alphabetic)),
-            other => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "cite(): style '{}' inválido (válidos: numeric, author-date, alphabetic)",
-                    other
-                ),
-            )]),
+            other => Err(vec![key_diag(Span::detached(), MessageKey::UnknownStyle, vec![MessageArg::Text(other.to_string())])]),
         },
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("cite(): style espera string, recebeu {}", other.type_name()),
-        )]),
+        Some(other) => Err(vec![found_diag(Span::detached(), &CITE_STYLES, other)]),
     }
 }
 
@@ -630,7 +625,9 @@ mod batch_f_tests {
             test_file(),
         )
         .unwrap_err();
-        assert!(errors[0].message.contains("entries"), "{:?}", errors);
-        assert!(!errors[0].message.contains("style"));
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(path|string|bytes|array, integer)"
+        );
     }
 }

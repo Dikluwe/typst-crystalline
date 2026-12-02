@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_abs_tests.md
-//! @prompt-hash 434b5cfa
+//! @prompt-hash 10933b97
 //! @layer L1
 #![cfg(test)]
 
@@ -97,7 +97,7 @@ fn occurrence(name: Option<&str>, value: Value) -> ArgOccurrence {
 }
 
 fn diagnostic(args: Args) -> String {
-    call(args).unwrap_err()[0].message.clone()
+    crate::entities::source_result::described(&call(args).unwrap_err()[0])
 }
 
 #[test]
@@ -141,26 +141,26 @@ fn p1447_size_presenca_carrier_e_nesting() {
 
 #[test]
 fn p1447_assinatura_e_diagnosticos_falham_fechado() {
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: body");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(body)");
     assert_eq!(
         diagnostic(Args::positional(vec![cv("x"), cv("y")])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "body", cv("x"))),
-        "the argument `body` is positional"
+        "PositionalNamed(body)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("x")]), "nope", Value::None)),
-        "unexpected argument: nope"
+        "UnexpectedNamedArgument(nope)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("x")]), "size", Value::Bool(true))),
-        "expected relative length, found boolean"
+        "ExpectedFound(relative length, boolean)"
     );
 
     let duplicate = Args::from_occurrences(
@@ -171,7 +171,7 @@ fn p1447_assinatura_e_diagnosticos_falham_fechado() {
             occurrence(None, cv("x")),
         ],
     );
-    assert_eq!(diagnostic(duplicate), "duplicate argument: size");
+    assert_eq!(diagnostic(duplicate), "DuplicateArgument(size)");
 }
 
 #[test]

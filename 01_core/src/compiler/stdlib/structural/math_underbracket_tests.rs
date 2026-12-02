@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_underbracket_tests.md
-//! @prompt-hash f16d52be
+//! @prompt-hash e6091c61
 //! @layer L1
 #![cfg(test)]
 
@@ -99,7 +99,7 @@ fn named(mut args: Args, name: &str, value: Value) -> Args {
 }
 
 fn diagnostic(args: Args) -> String {
-    call(args).unwrap_err()[0].message.clone()
+    crate::entities::source_result::described(&call(args).unwrap_err()[0])
 }
 
 #[test]
@@ -124,30 +124,30 @@ fn p1449_binding_cast_repr_presenca_e_nesting() {
 
 #[test]
 fn p1449_assinatura_falha_fechado() {
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: body");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(body)");
     assert_eq!(
         diagnostic(Args::positional(vec![cv("x"), cv("n"), cv("z")])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![]), "body", cv("x"))),
-        "the argument `body` is positional"
+        "PositionalNamed(body)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("x")]), "annotation", cv("n"))),
-        "unexpected argument: annotation"
+        "UnexpectedNamedArgument(annotation)"
     );
     assert_eq!(
         diagnostic(named(Args::positional(vec![cv("x")]), "foo", Value::None)),
-        "unexpected argument: foo"
+        "UnexpectedNamedArgument(foo)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![cv("x"), Value::Int(1)])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
 }
 

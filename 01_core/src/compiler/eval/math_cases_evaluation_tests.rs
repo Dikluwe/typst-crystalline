@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_cases_evaluation_tests.md
-//! @prompt-hash 4488d353
+//! @prompt-hash 46c53e8b
 //! @layer L1
 #![cfg(test)]
 
@@ -224,23 +224,23 @@ fn direct_math_content(children: Vec<Content>) -> Content {
 #[test]
 fn p1430_delimitadores_malformados_sao_rejeitados() {
     for (value, fragment) in [
-        (Value::Array(vec![Value::Str("[".into())]), "exactly two"),
+        (Value::Array(vec![Value::Str("[".into())]), "ExpectedDelimiterCount(2, 1)"),
         (
             Value::Array(vec![
                 Value::Str("[".into()),
                 Value::Str("]".into()),
                 Value::None,
             ]),
-            "exactly two",
+            "ExpectedDelimiterCount(2, 3)",
         ),
-        (Value::Str("[[".into()), "single"),
-        (Value::Str("a".into()), "invalid delimiter"),
+        (Value::Str("[[".into()), "ExpectedExactlyOneCharacter"),
+        (Value::Str("a".into()), "InvalidDelimiter(a)"),
     ] {
         let mut args = Args::positional(vec![]);
         args.named.insert("delim".into(), value);
         let errors = direct_result(args).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "expected {fragment:?}: {errors:?}"
         );
     }
@@ -289,7 +289,7 @@ fn p1430_ordem_de_avaliacao_propaga_primeiro_erro() {
         );
         let messages = errors
             .iter()
-            .map(|error| error.message.as_str())
+            .map(|error| crate::entities::source_result::described(error))
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(messages.contains(expected), "{source}: {messages}");
@@ -338,14 +338,14 @@ fn p1430_cascata_nao_muta_carrier_e_explicito_prevalece() {
 #[test]
 fn p1430_bare_rejeita_invalidos_sem_ignorar_ocorrencias() {
     for (source, fragment) in [
-        ("$cases(#1)$", "expected content, found integer"),
-        ("$cases(foo: #1, x)$", "unexpected argument: foo"),
+        ("$cases(#1)$", "ExpectedFound(content, integer)"),
+        ("$cases(foo: #1, x)$", "UnexpectedNamedArgument(foo)"),
         ("$cases(reverse: #false, reverse: #true, x)$", "duplicate argument: reverse"),
-        ("$cases(gap: #1, x)$", "expected relative length, found integer"),
+        ("$cases(gap: #1, x)$", "ExpectedFound(relative length, integer)"),
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/modules
-Hash do Código: dc56d22b
+Hash do Código: bd330ae5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -383,3 +383,7 @@ Portuguese cycle and include literals, and the rename-warning limitation above.
 
 Approved on 2026-11-30 (“Aprovo A–C”):
 `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

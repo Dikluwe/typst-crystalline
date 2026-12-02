@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/cases.md
-//! @prompt-hash 131a474a
+//! @prompt-hash 2563c143
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -13,11 +13,11 @@ use crate::entities::elements::math_cases::MathCasesExplicit;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-use super::vanilla_type_name_class;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MathCasesOptions {
@@ -44,21 +44,15 @@ fn math_cases_delim_char(value: &Value, span: Span) -> SourceResult<Option<char>
         Value::Str(text) => text.as_str(),
         Value::Symbol(symbol) => symbol.value.as_str(),
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected none, symbol, or string, found {}",
-                    vanilla_type_name_class(other)
-                ),
-            )])
+            return Err(vec![found_diag(span, &["none", "symbol", "string"], other)])
         }
     };
     let mut chars = text.chars();
     let Some(character) = chars.next() else {
-        return Err(vec![SourceDiagnostic::error(span, "expected a single delimiter")]);
+        return Err(vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]);
     };
     if chars.next().is_some() {
-        return Err(vec![SourceDiagnostic::error(span, "expected a single delimiter")]);
+        return Err(vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]);
     }
     if !matches!(
         crate::entities::math_class::default_math_class(character),
@@ -68,9 +62,10 @@ fn math_cases_delim_char(value: &Value, span: Span) -> SourceResult<Option<char>
                 | crate::entities::math_class::MathClass::Fence
         )
     ) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![key_diag(
             span,
-            format!("invalid delimiter: \"{character}\""),
+            MessageKey::InvalidDelimiter,
+            vec![MessageArg::Text(character.to_string())],
         )]);
     }
     Ok(Some(character))
@@ -114,20 +109,15 @@ pub(crate) fn math_cases_delim(
         }
         Value::Array(values) => {
             let [left, right] = values.as_slice() else {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     span,
-                    "expected exactly two delimiters".to_string(),
+                    MessageKey::ExpectedDelimiterCount,
+                    vec![MessageArg::Int(2), MessageArg::Int(values.len() as i64)],
                 )]);
             };
             Ok((math_cases_delim_char(left, span)?, math_cases_delim_char(right, span)?))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected array, none, symbol, or string, found {}",
-                vanilla_type_name_class(other)
-            ),
-        )]),
+        other => Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)]),
     }
 }
 
@@ -145,10 +135,7 @@ pub(crate) fn apply_math_cases_option(
         }
         "reverse" => {
             let Value::Bool(reverse) = value else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!("expected boolean, found {}", vanilla_type_name_class(value)),
-                )]);
+                return Err(vec![found_diag(span, &["boolean"], value)]);
             };
             options.reverse = *reverse;
             options.explicit.reverse |= explicit;
@@ -159,22 +146,13 @@ pub(crate) fn apply_math_cases_option(
                 Value::Ratio(gap) => Rel { rel: gap.get(), abs: Length::ZERO },
                 Value::Length(gap) => Rel { rel: 0.0, abs: *gap },
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "expected relative length, found {}",
-                            vanilla_type_name_class(other)
-                        ),
-                    )])
+                    return Err(vec![found_diag(span, &["relative length"], other)])
                 }
             };
             options.explicit.gap |= explicit;
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unexpected argument: {other}"),
-            )])
+            return Err(vec![unexpected_named_diag(span, &other)])
         }
     }
     Ok(())
@@ -191,10 +169,7 @@ fn math_cases_child(value: &Value, span: Span) -> SourceResult<Content> {
         Value::Str(text) => Ok(Content::text(text.as_str())),
         Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value.clone())),
         Value::None => Ok(Content::Empty),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected content, found {}", vanilla_type_name_class(other)),
-        )]),
+        other => Err(vec![found_diag(span, &["content"], other)]),
     }
 }
 
@@ -206,10 +181,7 @@ pub(crate) fn math_cases_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(name))
             .count();
         if count > 1 {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("duplicate argument: {name}"),
-            )]);
+            return Err(vec![duplicate_arg_diag(args.span, &name)]);
         }
     }
     let mut options = MathCasesOptions::default();

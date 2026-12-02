@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression_call.md
-//! @prompt-hash e64c9263
+//! @prompt-hash c5f756b0
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -355,13 +355,13 @@ mod readiness_math_code_tests {
     #[test]
     fn readiness_math_code_accent_arity() {
         for (tail, expected) in [
-            ("$markaccent()$", "missing argument: base"),
-            ("$markaccent(x,y)$", "unexpected argument"),
-            ("$markaccent(x,size:#false)$", "expected relative length, found boolean"),
+            ("$markaccent()$", "MissingArgument(base)"),
+            ("$markaccent(x,y)$", "UnexpectedArgument"),
+            ("$markaccent(x,size:#false)$", "ExpectedFound(relative length, boolean)"),
         ] {
             let errors = evaluate(&format!("#let markaccent=sym.arrow.l\n{tail}"))
                 .expect_err(expected);
-            assert!(errors.iter().any(|e| e.message == expected), "{errors:?}");
+            assert!(errors.iter().any(|e| crate::entities::source_result::described(&e) == expected), "{errors:?}");
         }
     }
 

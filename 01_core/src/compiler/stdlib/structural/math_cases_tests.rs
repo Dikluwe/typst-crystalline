@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_cases_tests.md
-//! @prompt-hash b053274c
+//! @prompt-hash a46ada21
 //! @layer L1
 #![cfg(test)]
 //!
@@ -112,7 +112,7 @@ fn content(args: Args) -> Content {
 fn diagnostic(args: Args) -> String {
     let errors = call(args).unwrap_err();
     assert_eq!(errors.len(), 1, "one primary diagnostic expected: {errors:?}");
-    errors[0].message.clone()
+    crate::entities::source_result::described(&errors[0])
 }
 
 fn duplicate(name: &str, first: Value, second: Value) -> Args {
@@ -155,7 +155,7 @@ fn p1430_binding_aridade_variadica_e_casts_de_children() {
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
 }
 
@@ -231,31 +231,31 @@ fn p1430_rejeicoes_atribuiveis_e_duplicados() {
     for (args, expected) in [
         (
             named(Args::positional(vec![]), "children", cv("x")),
-            "unexpected argument: children",
+            "UnexpectedNamedArgument(children)",
         ),
         (
             named(Args::positional(vec![]), "foo", Value::Int(1)),
-            "unexpected argument: foo",
+            "UnexpectedNamedArgument(foo)",
         ),
         (
             named(Args::positional(vec![]), "delim", Value::Int(1)),
-            "expected array, none, symbol, or string, found integer",
+            "ExpectedFound(array|none|symbol|string, integer)",
         ),
         (
             named(Args::positional(vec![]), "reverse", Value::Int(1)),
-            "expected boolean, found integer",
+            "ExpectedFound(boolean, integer)",
         ),
         (
             named(Args::positional(vec![]), "gap", Value::Int(1)),
-            "expected relative length, found integer",
+            "ExpectedFound(relative length, integer)",
         ),
         (
             duplicate("delim", Value::Str("{".into()), Value::None),
-            "duplicate argument: delim",
+            "DuplicateArgument(delim)",
         ),
         (
             duplicate("reverse", Value::Bool(false), Value::Bool(true)),
-            "duplicate argument: reverse",
+            "DuplicateArgument(reverse)",
         ),
         (
             duplicate(
@@ -263,7 +263,7 @@ fn p1430_rejeicoes_atribuiveis_e_duplicados() {
                 Value::Length(Length::em(0.2)),
                 Value::Length(Length::em(1.0)),
             ),
-            "duplicate argument: gap",
+            "DuplicateArgument(gap)",
         ),
     ] {
         assert_eq!(diagnostic(args), expected);
@@ -499,7 +499,7 @@ fn p1430_cascata_nao_fabrica_explicitude_e_explicit_override() {
     ] {
         let errors = eval(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| error.message.contains(fragment)),
+            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

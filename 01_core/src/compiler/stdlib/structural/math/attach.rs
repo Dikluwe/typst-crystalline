@@ -1,18 +1,19 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/attach.md
-//! @prompt-hash 952a9588
+//! @prompt-hash 50bc601e
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Comportamento de `math.attach` na camada stdlib.
 
-use super::casts::{p1293_math_content, vanilla_type_name_class};
+use super::casts::p1293_math_content;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_attach::MathAttachSlot;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -27,10 +28,7 @@ fn p1293_math_attach_slot(value: &Value, span: Span) -> SourceResult<MathAttachS
         Value::Symbol(symbol) => {
             Ok(MathAttachSlot::Present(Content::Symbol(symbol.value.clone())))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected content or none, found {}", vanilla_type_name_class(other)),
-        )]),
+        other => Err(vec![found_diag(span, &["content", "none"], other)]),
     }
 }
 
@@ -52,23 +50,13 @@ pub(crate) fn math_attach_from_args(args: &Args) -> SourceResult<Content> {
     let base = match args.items.as_slice() {
         [base] => p1293_math_content(base, args.span)?,
         [] if args.named.contains_key("base") => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "the argument `base` is positional".to_string(),
-            )
-            .with_hint("try removing `base:`")])
+            return Err(vec![positional_named_diag(args.span, "base")])
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: base".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(args.span, "base")])
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "unexpected argument".to_string(),
-            )])
+            return Err(vec![unexpected_arg_diag(args.span)])
         }
     };
 
@@ -87,17 +75,10 @@ pub(crate) fn math_attach_from_args(args: &Args) -> SourceResult<Content> {
             "tr" => tr = p1293_math_attach_slot(value, args.span)?,
             "br" => br = p1293_math_attach_slot(value, args.span)?,
             "base" => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    "the argument `base` is positional".to_string(),
-                )
-                .with_hint("try removing `base:`")])
+                return Err(vec![positional_named_diag(args.span, "base")])
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unexpected argument: {other}"),
-                )])
+                return Err(vec![unexpected_named_diag(args.span, &other)])
             }
         }
     }

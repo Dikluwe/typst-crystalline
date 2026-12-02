@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/footnote — construction
-Hash do Código: 619bd258
+Hash do Código: 67c53451
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/footnote.rs`
@@ -23,3 +23,7 @@ Entry realization/link/superscript/counter, ShowSet automatic size/leading, visu
 ## Acceptance and limits
 
 Verify #footnote[x]/string coercion/pattern a/none; invalid numbering 1 yields `footnote(numbering:): espera string, recebeu integer`, no body/wrong 1 body preserve exact messages, unknown zz cites graded scope. Entry's six initial RED tests and measured note/separator/clearance error/unit hint become GREEN independently, with no inherited unmeasured sibling error policy. Preserve all fields and no visual effect. Valid L0/pins/V5/V15/V26/restricted lineage and full suites/build/lint remain required; ratification is only qualified construction/public entity scope, no universal footnote realization/show/render parity.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/heading.md
-//! @prompt-hash af7794c0
+//! @prompt-hash 4437a4ca
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -47,19 +48,13 @@ pub fn native_heading(
         (Some(Value::Int(n)), Some(body_arg)) => {
             let level = *n as u8;
             if level == 0 || level > 6 {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("heading(): level deve estar entre 1 e 6, recebeu {}", n),
-                )]);
+                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
             }
             let body = match body_arg {
                 Value::Content(c) => c.clone(),
                 Value::Str(s) => Content::text(s.as_str()),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("heading(): body espera content ou string, recebeu {}", other.type_name()),
-                    )])
+                    return Err(vec![found_diag(Span::detached(), &["content"], other)])
                 }
             };
             (level, body)
@@ -68,23 +63,14 @@ pub fn native_heading(
             // Apenas level fornecido — falta body.
             let level = *n as u8;
             if level == 0 || level > 6 {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("heading(): level deve estar entre 1 e 6, recebeu {}", n),
-                )]);
+                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
             }
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "heading() exige body".to_string(),
-            )]);
+            return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
         (Some(Value::Content(c)), _) => (1, c.clone()),
         (Some(Value::Str(s)), _) => (1, Content::text(s.as_str())),
         (Some(other), _) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("heading(): primeiro argumento deve ser int (level) ou content/string (body), recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         (None, _) => {
             // P829 — named `body:` (forma vanilla `#heading(level: 2, body: [H])`).
@@ -92,10 +78,7 @@ pub fn native_heading(
                 Some(Value::Content(c)) => (1, c.clone()),
                 Some(Value::Str(s)) => (1, Content::text(s.as_str())),
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        "heading() exige body".to_string(),
-                    )])
+                    return Err(vec![missing_arg_diag(Span::detached(), "body")])
                 }
             }
         }
@@ -107,19 +90,13 @@ pub fn native_heading(
     let named_level = match args.named.get("level") {
         Some(Value::Int(n)) => {
             if *n < 1 || *n > 6 {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("heading(): level deve estar entre 1 e 6, recebeu {}", n),
-                )]);
+                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
             }
             Some(*n as u8)
         }
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("heading(level:): espera int, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["integer", "auto"], other)])
         }
     };
     let level = named_level.unwrap_or(level);
@@ -128,13 +105,7 @@ pub fn native_heading(
         Some(Value::Str(s)) => Some(s.clone()),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "heading(numbering:): espera string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["string", "function", "none"], other)])
         }
     };
 
@@ -146,23 +117,14 @@ pub fn native_heading(
         Some(Value::Bool(b)) => *b,
         Some(Value::None) | None => true,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("heading(outlined:): espera bool, recebeu {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
         }
     };
     let bookmarked = match args.named.get("bookmarked") {
         Some(Value::Bool(b)) => Some(*b),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "heading(bookmarked:): espera bool, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["boolean", "auto"], other)])
         }
     };
 
@@ -180,18 +142,16 @@ pub fn native_heading(
 
     let integer = |name: &str, min: i64| match args.named.get(name) {
         Some(Value::Int(n)) if *n >= min => Ok(Some(*n)),
-        Some(Value::Int(_)) => Err(vec![SourceDiagnostic::error(
+        Some(Value::Int(_)) => Err(vec![key_diag(
             args.span,
             if min == 0 {
-                "number must be at least zero"
+                MessageKey::NumberMustBeAtLeastZero
             } else {
-                "number must be positive"
+                MessageKey::NumberMustBePositive
             },
+            vec![],
         )]),
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("expected integer, found {}", other.type_name()),
-        )]),
+        Some(other) => Err(vec![found_diag(args.span, &["integer"], other)]),
         None => Ok(None),
     };
     let (depth, offset) = (integer("depth", 1)?, integer("offset", 0)?);
@@ -230,13 +190,7 @@ pub fn native_heading(
                 | Value::Content(_)
                 | Value::Func(_)
         ) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "expected content, function, or auto, found {}",
-                    value.type_name()
-                ),
-            )]);
+            return Err(vec![found_diag(args.span, &["content", "function", "auto"], value)]);
         }
         styles = styles
             .push_custom("heading.supplement", value.clone())

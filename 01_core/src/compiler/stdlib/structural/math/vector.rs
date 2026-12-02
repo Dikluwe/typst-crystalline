@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/vector.md
-//! @prompt-hash b1e6714c
+//! @prompt-hash a82675ef
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -13,11 +13,11 @@ use crate::entities::elements::math_vec::MathVecExplicit;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{HAlign, Length};
 use crate::entities::rel::Rel;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, found_text_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-use super::vanilla_type_name_class;
 
 /// Valores cascatiáveis do construtor canónico de `math.vec`.
 #[derive(Debug, Clone, Copy)]
@@ -112,13 +112,7 @@ pub(crate) fn math_vec_delim(value: &Value, span: Span) -> SourceResult<(char, c
             let right = values.get(1).and_then(vec_delim_char).unwrap_or(left);
             Ok((left, right))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected array, none, symbol, or string, found {}",
-                vanilla_type_name_class(other)
-            ),
-        )]),
+        other => Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)]),
     }
 }
 
@@ -137,18 +131,13 @@ pub(crate) fn apply_math_vec_option(
         }
         "align" => {
             let Value::Align(align) = value else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected alignment, found {}",
-                        vanilla_type_name_class(value)
-                    ),
-                )]);
+                return Err(vec![found_diag(span, &["alignment"], value)]);
             };
             let Some(horizontal) = align.h.filter(|_| align.v.is_none()) else {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![found_text_diag(
                     span,
-                    "expected horizontal alignment".to_string(),
+                    &["`start`", "`left`", "`center`", "`right`", "`end`"],
+                    &crate::compiler::eval::repr::repr_value(value),
                 )]);
             };
             options.align = horizontal;
@@ -160,22 +149,13 @@ pub(crate) fn apply_math_vec_option(
                 Value::Ratio(gap) => Rel { rel: gap.get(), abs: Length::ZERO },
                 Value::Length(gap) => Rel { rel: 0.0, abs: *gap },
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "expected relative length, found {}",
-                            vanilla_type_name_class(other)
-                        ),
-                    )])
+                    return Err(vec![found_diag(span, &["relative length"], other)])
                 }
             };
             options.explicit.gap |= explicit;
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unexpected argument: {other}"),
-            )])
+            return Err(vec![unexpected_named_diag(span, &other)])
         }
     }
     Ok(())
@@ -275,8 +255,8 @@ mod v16_math_value_tests {
         }
         let errors = math_vec_delim(&Value::Int(1), Span::detached()).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "expected array, none, symbol, or string, found integer"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(array|none|symbol|string, integer)"
         );
         assert_eq!(errors[0].span, Span::detached());
     }

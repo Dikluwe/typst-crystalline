@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math.md
-//! @prompt-hash f68d24bb
+//! @prompt-hash 7930c830
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -52,8 +52,6 @@ pub(super) mod stretch;
 pub(super) mod underline;
 pub(super) mod underover;
 mod vector;
-
-use casts::vanilla_type_name_class;
 
 pub(in crate::compiler) use annotations::{
     native_math_overbrace, native_math_overbracket, native_math_overparen,
@@ -539,7 +537,7 @@ mod p1291_tests {
     fn diagnostic_message(name: &str, args: Args) -> String {
         let diagnostics = call_math(name, args).unwrap_err();
         assert_eq!(diagnostics.len(), 1, "math.{name} must emit one primary diagnostic");
-        diagnostics.into_iter().next().unwrap().message
+        crate::entities::source_result::described(&diagnostics.into_iter().next().unwrap())
     }
 
     #[test]
@@ -630,7 +628,7 @@ mod p1291_tests {
         let mut unknown = Args::positional(vec![body()]);
         unknown.named.insert("foo".into(), Value::Int(1));
         let err = call_math("scripts", unknown).unwrap_err();
-        assert!(format!("{err:?}").contains("unexpected argument: foo"));
+        assert_eq!(crate::entities::source_result::described(&err[0]), "UnexpectedNamedArgument(foo)");
     }
 
     #[test]
@@ -647,7 +645,7 @@ mod p1291_tests {
                 ("bb", "unexpected argument".to_string()),
                 ("frak", "unexpected argument".to_string()),
                 ("inline", "unexpected argument".to_string()),
-                ("scripts", "unexpected argument".to_string()),
+                ("scripts", "UnexpectedArgument".to_string()),
                 ("serif", "unexpected argument".to_string()),
             ]
         );
@@ -669,7 +667,7 @@ mod p1291_tests {
                 ("bb", "unexpected argument: nope".to_string()),
                 ("frak", "unexpected argument: nope".to_string()),
                 ("inline", "unexpected argument: nope".to_string()),
-                ("scripts", "unexpected argument: nope".to_string()),
+                ("scripts", "UnexpectedNamedArgument(nope)".to_string()),
                 ("serif", "unexpected argument: nope".to_string()),
             ]
         );
@@ -689,7 +687,7 @@ mod p1291_tests {
                 ("bb", "expected content, found integer".to_string()),
                 ("frak", "expected content, found integer".to_string()),
                 ("inline", "expected content, found integer".to_string()),
-                ("scripts", "expected content, found integer".to_string()),
+                ("scripts", "ExpectedFound(content, integer)".to_string()),
                 ("serif", "expected content, found integer".to_string()),
             ]
         );
@@ -986,41 +984,41 @@ mod p1291_tests {
             args.span = span;
             let diagnostics = call_math(name, args).unwrap_err();
             assert_eq!(diagnostics.len(), 1, "math.{name}");
-            assert_eq!(diagnostics[0].message, expected, "math.{name}");
+            assert_eq!(crate::entities::source_result::described(&diagnostics[0]), expected, "math.{name}");
             assert_eq!(diagnostics[0].span, span, "math.{name} selected span");
         };
 
-        assert_diag("attach", Args::positional(vec![]), "missing argument: base");
+        assert_diag("attach", Args::positional(vec![]), "MissingArgument(base)");
         assert_diag(
             "attach",
             Args::positional(vec![Value::Int(1)]),
-            "expected content, found integer",
+            "ExpectedFound(content, integer)",
         );
         assert_diag(
             "attach",
             Args::positional(vec![body(), body()]),
-            "unexpected argument",
+            "UnexpectedArgument",
         );
         let mut attach_unknown = Args::positional(vec![body()]);
         attach_unknown.named.insert("unknown".into(), Value::Bool(true));
-        assert_diag("attach", attach_unknown, "unexpected argument: unknown");
+        assert_diag("attach", attach_unknown, "UnexpectedNamedArgument(unknown)");
         let mut attach_bad_slot = Args::positional(vec![body()]);
         attach_bad_slot.named.insert("t".into(), Value::Int(1));
-        assert_diag("attach", attach_bad_slot, "expected content or none, found integer");
+        assert_diag("attach", attach_bad_slot, "ExpectedFound(content|none, integer)");
 
-        assert_diag("binom", Args::positional(vec![]), "missing argument: upper");
-        assert_diag("binom", Args::positional(vec![body()]), "missing argument: lower");
+        assert_diag("binom", Args::positional(vec![]), "MissingArgument(upper)");
+        assert_diag("binom", Args::positional(vec![body()]), "MissingArgument(lower)");
         assert_diag(
             "binom",
             Args::positional(vec![Value::Int(1), body()]),
-            "expected content, found integer",
+            "ExpectedFound(content, integer)",
         );
         let mut binom_unknown = Args::positional(vec![body(), body()]);
         binom_unknown.named.insert("unknown".into(), Value::Bool(true));
-        assert_diag("binom", binom_unknown, "unexpected argument: unknown");
+        assert_diag("binom", binom_unknown, "UnexpectedNamedArgument(unknown)");
         let mut upper_named = Args::positional(vec![]);
         upper_named.named.insert("upper".into(), body());
-        assert_diag("binom", upper_named, "the argument `upper` is positional");
+        assert_diag("binom", upper_named, "PositionalNamed(upper)");
 
         for name in ["mono", "script"] {
             assert_diag(name, Args::positional(vec![]), "missing argument: body");
@@ -1054,14 +1052,34 @@ mod p1291_tests {
             args.span = span;
             let diagnostics = call_math(name, args).unwrap_err();
             assert_eq!(diagnostics.len(), 1, "math.{name}");
+            // The attach and binom helpers are keyed; the style functions still
+            // carry their text.
+            let keyed = diagnostics[0].keyed.is_some();
             assert_eq!(
-                diagnostics[0].message,
-                format!("the argument `{parameter}` is positional"),
+                crate::entities::source_result::described(&diagnostics[0]),
+                if keyed {
+                    format!("PositionalNamed({parameter})")
+                } else {
+                    format!("the argument `{parameter}` is positional")
+                },
                 "math.{name}"
             );
+            let hints = if keyed {
+                diagnostics[0]
+                    .keyed_hints
+                    .iter()
+                    .map(|hint| crate::entities::source_result::described_message(hint))
+                    .collect::<Vec<_>>()
+            } else {
+                diagnostics[0].hints.clone()
+            };
             assert_eq!(
-                diagnostics[0].hints,
-                vec![format!("try removing `{parameter}:`")],
+                hints,
+                vec![if keyed {
+                    format!("TryRemovingName({parameter})")
+                } else {
+                    format!("try removing `{parameter}:`")
+                }],
                 "math.{name}"
             );
             assert_eq!(diagnostics[0].span, span, "math.{name} selected span");
@@ -1275,8 +1293,8 @@ mod p1472_tests {
             (Ok(a), Ok(b)) if a == b => Ok(()),
             (Ok(a), Ok(b)) => Err(format!("Ok diverge: oracle={a:?} actual={b:?}")),
             (Err(a), Err(b)) => {
-                let am: Vec<_> = a.iter().map(|d| d.message.clone()).collect();
-                let bm: Vec<_> = b.iter().map(|d| d.message.clone()).collect();
+                let am: Vec<_> = a.iter().map(|d| crate::entities::source_result::described(d)).collect();
+                let bm: Vec<_> = b.iter().map(|d| crate::entities::source_result::described(d)).collect();
                 if am == bm {
                     Ok(())
                 } else {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/matrix.md
-//! @prompt-hash 59ccab5a
+//! @prompt-hash cdc2e727
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -13,12 +13,12 @@ use crate::entities::elements::math_matrix::{MathMatrixAugment, MathMatrixExplic
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{HAlign, Length};
 use crate::entities::rel::Rel;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, found_text_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
 use super::cases::math_cases_delim;
-use super::vanilla_type_name_class;
 
 #[derive(Debug, Clone)]
 pub(crate) struct MathMatrixOptions {
@@ -48,10 +48,7 @@ fn math_matrix_rel(value: &Value, span: Span) -> SourceResult<Rel<Length>> {
         Value::Relative(value) => Ok(*value),
         Value::Ratio(value) => Ok(Rel { rel: value.get(), abs: Length::ZERO }),
         Value::Length(value) => Ok(Rel { rel: 0.0, abs: *value }),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected relative length, found {}", vanilla_type_name_class(other)),
-        )]),
+        other => Err(vec![found_diag(span, &["relative length"], other)]),
     }
 }
 
@@ -62,19 +59,10 @@ fn math_matrix_offsets(value: &Value, span: Span) -> SourceResult<Vec<i64>> {
             .iter()
             .map(|value| match value {
                 Value::Int(value) => Ok(*value),
-                other => Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!("expected integer, found {}", vanilla_type_name_class(other)),
-                )]),
+                other => Err(vec![found_diag(span, &["integer"], other)]),
             })
             .collect(),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected integer or array of integers, found {}",
-                vanilla_type_name_class(other)
-            ),
-        )]),
+        other => Err(vec![found_diag(span, &["integer", "array"], other)]),
     }
 }
 
@@ -154,13 +142,7 @@ pub(crate) fn math_matrix_augment(
             };
             Ok(Some(MathMatrixAugment { hline, vline, stroke }))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected integer, dictionary, or none, found {}",
-                vanilla_type_name_class(other)
-            ),
-        )]),
+        other => Err(vec![found_diag(span, &["integer", "dictionary", "none"], other)]),
     }
 }
 
@@ -178,18 +160,13 @@ pub(crate) fn apply_math_matrix_option(
         }
         "align" => {
             let Value::Align(align) = value else {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected alignment, found {}",
-                        vanilla_type_name_class(value)
-                    ),
-                )]);
+                return Err(vec![found_diag(span, &["alignment"], value)]);
             };
             let Some(horizontal) = align.h.filter(|_| align.v.is_none()) else {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![found_text_diag(
                     span,
-                    "expected start, left, center, right, or end".to_string(),
+                    &["`start`", "`left`", "`center`", "`right`", "`end`"],
+                    &crate::compiler::eval::repr::repr_value(value),
                 )]);
             };
             options.align = horizontal;
@@ -215,10 +192,7 @@ pub(crate) fn apply_math_matrix_option(
             options.explicit.column_gap |= explicit;
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unexpected argument: {other}"),
-            )])
+            return Err(vec![unexpected_named_diag(span, &other)])
         }
     }
     Ok(())
@@ -280,18 +254,12 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(*name))
             .count();
         if count > 1 {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("duplicate argument: {name}"),
-            )]);
+            return Err(vec![duplicate_arg_diag(args.span, &name)]);
         }
     }
     for name in args.named.keys() {
         if !NAMES.contains(&name.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, &name)]);
         }
     }
 
@@ -342,18 +310,9 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
                     Ok(values.iter().map(math_matrix_cell).collect::<Vec<_>>())
                 }
                 (false, true, _) => math_matrix_delimited_row(value).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "expected array, found {}",
-                            vanilla_type_name_class(value)
-                        ),
-                    )]
+                    vec![found_diag(args.span, &["array"], value)]
                 }),
-                _ => Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected array, found {}", vanilla_type_name_class(value)),
-                )]),
+                _ => Err(vec![found_diag(args.span, &["array"], value)]),
             })
             .collect::<SourceResult<Vec<_>>>()?
     } else {
@@ -364,14 +323,15 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
         row.resize(columns, Content::Empty);
     }
 
-    let validate = |offsets: &[i64], dimension: usize, kind: &str| -> SourceResult<()> {
+    let validate = |offsets: &[i64], dimension: usize, kind: MessageKey| -> SourceResult<()> {
         if let Some(offset) = offsets
             .iter()
             .find(|offset| offset.unsigned_abs() as usize > dimension)
         {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![key_diag(
                 args.span,
-                format!("{kind} offset {offset} exceeds dimension {dimension}"),
+                kind,
+                vec![MessageArg::Int(*offset), MessageArg::Int(dimension as i64)],
             )]);
         }
         Ok(())
@@ -382,8 +342,8 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
         && columns > 0
     {
         if let Some(augment) = &options.augment {
-            validate(&augment.hline, rows.len(), "horizontal line")?;
-            validate(&augment.vline, columns, "vertical line")?;
+            validate(&augment.hline, rows.len(), MessageKey::CannotDrawHorizontalLine)?;
+            validate(&augment.vline, columns, MessageKey::CannotDrawVerticalLine)?;
         }
     }
 
@@ -428,8 +388,8 @@ mod tests {
         let errors = math_matrix_content(&args).unwrap_err();
         assert_eq!(errors[0].span, value_span);
         assert_eq!(
-            errors[0].message,
-            "expected integer, dictionary, or none, found array"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(integer|dictionary|none, array)"
         );
     }
 

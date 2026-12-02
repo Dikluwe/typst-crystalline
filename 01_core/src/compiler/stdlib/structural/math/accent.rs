@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/accent.md
-//! @prompt-hash 9c74a95f
+//! @prompt-hash 55dfe842
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -14,11 +14,11 @@ use crate::entities::file_id::FileId;
 use crate::entities::func::Func;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::compiler::stdlib::{arity_diags, duplicate_arg_diag, found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-use super::vanilla_type_name_class;
 
 const ACCENT_ALIASES: &[(char, &[&str])] = &[
     ('\u{0300}', &["`"]),
@@ -88,7 +88,7 @@ fn native_symbol_accent(
 ) -> SourceResult<Value> {
     let mut sequence = args.occurrence_sequence().into_iter();
     let Some(accent) = sequence.next() else {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: accent")]);
+        return Err(vec![missing_arg_diag(args.span, "accent")]);
     };
     let mut occurrences: Vec<_> = sequence.collect();
     let base_position = {
@@ -98,16 +98,10 @@ fn native_symbol_accent(
             .filter(|(_, occurrence)| occurrence.name.is_none())
             .map(|(index, _)| index);
         let Some(base) = positions.next() else {
-            return Err(vec![SourceDiagnostic::error(
-                accent.span,
-                "missing argument: base",
-            )]);
+            return Err(vec![missing_arg_diag(accent.span, "base")]);
         };
         if let Some(extra) = positions.next() {
-            return Err(vec![SourceDiagnostic::error(
-                occurrences[extra].span,
-                "unexpected argument",
-            )]);
+            return Err(vec![unexpected_arg_diag(occurrences[extra].span)]);
         }
         base
     };
@@ -124,23 +118,23 @@ fn math_accent_base(value: &Value, span: Span) -> SourceResult<Content> {
 fn math_accent_char(value: &Value, span: Span) -> SourceResult<char> {
     match value {
         Value::Str(text) => normalize_math_accent(text.as_str()).ok_or_else(|| {
-            vec![SourceDiagnostic::error(span, "expected exactly one character")]
+            vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]
         }),
         Value::Symbol(symbol) => {
             normalize_math_accent(symbol.value.as_str()).ok_or_else(|| {
-                vec![SourceDiagnostic::error(span, "expected exactly one character")]
+                vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]
             })
         }
         Value::Content(Content::MathText(text) | Content::Symbol(text)) => {
             normalize_math_accent(text.as_str()).ok_or_else(|| {
-                vec![SourceDiagnostic::error(span, "expected a single-codepoint symbol")]
+                vec![key_diag(span, MessageKey::ExpectedSingleCodepointSymbol, vec![])]
             })
         }
         Value::Content(content @ Content::Source(_)) => {
             math_accent_char(&Value::Content(content.source_body().clone()), span)
         }
         _ => {
-            Err(vec![SourceDiagnostic::error(span, "expected a single-codepoint symbol")])
+            Err(vec![key_diag(span, MessageKey::ExpectedSingleCodepointSymbol, vec![])])
         }
     }
 }
@@ -149,10 +143,7 @@ fn math_accent_char(value: &Value, span: Span) -> SourceResult<char> {
 pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
     for positional in ["base", "accent"] {
         if args.named.contains_key(positional) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("the argument `{positional}` is positional"),
-            )]);
+            return Err(vec![positional_named_diag(args.span, positional)]);
         }
     }
     if let Some((name, _)) = args
@@ -160,10 +151,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
         .iter()
         .find(|(name, _)| !matches!(name.as_str(), "size" | "dotless"))
     {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
     for name in ["size", "dotless"] {
         let count = args
@@ -172,21 +160,11 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(name))
             .count();
         if count > 1 {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("duplicate argument: {name}"),
-            )]);
+            return Err(vec![duplicate_arg_diag(args.span, &name)]);
         }
     }
     let [base, accent] = args.items.as_slice() else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            match args.items.len() {
-                0 => "missing argument: base",
-                1 => "missing argument: accent",
-                _ => "unexpected argument",
-            },
-        )]);
+        return Err(arity_diags(args.span, args.items.len(), &["base", "accent"]));
     };
 
     let mut size = Rel::from_percent(100.0);
@@ -199,13 +177,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
             Value::Ratio(value) => Rel { rel: value.get(), abs: Length::ZERO },
             Value::Length(value) => Rel { rel: 0.0, abs: *value },
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "expected relative length, found {}",
-                        vanilla_type_name_class(other)
-                    ),
-                )])
+                return Err(vec![found_diag(args.span, &["relative length"], other)])
             }
         };
     }
@@ -214,10 +186,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
         dotless = match value {
             Value::Bool(value) => *value,
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected boolean, found {}", vanilla_type_name_class(other)),
-                )])
+                return Err(vec![found_diag(args.span, &["boolean"], other)])
             }
         };
     }

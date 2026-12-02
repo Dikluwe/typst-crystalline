@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/footnote.md
-//! @prompt-hash 4a5e8427
+//! @prompt-hash 70ec3211
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -10,12 +10,12 @@
 //! estava sustentada por um cluster de co-mudança que não existia (artefacto
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -35,19 +35,10 @@ pub fn native_footnote(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "footnote() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content", "label"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "footnote() exige body como argumento posicional".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "body")])
         }
     };
 
@@ -59,21 +50,12 @@ pub fn native_footnote(
                     Value::Str(s) => Some(s.clone()),
                     Value::None => None,
                     _ => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                                "footnote(numbering:): espera string, recebeu {}",
-                                v.type_name()
-                            ),
-                        )])
+                        return Err(vec![found_diag(Span::detached(), &["string", "function"], v)])
                     }
                 };
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("footnote(): argumento nomeado '{}' não suportado (cosméticos scope-out per ADR-0054 graded)", other),
-                )]);
+                return Err(vec![unexpected_named_diag(Span::detached(), &other)]);
             }
         }
     }
@@ -104,23 +86,14 @@ pub fn native_footnote_entry(
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )])
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: note".to_string(),
-            )])
+            return Err(vec![missing_arg_diag(Span::detached(), "note")])
         }
     };
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(vec![unexpected_arg_diag(Span::detached())]);
     }
 
     let mut separator: Option<Content> = None;
@@ -134,13 +107,7 @@ pub fn native_footnote_entry(
                     Value::Content(c) => Some(c.clone()),
                     Value::None => None,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                                "expected content, found {}",
-                                vanilla_type_name(other)
-                            ),
-                        )]);
+                        return Err(vec![found_diag(Span::detached(), &["content"], other)]);
                     }
                 };
             }
@@ -148,10 +115,7 @@ pub fn native_footnote_entry(
             "gap" => gap = Some(extract_entry_length(v)?),
             "indent" => indent = Some(extract_entry_length(v)?),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("unexpected argument: {other}"),
-                )]);
+                return Err(vec![unexpected_named_diag(Span::detached(), &other)]);
             }
         }
     }
@@ -267,7 +231,7 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                errors[0].message.clone()
+                crate::entities::source_result::described(&errors[0])
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -319,7 +283,7 @@ mod p1473_tests {
     fn p1473_footnote_entry_missing_note() {
         // Inferência marcada (ver doc do módulo): convenção `missing
         // argument: <nome>` partilhada com `list.item`/`figure.caption`.
-        assert_eq!(expect_err_message("footnote.entry()"), "missing argument: note");
+        assert_eq!(expect_err_message("footnote.entry()"), "MissingArgument(note)");
     }
 
     #[test]
@@ -328,7 +292,7 @@ mod p1473_tests {
         // content, found <tipo>` partilhada com `list.item`/`figure.caption`.
         assert_eq!(
             expect_err_message("footnote.entry(5)"),
-            "expected content, found integer"
+            "ExpectedFound(content, integer)"
         );
     }
 

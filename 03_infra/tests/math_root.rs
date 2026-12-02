@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_root.md
-//! @prompt-hash e2e9317f
+//! @prompt-hash 2874c555
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.root` P1426.
@@ -45,7 +45,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message)
+                .map(|error| describe(&error))
                 .collect::<Vec<_>>()
                 .join("\n")
         })
@@ -79,13 +79,13 @@ fn p1426_tres_estados_publicos_nao_colapsam() {
 #[test]
 fn p1426_assinatura_publica_preserva_diagnosticos() {
     for (source, expected) in [
-        ("#math.root()", "missing argument: radicand"),
-        ("#math.root([x])", "missing argument: radicand"),
-        ("#math.root([3], [x], [y])", "unexpected argument"),
-        ("#math.root(3, [x])", "expected content, found integer"),
-        ("#math.root([3], 1)", "expected content, found integer"),
-        ("#math.root([3], radicand: [x])", "the argument `radicand` is positional"),
-        ("#math.root([3], [x], foo: 1)", "unexpected argument: foo"),
+        ("#math.root()", "MissingArgument(radicand)"),
+        ("#math.root([x])", "MissingArgument(radicand)"),
+        ("#math.root([3], [x], [y])", "UnexpectedArgument"),
+        ("#math.root(3, [x])", "ExpectedFound(content, integer)"),
+        ("#math.root([3], 1)", "ExpectedFound(content, integer)"),
+        ("#math.root([3], radicand: [x])", "PositionalNamed(radicand)"),
+        ("#math.root([3], [x], foo: 1)", "UnexpectedNamedArgument(foo)"),
         ("$root(x)$", "missing argument: radicand"),
     ] {
         let error = compile(source).unwrap_err();
@@ -107,4 +107,27 @@ fn p1426_sqrt_permanece_controle_bilateral() {
         !qualified.contains("index: none"),
         "qualified sqrt exposed presence: {qualified}"
     );
+}
+
+/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
+fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
 }

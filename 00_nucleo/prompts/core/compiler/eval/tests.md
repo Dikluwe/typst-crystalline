@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: bee4f5af
+Hash do Código: 3e448ba5
 
 
 
@@ -833,3 +833,5 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 The test module asserts the keyed identity and arguments of the migrated diagnostics (`Key(arg, ...)`) instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Tests whose messages moved to keys in `collections`, `loading`, `color` and `gradients` read them through `described`, which renders `Key(args)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading.md
-//! @prompt-hash c2b1dc93
+//! @prompt-hash 263f78b3
 //! @layer L1
 //! @updated 2026-06-21
 //!
@@ -56,6 +56,7 @@ pub use self::csv::{decode_csv, RowType};
 pub use self::json::decode_json;
 pub use self::json_encode::native_json_encode;
 pub use self::read::native_read;
+pub(in crate::compiler) use self::read::not_valid_utf8_diags;
 use self::read::{reject_named, resolve_data};
 pub use self::toml::decode_toml;
 pub use self::toml_encode::native_toml_encode;

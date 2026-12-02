@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/outline — outline constructors and Entry surface
-Hash do Código: 237be56c
+Hash do Código: 4b4452d3
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/outline.rs`
@@ -137,3 +137,7 @@ metric, suppress diagnostics or claim general rich-prefix/RTL/wrapping parity.
 `outline(target:)` accepts heading, figure and table selectors and `figure.where(kind: table|image)`; other selectors fail explicitly. Calls record their presence bits, a positional title included.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `ExpectedOutlineEntry`, `ElementMustHaveLocation`, `TryShowRuleOutlineEntry`, `MustBeInOutline`, `TextNotLocatable`, `OutlineTargetUnsupported`, `MissingArgument`, `UnexpectedArgument`, `ExpectedFound`, `ContextRequired`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/math_root_tests.md
-//! @prompt-hash f2fd2da0
+//! @prompt-hash 4f189598
 //! @layer L1
 #![cfg(test)]
 //!
@@ -87,7 +87,7 @@ fn root(
 fn diagnostic(args: Args) -> String {
     let errors = call_math("root", args).unwrap_err();
     assert_eq!(errors.len(), 1, "math.root must emit one primary diagnostic");
-    errors.into_iter().next().unwrap().message
+    crate::entities::source_result::described(&errors.into_iter().next().unwrap())
 }
 
 fn hash_of(value: &Content) -> u64 {
@@ -100,31 +100,31 @@ fn hash_of(value: &Content) -> u64 {
 fn p1426_binding_e_assinatura_posicional() {
     assert_eq!(math_func("root").name(), Some("root"));
 
-    assert_eq!(diagnostic(Args::positional(vec![])), "missing argument: radicand");
+    assert_eq!(diagnostic(Args::positional(vec![])), "MissingArgument(radicand)");
     assert_eq!(
         diagnostic(Args::positional(vec![content("x")])),
-        "missing argument: radicand"
+        "MissingArgument(radicand)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![content("3"), content("x"), content("y")])),
-        "unexpected argument"
+        "UnexpectedArgument"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![Value::Int(3), content("x")])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
     assert_eq!(
         diagnostic(Args::positional(vec![content("3"), Value::Int(1)])),
-        "expected content, found integer"
+        "ExpectedFound(content, integer)"
     );
 
     let mut named_radicand = Args::positional(vec![content("3")]);
     named_radicand.named.insert("radicand".into(), content("x"));
-    assert_eq!(diagnostic(named_radicand), "the argument `radicand` is positional");
+    assert_eq!(diagnostic(named_radicand), "PositionalNamed(radicand)");
 
     let mut unknown = Args::positional(vec![content("3"), content("x")]);
     unknown.named.insert("foo".into(), Value::Int(1));
-    assert_eq!(diagnostic(unknown), "unexpected argument: foo");
+    assert_eq!(diagnostic(unknown), "UnexpectedNamedArgument(foo)");
 }
 
 #[test]

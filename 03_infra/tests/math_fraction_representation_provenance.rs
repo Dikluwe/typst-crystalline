@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_representation_provenance.md
-//! @prompt-hash 4eb14760
+//! @prompt-hash 8f95fbcb
 //! @layer L3
 //!
 //! Recalibração independente dos observadores públicos `math.frac` P1428.
@@ -70,7 +70,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message)
+                .map(|error| describe(&error))
                 .collect::<Vec<_>>()
                 .join("\n")
         })
@@ -391,20 +391,20 @@ fn p1428_controles_rotas_diagnosticos_constantes_e_binom() {
     }
 
     for (source, expected) in [
-        ("#math.frac()", "missing argument: num"),
-        ("#math.frac([a])", "missing argument: denom"),
-        ("#math.frac([a], [b], [c])", "unexpected argument"),
-        ("#math.frac(num: [a], [b])", "the argument `num` is positional"),
-        ("#math.frac([a], denom: [b])", "the argument `denom` is positional"),
-        ("#math.frac([a], [b], foo: 1)", "unexpected argument: foo"),
+        ("#math.frac()", "MissingArgument(num)"),
+        ("#math.frac([a])", "MissingArgument(denom)"),
+        ("#math.frac([a], [b], [c])", "UnexpectedArgument"),
+        ("#math.frac(num: [a], [b])", "PositionalNamed(num)"),
+        ("#math.frac([a], denom: [b])", "PositionalNamed(denom)"),
+        ("#math.frac([a], [b], foo: 1)", "UnexpectedNamedArgument(foo)"),
         ("#math.frac([a], [b], style: \"vertical\", style: \"skewed\")", "duplicate"),
         ("#math.frac([a], [b], style: \"diagonal\")", "vertical"),
         ("#math.frac([a], [b], style: 1)", "integer"),
-        ("#math.frac(1, [b])", "expected content, found integer"),
-        ("#math.frac([a], 1)", "expected content, found integer"),
-        ("$frac(a)$", "missing argument: denom"),
-        ("$frac(a,b,c)$", "unexpected argument"),
-        ("$frac(a,b,foo: 1)$", "unexpected argument"),
+        ("#math.frac(1, [b])", "ExpectedFound(content, integer)"),
+        ("#math.frac([a], 1)", "ExpectedFound(content, integer)"),
+        ("$frac(a)$", "MissingArgument(denom)"),
+        ("$frac(a,b,c)$", "UnexpectedArgument"),
+        ("$frac(a,b,foo: 1)$", "UnexpectedNamedArgument(foo)"),
         ("#set math.frac(style: \"diagonal\"); $a/b$", "vertical"),
         ("#set math.frac(style: 1); $a/b$", "integer"),
     ] {
@@ -442,4 +442,27 @@ fn p1428_controles_rotas_diagnosticos_constantes_e_binom() {
     assert!(before.contains(expected), "{before}");
     assert!(after.contains(expected), "{after}");
     assert!(!after.contains("style:") && !after.contains("frac("), "{after}");
+}
+
+/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
+fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
 }

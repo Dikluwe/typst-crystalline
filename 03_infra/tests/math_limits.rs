@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_limits.md
-//! @prompt-hash 6a6d98b2
+//! @prompt-hash a02b532a
 //! @layer L3
 //!
 //! Testes A/B independentes da convergência pública `math.limits` P1425.
@@ -45,7 +45,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message)
+                .map(|error| describe(&error))
                 .collect::<Vec<_>>()
                 .join("\n")
         })
@@ -83,11 +83,11 @@ fn p1425_bare_e_qualificado_convergem_nos_tres_estados() {
 #[test]
 fn p1425_qualificado_preserva_cinco_diagnosticos_publicos() {
     for (source, expected) in [
-        ("#math.limits()", "missing argument: body"),
-        ("#math.limits([x], inline: 1)", "expected boolean, found integer"),
-        ("#math.limits([x], nope: true)", "unexpected argument: nope"),
-        ("#math.limits([x], [y])", "unexpected argument"),
-        ("#math.limits(body: [x])", "the argument `body` is positional"),
+        ("#math.limits()", "MissingArgument(body)"),
+        ("#math.limits([x], inline: 1)", "ExpectedFound(boolean, integer)"),
+        ("#math.limits([x], nope: true)", "UnexpectedNamedArgument(nope)"),
+        ("#math.limits([x], [y])", "UnexpectedArgument"),
+        ("#math.limits(body: [x])", "PositionalNamed(body)"),
     ] {
         let error = compile(source).unwrap_err();
         assert!(error.contains(expected), "{source}: {error}");
@@ -104,4 +104,27 @@ fn p1425_scripts_permanece_controle_bilateral() {
             "scripts morphology changed: {actual}"
         );
     }
+}
+
+/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
+fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
 }

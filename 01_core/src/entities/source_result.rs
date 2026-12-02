@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash c254b3cf
+//! @prompt-hash 1a0559e8
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -426,6 +426,98 @@ message_keys! {
     GradientSmoothnessRange,
     /// `must repeat at least once`.
     GradientRepeatOnce,
+    /// `duplicate argument: {0}`.
+    DuplicateArgument,
+    /// `invalid delimiter: "{0}"`.
+    InvalidDelimiter,
+    /// `expected {0} delimiters, found {1}`.
+    ExpectedDelimiterCount,
+    /// `line cannot end before it starts`.
+    LineEndsBeforeStart,
+    /// `cannot draw a horizontal line at offset {0} in a matrix with {1} rows`.
+    CannotDrawHorizontalLine,
+    /// `cannot draw a vertical line at offset {0} in a matrix with {1} columns`.
+    CannotDrawVerticalLine,
+    /// `expected a single-codepoint symbol`.
+    ExpectedSingleCodepointSymbol,
+    /// `array must contain at least one marker`.
+    MarkerArrayEmpty,
+    /// Crystalline-only: a term item given as an array of another length.
+    /// `array must contain exactly two entries`.
+    ArrayTwoEntries,
+    /// `expected term item or array`.
+    ExpectedTermItemOrArray,
+    /// `constructing a document is only supported in the bundle target`.
+    DocumentBundleOnly,
+    /// `try enabling the bundle target`.
+    TryEnablingBundleTarget,
+    /// ``or use a `set document(..)` rule to configure metadata``.
+    TrySetDocumentRule,
+    /// `path must not contain a backslash`.
+    PathContainsBackslash,
+    /// `` use forward slashes instead: `"{0}"` ``.
+    UseForwardSlashes,
+    /// ``path `{0}` would escape the bundle root``.
+    PathEscapesBundleRoot,
+    /// `path must have at least one component`.
+    PathNoComponents,
+    /// `URL must not be empty`.
+    UrlMustNotBeEmpty,
+    /// `unknown style: {0}`.
+    UnknownStyle,
+    /// Crystalline-only: loading a theme file is I/O, which L1 does not do.
+    /// `theme files are not supported; expected none or auto, found {0}`.
+    ThemeFilesUnsupported,
+    /// `document title was not set`.
+    DocumentTitleNotSet,
+    /// `` set the title with `set document(title: [...])` ``.
+    TrySetDocumentTitle,
+    /// `` or provide an explicit body with `title[..]` ``.
+    TryTitleBody,
+    /// `cannot be constructed manually`.
+    CannotBeConstructedManually,
+    /// `expected outline entry`.
+    ExpectedOutlineEntry,
+    /// `{0} must have a location`.
+    ElementMustHaveLocation,
+    /// `try using a show rule to customize the outline.entry instead`.
+    TryShowRuleOutlineEntry,
+    /// `must be called within the context of an outline`.
+    MustBeInOutline,
+    /// `text is not locatable`.
+    TextNotLocatable,
+    /// Crystalline-only: the outline target is limited to one kind of heading, figure or table.
+    /// `outline(target:): only headings, figures and tables of one kind are supported, found {0}`.
+    OutlineTargetUnsupported,
+    /// ``cannot use `grid.hline` as a table line``.
+    GridHlineAsTableLine,
+    /// ``cannot use `grid.vline` as a table line``.
+    GridVlineAsTableLine,
+    /// ``cannot use `grid.header` as a table header``.
+    GridHeaderAsTableHeader,
+    /// ``cannot use `grid.footer` as a table footer``.
+    GridFooterAsTableFooter,
+    /// Crystalline-only: the language allows it, the table model merges headers of distinct levels only.
+    /// `cannot have more than one table header of the same level`.
+    TableHeaderLevelDuplicate,
+    /// `cannot have more than one footer`.
+    MoreThanOneFooter,
+    /// `footer must end at the last row`.
+    FooterMustEndAtLastRow,
+    /// Crystalline-only: per-side cell insets are not modelled by this entry point.
+    /// `expected a uniform length, found {0}`.
+    UniformLengthExpected,
+    /// `cannot place a grid header within another header or footer`.
+    GridHeaderInGroup,
+    /// `cannot place a table header within another header or footer`.
+    TableHeaderInGroup,
+    /// `cannot place a grid footer within another footer or header`.
+    GridFooterInGroup,
+    /// `cannot place a table footer within another footer or header`.
+    TableFooterInGroup,
+    /// Crystalline-only: the heading level is limited to 1 through 6.
+    /// `heading level must be at most 6`.
+    HeadingLevelTooLarge,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -542,7 +634,15 @@ impl SourceDiagnostic {
 /// renderer.
 #[cfg(test)]
 pub(crate) fn described(d: &SourceDiagnostic) -> String {
-    let Some(message) = &d.keyed else { return d.message.clone() };
+    match &d.keyed {
+        Some(message) => described_message(message),
+        None => d.message.clone(),
+    }
+}
+
+/// A keyed message as `Key(arg, ...)`, for tests of L1.
+#[cfg(test)]
+pub(crate) fn described_message(message: &Message) -> String {
     if message.args.is_empty() {
         return message.key.name().to_string();
     }

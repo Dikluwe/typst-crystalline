@@ -172,3 +172,5 @@ Batch `batch1` (ADR-0133) added the matching templates and arities of the new `c
 The golden test of the untranslated-type fall-through uses `relative length`, because `length` now has a `pt-BR` type name. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch2` (ADR-0133) added the matching English templates and arities of the new `collections`, `loading`, `color` and `gradients` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch3` (ADR-0133) added the matching English templates and arities of the new `structural` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

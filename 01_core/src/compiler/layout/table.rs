@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/table.md
-//! @prompt-hash ce47d3f3
+//! @prompt-hash ae3f99c2
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -679,7 +679,7 @@ mod raw_alignment_scope_tests {
             actual
                 .1
                 .iter()
-                .any(|e| e.message == "expected alignment or auto, found boolean"),
+                .any(|e| crate::entities::source_result::described(&e) == "ExpectedFound(alignment|auto, boolean)"),
             "{:?}",
             actual.1
         );

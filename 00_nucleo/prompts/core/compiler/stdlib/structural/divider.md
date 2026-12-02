@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/divider
-Hash do Código: 93200450
+Hash do Código: dfc950c5
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/divider.rs`
@@ -15,3 +15,7 @@ divider accepts zero positional and zero named arguments and emits Content::divi
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`UnexpectedArgument`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

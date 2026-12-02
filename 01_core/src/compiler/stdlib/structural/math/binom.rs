@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/binom.md
-//! @prompt-hash cf8f3553
+//! @prompt-hash e63ab91b
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -11,7 +11,8 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
+use crate::compiler::stdlib::{missing_arg_diag, positional_named_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// Construtor puro canônico da fração sem barra de `binom`.
@@ -39,35 +40,18 @@ pub(crate) fn math_binom_content(upper: Content, lower: Vec<Content>) -> Content
 pub(crate) fn math_binom_from_args(args: &Args) -> SourceResult<Content> {
     let Some((upper, lower_values)) = args.items.split_first() else {
         if args.named.contains_key("upper") {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "the argument `upper` is positional".to_string(),
-            )
-            .with_hint("try removing `upper:`")]);
+            return Err(vec![positional_named_diag(args.span, "upper")]);
         }
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "missing argument: upper".to_string(),
-        )]);
+        return Err(vec![missing_arg_diag(args.span, "upper")]);
     };
     if lower_values.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "missing argument: lower".to_string(),
-        )]);
+        return Err(vec![missing_arg_diag(args.span, "lower")]);
     }
     if let Some(name) = args.named.keys().next() {
         if name.as_str() == "upper" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "the argument `upper` is positional".to_string(),
-            )
-            .with_hint("try removing `upper:`")]);
+            return Err(vec![positional_named_diag(args.span, "upper")]);
         }
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name)]);
     }
 
     let upper = p1293_math_content(upper, args.span)?;

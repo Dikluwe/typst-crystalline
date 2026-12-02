@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/class
-Hash do Código: 18f1dd36
+Hash do Código: 766cae39
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/class.rs`
@@ -88,3 +88,7 @@ first and functional RED before code. No public Rust contract/default/phase is
 added. Preserve all prior tests except the measured stale message literal, whose
 exact pre-change source is archived in math-private-l0-before.json.gz. Full
 validation/historical/JPEG criteria remain binding; no global class parity claim.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

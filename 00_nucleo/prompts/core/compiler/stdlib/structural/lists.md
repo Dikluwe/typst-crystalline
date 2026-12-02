@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/lists — list constructors
-Hash do Código: 66f43bca
+Hash do Código: 05970f59
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/lists.rs`
@@ -31,3 +31,7 @@ RED→GREEN through the CLI for each form, error and declared property.
 
 Approved on 2026-11-24 (“Aprovo A–G”): `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`. The previous text and its
 measurements are in commit `f2c737125`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MarkerArrayEmpty`, `NumberMustBeAtLeastZero`, `NumberTooLarge`, `ArrayTwoEntries`, `ExpectedTermItemOrArray`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

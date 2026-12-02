@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/language_and_export_contract.md
-//! @prompt-hash e7d88e4c
+//! @prompt-hash 6eb7f2e5
 //! @layer L4
 //! @updated 2026-09-01
 //!
@@ -794,8 +794,8 @@ fn p1293_d_preexisting_arity_and_serializer_transcript_is_preserved() {
         assert!(eval(BIN, expression, false).success(), "{expression} must be accepted");
     }
     for (expression, message) in [
-        ("repr(grid.cell())", "grid_cell() exige body como argumento posicional\n\n  while calling `cell` at <input-expression>:1:5\n    grid.cell()"),
-        ("repr(table.cell())", "table_cell() exige body como argumento posicional\n\n  while calling `cell` at <input-expression>:1:5\n    table.cell()"),
+        ("repr(grid.cell())", "missing argument: body\n\n  while calling `cell` at <input-expression>:1:5\n    grid.cell()"),
+        ("repr(table.cell())", "missing argument: body\n\n  while calling `cell` at <input-expression>:1:5\n    table.cell()"),
     ] {
         assert_candidate_eval(
             expression,
