@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/columns.md
-//! @prompt-hash 796c92c8
+//! @prompt-hash 20542063
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -36,32 +36,13 @@ pub fn native_columns(
     let body = match args.items.get(1) {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "columns(body): espera Content ou Str, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "columns: argumento posicional body obrigatório ausente".to_string(),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["content"], other)),
+        None => return Err(missing_arg_diags(args.span, "body")),
     };
 
     // 3. Validate no extra positionals.
     if args.items.len() > 2 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "columns: aceita 2 posicionais (count, body), recebeu {}",
-                args.items.len()
-            ),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     // 4. Extract gutter (named opcional, Option<Length>); validar negativo.
@@ -70,27 +51,15 @@ pub fn native_columns(
         match key.as_str() {
             "gutter" => {
                 let len = extract_length(value).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "columns(gutter:) espera length, recebeu {}",
-                            value.type_name()
-                        ),
-                    )]
+                    found_diags(args.span, &["relative length"], value)
                 })?;
                 if len.abs.0 < 0.0 || len.em < 0.0 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "columns(gutter:): valor negativo não suportado".to_string(),
-                    )]);
+                    return Err(vec![negative_diag(args.span, "gutter")]);
                 }
                 gutter = Some(len);
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("columns(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
@@ -119,10 +88,7 @@ pub fn native_colbreak(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "colbreak() não aceita argumentos posicionais".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     let mut weak: bool = false;
@@ -132,23 +98,11 @@ pub fn native_colbreak(
             "weak" => match value {
                 Value::Bool(b) => weak = *b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "colbreak(weak:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "colbreak(): argumento nomeado inesperado '{}' (esperado: weak)",
-                        other
-                    ),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }

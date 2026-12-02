@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/polygon.md
-//! @prompt-hash 4b84b56d
+//! @prompt-hash 9738236b
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -34,10 +34,7 @@ pub fn native_polygon(
     }
 
     if path_items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "polygon() requer pelo menos um ponto".to_string(),
-        )]);
+        return Err(key_diags(args.span, MessageKey::PolygonNeedsVertex, vec![]));
     }
 
     path_items.push(PathItem::ClosePath);
@@ -50,10 +47,7 @@ pub fn native_polygon(
     // largest vertex, never negative, and an infinite size is an error.
     let (_, _, max_x, max_y) = crate::entities::geometry::path_bbox(&path_items);
     if !max_x.is_finite() || !max_y.is_finite() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "cannot create polygon with infinite size",
-        )]);
+        return Err(key_diags(args.span, MessageKey::PolygonInfiniteSize, vec![]));
     }
     let width = Some(Box::new(Value::Float(max_x.max(0.0))));
     let height = Some(Box::new(Value::Float(max_y.max(0.0))));
@@ -113,17 +107,11 @@ pub fn native_polygon_regular(
 ) -> SourceResult<Value> {
     // Fonte pinada: `regular` não tem posicionais — qualquer positional é erro.
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     for key in args.named.keys() {
         if !matches!(key.as_str(), "fill" | "stroke" | "size" | "vertices") {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected argument: {key}"),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 
@@ -138,27 +126,18 @@ pub fn native_polygon_regular(
         Some(Value::Float(f)) => *f,
         Some(Value::Int(i)) => *i as f64,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected length, found {}", other.type_name()),
-            )]);
+            return Err(found_length_diags(Span::detached(), &["length"], other));
         }
     };
 
     let vertices: u64 = match args.named.get("vertices") {
         None => 3,
         Some(Value::Int(n)) if *n < 0 => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "number must be at least zero".to_string(),
-            )]);
+            return Err(key_diags(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![]));
         }
         Some(Value::Int(n)) => *n as u64,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected integer, found {}", other.type_name()),
-            )]);
+            return Err(found_diags(Span::detached(), &["integer"], other));
         }
     };
 
@@ -281,6 +260,9 @@ mod tests {
     fn polygon_rejects_an_infinite_size() {
         let args = Args::positional(vec![vertex(0.0, 0.0), vertex(0.0, f64::INFINITY)]);
         let error = call(native_polygon, args).unwrap_err();
-        assert_eq!(error[0].message.as_str(), "cannot create polygon with infinite size");
+        assert_eq!(
+            crate::entities::source_result::described(&error[0]),
+            "PolygonInfiniteSize"
+        );
     }
 }

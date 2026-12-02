@@ -176,3 +176,5 @@ Batch `batch2` (ADR-0133) added the matching English templates and arities of th
 Batch `batch3` (ADR-0133) added the matching English templates and arities of the new `structural` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch4` (ADR-0133) added the locale entries of the root stdlib files and `stdlib/text` keys (for example `AssertionFailed`, `PanickedWith`, `TryLengthUnit`, `TileSizeAbsolute`, `FontFallbackEmpty`), and the `pt-BR` type names `none`, `auto`, `table` and `relative length`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch5` (ADR-0133) added the English and Brazilian Portuguese templates of the `stdlib/shapes`, `stdlib/html` and `stdlib/layout` keys to `02_shell/locales/en.json` and `pt-BR.json`, and the `direction` type name to the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

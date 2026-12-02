@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/frame.md
-//! @prompt-hash 4123a31b
+//! @prompt-hash f2044cfa
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -8,7 +8,6 @@
 
 use super::rect::{rect_side_strokes, relative_rect_radius};
 use super::*;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::elements::block::BlockElem;
 use crate::entities::elements::shape::{ShapeExtra, ShapeOrigin};
 use crate::entities::elements::table_cell::TableCellProperties;
@@ -69,10 +68,8 @@ pub(super) fn native(origin: ShapeOrigin, args: &Args) -> SourceResult<Value> {
     let element = element_name(origin).unwrap_or_default();
     for key in args.named.keys() {
         if !properties(origin).contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("argumento nomeado inesperado em {element}(): '{key}'"),
-            )]);
+            let _ = element;
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
     let positional: Vec<_> = args
@@ -100,10 +97,7 @@ pub(super) fn native(origin: ShapeOrigin, args: &Args) -> SourceResult<Value> {
         match content {
             Some(content) => body = content,
             None => {
-                return Err(vec![SourceDiagnostic::error(
-                    arg.span.or(args.span),
-                    "unexpected argument",
-                )])
+                return Err(unexpected_arg_diags(arg.span.or(args.span)))
             }
         }
     }
@@ -138,10 +132,7 @@ fn normalize(origin: ShapeOrigin, args: &Args) -> SourceResult<Named> {
     } else if matches!(value, Value::Auto) {
         return Ok(named);
     } else {
-        return Err(vec![SourceDiagnostic::error(
-            value_span(args, name),
-            format!("expected length or auto, found {}", vanilla_type_name(&value)),
-        )]);
+        return Err(found_length_diags(value_span(args, name), &["length", "auto"], &value));
     };
     for other in ["width", "height"] {
         if named.contains_key(other) {
@@ -150,10 +141,7 @@ fn normalize(origin: ShapeOrigin, args: &Args) -> SourceResult<Named> {
                 .iter()
                 .find(|arg| arg.name.as_deref() == Some(other))
                 .map_or(args.span, |arg| arg.span.or(args.span));
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unexpected argument: {other}"),
-            )]);
+            return Err(unexpected_named_diags(span, other));
         }
     }
     let side = if origin == ShapeOrigin::Circle { length * 2.0 } else { length };
@@ -184,15 +172,12 @@ fn build(
                 | Value::Int(_)
         ) || (fraction && matches!(value, Value::Fraction(_)));
         if !valid {
-            let types = if fraction {
-                "auto, relative length, or fraction"
+            let accepted: &[&str] = if fraction {
+                &["auto", "relative length", "fraction"]
             } else {
-                "relative length or auto"
+                &["relative length", "auto"]
             };
-            return Err(vec![SourceDiagnostic::error(
-                span(name),
-                format!("expected {types}, found {}", vanilla_type_name(value)),
-            )]);
+            return Err(found_diags(span(name), accepted, value));
         }
         Ok(Some(Box::new(value.clone())))
     };
@@ -328,13 +313,7 @@ fn sides(
 ) -> SourceResult<Sides<Rel<Length>>> {
     let Some(value) = value else { return Ok(Sides::uniform(default)) };
     let partial = partial_sides(value).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected relative length or dictionary, found {}",
-                vanilla_type_name(value)
-            ),
-        )]
+        found_diags(span, &["relative length", "dictionary"], value)
     })?;
     Ok(Sides::new(
         partial.left.unwrap_or(default),
@@ -581,7 +560,10 @@ mod tests {
                 vec![Value::Str("a".into()), Value::Str("b".into())],
             ] {
                 let errors = native(origin, &Args::positional(items)).unwrap_err();
-                assert_eq!(errors[0].message, "unexpected argument");
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    "UnexpectedArgument"
+                );
             }
         }
     }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/paint.md
-//! @prompt-hash e0dcbec7
+//! @prompt-hash a55cc5bc
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -16,6 +16,18 @@ pub(in crate::compiler::stdlib) fn parse_color(val: &Value) -> Option<Color> {
     }
 }
 
+/// What a stroke accepts, in the language's order.
+pub(crate) const STROKE_ACCEPTED: [&str; 8] = [
+    "length",
+    "color",
+    "gradient",
+    "tiling",
+    "dictionary",
+    "stroke",
+    "none",
+    "auto",
+];
+
 /// Converte um `Value` em `Paint` (fill de shape).
 pub(in crate::compiler::stdlib) fn parse_paint(
     val: &Value,
@@ -26,17 +38,7 @@ pub(in crate::compiler::stdlib) fn parse_paint(
         Value::Tiling(t) => Ok(Some(Paint::Tiling((**t).clone()))),
         Value::Gradient(g) => Ok(Some(Paint::Gradient(g.clone()))),
         Value::None => Ok(None),
-        Value::Str(_) => Err(vec![SourceDiagnostic::error(
-            span,
-            "expected color, gradient, tiling, or none, found string".to_string(),
-        )]),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected color, gradient, tiling, or none, found {}",
-                other.type_name()
-            ),
-        )]),
+        other => Err(found_diags(span, &["color", "gradient", "tiling", "none"], other)),
     }
 }
 
@@ -54,11 +56,7 @@ pub(super) fn parse_shape_stroke(val: &Value, fn_name: &str) -> SourceResult<Str
         });
     }
     if matches!(val, Value::Str(_)) {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "expected length, color, gradient, tiling, dictionary, or stroke, found string"
-                .to_string(),
-        )]);
+        return Err(found_diags(Span::detached(), &STROKE_ACCEPTED, val));
     }
     crate::compiler::stdlib::layout::extract_stroke(val, fn_name, "stroke")
 }
@@ -79,10 +77,15 @@ pub(super) fn path_paint(
         Some(Value::Str(value)) if value.as_str() == "non-zero" => FillRule::NonZero,
         Some(Value::Str(value)) if value.as_str() == "even-odd" => FillRule::EvenOdd,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                span("fill-rule"),
-                format!("{element}(fill-rule): valor inesperado {}", other.type_name()),
-            )]);
+            let _ = element;
+            return Err(match other {
+                Value::Str(_) => key_diags(
+                    span("fill-rule"),
+                    MessageKey::Expected,
+                    vec![MessageArg::Types(vec!["\"non-zero\"".into(), "\"even-odd\"".into()])],
+                ),
+                _ => found_diags(span("fill-rule"), &["\"non-zero\"", "\"even-odd\""], other),
+            });
         }
     };
     let stroke =

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash f783f09d
+//! @prompt-hash 978cddb7
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -2023,8 +2023,8 @@ mod v16_table_tests {
         let errors = native_table(&mut EvalContext::new(), &args, &world, world.main())
             .unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "expected auto, relative length, or fraction, found boolean"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(auto|relative length|fraction, boolean)"
         );
         assert_eq!(errors[0].span, span(3));
     }
@@ -2036,7 +2036,10 @@ mod v16_table_tests {
         args.named.insert("columns".into(), Value::Int(0));
         let errors = native_table(&mut EvalContext::new(), &args, &world, world.main())
             .unwrap_err();
-        assert_eq!(errors[0].message, "number must be positive");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "NumberMustBePositive"
+        );
     }
     #[test]
     fn batch_f_table_preserves_valid_track_order_and_rows_presence() {

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/curve
-Hash do Código: d82d9346
+Hash do Código: 2aff5843
 
 ## Ownership and evidence
 
@@ -93,3 +93,7 @@ show rule made every curve fail.
 A curve's size is its largest point measured from the origin, never negative, as the language does; a single point still gives a size. The layout never falls back to the region's width. A point with an infinite coordinate reports `cannot create curve with infinite size`.
 
 Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstream-suite-panics-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `curve` and its segment constructors report `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `Expected`, `CurveInfiniteSize` and the Crystalline-only `CurveUnknownSegmentKind`, `CurveNeedsSegment`, `CurveSegmentPoints` and `CurveSegmentPoint` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/frame
-Hash do Código: 5cc36a1e
+Hash do Código: 896a2bc2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -42,3 +42,7 @@ and leftovers. No shape loses its body.
 ## Evidence
 
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `rect`, `square`, `circle` and `ellipse` report `UnexpectedNamedArgument`, `UnexpectedArgument` and `ExpectedFound` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

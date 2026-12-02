@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/rect.md
-//! @prompt-hash 4ab2749f
+//! @prompt-hash 40f78422
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -142,20 +142,11 @@ fn affine_radius(
         | Value::Path(..)
         | Value::Type(..)
         | Value::SpotColorant(..) => {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "rect(radius): expected relative length, found {}",
-                    value.type_name()
-                ),
-            )])
+            return Err(found_diags(span, &["relative length", "dictionary"], value))
         }
     };
     if value.rel < 0.0 || value.abs.abs.0 < 0.0 || value.abs.em < 0.0 {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "rect(radius): negativo rejeitado",
-        )]);
+        return Err(vec![negative_diag(span, "radius")]);
     }
     Ok(value)
 }
@@ -186,10 +177,7 @@ pub(super) fn relative_rect_radius(
             ]
             .contains(&key.as_str())
             {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!("rect(radius): chave de canto inesperada '{key}'"),
-                )]);
+                return Err(vec![unexpected_key_diag(span, key, &[])]);
             }
         }
         // Validate every supplied value even if a more specific key overrides it.
@@ -227,9 +215,10 @@ pub(in crate::compiler::stdlib) fn rect_side_strokes(
     }
     for (key, value) in d {
         if !["left", "top", "right", "bottom", "x", "y", "rest"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![unexpected_key_diag(
                 span,
-                format!("rect(stroke): chave inesperada '{key}'"),
+                key,
+                &["left", "top", "right", "bottom", "x", "y", "rest"],
             )]);
         }
         if !absent_stroke(value) {

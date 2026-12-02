@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/table_grid.md
-//! @prompt-hash 63f69f11
+//! @prompt-hash a48f34dd
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -120,7 +120,7 @@ fn p822_native_grid_footer_fora_do_fim_rejeita() {
     let r = native_grid(&mut ctx, &args, &null_world(), test_file_id());
     let err = r.expect_err("footer fora do fim deve falhar");
     assert_eq!(
-        err[0].message, "footer must end at the last row",
+        crate::entities::source_result::described(&err[0]), "FooterMustEndAtLastRow",
         "paridade verbatim vanilla resolve.rs:1889"
     );
 }

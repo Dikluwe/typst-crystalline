@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/repeat.md
-//! @prompt-hash dbe2e00f
+//! @prompt-hash d6c5d3ee
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -31,21 +31,8 @@ pub fn native_repeat(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                "repeat() espera content ou string como primeiro argumento, recebeu {}",
-                other.type_name()
-            ),
-            )])
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "repeat() exige body como argumento posicional".to_string(),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["content"], other)),
+        None => return Err(missing_arg_diags(args.span, "body")),
     };
 
     let mut gap: Option<Length> = None;
@@ -54,34 +41,18 @@ pub fn native_repeat(
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "gap" => {
-                let len = extract_length(value).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "repeat(gap:) espera length, recebeu {}",
-                            value.type_name()
-                        ),
-                    )]
-                })?;
+                let len = extract_length(value)
+                    .ok_or_else(|| found_length_diags(args.span, &["length"], value))?;
                 gap = Some(len);
             }
             "justify" => match value {
                 Value::Bool(b) => justify = *b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "repeat(justify:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("repeat(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
@@ -104,21 +75,13 @@ pub(crate) fn extract_count(args: &Args, fn_name: &str) -> SourceResult<usize> {
     match args.items.first() {
         Some(Value::Int(n)) => {
             if *n < 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("{}(count): count deve ser >= 1, recebeu {}", fn_name, n),
-                )]);
+                let _ = fn_name;
+                return Err(key_diags(args.span, MessageKey::NumberMustBePositive, vec![]));
             }
             Ok(*n as usize)
         }
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{}(count): espera Int, recebeu {}", fn_name, other.type_name()),
-        )]),
-        None => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{}: argumento posicional count obrigatório ausente", fn_name),
-        )]),
+        Some(other) => Err(found_diags(args.span, &["integer"], other)),
+        None => Err(missing_arg_diags(args.span, "count")),
     }
 }
 

@@ -1,5 +1,5 @@
 # L0 — public html module and feature gate
-Hash do Código: c7a48804
+Hash do Código: 9af4851f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/format-native-identity.toml sha256:a933254df6e90a505910759d443fe8b06f2646e2d4a9949bc179326fc9c5c329
@@ -128,3 +128,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the `html` namespace reports keyed messages (`ExpectedFound`, `Expected`, `UnexpectedKey`, `UnexpectedKeyValid`, `ArrayItemContainsComma`, `TagNameEmpty`, `CharInvalidInTagName` and the shared argument keys); the text is the pinned vanilla's. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

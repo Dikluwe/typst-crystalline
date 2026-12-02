@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/box_elem.md
-//! @prompt-hash 3d4cd94c
+//! @prompt-hash 3ad1e38b
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -69,13 +69,11 @@ fn parse_box(args: &Args) -> SourceResult<BoxedElem> {
             args.named.shift_remove("baseline");
         } else if let Value::Align(align) = &value {
             let (None, Some(vertical)) = (align.h, align.v) else {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     args.span,
-                    format!(
-                        "expected `top`, `horizon`, or `bottom`, found {}",
-                        crate::compiler::eval::repr::repr_value(&value)
-                    ),
-                )]);
+                    MessageKey::ExpectedTopHorizonBottomFound,
+                    vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(&value))],
+                ));
             };
             extra.align = Some(vertical);
             args.named.shift_remove("baseline");
@@ -200,15 +198,7 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "box() espera content ou string como primeiro argumento, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
+        Some(_) => return Err(unexpected_arg_diags(args.span)),
         None => Content::Empty, // body opcional (vanilla aceita)
     };
 
@@ -222,38 +212,31 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
         match key.as_str() {
             "width" => {
                 let (absolute, fractional) = extract_box_width(value).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "box(width:) espera length ou fraction, recebeu {}",
-                            value.type_name()
-                        ),
-                    )]
+                    found_diags(args.span, &["auto", "relative length", "fraction"], value)
                 })?;
                 width = absolute;
                 width_fraction = fractional;
             }
             "height" => {
-                height = Some(extract_length(value).ok_or_else(|| vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("box(height:) espera length, recebeu {}", value.type_name()),
-                )])?);
+                height = Some(extract_length(value).ok_or_else(|| {
+                    found_diags(args.span, &["relative length", "auto"], value)
+                })?);
             }
             // **P475** — inset: Length | Relative | Dict per-side.
             "inset" => { inset_val = Some(value); }
             "baseline" => {
-                baseline = extract_length(value).ok_or_else(|| vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("box(baseline:) espera length, recebeu {}", value.type_name()),
-                )])?;
+                baseline = extract_length(value).ok_or_else(|| {
+                    found_diags(
+                        args.span,
+                        &["alignment", "auto", "relative length", "dictionary"],
+                        value,
+                    )
+                })?;
             }
             // P231 — aceitar outset/radius/clip (parsing pós-loop paridade block).
             // P247 — aceitar fill/stroke paralelo block.
             "outset" | "radius" | "clip" | "fill" | "stroke" => {},
-            other => return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("box(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", other),
-            )]),
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
@@ -264,13 +247,7 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
         .collect::<Vec<_>>()
     {
         if len.abs.0 < 0.0 || len.em < 0.0 {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "box({}:): valor negativo não suportado neste passo (P156H)",
-                    label
-                ),
-            )]);
+            return Err(vec![negative_diag(args.span, label)]);
         }
     }
 
@@ -293,12 +270,7 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
     };
     let clip = match args.named.get("clip") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("box(clip): espera Bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => false,
     };
 
@@ -308,10 +280,11 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
         Some(Value::Color(c)) => Some(c.clone()),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 args.span,
-                format!("box(fill): espera Color, recebeu {}", other.type_name()),
-            )])
+                &["color", "gradient", "tiling", "none"],
+                other,
+            ))
         }
     };
 

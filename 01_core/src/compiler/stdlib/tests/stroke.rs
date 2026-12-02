@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/stroke.md
-//! @prompt-hash 21e15bf3
+//! @prompt-hash 2a5be313
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -480,8 +480,8 @@ fn stroke_paint_invalid_named_uses_measured_diagnostics() {
         let errors =
             native_stroke(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            format!("expected color, gradient, tiling, or auto, found {name}")
+            crate::entities::source_result::described(&errors[0]),
+            format!("ExpectedFound(color|gradient|tiling|auto, {name})")
         );
         assert_eq!(errors[0].span, args.span);
     }

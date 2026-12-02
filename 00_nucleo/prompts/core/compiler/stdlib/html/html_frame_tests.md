@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/html/html_frame_tests
-Hash do Código: 731d3eb2
+Hash do Código: 9510f700
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/html/html_frame_tests.rs`
@@ -15,3 +15,7 @@ Own only tests of public html.frame, not productive code or intrinsic entrypoint
 ## Limits
 
 Preserve existing public observations and metadata. This documentary revision does not authorize productive-code, test-code, signature, default, pipeline-phase or compatibility changes. Respect exclusive ownership and pinned shared claims under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the `html.frame` diagnostics are read as `Key(args)` through `described`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

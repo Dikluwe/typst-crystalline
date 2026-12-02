@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes.md
-//! @prompt-hash eafb8f0b
+//! @prompt-hash aaadf984
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -19,7 +19,13 @@ use crate::entities::file_id::FileId;
 use crate::entities::geometry::{FillRule, PathItem, ShapeKind, Stroke};
 use crate::entities::layout_types::{Color, Length, Point, Pt};
 use crate::entities::paint::Paint;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    missing_arg_diags, found_diags, found_length_diags, key_diag, key_diags, negative_diag, unexpected_arg_diags,
+    unexpected_key_diag, unexpected_named_diags,
+};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -315,7 +321,7 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                errors[0].message.clone()
+                crate::entities::source_result::described(&errors[0])
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -410,20 +416,20 @@ mod p1473_tests {
     fn p1473_polygon_regular_unknown_named() {
         assert_eq!(
             expect_err_message("polygon.regular(foo: 1)"),
-            "unexpected argument: foo"
+            "UnexpectedNamedArgument(foo)"
         );
     }
 
     #[test]
     fn p1473_polygon_regular_unexpected_positional() {
-        assert_eq!(expect_err_message("polygon.regular(1)"), "unexpected argument");
+        assert_eq!(expect_err_message("polygon.regular(1)"), "UnexpectedArgument");
     }
 
     #[test]
     fn p1473_polygon_regular_negative_vertices() {
         assert_eq!(
             expect_err_message("polygon.regular(vertices: -1)"),
-            "number must be at least zero"
+            "NumberMustBeAtLeastZero"
         );
     }
 
@@ -431,7 +437,7 @@ mod p1473_tests {
     fn p1473_polygon_regular_float_vertices() {
         assert_eq!(
             expect_err_message("polygon.regular(vertices: 2.5)"),
-            "expected integer, found float"
+            "ExpectedFound(integer, float)"
         );
     }
 

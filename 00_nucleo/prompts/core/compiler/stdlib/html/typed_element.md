@@ -1,5 +1,5 @@
 # L0 — stdlib/html/typed_element
-Hash do Código: e9df24a9
+Hash do Código: e65d500b
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Construct typed elements, void/raw/content bodies and attribute collection. Pres
 ## Acceptance
 
 Preserve `html` tests, the L1 suite and valid `crystalline-lint .` results with correct ownership and hashes. Do not infer performance gains from separation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: typed HTML elements report `UnexpectedArgument`, `UnexpectedNamedArgument` and `ExpectedFound` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash 34b3e6b8
+//! @prompt-hash 8680a26f
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -59,7 +59,6 @@ pub(crate) fn extract_tracks(
     val: Option<&Value>,
     span: Span,
 ) -> SourceResult<Vec<TrackSizing>> {
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     match val {
         Some(Value::Array(values)) => {
             let mut tracks = Vec::with_capacity(values.len());
@@ -108,13 +107,11 @@ pub(crate) fn extract_tracks(
                         | Value::Path(_)
                         | Value::Type(_)
                         | Value::SpotColorant(_) => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(found_diags(
                                 span,
-                                format!(
-                                    "expected auto, relative length, or fraction, found {}",
-                                    vanilla_type_name(value)
-                                ),
-                            )]);
+                                &["auto", "relative length", "fraction"],
+                                value,
+                            ));
                         }
                     }
                 }
@@ -123,7 +120,7 @@ pub(crate) fn extract_tracks(
         }
         Some(Value::Int(count)) => {
             if *count <= 0 {
-                return Err(vec![SourceDiagnostic::error(span, "number must be positive")]);
+                return Err(key_diags(span, MessageKey::NumberMustBePositive, vec![]));
             }
             Ok(vec![TrackSizing::Auto; *count as usize])
         }
@@ -131,13 +128,11 @@ pub(crate) fn extract_tracks(
         // relative-track semantics. It must not become a catch-all fallback.
         Some(Value::Ratio(_) | Value::Relative(_)) | None => Ok(vec![]),
         Some(value) => parse_track_sizing(value).map(|track| vec![track]).ok_or_else(|| {
-            vec![SourceDiagnostic::error(
+            found_diags(
                 span,
-                format!(
-                    "expected auto, relative length, fraction, integer, or array, found {}",
-                    vanilla_type_name(value)
-                ),
-            )]
+                &["auto", "relative length", "fraction", "integer", "array"],
+                value,
+            )
         }),
     }
 }
@@ -160,7 +155,6 @@ pub(crate) fn extract_gutters(
     value: &Value,
     span: Span,
 ) -> SourceResult<Vec<crate::entities::rel::Rel<Length>>> {
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     use crate::entities::rel::Rel;
     let zero = || Rel { rel: 0.0, abs: Length::ZERO };
     let one = |value: &Value| {
@@ -178,13 +172,11 @@ pub(crate) fn extract_gutters(
         }
     };
     let error = |value: &Value| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected auto, relative length, fraction, integer, or array, found {}",
-                vanilla_type_name(value)
-            ),
-        )]
+        found_diags(
+                span,
+                &["auto", "relative length", "fraction", "integer", "array"],
+                value,
+            )
     };
     match value {
         Value::Array(items) => {
@@ -215,16 +207,12 @@ pub(crate) fn positional_value_span(args: &Args, index: usize) -> Span {
 
 /// A positional child as content: text and `none` are content too.
 pub(crate) fn grid_child(args: &Args, index: usize) -> SourceResult<Content> {
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     match &args.items[index] {
         Value::Content(content) => Ok(content.clone()),
         Value::Str(text) => Ok(Content::text(text.as_str())),
         Value::None => Ok(Content::Empty),
         Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value.clone())),
-        other => Err(vec![SourceDiagnostic::error(
-            positional_value_span(args, index),
-            format!("expected content, found {}", vanilla_type_name(other)),
-        )]),
+        other => Err(found_diags(positional_value_span(args, index), &["content"], other)),
     }
 }
 
@@ -460,10 +448,7 @@ pub fn native_grid(
 ) -> SourceResult<Value> {
     for key in args.named.keys() {
         if !GRID_PROPERTIES.contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                named_value_span(args, key),
-                format!("unexpected argument: {key}"),
-            )]);
+            return Err(unexpected_named_diags(named_value_span(args, key), key));
         }
     }
     let mut columns =
@@ -484,15 +469,11 @@ pub fn native_grid(
         Some(Value::Auto | Value::None) | None => None,
         Some(value) if celled(Some(value)) => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 named_value_span(args, "align"),
-                format!(
-                    "expected alignment, array, function, or auto, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                &["alignment", "array", "function", "auto"],
+                other,
+            ))
         }
     };
     let inset = match args.named.get("inset") {
@@ -503,15 +484,11 @@ pub fn native_grid(
                 value,
             )
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
+                found_diags(
                     named_value_span(args, "inset"),
-                    format!(
-                        "expected relative length, dictionary, array, function, or none, found {}",
-                        crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                            value
-                        )
-                    ),
-                )]
+                    &["relative length", "dictionary", "array", "function", "none"],
+                    value,
+                )
             })?;
             Sides::new(
                 sides.left.unwrap_or(Length::ZERO),
@@ -574,37 +551,42 @@ pub fn native_grid(
             }
             // Grid lines package — table lines are not grid lines.
             Content::TableHLine(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     positional_value_span(args, index),
-                    "cannot use `table.hline` as a grid line",
-                )]);
+                    MessageKey::TableHlineAsGridLine,
+                    vec![],
+                ));
             }
             Content::TableVLine(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     positional_value_span(args, index),
-                    "cannot use `table.vline` as a grid line",
-                )]);
+                    MessageKey::TableVlineAsGridLine,
+                    vec![],
+                ));
             }
             // P772i — header and footer are children, outside auto-placement.
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
             Content::TableHeader(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     positional_value_span(args, index),
-                    "cannot use `table.header` as a grid header",
-                )]);
+                    MessageKey::TableHeaderAsGridHeader,
+                    vec![],
+                ));
             }
             Content::TableFooter(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     positional_value_span(args, index),
-                    "cannot use `table.footer` as a grid footer",
-                )]);
+                    MessageKey::TableFooterAsGridFooter,
+                    vec![],
+                ));
             }
             Content::GridHeader(_) => {
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         positional_value_span(args, index),
-                        "footer must end at the last row".to_string(),
-                    )]);
+                        MessageKey::FooterMustEndAtLastRow,
+                        vec![],
+                    ));
                 }
                 ordered.push(c.clone());
                 headers += 1;
@@ -615,10 +597,11 @@ pub fn native_grid(
             }
             Content::GridFooter(_) => {
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         positional_value_span(args, index),
-                        "grid: não pode haver mais do que um footer".to_string(),
-                    )]);
+                        MessageKey::MoreThanOneFooter,
+                        vec![],
+                    ));
                 }
                 source_order.push(GridChildOrder::Footer);
                 ordered.push(c.clone());
@@ -627,10 +610,11 @@ pub fn native_grid(
             _ => {
                 // P822 — the footer must end at the last row.
                 if footer.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         positional_value_span(args, index),
-                        "footer must end at the last row".to_string(),
-                    )]);
+                        MessageKey::FooterMustEndAtLastRow,
+                        vec![],
+                    ));
                 }
                 source_order.push(GridChildOrder::Cell(cells.len()));
                 ordered.push(c.clone());
@@ -655,15 +639,11 @@ pub fn native_grid(
         Some(Value::None) | None => None,
         Some(value) if celled(Some(value)) => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 named_value_span(args, "fill"),
-                format!(
-                    "expected color, gradient, tiling, none, array, or function, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                &["color", "gradient", "tiling", "none", "array", "function"],
+                other,
+            ))
         }
     };
 
@@ -677,10 +657,7 @@ pub fn native_grid(
         header = None;
         footer = None;
     } else if headers > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "ordered headers with explicit lines are not supported",
-        )]);
+        return Err(key_diags(args.span, MessageKey::OrderedHeadersWithLines, vec![]));
     }
     Ok(Value::Content(Content::Grid(std::sync::Arc::new(
         crate::entities::elements::grid::GridElem {
@@ -787,21 +764,21 @@ mod batch_f_tests {
         );
         let errors = call(&args).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "expected auto, relative length, or fraction, found boolean"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(auto|relative length|fraction, boolean)"
         );
         assert_eq!(errors[0].span, at(5));
     }
     #[test]
     fn batch_f_grid_rejects_malformed_scalar_and_nonpositive_counts() {
         for (value, message) in [
-            (Value::None, "expected auto, relative length, fraction, integer, or array, found none"),
-            (Value::Str("bad".into()), "expected auto, relative length, fraction, integer, or array, found string"),
-            (Value::Int(0), "number must be positive"),
-            (Value::Int(-1), "number must be positive"),
+            (Value::None, "ExpectedFound(auto|relative length|fraction|integer|array, none)"),
+            (Value::Str("bad".into()), "ExpectedFound(auto|relative length|fraction|integer|array, string)"),
+            (Value::Int(0), "NumberMustBePositive"),
+            (Value::Int(-1), "NumberMustBePositive"),
         ] {
             let errors = call(&named("rows", value)).unwrap_err();
-            assert_eq!(errors[0].message, message); assert_eq!(errors[0].span, at(5));
+            assert_eq!(crate::entities::source_result::described(&errors[0]), message); assert_eq!(errors[0].span, at(5));
         }
     }
     #[test]
@@ -811,8 +788,8 @@ mod batch_f_tests {
         args.named.insert("gutter".into(), Value::None);
         let errors = call(&args).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "expected auto, relative length, fraction, integer, or array, found boolean"
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(auto|relative length|fraction|integer|array, boolean)"
         );
         assert_eq!(errors[0].span, at(5));
     }

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/paint
-Hash do Código: f64c916f
+Hash do Código: bc92dd14
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stroke-paint-inputs.toml sha256:b92ae8f26e4ebe8d5b7d0f1ee0e346e97210a9afb4c00ed1c9c184f690a263a8
@@ -62,3 +62,7 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: shape paints report `ExpectedFound` and `Expected` (fill rule) as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — stdlib/html/attr_values
-Hash do Código: decc16ad
+Hash do Código: 66043b5b
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Own helper coercions for enums, lists, dates, durations, sizes and images, and t
 ## Acceptance
 
 Preserve `html` tests, the L1 suite and valid `crystalline-lint .` results with correct ownership and hashes. Do not infer performance gains from separation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: attribute value helpers report keyed messages (`ExpectedExactlyOneCharacter`, `ArrayItemContainsComma`, `ArrayItemContainsSpace` with the encoding hints, `DateOrTimeMustBeComplete` with its hints, `DictMissingKey`, `UnexpectedKeyValid`, `SrcMustNotBeEmpty`, `WidthAndDensityExclusive`); `type_error` takes the accepted type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

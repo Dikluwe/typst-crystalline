@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/page.md
-//! @prompt-hash b032da63
+//! @prompt-hash 2f6ba19d
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -18,6 +18,50 @@ pub(crate) fn is_horizontal_page_binding(
     horizontal: crate::entities::layout_types::HAlign,
 ) -> bool {
     align.v.is_none() && align.h == Some(horizontal)
+}
+
+/// The keys of a margin or bleed dictionary, in the language's order.
+const MARGIN_KEYS: [&str; 9] =
+    ["left", "top", "right", "bottom", "outside", "inside", "x", "y", "rest"];
+
+/// The paper sizes the language knows, in its order.
+const PAPER_NAMES: [&str; 107] = [
+    "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "iso-b1",
+    "iso-b2", "iso-b3", "iso-b4", "iso-b5", "iso-b6", "iso-b7", "iso-b8", "iso-c3", "iso-c4",
+    "iso-c5", "iso-c6", "iso-c7", "iso-c8", "din-d3", "din-d4", "din-d5", "din-d6", "din-d7",
+    "din-d8", "sis-g5", "sis-e5", "ansi-a", "ansi-b", "ansi-c", "ansi-d", "ansi-e", "arch-a",
+    "arch-b", "arch-c", "arch-d", "arch-e1", "arch-e", "jis-b0", "jis-b1", "jis-b2", "jis-b3",
+    "jis-b4", "jis-b5", "jis-b6", "jis-b7", "jis-b8", "jis-b9", "jis-b10", "jis-b11", "sac-d0",
+    "sac-d1", "sac-d2", "sac-d3", "sac-d4", "sac-d5", "sac-d6", "iso-id-1", "iso-id-2",
+    "iso-id-3", "asia-f4", "jp-shiroku-ban-4", "jp-shiroku-ban-5", "jp-shiroku-ban-6",
+    "jp-kiku-4", "jp-kiku-5", "jp-business-card", "cn-business-card", "eu-business-card",
+    "fr-tellière", "fr-couronne-écriture", "fr-couronne-édition", "fr-raisin", "fr-carré",
+    "fr-jésus", "uk-brief", "uk-draft", "uk-foolscap", "uk-quarto", "uk-crown", "uk-book-a",
+    "uk-book-b", "us-letter", "us-legal", "us-tabloid", "us-executive", "us-foolscap-folio",
+    "us-statement", "us-ledger", "us-oficio", "us-gov-letter", "us-gov-legal",
+    "us-business-card", "us-digest", "us-trade", "newspaper-compact", "newspaper-berliner",
+    "newspaper-broadsheet", "presentation-16-9", "presentation-4-3",
+];
+
+/// The language's error for a paper that is not a known size: ``expected
+/// "a0", ..., or "presentation-4-3"``, followed by `found {type}` for a value
+/// that is not a string.
+fn paper_error(span: Span, found: Option<&Value>) -> Vec<SourceDiagnostic> {
+    let accepted = MessageArg::Types(PAPER_NAMES.iter().map(|name| format!("{name:?}")).collect());
+    match found {
+        None => key_diags(span, MessageKey::Expected, vec![accepted]),
+        Some(value) => key_diags(
+            span,
+            MessageKey::ExpectedFound,
+            vec![
+                accepted,
+                MessageArg::Type(
+                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(value)
+                        .to_string(),
+                ),
+            ],
+        ),
+    }
 }
 
 /// P1140.26 — `page(paper?, ..named, body)` → page-run lexical.
@@ -62,10 +106,7 @@ pub fn native_page(
     ];
     for key in args.named.keys() {
         if !NAMED.contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument `{key}` in page()"),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
@@ -78,33 +119,27 @@ pub fn native_page(
         _ => None,
     };
     if positional.len() != 1 {
-        let message = if positional.is_empty() {
-            "page() requires a positional body"
+        return Err(if positional.is_empty() {
+            missing_arg_diags(args.span, "body")
         } else {
-            "unexpected positional argument in page()"
-        };
-        return Err(vec![SourceDiagnostic::error(args.span, message)]);
+            unexpected_arg_diags(args.span)
+        });
     }
     let body = match &positional[0] {
         Value::Content(content) => content.clone(),
         Value::Str(text) => Content::text(text),
-        other => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("page() body expects content, found {}", other.type_name()),
-            )])
-        }
+        other => return Err(found_diags(args.span, &["content"], other)),
     };
 
     let named_paper = match args.named.get("paper") {
-        Some(Value::Str(name)) => Some(Paper::from_name(name).ok_or_else(|| {
-            vec![SourceDiagnostic::error(args.span, "unknown paper size")]
-        })?),
-        Some(other) => return Err(vec![page_type_error(args.span, "string", other)]),
+        Some(Value::Str(name)) => Some(
+            Paper::from_name(name).ok_or_else(|| paper_error(args.span, None))?,
+        ),
+        Some(other) => return Err(paper_error(args.span, Some(other))),
         None => None,
     };
     if named_paper.is_some() && positional_paper.is_some() {
-        return Err(vec![SourceDiagnostic::error(args.span, "paper specified twice")]);
+        return Err(unexpected_arg_diags(args.span));
     }
     let paper = named_paper.or(positional_paper);
     let size_pt = engine.styles.size();
@@ -118,11 +153,7 @@ pub fn native_page(
             Value::Float(value) => Ok(Some(PageDimension::Length(*value))),
             Value::Int(value) => Ok(Some(PageDimension::Length(*value as f64))),
             Value::Auto => Ok(Some(PageDimension::Auto)),
-            other => Err(vec![page_type_error(
-                args.span,
-                "length, float, int, or auto",
-                other,
-            )]),
+            other => Err(vec![page_type_error(args.span, &["length", "auto"], other)]),
         }
     };
     let rel = |value: &Value| -> SourceResult<Rel<Length>> {
@@ -132,7 +163,7 @@ pub fn native_page(
             Value::Length(value) => Ok(Rel { rel: 0.0, abs: *value }),
             Value::Float(value) => Ok(Rel { rel: 0.0, abs: Length::pt(*value) }),
             Value::Int(value) => Ok(Rel { rel: 0.0, abs: Length::pt(*value as f64) }),
-            other => Err(vec![page_type_error(args.span, "relative length", other)]),
+            other => Err(vec![page_type_error(args.span, &["relative length"], other)]),
         }
     };
     let absolute = |value: &Value| -> SourceResult<Option<f64>> {
@@ -141,7 +172,7 @@ pub fn native_page(
             Value::Float(value) => Ok(Some(*value)),
             Value::Int(value) => Ok(Some(*value as f64)),
             Value::None => Ok(None),
-            other => Err(vec![page_type_error(args.span, "length", other)]),
+            other => Err(vec![page_type_error(args.span, &["relative length"], other)]),
         }
     };
 
@@ -163,15 +194,12 @@ pub fn native_page(
                         | "rest"
                 )
             }) {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unknown margin key: {key}"),
-                )]);
+                return Err(vec![unexpected_key_diag(args.span, key, &MARGIN_KEYS)]);
             }
             let logical = dict.get("inside").is_some() || dict.get("outside").is_some();
             let physical = dict.get("left").is_some() || dict.get("right").is_some();
             if logical && physical {
-                return Err(vec![SourceDiagnostic::error(args.span, "`inside` and `outside` are mutually exclusive with `left` and `right`")]);
+                return Err(key_diags(args.span, MessageKey::InsideOutsideExclusive, vec![]));
             }
             let field = |key: &str| -> SourceResult<Option<f64>> {
                 dict.get(key).map(&absolute).transpose().map(Option::flatten)
@@ -187,7 +215,19 @@ pub fn native_page(
                 two_sided: if logical || physical { Some(logical) } else { None },
             })
         }
-        Some(value) => absolute(value)?.map(PageMarginSpec::uniform),
+        Some(value) => {
+            if !matches!(
+                value,
+                Value::Length(_) | Value::Float(_) | Value::Int(_) | Value::None
+            ) {
+                return Err(vec![page_type_error(
+                    args.span,
+                    &["relative length", "auto", "dictionary"],
+                    value,
+                )]);
+            }
+            absolute(value)?.map(PageMarginSpec::uniform)
+        }
     };
 
     let bleed = match args.named.get("bleed") {
@@ -207,15 +247,12 @@ pub fn native_page(
                         | "rest"
                 )
             }) {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unknown bleed key: {key}"),
-                )]);
+                return Err(vec![unexpected_key_diag(args.span, key, &MARGIN_KEYS)]);
             }
             let logical = dict.get("inside").is_some() || dict.get("outside").is_some();
             let physical = dict.get("left").is_some() || dict.get("right").is_some();
             if logical && physical {
-                return Err(vec![SourceDiagnostic::error(args.span, "`inside` and `outside` are mutually exclusive with `left` and `right`")]);
+                return Err(key_diags(args.span, MessageKey::InsideOutsideExclusive, vec![]));
             }
             let field = |key: &str| -> SourceResult<Option<Rel<Length>>> {
                 dict.get(key).map(&rel).transpose()
@@ -234,7 +271,7 @@ pub fn native_page(
         Some(Value::Auto) => {
             return Err(vec![page_type_error(
                 args.span,
-                "relative length or dictionary",
+                &["relative length", "dictionary"],
                 &Value::Auto,
             )])
         }
@@ -243,7 +280,7 @@ pub fn native_page(
 
     let flipped = match args.named.get("flipped") {
         Some(Value::Bool(value)) => Some(*value),
-        Some(other) => return Err(vec![page_type_error(args.span, "bool", other)]),
+        Some(other) => return Err(vec![page_type_error(args.span, &["boolean"], other)]),
         None => None,
     };
     let binding = match args.named.get("binding") {
@@ -257,19 +294,16 @@ pub fn native_page(
             Some(PageBinding::Right)
         }
         Some(other) => {
-            return Err(vec![page_type_error(args.span, "auto, left, or right", other)])
+            return Err(vec![page_type_error(args.span, &["alignment", "auto"], other)])
         }
         None => None,
     };
     let columns = match args.named.get("columns") {
         Some(Value::Int(value)) if *value >= 1 => Some(*value as usize),
         Some(Value::Int(_)) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "columns must be at least 1",
-            )])
+            return Err(key_diags(args.span, MessageKey::NumberMustBePositive, vec![]))
         }
-        Some(other) => return Err(vec![page_type_error(args.span, "integer", other)]),
+        Some(other) => return Err(vec![page_type_error(args.span, &["integer"], other)]),
         None => None,
     };
     let fill = match args.named.get("fill") {
@@ -279,7 +313,11 @@ pub fn native_page(
         Some(Value::Gradient(value)) => Some(PageFill::Paint(value.clone().into())),
         Some(Value::Tiling(value)) => Some(PageFill::Paint((**value).clone().into())),
         Some(other) => {
-            return Err(vec![page_type_error(args.span, "auto, none, or paint", other)])
+            return Err(vec![page_type_error(
+                args.span,
+                &["color", "gradient", "tiling", "none", "auto"],
+                other,
+            )])
         }
         None => None,
     };
@@ -294,7 +332,7 @@ pub fn native_page(
         Some(other) => {
             return Err(vec![page_type_error(
                 args.span,
-                "string, function, or none",
+                &["string", "function", "none"],
                 other,
             )])
         }
@@ -312,7 +350,7 @@ pub fn native_page(
         Some(other) => {
             return Err(vec![page_type_error(
                 args.span,
-                "auto, none, string, or content",
+                &["content", "none", "auto"],
                 other,
             )])
         }
@@ -324,10 +362,11 @@ pub fn native_page(
                 VAlign::Top => PageNumberVAlign::Top,
                 VAlign::Bottom => PageNumberVAlign::Bottom,
                 VAlign::Horizon => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        "page number-align cannot use horizon",
-                    )])
+                        MessageKey::ExpectedTopBottomFound,
+                        vec![MessageArg::Repr("horizon".into())],
+                    ))
                 }
             };
             Some(PageNumberAlign {
@@ -335,7 +374,7 @@ pub fn native_page(
                 vertical,
             })
         }
-        Some(other) => return Err(vec![page_type_error(args.span, "alignment", other)]),
+        Some(other) => return Err(vec![page_type_error(args.span, &["alignment"], other)]),
         None => None,
     };
     let marginal = |name: &str| -> SourceResult<Option<PageMarginal>> {
@@ -348,7 +387,7 @@ pub fn native_page(
             Some(other) => {
                 return Err(vec![page_type_error(
                     args.span,
-                    "auto, none, or content",
+                    &["content", "none", "auto"],
                     other,
                 )])
             }
@@ -360,7 +399,7 @@ pub fn native_page(
             Some(Value::None) => Some(None),
             Some(Value::Content(value)) => Some(Some(value.clone())),
             Some(other) => {
-                return Err(vec![page_type_error(args.span, "content or none", other)])
+                return Err(vec![page_type_error(args.span, &["content", "none"], other)])
             }
             None => None,
         })

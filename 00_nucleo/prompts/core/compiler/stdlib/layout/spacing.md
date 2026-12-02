@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/spacing — spacing and line breaks
-Hash do Código: 6225dfae
+Hash do Código: 23d95660
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/spacing.rs`
@@ -23,3 +23,7 @@ The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at 
 `v(fr)` is a fractional block without spacing; `v` accepts negative amounts. `h` keeps rejecting them.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `h`, `v` and `linebreak` report `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

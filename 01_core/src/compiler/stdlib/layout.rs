@@ -1,13 +1,17 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout.md
-//! @prompt-hash 44e78d94
+//! @prompt-hash a6c2c0e7
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Hub estático das funções de stdlib/layout; `align` permanece neste owner.
 //! Os demais comportamentos residem nos módulos filhos.
 
-use super::expect_no_named;
+use super::{
+    expect_no_named, expected_diag, found_diag, found_diags, found_length_diags, key_diag,
+    key_diags, missing_arg_diags, negative_diag, unexpected_arg_diags, unexpected_key_diag,
+    unexpected_named_diags,
+};
 use crate::entities::file_id::FileId;
 use ecow::EcoString;
 
@@ -18,7 +22,9 @@ use crate::entities::dir::Dir;
 use crate::entities::layout_types::{Abs, Align2D, Length, TrackSizing};
 use crate::entities::parity::Parity;
 use crate::entities::sides::Sides;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -325,12 +331,7 @@ pub fn native_align(
         .items
         .iter()
         .find_map(|v| if let Value::Content(c) = v { Some(c.clone()) } else { None })
-        .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "align() exige um bloco de conteúdo".to_string(),
-            )]
-        })?;
+        .ok_or_else(|| missing_arg_diags(args.span, "body"))?;
 
     Ok(Value::Content(Content::align(alignment, body)))
 }
@@ -395,12 +396,15 @@ mod p1292_flush_tests {
 
         let positional =
             validate_flush_args(&Args::positional(vec![Value::Int(1)])).unwrap_err();
-        assert_eq!(positional[0].message, "unexpected argument");
+        assert_eq!(crate::entities::source_result::described(&positional[0]), "UnexpectedArgument");
 
         let mut named = Args::positional(vec![]);
         named.named.insert("extra".into(), Value::Bool(true));
         let named = validate_flush_args(&named).unwrap_err();
-        assert_eq!(named[0].message, "unexpected argument: extra");
+        assert_eq!(
+            crate::entities::source_result::described(&named[0]),
+            "UnexpectedNamedArgument(extra)"
+        );
     }
 }
 

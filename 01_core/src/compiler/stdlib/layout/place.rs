@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/place.md
-//! @prompt-hash 62a24c82
+//! @prompt-hash 336d5a57
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -23,15 +23,11 @@ pub fn native_place(
     for key in args.named.keys() {
         // P223 — accept "float" e "clearance" novos named args.
         if !["dx", "dy", "scope", "float", "clearance"].contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("argumento nomeado inesperado em place(): '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
     fn extract_pt(val: &Value, span: Span) -> SourceResult<f64> {
-        use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
         match val {
             Value::Float(f) => Ok(*f),
             Value::Int(i) => Ok(*i as f64),
@@ -72,10 +68,7 @@ pub fn native_place(
             | Value::Dir(_)
             | Value::Path(_)
             | Value::Type(_)
-            | Value::SpotColorant(_) => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("expected relative length, found {}", vanilla_type_name(val)),
-            )]),
+            | Value::SpotColorant(_) => Err(found_diags(span, &["relative length"], val)),
         }
     }
     let value_span = |name: &str| {
@@ -113,21 +106,12 @@ pub fn native_place(
         Some(Value::Str(s)) => match s.as_str() {
             "column" => crate::entities::layout_types::PlaceScope::Column,
             "parent" => crate::entities::layout_types::PlaceScope::Parent,
-            other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                    "place(): scope deve ser \"column\" ou \"parent\", recebeu \"{}\"",
-                    other
-                ),
-                )])
+            _ => {
+                return Err(vec![expected_diag(args.span, &["\"column\"", "\"parent\""])])
             }
         },
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("place(): scope deve ser string, recebeu {}", other.type_name()),
-            )])
+            return Err(found_diags(args.span, &["\"column\"", "\"parent\""], other))
         }
         None => crate::entities::layout_types::PlaceScope::default(),
     };
@@ -136,12 +120,7 @@ pub fn native_place(
     // ADR-0054 graded; precedente N=4 cumulativo weak/breakable/float.
     let float = match args.named.get("float") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("place(float): espera Bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => false,
     };
 
@@ -150,20 +129,10 @@ pub fn native_place(
     // inclusive zero, continuam soberanos.
     let clearance = match args.named.get("clearance") {
         Some(val) => {
-            let len = extract_length(val).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "place(clearance): espera length, recebeu {}",
-                        val.type_name()
-                    ),
-                )]
-            })?;
+            let len = extract_length(val)
+                .ok_or_else(|| found_length_diags(args.span, &["length"], val))?;
             if len.abs.0 < 0.0 || len.em < 0.0 {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    "place(clearance): valor negativo não suportado".to_string(),
-                )]);
+                return Err(vec![negative_diag(args.span, "clearance")]);
             }
             Some(len)
         }
@@ -173,22 +142,15 @@ pub fn native_place(
     // P223 — DEBT-37 §"Divergência" restaurada (Decisão 3 Opção α):
     // vanilla `place` com `scope: "parent"` exige `float: true`.
     if matches!(scope, crate::entities::layout_types::PlaceScope::Parent) && !float {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "place: scope \"parent\" requer float: true (paridade vanilla; sem float, scope \"parent\" não tem semantic flutuante; fecha divergência DEBT-37 documentada)".to_string(),
-        )]);
+        return Err(vec![key_diag(args.span, MessageKey::PlaceParentNeedsFloat, vec![])
+            .with_hint_key(Message::new(MessageKey::TryPlaceFloat, vec![]))]);
     }
 
     let body = args
         .items
         .iter()
         .find_map(|v| if let Value::Content(c) = v { Some(c.clone()) } else { None })
-        .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "place() exige um bloco de conteúdo".to_string(),
-            )]
-        })?;
+        .ok_or_else(|| missing_arg_diags(args.span, "body"))?;
 
     Ok(crate::compiler::stdlib::with_given(
 Value::Content(Content::place(alignment, dx, dy, scope, float, clearance, body)),
@@ -210,14 +172,11 @@ pub fn native_flush(
 
 pub(crate) fn validate_flush_args(args: &Args) -> SourceResult<()> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(unexpected_named_diags(args.span, name));
     }
 
     Ok(())
@@ -309,8 +268,8 @@ mod batch_f_tests {
             for name in ["dx", "dy"] {
                 let errors = call(&named(name, value.clone())).unwrap_err();
                 assert_eq!(
-                    errors[0].message,
-                    format!("expected relative length, found {kind}")
+                    crate::entities::source_result::described(&errors[0]),
+                    format!("ExpectedFound(relative length, {kind})")
                 );
                 assert_eq!(errors[0].span, at(5));
             }
@@ -339,7 +298,10 @@ mod batch_f_tests {
         args.named.insert("dy".into(), Value::None);
         args.named.insert("scope".into(), Value::None);
         let errors = call(&args).unwrap_err();
-        assert_eq!(errors[0].message, "expected relative length, found boolean");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(relative length, boolean)"
+        );
         assert_eq!(errors[0].span, at(5));
     }
 }

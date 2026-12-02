@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/frame.md
-//! @prompt-hash 6f39dff5
+//! @prompt-hash 18076796
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -13,28 +13,19 @@ pub(in crate::compiler) fn native_html_frame(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.named.contains_key("body") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "the argument `body` is positional",
-        )]);
+        return Err(vec![positional_named_diag(args.span, "body")]);
     }
     if let Some((name, _)) = args.named.first() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(unexpected_named_diags(args.span, name));
     }
     let body = match args.items.as_slice() {
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: body",
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         [Value::Content(body)] => body.clone(),
-        [other] => return type_error(args.span, "content", other),
+        [other] => return type_error(args.span, &["content"], other),
         [_, ..] => {
-            return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
     Ok(Value::Content(Content::HtmlFrame(Arc::new(HtmlFrameElem { body }))))

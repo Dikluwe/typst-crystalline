@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/measure — layout e measure
-Hash do Código: 70c25a42
+Hash do Código: 8cf9eb29
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/measure.rs`
@@ -17,3 +17,7 @@ Extraction preserves signatures, function identity, syntax, morphology, errors a
 ## Acceptance
 
 The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at the language level under ADR-0107/0108; mechanics may diverge. Preserve exclusive ownership under ADR-0129/0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `measure` reports `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`; an indirect call of `layout` or `measure` reports the Crystalline-only `LayoutCalledIndirectly` or `MeasureCalledIndirectly`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

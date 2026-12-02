@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 82a0ed88
+//! @prompt-hash 783a08f2
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -803,7 +803,18 @@ fn p1408_height_fracionaria_permanece_rejeitada() {
         compile_to_paged_document_full_error(&world, &world.source, false, &mut timings)
             .0;
     let errors = result.expect_err("height fracionária deve continuar fora do contrato");
-    assert!(errors[0].message.contains("box(height:) espera length"));
+    let message = errors[0].keyed.as_ref().expect("the error is keyed");
+    assert_eq!(message.key.name(), "ExpectedFound");
+    assert_eq!(
+        message.args,
+        vec![
+            typst_core::entities::source_result::MessageArg::Types(vec![
+                "relative length".into(),
+                "auto".into()
+            ]),
+            typst_core::entities::source_result::MessageArg::Type("fraction".into()),
+        ]
+    );
 }
 
 #[test]

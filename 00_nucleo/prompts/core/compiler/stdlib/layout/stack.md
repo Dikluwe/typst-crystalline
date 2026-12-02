@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stack — stack
-Hash do Código: a847a9da
+Hash do Código: a67fdd3f
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/stack.rs`
@@ -41,3 +41,7 @@ Require functional RED→GREEN before implementation, source-current bilateral P
 Calls record their presence bits.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `stack` reports `ExpectedFound` and `UnexpectedNamedArgument` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

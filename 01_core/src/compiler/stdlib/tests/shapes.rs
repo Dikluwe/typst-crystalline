@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/shapes.md
-//! @prompt-hash cb06ca89
+//! @prompt-hash 4338f01a
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -298,7 +298,7 @@ fn p804_line_length_nao_combinavel_com_dx() {
     args.named.insert("dx".into(), Value::Float(10.0));
     let err = native_line(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
     assert!(
-        format!("{:?}", err).contains("não pode ser combinado"),
+        format!("{:?}", err).contains("LineDxDyConflict"),
         "erro de combinação inválida, obtido: {:?}",
         err
     );
@@ -313,8 +313,8 @@ fn polygon_sem_pontos_gera_erro() {
     let msg = result.unwrap_err();
     let msg_str = format!("{:?}", msg);
     assert!(
-        msg_str.contains("pelo menos um ponto"),
-        "Mensagem de erro deve mencionar 'pelo menos um ponto', obteve: {}",
+        msg_str.contains("PolygonNeedsVertex"),
+        "the error must be PolygonNeedsVertex, got: {}",
         msg_str
     );
 }
@@ -497,8 +497,11 @@ fn p741_polygon_ratio_relativo_scope_out_mensagem() {
     ])]);
     let err = native_polygon(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("polygon com coordenada relativa deve ser scope-out (P741)");
-    let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-    assert!(msg.contains("scope-out") && msg.contains("contentor"), "msg: {msg}");
+    let msg = err
+        .first()
+        .map(crate::entities::source_result::described)
+        .unwrap_or_default();
+    assert_eq!(msg, "RelativeCoordinateUnsupported", "msg: {msg}");
 }
 
 #[test]
@@ -512,8 +515,11 @@ fn p734_polygon_rejeita_int_com_mensagem_vanilla() {
     ]);
     let err = native_polygon(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("polygon com Int deve ser rejeitado (P734)");
-    let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-    assert_eq!(msg, "expected relative length, found integer", "msg: {msg}");
+    let msg = err
+        .first()
+        .map(crate::entities::source_result::described)
+        .unwrap_or_default();
+    assert_eq!(msg, "ExpectedFound(relative length, integer)", "msg: {msg}");
 }
 
 #[test]
@@ -524,8 +530,11 @@ fn p734_polygon_rejeita_float_com_mensagem_vanilla() {
         Args::positional(vec![Value::Array(vec![Value::Float(0.0), Value::Float(0.0)])]);
     let err = native_polygon(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("polygon com Float deve ser rejeitado (P734)");
-    let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-    assert_eq!(msg, "expected relative length, found float", "msg: {msg}");
+    let msg = err
+        .first()
+        .map(crate::entities::source_result::described)
+        .unwrap_or_default();
+    assert_eq!(msg, "ExpectedFound(relative length, float)", "msg: {msg}");
 }
 
 #[test]
@@ -837,7 +846,7 @@ fn p293_curve_kind_desconhecido_retorna_err() {
     null_ctx!(ctx);
     let args = Args::positional(vec![Value::Array(vec![Value::Str("bogus".into())])]);
     let err = native_curve(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
-    assert!(format!("{:?}", err).contains("desconhecido"));
+    assert!(format!("{:?}", err).contains("CurveUnknownSegmentKind"));
 }
 
 #[test]
@@ -845,7 +854,7 @@ fn p293_curve_vazia_retorna_err() {
     null_ctx!(ctx);
     let args = Args::positional(vec![]);
     let err = native_curve(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
-    assert!(format!("{:?}", err).contains("pelo menos um segmento"));
+    assert!(format!("{:?}", err).contains("CurveNeedsSegment"));
 }
 
 #[test]
@@ -865,7 +874,7 @@ fn p803_curve_arg_nao_content_erro_paridade_vanilla() {
     let err = native_curve(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
     let msg = format!("{:?}", err);
     assert!(
-        msg.contains("expected content, found array"),
+        msg.contains("ExpectedFound") && msg.contains("\"content\"") && msg.contains("\"array\""),
         "mensagem deve ser a do vanilla, obtido: {msg}"
     );
     // Controlo genérico: não-array, não-content → mesmo padrão.
@@ -873,7 +882,7 @@ fn p803_curve_arg_nao_content_erro_paridade_vanilla() {
     let err2 = native_curve(&mut ctx, &args2, &null_world(), test_file_id()).unwrap_err();
     let msg2 = format!("{:?}", err2);
     assert!(
-        msg2.contains("expected content, found int"),
+        msg2.contains("ExpectedFound") && msg2.contains("\"integer\""),
         "mensagem deve ser a do vanilla, obtido: {msg2}"
     );
 }

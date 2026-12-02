@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/matrix.md
-//! @prompt-hash cdc2e727
+//! @prompt-hash 72a5aed3
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -481,11 +481,14 @@ mod v16_math_value_tests {
 
     #[test]
     fn v16_math_value_matrix_invalid_stroke_is_rejected_before_presence() {
-        for (value, kind) in [(Value::Bool(false), "bool"), (Value::None, "none")] {
+        for (value, kind) in [(Value::Bool(false), "boolean"), (Value::None, "none")] {
             let dict = [("stroke".into(), value)].into_iter().collect();
             let errors =
                 math_matrix_augment(&Value::Dict(dict), Span::detached()).unwrap_err();
-            assert_eq!(errors[0].message, format!("math.mat(augment.stroke): espera Length / Color / Stroke, recebeu {kind}"));
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                format!("ExpectedFound(length|color|gradient|tiling|dictionary|stroke|none|auto, {kind})")
+            );
             assert_eq!(errors[0].span, Span::detached());
         }
     }

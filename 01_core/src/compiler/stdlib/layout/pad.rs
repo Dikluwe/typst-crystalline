@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/pad.md
-//! @prompt-hash 07b14e0b
+//! @prompt-hash e3772076
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -29,21 +29,8 @@ pub fn native_pad(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "pad() espera content ou string como primeiro argumento, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "pad() exige body como argumento posicional".to_string(),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["content"], other)),
+        None => return Err(missing_arg_diags(args.span, "body")),
     };
 
     let sides = extract_sides_lengths(args, "pad")?;

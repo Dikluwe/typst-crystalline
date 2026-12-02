@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/stack.md
-//! @prompt-hash 73164b8c
+//! @prompt-hash 4cbb60e9
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -13,10 +13,7 @@ use super::*;
 pub(crate) fn extract_dir(value: &Value) -> SourceResult<Dir> {
     match value {
         Value::Dir(d) => Ok(*d),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("stack(dir:) espera direction, recebeu {}", other.type_name()),
-        )]),
+        other => Err(found_diags(Span::detached(), &["direction"], other)),
     }
 }
 
@@ -43,21 +40,12 @@ pub fn native_stack(
             "dir" => dir = extract_dir(value)?,
             "spacing" => {
                 let len = extract_length(value).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "stack(spacing:) espera length, recebeu {}",
-                            value.type_name()
-                        ),
-                    )]
+                    found_diags(args.span, &["relative length", "fraction", "none"], value)
                 })?;
                 spacing = Some(len);
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("stack(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
@@ -69,13 +57,11 @@ pub fn native_stack(
             Value::Content(c) => children.push(c.clone()),
             Value::Str(s) => children.push(Content::text(s.as_str())),
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(found_diags(
                     args.span,
-                    format!(
-                        "stack(): children devem ser content ou string, recebeu {}",
-                        other.type_name()
-                    ),
-                )])
+                    &["relative length", "fraction", "content"],
+                    other,
+                ))
             }
         }
     }

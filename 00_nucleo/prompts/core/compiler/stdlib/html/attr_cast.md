@@ -1,5 +1,5 @@
 # L0 — stdlib/html/attr_cast
-Hash do Código: 524d9144
+Hash do Código: d40cb286
 
 ## Ownership and evidence
 
@@ -47,3 +47,7 @@ invalid string, integer/content and exact error/span; existing typed HTML tests
 retain attribute order/body observations. The narrower error unions and general
 fields gaps are open obligations, not accepted parity. No public API/default or
 phase change; this is ADR-0127 internal continuous flow.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: attribute casting reports `Expected` and `ExpectedFound` with the accepted values as a type list, plus `NumberMustBePositive` and `NumberMustBeAtLeastZero`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

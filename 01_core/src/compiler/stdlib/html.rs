@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html.md
-//! @prompt-hash cd71b39f
+//! @prompt-hash a7214ede
 //! @layer L1
 
 use std::sync::Arc;
@@ -18,7 +18,13 @@ use crate::entities::func::Func;
 use crate::entities::html::{Feature, Features};
 use crate::entities::html::{HtmlAttrs, HtmlBody, HtmlElem, HtmlFrameElem};
 use crate::entities::scope::Scope;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, key_diag, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
+};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -466,9 +472,10 @@ mod tests {
             &typed_args(&[("target", Value::Int(1))], None),
         )
         .unwrap_err();
-        assert!(target[0].message.contains(
-            "expected \"_blank\", \"_self\", \"_parent\", \"_top\", or string"
-        ));
+        assert_eq!(
+            crate::entities::source_result::described(&target[0]),
+            "ExpectedFound(\"_blank\"|\"_self\"|\"_parent\"|\"_top\"|string, integer)"
+        );
         assert!(native_typed_html(
             "ol",
             OL_ATTRS,
@@ -546,9 +553,10 @@ mod tests {
             &typed_args(&[("type", Value::Str("x".into()))], None),
         )
         .unwrap_err();
-        assert!(error[0]
-            .message
-            .contains("expected \"1\", \"a\", \"A\", \"i\", or \"I\""));
+        assert_eq!(
+            crate::entities::source_result::described(&error[0]),
+            "Expected(\"1\"|\"a\"|\"A\"|\"i\"|\"I\")"
+        );
     }
 
     fn typed_args(named: &[(&str, Value)], body: Option<Content>) -> Args {
@@ -841,13 +849,13 @@ mod tests {
                 native_typed_html(tag, specs, &args).unwrap_err()
             };
             assert_eq!(error[0].span, span, "{tag}.{name}");
-            errors.push(error[0].message.clone());
+            errors.push(crate::entities::source_result::described(&error[0]));
         }
-        assert_eq!(errors[0], "number must be positive");
-        assert_eq!(errors[1], "number must be at least zero");
-        assert_eq!(errors[2], "number must be positive");
-        assert!(errors[8].contains("unexpected argument: sandbox"));
-        assert!(errors[9].contains("unexpected argument: data-x"));
+        assert_eq!(errors[0], "NumberMustBePositive");
+        assert_eq!(errors[1], "NumberMustBeAtLeastZero");
+        assert_eq!(errors[2], "NumberMustBePositive");
+        assert_eq!(errors[8], "UnexpectedNamedArgument(sandbox)");
+        assert_eq!(errors[9], "UnexpectedNamedArgument(data-x)");
 
         for value in SANDBOX {
             assert!(native_typed_html(
@@ -894,7 +902,10 @@ mod tests {
                 &typed_args(&[("preload", value)], None),
             )
             .unwrap_err();
-            assert_eq!(error[0].message, "expected none, auto, or \"metadata\"");
+            assert_eq!(
+                crate::entities::source_result::described(&error[0]),
+                "Expected(none|auto|\"metadata\")"
+            );
         }
     }
 
@@ -911,8 +922,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            invalid_string[0].message,
-            "expected \"no-referrer\", \"no-referrer-when-downgrade\", \"same-origin\", \"origin\", \"strict-origin\", \"origin-when-cross-origin\", \"strict-origin-when-cross-origin\", \"unsafe-url\", or none",
+            crate::entities::source_result::described(&invalid_string[0]),
+            "Expected(\"no-referrer\"|\"no-referrer-when-downgrade\"|\"same-origin\"|\"origin\"|\"strict-origin\"|\"origin-when-cross-origin\"|\"strict-origin-when-cross-origin\"|\"unsafe-url\"|none)",
         );
         assert_eq!(invalid_string[0].span, span);
 
@@ -923,8 +934,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            invalid_type[0].message,
-            "expected \"no-referrer\", \"no-referrer-when-downgrade\", \"same-origin\", \"origin\", \"strict-origin\", \"origin-when-cross-origin\", \"strict-origin-when-cross-origin\", \"unsafe-url\", or none, found boolean",
+            crate::entities::source_result::described(&invalid_type[0]),
+            "ExpectedFound(\"no-referrer\"|\"no-referrer-when-downgrade\"|\"same-origin\"|\"origin\"|\"strict-origin\"|\"origin-when-cross-origin\"|\"strict-origin-when-cross-origin\"|\"unsafe-url\"|none, boolean)",
         );
         assert_eq!(invalid_type[0].span, span);
 
@@ -945,13 +956,13 @@ mod tests {
             (
                 AttrKind::PositiveInt,
                 Value::Str("1".into()),
-                "expected integer, found string",
+                "ExpectedFound(integer, string)",
             ),
-            (AttrKind::PositiveInt, Value::Int(0), "number must be positive"),
-            (AttrKind::NonNegativeInt, Value::Int(-1), "number must be at least zero"),
+            (AttrKind::PositiveInt, Value::Int(0), "NumberMustBePositive"),
+            (AttrKind::NonNegativeInt, Value::Int(-1), "NumberMustBeAtLeastZero"),
         ] {
             let error = cast_attr(kind, &value, Span::detached()).unwrap_err();
-            assert_eq!(error[0].message, expected);
+            assert_eq!(crate::entities::source_result::described(&error[0]), expected);
         }
     }
 }
@@ -1092,7 +1103,8 @@ mod p1471_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "html() em {features:?}: {errors:?}");
             assert_eq!(
-                errors[0].message, "cannot be constructed manually",
+                crate::entities::source_result::described(&errors[0]),
+                "CannotBeConstructedManually",
                 "html() em {features:?}"
             );
         }

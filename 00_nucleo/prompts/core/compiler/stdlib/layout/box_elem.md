@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/box_elem — box
-Hash do Código: adb14139
+Hash do Código: 5830e269
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -29,3 +29,7 @@ parts of width, height, inset, outset and baseline, an aligned baseline, per-sid
 dictionary strokes, and the lexical named arguments. `auto` sizes equal omission.
 Gradient and tiling paint stay rejected here and warn in set. Own the pure projection
 that applies declarations and resolves relative parts against given region sizes.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `box` reports `ExpectedFound`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedTopHorizonBottomFound` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

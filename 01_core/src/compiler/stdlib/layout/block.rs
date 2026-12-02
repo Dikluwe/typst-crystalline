@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/block.md
-//! @prompt-hash cef8016a
+//! @prompt-hash 838309ce
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -19,18 +19,13 @@ pub(crate) fn extract_parity(value: &Value) -> SourceResult<Parity> {
         Value::Str(s) => match s.as_str() {
             "even" => Ok(Parity::Even),
             "odd" => Ok(Parity::Odd),
-            other => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "pagebreak(to:) deve ser \"even\" ou \"odd\", recebeu \"{}\"",
-                    other
-                ),
-            )]),
+            _ => Err(vec![expected_diag(Span::detached(), &["\"even\"", "\"odd\"", "none"])]),
         },
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(found_diags(
             Span::detached(),
-            format!("pagebreak(to:) deve ser string, recebeu {}", other.type_name()),
-        )]),
+            &["\"even\"", "\"odd\"", "none"],
+            other,
+        )),
     }
 }
 
@@ -61,15 +56,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                "block() espera content ou string como primeiro argumento, recebeu {}",
-                other.type_name()
-            ),
-            )])
-        }
+        Some(_) => return Err(unexpected_arg_diags(args.span)),
         // Body opcional em vanilla; aceitamos ausência como Empty.
         None => Content::Empty,
     };
@@ -82,35 +69,27 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "width" => {
-                width = Some(extract_block_width(value).ok_or_else(|| vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("block(width:) espera length, recebeu {}", value.type_name()),
-                )])?);
+                width = Some(extract_block_width(value).ok_or_else(|| {
+                    found_diags(args.span, &["relative length", "auto"], value)
+                })?);
             }
             "height" => {
-                height = Some(extract_block_height(value).ok_or_else(|| vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("block(height:) espera length, recebeu {}", value.type_name()),
-                )])?);
+                height = Some(extract_block_height(value).ok_or_else(|| {
+                    found_diags(args.span, &["auto", "relative length", "fraction"], value)
+                })?);
             }
             // **P475** — inset: Length | Relative | Dict per-side.
             "inset" => { inset_val = Some(value); }
             "breakable" => match value {
                 Value::Bool(b) => breakable = *b,
-                other => return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("block(breakable:) espera bool, recebeu {}", other.type_name()),
-                )]),
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
             // P231 — aceitar outset/radius/clip (parsing pós-loop).
             // P247 — aceitar fill/stroke (parsing pós-loop paralelo).
             // P250 — aceitar spacing/above/below/sticky (parsing pós-loop).
             "outset" | "radius" | "clip" | "fill" | "stroke"
                 | "spacing" | "above" | "below" | "sticky" => {},
-            other => return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("block(): argumento nomeado inesperado '{}' (atributos avançados scope-out per ADR-0054 graded — refino futuro)", other),
-            )]),
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
@@ -120,13 +99,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
         .filter_map(|(l, opt)| opt.map(|len| (l, len)))
     {
         if len.rel < 0.0 || len.abs.abs.0 < 0.0 || len.abs.em < 0.0 {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "block({}:): valor negativo não suportado neste passo (P156G)",
-                    label
-                ),
-            )]);
+            return Err(vec![negative_diag(args.span, label)]);
         }
     }
     if let Some(value) = height {
@@ -139,10 +112,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             }
         };
         if !valid {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "block(height:): valor negativo não suportado neste passo (P1373)",
-            )]);
+            return Err(vec![negative_diag(args.span, "height")]);
         }
     }
 
@@ -165,12 +135,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     };
     let clip = match args.named.get("clip") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("block(clip): espera Bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => false,
     };
 
@@ -181,10 +146,11 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
         Some(Value::Color(c)) => Some(c.clone()),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 args.span,
-                format!("block(fill): espera Color, recebeu {}", other.type_name()),
-            )])
+                &["color", "gradient", "tiling", "none"],
+                other,
+            ))
         }
     };
 
@@ -204,20 +170,10 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             None => Ok(None),
             Some(val) => {
                 let len = extract_length(val).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "block({}:) espera length, recebeu {}",
-                            key,
-                            val.type_name()
-                        ),
-                    )]
+                    found_diags(args.span, &["relative length", "fraction", "auto"], val)
                 })?;
                 if len.abs.0 < 0.0 || len.em < 0.0 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("block({}:): valor negativo não suportado (P250)", key),
-                    )]);
+                    return Err(vec![negative_diag(args.span, key)]);
                 }
                 Ok(Some(len))
             }
@@ -228,12 +184,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     let below = extract_block_length("below")?;
     let sticky = match args.named.get("sticky") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("block(sticky): espera Bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => false,
     };
 

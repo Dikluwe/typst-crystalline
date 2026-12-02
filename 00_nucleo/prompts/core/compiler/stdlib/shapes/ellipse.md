@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/ellipse
-Hash do Código: 7a48a10d
+Hash do Código: d82506eb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/shapes/optional-stroke.toml sha256:016cad80570d8133fcb275e6e0f693e088dc921e4d6d907a51888898ae8b00ce
@@ -161,3 +161,7 @@ Do not materialize unrelated square/container features.
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
 Construction delegates to the shapes frame owner. Positional sizes of square are no
 longer admitted: the positional argument is the body.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the `circle` diagnostic tests assert the key and arguments of the migrated messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

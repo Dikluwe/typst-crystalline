@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/line.md
-//! @prompt-hash 9d143844
+//! @prompt-hash f953cbf1
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -37,15 +37,11 @@ fn line_content(args: &Args) -> SourceResult<Value> {
         if !["dx", "dy", "stroke", "start", "end", "length", "angle"]
             .contains(&key.as_str())
         {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("argumento nomeado inesperado em line(): '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
     fn extract_pt(val: &Value, span: Span) -> SourceResult<f64> {
-        use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
         match val {
             Value::Float(f) => Ok(*f),
             Value::Int(i) => Ok(*i as f64),
@@ -86,14 +82,10 @@ fn line_content(args: &Args) -> SourceResult<Value> {
             | Value::Dir(_)
             | Value::Path(_)
             | Value::Type(_)
-            | Value::SpotColorant(_) => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("expected length, found {}", vanilla_type_name(val)),
-            )]),
+            | Value::SpotColorant(_) => Err(found_diags(span, &["relative length"], val)),
         }
     }
     fn extract_relative(val: &Value, span: Span) -> SourceResult<Rel<Length>> {
-        use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
         match val {
             Value::Float(f) => Ok(Rel { rel: 0.0, abs: Length::pt(*f) }),
             Value::Int(i) => Ok(Rel { rel: 0.0, abs: Length::pt(*i as f64) }),
@@ -133,10 +125,7 @@ fn line_content(args: &Args) -> SourceResult<Value> {
             | Value::Dir(_)
             | Value::Path(_)
             | Value::Type(_)
-            | Value::SpotColorant(_) => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("expected length, found {}", vanilla_type_name(val)),
-            )]),
+            | Value::SpotColorant(_) => Err(found_diags(span, &["relative length"], val)),
         }
     }
     let value_span = |name: &str| {
@@ -193,31 +182,25 @@ fn line_content(args: &Args) -> SourceResult<Value> {
         )));
     }
     if args.named.contains_key("dx") || args.named.contains_key("dy") {
-        let message = if args.named.contains_key("end") {
-            "line(): 'end' não pode ser combinado com 'dx'/'dy'"
-        } else {
-            "line(): 'length'/'angle' não pode ser combinado com 'dx'/'dy'"
-        };
-        return Err(vec![SourceDiagnostic::error(args.span, message)]);
+        return Err(key_diags(args.span, MessageKey::LineDxDyConflict, vec![]));
     }
     let parse_coordinate =
         |value: &Value, name: &str| -> SourceResult<[Rel<Length>; 2]> {
             if let Value::Array(values) = value {
                 if values.len() != 2 {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(vec![key_diag(
                         value_span(name),
-                        "array must contain exactly two items",
-                    )]);
+                        MessageKey::ArrayTwoItems,
+                        vec![],
+                    )
+                    .with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![]))]);
                 }
                 return Ok([
                     extract_relative(&values[0], value_span(name))?,
                     extract_relative(&values[1], value_span(name))?,
                 ]);
             }
-            Err(vec![SourceDiagnostic::error(
-                value_span(name),
-                format!("line({name}): espera array de 2 coordenadas"),
-            )])
+            Err(found_diags(value_span(name), &["array"], value))
         };
     let explicit_end = args
         .named
@@ -239,10 +222,7 @@ fn line_content(args: &Args) -> SourceResult<Value> {
             let angle = match args.named.get("angle") {
                 Some(Value::Angle(a)) => a.to_rad(),
                 Some(other) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        value_span("angle"),
-                        format!("expected angle, found {}", other.type_name()),
-                    )])
+                    return Err(found_diags(value_span("angle"), &["angle"], other))
                 }
                 None => 0.0,
             };
@@ -338,7 +318,10 @@ mod batch_f_tests {
         ] {
             for name in ["dx", "dy"] {
                 let errors = call(native_line, named(name, value.clone())).unwrap_err();
-                assert_eq!(errors[0].message, format!("expected length, found {kind}"));
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    format!("ExpectedFound(relative length, {kind})")
+                );
                 assert_eq!(errors[0].span, at(5));
             }
         }
@@ -375,14 +358,20 @@ mod batch_f_tests {
         let mut args = named("dx", Value::Bool(true));
         args.named.insert("stroke".into(), Value::Bool(false));
         let errors = call(native_line, args.clone()).unwrap_err();
-        assert!(errors[0].message.contains("stroke"));
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(length|color|gradient|tiling|dictionary|stroke|none|auto, boolean)"
+        );
         args.named.shift_remove("stroke");
         args.named.insert(
             "end".into(),
             Value::Array(vec![Value::Length(Length::ZERO), Value::Length(Length::ZERO)]),
         );
         let errors = call(native_line, args).unwrap_err();
-        assert!(errors[0].message.contains("não pode ser combinado"));
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "LineDxDyConflict"
+        );
     }
 }
 

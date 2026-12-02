@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/coordinates.md
-//! @prompt-hash 1ab6ab29
+//! @prompt-hash f9e4ed83
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -43,11 +43,10 @@ pub(super) fn coord_component(val: &Value) -> Option<f64> {
 pub(super) fn extract_vertex(val: &Value, index: usize) -> SourceResult<(f64, f64)> {
     let arr = match val {
         Value::Array(a) if a.len() == 2 => a,
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("polygon(): argumento {} não é uma coordenada válida", index),
-            )]);
+        Value::Array(_) => return Err(array_two_items()),
+        other => {
+            let _ = index;
+            return Err(found_diags(Span::detached(), &["array"], other));
         }
     };
     let x = vertex_component(&arr[0])?;
@@ -59,14 +58,12 @@ pub(super) fn vertex_component(val: &Value) -> SourceResult<f64> {
     match val {
         Value::Length(l) => Ok(l.abs.to_pt()),
         // Paridade verbatim do vanilla (medido): "integer", não "int".
-        Value::Int(_) => Err(vec![SourceDiagnostic::error(
+        Value::Int(_) => Err(found_diags(Span::detached(), &["relative length"], val)),
+        Value::Ratio(_) => Err(key_diags(
             Span::detached(),
-            "expected relative length, found integer".to_string(),
-        )]),
-        Value::Ratio(_) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "polygon(): coordenada ratio (50%) não é resolvível em tempo de eval — scope-out (o vanilla aceita)".to_string(),
-        )]),
+            MessageKey::RelativeCoordinateUnsupported,
+            vec![],
+        )),
         // **P741** — pré-P842 o caminho real do utilizador: `50%` chegava
         // como `Value::Relative` com abs zero. Desde P842 (#32) chega como
         // `Value::Ratio` (braço acima); este braço fica para `Relative`
@@ -79,15 +76,21 @@ pub(super) fn vertex_component(val: &Value) -> SourceResult<f64> {
         // relatório do passo. Antes deste braço, `Relative` caía no
         // `other` e produzia a mensagem absurda "expected relative
         // length, found relative length".
-        Value::Relative(_) => Err(vec![SourceDiagnostic::error(
+        Value::Relative(_) => Err(key_diags(
             Span::detached(),
-            "polygon(): coordenada relativa (50%) não é resolvível em tempo de eval — scope-out (o vanilla resolve contra o contentor no layout)".to_string(),
-        )]),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected relative length, found {}", other.type_name()),
-        )]),
+            MessageKey::RelativeCoordinateUnsupported,
+            vec![],
+        )),
+        other => Err(found_diags(Span::detached(), &["relative length"], other)),
     }
+}
+
+/// ``array must contain exactly two items`` with the language's axes hint.
+pub(super) fn array_two_items() -> Vec<SourceDiagnostic> {
+    key_diags(Span::detached(), MessageKey::ArrayTwoItems, vec![])
+        .into_iter()
+        .map(|diagnostic| diagnostic.with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![])))
+        .collect()
 }
 
 /// Extrai um `CurvePoint` de um `Value::Array` de 2 elementos.
@@ -102,12 +105,8 @@ pub(super) fn extract_curve_point(
 ) -> SourceResult<CurvePoint> {
     let arr = match val {
         Value::Array(a) if a.len() == 2 => a,
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}: {} deve ser um array de 2 elementos", fn_name, arg_name),
-            )]);
-        }
+        Value::Array(_) => return Err(array_two_items()),
+        other => return Err(found_diags(Span::detached(), &["array"], other)),
     };
 
     let x = extract_curve_length(&arr[0], fn_name, arg_name, "x")?;
@@ -125,10 +124,10 @@ pub(super) fn extract_curve_length(
         Value::Length(l) => Ok(*l),
         Value::Float(f) => Ok(Length::pt(*f)),
         Value::Int(i) => Ok(Length::pt(*i as f64)),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}: {}.{} deve ser length, float ou int", fn_name, arg_name, coord),
-        )]),
+        other => {
+            let _ = (fn_name, arg_name, coord);
+            Err(found_diags(Span::detached(), &["relative length"], other))
+        }
     }
 }
 

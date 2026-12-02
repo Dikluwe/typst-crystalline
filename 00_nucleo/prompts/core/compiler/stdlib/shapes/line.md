@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/line
-Hash do Código: 0cca905d
+Hash do Código: 2d124062
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/relative-line.toml sha256:4d97941169e8f16d10287bb1cb938752181434dab2c76b72cf90f355073c59b9
@@ -111,3 +111,7 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
 Without legacy dx or dy the extent is length 30pt at angle 0 when nothing is given.
 `end: none` equals omission. Record identity and lexical arguments.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `line` reports `UnexpectedNamedArgument`, `ExpectedFound`, `ArrayTwoItems` with `ArrayAxesHint` and the Crystalline-only `LineDxDyConflict` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

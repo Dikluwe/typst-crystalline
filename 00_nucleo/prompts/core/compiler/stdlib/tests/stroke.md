@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/stroke
-Hash do Código: dfb1817e
+Hash do Código: c52e2b52
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/stroke.rs`
@@ -46,3 +46,7 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the stroke paint test asserts the `ExpectedFound` key. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

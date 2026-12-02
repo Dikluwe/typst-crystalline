@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/casting.md
-//! @prompt-hash 22adf7bb
+//! @prompt-hash 74a8e99c
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -8,15 +8,13 @@
 
 use super::*;
 
+/// `expected {accepted}, found {type of found}`.
 pub(crate) fn page_type_error(
     span: Span,
-    expected: &str,
+    accepted: &[&str],
     found: &Value,
 ) -> SourceDiagnostic {
-    SourceDiagnostic::error(
-        span,
-        format!("expected {expected}, found {}", found.type_name()),
-    )
+    found_diag(span, accepted, found)
 }
 
 /// Coage `Value` para `Length`. Aceita `Length`, `Float` (interpretado em pt),
@@ -151,10 +149,8 @@ pub(crate) fn extract_sides_from_value(
 ) -> SourceResult<Sides<Length>> {
     let reject_neg = |l: Length, key: &str| -> SourceResult<Length> {
         if l.abs.0 < 0.0 || l.em < 0.0 {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}({}:{}): valor negativo não suportado", fn_name, field, key),
-            )]);
+            let name = if key.is_empty() { field } else { key };
+            return Err(vec![negative_diag(Span::detached(), name)]);
         }
         Ok(l)
     };
@@ -174,16 +170,7 @@ pub(crate) fn extract_sides_from_value(
         let mut rest: Option<Length> = None;
         for (k, v) in d.iter() {
             let l = extract_length(v).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "{}({}:) dict: chave '{}' espera length, recebeu {}",
-                        fn_name,
-                        field,
-                        k,
-                        v.type_name()
-                    ),
-                )]
+                found_diags(Span::detached(), &["relative length"], v)
             })?;
             let l = reject_neg(l, k.as_str())?;
             match k.as_str() {
@@ -195,13 +182,7 @@ pub(crate) fn extract_sides_from_value(
                 "y" => y_axis = Some(l),
                 "rest" => rest = Some(l),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "{}({}:) dict: chave inesperada '{}'",
-                            fn_name, field, other
-                        ),
-                    )])
+                    return Err(vec![unexpected_key_diag(Span::detached(), other, &[])])
                 }
             }
         }
@@ -212,15 +193,8 @@ pub(crate) fn extract_sides_from_value(
             bottom: bottom.or(y_axis).or(rest).unwrap_or(Length::ZERO),
         });
     }
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        format!(
-            "{}({}:) espera length ou dict, recebeu {}",
-            fn_name,
-            field,
-            val.type_name()
-        ),
-    )])
+    let _ = (fn_name, field);
+    Err(found_diags(Span::detached(), &["relative length", "dictionary"], val))
 }
 
 /// P227 — Coage `Value` para `Stroke` aceitando shorthands paridade
@@ -235,8 +209,8 @@ pub(crate) fn extract_sides_from_value(
 /// `thickness <= 0` rejeitado (paridade vanilla).
 pub(crate) fn extract_stroke(
     val: &Value,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
 ) -> SourceResult<crate::entities::geometry::Stroke> {
     use crate::entities::geometry::Stroke;
     use crate::entities::layout_types::Color;
@@ -266,27 +240,19 @@ pub(crate) fn extract_stroke(
             crate::compiler::stdlib::layout::positional_stroke(val, Span::detached())?
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 Span::detached(),
-                format!(
-                    "{}({}): espera Length / Color / Stroke, recebeu {}",
-                    fn_name,
-                    field,
-                    other.type_name()
-                ),
-            )])
+                &["length", "color", "gradient", "tiling", "dictionary", "stroke", "none", "auto"],
+                other,
+            ))
         }
     };
     if stroke.thickness.abs.to_pt() <= 0.0 && stroke.thickness.em <= 0.0 {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(key_diags(
             Span::detached(),
-            format!(
-                "{}({}): thickness deve ser > 0 (recebeu {})",
-                fn_name,
-                field,
-                stroke.thickness.abs.to_pt()
-            ),
-        )]);
+            MessageKey::StrokeThicknessNotPositive,
+            vec![],
+        ));
     }
     Ok(stroke)
 }
@@ -309,10 +275,7 @@ pub(crate) fn stroke_sides(
     let mut parsed = std::collections::HashMap::new();
     for (key, value) in dict.iter() {
         if !SIDE_KEYS.contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected key \"{key}\", valid keys are \"left\", \"top\", \"right\", \"bottom\", \"x\", \"y\", and \"rest\""),
-            )]);
+            return Err(vec![unexpected_key_diag(Span::detached(), key, &SIDE_KEYS)]);
         }
         let side = match value {
             Value::Auto => None,
@@ -380,17 +343,8 @@ pub(crate) fn extract_sides_lengths(
     let mut rest: Option<Length> = None;
 
     for (key, value) in args.named.iter() {
-        let len = extract_length(value).ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "{}({}:) espera length, recebeu {}",
-                    fn_name,
-                    key,
-                    value.type_name()
-                ),
-            )]
-        })?;
+        let len = extract_length(value)
+            .ok_or_else(|| found_diags(args.span, &["relative length"], value))?;
         match key.as_str() {
             "left" => left = Some(len),
             "right" => right = Some(len),
@@ -400,10 +354,8 @@ pub(crate) fn extract_sides_lengths(
             "y" => y_axis = Some(len),
             "rest" => rest = Some(len),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("{}(): argumento nomeado inesperado '{}'", fn_name, other),
-                )])
+                let _ = fn_name;
+                return Err(unexpected_named_diags(args.span, other));
             }
         }
     }
@@ -423,13 +375,7 @@ pub(crate) fn extract_sides_lengths(
     ] {
         if let Some(len) = opt {
             if len.abs.0 < 0.0 || len.em < 0.0 {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "{}({}:): padding negativo não suportado neste passo (P156C/L)",
-                        fn_name, label
-                    ),
-                )]);
+                return Err(vec![negative_diag(args.span, label)]);
             }
         }
     }
@@ -463,10 +409,7 @@ pub(crate) fn extract_corners_length_value(
     // Caso 1: Length uniforme.
     if let Some(len) = extract_length(value) {
         if len.abs.0 < 0.0 || len.em < 0.0 {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}(radius): negativo rejeitado", fn_name),
-            )]);
+            return Err(vec![negative_diag(Span::detached(), "radius")]);
         }
         return Ok(Corners::uniform(len));
     }
@@ -483,21 +426,10 @@ pub(crate) fn extract_corners_length_value(
         let mut rest: Option<Length> = None;
         for (key, val) in d.iter() {
             let len = extract_length(val).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "{}(radius.{}:) espera length, recebeu {}",
-                        fn_name,
-                        key,
-                        val.type_name()
-                    ),
-                )]
+                found_diags(Span::detached(), &["relative length"], val)
             })?;
             if len.abs.0 < 0.0 || len.em < 0.0 {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("{}(radius.{}:) negativo rejeitado", fn_name, key),
-                )]);
+                return Err(vec![negative_diag(Span::detached(), key)]);
             }
             match key.as_str() {
                 "top-left" => tl = Some(len),
@@ -510,13 +442,7 @@ pub(crate) fn extract_corners_length_value(
                 "right" => right = Some(len),
                 "rest" => rest = Some(len),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "{}(radius): chave de canto inesperada '{}'",
-                            fn_name, other
-                        ),
-                    )])
+                    return Err(vec![unexpected_key_diag(Span::detached(), other, &[])])
                 }
             }
         }
@@ -528,14 +454,8 @@ pub(crate) fn extract_corners_length_value(
         let resolved_bl = bl.or(bottom).or(left).or(rest).unwrap_or(zero);
         return Ok(Corners::new(resolved_tl, resolved_tr, resolved_br, resolved_bl));
     }
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        format!(
-            "{}(radius:) espera length ou dict por canto, recebeu {}",
-            fn_name,
-            value.type_name()
-        ),
-    )])
+    let _ = fn_name;
+    Err(found_diags(Span::detached(), &["relative length", "dictionary"], value))
 }
 
 #[cfg(test)]

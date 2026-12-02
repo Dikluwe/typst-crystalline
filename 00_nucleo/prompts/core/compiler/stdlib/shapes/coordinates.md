@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/coordinates
-Hash do Código: be25d3ce
+Hash do Código: 210803b9
 
 ## Ownership and evidence
 
@@ -14,3 +14,7 @@ Detailed rules, historical evidence, parity limits and diagnostics remain in `00
 ## Acceptance
 
 Preserve the L1 suite and shapes tests, build, and pass `crystalline-lint .` with correct ownership and hashes. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: vertex and curve point extraction reports `ArrayTwoItems` with `ArrayAxesHint`, `ExpectedFound` and the Crystalline-only `RelativeCoordinateUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

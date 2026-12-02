@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/rect
-Hash do Código: 39e0a14d
+Hash do Código: da5284a0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/rectangle-decoration.toml sha256:dbc5dd8b047bdebcd6adf912663a2d5e50b50ad46d4af6c6cf7beff23097ded8
@@ -64,3 +64,7 @@ scope supersedes its prior rect per-side entity gap, not square/container debt.
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
 Construction delegates to the shapes frame owner. Positional sizes of square are no
 longer admitted: the positional argument is the body.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `rect(radius:)` and `rect(stroke:)` report `ExpectedFound`, `UnexpectedKey`, `UnexpectedKeyValid` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 93a49051
+//! @prompt-hash 97cddeb6
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -21381,8 +21381,8 @@ mod regressions {
         let error = &errors[0];
         assert_eq!(error.severity, crate::entities::source_result::Severity::Error);
         assert_eq!(
-            error.message,
-            "expected auto, relative length, fraction, integer, or array, found string"
+            crate::entities::source_result::described(error),
+            "ExpectedFound(auto|relative length|fraction|integer|array, string)"
         );
         assert!(error.hints.is_empty(), "{error:?}");
         assert!(error.trace.is_empty(), "{error:?}");
@@ -22962,8 +22962,11 @@ mod regressions {
         // aceitava (e pré-P732 era a única forma aceite — domínio invertido).
         let m = p729_eval("#polygon((0, 0), (50, 0), (25, 40))");
         let err = m.expect_err("polygon com Int deve ser rejeitado (P734)");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert_eq!(msg, "expected relative length, found integer", "msg: {msg}");
+        let msg = err
+            .first()
+            .map(crate::entities::source_result::described)
+            .unwrap_or_default();
+        assert_eq!(msg, "ExpectedFound(relative length, integer)", "msg: {msg}");
     }
 
     #[test]
@@ -34247,8 +34250,8 @@ mod regressions {
 
         #[test]
         fn headers_and_footers_belong_to_their_container() {
-            fails_with("#grid(table.header[a])", "cannot use `table.header` as a grid header");
-            fails_with("#grid(table.footer[a])", "cannot use `table.footer` as a grid footer");
+            fails_with("#grid(table.header[a])", "TableHeaderAsGridHeader");
+            fails_with("#grid(table.footer[a])", "TableFooterAsGridFooter");
             fails_with("#table(grid.header[a])", "GridHeaderAsTableHeader");
             fails_with("#table(grid.footer[a])", "GridFooterAsTableFooter");
             fails_with(

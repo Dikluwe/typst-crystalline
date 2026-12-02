@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/hide.md
-//! @prompt-hash f2384fb3
+//! @prompt-hash 6b10774d
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -19,18 +19,8 @@ pub fn native_hide(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("hide() espera content ou string, recebeu {}", other.type_name()),
-            )])
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "hide() exige body como argumento posicional".to_string(),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["content"], other)),
+        None => return Err(missing_arg_diags(args.span, "body")),
     };
     Ok(Value::Content(Content::hide(body)))
 }

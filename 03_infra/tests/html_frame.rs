@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/html_frame.md
-//! @prompt-hash a3c97ff3
+//! @prompt-hash c1b5792d
 //! @layer L3
 //!
 //! Testes A/B independentes da integração HTML P1424.
@@ -46,8 +46,31 @@ fn compile(source_text: &str, features: Features) -> Result<String, String> {
     compile_to_html_string_with_features(&world, &source, features)
         .0
         .map_err(|errors| {
-            errors.into_iter().map(|e| e.message).collect::<Vec<_>>().join("\n")
+            errors.iter().map(describe).collect::<Vec<_>>().join("\n")
         })
+}
+
+/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
+fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
 }
 
 fn html(source: &str) -> String {
@@ -101,9 +124,9 @@ fn p1424_html_feature_binding_e_assinatura_publica() {
     assert!(repr.contains("<body><p>frame</p></body>"), "repr inesperado: {repr}");
 
     for (source, expected) in [
-        ("#html.frame()", "missing argument: body"),
-        ("#html.frame(body: [x])", "the argument `body` is positional"),
-        ("#html.frame([x], [y])", "unexpected argument"),
+        ("#html.frame()", "MissingArgument(body)"),
+        ("#html.frame(body: [x])", "PositionalNamed(body)"),
+        ("#html.frame([x], [y])", "UnexpectedArgument"),
     ] {
         let error = compile(source, Features::html()).unwrap_err();
         assert!(error.contains(expected), "{source}: {error}");

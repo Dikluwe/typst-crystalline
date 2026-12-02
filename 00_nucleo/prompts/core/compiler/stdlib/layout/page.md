@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/page — page e geometria
-Hash do Código: 5038885b
+Hash do Código: eddc2313
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/page.rs`
@@ -17,3 +17,7 @@ Extraction preserves signatures, function identity, syntax, morphology, errors a
 ## Acceptance
 
 The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at the language level under ADR-0107/0108; mechanics may diverge. Preserve exclusive ownership under ADR-0129/0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `page` reports keyed messages with the vanilla accepted types (`ExpectedFound`, `Expected` for an unknown paper size, `UnexpectedKeyValid` for margin and bleed keys, `InsideOutsideExclusive`, `NumberMustBePositive`, `ExpectedTopBottomFound`, `MissingArgument`, `UnexpectedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

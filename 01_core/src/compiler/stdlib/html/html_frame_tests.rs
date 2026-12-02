@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/html_frame_tests.md
-//! @prompt-hash bd0485c1
+//! @prompt-hash 50006a4b
 //! @layer L1
 #![cfg(test)]
 //!
@@ -93,7 +93,7 @@ fn diagnostics(args: Args) -> String {
     call_frame(args)
         .expect_err("a chamada inválida deve falhar")
         .into_iter()
-        .map(|diag| diag.message)
+        .map(|diag| crate::entities::source_result::described(&diag))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -112,12 +112,12 @@ fn p1424_ab_binding_assinatura_e_carrier_distinto() {
     assert!(repr.starts_with("frame(body:"), "morfologia inesperada: {repr}");
     assert!(!repr.contains("html.elem"));
 
-    assert!(diagnostics(Args::positional(vec![])).contains("missing argument: body"));
+    assert!(diagnostics(Args::positional(vec![])).contains("MissingArgument(body)"));
 
     let mut named = Args::positional(vec![]);
     named.named.insert("body".into(), Value::Content(Content::text("x")));
     assert!(
-        diagnostics(named).contains("the argument `body` is positional"),
+        diagnostics(named).contains("PositionalNamed(body)"),
         "named body deve preservar o diagnóstico público"
     );
 
@@ -125,7 +125,7 @@ fn p1424_ab_binding_assinatura_e_carrier_distinto() {
         Value::Content(Content::text("x")),
         Value::Content(Content::text("y")),
     ]))
-    .contains("unexpected argument"));
+    .contains("UnexpectedArgument"));
 }
 
 #[test]

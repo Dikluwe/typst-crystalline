@@ -1,5 +1,5 @@
 # L0 — Public HTML frame integration tests
-Hash do Código: 5507d76e
+Hash do Código: 0207397c
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/html_frame.rs`
@@ -23,3 +23,7 @@ The facade rejects an HTML-only frame body unsupported by the paged island inste
 ## Verification boundary
 
 Coverage is limited to public html.frame behavior, not authorship, manifests, hashes or external reports.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the `html.frame` diagnostics are read as `Key(args)` through a local `describe`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

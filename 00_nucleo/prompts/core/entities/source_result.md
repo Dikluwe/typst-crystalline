@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: d65905e0
+Hash do Código: f718a473
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -75,3 +75,5 @@ Batch `batch3` (ADR-0133) added the keys of the `structural` stdlib messages to 
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4` (ADR-0133) added the keys of the root stdlib files and of `stdlib/text` to `message_keys!` (for example `AssertionFailed`, `PanickedWith`, `LabelNameEmpty`, `TryLengthUnit`, `ArrayTwoItems`, `TileSizeAbsolute`, `UnknownImageFormat`, `TextPaintRelativeParent`, `FontFallbackEmpty`, `WillBecomeHardError`), each documented with its English template and, when the language has no such message, with a `Crystalline-only:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch5` (ADR-0133) added the keys of `stdlib/shapes`, `stdlib/html` and `stdlib/layout` to `message_keys!` (for example `UnexpectedKey`, `UnexpectedKeyValid`, `NegativeUnsupported`, `ArrayItemContainsComma`, `TagNameEmpty`, `PlaceParentNeedsFloat`, `InsideOutsideExclusive`, `TableHlineAsGridLine`, `CurveSegmentPoints`, `PolygonNeedsVertex`), each documented with its English template and, when the language has no such message, with a `Crystalline-only:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

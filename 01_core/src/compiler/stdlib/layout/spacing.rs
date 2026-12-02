@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/spacing.md
-//! @prompt-hash 1bbf96fd
+//! @prompt-hash 4ad86fe7
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -13,10 +13,10 @@ use super::*;
 pub(crate) fn extract_weak(args: &Args, fn_name: &str) -> SourceResult<(bool, bool)> {
     match args.named.get("weak") {
         Some(Value::Bool(b)) => Ok((*b, true)),
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{}(weak:) espera bool, recebeu {}", fn_name, other.type_name()),
-        )]),
+        Some(other) => {
+            let _ = fn_name;
+            Err(found_diags(args.span, &["boolean"], other))
+        }
         None => Ok((false, false)),
     }
 }
@@ -39,55 +39,28 @@ pub(crate) fn build_spacing(
             // P842 (#38) — validação não-negativo também para frações
             // (mesmo perfil ADR-0054 graded dos comprimentos).
             if *fr < 0.0 {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                        "{}(): amount negativo não suportado neste passo (P156D)",
-                        fn_name
-                    ),
-                )]);
+                return Err(vec![negative_diag(Span::detached(), "amount")]);
             }
             Spacing::Fractional(*fr)
         }
         Some(v) => Spacing::Absolute(extract_length(v).ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{}() espera amount como length, recebeu {}",
-                    fn_name,
-                    v.type_name()
-                ),
-            )]
+            found_diags(Span::detached(), &["relative length", "fraction"], v)
         })?),
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}() exige amount como argumento posicional", fn_name),
-            )])
-        }
+        None => return Err(missing_arg_diags(Span::detached(), "amount")),
     };
 
     // Validação: amount negativo rejeitado em `h` per perfil ADR-0054 graded.
     // `v` aceita-o, como a linguagem: é pedido explícito do autor.
     if let (Spacing::Absolute(l), false) = (amount, fn_name == "v") {
         if l.abs.0 < 0.0 || l.em < 0.0 {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{}(): amount negativo não suportado neste passo (P156D)",
-                    fn_name
-                ),
-            )]);
+            return Err(vec![negative_diag(Span::detached(), "amount")]);
         }
     }
 
     // Validação: rejeitar named args desconhecidos.
     for key in args.named.keys() {
         if !valid_named.contains(&key.as_str()) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}(): argumento nomeado inesperado '{}'", fn_name, key),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 
@@ -166,29 +139,18 @@ pub fn native_linebreak(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "linebreak() não aceita argumentos posicionais".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     for key in args.named.keys() {
         if key.as_str() != "justify" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("linebreak(): argumento nomeado inesperado '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
     let (justify, justify_explicit) = match args.named.get("justify") {
         Some(Value::Bool(value)) => (*value, true),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("linebreak(justify:) espera bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => (false, false),
     };
 

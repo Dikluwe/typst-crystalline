@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash baa49f27
+//! @prompt-hash 0bfc0275
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -388,6 +388,32 @@ pub(in crate::compiler) fn positional_named_diag(span: Span, name: &str) -> Sour
 /// `duplicate argument: {name}`.
 pub(in crate::compiler) fn duplicate_arg_diag(span: Span, name: &str) -> SourceDiagnostic {
     key_diag(span, MessageKey::DuplicateArgument, vec![MessageArg::Name(name.to_string())])
+}
+
+/// `unexpected key {key}`, followed by `, valid keys are {valid}` when `valid`
+/// is not empty.
+pub(in crate::compiler) fn unexpected_key_diag(
+    span: Span,
+    key: &str,
+    valid: &[&str],
+) -> SourceDiagnostic {
+    let key_arg = MessageArg::Repr(format!("{key:?}"));
+    if valid.is_empty() {
+        return key_diag(span, MessageKey::UnexpectedKey, vec![key_arg]);
+    }
+    let quoted: Vec<String> = valid.iter().map(|name| format!("{name:?}")).collect();
+    let list = match quoted.as_slice() {
+        [one] => one.clone(),
+        [first, second] => format!("{first} and {second}"),
+        [head @ .., last] => format!("{}, and {last}", head.join(", ")),
+        [] => String::new(),
+    };
+    key_diag(span, MessageKey::UnexpectedKeyValid, vec![key_arg, MessageArg::Text(list)])
+}
+
+/// Crystalline-only: ``negative values are not supported for `{name}` ``.
+pub(in crate::compiler) fn negative_diag(span: Span, name: &str) -> SourceDiagnostic {
+    key_diag(span, MessageKey::NegativeUnsupported, vec![MessageArg::Name(name.to_string())])
 }
 
 /// The language's error for a function that needs `context`, with its hints.

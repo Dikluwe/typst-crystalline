@@ -1,5 +1,5 @@
 # L0 — stdlib/html/elem
-Hash do Código: a4884e7b
+Hash do Código: 1b359a9b
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Construct generic html.elem and validate names. Preserve public signatures, defa
 ## Acceptance
 
 Preserve `html` tests, the L1 suite and valid `crystalline-lint .` results with correct ownership and hashes. Do not infer performance gains from separation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `html.elem` reports `UnexpectedNamedArgument`, `MissingArgument`, `ExpectedFound`, `TagNameEmpty`, `AttributeNameEmpty`, `CharInvalidInTagName` and `CharInvalidInAttributeName`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

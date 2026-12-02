@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/attr_cast.md
-//! @prompt-hash 905a4724
+//! @prompt-hash e392a50f
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,38 +15,36 @@ pub(super) fn cast_attr(
         AttrKind::Str => require_str(value, span)?.into(),
         AttrKind::Int => match value {
             Value::Int(value) => value.to_string().into(),
-            other => return type_error(span, "integer", other),
+            other => return type_error(span, &["integer"], other),
         },
         AttrKind::PositiveInt => match value {
             Value::Int(value) if *value > 0 => value.to_string().into(),
             Value::Int(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "number must be positive",
-                )])
+                return Err(vec![key_diag(span, MessageKey::NumberMustBePositive, vec![])])
             }
-            other => return type_error(span, "integer", other),
+            other => return type_error(span, &["integer"], other),
         },
         AttrKind::NonNegativeInt => match value {
             Value::Int(value) if *value >= 0 => value.to_string().into(),
             Value::Int(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     span,
-                    "number must be at least zero",
+                    MessageKey::NumberMustBeAtLeastZero,
+                    vec![],
                 )])
             }
-            other => return type_error(span, "integer", other),
+            other => return type_error(span, &["integer"], other),
         },
         AttrKind::Float => match value {
             Value::Float(value) => value.to_string().into(),
             Value::Int(value) => value.to_string().into(),
-            other => return type_error(span, "float", other),
+            other => return type_error(span, &["float"], other),
         },
         AttrKind::TrueFalse => bool_string(value, span, "true", "false")?.into(),
         AttrKind::Presence => match value {
             Value::Bool(true) => "".into(),
             Value::Bool(false) => return Ok(None),
-            other => return type_error(span, "boolean", other),
+            other => return type_error(span, &["boolean"], other),
         },
         AttrKind::ListStr => cast_list(value, span, None, false)?.into(),
         AttrKind::ListChar => cast_list(value, span, None, true)?.into(),
@@ -55,38 +53,21 @@ pub(super) fn cast_attr(
         AttrKind::EnumOrStr(values) => match value {
             Value::Str(value) => value.clone(),
             other => {
-                let values = values
-                    .iter()
-                    .map(|value| format!("{value:?}"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected {values}, or string, found {}",
-                        vanilla_type_name(other)
-                    ),
-                )]);
+                let mut accepted = quoted(values);
+                accepted.push("string".into());
+                return Err(vec![found_quoted_diag(span, accepted, other)]);
             }
         },
         AttrKind::NoneEmptyOrEnum(values) => match value {
             Value::None => "".into(),
             Value::Str(value) if values.contains(&value.as_str()) => value.clone(),
             Value::Str(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    expected_none_or_enum(values),
-                )])
+                return Err(vec![expected_none_or_enum_diag(span, values)])
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "{}, found {}",
-                        expected_none_or_enum(values),
-                        vanilla_type_name(other)
-                    ),
-                )])
+                let mut accepted = quoted(values);
+                accepted.push("none".into());
+                return Err(vec![found_quoted_diag(span, accepted, other)])
             }
         },
         AttrKind::BoolOr(values) => match value {
@@ -96,7 +77,10 @@ pub(super) fn cast_attr(
         AttrKind::BoolOrUndefined => match value {
             Value::Bool(value) => value.to_string().into(),
             Value::None => "undefined".into(),
-            other => return union_error(span, "boolean or none", other),
+            other => return type_error(
+                    span,
+                    &["boolean", "none"],
+                    other),
         },
         AttrKind::NoneOrEnum(values) => match value {
             Value::None => "none".into(),
@@ -152,7 +136,10 @@ pub(super) fn cast_attr(
             Value::Dir(Dir::LTR) => "ltr".into(),
             Value::Dir(Dir::RTL) => "rtl".into(),
             Value::Auto => "auto".into(),
-            other => return union_error(span, "ltr, rtl, or auto", other),
+            other => return type_error(
+                    span,
+                    &["ltr", "rtl", "auto"],
+                    other),
         },
         AttrKind::PresenceOr(values) => match value {
             Value::Bool(true) => "".into(),
@@ -209,19 +196,10 @@ pub(super) fn cast_attr(
             Value::Auto => "auto".into(),
             Value::Str(value) if value == "metadata" => value.clone(),
             Value::Str(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "expected none, auto, or \"metadata\"",
-                )])
+                return Err(vec![preload_diag(span)])
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                        "expected none, auto, or \"metadata\", found {}",
-                        other.type_name()
-                    ),
-                )])
+                return Err(vec![found_quoted_diag(span, preload_accepted(), other)])
             }
         },
         AttrKind::NoneOrRole => match value {
@@ -233,11 +211,14 @@ pub(super) fn cast_attr(
         AttrKind::DurationOrDatetime => match value {
             Value::Duration(value) => cast_duration(*value)?.into(),
             Value::Datetime(_) => cast_datetime(value, span)?,
-            other => return union_error(span, "duration or datetime", other),
+            other => return type_error(
+                    span,
+                    &["duration", "datetime"],
+                    other),
         },
         AttrKind::Color => match value {
             Value::Color(value) => value.clone().to_hex().into(),
-            other => return type_error(span, "color", other),
+            other => return type_error(span, &["color"], other),
         },
         AttrKind::FloatListComma => cast_float_list(value, span, false)?.into(),
         AttrKind::StrListComma => cast_string_list(value, span, ",", true)?.into(),
@@ -246,7 +227,10 @@ pub(super) fn cast_attr(
             Value::Float(value) => value.to_string().into(),
             Value::Int(value) => value.to_string().into(),
             Value::Datetime(_) => cast_datetime(value, span)?,
-            other => return union_error(span, "string, float, or datetime", other),
+            other => return type_error(
+                    span,
+                    &["string", "float", "datetime"],
+                    other),
         },
         AttrKind::PositiveFloatOr(values) => match value {
             Value::Float(_) | Value::Int(_) => {
@@ -262,9 +246,9 @@ pub(super) fn cast_attr(
             Value::Color(value) => value.clone().to_hex().into(),
             Value::Array(_) => cast_string_list(value, span, ",", false)?.into(),
             other => {
-                return union_error(
+                return type_error(
                     span,
-                    "string, float, datetime, color, or array",
+                    &["string", "float", "datetime", "color", "array"],
                     other,
                 )
             }
@@ -280,6 +264,16 @@ pub(super) fn cast_attr(
         }
     };
     Ok(Some(string))
+}
+
+/// The values `preload` accepts.
+fn preload_accepted() -> Vec<String> {
+    vec!["none".into(), "auto".into(), "\"metadata\"".into()]
+}
+
+/// ``expected none, auto, or "metadata"``.
+fn preload_diag(span: Span) -> SourceDiagnostic {
+    key_diag(span, MessageKey::Expected, vec![MessageArg::Types(preload_accepted())])
 }
 
 #[cfg(test)]
@@ -323,37 +317,37 @@ mod batch_f_tests {
             (
                 AttrKind::OnOffOrNoneOrEnum(&["words"]),
                 Value::Str("bad".into()),
-                "expected \"words\"",
+                "Expected(\"words\")",
             ),
             (
                 AttrKind::OnOffOrNoneOrEnum(&["words"]),
                 Value::Int(1),
-                "expected \"words\", found integer",
+                "ExpectedFound(\"words\", integer)",
             ),
             (
                 AttrKind::OnOffOrNoneOrEnum(&["words"]),
                 Value::Content(Content::text("x")),
-                "expected \"words\", found content",
+                "ExpectedFound(\"words\", content)",
             ),
             (
                 AttrKind::PresenceOr(&["until-found"]),
                 Value::None,
-                "expected \"until-found\", found none",
+                "ExpectedFound(\"until-found\", none)",
             ),
             (
                 AttrKind::PresenceOr(&["until-found"]),
                 Value::Str("bad".into()),
-                "expected \"until-found\"",
+                "Expected(\"until-found\")",
             ),
             (
                 AttrKind::PresenceOr(&["until-found"]),
                 Value::Int(1),
-                "expected \"until-found\", found integer",
+                "ExpectedFound(\"until-found\", integer)",
             ),
         ] {
             let errors = cast_attr(kind, &value, span()).unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, expected);
+            assert_eq!(crate::entities::source_result::described(&errors[0]), expected);
             assert_eq!(errors[0].span, span());
         }
     }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 8f1f2be8
+//! @prompt-hash 0e9cf55c
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -608,6 +608,95 @@ message_keys! {
     /// Crystalline-only: the language names this field `name`, not `family`.
     /// `font dictionary must contain a family`.
     FontDictFamilyMissing,
+    /// `array item may not contain a comma`.
+    ArrayItemContainsComma,
+    /// `array item may not contain a space`.
+    ArrayItemContainsSpace,
+    /// `the array attribute will be encoded as a comma-separated string`.
+    ArrayAttrCommaSeparated,
+    /// `the array attribute will be encoded as a space-separated string`.
+    ArrayAttrSpaceSeparated,
+    /// `CSS lengths that are not expressible as Typst lengths are not yet supported`.
+    CssLengthsUnsupported,
+    /// `you can use `html.elem` to create a raw attribute`.
+    UseHtmlElemRawAttribute,
+    /// ``src` must not be empty`.
+    SrcMustNotBeEmpty,
+    /// ``src` must not start or end with a comma`.
+    SrcNoEdgeComma,
+    /// `cannot specify both `width` and `density``.
+    WidthAndDensityExclusive,
+    /// `tag name must not be empty`.
+    TagNameEmpty,
+    /// `attribute name must not be empty`.
+    AttributeNameEmpty,
+    /// `the character {0} is not valid in a tag name`.
+    CharInvalidInTagName,
+    /// `the character {0} is not valid in an attribute name`.
+    CharInvalidInAttributeName,
+    /// `unexpected key {0}`.
+    UnexpectedKey,
+    /// `unexpected key {0}, valid keys are {1}`.
+    UnexpectedKeyValid,
+    /// Crystalline-only: the language accepts a negative value, the layout does not model it.
+    /// `negative values are not supported for `{0}``.
+    NegativeUnsupported,
+    /// Crystalline-only: the language accepts a zero thickness.
+    /// `stroke thickness must be greater than zero`.
+    StrokeThicknessNotPositive,
+    /// `expected `top`, `horizon`, or `bottom`, found {0}`.
+    ExpectedTopHorizonBottomFound,
+    /// Crystalline-only: `layout` is intercepted at the call site and has no function body.
+    /// ``layout` cannot be called through a function value`.
+    LayoutCalledIndirectly,
+    /// Crystalline-only: `measure` is intercepted at the call site and has no function body.
+    /// ``measure` cannot be called through a function value`.
+    MeasureCalledIndirectly,
+    /// `parent-scoped positioning is currently only available for floating placement`.
+    PlaceParentNeedsFloat,
+    /// `you can enable floating placement with `place(float: true, ..)``.
+    TryPlaceFloat,
+    /// Crystalline-only: the language does not validate the miter limit.
+    /// `miter limit must be finite and greater than zero`.
+    MiterLimitInvalid,
+    /// ``inside` and `outside` are mutually exclusive with `left` and `right``.
+    InsideOutsideExclusive,
+    /// `cannot use `table.hline` as a grid line`.
+    TableHlineAsGridLine,
+    /// `cannot use `table.vline` as a grid line`.
+    TableVlineAsGridLine,
+    /// `cannot use `table.header` as a grid header`.
+    TableHeaderAsGridHeader,
+    /// `cannot use `table.footer` as a grid footer`.
+    TableFooterAsGridFooter,
+    /// Crystalline-only: the grid model cannot order several headers around explicit lines.
+    /// `ordered headers with explicit lines are not supported`.
+    OrderedHeadersWithLines,
+    /// Crystalline-only: the language resolves a relative vertex against the container at layout, the constructor runs at evaluation.
+    /// `a relative coordinate cannot be resolved at evaluation time`.
+    RelativeCoordinateUnsupported,
+    /// Crystalline-only: the tuple form of a curve segment is a crystalline interface.
+    /// `unknown curve segment kind `{0}``.
+    CurveUnknownSegmentKind,
+    /// Crystalline-only: the language accepts a curve without segments.
+    /// `curve needs at least one segment`.
+    CurveNeedsSegment,
+    /// `cannot create curve with infinite size`.
+    CurveInfiniteSize,
+    /// Crystalline-only: the tuple form of a curve segment is a crystalline interface.
+    /// `curve segment {0} (`{1}`) needs {2} points`.
+    CurveSegmentPoints,
+    /// Crystalline-only: the tuple form of a curve segment is a crystalline interface.
+    /// `curve segment {0} (`{1}`) has an invalid `{2}` point`.
+    CurveSegmentPoint,
+    /// Crystalline-only: the language accepts a polygon without vertices.
+    /// `polygon needs at least one vertex`.
+    PolygonNeedsVertex,
+    /// `cannot create polygon with infinite size`.
+    PolygonInfiniteSize,
+    /// Crystalline-only: `dx` and `dy` are placement arguments the language does not give to `line`.
+    /// ``dx` and `dy` cannot be combined with `end`, `length` or `angle``.
+    LineDxDyConflict,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).

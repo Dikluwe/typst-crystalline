@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: ab389340
+Hash do Código: 13db8fa8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -29,3 +29,7 @@ declarations. Record omitted properties, by side for inset and outset. Own the p
 projection that fills omitted properties of a BlockElem from a StyleChain: explicit
 sides and strokes fold over declared ones; radius is taken whole; auto restores the
 default. Admit a declared value only if that same parser accepts it.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `block` and `pagebreak(to:)` report `ExpectedFound`, `Expected`, `UnexpectedArgument`, `UnexpectedNamedArgument` and the Crystalline-only `NegativeUnsupported` as keyed messages, with the accepted types of the pinned vanilla. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

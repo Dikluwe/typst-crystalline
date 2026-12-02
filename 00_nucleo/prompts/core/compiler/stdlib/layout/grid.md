@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: e34e597f
+Hash do Código: f59c94e1
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -111,3 +111,7 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 C. `table.hline` and `table.vline` given to `grid` fail with ``cannot use `table.hline` as a grid line`` and ``cannot use `table.vline` as a grid line``. An automatic `grid.vline` goes after the latest automatically placed cell: after a completed row it sits at the end border, as in the language.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `grid` reports `ExpectedFound`, `UnexpectedNamedArgument`, `NumberMustBePositive`, `TableHlineAsGridLine`, `TableVlineAsGridLine`, `TableHeaderAsGridHeader`, `TableFooterAsGridFooter`, `MoreThanOneFooter`, `FooterMustEndAtLastRow` and the Crystalline-only `OrderedHeadersWithLines` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/ellipse.md
-//! @prompt-hash 1907a54f
+//! @prompt-hash 7aa1068c
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -151,7 +151,9 @@ mod circle_origin_tests {
     }
     fn assert_diagnostic(args: Args, span: Span, message: &str) {
         let diagnostics = call(native_circle, args).unwrap_err();
-        assert_eq!(diagnostics, vec![SourceDiagnostic::error(span, message)]);
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        assert_eq!(diagnostics[0].span, span);
+        assert_eq!(crate::entities::source_result::described(&diagnostics[0]), message);
     }
 
     #[test]
@@ -176,7 +178,7 @@ mod circle_origin_tests {
             assert_diagnostic(
                 named(value),
                 at(5),
-                &format!("expected length or auto, found {kind}"),
+                &format!("ExpectedFound(length|auto, {kind})"),
             );
         }
     }
@@ -192,14 +194,14 @@ mod circle_origin_tests {
             value_span: at(9),
         });
         let args = Args::from_occurrences(at(1), occurrences);
-        assert_diagnostic(args, at(9), "expected length or auto, found boolean");
+        assert_diagnostic(args, at(9), "ExpectedFound(length|auto, boolean)");
         let mut args = named(Value::Bool(false));
         args.occurrences.as_mut().unwrap()[0].value_span = Span::detached();
-        assert_diagnostic(args, at(4), "expected length or auto, found boolean");
+        assert_diagnostic(args, at(4), "ExpectedFound(length|auto, boolean)");
         let mut args = Args::positional(vec![]);
         args.span = at(1);
         args.named.insert("radius".into(), Value::Bool(false));
-        assert_diagnostic(args, at(1), "expected length or auto, found boolean");
+        assert_diagnostic(args, at(1), "ExpectedFound(length|auto, boolean)");
     }
 
     #[test]
@@ -207,7 +209,7 @@ mod circle_origin_tests {
         let mut args = named(Value::Bool(true));
         args.named.insert("fill".into(), Value::Bool(false));
         args.named.insert("stroke".into(), Value::Bool(false));
-        assert_diagnostic(args, at(5), "expected length or auto, found boolean");
+        assert_diagnostic(args, at(5), "ExpectedFound(length|auto, boolean)");
     }
 
     #[test]
@@ -217,7 +219,7 @@ mod circle_origin_tests {
         assert_diagnostic(
             args,
             at(1),
-            "argumento nomeado inesperado em circle(): 'unrecognized'",
+            "UnexpectedNamedArgument(unrecognized)",
         );
     }
 
@@ -735,7 +737,7 @@ mod circle_origin_tests {
             assert_diagnostic(
                 named(value),
                 at(5),
-                &format!("expected length or auto, found {name}"),
+                &format!("ExpectedFound(length|auto, {name})"),
             );
         }
     }

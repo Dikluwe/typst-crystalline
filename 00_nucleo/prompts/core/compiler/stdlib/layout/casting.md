@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/casting — dimension and side conversions
-Hash do Código: 6fe0e474
+Hash do Código: 9e6a9f1e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/casting.rs`
@@ -48,3 +48,7 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 A. `extract_stroke` also accepts a stroke dictionary, a gradient and a tiling through `positional_stroke`, the same conversion `rect` uses, with the user overhang. D. `stroke_sides` reads a sides dictionary (`left`, `top`, `right`, `bottom`, `x`, `y`, `rest`, with the language precedence rest < axis < side) into per-side specifications: an omitted side stays unspecified, `none` removes the side, `auto` leaves it unspecified, and any other value is a stroke. A dictionary without side keys is not a sides dictionary. Side strokes keep which fields were given, like `specified_stroke`, so that they fold like the language. `cell_stroke_value` turns any cell stroke value into per-side strokes: a sides dictionary per side, `none` removes every side, `auto` leaves every side unspecified, and any other value is the same stroke on every side.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the casting helpers report `ExpectedFound` with the vanilla accepted types, `UnexpectedKey`, `UnexpectedKeyValid`, `NegativeUnsupported` and `StrokeThicknessNotPositive` as keyed messages; `page_type_error` takes a list of accepted type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/namespace.md
-//! @prompt-hash d1fbd77c
+//! @prompt-hash 5c6cd331
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -38,5 +38,5 @@ pub(super) fn native_html_root(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), "cannot be constructed manually")])
+    Err(key_diags(Span::detached(), MessageKey::CannotBeConstructedManually, vec![]))
 }

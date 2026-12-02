@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/measure.md
-//! @prompt-hash cee4fea8
+//! @prompt-hash 056a227c
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -17,35 +17,16 @@ pub fn extract_measure_body(args: &Args) -> SourceResult<Content> {
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "measure(body): espera Content ou Str, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "measure: argumento posicional body obrigatório ausente".to_string(),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["content"], other)),
+        None => return Err(missing_arg_diags(args.span, "content")),
     };
 
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("measure: aceita 1 posicional (body), recebeu {}", args.items.len()),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     if let Some(key) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("measure: named arg `{}` não suportado (paridade graded; refino futuro candidato NÃO-reservado per ADR-0054)", key),
-        )]);
+        return Err(unexpected_named_diags(args.span, key));
     }
 
     Ok(body)
@@ -82,11 +63,7 @@ pub fn native_layout(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "layout(): invocação indirecta não suportada — usar layout(size => ...) — P792"
-            .to_string(),
-    )])
+    Err(key_diags(Span::detached(), MessageKey::LayoutCalledIndirectly, vec![]))
 }
 
 pub fn native_measure(
@@ -95,10 +72,5 @@ pub fn native_measure(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "measure(): invocação indirecta (fora de measure(...)/std.measure(...) \
-         directo) não suportada — P712"
-            .to_string(),
-    )])
+    Err(key_diags(Span::detached(), MessageKey::MeasureCalledIndirectly, vec![]))
 }

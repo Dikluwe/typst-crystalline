@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/polygon
-Hash do Código: 5c51ceb0
+Hash do Código: 81093186
 
 ## Ownership and evidence
 
@@ -91,3 +91,7 @@ and lexical arguments.
 A polygon's size is its largest vertex measured from the origin, never negative, as the language does. A vertex with an infinite coordinate reports `cannot create polygon with infinite size`.
 
 Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstream-suite-panics-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `polygon` and `polygon.regular` report `ExpectedFound`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `NumberMustBeAtLeastZero`, `PolygonInfiniteSize` and the Crystalline-only `PolygonNeedsVertex` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

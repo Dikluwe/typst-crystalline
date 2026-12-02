@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/typed_element.md
-//! @prompt-hash ec8fcb8b
+//! @prompt-hash c53dfbdb
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -30,9 +30,9 @@ pub(super) fn native_typed_html_raw(
     let body = match args.items.as_slice() {
         [] => None,
         [Value::Str(body)] => Some(Content::text(body.clone())),
-        [other] => return type_error(args.span, "string", other),
+        [other] => return type_error(args.span, &["string"], other),
         [_, ..] => {
-            return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
     let attrs = collect_typed_attrs(specific_attrs, args)?;
@@ -50,14 +50,14 @@ pub(super) fn native_typed_html_impl(
     accepts_body: bool,
 ) -> SourceResult<Value> {
     if !accepts_body && !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(unexpected_arg_diags(args.span));
     }
     let body = match args.items.as_slice() {
         [] => None,
         [Value::Content(body)] => Some(body.clone()),
-        [other] => return type_error(args.span, "content", other),
+        [other] => return type_error(args.span, &["content"], other),
         [_, ..] => {
-            return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
 
@@ -85,10 +85,7 @@ pub(super) fn collect_typed_attrs(
             .chain(GLOBAL_ATTRS)
             .find(|spec| spec.name == name.as_str())
         else {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(unexpected_named_diags(args.span, name));
         };
         if let Some(value) = cast_attr(spec.kind, value, args.span)? {
             attrs.insert(name.clone(), value);

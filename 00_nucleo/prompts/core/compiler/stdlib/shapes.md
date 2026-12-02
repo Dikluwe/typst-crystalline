@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes — geometric primitive façade
-Hash do Código: 9486515a
+Hash do Código: 093273b8
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/shapes.rs`
@@ -59,3 +59,7 @@ canonical full-Length radius, preserved numeric extension and explicit Auto debt
 The historical no-new-public-field/compatibility exclusion is superseded only by
 the approved ShapeOrigin type and ShapeElem.origin migration. Do not infer complete
 Circle reflection/default/selector/body support or other Shape identities.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: the shape constructors share the keyed helpers imported here from the stdlib hub. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

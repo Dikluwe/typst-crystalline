@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/place — place and flush
-Hash do Código: d7104046
+Hash do Código: 2df5829c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/place-coordinate-origin.toml sha256:b9012d07e2d22b7c3984963a6d4e90eedbb9b925280f4136f8db8aaa9459bbc8
@@ -86,3 +86,7 @@ public carrier. This is continuous internal contract repair under ADR-0127.
 Calls record their presence bits.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch5`: `place` and `place.flush` report `ExpectedFound`, `Expected`, `UnexpectedNamedArgument`, `UnexpectedArgument`, `MissingArgument`, `NegativeUnsupported` and `PlaceParentNeedsFloat` with its `TryPlaceFloat` hint as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

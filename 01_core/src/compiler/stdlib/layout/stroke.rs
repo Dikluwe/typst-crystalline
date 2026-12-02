@@ -1,12 +1,52 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/stroke.md
-//! @prompt-hash 083d198b
+//! @prompt-hash ecb54fd5
 //! @layer L1
 //! @updated 2026-10-08
 //!
 //! Comportamento de `stdlib/layout::stroke`.
 
 use super::*;
+
+/// What `stroke(dash:)` accepts, in the language's order.
+const DASH_ACCEPTED: [&str; 14] = [
+    "\"solid\"",
+    "\"dotted\"",
+    "\"densely-dotted\"",
+    "\"loosely-dotted\"",
+    "\"dashed\"",
+    "\"densely-dashed\"",
+    "\"loosely-dashed\"",
+    "\"dash-dotted\"",
+    "\"densely-dash-dotted\"",
+    "\"loosely-dash-dotted\"",
+    "array",
+    "dictionary",
+    "none",
+    "auto",
+];
+
+/// ``expected "a", "b", or auto`` (with ``, found {type}`` when `found` is
+/// given): the language's error for a keyword argument of a stroke.
+fn choice_error(span: Span, choices: &[&str], found: Option<&Value>) -> Vec<SourceDiagnostic> {
+    let mut accepted: Vec<String> = choices.iter().map(|choice| format!("{choice:?}")).collect();
+    accepted.push("auto".into());
+    let types = MessageArg::Types(accepted);
+    match found {
+        None => key_diags(span, MessageKey::Expected, vec![types]),
+        Some(value) => key_diags(
+            span,
+            MessageKey::ExpectedFound,
+            vec![
+                types,
+                MessageArg::Type(
+                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(value)
+                        .to_string(),
+                ),
+            ],
+        ),
+    }
+}
 
 pub(crate) fn is_valid_miter_limit(value: f64) -> bool {
     value.is_finite() && value > 0.0
@@ -22,15 +62,7 @@ fn stroke_paint(
         Value::Color(color) => Ok(Some(Paint::Solid(color.clone()))),
         Value::Gradient(gradient) => Ok(Some(Paint::Gradient(gradient.clone()))),
         Value::Tiling(tiling) => Ok(Some(Paint::Tiling(tiling.as_ref().clone()))),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected color, gradient, tiling, or auto, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                    other
-                )
-            ),
-        )]),
+        other => Err(found_diags(span, &["color", "gradient", "tiling", "auto"], other)),
     }
 }
 
@@ -62,10 +94,7 @@ pub fn native_stroke(
 
     if let Some(value) = args.items.first() {
         if args.items.len() != 1 || !args.named.is_empty() {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "stroke(): argumento inesperado".to_string(),
-            )]);
+            return Err(unexpected_arg_diags(args.span));
         }
         return positional_stroke(value, args.span).map(Value::from);
     }
@@ -82,13 +111,7 @@ pub fn native_stroke(
     let thickness = match args.named.get("thickness") {
         Some(val) => {
             let len = extract_length(val).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "stroke(thickness): espera length, recebeu {}",
-                        val.type_name()
-                    ),
-                )]
+                found_length_diags(args.span, &["length", "auto"], val)
             })?;
             len
         }
@@ -100,14 +123,8 @@ pub fn native_stroke(
             Some(Value::Str(value)) if choices.contains(&value.as_str()) => {
                 Ok(Some(value.as_str()))
             }
-            Some(Value::Str(value)) => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("stroke({field}): valor inesperado {:?}", value.as_str()),
-            )]),
-            Some(other) => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("stroke({field}): espera string, recebeu {}", other.type_name()),
-            )]),
+            Some(Value::Str(_)) => Err(choice_error(args.span, choices, None)),
+            Some(other) => Err(choice_error(args.span, choices, Some(other))),
             None => Ok(None),
         }
     };
@@ -125,19 +142,10 @@ pub fn native_stroke(
         Some(Value::Float(value)) if is_valid_miter_limit(*value) => *value,
         Some(Value::Int(value)) if *value > 0 => *value as f64,
         Some(Value::Float(_) | Value::Int(_)) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "stroke(miter-limit): deve ser finito e > 0".to_string(),
-            )]);
+            return Err(key_diags(args.span, MessageKey::MiterLimitInvalid, vec![]));
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "stroke(miter-limit): espera número, recebeu {}",
-                    other.type_name()
-                ),
-            )]);
+            return Err(found_diags(args.span, &["float", "auto"], other));
         }
         None => 4.0,
     };
@@ -235,31 +243,28 @@ pub fn native_stroke(
         && dash.is_none()
         && !matches!(args.named.get("dash"), Some(Value::None))
     {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "stroke(dash): espera preset, array ou dict (array:, phase:)".to_string(),
-        )]);
+        return Err(match args.named.get("dash") {
+            Some(Value::Str(_)) => vec![expected_diag(args.span, &DASH_ACCEPTED)],
+            Some(Value::Array(values)) => match values.iter().find(|item| dash_item(item).is_none())
+            {
+                Some(item) if !matches!(item, Value::Length(_)) => {
+                    found_length_diags(args.span, &["\"dot\"", "length"], item)
+                }
+                _ => found_diags(args.span, &DASH_ACCEPTED, &Value::Array(values.clone())),
+            },
+            Some(other) => found_diags(args.span, &DASH_ACCEPTED, other),
+            None => unexpected_arg_diags(args.span),
+        });
     }
 
     if thickness.abs.to_pt() <= 0.0 && thickness.em <= 0.0 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "stroke(thickness): deve ser > 0 (recebeu {})",
-                thickness.abs.to_pt()
-            ),
-        )]);
+        return Err(key_diags(args.span, MessageKey::StrokeThicknessNotPositive, vec![]));
     }
 
     // P252 — overhang opcional; default vanilla `true` quando ausente.
     let overhang = match args.named.get("overhang") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("stroke(overhang): espera Bool, recebeu {}", other.type_name()),
-            )])
-        }
+        Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
         None => true,
     };
 
@@ -267,10 +272,7 @@ pub fn native_stroke(
         if !["paint", "thickness", "cap", "join", "dash", "miter-limit", "overhang"]
             .contains(&key.as_str())
         {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("stroke(): argumento nomeado inesperado '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
@@ -307,13 +309,20 @@ pub(crate) fn positional_stroke(
     use crate::entities::paint::Paint;
 
     fn invalid(span: Span, field: &str, value: &Value) -> Vec<SourceDiagnostic> {
-        vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "stroke({field}): tipo não conversível, recebeu {}",
-                value.type_name()
-            ),
-        )]
+        let accepted: Vec<&str> = match field {
+            "dash" if matches!(value, Value::Str(_)) => {
+                return vec![expected_diag(span, &DASH_ACCEPTED)]
+            }
+            "dash" if matches!(value, Value::Length(_)) => DASH_ACCEPTED.to_vec(),
+            "dash" => vec!["\"dot\"", "length"],
+            "dash.array" => vec!["array"],
+            "dash.phase" => vec!["length"],
+            "thickness" => vec!["length", "auto"],
+            "cap" => return choice_error(span, &["butt", "round", "square"], Some(value)),
+            "join" => return choice_error(span, &["miter", "round", "bevel"], Some(value)),
+            _ => vec!["float", "auto"],
+        };
+        found_length_diags(span, &accepted, value)
     }
 
     fn dash_item(value: &Value, span: Span) -> SourceResult<DashLength> {
@@ -360,20 +369,18 @@ pub(crate) fn positional_stroke(
             Value::Dict(dict) => {
                 for key in dict.keys() {
                     if !["array", "phase"].contains(&key.as_str()) {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!("stroke(dash): chave inesperada '{key}'"),
-                        )]);
+                        return Err(vec![unexpected_key_diag(span, key, &["array", "phase"])]);
                     }
                 }
                 let array = match dict.get("array") {
                     Some(Value::Array(values)) => dash_array(values, span)?,
                     Some(other) => return Err(invalid(span, "dash.array", other)),
                     None => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             span,
-                            "stroke(dash): falta array".to_string(),
-                        )]);
+                            MessageKey::DictMissingKey,
+                            vec![MessageArg::Repr("\"array\"".into())],
+                        ));
                     }
                 };
                 let phase = match dict.get("phase") {
@@ -415,9 +422,10 @@ pub(crate) fn positional_stroke(
                 if !["paint", "thickness", "cap", "join", "dash", "miter-limit"]
                     .contains(&key.as_str())
                 {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(vec![unexpected_key_diag(
                         span,
-                        format!("stroke(): chave inesperada '{key}'"),
+                        key,
+                        &["paint", "thickness", "cap", "join", "dash", "miter-limit"],
                     )]);
                 }
             }
@@ -445,15 +453,7 @@ pub(crate) fn positional_stroke(
                         "butt" => LineCap::Butt,
                         "round" => LineCap::Round,
                         "square" => LineCap::Square,
-                        _ => {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                format!(
-                                    "stroke(cap): valor inesperado {:?}",
-                                    name.as_str()
-                                ),
-                            )])
-                        }
+                        _ => return Err(choice_error(span, &["butt", "round", "square"], None)),
                     };
                     stroke.specified.cap = true;
                 }
@@ -466,15 +466,7 @@ pub(crate) fn positional_stroke(
                         "miter" => LineJoin::Miter,
                         "round" => LineJoin::Round,
                         "bevel" => LineJoin::Bevel,
-                        _ => {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                format!(
-                                    "stroke(join): valor inesperado {:?}",
-                                    name.as_str()
-                                ),
-                            )])
-                        }
+                        _ => return Err(choice_error(span, &["miter", "round", "bevel"], None)),
                     };
                     stroke.specified.join = true;
                 }
@@ -501,13 +493,11 @@ pub(crate) fn positional_stroke(
             }
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_length_diags(
                 span,
-                format!(
-                    "stroke(): tipo não conversível em Stroke: {}",
-                    other.type_name()
-                ),
-            )]);
+                &["length", "color", "gradient", "tiling", "dictionary", "stroke"],
+                other,
+            ));
         }
     }
     Ok(stroke)
@@ -600,9 +590,11 @@ mod batch_f_dash_tests {
         ] {
             let errors = call(Value::Array(values)).unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(
-                errors[0].message,
-                "stroke(dash): espera preset, array ou dict (array:, phase:)"
+            assert!(
+                crate::entities::source_result::described(&errors[0])
+                    .starts_with("ExpectedFound("),
+                "{:?}",
+                errors[0]
             );
             assert_eq!(
                 errors[0].span,

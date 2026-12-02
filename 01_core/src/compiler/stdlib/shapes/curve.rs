@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/curve.md
-//! @prompt-hash d2ece143
+//! @prompt-hash c1d8c2b8
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -178,10 +178,7 @@ pub fn native_curve(
                 a
             }
             _ => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected content, found {}", val.type_name()),
-                )])
+                return Err(found_diags(args.span, &["content"], val))
             }
         };
 
@@ -193,16 +190,10 @@ pub fn native_curve(
         match kind {
             "move" => {
                 if arr.len() != 2 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'move' requer 1 coordenada, segmento {}", i),
-                    )]);
+                    return Err(segment_points(args.span, i, "move", 1));
                 }
                 let (x, y) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'move' segmento {}: coordenada inválida", i),
-                    )]
+                    segment_point(args.span, i, "move", "point")
                 })?;
                 let target = Point { x: Pt(x), y: Pt(y) };
                 path_items.push(PathItem::MoveTo(target));
@@ -210,16 +201,10 @@ pub fn native_curve(
             }
             "line" => {
                 if arr.len() != 2 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'line' requer 1 coordenada, segmento {}", i),
-                    )]);
+                    return Err(segment_points(args.span, i, "line", 1));
                 }
                 let (x, y) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'line' segmento {}: coordenada inválida", i),
-                    )]
+                    segment_point(args.span, i, "line", "point")
                 })?;
                 let target = Point { x: Pt(x), y: Pt(y) };
                 path_items.push(PathItem::LineTo(target));
@@ -227,28 +212,16 @@ pub fn native_curve(
             }
             "cubic" => {
                 if arr.len() != 4 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'cubic' requer 3 coordenadas (c1, c2, end), segmento {}", i),
-                    )]);
+                    return Err(segment_points(args.span, i, "cubic", 3));
                 }
                 let (c1x, c1y) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'cubic' segmento {}: c1 inválida", i),
-                    )]
+                    segment_point(args.span, i, "cubic", "control-start")
                 })?;
                 let (c2x, c2y) = extract_coordinate(&arr[2]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'cubic' segmento {}: c2 inválida", i),
-                    )]
+                    segment_point(args.span, i, "cubic", "control-end")
                 })?;
                 let (ex, ey) = extract_coordinate(&arr[3]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'cubic' segmento {}: end inválida", i),
-                    )]
+                    segment_point(args.span, i, "cubic", "end")
                 })?;
                 let end = Point { x: Pt(ex), y: Pt(ey) };
                 path_items.push(PathItem::CubicTo(
@@ -269,22 +242,13 @@ pub fn native_curve(
             // start e end (`lab/.../typst-layout/src/shapes.rs:215-220`).
             "quadratic" => {
                 if arr.len() != 3 {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'quadratic' requer 2 coordenadas (control, end), segmento {}", i),
-                    )]);
+                    return Err(segment_points(args.span, i, "quadratic", 2));
                 }
                 let (qx, qy) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'quadratic' segmento {}: control inválido", i),
-                    )]
+                    segment_point(args.span, i, "quadratic", "control")
                 })?;
                 let (ex, ey) = extract_coordinate(&arr[2]).ok_or_else(|| {
-                    vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("curve() 'quadratic' segmento {}: end inválido", i),
-                    )]
+                    segment_point(args.span, i, "quadratic", "end")
                 })?;
                 let p0x = last_point.x.0;
                 let p0y = last_point.y.0;
@@ -301,19 +265,17 @@ pub fn native_curve(
                 last_point = end;
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     args.span,
-                    format!("curve() kind '{}' desconhecido (esperado: move/line/cubic/close)", other),
-                )]);
+                    MessageKey::CurveUnknownSegmentKind,
+                    vec![MessageArg::Name(other.to_string())],
+                ));
             }
         }
     }
 
     if path_items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "curve() requer pelo menos um segmento".to_string(),
-        )]);
+        return Err(key_diags(args.span, MessageKey::CurveNeedsSegment, vec![]));
     }
 
     let (fill, fill_rule, stroke) =
@@ -322,10 +284,7 @@ pub fn native_curve(
     // P277 — `path_bbox` analítica reusada sem alteração.
     let (_, _, max_x, max_y) = crate::entities::geometry::path_bbox(&path_items);
     if !max_x.is_finite() || !max_y.is_finite() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "cannot create curve with infinite size",
-        )]);
+        return Err(key_diags(args.span, MessageKey::CurveInfiniteSize, vec![]));
     }
     // ref: lab/typst-original/crates/typst-layout/src/shapes.rs:186-271
     // The language measures a curve from the origin: its size is the largest
@@ -351,6 +310,33 @@ pub fn native_curve(
     }))))
 }
 
+/// Crystalline-only: a legacy tuple segment with the wrong number of points.
+fn segment_points(span: Span, index: usize, kind: &str, points: i64) -> Vec<SourceDiagnostic> {
+    key_diags(
+        span,
+        MessageKey::CurveSegmentPoints,
+        vec![
+            MessageArg::Int(index as i64),
+            MessageArg::Name(kind.to_string()),
+            MessageArg::Int(points),
+        ],
+    )
+}
+
+/// Crystalline-only: a legacy tuple segment with a point that is not a
+/// coordinate.
+fn segment_point(span: Span, index: usize, kind: &str, point: &str) -> Vec<SourceDiagnostic> {
+    key_diags(
+        span,
+        MessageKey::CurveSegmentPoint,
+        vec![
+            MessageArg::Int(index as i64),
+            MessageArg::Name(kind.to_string()),
+            MessageArg::Name(point.to_string()),
+        ],
+    )
+}
+
 /// `curve.move(point)` → `Content::Curve` com segmento `Move`.
 pub fn native_curve_move(
     _ctx: &mut EvalContext,
@@ -359,10 +345,7 @@ pub fn native_curve_move(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "curve.move() requer um ponto".to_string(),
-        )]);
+        return Err(missing_arg_diags(Span::detached(), "start"));
     }
     let p = extract_curve_point(&args.items[0], "curve.move", "point")?;
     Ok(Value::Content(Content::curve_move(p.x, p.y)))
@@ -376,10 +359,7 @@ pub fn native_curve_line(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "curve.line() requer um ponto".to_string(),
-        )]);
+        return Err(missing_arg_diags(Span::detached(), "end"));
     }
     let p = extract_curve_point(&args.items[0], "curve.line", "point")?;
     Ok(Value::Content(Content::curve_line(p.x, p.y)))
@@ -393,10 +373,11 @@ pub fn native_curve_cubic(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.items.len() != 3 {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(crate::compiler::stdlib::arity_diags(
             Span::detached(),
-            "curve.cubic() requer 3 pontos (control1, control2, end)".to_string(),
-        )]);
+            args.items.len(),
+            &["control-start", "control-end", "end"],
+        ));
     }
     let c1 = extract_curve_point(&args.items[0], "curve.cubic", "control1")?;
     let c2 = extract_curve_point(&args.items[1], "curve.cubic", "control2")?;
@@ -412,10 +393,11 @@ pub fn native_curve_quad(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.items.len() != 2 {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(crate::compiler::stdlib::arity_diags(
             Span::detached(),
-            "curve.quad() requer 2 pontos (control, end)".to_string(),
-        )]);
+            args.items.len(),
+            &["control", "end"],
+        ));
     }
     let c = extract_curve_point(&args.items[0], "curve.quad", "control")?;
     let e = extract_curve_point(&args.items[1], "curve.quad", "end")?;
@@ -430,20 +412,21 @@ pub fn native_curve_close(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "curve.close() não aceita argumentos".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let mode = match args.named.get("mode") {
         None => CloseMode::Smooth,
         Some(Value::Str(value)) if value.as_str() == "smooth" => CloseMode::Smooth,
         Some(Value::Str(value)) if value.as_str() == "straight" => CloseMode::Straight,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+        Some(Value::Str(_)) => {
+            return Err(key_diags(
                 args.span,
-                format!("curve.close(mode): valor inesperado {}", other.type_name()),
-            )]);
+                MessageKey::Expected,
+                vec![MessageArg::Types(vec!["\"smooth\"".into(), "\"straight\"".into()])],
+            ));
+        }
+        Some(other) => {
+            return Err(found_diags(args.span, &["\"smooth\"", "\"straight\""], other));
         }
     };
     Ok(Value::Content(Content::curve_close(mode)))
@@ -462,7 +445,10 @@ mod tests {
         ]);
         let segment = call(native_curve_line, Args::positional(vec![point])).unwrap();
         let error = call(native_curve, Args::positional(vec![segment])).unwrap_err();
-        assert_eq!(error[0].message.as_str(), "cannot create curve with infinite size");
+        assert_eq!(
+            crate::entities::source_result::described(&error[0]),
+            "CurveInfiniteSize"
+        );
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/pagebreak.md
-//! @prompt-hash a88212a4
+//! @prompt-hash 1d2cf7a0
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -21,10 +21,7 @@ pub fn native_pagebreak(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "pagebreak() não aceita argumentos posicionais".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     let mut weak: bool = false;
@@ -35,21 +32,12 @@ pub fn native_pagebreak(
             "weak" => match value {
                 Value::Bool(b) => weak = *b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "pagebreak(weak:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             "to" => to = Some(extract_parity(value)?),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("pagebreak(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
