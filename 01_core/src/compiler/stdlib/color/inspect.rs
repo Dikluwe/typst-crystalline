@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color/inspect.md
-//! @prompt-hash c8b6514b
+//! @prompt-hash b8ac6549
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -21,19 +21,13 @@ pub(crate) fn native_color_components(
     let alpha = match args.named.get("alpha") {
         Some(Value::Bool(b)) => *b,
         Some(other) => {
-            return err_typed(format!(
-                "color.components: argumento 'alpha' deve ser Bool, recebeu {}",
-                other.type_name()
-            ))
+            return Err(found_diags(Span::detached(), &["boolean"], other))
         }
         None => true,
     };
     for key in args.named.keys() {
         if key.as_str() != "alpha" {
-            return err(format!(
-                "color.components(): argumento nomeado inesperado '{}'",
-                key
-            ));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     match args.items.as_slice() {
@@ -56,9 +50,10 @@ pub(crate) fn native_color_components(
                 .collect();
             Ok(Value::Array(items))
         }
-        _ => err(format!(
-            "color.components() requer 1 argumento (col), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self"],
         )),
     }
 }
@@ -76,8 +71,8 @@ pub(crate) fn native_color_space(
 ) -> SourceResult<Value> {
     use crate::entities::color::ColorSpace;
 
-    if !args.named.is_empty() {
-        return err("color.space() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col] => {
@@ -101,9 +96,10 @@ pub(crate) fn native_color_space(
             };
             Ok(value)
         }
-        _ => err(format!(
-            "color.space() requer 1 argumento (col), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self"],
         )),
     }
 }
@@ -115,17 +111,18 @@ pub(crate) fn native_color_to_hex(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return err("color.to-hex() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col] => {
             let c = extract_color_arg(col, "color.to-hex", "col")?;
             Ok(Value::Str(c.to_hex().into()))
         }
-        _ => err(format!(
-            "color.to-hex() requer 1 argumento (col), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self"],
         )),
     }
 }

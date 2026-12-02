@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/str_transform.md
-//! @prompt-hash 18b300e5
+//! @prompt-hash ca99e1aa
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -12,54 +12,35 @@ use super::*;
 /// {"nfc", "nfd", "nfkc", "nfkd"}; default "nfc". Não aceita argumentos posicionais.
 pub(super) fn str_normalize(s: EcoString, args: Args) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.normalize(): não aceita argumentos posicionais (use form:)".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(Span::detached()));
     }
+    const FORMS: &[&str] = &["\"nfc\"", "\"nfd\"", "\"nfkc\"", "\"nfkd\""];
     let form = match args.named.get("form") {
         None => "nfc".to_string(),
         Some(Value::Str(f)) => f.to_string(),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "str.normalize(): form espera str, recebeu {}",
-                    other.type_name()
-                ),
-            )])
-        }
+        Some(other) => return Err(found_diags(Span::detached(), FORMS, other)),
     };
     let normalized: String = match form.as_str() {
         "nfc" => s.nfc().collect(),
         "nfd" => s.nfd().collect(),
         "nfkc" => s.nfkc().collect(),
         "nfkd" => s.nfkd().collect(),
-        other => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "str.normalize(): forma desconhecida '{other}' (esperado nfc, nfd, nfkc, nfkd)"
-                ),
-            )])
-        }
+        _ => return Err(vec![expected_diag(Span::detached(), FORMS)]),
     };
     Ok(Value::Str(normalized.into()))
 }
 
 pub(super) fn str_replace(s: EcoString, args: Args) -> SourceResult<Value> {
     if args.named.keys().any(|name| name.as_str() != "count") {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let count = match args.named.get("count") {
         None => None,
         Some(Value::Int(count)) if *count >= 0 => Some(*count as usize),
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected non-negative integer, found {}", other.type_name()),
-            )])
+        Some(Value::Int(_)) => {
+            return Err(key_diags(args.span, MessageKey::NumberMustBeAtLeastZero, vec![]))
         }
+        Some(other) => return Err(found_diags(args.span, &["integer"], other)),
     };
     let (old, new) = expect_two_str(args, "str.replace()")?;
     let replaced = match count {
@@ -71,14 +52,11 @@ pub(super) fn str_replace(s: EcoString, args: Args) -> SourceResult<Value> {
 
 pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value> {
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     for name in args.named.keys() {
         if !matches!(name.as_str(), "at" | "repeat") {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
         }
     }
 
@@ -86,10 +64,7 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
         None | Some(Value::Bool(true)) => true,
         Some(Value::Bool(false)) => false,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected boolean, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["boolean"], &other)])
         }
     };
     let (trim_start, trim_end) = match args.named.get("at") {
@@ -100,18 +75,12 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
                 (Some(HAlign::Start), None) => (true, false),
                 (Some(HAlign::End), None) => (false, true),
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        "expected start or end alignment",
-                    )])
+                    return Err(key_diags(args.span, MessageKey::ExpectedStartOrEnd, vec![]))
                 }
             }
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected alignment, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["alignment"], &other)])
         }
     };
 
@@ -125,10 +94,7 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
         return Ok(Value::Str(result.into()));
     };
     let Value::Str(pattern) = pattern else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("expected string, found {}", pattern.type_name()),
-        )]);
+        return Err(vec![found_diag(args.span, &["string", "regex", "none"], &pattern)]);
     };
     if pattern.is_empty() {
         return Ok(Value::Str(s));
@@ -163,10 +129,7 @@ pub(super) fn str_split(s: EcoString, args: Args) -> SourceResult<Value> {
 pub(super) fn str_repeat(s: EcoString, args: Args) -> SourceResult<Value> {
     let n = expect_one_int(args, "str.repeat()")?;
     if n < 0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.repeat() requer inteiro não-negativo".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![]));
     }
     Ok(Value::Str(s.repeat(n as usize)))
 }
@@ -183,10 +146,7 @@ pub(super) fn str_to_unicode(s: EcoString) -> SourceResult<Value> {
     let mut chars = s.chars();
     match (chars.next(), chars.next()) {
         (Some(character), None) => Ok(Value::Int(character as i64)),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "expected exactly one character",
-        )]),
+        _ => Err(vec![key_diag(Span::detached(), MessageKey::ExpectedExactlyOneCharacter, vec![])]),
     }
 }
 

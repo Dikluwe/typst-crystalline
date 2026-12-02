@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/csv.md
-//! @prompt-hash ef16c766
+//! @prompt-hash fed3980a
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -89,7 +89,11 @@ fn decode_csv_impl(
             CsvErrorContext::Pure => {}
             CsvErrorContext::File(_, _) => {}
         }
-        vec![SourceDiagnostic::error(span, format!("failed to parse CSV ({cause})"))]
+        key_diags(
+            span,
+            MessageKey::FailedToParse,
+            vec![MessageArg::Name("CSV".into()), MessageArg::External(cause)],
+        )
     };
 
     let mut records = reader.records().enumerate();
@@ -186,13 +190,7 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected path, string, or bytes, found {}",
-                    vanilla_type_name(other)
-                ),
-            )])
+            Err(vec![found_diag(span, &["path", "string", "bytes"], &other)])
         }
         None => {
             if let Some(argument) = args
@@ -200,13 +198,13 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
                 .iter()
                 .find(|argument| argument.name.as_deref() == Some("source"))
             {
-                return Err(vec![SourceDiagnostic::error(
-                    argument.span,
-                    "the argument `source` is positional",
-                )
-                .with_hint("try removing `source:`")]);
+                return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("source".into())])
+                .with_hint_key(Message::new(
+                    MessageKey::TryRemovingName,
+                    vec![MessageArg::Name("source".into())],
+                ))]);
             }
-            Err(vec![SourceDiagnostic::error(args.span, "missing argument: source")])
+            Err(vec![missing_arg_diag(args.span, "source")])
         }
     }
 }
@@ -215,16 +213,16 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
 fn csv_finish_args(args: &Args) -> SourceResult<()> {
     let mut source_consumed = false;
     for argument in args.occurrence_sequence() {
-        let message = match argument.name.as_deref() {
+        let diagnostic = match argument.name.as_deref() {
             Some("delimiter" | "row-type") => continue,
             None if !source_consumed => {
                 source_consumed = true;
                 continue;
             }
-            Some(name) => format!("unexpected argument: {name}"),
-            None => "unexpected argument".into(),
+            Some(name) => unexpected_named_diag(argument.span, name),
+            None => unexpected_arg_diag(argument.span),
         };
-        return Err(vec![SourceDiagnostic::error(argument.span, message)]);
+        return Err(vec![diagnostic]);
     }
     Ok(())
 }
@@ -265,11 +263,17 @@ fn csv_delimiter(value: &Value) -> SourceResult<u8> {
             let mut chars = s.chars();
             match (chars.next(), chars.next()) {
                 (Some(c), None) if c.is_ascii() => Ok(c as u8),
-                (Some(_), None) => Err(err("delimiter must be an ASCII character")),
-                _ => Err(err("expected exactly one character")),
+                (Some(_), None) => {
+                    Err(key_diags(Span::detached(), MessageKey::DelimiterNotAscii, vec![]))
+                }
+                _ => Err(key_diags(
+                    Span::detached(),
+                    MessageKey::ExpectedExactlyOneCharacter,
+                    vec![],
+                )),
             }
         }
-        other => Err(err(format!("expected string, found {}", vanilla_type_name(other)))),
+        other => Err(found_diags(Span::detached(), &["string"], other)),
     }
 }
 
@@ -282,9 +286,9 @@ fn csv_row_type(value: &Value) -> SourceResult<RowType> {
         Value::Type(t) => match t {
             crate::entities::value::Type::Array => Ok(RowType::Array),
             crate::entities::value::Type::Dictionary => Ok(RowType::Dictionary),
-            _ => Err(err("expected `array` or `dictionary`")),
+            _ => Err(vec![expected_diag(Span::detached(), &["`array`", "`dictionary`"])]),
         },
-        other => Err(err(format!("expected type, found {}", vanilla_type_name(other)))),
+        other => Err(found_diags(Span::detached(), &["type"], other)),
     }
 }
 
@@ -326,8 +330,7 @@ pub fn native_csv(
         });
     }
     let (path, data) =
-        crate::compiler::stdlib::read_path_value(source, world, current_file)
-            .map_err(err)?;
+        crate::compiler::stdlib::read_path_value(source, world, current_file)?;
     let origin = args
         .occurrences
         .as_ref()

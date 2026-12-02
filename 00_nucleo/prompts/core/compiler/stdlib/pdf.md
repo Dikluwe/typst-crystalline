@@ -1,5 +1,5 @@
 # L0 — stdlib/pdf — PDF-specific functions
-Hash do Código: 63dad5f1
+Hash do Código: 010bcb38
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -53,3 +53,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The tests of this owner read keyed diagnostics through the test helper `described`; no message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

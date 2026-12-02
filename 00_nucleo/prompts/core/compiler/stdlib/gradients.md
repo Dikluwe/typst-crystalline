@@ -1,5 +1,5 @@
 # L0 — stdlib/gradients — gradient façade
-Hash do Código: 0cb5a989
+Hash do Código: 411b00b4
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/gradients.rs`
@@ -33,3 +33,7 @@ For coherent Args receiver transport when occurrence_sequence Some, prepend synt
 Cover 16static and corresponding instance functions, variant absent fields/kind-space function identity, resolved-auto/explicit monotonic offsets, wrong self/missing-extra/named/type/range/focal/dir exclusion, transformed sampling and empty samples. Linear non-dyadic 1/3,2/3 and right epsilon/Oklab-LinearRGB coincidence; repeat 2 three variants precise 1/6,1/3,2/3,5/6 and precise stops accessor; Radial 37.123456789% public components; Spot auto same-colorant/mixed/explicit process error and preserved carrier. Test Some/None Args/static-bound origins without runtime/API/syntax/diagnostic/coercion drift. Never assert focused method subset means full catalog/all render parity.
 
 Approved anti_alias materialization is scoped to stated fields/modifiers; receiver Args public evolution needs its own confirmed graph/gate. Existing constructors/render preserved with valid 1:1/pins, L0 before meaningful RED→GREEN/restricted reseal/build/full suites/lint. Generic ICC/luminance/Conic precision/Spot render/Parent contexts/other targets and historical variant warning/diagnostic gaps stay separate, no new public signature/default/phase/budget from this façade consolidation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The gradient constructors, accessors and modifiers report keyed messages: `GradientTwoStops` (hint `TryFillingSingleColor`), `GradientOffsetAllOrNone`, `GradientOffsetsMonotonic`, `GradientFirstStopZero`, `GradientLastStopFull` (with their `TryAddingOffsetToAllStops`, `TrySettingStopZero` and `TrySettingStopFull` hints), `GradientOffsetRange`, `GradientFocalRadius`, `GradientFocalCircle` (hints `TryFocalRadiusZero`, `TryFocalCenterAuto`), `GradientSharpTwoStops`, `GradientSmoothnessRange`, `GradientRepeatOnce`, `RatioOutOfRange`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`. The invented Portuguese messages now carry the vanilla text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,16 +1,22 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/toml_encode.md
-//! @prompt-hash 3176f9b5
+//! @prompt-hash 5cb5691e
 //! @layer L1
 //! @updated 2026-09-30
 
-use super::encoding::{textual_content_fields, textual_encoder_args};
+use super::encoding::{textual_content_fields, textual_encoder_args, EncodeError};
 use super::*;
 
-fn textual_toml_value(value: &Value) -> Result<::toml::Value, String> {
+fn textual_toml_value(value: &Value) -> Result<::toml::Value, EncodeError> {
     use ::toml::Value as Toml;
     Ok(match value {
-        Value::None => return Err("unsupported None value".into()),
+        Value::None => {
+            return Err(EncodeError::Diagnostics(key_diags(
+                Span::detached(),
+                MessageKey::UnsupportedNone,
+                vec![],
+            )))
+        }
         Value::Bool(value) => Toml::Boolean(*value),
         Value::Int(value) => Toml::Integer(*value),
         Value::Float(value) => Toml::Float(*value),
@@ -24,7 +30,7 @@ fn textual_toml_value(value: &Value) -> Result<::toml::Value, String> {
                 .iter()
                 .filter(|(_, value)| !matches!(value, Value::None))
                 .map(|(name, value)| Ok((name.to_string(), textual_toml_value(value)?)))
-                .collect::<Result<_, String>>()?,
+                .collect::<Result<_, EncodeError>>()?,
         ),
         Value::Content(_) | Value::LocatedContent(_, _) => {
             textual_toml_value(&Value::Dict(textual_content_fields(value)?))?
@@ -96,14 +102,11 @@ pub fn native_toml_encode(
     let encoded = textual_toml_value(&value).and_then(|value| {
         if pretty { ::toml::to_string_pretty(&value) } else { ::toml::to_string(&value) }
             .map(canonical_toml_strings)
-            .map_err(|error| error.to_string())
+            .map_err(|error| EncodeError::Reason(error.to_string()))
     });
-    encoded.map(|value| Value::Str(value.into())).map_err(|error| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!("failed to encode value as TOML ({error})"),
-        )]
-    })
+    encoded
+        .map(|value| Value::Str(value.into()))
+        .map_err(|error| error.into_diagnostics("TOML", span))
 }
 
 #[cfg(test)]
@@ -113,6 +116,14 @@ mod tests {
     #[test]
     fn none_in_toml_array_is_rejected() {
         let input = Value::Array(vec![Value::None]);
-        assert_eq!(textual_toml_value(&input).unwrap_err(), "unsupported None value");
+        let EncodeError::Diagnostics(diagnostics) =
+            textual_toml_value(&input).unwrap_err()
+        else {
+            panic!("keyed diagnostics expected")
+        };
+        assert_eq!(
+            diagnostics[0].keyed.as_ref().unwrap().key,
+            MessageKey::UnsupportedNone
+        );
     }
 }

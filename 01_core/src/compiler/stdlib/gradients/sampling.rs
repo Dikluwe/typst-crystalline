@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/sampling.md
-//! @prompt-hash 05eac21c
+//! @prompt-hash 2fc4a8bd
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -12,12 +12,7 @@ pub(super) fn sample_gradient(gradient: &Gradient, value: &Value) -> SourceResul
         Value::Angle(a) => {
             a.to_rad().rem_euclid(std::f64::consts::TAU) / std::f64::consts::TAU
         }
-        other => {
-            return gradient_error(format!(
-                "expected ratio or angle, found {}",
-                other.type_name()
-            ))
-        }
+        other => return Err(found_diags(Span::detached(), &["ratio", "angle"], other)),
     };
     Ok(Value::Color(match gradient {
         Gradient::Linear(v) => {
@@ -48,16 +43,17 @@ pub(crate) fn native_gradient_sample(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return gradient_error("unexpected named argument");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [Value::Gradient(g), t] => sample_gradient(g, t),
-        [] | [Value::Gradient(_)] => gradient_error("missing argument: t"),
+        [] => Err(missing_arg_diags(Span::detached(), "self")),
+        [Value::Gradient(_)] => Err(missing_arg_diags(Span::detached(), "t")),
         [other, ..] if !matches!(other, Value::Gradient(_)) => {
-            gradient_error(format!("expected gradient, found {}", other.type_name()))
+            Err(found_diags(Span::detached(), &["gradient"], other))
         }
-        _ => gradient_error("unexpected argument"),
+        _ => Err(unexpected_arg_diags(Span::detached())),
     }
 }
 
@@ -67,15 +63,13 @@ pub(crate) fn native_gradient_samples(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return gradient_error("unexpected named argument");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     let Some(Value::Gradient(g)) = args.items.first() else {
         return match args.items.first() {
-            Some(v) => {
-                gradient_error(format!("expected gradient, found {}", v.type_name()))
-            }
-            None => gradient_error("missing argument: self"),
+            Some(v) => Err(found_diags(Span::detached(), &["gradient"], v)),
+            None => Err(missing_arg_diags(Span::detached(), "self")),
         };
     };
     let values = args.items[1..]

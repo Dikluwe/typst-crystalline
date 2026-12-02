@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md
-//! @prompt-hash a7b12005
+//! @prompt-hash d453876c
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -287,9 +287,7 @@ pub fn native_bibliography(
             value @ (Value::Str(_) | Value::Path(_)) => {
                 let (rooted, bytes) =
                     crate::compiler::stdlib::read_path_value(value, world, current_file)
-                        .map_err(|message| {
-                            vec![SourceDiagnostic::error(Span::detached(), message)]
-                        })?;
+                        ?;
                 let path = rooted.vpath().get_with_slash();
                 let content = std::str::from_utf8(&bytes).map_err(|error| {
                     vec![SourceDiagnostic::error(

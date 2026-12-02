@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color/spot.md
-//! @prompt-hash 9066ab36
+//! @prompt-hash 189cdfa1
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -28,10 +28,10 @@ pub(crate) fn native_spot_colorant_construct(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
-        return err_typed(format!("unexpected argument: {key}"));
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     if args.items.len() > 2 {
-        return err_typed("unexpected argument");
+        return Err(unexpected_arg_diags(Span::detached()));
     }
 
     // `name` é genuinamente opcional (positional trailing-omittable); um
@@ -52,28 +52,28 @@ pub(crate) fn native_spot_colorant_construct(
         Some(Value::None) => None,
         Some(Value::Str(s)) => Some(s.clone()),
         Some(other) => {
-            return err_typed(format!(
-                "expected \"all\", string, or none, found {}",
-                vanilla_type_name(other)
+            return Err(found_diags(
+                Span::detached(),
+                &["\"all\"", "string", "none"],
+                other,
             ));
         }
     };
 
     let fallback = match fallback_arg {
-        None => return err_typed("missing argument: fallback"),
+        None => return Err(missing_arg_diags(Span::detached(), "fallback")),
         Some(Value::Color(Color::Spot(_))) => {
-            return err_typed("spot color found where process color is required");
+            return Err(key_diags(
+                Span::detached(),
+                MessageKey::SpotWhereProcessRequired,
+                vec![],
+            ));
         }
         Some(Value::Color(c)) => c.clone(),
         Some(Value::SpotColorant(_)) => {
-            return err_typed("expected color, found spot colorant");
+            return Err(vec![found_name_diag(Span::detached(), &["color"], "spot colorant")]);
         }
-        Some(other) => {
-            return err_typed(format!(
-                "expected color, found {}",
-                vanilla_type_name(other)
-            ));
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["color"], other)),
     };
 
     Ok(Value::SpotColorant(crate::entities::color::SpotColorant { name, fallback }))
@@ -87,41 +87,39 @@ pub(crate) fn native_spot_tint(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some(key) = args.named.keys().next() {
-        let message = if key == "value" {
-            "the argument `value` is positional".to_string()
+        let diagnostic = if key == "value" {
+            key_diag(
+                args.span,
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name("value".into())],
+            )
         } else {
-            format!("unexpected argument: {key}")
+            unexpected_named_diag(args.span, key)
         };
-        return Err(vec![SourceDiagnostic::error(args.span, message)]);
+        return Err(vec![diagnostic]);
     }
     let colorant = match args.items.first() {
         Some(Value::SpotColorant(colorant)) => colorant,
         Some(other) => {
-            return err_typed(format!(
-                "expected spot colorant, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["spot colorant"], other))
         }
-        None => return err_typed("missing argument: self"),
+        None => return Err(missing_arg_diags(Span::detached(), "self")),
     };
     let tint = match args.items.get(1) {
         Some(Value::Ratio(value)) => *value,
         Some(other) => {
-            return err_typed(format!(
-                "expected ratio, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["ratio"], other))
         }
-        None => return err_typed("missing argument: value"),
+        None => return Err(missing_arg_diags(Span::detached(), "value")),
     };
     if args.items.len() > 2 {
-        return err_typed("unexpected argument");
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     if tint.get() < 0.0 {
-        return err_typed("spot color tint must be positive");
+        return Err(key_diags(Span::detached(), MessageKey::SpotTintNegative, vec![]));
     }
     if tint.get() > 1.0 {
-        return err_typed("spot color tint must not exceed 100%");
+        return Err(key_diags(Span::detached(), MessageKey::SpotTintTooLarge, vec![]));
     }
     Ok(Value::Color(Color::Spot(SpotColor {
         colorant: Arc::new(colorant.clone()),

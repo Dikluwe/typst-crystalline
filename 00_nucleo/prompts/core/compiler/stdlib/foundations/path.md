@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/path
-Hash do Código: 42bc8e82
+Hash do Código: 9b29db09
 
 **Vanilla ratificado:** `a51e02804`
 
@@ -21,3 +21,5 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/path.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+`resolve_path_value` and `read_path_value` now return keyed diagnostics (`ExpectedFound` for a value that is not a path or string, `External` for the world's own error text) instead of `String`; their callers in loading, plugin, image and bibliography adapt. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

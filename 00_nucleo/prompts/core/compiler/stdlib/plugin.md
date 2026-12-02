@@ -1,5 +1,5 @@
 # L0 — stdlib/plugin — WASM plugin language builtins
-Hash do Código: 819f20bd
+Hash do Código: f5c0e3ef
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/plugin.rs`
@@ -33,3 +33,7 @@ Only private test MockWorld derives Default replacing identical manual impl: fil
 Use L1 CountingHost/mock/private fixtures(no real WASM required) plus real-host wiring e2e: source Path/Str/Bytes→module, exports/call/import, load/exports/call/transition errors verbatim, host absence, named/arity/nonbytes, call cache once and unique names. Transition base unchanged/derived mutated/chained a→ab/cache once/missing func/wrong native/nonbytes/call arity; args.span==actual list, no detached. E2E binary mut WASM and exact garbage parse after wat-off. Record commands/literal results, full workspace/build/all-target check/core/test inventory/Rustdoc/Clippy/fmt/strict lineage/zero crystalline violations, L0 first/restricted reseal after actual required confirmation; no early global reseal from historical hash note.
 
 Known cross-owner gaps: named source/func positional hints versus module helper errors, anonymous upstream versus named plugin Module missing-field diagnostic, exact per-arg/callee underline and other consumers' read-prefix differences. Old inability to construct bytes/read in documents was a historical testability limitation, not current admission scope; both language and Rust controls remain. Engine mechanics/fuel/encoders/host installation stay L3/L4. No cache/transition/public ABI/new default-phase changes or inferred performance from pure delegation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

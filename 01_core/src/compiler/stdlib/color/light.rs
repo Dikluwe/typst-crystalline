@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color/light.md
-//! @prompt-hash c660c777
+//! @prompt-hash 01ced471
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -14,8 +14,8 @@ pub(crate) fn native_color_lighten(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return err("color.lighten() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col, amount] => {
@@ -23,9 +23,10 @@ pub(crate) fn native_color_lighten(
             let a = extract_ratio_arg(amount, "color.lighten", "amount")?;
             Ok(Value::Color(c.lighten(a)))
         }
-        _ => err(format!(
-            "color.lighten() requer 2 argumentos (col, amount), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self", "factor"],
         )),
     }
 }
@@ -38,8 +39,8 @@ pub(crate) fn native_color_darken(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return err("color.darken() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col, amount] => {
@@ -47,9 +48,10 @@ pub(crate) fn native_color_darken(
             let a = extract_ratio_arg(amount, "color.darken", "amount")?;
             Ok(Value::Color(c.darken(a)))
         }
-        _ => err(format!(
-            "color.darken() requer 2 argumentos (col, amount), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self", "factor"],
         )),
     }
 }

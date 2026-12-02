@@ -1,22 +1,21 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/validation.md
-//! @prompt-hash 19ba52b5
+//! @prompt-hash adec4156
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Algoritmos de `collections::validation`.
 
+#[cfg(test)]
+use crate::entities::source_result::described;
 use super::*;
 
 pub(super) fn ensure_no_args(args: &Args) -> SourceResult<()> {
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {name}"),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
     }
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     Ok(())
 }
@@ -50,17 +49,31 @@ pub(super) fn str_no_args(
 
 pub(super) fn optional_default(args: &Args) -> SourceResult<Option<Value>> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     for name in args.named.keys() {
         if name != "default" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
         }
     }
     Ok(args.named.get("default").cloned())
+}
+
+/// The parameter names of the language's method behind `context`, in order.
+fn parameter_names(context: &str) -> &'static [&'static str] {
+    match context {
+        "dict.at()" | "dict.remove()" => &["key"],
+        "dict.insert()" => &["key", "value"],
+        "dict.update()" => &["other"],
+        "dict.map()" | "dict.filter()" => &["mapper"],
+        "str.split()" => &["pattern"],
+        "str.replace()" => &["pattern", "replacement"],
+        "str.repeat()" => &["count"],
+        "array.chunks()" => &["chunk-size"],
+        "array.windows()" => &["window-size"],
+        "array.at()" | "str.at()" | "str.char-at()" => &["index"],
+        _ => &["value"],
+    }
 }
 
 pub(super) fn expect_str_value(
@@ -69,18 +82,8 @@ pub(super) fn expect_str_value(
 ) -> SourceResult<(EcoString, Value)> {
     match args.items.as_slice() {
         [Value::Str(key), value] => Ok((key.clone(), value.clone())),
-        [other, ..] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}: primeiro argumento deve ser string, recebeu {}",
-                context,
-                other.type_name()
-            ),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} requer 2 argumentos posicionais", context),
-        )]),
+        [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
     }
 }
 
@@ -156,28 +159,20 @@ pub(super) fn expect_one_func(args: Args, context: &str) -> SourceResult<Func> {
         _ => "function",
     };
     if !args.named.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![key_diag(
             args.span,
-            format!("the argument `{parameter}` is positional"),
+            MessageKey::PositionalNamed,
+            vec![MessageArg::Name(parameter.into())],
         )]);
     }
     match args.items.as_slice() {
         [Value::Func(f)] => Ok(f.clone()),
         [Value::Type(t)] => type_as_callable(*t).ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{} espera função, recebeu {}", context, t.name()),
-            )]
+            vec![found_name_diag(Span::detached(), &["function"], t.name())]
         }),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} espera função, recebeu {}", context, other.type_name()),
-        )]),
-        [] => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("missing argument: {parameter}"),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+        [other] => Err(found_diags(Span::detached(), &["function"], other)),
+        [] => Err(vec![missing_arg_diag(args.span, parameter)]),
+        _ => Err(vec![unexpected_arg_diag(args.span)]),
     }
 }
 
@@ -187,28 +182,16 @@ pub(super) fn expect_one_dict(
 ) -> SourceResult<IndexMap<EcoString, Value, FxBuildHasher>> {
     match args.items.as_slice() {
         [Value::Dict(d)] => Ok(d.clone()),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} espera dicionário, recebeu {}", context, other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} requer 1 argumento posicional", context),
-        )]),
+        [other] => Err(found_diags(Span::detached(), &["dictionary"], other)),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
     }
 }
 
 pub(super) fn expect_one_str(args: Args, context: &str) -> SourceResult<EcoString> {
     match args.items.as_slice() {
         [Value::Str(s)] => Ok(s.clone()),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} espera string, recebeu {}", context, other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} requer 1 argumento posicional", context),
-        )]),
+        [other] => Err(found_diags(Span::detached(), &["string"], other)),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
     }
 }
 
@@ -218,40 +201,17 @@ pub(super) fn expect_two_str(
 ) -> SourceResult<(EcoString, EcoString)> {
     match args.items.as_slice() {
         [Value::Str(a), Value::Str(b)] => Ok((a.clone(), b.clone())),
-        [Value::Str(_), other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}: segundo argumento deve ser string, recebeu {}",
-                context,
-                other.type_name()
-            ),
-        )]),
-        [other, ..] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}: primeiro argumento deve ser string, recebeu {}",
-                context,
-                other.type_name()
-            ),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} requer 2 argumentos posicionais", context),
-        )]),
+        [Value::Str(_), other] => Err(found_diags(Span::detached(), &["string"], other)),
+        [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
     }
 }
 
 pub(super) fn expect_one_int(args: Args, context: &str) -> SourceResult<i64> {
     match args.items.as_slice() {
         [Value::Int(i)] => Ok(*i),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} espera inteiro, recebeu {}", context, other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{} requer 1 argumento posicional", context),
-        )]),
+        [other] => Err(found_diags(Span::detached(), &["integer"], other)),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
     }
 }
 
@@ -386,7 +346,7 @@ mod batch_f_tests {
         )
         .0
         .unwrap_err();
-        assert_eq!(errors[0].message, "missing argument: fallback");
+        assert_eq!(described(&errors[0]), "MissingArgument(fallback)");
     }
 
     #[test]
@@ -414,7 +374,7 @@ mod batch_f_tests {
         )
         .0
         .unwrap_err();
-        assert_eq!(errors[0].message, "expected boolean, found label");
+        assert_eq!(described(&errors[0]), "ExpectedFound(boolean, label)");
     }
     #[test]
     fn batch_f_higher_order_legacy_alias_and_unsupported_types() {

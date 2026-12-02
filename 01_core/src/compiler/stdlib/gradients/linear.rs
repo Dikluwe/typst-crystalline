@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/linear.md
-//! @prompt-hash a6ba3ee6
+//! @prompt-hash 5ddb2d17
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -15,23 +15,15 @@ pub fn native_gradient_linear(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "a gradient must have at least two stops".to_string(),
-        )]);
+        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
+            .with_hint_key(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let angle = match args.named.get("angle") {
         Some(Value::Angle(a)) => *a,
         Some(Value::Float(f)) => Angle::rad(*f),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "gradient.linear(angle): espera Angle ou Float, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(Span::detached(), &["angle"], other))
         }
         None => match args.named.get("dir") {
             Some(Value::Dir(Dir::LTR)) | None => Angle::rad(0.0),
@@ -39,10 +31,7 @@ pub fn native_gradient_linear(
             Some(Value::Dir(Dir::TTB)) => Angle::deg(90.0),
             Some(Value::Dir(Dir::BTT)) => Angle::deg(270.0),
             Some(other) => {
-                return gradient_error(format!(
-                    "expected direction, found {}",
-                    other.type_name()
-                ))
+                return Err(found_diags(Span::detached(), &["direction"], other))
             }
         },
     };
@@ -60,10 +49,7 @@ pub fn native_gradient_linear(
             && key != "relative"
             && (key != "dir" || args.named.contains_key("angle"))
         {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("gradient.linear: argumento nomeado inesperado '{}' (esperado: angle, space, relative)", key),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 

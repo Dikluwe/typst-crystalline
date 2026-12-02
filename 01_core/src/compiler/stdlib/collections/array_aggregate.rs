@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_aggregate.md
-//! @prompt-hash 4e350070
+//! @prompt-hash ccd3ddf2
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -12,10 +12,7 @@ pub(super) fn array_sum(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
     if arr.is_empty() {
         return default.ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "cannot sum an empty array without a default value",
-            )]
+            vec![key_diag(args.span, MessageKey::SumOfEmptyArray, vec![])]
         });
     }
     let mut sum_int = 0i64;
@@ -28,10 +25,7 @@ pub(super) fn array_sum(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
                     sum_float += i as f64;
                 } else {
                     sum_int = sum_int.checked_add(i).ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            "array.sum(): overflow de inteiro".to_string(),
-                        )]
+                        key_diags(Span::detached(), MessageKey::ValueTooLarge, vec![])
                     })?;
                 }
             }
@@ -41,10 +35,16 @@ pub(super) fn array_sum(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
                 has_float = true;
             }
             _ => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     Span::detached(),
-                    format!("array.sum() não suporta valor {}", v.type_name()),
-                )]);
+                    MessageKey::CannotAdd,
+                    vec![
+                        MessageArg::Type(
+                            if has_float { "float" } else { "integer" }.to_string(),
+                        ),
+                        MessageArg::Type(vanilla_type_name(&v).to_string()),
+                    ],
+                ));
             }
         }
     }
@@ -55,10 +55,7 @@ pub(super) fn array_product(arr: Vec<Value>, args: Args) -> SourceResult<Value> 
     let default = optional_default(&args)?;
     if arr.is_empty() {
         return default.ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "cannot calculate the product of an empty array without a default value",
-            )]
+            vec![key_diag(args.span, MessageKey::ProductOfEmptyArray, vec![])]
         });
     }
     let mut product = Value::Int(1);
@@ -68,7 +65,7 @@ pub(super) fn array_product(arr: Vec<Value>, args: Args) -> SourceResult<Value> 
             product,
             value,
         )
-        .map_err(|message| vec![SourceDiagnostic::error(args.span, message)])?;
+        .map_err(|message| external_diags(args.span, message))?;
     }
     Ok(product)
 }
@@ -80,26 +77,14 @@ pub(super) fn array_fold(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
+    let given = args.items.len();
     let mut items = args.items.into_iter();
-    let start = items.next().unwrap_or(Value::None);
-    let reducer = match items.next() {
-        Some(Value::Func(f)) => f,
-        Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "array.fold() espera função como reducer, recebeu {}",
-                    other.type_name()
-                ),
-            )]);
-        }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "array.fold() requer start e reducer como argumentos posicionais"
-                    .to_string(),
-            )]);
-        }
+    let (Some(start), Some(reducer)) = (items.next(), items.next()) else {
+        return Err(arity_diags(Span::detached(), given, &["init", "folder"]));
+    };
+    let reducer = match reducer {
+        Value::Func(f) => f,
+        other => return Err(found_diags(Span::detached(), &["function"], &other)),
     };
     let mut acc = start;
     for item in arr {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_predicate.md
-//! @prompt-hash a4127ad9
+//! @prompt-hash 02417e84
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -8,7 +8,6 @@
 
 use super::*;
 use crate::compiler::eval::operators::equality::values_eq;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::operators::ordering::compare;
 use std::cmp::Ordering;
 
@@ -20,15 +19,12 @@ pub(super) fn array_sorted(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
 
     let mut unknown = args.named.keys().filter(|k| !matches!(k.as_str(), "key" | "by"));
     if let Some(bad) = unknown.next() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("unexpected argument: {}", bad.as_str()),
-        )]);
+        return Err(vec![unexpected_named_diag(args.span, bad.as_str())]);
     }
 
     let callable = |name: &str| -> SourceResult<Option<Func>> {
@@ -36,15 +32,9 @@ pub(super) fn array_sorted(
             None => Ok(None),
             Some(Value::Func(func)) => Ok(Some(func.clone())),
             Some(Value::Type(ty)) => type_as_callable(*ty).map(Some).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected function, found {}", ty.name()),
-                )]
+                vec![found_name_diag(args.span, &["function"], ty.name())]
             }),
-            Some(other) => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected function, found {}", other.type_name()),
-            )]),
+            Some(other) => Err(vec![found_diag(args.span, &["function"], &other)]),
         }
     };
     let key = callable("key")?;
@@ -75,10 +65,7 @@ pub(super) fn array_sorted(
                 engine,
             )? {
                 Value::Bool(value) => Ok(value),
-                other => Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected boolean, found {}", vanilla_type_name(&other)),
-                )]),
+                other => Err(vec![found_diag(args.span, &["boolean"], &other)]),
             }
         };
         // Só troca quando o par inverso está em ordem: `<` e `<=` são estáveis.
@@ -89,7 +76,7 @@ pub(super) fn array_sorted(
         keyed = merge_sort(keyed, &mut |earlier, later| {
             compare(&later.0, &earlier.0)
                 .map(Ordering::is_ge)
-                .map_err(|error| vec![SourceDiagnostic::error(args.span, error)])
+                .map_err(|error| external_diags(args.span, error))
         })?;
     }
 
@@ -141,15 +128,7 @@ pub(super) fn array_filter(
             Value::Bool(true) => out.push(v),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(span, &["boolean"], &other)])
             }
         }
     }
@@ -194,15 +173,7 @@ pub(super) fn array_find(
             Value::Bool(true) => return Ok(v),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(span, &["boolean"], &other)])
             }
         }
     }
@@ -224,15 +195,7 @@ pub(super) fn array_position(
             Value::Bool(true) => return Ok(Value::Int(index as i64)),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["boolean"], &other)])
             }
         }
     }
@@ -255,15 +218,7 @@ pub(super) fn array_any(
             Value::Bool(true) => return Ok(Value::Bool(true)),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(span, &["boolean"], &other)])
             }
         }
     }
@@ -295,15 +250,7 @@ pub(super) fn array_all_with_pred(
             Value::Bool(false) => return Ok(Value::Bool(false)),
             Value::Bool(true) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other,
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["boolean"], &other)])
             }
         }
     }
@@ -318,17 +265,14 @@ pub(super) fn array_dedup(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() || args.named.keys().any(|name| name.as_str() != "key") {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let key = match args.named.get("key") {
         None => None,
         Some(Value::Func(func)) => Some(func.clone()),
         Some(Value::Type(t)) => type_as_callable(*t),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected function, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["function"], &other)])
         }
     };
     if key.is_none() {

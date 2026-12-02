@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/arguments
-Hash do Código: 08e24a76
+Hash do Código: 22aea764
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/arguments.rs`
@@ -14,3 +14,7 @@ Own only the arguments regression tests and their local fixtures/assertions. Use
 Verify the owned behavior through local tests and its existing integrations.
 Preserve public paths and observable results. Ownership, nucleus integrity and
 lineage checks must remain valid; no unrelated consumer is authorized by this prompt.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The tests of this owner read keyed diagnostics through the test helper `described`; no message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

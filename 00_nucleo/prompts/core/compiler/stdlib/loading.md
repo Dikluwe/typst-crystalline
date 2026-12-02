@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: 76e28276
+Hash do Código: 2a861944
 
 ## Evidence and classification
 
@@ -90,3 +90,7 @@ Keep decode_cbor, decode_csv and RowType reexports test-only under cfg(test) in 
 ## Historical provenance
 
 The complete original, measurements and partial supersessions are retained at `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/compiler/stdlib/loading.md`. Historical construction records remain under `lab/history/construction/records/00_nucleo/materialization/`. Their task numbers coordinate provenance; this current owner contract is organized by responsibility, acceptance and open scope.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

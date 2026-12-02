@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access
-Hash do Código: 6a1b6a1c
+Hash do Código: a6c22061
 
 
 **Layer:** L1
@@ -336,3 +336,7 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 Re-export `get_rule_callee_error` from the field module to the evaluator.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The tests of this owner read keyed diagnostics through the test helper `described`; no message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

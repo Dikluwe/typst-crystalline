@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/toml.md
-//! @prompt-hash 0c235073
+//! @prompt-hash fc91731f
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -12,9 +12,15 @@ use super::*;
 
 pub fn decode_toml(bytes: &[u8]) -> SourceResult<Value> {
     let s = std::str::from_utf8(bytes)
-        .map_err(|_| err("toml: ficheiro não é UTF-8 válido"))?;
+        .map_err(|_| key_diags(Span::detached(), MessageKey::DataNotValidUtf8, vec![]))?;
     let v: ::toml::Value =
-        ::toml::from_str(s).map_err(|e| err(format!("toml inválido: {e}")))?;
+        ::toml::from_str(s).map_err(|e| {
+            key_diags(
+                Span::detached(),
+                MessageKey::FailedToParse,
+                vec![MessageArg::Name("TOML".into()), MessageArg::External(e.to_string())],
+            )
+        })?;
     Ok(toml_to_value(v))
 }
 

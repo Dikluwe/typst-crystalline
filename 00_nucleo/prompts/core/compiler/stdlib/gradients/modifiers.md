@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/modifiers
-Hash do Código: c4617df9
+Hash do Código: 650aa14e
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Reconstruct gradients and apply sharp/repeat while preserving variant parameters
 ## Acceptance
 
 Preserve the L1 suite and gradient tests; `crystalline-lint .` must validate ownership and hashes. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The gradient constructors, accessors and modifiers report keyed messages: `GradientTwoStops` (hint `TryFillingSingleColor`), `GradientOffsetAllOrNone`, `GradientOffsetsMonotonic`, `GradientFirstStopZero`, `GradientLastStopFull` (with their `TryAddingOffsetToAllStops`, `TrySettingStopZero` and `TrySettingStopFull` hints), `GradientOffsetRange`, `GradientFocalRadius`, `GradientFocalCircle` (hints `TryFocalRadiusZero`, `TryFocalCenterAuto`), `GradientSharpTwoStops`, `GradientSmoothnessRange`, `GradientRepeatOnce`, `RatioOutOfRange`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`. The invented Portuguese messages now carry the vanilla text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/cbor.md
-//! @prompt-hash f7bef208
+//! @prompt-hash cb7746ad
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -21,10 +21,22 @@ pub fn decode_cbor(bytes: &[u8]) -> SourceResult<Value> {
 fn decode_cbor_with_source(bytes: &[u8], path: Option<&str>) -> SourceResult<Value> {
     let v: ciborium::value::Value =
         ciborium::from_reader(bytes).map_err(|e| match path {
-            Some(p) => {
-                err(format!("failed to parse CBOR ({} in {p})", cbor_error_reason(&e)))
-            }
-            None => err(format!("failed to parse CBOR ({})", cbor_error_reason(&e))),
+            Some(p) => key_diags(
+                Span::detached(),
+                MessageKey::FailedToParse,
+                vec![
+                    MessageArg::Name("CBOR".into()),
+                    MessageArg::External(format!("{} in {p}", cbor_error_reason(&e))),
+                ],
+            ),
+            None => key_diags(
+                Span::detached(),
+                MessageKey::FailedToParse,
+                vec![
+                    MessageArg::Name("CBOR".into()),
+                    MessageArg::External(cbor_error_reason(&e)),
+                ],
+            ),
         })?;
     cbor_to_value(v)
 }
@@ -52,7 +64,7 @@ fn cbor_to_value(v: ciborium::value::Value) -> SourceResult<Value> {
             let n: i128 = i.into();
             i64::try_from(n)
                 .map(Value::Int)
-                .map_err(|_| err("cbor: inteiro fora de i64"))
+                .map_err(|_| key_diags(Span::detached(), MessageKey::IntegerTooLarge, vec![]))
         }
         C::Float(f) => Ok(Value::Float(f)),
         C::Text(s) => Ok(Value::Str(s.into())),
@@ -72,13 +84,19 @@ fn cbor_to_value(v: ciborium::value::Value) -> SourceResult<Value> {
             for (k, val) in m {
                 let key = match cbor_to_value(k)? {
                     Value::Str(s) => s,
-                    _ => return Err(err("cbor: chave de mapa não-string sem suporte")),
+                    _ => {
+                        return Err(key_diags(
+                            Span::detached(),
+                            MessageKey::MapKeyMustBeString,
+                            vec![],
+                        ))
+                    }
                 };
                 d.insert(key, cbor_to_value(val)?);
             }
             Ok(Value::Dict(d))
         }
-        _ => Err(err("cbor: variante sem suporte")),
+        _ => Err(key_diags(Span::detached(), MessageKey::UnsupportedValue, vec![])),
     }
 }
 
@@ -121,13 +139,19 @@ pub fn native_cbor_encode(
             let cbor_val = value_to_cbor(v);
             let mut buf = Vec::new();
             ciborium::into_writer(&cbor_val, &mut buf)
-                .map_err(|e| err(format!("cbor.encode(): falha ao codificar: {e}")))?;
+                .map_err(|e| {
+                    key_diags(
+                        Span::detached(),
+                        MessageKey::FailedToEncode,
+                        vec![
+                            MessageArg::Name("CBOR".into()),
+                            MessageArg::External(e.to_string()),
+                        ],
+                    )
+                })?;
             Ok(Value::Bytes(Bytes::new(buf)))
         }
-        _ => Err(err(format!(
-            "cbor.encode() requer 1 argumento, recebeu {}",
-            args.items.len()
-        ))),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["value"])),
     }
 }
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/array_access — Array access
-Hash do Código: 2215553a
+Hash do Código: 451a5077
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/array_access.rs`
@@ -24,3 +24,7 @@ The L1 suite and `crystalline-lint .` must remain regression-free. Vanilla compa
 `00_nucleo/prompts/core/compiler/eval/operators/equality.md`, never Rust equality.
 Measured and approved in
 `00_nucleo/diagnostics/value-comparison-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The collection methods (array, dictionary, string, bytes and `arguments`) report keyed messages: `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `NumberMustBePositive`, `NumberMustBeAtLeastZero` and the new `ArrayIsEmpty`, `StringIsEmpty`, `SumOfEmptyArray`, `ProductOfEmptyArray`, `ArrayIndexOutOfBounds`, `ArrayIndexOutOfBoundsNoDefault`, `ByteIndexOutOfBounds`, `ByteIndexOutOfBoundsNoDefault`, `StringIndexOutOfBounds`, `StringIndexOutOfBoundsNoDefault`, `StringIndexNotCharBoundary`, `EndCountExclusive`, `CannotAdd`, `ValueTooLarge`, `ZipSecondArrayLength`, `ZipArrayLength`, `ExpectedPairsFound`, `ExpectedKeyStringFound`, `ExpectedPairLength`, `DictMissingKey`, `DictMissingKeyNoDefault`, `NoPositionalArgumentNoDefault`, `NoNamedArgumentNoDefault`, `TypeHasNoMethod`, `Expected`, `ExpectedStartOrEnd` and `ExpectedExactlyOneCharacter`. Messages that were Portuguese now carry the vanilla text. Errors of the language's own operators (`join`, `compare`, `+`) are carried as `External` until their owners migrate. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

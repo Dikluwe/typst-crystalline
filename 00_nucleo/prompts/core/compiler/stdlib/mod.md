@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: c5ab179d
+Hash do Código: cf2b6441
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -186,3 +186,7 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 Re-export `specified_stroke`, which get rules use to read a stroke the way set rules give it.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The shared helpers `err` and `expect_no_named` no longer build Portuguese text: `err` carries its text as an `External` keyed message and `expect_no_named` reports `UnexpectedNamedArgument`. New keyed helpers (`key_diag`, `found_diag`, `unexpected_named_diag`, `missing_arg_diag`, `arity_diags`, `external_diag` and their list forms) let every owner report `ExpectedFound`, `MissingArgument` and `UnexpectedArgument` without text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

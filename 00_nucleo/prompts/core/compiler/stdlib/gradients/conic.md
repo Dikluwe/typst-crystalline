@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/conic
-Hash do Código: adc41185
+Hash do Código: 0d4c007a
 
 ## Ownership and evidence
 
@@ -12,3 +12,7 @@ Construct a conic gradient with center and angle. Preserve signatures, defaults,
 ## Acceptance
 
 Preserve the L1 suite and gradient tests; `crystalline-lint .` must validate ownership and hashes. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The gradient constructors, accessors and modifiers report keyed messages: `GradientTwoStops` (hint `TryFillingSingleColor`), `GradientOffsetAllOrNone`, `GradientOffsetsMonotonic`, `GradientFirstStopZero`, `GradientLastStopFull` (with their `TryAddingOffsetToAllStops`, `TrySettingStopZero` and `TrySettingStopFull` hints), `GradientOffsetRange`, `GradientFocalRadius`, `GradientFocalCircle` (hints `TryFocalRadiusZero`, `TryFocalCenterAuto`), `GradientSharpTwoStops`, `GradientSmoothnessRange`, `GradientRepeatOnce`, `RatioOutOfRange`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`. The invented Portuguese messages now carry the vanilla text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

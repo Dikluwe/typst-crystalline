@@ -1872,12 +1872,18 @@ mod integration {
         std::fs::write(dir.path().join("logo.png"), &bytes).unwrap();
         let source = world.source(world.main()).unwrap();
         let e = do_eval(&world, &source).unwrap_err();
+        use typst_core::entities::source_result::{MessageArg, MessageKey};
         assert!(
-            e.iter().any(|d| d.message.contains(
-                "failed to convert to string (file is not valid UTF-8 in /logo.png:1:1)"
-            )),
-            "mensagem inesperada: {:?}",
-            e.iter().map(|d| d.message.to_string()).collect::<Vec<_>>()
+            e.iter().any(|d| d.keyed.as_ref().is_some_and(|keyed| {
+                keyed.key == MessageKey::FileNotValidUtf8
+                    && keyed.args
+                        == [
+                            MessageArg::Name("/logo.png".into()),
+                            MessageArg::Int(1),
+                            MessageArg::Int(1),
+                        ]
+            })),
+            "mensagem inesperada: {e:?}"
         );
     }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash ddc77230
+//! @prompt-hash 9462b622
 //! @layer L2
 //! @updated 2026-08-23
 //!

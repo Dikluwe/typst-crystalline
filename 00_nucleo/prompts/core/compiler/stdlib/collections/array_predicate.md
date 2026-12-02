@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/array_predicate — Array predicates and ordering
-Hash do Código: 19041925
+Hash do Código: f096a4a2
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/array_predicate.rs`
@@ -43,3 +43,7 @@ key. Preserve Decimal and Version key sorting and all existing controls.
 Package approved on 2026-11-24 (“Aprovo A–F”):
 `00_nucleo/diagnostics/value-comparison-package-2026-11-24.pt-BR.md`. The earlier Decimal and Version
 corrections are in this file at commit `f2c737125`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The collection methods (array, dictionary, string, bytes and `arguments`) report keyed messages: `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `NumberMustBePositive`, `NumberMustBeAtLeastZero` and the new `ArrayIsEmpty`, `StringIsEmpty`, `SumOfEmptyArray`, `ProductOfEmptyArray`, `ArrayIndexOutOfBounds`, `ArrayIndexOutOfBoundsNoDefault`, `ByteIndexOutOfBounds`, `ByteIndexOutOfBoundsNoDefault`, `StringIndexOutOfBounds`, `StringIndexOutOfBoundsNoDefault`, `StringIndexNotCharBoundary`, `EndCountExclusive`, `CannotAdd`, `ValueTooLarge`, `ZipSecondArrayLength`, `ZipArrayLength`, `ExpectedPairsFound`, `ExpectedKeyStringFound`, `ExpectedPairLength`, `DictMissingKey`, `DictMissingKeyNoDefault`, `NoPositionalArgumentNoDefault`, `NoNamedArgumentNoDefault`, `TypeHasNoMethod`, `Expected`, `ExpectedStartOrEnd` and `ExpectedExactlyOneCharacter`. Messages that were Portuguese now carry the vanilla text. Errors of the language's own operators (`join`, `compare`, `+`) are carried as `External` until their owners migrate. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

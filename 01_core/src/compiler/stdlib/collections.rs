@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections.md
-//! @prompt-hash 90208db0
+//! @prompt-hash 85407a8c
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -8,6 +8,8 @@
 //! Os algoritmos residem nos módulos filhos por comportamento.
 
 
+#[cfg(test)]
+use crate::entities::source_result::described;
 use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
@@ -26,7 +28,14 @@ use crate::entities::args::Args;
 use crate::entities::bytes::Bytes;
 use crate::entities::engine::Engine;
 use crate::entities::func::Func;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, external_diags, found_diag, found_diags,
+    found_name_diag, key_diag, key_diags, missing_arg_diag, unexpected_arg_diag,
+    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
+};
 use crate::entities::span::Span;
 use crate::entities::value::{Type, Value};
 
@@ -553,27 +562,19 @@ fn static_collection_call(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     if args.named.contains_key("self") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "the argument `self` is positional".to_string(),
-        )]);
+        return Err(vec![key_diag(args.span, MessageKey::PositionalNamed, vec![MessageArg::Name("self".into())])]);
     }
     let Some(target) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: self")]);
+        return Err(vec![missing_arg_diag(args.span, "self")]);
     };
     if target.type_of() != expected {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![found_diag(
             args.span,
-            format!(
-                "expected {}, found {}",
-                match expected {
-                    Type::Str => "string",
-                    _ => expected.name(),
-                },
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                    target
-                )
-            ),
+            &[match expected {
+                Type::Str => "string",
+                _ => expected.name(),
+            }],
+            target,
         )]);
     }
     let mut delegated = args.clone();
@@ -588,9 +589,10 @@ fn static_collection_call(
         engine,
     )
     .unwrap_or_else(|| {
-        Err(vec![SourceDiagnostic::error(
+        Err(vec![key_diag(
             args.span,
-            format!("type {} has no method `{method}`", expected.name()),
+            MessageKey::TypeHasNoMethod,
+            vec![MessageArg::Type(expected.name().into()), MessageArg::Name(method.into())],
         )])
     })
 }
@@ -738,8 +740,8 @@ mod tests {
         let err =
             bytes_at(bytes, make_args(vec![Value::Int(3)], None), None).unwrap_err();
         assert_eq!(
-            err[0].message,
-            "byte index out of bounds (index: 3, len: 3) and no default value was specified"
+            described(&err[0]),
+            "ByteIndexOutOfBoundsNoDefault(3, 3)"
         );
     }
 
@@ -830,12 +832,7 @@ mod tests {
         let arr = vec![Value::Int(10), Value::Int(20)];
         let args = make_args(vec![Value::Int(5)], None);
         let err = array_at(arr, args).unwrap_err();
-        assert!(
-            err[0].message.contains("out of bounds")
-                && err[0].message.contains("no default"),
-            "mensagem inesperada: {:?}",
-            err[0].message
-        );
+        assert_eq!(described(&err[0]), "ArrayIndexOutOfBoundsNoDefault(5, 2)");
     }
 
     #[test]
@@ -937,7 +934,7 @@ mod tests {
         let args =
             make_args(vec![Value::Int(1), Value::Int(2)], Some(("count", Value::Int(2))));
         let err = array_slice(arr, args).unwrap_err();
-        assert!(err[0].message.contains("mutually exclusive"), "msg: {}", err[0].message);
+        assert_eq!(described(&err[0]), "EndCountExclusive");
     }
 
     #[test]
@@ -946,11 +943,7 @@ mod tests {
         let arr = ints(&[1, 2, 3, 4]);
         let args = make_args(vec![Value::Int(10)], None);
         let err = array_slice(arr, args).unwrap_err();
-        assert!(
-            err[0].message.contains("out of bounds (index: 10, len: 4)"),
-            "msg: {}",
-            err[0].message
-        );
+        assert_eq!(described(&err[0]), "ArrayIndexOutOfBounds(10, 4)");
     }
 
     #[test]
@@ -960,11 +953,7 @@ mod tests {
         let arr = ints(&[1, 2, 3, 4]);
         let args = make_args(vec![Value::Int(0)], Some(("count", Value::Int(99))));
         let err = array_slice(arr, args).unwrap_err();
-        assert!(
-            err[0].message.contains("out of bounds (index: 99, len: 4)"),
-            "msg: {}",
-            err[0].message
-        );
+        assert_eq!(described(&err[0]), "ArrayIndexOutOfBounds(99, 4)");
     }
 
     // ── P496 — métodos estruturais de array ───────────────────────────────────
@@ -1558,14 +1547,14 @@ mod tests {
     fn p881_expect_one_func_rejeita_tipo_nao_chamavel() {
         let args = make_args(vec![Value::Type(Type::Bool)], None);
         let err = expect_one_func(args, "array.map()").unwrap_err();
-        assert!(err[0].message.contains("array.map() espera função, recebeu bool"));
+        assert_eq!(described(&err[0]), "ExpectedFound(function, bool)");
     }
 
     #[test]
     fn p881_expect_one_func_rejeita_int() {
         let args = make_args(vec![Value::Int(42)], None);
         let err = expect_one_func(args, "array.map()").unwrap_err();
-        assert!(err[0].message.contains("array.map() espera função, recebeu int"));
+        assert_eq!(described(&err[0]), "ExpectedFound(function, integer)");
     }
 
     #[test]

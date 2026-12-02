@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/plugin.md
-//! @prompt-hash e4dd1645
+//! @prompt-hash a860f1ca
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -11,6 +11,8 @@
 //! **P819** — `plugin.transition` (transition API), mensagens verbatim do
 //! vanilla e spans do callsite (`Args::span`, P772s) em vez de `<detached>`.
 
+#[cfg(test)]
+use crate::entities::source_result::described;
 use std::sync::Arc;
 
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
@@ -64,7 +66,12 @@ pub fn native_plugin(
             // `FileError` do vanilla: "file not found (searched at …)").
             let (_, data) =
                 crate::compiler::stdlib::read_path_value(value, world, current_file)
-                    .map_err(|msg| err(span, msg))?;
+                    .map_err(|mut diagnostics| {
+                        for diagnostic in &mut diagnostics {
+                            diagnostic.span = span;
+                        }
+                        diagnostics
+                    })?;
             data.to_vec()
         }
         [Value::Bytes(b)] => b.as_slice().to_vec(),
@@ -87,7 +94,7 @@ pub fn native_plugin(
 
     // P699 — resolve o host injectado, carrega o módulo, enumera os exports
     // (funções) e constrói um `Module` com uma `Func::plugin(PluginFunc{...})`
-    // por export. `PluginError.message` propaga verbatim (observável — ADR-0107).
+    // por export. `described(&PluginError)` propaga verbatim (observável — ADR-0107).
     let host = world
         .plugin_host()
         .ok_or_else(|| err(span, "plugins não suportados neste World"))?;
@@ -381,9 +388,9 @@ mod tests {
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2, 3]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
         assert!(
-            e[0].message.contains("plugins não suportados neste World"),
+            described(&e[0]).contains("plugins não suportados neste World"),
             "msg: {}",
-            e[0].message,
+            described(&e[0]),
         );
     }
 
@@ -419,7 +426,7 @@ mod tests {
         let world = WorldWithHost::new(Arc::clone(&host));
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert_eq!(e[0].message.as_str(), "plugin does not export its memory");
+        assert_eq!(described(&e[0]).as_str(), "plugin does not export its memory");
     }
 
     #[test]
@@ -429,12 +436,12 @@ mod tests {
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
         // P819 — o erro de leitura propaga verbatim de L3 (sem prefixo PT).
         assert_eq!(
-            e[0].message.as_str(),
-            "file not found (searched at nao-existe.wasm)",
+            described(&e[0]).as_str(),
+            "External(file not found (searched at nao-existe.wasm))",
             "msg: {}",
-            e[0].message,
+            described(&e[0]),
         );
-        assert!(!e[0].message.contains("unknown variable"), "msg: {}", e[0].message);
+        assert!(!described(&e[0]).contains("unknown variable"), "msg: {}", described(&e[0]));
     }
 
     #[test]
@@ -444,15 +451,15 @@ mod tests {
         let args = Args::positional(vec![Value::Int(42)]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
         assert_eq!(
-            e[0].message.as_str(),
+            described(&e[0]).as_str(),
             "expected path, string, or bytes, found integer",
             "msg: {}",
-            e[0].message
+            described(&e[0])
         );
         // aridade errada (texto PT de P697 — routing de aridade fora de P819)
         let args = Args::positional(vec![]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert!(e[0].message.contains("requer 1 argumento"), "msg: {}", e[0].message);
+        assert!(described(&e[0]).contains("requer 1 argumento"), "msg: {}", described(&e[0]));
     }
 
     // ----- P819 — plugin.transition / spans --------------------------------
@@ -523,25 +530,25 @@ mod tests {
         let args = Args::positional(vec![]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(e[0].message.as_str(), "missing argument: func");
+        assert_eq!(described(&e[0]).as_str(), "missing argument: func");
         // expected function, found integer
         let args = Args::positional(vec![Value::Int(42)]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(e[0].message.as_str(), "expected function, found integer");
+        assert_eq!(described(&e[0]).as_str(), "expected function, found integer");
         // expected plugin function (função nativa)
         let args =
             Args::positional(vec![Value::Func(Func::native("plugin", native_plugin))]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(e[0].message.as_str(), "expected plugin function");
+        assert_eq!(described(&e[0]).as_str(), "expected plugin function");
         // expected bytes, found integer
         let (_host, world, m) = module_com_exports(&["p819_std_args"]);
         let func = m.scope().get("p819_std_args").cloned().unwrap();
         let args = Args::positional(vec![func, Value::Int(1)]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(e[0].message.as_str(), "expected bytes, found integer");
+        assert_eq!(described(&e[0]).as_str(), "expected bytes, found integer");
     }
 
     #[test]

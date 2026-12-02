@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color.md
-//! @prompt-hash b6465486
+//! @prompt-hash 58ed490e
 //! @layer L1
 //! @updated 2026-06-27
 //!
@@ -10,10 +10,11 @@
 //! (lighten/darken no espaço da cor, saturate/desaturate via HSV, negate em
 //! Oklab) + despacho de métodos de instância (`red.lighten(20%)`).
 
+#[cfg(test)]
+use crate::entities::source_result::described;
 use ecow::EcoString;
 use std::sync::Arc;
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::color::{ColorSpaceError, SpotColor, SpotColorant};
@@ -22,11 +23,16 @@ use crate::entities::func::Func;
 use crate::entities::layout_types::{Color, ColorSpace};
 use crate::entities::module::Module;
 use crate::entities::scope::Scope;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::compiler::stdlib::{
+    arity_diags, found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
+};
 use crate::entities::span::Span;
 use crate::entities::value::{Type, Value};
 
-use super::err;
 
 mod alpha;
 mod arguments;
@@ -39,6 +45,9 @@ mod transform;
 
 pub(crate) use self::alpha::{native_color_opacify, native_color_transparentize};
 use self::arguments::*;
+pub(in crate::compiler::stdlib) use self::arguments::{
+    color_space_diagnostic, COLOR_SPACES,
+};
 pub(crate) use self::inspect::{
     native_color_components, native_color_space, native_color_to_hex,
 };
@@ -53,10 +62,6 @@ pub(crate) use self::transform::{
     native_color_desaturate, native_color_negate, native_color_rotate,
     native_color_saturate,
 };
-
-fn err_typed<T>(msg: impl Into<String>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), msg.into())])
-}
 
 /// Devolve o valor associado a `field` no tipo `color` (P736).
 ///
@@ -376,7 +381,7 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                errors[0].message.clone()
+                described(&errors[0]).clone()
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -444,7 +449,7 @@ mod p1473_tests {
             expect_err_message(&format!(
                 r#"color.spot("X", color.spot("Y", {FALLBACK}))"#
             )),
-            "expected color, found spot colorant"
+            "ExpectedFound(color, spot colorant)"
         );
     }
 
@@ -452,7 +457,7 @@ mod p1473_tests {
     fn p1473_color_spot_name_wrong_type() {
         assert_eq!(
             expect_err_message(&format!("color.spot(5, {FALLBACK})")),
-            "expected \"all\", string, or none, found integer"
+            "ExpectedFound(\"all\"|string|none, integer)"
         );
     }
 
@@ -460,7 +465,7 @@ mod p1473_tests {
     fn p1473_color_spot_missing_fallback() {
         assert_eq!(
             expect_err_message(r#"color.spot("X")"#),
-            "missing argument: fallback"
+            "MissingArgument(fallback)"
         );
     }
 
@@ -510,15 +515,15 @@ mod p1473_tests {
         );
         assert_eq!(
             expect_err_message(&format!("{source}.tint(-1%)")),
-            "spot color tint must be positive"
+            "SpotTintNegative"
         );
         assert_eq!(
             expect_err_message(&format!("{source}.tint(101%)")),
-            "spot color tint must not exceed 100%"
+            "SpotTintTooLarge"
         );
         assert_eq!(
             expect_err_message(&format!("{source}.tint(0.5)")),
-            "expected ratio, found float"
+            "ExpectedFound(ratio, float)"
         );
     }
 
@@ -581,35 +586,35 @@ mod p1473_tests {
         let a = format!("{spot}.tint(50%)");
         assert_eq!(
             expect_err_message(&format!("{a}.mix(blue, space: {spot})")),
-            "cannot convert process color to spot colorant space"
+            "CannotConvertProcessToSpot"
         );
         assert_eq!(
             expect_err_message(&format!("gradient.linear({a}, blue, space: {spot})")),
-            "cannot convert process color to spot colorant space"
+            "CannotConvertProcessToSpot"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.saturate(20%)")),
-            "cannot saturate spot color"
+            "CannotSaturateSpot"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.desaturate(20%)")),
-            "cannot desaturate spot color"
+            "CannotDesaturateSpot"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.transparentize(20%)")),
-            "spot colors do not have an alpha component"
+            "SpotNoAlpha"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.opacify(20%)")),
-            "spot colors do not have an alpha component"
+            "SpotNoAlpha"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.rotate(90deg)")),
-            "cannot convert process color to spot colorant space"
+            "CannotConvertProcessToSpot"
         );
         assert_eq!(
             expect_err_message(&format!("{a}.negate(space: rgb)")),
-            "cannot convert process color to spot colorant space"
+            "CannotConvertProcessToSpot"
         );
     }
 
@@ -620,19 +625,19 @@ mod p1473_tests {
         assert_eq!(expect_ok_str(&format!("rgb({a}).to-hex()")), "#ffa09a");
         assert_eq!(
             expect_err_message(&format!("{spot}.tint(value: 50%)")),
-            "the argument `value` is positional"
+            "PositionalNamed(value)"
         );
         assert_eq!(
             expect_err_message(&format!("{spot}.tint()")),
-            "missing argument: value"
+            "MissingArgument(value)"
         );
         assert_eq!(
             expect_err_message("color.spot.tint(red, 50%)"),
-            "expected spot colorant, found color"
+            "ExpectedFound(spot colorant, color)"
         );
         assert_eq!(
             expect_err_message(&format!(r#"color.spot("X", {a})"#)),
-            "spot color found where process color is required"
+            "SpotWhereProcessRequired"
         );
     }
 }

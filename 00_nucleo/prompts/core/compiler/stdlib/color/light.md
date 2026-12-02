@@ -1,5 +1,5 @@
 # L0 — stdlib/color/light
-Hash do Código: c5e872a1
+Hash do Código: 9ecf40c0
 
 ## Ownership and evidence
 
@@ -14,3 +14,7 @@ Detailed rules, historical evidence, parity limits and diagnostics remain in `00
 ## Acceptance
 
 Preserve the L1 suite and color tests, build, and pass `crystalline-lint .` with correct ownership and hashes. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The color operators report keyed messages: `ExpectedFound` (with the `rgb`, `luma`, ... space list), `MissingArgument`, `UnexpectedNamedArgument`, `CmykNoAlpha`, `SpotNoAlpha`, `CannotSaturateSpot`, `CannotDesaturateSpot`, `CannotSaturateGrayscale`, `CannotDesaturateGrayscale` (with the `TryUsingFallbackColor` and `TryConvertingToRgb` hints), `CannotConvertProcessToSpot`, `CannotConvertSpotToDifferentSpot`, `HueRotationUnsupported`, `MixWeightNeedsTwoColors`, `MixTooManyColorsHue`, `MixWeightsNotPositive`, `ExpectedColorOrPair`, `SpotTintNegative`, `SpotTintTooLarge` and `SpotWhereProcessRequired`. The invented Portuguese argument messages now carry the vanilla `expected ..., found ...` and `missing argument: ...` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

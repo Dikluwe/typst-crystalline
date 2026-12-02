@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/bibliography.md
-//! @prompt-hash 3bdd851d
+//! @prompt-hash c37ed624
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -200,7 +200,7 @@ fn native_bibliography_path_nao_encontrado_erro() {
     let args = p(vec![Value::Str("inexistente.bib".into())]);
     let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "path inexistente deve retornar erro");
-    let msg = r.unwrap_err()[0].message.clone();
+    let msg = crate::entities::source_result::described(&r.unwrap_err()[0]);
     assert!(msg.contains("não encontrado") || msg.contains("not found"), "{msg}");
 }
 

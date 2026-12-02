@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/bytes.md
-//! @prompt-hash 50f2c8a4
+//! @prompt-hash 80125101
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -35,7 +35,7 @@ pub(super) fn unexpected_named(
             let span = call_spans
                 .map(|spans| spans.named_or(name.as_str(), args.span))
                 .unwrap_or(args.span);
-            SourceDiagnostic::error(span, format!("unexpected argument: {name}"))
+            unexpected_named_diag(span, &name.to_string())
         })
 }
 
@@ -51,7 +51,7 @@ pub(super) fn bytes_len(
         let span = call_spans
             .map(|spans| spans.positional_or(0, args.span))
             .unwrap_or(args.span);
-        return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(span)]);
     }
     Ok(Value::Int(bytes.len() as i64))
 }
@@ -63,29 +63,21 @@ pub(super) fn bytes_at(
 ) -> SourceResult<Value> {
     let call_span = call_spans.map(|spans| spans.call_or(args.span)).unwrap_or(args.span);
     let Some(index_value) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(call_span, "missing argument: index")]);
+        return Err(vec![missing_arg_diag(call_span, "index")]);
     };
     let index = match index_value {
         Value::Int(index) => *index,
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                call_spans
+            return Err(vec![found_diag(call_spans
                     .map(|spans| spans.positional_or(0, args.span))
-                    .unwrap_or(args.span),
-                format!(
-                    "expected integer, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                    .unwrap_or(args.span), &["integer"], &other)])
         }
     };
     if args.items.len() > 1 {
         let span = call_spans
             .map(|spans| spans.positional_or(1, args.span))
             .unwrap_or(args.span);
-        return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(span)]);
     }
     if let Some(err) = unexpected_named(&args, &["default"], call_spans) {
         return Err(vec![err]);
@@ -102,11 +94,10 @@ pub(super) fn bytes_at(
     if let Some(default) = args.named.get("default") {
         return Ok(default.clone());
     }
-    Err(vec![SourceDiagnostic::error(
+    Err(vec![key_diag(
         call_span,
-        format!(
-            "byte index out of bounds (index: {index}, len: {len}) and no default value was specified"
-        ),
+        MessageKey::ByteIndexOutOfBoundsNoDefault,
+        vec![MessageArg::Int(index), MessageArg::Int(len)],
     )])
 }
 
@@ -117,46 +108,30 @@ pub(super) fn bytes_slice(
 ) -> SourceResult<Value> {
     let call_span = call_spans.map(|spans| spans.call_or(args.span)).unwrap_or(args.span);
     let Some(start_value) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(call_span, "missing argument: start")]);
+        return Err(vec![missing_arg_diag(call_span, "start")]);
     };
     let start = match start_value {
         Value::Int(start) => *start,
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                call_spans
+            return Err(vec![found_diag(call_spans
                     .map(|spans| spans.positional_or(0, args.span))
-                    .unwrap_or(args.span),
-                format!(
-                    "expected integer, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                    .unwrap_or(args.span), &["integer"], &other)])
         }
     };
     let end = match args.items.get(1) {
         None | Some(Value::None) => None,
         Some(Value::Int(end)) => Some(*end),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                call_spans
+            return Err(vec![found_diag(call_spans
                     .map(|spans| spans.positional_or(1, args.span))
-                    .unwrap_or(args.span),
-                format!(
-                    "expected integer or none, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                    .unwrap_or(args.span), &["integer", "none"], &other)])
         }
     };
     if args.items.len() > 2 {
         let span = call_spans
             .map(|spans| spans.positional_or(2, args.span))
             .unwrap_or(args.span);
-        return Err(vec![SourceDiagnostic::error(span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(span)]);
     }
     if let Some(err) = unexpected_named(&args, &["count"], call_spans) {
         return Err(vec![err]);
@@ -165,17 +140,9 @@ pub(super) fn bytes_slice(
         None => None,
         Some(Value::Int(count)) => Some(*count),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                call_spans
+            return Err(vec![found_diag(call_spans
                     .map(|spans| spans.named_or("count", args.span))
-                    .unwrap_or(args.span),
-                format!(
-                    "expected integer, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )])
+                    .unwrap_or(args.span), &["integer"], &other)])
         }
     };
 
@@ -186,9 +153,10 @@ pub(super) fn bytes_slice(
             .and_then(|value| usize::try_from(value).ok())
             .filter(|&value| value <= bytes.len())
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
+                vec![key_diag(
                     call_span,
-                    format!("byte index out of bounds (index: {index}, len: {len})"),
+                    MessageKey::ByteIndexOutOfBounds,
+                    vec![MessageArg::Int(index), MessageArg::Int(len)],
                 )]
             })
     };

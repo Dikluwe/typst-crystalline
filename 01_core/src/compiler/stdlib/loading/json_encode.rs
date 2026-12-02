@@ -1,15 +1,15 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/json_encode.md
-//! @prompt-hash 30cb05df
+//! @prompt-hash 5f509ea1
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::encoding::{
-    canonical_numeric_token, textual_content_fields, textual_encoder_args,
+    canonical_numeric_token, textual_content_fields, textual_encoder_args, EncodeError,
 };
 use super::*;
 
-fn textual_json_value(value: &Value) -> Result<serde_json::Value, String> {
+fn textual_json_value(value: &Value) -> Result<serde_json::Value, EncodeError> {
     use serde_json::Value as Json;
     Ok(match value {
         Value::None => Json::Null,
@@ -27,7 +27,7 @@ fn textual_json_value(value: &Value) -> Result<serde_json::Value, String> {
             values
                 .iter()
                 .map(|(name, value)| Ok((name.to_string(), textual_json_value(value)?)))
-                .collect::<Result<_, String>>()?,
+                .collect::<Result<_, EncodeError>>()?,
         ),
         Value::Content(_) | Value::LocatedContent(_, _) => {
             textual_json_value(&Value::Dict(textual_content_fields(value)?))?
@@ -85,14 +85,11 @@ pub fn native_json_encode(
             serde_json::to_string(&value)
         }
         .map(canonical_json_numbers)
-        .map_err(|error| error.to_string())
+        .map_err(|error| EncodeError::Reason(error.to_string()))
     });
-    encoded.map(|value| Value::Str(value.into())).map_err(|error| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!("failed to encode value as JSON ({error})"),
-        )]
-    })
+    encoded
+        .map(|value| Value::Str(value.into()))
+        .map_err(|error| error.into_diagnostics("JSON", span))
 }
 
 #[cfg(test)]

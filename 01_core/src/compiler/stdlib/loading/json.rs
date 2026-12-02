@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/json.md
-//! @prompt-hash bc836d43
+//! @prompt-hash d994a1dd
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -12,7 +12,13 @@ use super::*;
 
 pub fn decode_json(bytes: &[u8]) -> SourceResult<Value> {
     let v: serde_json::Value =
-        serde_json::from_slice(bytes).map_err(|e| err(format!("json inválido: {e}")))?;
+        serde_json::from_slice(bytes).map_err(|e| {
+            key_diags(
+                Span::detached(),
+                MessageKey::FailedToParse,
+                vec![MessageArg::Name("JSON".into()), MessageArg::External(e.to_string())],
+            )
+        })?;
     Ok(json_to_value(v))
 }
 

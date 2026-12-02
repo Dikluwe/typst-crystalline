@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/pdf.md
-//! @prompt-hash f8256662
+//! @prompt-hash 4dcce226
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -17,6 +17,8 @@
 //! - `pdf.artifact(body, kind:)` preserva o corpo e transporta uma das
 //!   12 classes de artefacto até à marcação do stream PDF.
 
+#[cfg(test)]
+use crate::entities::source_result::described;
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
@@ -492,10 +494,10 @@ mod tests_p826 {
         )
         .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "expected \"header\", \"footer\", \"watermark\", \"page-number\", \
+            described(&e[0]).to_string(),
+            "External(expected \"header\", \"footer\", \"watermark\", \"page-number\", \
              \"line-number\", \"redaction\", \"bates\", \"page\", \
-             \"pagination-other\", \"layout\", \"background\", or \"other\""
+             \"pagination-other\", \"layout\", \"background\", or \"other\")"
         );
     }
 
@@ -509,7 +511,7 @@ mod tests_p826 {
             test_file_id(),
         )
         .unwrap_err();
-        assert!(e[0].message.ends_with(", found integer"), "msg: {}", e[0].message);
+        assert!(described(&e[0]).ends_with(", found integer)"), "msg: {}", described(&e[0]));
     }
 
     /// P826 — named arg desconhecido continua rejeitado.
@@ -524,7 +526,7 @@ mod tests_p826 {
             test_file_id(),
         )
         .unwrap_err();
-        assert!(e[0].message.contains("foo"), "msg: {}", e[0].message);
+        assert!(described(&e[0]).contains("foo"), "msg: {}", described(&e[0]));
     }
 }
 
@@ -695,7 +697,7 @@ mod p1471_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "pdf() em {features:?}: {errors:?}");
             assert_eq!(
-                errors[0].message, "cannot be constructed manually",
+                described(&errors[0]), "cannot be constructed manually",
                 "pdf() em {features:?}"
             );
         }

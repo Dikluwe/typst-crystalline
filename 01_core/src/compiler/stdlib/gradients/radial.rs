@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/radial.md
-//! @prompt-hash e54bd549
+//! @prompt-hash 2e371e9b
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -23,10 +23,8 @@ pub fn native_gradient_radial(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "a gradient must have at least two stops".to_string(),
-        )]);
+        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
+            .with_hint_key(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let center =
@@ -37,11 +35,7 @@ pub fn native_gradient_radial(
                 Axes::new(x, y)
             }
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("gradient.radial(center): espera Array [Ratio, Ratio], recebeu {}",
-                    other.type_name()),
-        )])
+                return Err(found_diags(Span::detached(), &["array"], other))
             }
             None => Axes::new(Ratio(0.5), Ratio(0.5)),
         };
@@ -51,21 +45,12 @@ pub fn native_gradient_radial(
         Some(Value::Float(f)) => Ratio(*f),
         Some(Value::Int(i)) => Ratio(*i as f64),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "gradient.radial(radius): espera Ratio/Float, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(Span::detached(), &["ratio"], other))
         }
         None => Ratio(0.5),
     };
     if radius.0 < 0.0 || radius.0 > 1.0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("gradient.radial(radius): {} fora de [0, 1]", radius.0),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::RatioOutOfRange, vec![]));
     }
 
     // P269 — named args focal_* (paridade vanilla RadialGradient).
@@ -76,13 +61,7 @@ pub fn native_gradient_radial(
             Axes::new(x, y)
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                "gradient.radial(focal_center): espera Array [Ratio, Ratio], recebeu {}",
-                other.type_name()
-            ),
-            )])
+            return Err(found_diags(Span::detached(), &["array"], other))
         }
         None => center, // default vanilla: focal_center = center
     };
@@ -92,26 +71,19 @@ pub fn native_gradient_radial(
         Some(Value::Float(f)) => Ratio(*f),
         Some(Value::Int(i)) => Ratio(*i as f64),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "gradient.radial(focal_radius): espera Ratio/Float, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(Span::detached(), &["ratio"], other))
         }
         None => Ratio(0.0), // default vanilla: focal_radius = 0%
     };
 
     // Validação vanilla §1: focal_radius > radius → erro.
     if focal_radius.0 > radius.0 {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![key_diag(
             Span::detached(),
-            format!(
-                "gradient.radial(focal_radius): {} > radius {}",
-                focal_radius.0, radius.0
-            ),
-        )]);
+            MessageKey::GradientFocalRadius,
+            vec![],
+        )
+        .with_hint_key(Message::new(MessageKey::TryFocalRadiusZero, vec![]))]);
     }
 
     // Validação vanilla §2: focal circle deve estar dentro do outer circle.
@@ -121,10 +93,12 @@ pub fn native_gradient_radial(
     let dist_sq = dx * dx + dy * dy;
     let max_dist = radius.0 - focal_radius.0;
     if dist_sq >= max_dist * max_dist {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![key_diag(
             Span::detached(),
-            "gradient.radial: focal circle deve estar dentro do outer circle".to_string(),
-        )]);
+            MessageKey::GradientFocalCircle,
+            vec![],
+        )
+        .with_hint_key(Message::new(MessageKey::TryFocalCenterAuto, vec![]))]);
     }
 
     // P270 — named arg `space`.
@@ -139,10 +113,7 @@ pub fn native_gradient_radial(
             && key != "space"
             && key != "relative"
         {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("gradient.radial: argumento nomeado inesperado '{}' (esperado: center, radius, focal_center, focal_radius, space, relative)", key),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 

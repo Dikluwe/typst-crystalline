@@ -1,10 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/parsing.md
-//! @prompt-hash 630ac54e
+//! @prompt-hash d464ac9f
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+
+/// What `relative` accepts, as the language lists it.
+const RELATIVE_VALUES: &[&str] = &["\"self\"", "\"parent\"", "auto"];
+
+/// What `space` accepts, as the language lists it.
+const SPACE_VALUES: &[&str] = &["spot colorant", "function", "auto"];
 
 /// P273 — Parser do named arg `relative` cross-variant (ADR-0091 §"Anotação
 /// cumulativa P273").
@@ -14,7 +20,7 @@ use super::*;
 /// `Option<T>` cristalino).
 pub(super) fn parse_relative_named(
     args: &Args,
-    fn_name: &str,
+    _fn_name: &str,
 ) -> SourceResult<Option<crate::entities::gradient::RelativeTo>> {
     use crate::entities::gradient::RelativeTo;
     match args.named.get("relative") {
@@ -23,17 +29,9 @@ pub(super) fn parse_relative_named(
             "self"   => Ok(Some(RelativeTo::Self_)),
             "parent" => Ok(Some(RelativeTo::Parent)),
             "auto"   => Ok(None),
-            other => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{fn_name}(relative): '{other}' inválido (esperado: self, parent, auto)"
-                ),
-            )]),
+            _ => Err(vec![expected_diag(Span::detached(), RELATIVE_VALUES)]),
         },
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{fn_name}(relative): espera Str, recebeu {}", other.type_name()),
-        )]),
+        Some(other) => Err(found_diags(Span::detached(), RELATIVE_VALUES, other)),
     }
 }
 
@@ -42,7 +40,7 @@ pub(super) fn parse_relative_named(
 /// Aceita `Value::Str("oklab" | "oklch" | "srgb" | "luma" | "linear-rgb"
 /// | "hsl" | "hsv" | "cmyk")`. Default (sem named arg) = `ColorSpace::Oklab`
 /// (preserva P262/P264/P267 behavior bit-exact).
-pub(super) fn parse_space_named(args: &Args, fn_name: &str) -> SourceResult<ColorSpace> {
+pub(super) fn parse_space_named(args: &Args, _fn_name: &str) -> SourceResult<ColorSpace> {
     match args.named.get("space") {
         None => Ok(ColorSpace::Oklab),
         Some(Value::Auto) => Ok(ColorSpace::Oklab),
@@ -56,10 +54,7 @@ pub(super) fn parse_space_named(args: &Args, fn_name: &str) -> SourceResult<Colo
             Some("linear-rgb") => Ok(ColorSpace::LinearRgb),
             Some("hsl") => Ok(ColorSpace::Hsl),
             Some("hsv") => Ok(ColorSpace::Hsv),
-            _ => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("{fn_name}(space): função '{:?}' não é um espaço de cor suportado", f.name()),
-            )]),
+            _ => Err(vec![expected_diag(args.span, super::super::color::COLOR_SPACES)]),
         },
         Some(Value::Str(s)) => match s.as_str() {
             "oklab"      => Ok(ColorSpace::Oklab),
@@ -70,17 +65,9 @@ pub(super) fn parse_space_named(args: &Args, fn_name: &str) -> SourceResult<Colo
             "hsl"        => Ok(ColorSpace::Hsl),
             "hsv"        => Ok(ColorSpace::Hsv),
             "cmyk"       => Ok(ColorSpace::Cmyk),
-            other => Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "{fn_name}(space): '{other}' inválido (esperado: oklab, oklch, srgb, luma, linear-rgb, hsl, hsv, cmyk)"
-                ),
-            )]),
+            _ => Err(vec![found_diag(args.span, SPACE_VALUES, &Value::Str(s.clone()))]),
         },
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!("{fn_name}(space): espera Str ou ColorSpace, recebeu {}", other.type_name()),
-        )]),
+        Some(other) => Err(found_diags(args.span, SPACE_VALUES, other)),
     }
 }
 
@@ -109,17 +96,11 @@ pub(super) fn convert_stops_to_space(
     args: &Args,
 ) -> SourceResult<()> {
     for stop in stops {
-        stop.color = stop.color.clone().to_space(space.clone()).map_err(|error| {
-            let message = match error {
-                ColorSpaceError::ProcessToSpot { .. } => {
-                    "cannot convert process color to spot colorant space"
-                }
-                ColorSpaceError::SpotToOther { .. } => {
-                    "cannot convert spot color to different spot colorant"
-                }
-            };
-            vec![SourceDiagnostic::error(args.span, message)]
-        })?;
+        stop.color = stop
+            .color
+            .clone()
+            .to_space(space.clone())
+            .map_err(|error| super::super::color::color_space_diagnostic(args.span, error))?;
     }
     Ok(())
 }
@@ -131,69 +112,62 @@ pub(super) fn convert_stops_to_space(
 /// - `Value::Array([Color, Ratio])` → `GradientStop::new(c, r)`.
 pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
     let mut stops = Vec::with_capacity(items.len());
-    for (i, item) in items.iter().enumerate() {
+    for item in items {
         let stop = match item {
             Value::Color(c) => GradientStop::unspaced(c.clone()),
             Value::Array(arr) if arr.len() == 2 => {
                 let c = match &arr[0] {
                     Value::Color(c) => c.clone(),
-                    other => return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("gradient.linear: stop {}: primeiro elemento deve ser Color, recebeu {}",
-                                i, other.type_name()),
-                    )]),
+                    other => return Err(found_diags(Span::detached(), &["color"], other)),
                 };
                 let r = match &arr[1] {
                     Value::Ratio(r) => *r,
                     Value::Float(f) => Ratio(*f),
                     Value::Int(i64v) => Ratio(*i64v as f64),
-                    other => return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!("gradient.linear: stop {}: segundo elemento deve ser Ratio/Float, recebeu {}",
-                                i, other.type_name()),
-                    )]),
+                    other => return Err(found_diags(Span::detached(), &["ratio"], other)),
                 };
                 if r.0 < 0.0 || r.0 > 1.0 {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         Span::detached(),
-                        format!("gradient.linear: stop {}: offset {} fora de [0, 1]", i, r.0),
-                    )]);
+                        MessageKey::GradientOffsetRange,
+                        vec![],
+                    ));
                 }
                 GradientStop::new(c, r)
             }
-            other => return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected color or array, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)),
-            )]),
+            other => return Err(vec![found_diag(Span::detached(), &["color", "array"], &other)]),
         };
         stops.push(stop);
     }
     let any_offset = stops.iter().any(|stop| stop.offset.is_some());
     if any_offset {
         if stops.iter().any(|stop| stop.offset.is_none()) {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![key_diag(
                 Span::detached(),
-                "either all stops must have an offset or none of them can",
-            )]);
+                MessageKey::GradientOffsetAllOrNone,
+                vec![],
+            )
+            .with_hint_key(Message::new(MessageKey::TryAddingOffsetToAllStops, vec![]))]);
         }
         let offsets: Vec<_> = stops.iter().map(|stop| stop.offset.unwrap().0).collect();
         if offsets.windows(2).any(|pair| pair[1] < pair[0]) {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "offsets must be in monotonic order",
-            )]);
+            return Err(vec![key_diag(Span::detached(), MessageKey::GradientOffsetsMonotonic, vec![])]);
         }
         if offsets.first().copied() != Some(0.0) {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![key_diag(
                 Span::detached(),
-                "first stop must have an offset of 0",
-            )]);
+                MessageKey::GradientFirstStopZero,
+                vec![],
+            )
+            .with_hint_key(Message::new(MessageKey::TrySettingStopZero, vec![]))]);
         }
         if offsets.last().copied() != Some(1.0) {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![key_diag(
                 Span::detached(),
-                "last stop must have an offset of 100%",
-            )]);
+                MessageKey::GradientLastStopFull,
+                vec![],
+            )
+            .with_hint_key(Message::new(MessageKey::TrySettingStopFull, vec![]))]);
         }
     }
     Ok(stops)
@@ -203,21 +177,13 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
 /// para `Ratio`.
 pub(super) fn parse_ratio(
     val: &Value,
-    fn_name: &str,
-    field: &str,
+    _fn_name: &str,
+    _field: &str,
 ) -> SourceResult<Ratio> {
     match val {
         Value::Ratio(r) => Ok(*r),
         Value::Float(f) => Ok(Ratio(*f)),
         Value::Int(i) => Ok(Ratio(*i as f64)),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "{}({}): espera Ratio/Float, recebeu {}",
-                fn_name,
-                field,
-                other.type_name()
-            ),
-        )]),
+        other => Err(found_diags(Span::detached(), &["ratio"], other)),
     }
 }

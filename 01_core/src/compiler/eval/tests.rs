@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 295ca80d
+//! @prompt-hash 36f39145
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -9479,10 +9479,9 @@ mod regressions {
         assert!(result.is_err(), "named arg desconhecido deve retornar Err");
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("inesperado")
-                || err[0].message.contains("unexpected"),
+            described(&err[0]).contains("UnexpectedNamedArgument"),
             "mensagem deve mencionar argumento inesperado: {:?}",
-            err[0].message
+            described(&err[0])
         );
     }
 
@@ -9644,7 +9643,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let result = eval_for_test(&world, &src);
         assert!(result.is_err());
-        assert!(result.unwrap_err()[0].message.contains("bla"));
+        assert!(described(&result.unwrap_err()[0]).contains("bla"));
     }
 
     #[test]
@@ -19181,7 +19180,7 @@ mod regressions {
     fn p652_array_sorted_tipo_incompativel_errors() {
         let world = MockWorld::new("#let x = (1, \"a\", 2).sorted()");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("cannot compare string and integer"),
             "mensagem inesperada: {msg}"
@@ -19223,8 +19222,8 @@ mod regressions {
     fn p653_array_sorted_rejeita_positional() {
         let world = MockWorld::new("#let x = (3, 1, 2).sorted(x => -x)");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert!(msg.contains("unexpected argument"), "mensagem inesperada: {msg}");
+        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        assert!(msg.contains("UnexpectedArgument"), "mensagem inesperada: {msg}");
     }
 
     #[test]
@@ -19233,7 +19232,7 @@ mod regressions {
         // função chave, não aos elementos originais do array.
         let world = MockWorld::new("#let x = (1, \"a\", 2).sorted(key: x => x)");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("cannot compare string and integer"),
             "mensagem inesperada: {msg}"
@@ -19299,8 +19298,8 @@ mod regressions {
         for source in ["#array.all((1,), x => x)", "#(1,).all(x => x)"] {
             let world = MockWorld::new(source);
             let err = eval_for_test(&world, &world.source).unwrap_err();
-            let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-            assert!(msg.contains("expected boolean, found integer"), "msg: {msg}");
+            let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+            assert!(msg.contains("ExpectedFound(boolean, integer)"), "msg: {msg}");
         }
     }
 
@@ -19328,18 +19327,18 @@ mod regressions {
     #[test]
     fn p1142_formas_estaticas_rejeitam_aridade_tipo_e_named() {
         for (source, expected) in [
-            ("#array.all((1,))", "missing argument: test"),
-            ("#array.all((1,), x => true, 3)", "unexpected argument"),
-            ("#array.all(1, x => true)", "expected array, found integer"),
-            ("#array.all((1,), test: x => true)", "positional"),
-            ("#str.clusters()", "missing argument: self"),
-            ("#str.clusters(1)", "expected string, found integer"),
-            ("#str.clusters(\"a\", \"b\")", "unexpected argument"),
-            ("#str.clusters(self: \"a\")", "positional"),
+            ("#array.all((1,))", "MissingArgument(test)"),
+            ("#array.all((1,), x => true, 3)", "UnexpectedArgument"),
+            ("#array.all(1, x => true)", "ExpectedFound(array, integer)"),
+            ("#array.all((1,), test: x => true)", "PositionalNamed"),
+            ("#str.clusters()", "MissingArgument(self)"),
+            ("#str.clusters(1)", "ExpectedFound(string, integer)"),
+            ("#str.clusters(\"a\", \"b\")", "UnexpectedArgument"),
+            ("#str.clusters(self: \"a\")", "PositionalNamed"),
         ] {
             let world = MockWorld::new(source);
             let err = eval_for_test(&world, &world.source).unwrap_err();
-            let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+            let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
             assert!(msg.contains(expected), "source: {source}; msg: {msg}");
         }
     }
@@ -21571,8 +21570,8 @@ mod regressions {
         world.add_file("d.csv", b"a,b\n1,2,3\n".to_vec());
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err.iter().any(|d| {
-            d.message
-                .contains("failed to parse CSV (found 3 instead of 2 fields in line 2)")
+            described(&d)
+                .contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)")
         });
         assert!(found, "erro de linha malformada ausente: {err:?}");
     }
@@ -21584,7 +21583,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.message.contains("delimiter must be an ASCII character"));
+            .any(|d| described(&d).contains("DelimiterNotAscii"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21595,7 +21594,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.message.contains("expected exactly one character"));
+            .any(|d| described(&d).contains("ExpectedExactlyOneCharacter"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21613,7 +21612,7 @@ mod regressions {
         let mut world = MockWorld::new("#csv(\"d.csv\", row-type: \"dictionary\")");
         world.add_file("d.csv", b"a,b\n1,2\n".to_vec());
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let found = err.iter().any(|d| d.message.contains("expected type, found string"));
+        let found = err.iter().any(|d| described(&d).contains("ExpectedFound(type, string)"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21624,7 +21623,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.message.contains("expected `array` or `dictionary`"));
+            .any(|d| described(&d).contains("Expected(`array`|`dictionary`)"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -23387,16 +23386,16 @@ mod regressions {
 
     #[test]
     fn p742_saturate_luma_erro_verbatim_vanilla() {
-        // Medido vanilla: "cannot saturate grayscale color" + hint
+        // Medido vanilla: "CannotSaturateGrayscale" + hint
         // "try converting your color to RGB first".
         let err = p729_eval("#luma(128).saturate(20%)")
             .expect_err("luma.saturate deve ser erro");
         let d = err.first().expect("diagnóstico");
-        assert_eq!(d.message, "cannot saturate grayscale color", "msg: {}", d.message);
+        assert_eq!(described(&d), "CannotSaturateGrayscale", "msg: {}", described(&d));
         assert!(
-            d.hints.iter().any(|h| h == "try converting your color to RGB first"),
+            d.keyed_hints.iter().any(|h| h.key.name() == "TryConvertingToRgb"),
             "hints: {:?}",
-            d.hints
+            d.keyed_hints
         );
     }
 
@@ -23477,8 +23476,8 @@ mod regressions {
     fn p744_rotate_space_sem_hue_erro() {
         let err = p729_eval("#red.rotate(90deg, space: rgb)")
             .expect_err("rgb rotate deve erro");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
-        assert!(msg.contains("does not support hue rotation"), "msg: {msg}");
+        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        assert!(msg.contains("HueRotationUnsupported"), "msg: {msg}");
     }
 
     #[test]
@@ -24741,7 +24740,7 @@ mod regressions {
         fn p843_join_tipo_invalido_erra_mensagem_vanilla() {
             assert_eq!(
                 p843_erro(r#"#let r = (1, 2).join("-")"#),
-                "cannot join integer with string"
+                "External(cannot join integer with string)"
             );
         }
 
@@ -30390,9 +30389,21 @@ mod regressions {
                     error.severity,
                     crate::entities::source_result::Severity::Error
                 );
-                assert_eq!(error.message, message, "{profile}/{expression}");
+                assert_eq!(described(&error), message, "{profile}/{expression}");
                 assert_eq!(
-                    error.hints.iter().map(String::as_str).collect::<Vec<_>>(),
+                    error
+                        .hints
+                        .iter()
+                        .cloned()
+                        .chain(error.keyed_hints.iter().map(|hint| {
+                            match hint.args.first() {
+                                Some(crate::entities::source_result::MessageArg::Name(
+                                    name,
+                                )) => format!("{}({name})", hint.key.name()),
+                                _ => hint.key.name().to_string(),
+                            }
+                        }))
+                        .collect::<Vec<_>>(),
                     hints
                 );
                 assert_eq!(
@@ -30563,7 +30574,7 @@ mod regressions {
                     &format!(
                         "{parent}.encode.with(pretty: \"bad\")((z: (1, 2), a: 3), pretty: true)"
                     ),
-                    "expected boolean, found string",
+                    "ExpectedFound(boolean, string)",
                     &[],
                     25..30,
                     &[],
@@ -30572,7 +30583,7 @@ mod regressions {
                     &format!(
                         "{parent}.encode.with(pretty: true)((z: (1, 2), a: 3), pretty: \"bad\")"
                     ),
-                    "expected boolean, found string",
+                    "ExpectedFound(boolean, string)",
                     &[],
                     58..63,
                     &[],
@@ -30585,14 +30596,14 @@ mod regressions {
             for parent in ["json", "toml", "yaml"] {
                 error_all(
                     &format!("{parent}.encode()"),
-                    "missing argument: value",
+                    "MissingArgument(value)",
                     &[],
                     0..13,
                     &[],
                 );
                 error_all(
                     &format!("{parent}.encode.with()()"),
-                    "missing argument: value",
+                    "MissingArgument(value)",
                     &[],
                     0..20,
                     &[],
@@ -30604,8 +30615,8 @@ mod regressions {
         fn p1307_named_value_has_exact_hint_and_argument_span() {
             error_all(
                 "json.encode(value: 1)",
-                "the argument `value` is positional",
-                &["try removing `value:`"],
+                "PositionalNamed(value)",
+                &["TryRemovingName(value)"],
                 12..20,
                 &[],
             );
@@ -30615,14 +30626,14 @@ mod regressions {
         fn p1307_unknown_named_prebound_span() {
             error_all(
                 "json.encode.with(nope: 9)((z: (1, 2), a: 3))",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 &[],
                 17..24,
                 &[],
             );
             error_all(
                 "yaml.encode((:), pretty: true)",
-                "unexpected argument: pretty",
+                "UnexpectedNamedArgument(pretty)",
                 &[],
                 17..29,
                 &[],
@@ -30634,14 +30645,14 @@ mod regressions {
             string_all("toml.encode((x: none))", "");
             error_all(
                 "toml.encode((x: (none,)))",
-                "failed to encode value as TOML (unsupported None value)",
+                "UnsupportedNone",
                 &[],
                 12..24,
                 &[],
             );
             error_all(
                 "toml.encode(1)",
-                "expected dictionary, found integer",
+                "ExpectedFound(dictionary, integer)",
                 &[],
                 12..13,
                 &[],
@@ -30662,7 +30673,7 @@ mod regressions {
                 let start = expression.rfind(&format!("{selected}((:))")).unwrap();
                 error_all(
                     &expression,
-                    "unexpected argument: nope",
+                    "UnexpectedNamedArgument(nope)",
                     &[],
                     range,
                     &[(start..start + 6, "encode")],
@@ -30677,7 +30688,7 @@ mod regressions {
                 let start = expression.rfind(&format!("{selected}((:))")).unwrap();
                 error_all(
                     &expression,
-                    "unexpected argument: nope",
+                    "UnexpectedNamedArgument(nope)",
                     &[],
                     range,
                     &[(start..start + 6, "encode")],
@@ -30874,7 +30885,7 @@ mod regressions {
                     error.severity,
                     crate::entities::source_result::Severity::Error
                 );
-                assert_eq!(error.message, message, "{profile}/{expression}");
+                assert_eq!(described(&error), message, "{profile}/{expression}");
                 assert!(error.hints.is_empty(), "{profile}/{expression}: {error:?}");
                 assert_eq!(
                     source.span_byte_range(error.span),
@@ -30919,25 +30930,25 @@ mod regressions {
         fn p1308_r6_frozen_diagnostic_obligations() {
             diagnostic(
                 "{\n  let make(which) = {\n    let a = arguments(nope: 1);\n    let b = arguments(nope: 1);\n    yaml.encode.with(..(if which { a } else { b }))\n  };\n  let f = make(true);\n  let g = make(false);\n  f((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(46..53),
                 &[(192..198, "encode")],
             );
             diagnostic(
                 "{\n  let make(which) = {\n    let a = arguments(nope: 1);\n    let b = arguments(nope: 1);\n    yaml.encode.with(..(if which { a } else { b }))\n  };\n  let f = make(true);\n  let g = make(false);\n  g((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(78..85),
                 &[(192..198, "encode")],
             );
             diagnostic(
                 "{\n  let make(which) = {\n    let a = ((..xs) => xs)(nope: 1);\n    let b = ((..xs) => xs)(nope: 1);\n    yaml.encode.with(..(if which { a } else { b }))\n  };\n  let f = make(true);\n  let g = make(false);\n  f((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(51..58),
                 &[(202..208, "encode")],
             );
             diagnostic(
                 "{\n  let make(which) = {\n    let a = ((..xs) => xs)(nope: 1);\n    let b = ((..xs) => xs)(nope: 1);\n    yaml.encode.with(..(if which { a } else { b }))\n  };\n  let f = make(true);\n  let g = make(false);\n  g((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(88..95),
                 &[(202..208, "encode")],
             );
@@ -30955,43 +30966,43 @@ mod regressions {
             );
             diagnostic(
                 "arguments(..arguments(z: 11), 22, ..arguments(z: 33, a: 44), 55).filter(v => 1)",
-                "expected boolean, found integer",
+                "ExpectedFound(boolean, integer)",
                 Some(72..73),
                 &[],
             );
             diagnostic(
                 "json.encode((:), ..arguments(pretty: \"bad\").map(v => v))",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 None,
                 &[(0..56, "encode")],
             );
             diagnostic(
                 "json.encode((:), ..arguments(pretty: true).map(v => \"bad\"))",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 None,
                 &[(0..59, "encode")],
             );
             diagnostic(
                 "{\n let make(which) = {\n  let a = arguments(nope: 1);\n  let b = arguments(nope: 1);\n  yaml.encode.with(..(if which { a } else { b }).filter(v => true))\n };\n let f = make(true);\n let g = make(false);\n f((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(43..50),
                 &[(199..205, "encode")],
             );
             diagnostic(
                 "{\n let make(which) = {\n  let a = arguments(nope: 1);\n  let b = arguments(nope: 1);\n  yaml.encode.with(..(if which { a } else { b }).map(v => v))\n };\n let f = make(true);\n let g = make(false);\n f((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(43..50),
                 &[(193..199, "encode")],
             );
             diagnostic(
                 "{\n let make(which) = {\n  let a = arguments(nope: 1);\n  let b = arguments(nope: 1);\n  yaml.encode.with(..(if which { a } else { b }).filter(v => true))\n };\n let f = make(true);\n let g = make(false);\n g((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(73..80),
                 &[(199..205, "encode")],
             );
             diagnostic(
                 "{\n let make(which) = {\n  let a = arguments(nope: 1);\n  let b = arguments(nope: 1);\n  yaml.encode.with(..(if which { a } else { b }).map(v => v))\n };\n let f = make(true);\n let g = make(false);\n g((:))\n}",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(73..80),
                 &[(193..199, "encode")],
             );
@@ -31001,7 +31012,7 @@ mod regressions {
         fn p1308_filter_direct() {
             diagnostic(
                 "arguments(1).filter(value => \"bad\")",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 Some(20..25),
                 &[],
             );
@@ -31011,7 +31022,7 @@ mod regressions {
         fn p1308_filter_alias() {
             diagnostic(
                 "{ let callback = (value) => \"bad\"; arguments(1).filter(callback) }",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 Some(17..24),
                 &[(35..64, "filter")],
             );
@@ -31021,7 +31032,7 @@ mod regressions {
         fn p1308_filter_with() {
             diagnostic(
                 "{ let callback = (prefix, value) => \"bad\"; let bound = callback.with(9); arguments(1).filter(bound) }",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 Some(17..32),
                 &[(73..99, "filter")],
             );
@@ -31031,13 +31042,13 @@ mod regressions {
         fn p1308_filter_spread_sources() {
             diagnostic(
                 "{ let callback = (value) => \"bad\"; let saved = arguments(callback); arguments(1).filter(..saved) }",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 Some(17..24),
                 &[(68..96, "filter")],
             );
             diagnostic(
                 "{ let callback = (value) => \"bad\"; let saved = (callback,); arguments(1).filter(..saved) }",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 Some(17..24),
                 &[(60..88, "filter")],
             );
@@ -31047,7 +31058,7 @@ mod regressions {
         fn p1308_filter_synthetic_native() {
             diagnostic(
                 "arguments(1).filter(str)",
-                "expected boolean, found string",
+                "ExpectedFound(boolean, string)",
                 None,
                 &[(0..24, "filter")],
             );
@@ -31096,19 +31107,19 @@ mod regressions {
         fn p1308_panic_named_baseline_debt() {
             diagnostic(
                 "panic(\"p1308\", nope: 1)",
-                "argumento nomeado inesperado: 'nope'",
+                "UnexpectedNamedArgument(nope)",
                 None,
                 &[(0..23, "panic")],
             );
             diagnostic(
                 "{ let fail = panic; fail(\"p1308\", nope: 1) }",
-                "argumento nomeado inesperado: 'nope'",
+                "UnexpectedNamedArgument(nope)",
                 None,
                 &[(20..42, "panic")],
             );
             diagnostic(
                 "{ let fail = panic.with(\"p1308\", nope: 1); fail() }",
-                "argumento nomeado inesperado: 'nope'",
+                "UnexpectedNamedArgument(nope)",
                 None,
                 &[(43..49, "panic")],
             );
@@ -31220,13 +31231,13 @@ mod regressions {
         fn p1308_none_identity_preserves_error_origin() {
             diagnostic(
                 "{ let original = arguments(nope: 1); yaml.encode((:), ..(original + none)) }",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(27..34),
                 &[(37..74, "encode")],
             );
             diagnostic(
                 "{ let original = arguments(nope: 1); yaml.encode((:), ..(none + original)) }",
-                "unexpected argument: nope",
+                "UnexpectedNamedArgument(nope)",
                 Some(27..34),
                 &[(37..74, "encode")],
             );
@@ -31286,7 +31297,7 @@ mod regressions {
                 let errors = result.expect_err(expression);
                 assert_eq!(errors.len(), 1);
                 let error = &errors[0];
-                assert_eq!(error.message, "expected boolean, found string");
+                assert_eq!(described(&error), "ExpectedFound(boolean, string)");
                 assert!(error.hints.is_empty());
                 assert_eq!(error.span.id(), Some(external.id()));
                 assert_eq!(external.span_byte_range(error.span), Some(16..23));

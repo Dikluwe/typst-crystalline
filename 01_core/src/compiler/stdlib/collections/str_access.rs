@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/str_access.md
-//! @prompt-hash 53e45ba7
+//! @prompt-hash e67232d3
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -20,10 +20,7 @@ pub(super) fn str_first(s: EcoString, args: Args) -> SourceResult<Value> {
         .map(|c| Value::Str(c.to_string().into()))
         .or(default)
         .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "string is empty and no default value was specified",
-            )]
+            vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])]
         })
 }
 
@@ -34,10 +31,7 @@ pub(super) fn str_last(s: EcoString, args: Args) -> SourceResult<Value> {
         .map(|c| Value::Str(c.to_string().into()))
         .or(default)
         .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                args.span,
-                "string is empty and no default value was specified",
-            )]
+            vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])]
         })
 }
 
@@ -45,7 +39,7 @@ pub(super) fn str_at(s: EcoString, args: Args) -> SourceResult<Value> {
     // Paridade vanilla (P690): índice em bytes. Negativo conta bytes do fim.
     // Erro se fora de limites ou se o índice não for fronteira de carácter.
     if args.named.keys().any(|name| name.as_str() != "default") {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let default = args.named.get("default").cloned();
     let index = expect_one_int(args.clone(), "str.at()")?;
@@ -54,24 +48,27 @@ pub(super) fn str_at(s: EcoString, args: Args) -> SourceResult<Value> {
     let idx = if index < 0 { len + index } else { index };
     if idx < 0 || idx >= len {
         return default.ok_or_else(|| {
-            vec![SourceDiagnostic::error(
+            key_diags(
                 Span::detached(),
-                format!("str.at(): índice fora de limites (índice {index}, len {len})"),
-            )]
+                MessageKey::StringIndexOutOfBoundsNoDefault,
+                vec![MessageArg::Int(index), MessageArg::Int(len)],
+            )
         });
     }
     let i = idx as usize;
     if !st.is_char_boundary(i) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(key_diags(
             Span::detached(),
-            format!("str.at(): índice {index} não é uma fronteira de carácter"),
-        )]);
+            MessageKey::StringIndexNotCharBoundary,
+            vec![MessageArg::Int(index)],
+        ));
     }
     let ch = st[i..].chars().next().ok_or_else(|| {
-        vec![SourceDiagnostic::error(
+        key_diags(
             Span::detached(),
-            "str.at(): índice fora de limites".to_string(),
-        )]
+            MessageKey::StringIndexOutOfBounds,
+            vec![MessageArg::Int(index), MessageArg::Int(len)],
+        )
     })?;
     Ok(Value::Str(ch.to_string().into()))
 }
@@ -80,22 +77,19 @@ pub(super) fn str_slice(s: EcoString, args: Args) -> SourceResult<Value> {
     // Paridade vanilla (P690): índices em bytes. Sem clamp — índice fora de
     // limites ou fora de fronteira de carácter é erro. `start > end` → "".
     let mut positional = args.items.iter();
-    let start = positional.next().and_then(|v| v.cast_int()).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.slice(): start espera int".to_string(),
-        )]
-    })?;
+    let start = match positional.next() {
+        None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
+        Some(value) => value.cast_int().ok_or_else(|| {
+            vec![found_diag(Span::detached(), &["integer"], value)]
+        })?,
+    };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());
     let count = args.named.get("count").and_then(|v| v.cast_int());
     let end = end_positional.or(end_named);
 
     if end.is_some() && count.is_some() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.slice(): não pode especificar end e count simultaneamente".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::EndCountExclusive, vec![]));
     }
 
     let st = s.as_str();
@@ -110,24 +104,29 @@ pub(super) fn str_slice(s: EcoString, args: Args) -> SourceResult<Value> {
     };
 
     if start_idx < 0 || start_idx > len {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(key_diags(
             Span::detached(),
-            format!("str.slice(): índice fora de limites (start {start}, len {len})"),
-        )]);
+            MessageKey::StringIndexOutOfBounds,
+            vec![MessageArg::Int(start), MessageArg::Int(len)],
+        ));
     }
     if end_idx < 0 || end_idx > len {
-        return Err(vec![SourceDiagnostic::error(
+        let reported = end.unwrap_or(end_idx);
+        return Err(key_diags(
             Span::detached(),
-            format!("str.slice(): índice fora de limites (end, len {len})"),
-        )]);
+            MessageKey::StringIndexOutOfBounds,
+            vec![MessageArg::Int(reported), MessageArg::Int(len)],
+        ));
     }
     let si = start_idx as usize;
     let ei = end_idx as usize;
     if !st.is_char_boundary(si) || !st.is_char_boundary(ei) {
-        return Err(vec![SourceDiagnostic::error(
+        let index = if !st.is_char_boundary(si) { start } else { end.unwrap_or(end_idx) };
+        return Err(key_diags(
             Span::detached(),
-            "str.slice(): índice não é uma fronteira de carácter".to_string(),
-        )]);
+            MessageKey::StringIndexNotCharBoundary,
+            vec![MessageArg::Int(index)],
+        ));
     }
     if si > ei {
         return Ok(Value::Str(EcoString::new()));
@@ -149,10 +148,11 @@ pub(super) fn char_at(s: EcoString, args: Args) -> SourceResult<Value> {
     let idx =
         if index < 0 { (chars.len() as i64 + index) as usize } else { index as usize };
     if idx >= chars.len() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(key_diags(
             Span::detached(),
-            "str.char-at(): índice fora de limites".to_string(),
-        )]);
+            MessageKey::StringIndexOutOfBounds,
+            vec![MessageArg::Int(index), MessageArg::Int(chars.len() as i64)],
+        ));
     }
     Ok(Value::Str(chars[idx].to_string().into()))
 }
@@ -162,23 +162,19 @@ pub(super) fn char_at(s: EcoString, args: Args) -> SourceResult<Value> {
 /// `str.slice()`.
 pub(super) fn char_slice(s: EcoString, args: Args) -> SourceResult<Value> {
     let mut positional = args.items.iter();
-    let start = positional.next().and_then(|v| v.cast_int()).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.char-slice(): start espera int".to_string(),
-        )]
-    })?;
+    let start = match positional.next() {
+        None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
+        Some(value) => value.cast_int().ok_or_else(|| {
+            vec![found_diag(Span::detached(), &["integer"], value)]
+        })?,
+    };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());
     let count = args.named.get("count").and_then(|v| v.cast_int());
     let end = end_positional.or(end_named);
 
     if end.is_some() && count.is_some() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.char-slice(): não pode especificar end e count simultaneamente"
-                .to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::EndCountExclusive, vec![]));
     }
 
     let chars: Vec<char> = s.chars().collect();

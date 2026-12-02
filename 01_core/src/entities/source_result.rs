@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 68b04db0
+//! @prompt-hash c254b3cf
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -276,6 +276,156 @@ message_keys! {
     ColorStringWrongLength,
     /// ``try writing `white` or `luma(100%)` ``.
     TryWritingWhiteOrLuma,
+    /// `expected {0}`.
+    Expected,
+    /// ``expected either `start` or `end```.
+    ExpectedStartOrEnd,
+    /// `expected exactly one character`.
+    ExpectedExactlyOneCharacter,
+    /// ``type {0} has no method `{1}```.
+    TypeHasNoMethod,
+    /// `array is empty`.
+    ArrayIsEmpty,
+    /// `string is empty`.
+    StringIsEmpty,
+    /// `cannot calculate sum of empty array with no default`.
+    SumOfEmptyArray,
+    /// `cannot calculate product of empty array with no default`.
+    ProductOfEmptyArray,
+    /// `array index out of bounds (index: {0}, len: {1})`.
+    ArrayIndexOutOfBounds,
+    /// `array index out of bounds (index: {0}, len: {1}) and no default value was specified`.
+    ArrayIndexOutOfBoundsNoDefault,
+    /// `byte index out of bounds (index: {0}, len: {1})`.
+    ByteIndexOutOfBounds,
+    /// `byte index out of bounds (index: {0}, len: {1}) and no default value was specified`.
+    ByteIndexOutOfBoundsNoDefault,
+    /// `string index out of bounds (index: {0}, len: {1})`.
+    StringIndexOutOfBounds,
+    /// `no default value was specified and string index out of bounds (index: {0}, len: {1})`.
+    StringIndexOutOfBoundsNoDefault,
+    /// `string index {0} is not a character boundary`.
+    StringIndexNotCharBoundary,
+    /// ```end` and `count` are mutually exclusive``.
+    EndCountExclusive,
+    /// `cannot add {0} and {1}`.
+    CannotAdd,
+    /// `value is too large`.
+    ValueTooLarge,
+    /// `second array has different length ({0}) from first array ({1})`.
+    ZipSecondArrayLength,
+    /// `array has different length ({0}) from first array ({1})`.
+    ZipArrayLength,
+    /// `expected (str, any) pairs, found {0}`.
+    ExpectedPairsFound,
+    /// `expected key of type string, found {0}`.
+    ExpectedKeyStringFound,
+    /// `expected pairs of length 2, found length {0}`.
+    ExpectedPairLength,
+    /// `dictionary does not contain key {0}`.
+    DictMissingKey,
+    /// `dictionary does not contain key {0} and no default value was specified`.
+    DictMissingKeyNoDefault,
+    /// `no positional argument at index {0} and no default value was specified`.
+    NoPositionalArgumentNoDefault,
+    /// `no named argument {0} and no default value was specified`.
+    NoNamedArgumentNoDefault,
+    /// `CMYK does not have an alpha component`.
+    CmykNoAlpha,
+    /// Crystalline-only: the language has no `transparentize` method on spot colors.
+    /// `spot colors do not have an alpha component`.
+    SpotNoAlpha,
+    /// `cannot saturate spot color`.
+    CannotSaturateSpot,
+    /// `cannot desaturate spot color`.
+    CannotDesaturateSpot,
+    /// `cannot saturate grayscale color`.
+    CannotSaturateGrayscale,
+    /// `cannot desaturate grayscale color`.
+    CannotDesaturateGrayscale,
+    /// `try using the fallback color instead`.
+    TryUsingFallbackColor,
+    /// `try converting your color to RGB first`.
+    TryConvertingToRgb,
+    /// `cannot convert process color to spot colorant space`.
+    CannotConvertProcessToSpot,
+    /// `cannot convert spot color to different spot colorant`.
+    CannotConvertSpotToDifferentSpot,
+    /// Crystalline-only: the language lists the valid spaces instead.
+    /// `this color space does not support hue rotation`.
+    HueRotationUnsupported,
+    /// Crystalline-only: the language has no `weight` argument on `color.mix`.
+    /// ```color.mix(weight:)` needs exactly two colors without weights``.
+    MixWeightNeedsTwoColors,
+    /// `cannot mix more than two colors in a hue-based space`.
+    MixTooManyColorsHue,
+    /// `sum of weights must be positive`.
+    MixWeightsNotPositive,
+    /// `expected a color or color-weight pair`.
+    ExpectedColorOrPair,
+    /// `spot color tint must be positive`.
+    SpotTintNegative,
+    /// `spot color tint must not exceed 100%`.
+    SpotTintTooLarge,
+    /// `spot color found where process color is required`.
+    SpotWhereProcessRequired,
+    /// `a gradient must have at least two stops`.
+    GradientTwoStops,
+    /// `either all stops must have an offset or none of them can`.
+    GradientOffsetAllOrNone,
+    /// `offsets must be in monotonic order`.
+    GradientOffsetsMonotonic,
+    /// `first stop must have an offset of 0`.
+    GradientFirstStopZero,
+    /// `last stop must have an offset of 100%`.
+    GradientLastStopFull,
+    /// `offset must be between 0 and 1`.
+    GradientOffsetRange,
+    /// `the focal radius must be smaller than the end radius`.
+    GradientFocalRadius,
+    /// `the focal circle must be inside of the end circle`.
+    GradientFocalCircle,
+    /// `try filling the shape with a single color instead`.
+    TryFillingSingleColor,
+    /// `try adding an offset to all stops`.
+    TryAddingOffsetToAllStops,
+    /// ``try setting this stop to `0%```.
+    TrySettingStopZero,
+    /// ``try setting this stop to `100%```.
+    TrySettingStopFull,
+    /// ``try using a focal radius of `0%` instead``.
+    TryFocalRadiusZero,
+    /// ``try using a focal center of `auto` instead``.
+    TryFocalCenterAuto,
+    /// `failed to parse {0} ({1})`.
+    FailedToParse,
+    /// `failed to encode value as {0} ({1})`.
+    FailedToEncode,
+    /// `failed to convert to string (file is not valid UTF-8 in {0}:{1}:{2})`.
+    FileNotValidUtf8,
+    /// Crystalline-only: the decoder gets bytes without their file position.
+    /// `failed to convert to string (data is not valid UTF-8)`.
+    DataNotValidUtf8,
+    /// Crystalline-only: a data map with a non-string key is not modelled.
+    /// `map keys must be strings`.
+    MapKeyMustBeString,
+    /// Crystalline-only: a data value the decoder does not model.
+    /// `unsupported value`.
+    UnsupportedValue,
+    /// Crystalline-only: YAML aliases and anchors are not modelled.
+    /// `YAML aliases and anchors are not supported`.
+    UnsupportedYamlAlias,
+    /// `delimiter must be an ASCII character`.
+    DelimiterNotAscii,
+    /// Crystalline-only: TOML cannot represent `none`.
+    /// `failed to encode value as TOML (unsupported None value)`.
+    UnsupportedNone,
+    /// `sharp gradients must have at least two stops`.
+    GradientSharpTwoStops,
+    /// `smoothness must be between 0 and 1`.
+    GradientSmoothnessRange,
+    /// `must repeat at least once`.
+    GradientRepeatOnce,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -385,6 +535,31 @@ impl SourceDiagnostic {
         self.hints.push(hint.into());
         self
     }
+}
+
+/// A diagnostic's keyed message as `Key(arg, ...)` (ADR-0133), or its legacy
+/// text; lists of types are joined with `|`. For tests of L1, which has no
+/// renderer.
+#[cfg(test)]
+pub(crate) fn described(d: &SourceDiagnostic) -> String {
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    if message.args.is_empty() {
+        return message.key.name().to_string();
+    }
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    format!("{}({})", message.key.name(), args.join(", "))
 }
 
 /// Resultado de uma operação do compilador Typst.

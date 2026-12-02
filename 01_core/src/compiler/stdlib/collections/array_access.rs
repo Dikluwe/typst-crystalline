@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_access.md
-//! @prompt-hash a1185108
+//! @prompt-hash 717d004f
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -17,20 +17,14 @@ pub(super) fn array_len(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 pub(super) fn array_first(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
     arr.first().cloned().or(default).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            args.span,
-            "array is empty and no default value was specified",
-        )]
+        vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])]
     })
 }
 
 pub(super) fn array_last(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
     arr.last().cloned().or(default).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            args.span,
-            "array is empty and no default value was specified",
-        )]
+        vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])]
     })
 }
 
@@ -40,22 +34,11 @@ pub(super) fn array_last(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 /// fornecido, senão erro (mesma mensagem do vanilla,
 /// `out_of_bounds_no_default`).
 pub(super) fn array_at(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
-    if args.named.len() > 1
-        || (args.named.len() == 1 && !args.named.contains_key("default"))
-    {
-        let bad = args
-            .named
-            .keys()
-            .find(|k| k.as_str() != "default")
-            .map(|k| k.as_str())
-            .unwrap_or("?");
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("array.at() argumento nomeado desconhecido: '{bad}'"),
-        )]);
+    if let Some(bad) = args.named.keys().find(|k| k.as_str() != "default") {
+        return Err(vec![unexpected_named_diag(Span::detached(), bad)]);
     }
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: index")]);
+        return Err(vec![missing_arg_diag(args.span, "index")]);
     }
     let default = args.named.get("default").cloned();
     let index = expect_one_int(args, "array.at()")?;
@@ -68,12 +51,10 @@ pub(super) fn array_at(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
         Some(v) => Ok(v),
         None => match default {
             Some(v) => Ok(v),
-            None => Err(vec![SourceDiagnostic::error(
+            None => Err(vec![key_diag(
                 Span::detached(),
-                format!(
-                    "array index out of bounds (index: {index}, len: {len}) \
-                     and no default value was specified"
-                ),
+                MessageKey::ArrayIndexOutOfBoundsNoDefault,
+                vec![MessageArg::Int(index), MessageArg::Int(len)],
             )]),
         },
     }
@@ -91,22 +72,19 @@ pub(super) fn array_at(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 /// `.slice(0, count: 2)` → `(1, 2)`; `.slice(1, count: -1)` → `()`.
 pub(super) fn array_slice(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let mut positional = args.items.iter();
-    let start = positional.next().and_then(|v| v.cast_int()).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            "array.slice(): start espera int".to_string(),
-        )]
-    })?;
+    let start = match positional.next() {
+        None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
+        Some(value) => value.cast_int().ok_or_else(|| {
+            vec![found_diag(Span::detached(), &["integer"], value)]
+        })?,
+    };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());
     let count = args.named.get("count").and_then(|v| v.cast_int());
     let end = end_positional.or(end_named);
 
     if end.is_some() && count.is_some() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "`end` and `count` are mutually exclusive".to_string(),
-        )]);
+        return Err(vec![key_diag(Span::detached(), MessageKey::EndCountExclusive, vec![])]);
     }
 
     let len = arr.len() as i64;
@@ -118,9 +96,10 @@ pub(super) fn array_slice(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
             .and_then(|v| usize::try_from(v).ok())
             .filter(|&v| v <= len as usize)
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
+                vec![key_diag(
                     Span::detached(),
-                    format!("array index out of bounds (index: {index}, len: {len})"),
+                    MessageKey::ArrayIndexOutOfBounds,
+                    vec![MessageArg::Int(index), MessageArg::Int(len)],
                 )]
             })
     };
@@ -133,14 +112,7 @@ pub(super) fn array_slice(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 
 pub(super) fn array_contains(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     if !args.named.is_empty() || args.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            if args.items.is_empty() {
-                "missing argument: value"
-            } else {
-                "unexpected argument"
-            },
-        )]);
+        return Err(arity_diags(args.span, args.items.len(), &["value"]));
     }
     Ok(Value::Bool(arr.iter().any(|item| values_eq(item, &args.items[0]))))
 }

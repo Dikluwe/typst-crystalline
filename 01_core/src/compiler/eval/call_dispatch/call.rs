@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash a6f38262
+//! @prompt-hash de3c46a3
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -461,7 +461,7 @@ mod call_once_tests {
             let expr = format!("({receiver}).__missing(panic(\"argument executed\"))");
             let (result, _) = eval_expression(&world, &expr);
             let errors = result.unwrap_err();
-            assert_eq!(errors[0].message, message, "{expr}");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{expr}");
             if receiver == "array" {
                 let source = Source::new_with_parser(
                     world.main(),
@@ -676,7 +676,7 @@ mod call_once_tests {
                     engine,
                 )
                 .unwrap_err();
-                assert_eq!(errors[0].message, expected);
+                assert_eq!(crate::entities::source_result::described(&errors[0]), expected);
                 if !callable {
                     assert_eq!(errors[0].span, call.callee().span());
                 }
@@ -795,7 +795,7 @@ mod borrowed_len_tests {
         assert!(warnings.is_empty(), "{expression}: {warnings:?}");
         let errors = result.expect_err(expression);
         assert_eq!(errors.len(), 1, "{expression}: {errors:?}");
-        assert_eq!(errors[0].message, expected, "{expression}");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), expected, "{expression}");
     }
 
     #[test]
@@ -948,17 +948,17 @@ mod borrowed_len_tests {
             error(
                 &world,
                 &format!("{{let a={receiver};a.len(1)}}"),
-                "unexpected argument",
+                "UnexpectedArgument",
             );
             error(
                 &world,
                 &format!("{{let a={receiver};a.len(unused:1)}}"),
-                "unexpected argument: unused",
+                "UnexpectedNamedArgument(unused)",
             );
             error(
                 &world,
                 &format!("{{let a={receiver};a.len(..(1,))}}"),
-                "unexpected argument",
+                "UnexpectedArgument",
             );
         }
         check("{let a=(1,2);let d=(x:1);a.len(..())==2 and d.len(..(:))==1}");
@@ -1003,7 +1003,7 @@ mod borrowed_len_tests {
     #[test]
     fn rejected_call_does_not_poison_subsequent_valid_evaluation() {
         let world = LenWorld::new();
-        error(&world, "{let a=(1,2);a.len(unused:1)}", "unexpected argument: unused");
+        error(&world, "{let a=(1,2);a.len(unused:1)}", "UnexpectedNamedArgument(unused)");
         assert_eq!(evaluate(&world, "{let a=(1,2);a.len()}"), Value::Int(2));
         error(
             &world,

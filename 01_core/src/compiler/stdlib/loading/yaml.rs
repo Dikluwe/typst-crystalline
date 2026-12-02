@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/yaml.md
-//! @prompt-hash 27bbd48a
+//! @prompt-hash 86cdbfe4
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -13,9 +13,15 @@ use super::*;
 
 pub fn decode_yaml(bytes: &[u8]) -> SourceResult<Value> {
     let s = std::str::from_utf8(bytes)
-        .map_err(|_| err("yaml: ficheiro não é UTF-8 válido"))?;
+        .map_err(|_| key_diags(Span::detached(), MessageKey::DataNotValidUtf8, vec![]))?;
     let docs = <saphyr::Yaml as saphyr::LoadableYamlNode>::load_from_str(s)
-        .map_err(|e| err(format!("yaml inválido: {e}")))?;
+        .map_err(|e| {
+            key_diags(
+                Span::detached(),
+                MessageKey::FailedToParse,
+                vec![MessageArg::Name("YAML".into()), MessageArg::External(e.to_string())],
+            )
+        })?;
     match docs.len() {
         0 => Ok(Value::None),
         // documento único → o valor; múltiplos docs (`---`) → Array de docs.
@@ -52,7 +58,13 @@ fn yaml_to_value(y: &saphyr::Yaml) -> SourceResult<Value> {
             for (k, v) in map {
                 let key = match yaml_to_value(k)? {
                     Value::Str(s) => s,
-                    _ => return Err(err("yaml: chave de mapa não-string sem suporte")),
+                    _ => {
+                        return Err(key_diags(
+                            Span::detached(),
+                            MessageKey::MapKeyMustBeString,
+                            vec![],
+                        ))
+                    }
                 };
                 d.insert(key, yaml_to_value(v)?);
             }
@@ -60,9 +72,12 @@ fn yaml_to_value(y: &saphyr::Yaml) -> SourceResult<Value> {
         }
         // Tagged: ignora a tag (graded ADR-0054), decodifica o interior.
         Yaml::Tagged(_, inner) => yaml_to_value(inner),
-        Yaml::Representation(..) => Err(err("yaml: escalar não-resolvido (interno)")),
-        Yaml::Alias(_) => Err(err("yaml: alias/anchor sem suporte (graded)")),
-        Yaml::BadValue => Err(err("yaml: valor inválido")),
+        Yaml::Representation(..) | Yaml::BadValue => {
+            Err(key_diags(Span::detached(), MessageKey::UnsupportedValue, vec![]))
+        }
+        Yaml::Alias(_) => {
+            Err(key_diags(Span::detached(), MessageKey::UnsupportedYamlAlias, vec![]))
+        }
     }
 }
 

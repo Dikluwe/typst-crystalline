@@ -1,10 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/read.md
-//! @prompt-hash bb1c52fa
+//! @prompt-hash dd89bc19
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+
+/// What `encoding` accepts, as the language lists it.
+const ENCODINGS: &[&str] = &["\"utf8\"", "none"];
 
 /// Read accepts PathOrStr; CSV has its separate DataSource cast.
 fn arg_read_path(args: &Args) -> SourceResult<&Value> {
@@ -18,18 +21,15 @@ fn arg_read_path(args: &Args) -> SourceResult<&Value> {
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![SourceDiagnostic::error(
-                span,
-                format!("expected path or string, found {}", vanilla_type_name(other)),
-            )])
+            Err(vec![found_diag(span, &["path", "string"], &other)])
         }
-        None => Err(err("read() requer 1 argumento posicional (caminho)")),
+        None => Err(missing_arg_diags(Span::detached(), "path")),
     }
 }
 
-pub(super) fn reject_named(args: &Args, fname: &str) -> SourceResult<()> {
+pub(super) fn reject_named(args: &Args, _fname: &str) -> SourceResult<()> {
     if let Some(k) = args.named.keys().next() {
-        return Err(err(format!("argumento nomeado inesperado em {fname}(): '{k}'")));
+        return Err(unexpected_named_diags(Span::detached(), k));
     }
     Ok(())
 }
@@ -41,7 +41,6 @@ fn read_bytes(
 ) -> SourceResult<(String, std::sync::Arc<Vec<u8>>)> {
     crate::compiler::stdlib::read_path_value(path, world, current_file)
         .map(|(path, bytes)| (path.vpath().get_with_slash().to_string(), bytes))
-        .map_err(err)
 }
 
 /// P701 — resolve o 1º posicional de `json`/`yaml`/`toml`/`cbor`/`xml` como
@@ -52,7 +51,7 @@ pub(super) fn resolve_data(
     args: &Args,
     world: &dyn crate::contracts::world::World,
     current_file: FileId,
-    fname: &str,
+    _fname: &str,
 ) -> SourceResult<std::sync::Arc<Vec<u8>>> {
     match args.items.first() {
         Some(value @ (Value::Str(_) | Value::Path(_))) => {
@@ -67,17 +66,9 @@ pub(super) fn resolve_data(
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected path, string, or bytes, found {}",
-                    vanilla_type_name(other)
-                ),
-            )])
+            Err(vec![found_diag(span, &["path", "string", "bytes"], &other)])
         }
-        None => Err(err(format!(
-            "{fname}() requer 1 argumento posicional (caminho ou bytes)"
-        ))),
+        None => Err(missing_arg_diags(Span::detached(), "source")),
     }
 }
 
@@ -95,7 +86,7 @@ pub fn native_read(
 ) -> SourceResult<Value> {
     for k in args.named.keys() {
         if k.as_str() != "encoding" {
-            return Err(err(format!("argumento nomeado inesperado em read(): '{k}'")));
+            return Err(unexpected_named_diags(Span::detached(), k));
         }
     }
     let path_value = arg_read_path(args)?;
@@ -106,11 +97,8 @@ pub fn native_read(
         Some(Value::Str(s)) if s.as_str() == "utf8" => read_utf8(&data, &path),
         // Cast do vanilla de `Option<Encoding>`: string fora do domínio →
         // sem sufixo "found"; outro tipo → `, found {tipo}` (medido em P824).
-        Some(Value::Str(_)) => Err(err("expected \"utf8\" or none")),
-        Some(other) => Err(err(format!(
-            "expected \"utf8\" or none, found {}",
-            vanilla_type_name(other)
-        ))),
+        Some(Value::Str(_)) => Err(vec![expected_diag(Span::detached(), ENCODINGS)]),
+        Some(other) => Err(found_diags(Span::detached(), ENCODINGS, other)),
     }
 }
 
@@ -122,9 +110,15 @@ fn read_utf8(data: &[u8], path: &str) -> SourceResult<Value> {
         Ok(text) => Ok(Value::Str(text.into())),
         Err(e) => {
             let (line, col) = vanilla_line_col(&data[..e.valid_up_to()]);
-            Err(err(format!(
-                "failed to convert to string (file is not valid UTF-8 in {path}:{line}:{col})"
-            )))
+            Err(key_diags(
+                Span::detached(),
+                MessageKey::FileNotValidUtf8,
+                vec![
+                    MessageArg::Name(path.to_string()),
+                    MessageArg::Int(line as i64),
+                    MessageArg::Int(col as i64),
+                ],
+            ))
         }
     }
 }
@@ -154,6 +148,15 @@ mod tests {
     #[test]
     fn invalid_utf8_position_uses_vanilla_line_and_column() {
         let errors = read_utf8(b"a\n\xff", "sample.typ").unwrap_err();
-        assert!(errors[0].message.contains("sample.typ:2:1"));
+        let keyed = errors[0].keyed.as_ref().unwrap();
+        assert_eq!(keyed.key, MessageKey::FileNotValidUtf8);
+        assert_eq!(
+            keyed.args,
+            vec![
+                MessageArg::Name("sample.typ".into()),
+                MessageArg::Int(2),
+                MessageArg::Int(1)
+            ]
+        );
     }
 }

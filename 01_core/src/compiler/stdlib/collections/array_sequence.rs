@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_sequence.md
-//! @prompt-hash 68f2bf37
+//! @prompt-hash 9391f44c
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -16,20 +16,14 @@ pub(super) fn array_rev(arr: Vec<Value>) -> Value {
 pub(super) fn array_zip(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     for name in args.named.keys() {
         if name != "exact" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
         }
     }
     let exact = match args.named.get("exact") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected boolean, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["boolean"], &other)])
         }
     };
     let mut arrays = Vec::with_capacity(args.items.len() + 1);
@@ -38,19 +32,44 @@ pub(super) fn array_zip(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
         match value {
             Value::Array(array) => arrays.push(array),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("expected array, found {}", other.type_name()),
-                )])
+                return Err(vec![found_diag(args.span, &["array"], &other)])
             }
         }
     }
     let first_len = arrays[0].len();
-    if exact && arrays.iter().any(|array| array.len() != first_len) {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "array lengths differ with exact: true",
-        )]);
+    if exact {
+        let others = &arrays[1..];
+        let differing = |array: &&Vec<Value>| array.len() != first_len;
+        if others.len() == 1 {
+            if differing(&&others[0]) {
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::ZipSecondArrayLength,
+                    vec![
+                        MessageArg::Int(others[0].len() as i64),
+                        MessageArg::Int(first_len as i64),
+                    ],
+                ));
+            }
+        } else {
+            let errors: Vec<SourceDiagnostic> = others
+                .iter()
+                .filter(differing)
+                .map(|array| {
+                    key_diag(
+                        args.span,
+                        MessageKey::ZipArrayLength,
+                        vec![
+                            MessageArg::Int(array.len() as i64),
+                            MessageArg::Int(first_len as i64),
+                        ],
+                    )
+                })
+                .collect();
+            if !errors.is_empty() {
+                return Err(errors);
+            }
+        }
     }
     let len = arrays.iter().map(Vec::len).min().unwrap_or(0);
     Ok(Value::Array(
@@ -64,16 +83,13 @@ pub(super) fn array_zip(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 
 pub(super) fn array_enumerate(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     if !args.named.is_empty() || args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let start = match args.items.first() {
         None => 0,
         Some(Value::Int(value)) => *value,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected integer, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["integer"], &other)])
         }
     };
     Ok(Value::Array(
@@ -87,28 +103,19 @@ pub(super) fn array_enumerate(arr: Vec<Value>, args: Args) -> SourceResult<Value
 pub(super) fn array_chunks(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     for name in args.named.keys() {
         if name != "exact" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {name}"),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
         }
     }
     let exact = match args.named.get("exact") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected boolean, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["boolean"], &other)])
         }
     };
     let n = expect_one_int(args, "array.chunks()")?;
     if n <= 0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "array.chunks() requer inteiro positivo".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
     }
     let n = n as usize;
     let chunks: Vec<Value> = arr
@@ -122,10 +129,7 @@ pub(super) fn array_chunks(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 pub(super) fn array_windows(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let n = expect_one_int(args, "array.windows()")?;
     if n <= 0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "array.windows() requer inteiro positivo".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
     }
     let n = n as usize;
     let windows: Vec<Value> = arr.windows(n).map(|w| Value::Array(w.to_vec())).collect();
@@ -160,14 +164,11 @@ pub(super) fn array_flatten(arr: Vec<Value>) -> Value {
 pub(super) fn array_join(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     for key in args.named.keys() {
         if key.as_str() != "last" && key.as_str() != "default" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("unexpected argument: {}", key.as_str()),
-            )]);
+            return Err(vec![unexpected_named_diag(args.span, key.as_str())]);
         }
     }
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
 
     let span = args.span;
@@ -189,24 +190,17 @@ pub(super) fn array_join(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
                 separator.clone()
             };
             result = crate::compiler::eval::operators::join(result, sep)
-                .map_err(|msg| vec![SourceDiagnostic::error(span, msg)])?;
+                .map_err(|msg| external_diags(span, msg))?;
         }
         result = crate::compiler::eval::operators::join(result, value)
-            .map_err(|msg| vec![SourceDiagnostic::error(span, msg)])?;
+            .map_err(|msg| external_diags(span, msg))?;
     }
     Ok(result)
 }
 
 pub(super) fn array_intersperse(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     if !args.named.is_empty() || args.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            if args.items.is_empty() {
-                "missing argument: separator"
-            } else {
-                "unexpected argument"
-            },
-        )]);
+        return Err(arity_diags(args.span, args.items.len(), &["separator"]));
     }
     let separator = args.items[0].clone();
     let mut output = Vec::with_capacity(arr.len().saturating_mul(2).saturating_sub(1));
@@ -221,14 +215,7 @@ pub(super) fn array_intersperse(arr: Vec<Value>, args: Args) -> SourceResult<Val
 
 pub(super) fn array_split(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     if !args.named.is_empty() || args.items.len() != 1 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            if args.items.is_empty() {
-                "missing argument: at"
-            } else {
-                "unexpected argument"
-            },
-        )]);
+        return Err(arity_diags(args.span, args.items.len(), &["at"]));
     }
     let separator = &args.items[0];
     let mut groups = Vec::new();
@@ -249,22 +236,31 @@ pub(super) fn array_to_dict(arr: Vec<Value>, args: Args) -> SourceResult<Value> 
     let mut output = IndexMap::with_hasher(FxBuildHasher);
     for entry in arr {
         match entry {
-            Value::Array(pair) if pair.len() == 2 => match pair.as_slice() {
+            Value::Array(pair) => match pair.as_slice() {
                 [Value::Str(key), value] => {
                     output.insert(key.clone(), value.clone());
                 }
-                _ => {
-                    return Err(vec![SourceDiagnostic::error(
+                [key, _] => {
+                    return Err(key_diags(
                         args.span,
-                        "expected pair with string key",
-                    )])
+                        MessageKey::ExpectedKeyStringFound,
+                        vec![MessageArg::Type(vanilla_type_name(key).to_string())],
+                    ))
+                }
+                _ => {
+                    return Err(key_diags(
+                        args.span,
+                        MessageKey::ExpectedPairLength,
+                        vec![MessageArg::Int(pair.len() as i64)],
+                    ))
                 }
             },
-            _ => {
-                return Err(vec![SourceDiagnostic::error(
+            other => {
+                return Err(key_diags(
                     args.span,
-                    "expected array of pairs",
-                )])
+                    MessageKey::ExpectedPairsFound,
+                    vec![MessageArg::Type(vanilla_type_name(&other).to_string())],
+                ))
             }
         }
     }

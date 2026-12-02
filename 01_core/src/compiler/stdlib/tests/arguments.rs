@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/arguments.md
-//! @prompt-hash 7d5b8d9e
+//! @prompt-hash 618b82e8
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -12,8 +12,10 @@ fn expect_no_named_retorna_err_com_named_arg() {
     a.named.insert("foo".into(), Value::Int(1));
     let result: SourceResult<()> = expect_no_named(&a.named);
     assert!(result.is_err());
-    let err_msg = &result.unwrap_err()[0].message;
-    assert!(err_msg.contains("inesperado"), "mensagem: {:?}", err_msg);
+    let diagnostic = &result.unwrap_err()[0];
+    let keyed = diagnostic.keyed.as_ref().expect("keyed diagnostic");
+    assert_eq!(keyed.key, MessageKey::UnexpectedNamedArgument);
+    assert_eq!(keyed.args, vec![MessageArg::Name("foo".into())]);
 }
 
 #[test]

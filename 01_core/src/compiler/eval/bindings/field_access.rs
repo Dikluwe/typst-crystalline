@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access.md
-//! @prompt-hash 811279ca
+//! @prompt-hash f5b3808f
 //! @layer L1
 //! @updated 2026-09-20
 //!
@@ -80,7 +80,7 @@ mod p1324_tests {
         let errors = eval_value_field_access(Value::Func(func), field, span).unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].severity, Severity::Error);
-        assert_eq!(errors[0].message, message);
+        assert_eq!(crate::entities::source_result::described(&errors[0]), message);
         assert_eq!(errors[0].span, span, "pure lookup must preserve the supplied anchor");
         assert!(errors[0].hints.is_empty());
         assert!(errors[0].trace.is_empty());
@@ -294,7 +294,7 @@ mod tests {
         let errors = eval_value_field_access(Value::Func(func), "missing", field_span())
             .unwrap_err();
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].message, expected);
+        assert_eq!(crate::entities::source_result::described(&errors[0]), expected);
         assert_eq!(errors[0].span, field_span());
         assert!(errors[0].hints.is_empty());
         assert!(errors[0].trace.is_empty());
@@ -550,7 +550,7 @@ mod p1325_tests {
             assert_eq!(errors.len(), 1, "{text}");
             let error = &errors[0];
             assert_eq!(error.severity, Severity::Error);
-            assert_eq!(error.message, message, "{text}");
+            assert_eq!(crate::entities::source_result::described(&error), message, "{text}");
             assert!(error.hints.is_empty(), "{text}");
             assert!(error.trace.is_empty(), "{text}");
             assert!(sink.into_diagnostics().is_empty(), "{text}");
@@ -722,7 +722,7 @@ mod p1325_located_tests {
                 eval_markup(world.source.root(), &mut scopes, &mut ctx, &mut engine)
                     .unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, "text does not have field \"nope\"");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "text does not have field \"nope\"");
             assert_eq!(world.source.span_byte_range(errors[0].span), Some(1..text.len()));
             assert!(errors[0].hints.is_empty());
             assert!(errors[0].trace.is_empty());
@@ -823,7 +823,7 @@ mod p1338_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -875,7 +875,7 @@ mod p1338_tests {
                     .unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(d.message, "cannot access fields on type array");
+                    assert_eq!(crate::entities::source_result::described(&d), "cannot access fields on type array");
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -934,7 +934,7 @@ mod p1338_tests {
     #[test]
     fn p1338_preserve_predispatch_empty_first_last() {
         for text in ["#(().first)", "#(().last)"] {
-            check_ast(text, None, "array is empty and no default value was specified");
+            check_ast(text, None, "ArrayIsEmpty");
         }
     }
 
@@ -1077,7 +1077,7 @@ mod p1337_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -1118,7 +1118,7 @@ mod p1337_tests {
                         eval_value_field_access(value.clone(), field, span).unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(d.message, format!("cannot access fields on type {name}"));
+                    assert_eq!(crate::entities::source_result::described(&d), format!("cannot access fields on type {name}"));
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -1281,7 +1281,7 @@ mod p1336_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -1316,7 +1316,7 @@ mod p1336_tests {
                         eval_value_field_access(value.clone(), field, span).unwrap_err();
                     assert_eq!(errors.len(), 1);
                     assert_eq!(
-                        errors[0].message,
+                        crate::entities::source_result::described(&errors[0]),
                         format!("cannot access fields on type {name}")
                     );
                     assert_eq!(errors[0].span, span);
@@ -1492,7 +1492,7 @@ mod p1326_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(d.message, message, "{text}");
+            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}: {:?}", d.hints);
             assert!(d.trace.is_empty(), "{text}: {:?}", d.trace);
@@ -1684,7 +1684,7 @@ mod p1471_tests {
                     assert_eq!(errors.len(), 1, "{expr} em {features:?}: {errors:?}");
                     let d = &errors[0];
                     assert_eq!(
-                        d.message,
+                        crate::entities::source_result::described(&d),
                         format!(
                             "cannot access field `{field}` because the `a11y-extras` feature is not enabled"
                         ),
@@ -1736,10 +1736,10 @@ mod p1471_tests {
         .unwrap_err();
         assert_eq!(err.len(), 1);
         assert_ne!(
-            err[0].message,
+            crate::entities::source_result::described(&err[0]),
             "cannot access field `table-summary` because the `a11y-extras` feature is not enabled",
             "eval_value_field_access pura não deve aplicar o gate a11y: {}",
-            err[0].message
+            crate::entities::source_result::described(&err[0])
         );
     }
 }

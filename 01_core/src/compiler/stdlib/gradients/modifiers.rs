@@ -1,10 +1,20 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/modifiers.md
-//! @prompt-hash 38292410
+//! @prompt-hash 08498b88
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+
+/// A wrong positional shape of a gradient method: a first argument that is not
+/// a gradient, otherwise the parameter not given or an unexpected argument.
+fn self_arity_diags(args: &Args, names: &[&str]) -> Vec<SourceDiagnostic> {
+    match args.items.first() {
+        Some(Value::Gradient(_)) => arity_diags(Span::detached(), args.items.len(), names),
+        Some(other) => found_diags(Span::detached(), &["gradient"], other),
+        None => missing_arg_diags(Span::detached(), "self"),
+    }
+}
 
 pub(super) fn rebuild_gradient(
     gradient: &Gradient,
@@ -48,27 +58,25 @@ pub(crate) fn native_gradient_sharp(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if args.named.keys().any(|key| key != "smoothness") {
-        return gradient_error("unexpected argument");
+    if let Some(key) = args.named.keys().find(|key| *key != "smoothness") {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     let [Value::Gradient(gradient), steps] = args.items.as_slice() else {
-        return gradient_error("gradient.sharp expects self and steps");
+        return Err(self_arity_diags(args, &["self", "steps"]));
     };
     let Value::Int(steps) = steps else {
-        return gradient_error("expected integer, found non-integer");
+        return Err(found_diags(Span::detached(), &["integer"], steps));
     };
     if *steps < 2 {
-        return gradient_error("sharp gradients must have at least two stops");
+        return Err(key_diags(Span::detached(), MessageKey::GradientSharpTwoStops, vec![]));
     }
     let smoothness = match args.named.get("smoothness") {
         None => 0.0,
         Some(Value::Ratio(v)) => v.0,
-        Some(other) => {
-            return gradient_error(format!("expected ratio, found {}", other.type_name()))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["ratio"], other)),
     };
     if !(0.0..=1.0).contains(&smoothness) {
-        return gradient_error("smoothness must be between 0 and 1");
+        return Err(key_diags(Span::detached(), MessageKey::GradientSmoothnessRange, vec![]));
     }
     let n = *steps as usize;
     let colors: Vec<_> = (0..n)
@@ -108,27 +116,22 @@ pub(crate) fn native_gradient_repeat(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if args.named.keys().any(|key| key != "mirror") {
-        return gradient_error("unexpected argument");
+    if let Some(key) = args.named.keys().find(|key| *key != "mirror") {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     let [Value::Gradient(gradient), repetitions] = args.items.as_slice() else {
-        return gradient_error("gradient.repeat expects self and repetitions");
+        return Err(self_arity_diags(args, &["self", "repetitions"]));
     };
     let Value::Int(repetitions) = repetitions else {
-        return gradient_error("expected integer, found non-integer");
+        return Err(found_diags(Span::detached(), &["integer"], repetitions));
     };
     if *repetitions < 1 {
-        return gradient_error("must repeat at least once");
+        return Err(key_diags(Span::detached(), MessageKey::GradientRepeatOnce, vec![]));
     }
     let mirror = match args.named.get("mirror") {
         None => false,
         Some(Value::Bool(v)) => *v,
-        Some(other) => {
-            return gradient_error(format!(
-                "expected boolean, found {}",
-                other.type_name()
-            ))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["boolean"], other)),
     };
     let source = resolved_stops(gradient);
     let n = *repetitions as usize;

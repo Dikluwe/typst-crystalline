@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading.md
-//! @prompt-hash e47c3da9
+//! @prompt-hash c2b1dc93
 //! @layer L1
 //! @updated 2026-06-21
 //!
@@ -13,12 +13,20 @@
 //! compõem os dois estratos. Paridade é com o `Value` de saída (ADR-0107), não
 //! com a mecânica do parser.
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+#[cfg(test)]
+use crate::entities::source_result::described;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::bytes::Bytes;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, found_diags, key_diag, key_diags,
+    missing_arg_diag, missing_arg_diags, unexpected_arg_diag, unexpected_named_diag,
+    unexpected_named_diags,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -54,10 +62,6 @@ pub use self::toml_encode::native_toml_encode;
 pub use self::xml::decode_xml;
 pub use self::yaml::decode_yaml;
 pub use self::yaml_encode::native_yaml_encode;
-
-fn err(msg: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(Span::detached(), msg.into())]
-}
 
 fn new_dict() -> Dict {
     IndexMap::with_hasher(FxBuildHasher)
@@ -111,7 +115,7 @@ mod tests {
             let e =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(e.len(), 1);
-            assert_eq!(e[0].message, "missing argument: source");
+            assert_eq!(described(&e[0]), "MissingArgument(source)");
             assert_eq!(e[0].span, call);
             assert!(e[0].hints.is_empty());
         }
@@ -131,9 +135,15 @@ mod tests {
             );
             let e =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
-            assert_eq!(e[0].message, "the argument `source` is positional");
+            assert_eq!(described(&e[0]), "PositionalNamed(source)");
             assert_eq!(e[0].span, expected);
-            assert_eq!(e[0].hints, vec![String::from("try removing `source:`")]);
+            assert_eq!(
+                e[0].keyed_hints,
+                vec![Message::new(
+                    MessageKey::TryRemovingName,
+                    vec![MessageArg::Name("source".into())]
+                )]
+            );
         }
     }
 
@@ -167,11 +177,11 @@ mod tests {
                         .unwrap_err();
                     assert_eq!(e.len(), 1);
                     assert_eq!(
-                        e[0].message,
+                        described(&e[0]),
                         if named_first {
-                            format!("unexpected argument: {name}")
+                            format!("UnexpectedNamedArgument({name})")
                         } else {
-                            "unexpected argument".into()
+                            "UnexpectedArgument".into()
                         }
                     );
                     assert_eq!(e[0].span, expected_span);
@@ -193,8 +203,8 @@ mod tests {
             let e =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
-                e[0].message,
-                if extra { "unexpected argument" } else { "unexpected argument: zeta" }
+                described(&e[0]),
+                if extra { "UnexpectedArgument" } else { "UnexpectedNamedArgument(zeta)" }
             );
             assert!(e[0].span.is_detached());
         }
@@ -207,19 +217,19 @@ mod tests {
             (
                 Value::Int(42),
                 Value::Str("xx".into()),
-                "expected path, string, or bytes, found integer",
+                "ExpectedFound(path|string|bytes, integer)",
                 20,
             ),
             (
                 Value::Str("never-read.csv".into()),
                 Value::Str("xx".into()),
-                "expected exactly one character",
+                "ExpectedExactlyOneCharacter",
                 60,
             ),
             (
                 Value::Str("never-read.csv".into()),
                 Value::Str(",".into()),
-                "expected type, found integer",
+                "ExpectedFound(type, integer)",
                 40,
             ),
         ] {
@@ -235,7 +245,7 @@ mod tests {
             );
             let e =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
-            assert_eq!(e[0].message, expected);
+            assert_eq!(described(&e[0]), expected);
             assert_eq!(e[0].span, Span::from_range(tfid(), start + 3..start + 8));
         }
     }
@@ -304,7 +314,7 @@ mod tests {
                         } else {
                             let errors = result.unwrap_err();
                             assert_eq!(errors.len(), 1);
-                            assert_eq!(errors[0].message, format!("failed to parse CSV ({cause} in {expected_path}:{position})"));
+                            assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, {cause} in {expected_path}:{position})"));
                             assert_eq!(errors[0].span, origin);
                             assert_eq!(
                                 errors[0].severity,
@@ -339,7 +349,7 @@ mod tests {
                             tfid(),
                         )
                         .unwrap_err();
-                        assert_eq!(e[0].message, "unexpected argument");
+                        assert_eq!(described(&e[0]), "UnexpectedArgument");
                         assert_eq!(e[0].span, Span::from_range(tfid(), 60..62));
                     }
                 }
@@ -357,8 +367,8 @@ mod tests {
         let errors =
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "failed to parse CSV (file is not valid UTF-8 in dir/data.csv:2:1)"
+            described(&errors[0]),
+            "FailedToParse(CSV, file is not valid UTF-8 in dir/data.csv:2:1)"
         );
         assert!(errors[0].span.is_detached());
         assert_eq!(
@@ -371,7 +381,7 @@ mod tests {
         let world = MockWorld { forbid_io: true, ..MockWorld::default() };
         let errors =
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
-        assert_eq!(errors[0].message, "expected exactly one character");
+        assert_eq!(described(&errors[0]), "ExpectedExactlyOneCharacter");
         assert!(world.resolved.lock().unwrap().is_empty());
         assert!(world.read_paths.lock().unwrap().is_empty());
     }
@@ -440,8 +450,8 @@ mod tests {
                     .unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
-                    errors[0].message,
-                    format!("failed to parse CSV ({cause} at {position})"),
+                    described(&errors[0]),
+                    format!("FailedToParse(CSV, {cause} at {position})"),
                     "data {data:?}"
                 );
                 assert!(errors[0].span.is_detached());
@@ -464,8 +474,8 @@ mod tests {
             let errors =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "failed to parse CSV (found 1 instead of 2 fields in line 2 at 1:5)"
+                described(&errors[0]),
+                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 1:5)"
             );
             assert_eq!(errors[0].span, value_span);
         }
@@ -487,7 +497,7 @@ mod tests {
                 } else {
                     "found 1 instead of 2 fields in line 2"
                 };
-                assert_eq!(pure[0].message, format!("failed to parse CSV ({cause})"));
+                assert_eq!(described(&pure[0]), format!("FailedToParse(CSV, {cause})"));
                 assert!(pure[0].span.is_detached());
                 for source in [
                     Value::Str("data.csv".into()),
@@ -503,11 +513,11 @@ mod tests {
                             .unwrap_err();
                     // P1319: invalid file gains its own suffix, never Bytes `at`.
                     let expected = if data.ends_with(&[255]) {
-                        "failed to parse CSV (file is not valid UTF-8 in data.csv:1:1)"
+                        "FailedToParse(CSV, file is not valid UTF-8 in data.csv:1:1)".to_string()
                     } else {
-                        pure[0].message.as_str()
+                        described(&pure[0])
                     };
-                    assert_eq!(errors[0].message, expected);
+                    assert_eq!(described(&errors[0]), expected);
                     assert!(errors[0].span.is_detached());
                 }
             }
@@ -527,8 +537,8 @@ mod tests {
                 let errors = decode_csv(data, delimiter, mode).unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
-                    errors[0].message,
-                    "failed to parse CSV (file is not valid UTF-8)"
+                    described(&errors[0]),
+                    "FailedToParse(CSV, file is not valid UTF-8)"
                 );
                 assert!(errors[0].span.is_detached());
                 assert!(errors[0].hints.is_empty());
@@ -562,9 +572,9 @@ mod tests {
                     .unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
-                    errors[0].message,
+                    described(&errors[0]),
                     format!(
-                        "failed to parse CSV (file is not valid UTF-8 at {position})"
+                        "FailedToParse(CSV, file is not valid UTF-8 at {position})"
                     )
                 );
                 assert_eq!(errors[0].span, expected_span);
@@ -598,8 +608,8 @@ mod tests {
                     .unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
-                    errors[0].message,
-                    "failed to parse CSV (file is not valid UTF-8 in data.csv:2:1)"
+                    described(&errors[0]),
+                    "FailedToParse(CSV, file is not valid UTF-8 in data.csv:2:1)"
                 );
                 assert!(errors[0].span.is_detached());
             }
@@ -612,7 +622,7 @@ mod tests {
             for data in [b"a,b\n\xff".as_slice(), b"a,b\n1,2,\xff".as_slice()] {
                 let errors = decode_csv(data, b',', mode).unwrap_err();
                 let found = if data == b"a,b\n\xff" { 1 } else { 3 };
-                assert_eq!(errors[0].message, format!("failed to parse CSV (found {found} instead of 2 fields in line 2)"));
+                assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, found {found} instead of 2 fields in line 2)"));
             }
         }
         let data = "café,字\né,λ".as_bytes();
@@ -676,10 +686,10 @@ mod tests {
                     .unwrap_err();
                 assert_eq!(actual.len(), before.len());
                 assert_eq!(
-                    actual[0].message,
+                    described(&actual[0]),
                     format!(
                         "{} at {position})",
-                        before[0].message.strip_suffix(')').unwrap()
+                        described(&before[0]).strip_suffix(')').unwrap()
                     )
                 );
                 assert_eq!(actual[0].span, origin);
@@ -707,7 +717,7 @@ mod tests {
         let actual =
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         // P1321 supersedes the historical parsing-with-excess behavior.
-        assert_eq!(actual[0].message, "unexpected argument");
+        assert_eq!(described(&actual[0]), "UnexpectedArgument");
         assert_eq!(actual[0].span, Span::from_range(tfid(), 70..90));
     }
 
@@ -723,8 +733,8 @@ mod tests {
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert!(actual[0].span.is_detached());
             assert_eq!(
-                actual[0].message,
-                "failed to parse CSV (found 1 instead of 2 fields in line 2 at 2:1)"
+                described(&actual[0]),
+                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 2:1)"
             );
         }
     }
@@ -747,8 +757,8 @@ mod tests {
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         assert!(actual[0].span.is_detached());
         assert_eq!(
-            actual[0].message,
-            "failed to parse CSV (found 1 instead of 2 fields in line 2)"
+            described(&actual[0]),
+            "FailedToParse(CSV, found 1 instead of 2 fields in line 2)"
         );
     }
 
@@ -766,8 +776,8 @@ mod tests {
             ] {
                 let errors = decode_csv(data.as_bytes(), delimiter, mode).unwrap_err();
                 assert_eq!(errors.len(), 1);
-                assert_eq!(errors[0].message, format!(
-                    "failed to parse CSV (found {found} instead of 2 fields in line {ordinal})"
+                assert_eq!(described(&errors[0]), format!(
+                    "FailedToParse(CSV, found {found} instead of 2 fields in line {ordinal})"
                 ), "input: {data:?}");
                 assert!(errors[0].span.is_detached());
             }
@@ -788,8 +798,8 @@ mod tests {
             let errors =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "failed to parse CSV (found 1 instead of 2 fields in line 2 at 3:1)"
+                described(&errors[0]),
+                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 3:1)"
             );
             assert!(errors[0].span.is_detached());
         }
@@ -841,25 +851,25 @@ mod tests {
         let origin = Span::from_range(tfid(), 40..45);
         let world = MockWorld { forbid_io: true, ..MockWorld::default() };
         for (name, value, message) in [
-            ("delimiter", Value::Str("".into()), "expected exactly one character"),
-            ("delimiter", Value::Str("ab".into()), "expected exactly one character"),
-            ("delimiter", Value::Str("α".into()), "delimiter must be an ASCII character"),
-            ("delimiter", Value::Bool(false), "expected string, found boolean"),
-            ("delimiter", Value::Int(1), "expected string, found integer"),
-            ("delimiter", Value::None, "expected string, found none"),
-            ("row-type", Value::Str("array".into()), "expected type, found string"),
-            ("row-type", Value::Bool(true), "expected type, found boolean"),
+            ("delimiter", Value::Str("".into()), "ExpectedExactlyOneCharacter"),
+            ("delimiter", Value::Str("ab".into()), "ExpectedExactlyOneCharacter"),
+            ("delimiter", Value::Str("α".into()), "DelimiterNotAscii"),
+            ("delimiter", Value::Bool(false), "ExpectedFound(string, boolean)"),
+            ("delimiter", Value::Int(1), "ExpectedFound(string, integer)"),
+            ("delimiter", Value::None, "ExpectedFound(string, none)"),
+            ("row-type", Value::Str("array".into()), "ExpectedFound(type, string)"),
+            ("row-type", Value::Bool(true), "ExpectedFound(type, boolean)"),
             (
                 "row-type",
                 Value::Type(crate::entities::value::Type::Str),
-                "expected `array` or `dictionary`",
+                "Expected(`array`|`dictionary`)",
             ),
         ] {
             let args = p1314_csv_args(vec![(name, value, origin)]);
             let errors =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(described(&errors[0]), message);
             assert_eq!(errors[0].span, origin);
             assert!(errors[0].hints.is_empty());
             assert!(errors[0].trace.is_empty());
@@ -876,13 +886,13 @@ mod tests {
                 "delimiter",
                 Value::Str("ab".into()),
                 Value::Str(";".into()),
-                "expected exactly one character",
+                "ExpectedExactlyOneCharacter",
             ),
             (
                 "row-type",
                 Value::Str("array".into()),
                 Value::Type(crate::entities::value::Type::Array),
-                "expected type, found string",
+                "ExpectedFound(type, string)",
             ),
         ] {
             for (options, origin) in [
@@ -892,7 +902,7 @@ mod tests {
                 let args = p1314_csv_args(options);
                 let errors = native_csv(&mut EvalContext::new(), &args, &world, tfid())
                     .unwrap_err();
-                assert_eq!(errors[0].message, message);
+                assert_eq!(described(&errors[0]), message);
                 assert_eq!(errors[0].span, origin);
             }
         }
@@ -911,7 +921,7 @@ mod tests {
         let errors =
             native_csv(&mut EvalContext::new(), &args, &MockWorld::default(), tfid())
                 .unwrap_err();
-        assert_eq!(errors[0].message, "expected exactly one character");
+        assert_eq!(described(&errors[0]), "ExpectedExactlyOneCharacter");
         assert_eq!(errors[0].span, origin);
     }
 
@@ -960,7 +970,7 @@ mod tests {
             let errors =
                 native_csv(&mut EvalContext::new(), &args, &MockWorld::default(), tfid())
                     .unwrap_err();
-            assert_eq!(errors[0].message, "expected exactly one character");
+            assert_eq!(described(&errors[0]), "ExpectedExactlyOneCharacter");
             assert!(errors[0].span.is_detached());
         }
     }
@@ -984,7 +994,7 @@ mod tests {
         let world = MockWorld { forbid_io: true, ..MockWorld::default() };
         let errors =
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
-        assert_eq!(errors[0].message, "expected exactly one character");
+        assert_eq!(described(&errors[0]), "ExpectedExactlyOneCharacter");
         assert_eq!(errors[0].span, origin);
     }
 
@@ -1053,8 +1063,8 @@ mod tests {
             .unwrap_err();
             assert_eq!(errors.len(), 1);
             assert_eq!(
-                errors[0].message,
-                format!("expected path, string, or bytes, found {name}")
+                described(&errors[0]),
+                format!("ExpectedFound(path|string|bytes, {name})")
             );
             assert!(errors[0].span.is_detached());
             assert!(errors[0].hints.is_empty());
@@ -1093,7 +1103,7 @@ mod tests {
             native_csv(&mut EvalContext::new(), &args, &MockWorld::default(), tfid())
                 .unwrap_err();
         assert_eq!(errors[0].span, origin);
-        assert_eq!(errors[0].message, "expected path, string, or bytes, found integer");
+        assert_eq!(described(&errors[0]), "ExpectedFound(path|string|bytes, integer)");
     }
 
     #[test]
@@ -1117,8 +1127,8 @@ mod tests {
                     .unwrap_err();
             assert!(errors[0].span.is_detached());
             assert_eq!(
-                errors[0].message,
-                "expected path, string, or bytes, found integer"
+                described(&errors[0]),
+                "ExpectedFound(path|string|bytes, integer)"
             );
         }
     }
@@ -1135,15 +1145,15 @@ mod tests {
         let mut path_option = Args::positional(vec![Value::Str("never-read.csv".into())]);
         path_option.named.insert("row-type".into(), Value::Bool(true));
         for (args, expected) in [
-            (unknown, "expected path, string, or bytes, found integer"),
-            (cast, "expected path, string, or bytes, found integer"),
-            (delimiter, "expected exactly one character"),
-            (path_option, "expected type, found boolean"),
-            (Args::positional(vec![]), "missing argument: source"),
+            (unknown, "ExpectedFound(path|string|bytes, integer)"),
+            (cast, "ExpectedFound(path|string|bytes, integer)"),
+            (delimiter, "ExpectedExactlyOneCharacter"),
+            (path_option, "ExpectedFound(type, boolean)"),
+            (Args::positional(vec![]), "MissingArgument(source)"),
         ] {
             let errors =
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
-            assert_eq!(errors[0].message, expected);
+            assert_eq!(described(&errors[0]), expected);
             assert!(errors[0].span.is_detached());
         }
     }
@@ -1159,10 +1169,10 @@ mod tests {
         let actual =
             native_csv(&mut EvalContext::new(), &utf8_args, &world, tfid()).unwrap_err();
         assert_eq!(actual.len(), legacy.len());
-        assert_eq!(legacy[0].message, "failed to parse CSV (file is not valid UTF-8)");
+        assert_eq!(described(&legacy[0]), "FailedToParse(CSV, file is not valid UTF-8)");
         assert_eq!(
-            actual[0].message,
-            "failed to parse CSV (file is not valid UTF-8 at 1:1)"
+            described(&actual[0]),
+            "FailedToParse(CSV, file is not valid UTF-8 at 1:1)"
         );
         assert_eq!(actual[0].span, legacy[0].span);
         assert!(actual[0].span.is_detached());
@@ -1170,8 +1180,8 @@ mod tests {
         let errors =
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "failed to parse CSV (found 1 instead of 2 fields in line 2 at 2:1)"
+            described(&errors[0]),
+            "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 2:1)"
         );
         assert!(errors[0].span.is_detached());
     }
@@ -1197,8 +1207,8 @@ mod tests {
             .unwrap_err();
             assert_eq!(errors.len(), 1);
             assert_eq!(
-                errors[0].message,
-                format!("expected path or string, found {name}")
+                described(&errors[0]),
+                format!("ExpectedFound(path|string, {name})")
             );
             assert!(errors[0].span.is_detached());
             assert!(errors[0].hints.is_empty());
@@ -1237,7 +1247,7 @@ mod tests {
             native_read(&mut EvalContext::new(), &args, &MockWorld::default(), tfid())
                 .unwrap_err();
         assert_eq!(errors[0].span, value_span);
-        assert_eq!(errors[0].message, "expected path or string, found integer");
+        assert_eq!(described(&errors[0]), "ExpectedFound(path|string, integer)");
     }
 
     #[test]
@@ -1264,7 +1274,7 @@ mod tests {
             )
             .unwrap_err();
             assert!(errors[0].span.is_detached());
-            assert_eq!(errors[0].message, "expected path or string, found integer");
+            assert_eq!(described(&errors[0]), "ExpectedFound(path|string, integer)");
         }
     }
 
@@ -1296,7 +1306,7 @@ mod tests {
             tfid(),
         )
         .unwrap_err();
-        assert_eq!(missing[0].message, "read() requer 1 argumento posicional (caminho)");
+        assert_eq!(described(&missing[0]), "MissingArgument(path)");
         assert!(missing[0].span.is_detached());
         // A antiga rejeição CSV Bytes/cast foi substituída pelo contrato P1313.
     }
@@ -1321,8 +1331,8 @@ mod tests {
                         .unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
-                    errors[0].message,
-                    format!("expected path, string, or bytes, found {name}")
+                    described(&errors[0]),
+                    format!("ExpectedFound(path|string|bytes, {name})")
                 );
                 assert!(errors[0].span.is_detached());
                 assert!(errors[0].hints.is_empty());
@@ -1363,8 +1373,8 @@ mod tests {
                 resolve_data(&args, &MockWorld::default(), tfid(), name).unwrap_err();
             assert_eq!(errors[0].span, value_span);
             assert_eq!(
-                errors[0].message,
-                "expected path, string, or bytes, found integer"
+                described(&errors[0]),
+                "ExpectedFound(path|string|bytes, integer)"
             );
         }
     }
@@ -1389,8 +1399,8 @@ mod tests {
                 resolve_data(&args, &MockWorld::default(), tfid(), "json").unwrap_err();
             assert!(errors[0].span.is_detached());
             assert_eq!(
-                errors[0].message,
-                "expected path, string, or bytes, found integer"
+                described(&errors[0]),
+                "ExpectedFound(path|string|bytes, integer)"
             );
         }
     }
@@ -1416,8 +1426,8 @@ mod tests {
         let errors =
             resolve_data(&Args::positional(vec![]), &world, tfid(), "json").unwrap_err();
         assert_eq!(
-            errors[0].message,
-            "json() requer 1 argumento posicional (caminho ou bytes)"
+            described(&errors[0]),
+            "MissingArgument(source)"
         );
         assert!(errors[0].span.is_detached());
     }
@@ -1571,11 +1581,11 @@ mod tests {
     #[test]
     fn p787_csv_linha_malformada_rejeitada() {
         // Antes: `flexible(true)` aceitava em silêncio (P786 B1). Vanilla:
-        // `failed to parse CSV (found 3 instead of 2 fields in line 2)`.
+        // `FailedToParse(CSV, found 3 instead of 2 fields in line 2)`.
         let e = decode_csv(b"a,b\n1,2,3\n", b',', RowType::Array).unwrap_err();
-        let msg = e.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("failed to parse CSV (found 3 instead of 2 fields in line 2)"),
+            msg.contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -1584,9 +1594,9 @@ mod tests {
     fn p787_csv_linha_malformada_dictionary_rejeitada() {
         // Modo dictionary: a validação é contra o nº de chaves do cabeçalho.
         let e = decode_csv(b"a;b\n1;2;3\n", b';', RowType::Dictionary).unwrap_err();
-        let msg = e.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("failed to parse CSV (found 3 instead of 2 fields in line 2)"),
+            msg.contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -1778,8 +1788,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to convert to string (file is not valid UTF-8 in /logo.png:1:1)"
+            described(&e[0]).to_string(),
+            "FileNotValidUtf8(/logo.png, 1, 1)"
         );
     }
 
@@ -1837,7 +1847,7 @@ mod tests {
             fid,
         )
         .unwrap_err();
-        assert_eq!(e[0].message.to_string(), "expected \"utf8\" or none");
+        assert_eq!(described(&e[0]).to_string(), "Expected(\"utf8\"|none)");
         let e = native_read(
             &mut EvalContext::new(),
             &mock_args_encoding("texto.txt", Value::Int(5)),
@@ -1845,7 +1855,7 @@ mod tests {
             fid,
         )
         .unwrap_err();
-        assert_eq!(e[0].message.to_string(), "expected \"utf8\" or none, found integer");
+        assert_eq!(described(&e[0]).to_string(), "ExpectedFound(\"utf8\"|none, integer)");
         let e = native_read(
             &mut EvalContext::new(),
             &mock_args_encoding("texto.txt", Value::Bool(true)),
@@ -1853,7 +1863,7 @@ mod tests {
             fid,
         )
         .unwrap_err();
-        assert_eq!(e[0].message.to_string(), "expected \"utf8\" or none, found boolean");
+        assert_eq!(described(&e[0]).to_string(), "ExpectedFound(\"utf8\"|none, boolean)");
     }
 
     #[test]
@@ -1873,8 +1883,8 @@ mod tests {
             native_read(&mut EvalContext::new(), &mock_args("latin1.txt"), &world, fid)
                 .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to convert to string (file is not valid UTF-8 in /latin1.txt:1:1)"
+            described(&e[0]).to_string(),
+            "FileNotValidUtf8(/latin1.txt, 1, 1)"
         );
         let e = native_read(
             &mut EvalContext::new(),
@@ -1884,8 +1894,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to convert to string (file is not valid UTF-8 in /multilinha.txt:2:3)"
+            described(&e[0]).to_string(),
+            "FileNotValidUtf8(/multilinha.txt, 2, 3)"
         );
         // Com `encoding: "utf8"` explícito o erro é o mesmo.
         let e = native_read(
@@ -1896,8 +1906,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to convert to string (file is not valid UTF-8 in /latin1.txt:1:1)"
+            described(&e[0]).to_string(),
+            "FileNotValidUtf8(/latin1.txt, 1, 1)"
         );
     }
 
@@ -1923,8 +1933,8 @@ mod tests {
         // `failed to parse CBOR (invalid type: break, expected non-break)`.
         let e = decode_cbor(&[0xff]).unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to parse CBOR (invalid type: break, expected non-break)"
+            described(&e[0]).to_string(),
+            "FailedToParse(CBOR, invalid type: break, expected non-break)"
         );
     }
 
@@ -1943,8 +1953,8 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            e[0].message.to_string(),
-            "failed to parse CBOR (invalid type: break, expected non-break in invalid.cbor)"
+            described(&e[0]).to_string(),
+            "FailedToParse(CBOR, invalid type: break, expected non-break in invalid.cbor)"
         );
     }
 
@@ -2083,9 +2093,9 @@ mod tests {
             native_json(&mut EvalContext::new(), &args, &MockWorld::default(), tfid())
                 .unwrap_err();
         assert!(
-            e[0].message.contains("caminho") || e[0].message.contains("bytes"),
+            described(&e[0]).contains("caminho") || described(&e[0]).contains("bytes"),
             "msg: {}",
-            e[0].message
+            described(&e[0])
         );
     }
 }

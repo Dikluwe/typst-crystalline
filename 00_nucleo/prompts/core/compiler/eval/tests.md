@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: a41aba29
+Hash do Código: bee4f5af
 
 
 
@@ -831,3 +831,5 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 The test module asserts the keyed identity and arguments of the migrated diagnostics (`Key(arg, ...)`) instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Tests whose messages moved to keys in `collections`, `loading`, `color` and `gradients` read them through `described`, which renders `Key(args)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: ab78a56c
+Hash do Código: 1c74fbb7
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`
@@ -44,3 +44,7 @@ Do not remove this extension or add validation in a V16 repair. Tests cover omit
 None, valid/invalid-looking strings, Bool/Int/Content and collection-valued locale,
 and source/style error precedence. A disposable new Value must produce E0004 at
 this decision. ADR-0127 continuous flow applies to nominal coverage only.
+
+## Diagnostic catalog migration (ADR-0133)
+
+A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

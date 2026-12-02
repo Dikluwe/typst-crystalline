@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/dictionary.md
-//! @prompt-hash 25708d9e
+//! @prompt-hash 259a29eb
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -29,15 +29,18 @@ pub(super) fn dict_remove(
     args: Args,
 ) -> SourceResult<Value> {
     if args.named.keys().any(|name| name.as_str() != "default") {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let default = args.named.get("default").cloned();
     let key = expect_one_str(args.clone(), "dict.remove()")?;
     dict.shift_remove(&key).or(default).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
+        key_diags(
             args.span,
-            format!("dictionary does not contain key \"{key}\""),
-        )]
+            MessageKey::DictMissingKey,
+            vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(&Value::Str(
+                key.clone(),
+            )))],
+        )
     })
 }
 
@@ -57,19 +60,8 @@ pub(super) fn dict_at(
     args: Args,
 ) -> SourceResult<Value> {
     // Validar named args antes de consumir `args`.
-    if args.named.len() > 1
-        || (args.named.len() == 1 && !args.named.contains_key("default"))
-    {
-        let bad = args
-            .named
-            .keys()
-            .find(|k| k.as_str() != "default")
-            .map(|k| k.as_str())
-            .unwrap_or("?");
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("dict.at() argumento nomeado desconhecido: '{bad}'"),
-        )]);
+    if let Some(bad) = args.named.keys().find(|k| k.as_str() != "default") {
+        return Err(unexpected_named_diags(Span::detached(), bad));
     }
     let default = args.named.get("default").cloned();
     let key = expect_one_str(args, "dict.at()")?;
@@ -77,10 +69,13 @@ pub(super) fn dict_at(
         Some(value) => Ok(value.clone()),
         None => match default {
             Some(value) => Ok(value),
-            None => Err(vec![SourceDiagnostic::error(
+            None => Err(key_diags(
                 Span::detached(),
-                format!("dicionário não contém a chave {:?}", key.as_str()),
-            )]),
+                MessageKey::DictMissingKeyNoDefault,
+                vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(
+                    &Value::Str(key.clone()),
+                ))],
+            )),
         },
     }
 }
@@ -140,15 +135,7 @@ pub(super) fn dict_filter(
             }
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        &other
-                    )
-                ),
-                )])
+                return Err(vec![found_diag(Span::detached(), &["boolean"], &other)])
             }
         }
     }

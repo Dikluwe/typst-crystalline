@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color/mix.md
-//! @prompt-hash 25e4c37e
+//! @prompt-hash 419f0cb3
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -20,7 +20,7 @@ pub(crate) fn native_color_mix(
     };
     for key in args.named.keys() {
         if !matches!(key.as_str(), "weight" | "space") {
-            return err(format!("color.mix(): argumento nomeado inesperado '{}'", key));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     if let Some(weight_value) = args.named.get("weight") {
@@ -33,7 +33,7 @@ pub(crate) fn native_color_mix(
                 }
                 Ok(Value::Color(first.clone().mix(second.clone(), weight, space)))
             }
-            _ => err("color.mix(weight:) requer exatamente duas cores sem pesos"),
+            _ => Err(key_diags(Span::detached(), MessageKey::MixWeightNeedsTwoColors, vec![])),
         };
     }
 
@@ -42,22 +42,23 @@ pub(crate) fn native_color_mix(
             Value::Color(color) => Ok((color.clone(), 1.0)),
             Value::Array(values) if values.len() == 2 => {
                 let Value::Color(color) = &values[0] else {
-                    return err_typed("expected a color or color-weight pair");
+                    return Err(key_diags(Span::detached(), MessageKey::ExpectedColorOrPair, vec![]));
                 };
                 let weight = match &values[1] {
                     Value::Float(value) => *value as f32,
                     Value::Int(value) => *value as f32,
                     Value::Ratio(value) => value.get() as f32,
                     other => {
-                        return err_typed(format!(
-                            "expected float or ratio, found {}",
-                            vanilla_type_name(other)
+                        return Err(found_diags(
+                            Span::detached(),
+                            &["float", "ratio"],
+                            other,
                         ))
                     }
                 };
                 Ok((color.clone(), weight))
             }
-            _ => err_typed("expected a color or color-weight pair"),
+            _ => Err(key_diags(Span::detached(), MessageKey::ExpectedColorOrPair, vec![])),
         }
     }
 
@@ -73,16 +74,16 @@ pub(crate) fn native_color_mix(
         Some(ColorSpace::Hsl) | Some(ColorSpace::Hsv) | Some(ColorSpace::Oklch)
     ) && colors.len() > 2
     {
-        return err("cannot mix more than two colors in a hue-based space");
+        return Err(key_diags(Span::detached(), MessageKey::MixTooManyColorsHue, vec![]));
     }
     match Color::mix_weighted(&colors, space) {
         Some(color) => Ok(Value::Color(color)),
         None => {
             let total: f32 = colors.iter().map(|(_, weight)| *weight).sum();
             if total <= 0.0 || colors.is_empty() {
-                err("sum of weights must be positive")
+                Err(key_diags(Span::detached(), MessageKey::MixWeightsNotPositive, vec![]))
             } else {
-                err("cannot mix more than two colors in a hue-based space")
+                Err(key_diags(Span::detached(), MessageKey::MixTooManyColorsHue, vec![]))
             }
         }
     }

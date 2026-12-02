@@ -1,10 +1,49 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/encoding.md
-//! @prompt-hash 61b938d8
+//! @prompt-hash 6cf55f60
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+
+/// Why a textual encoder (JSON, TOML, YAML) could not encode a value
+/// (ADR-0133): the serializer's own text, or diagnostics that carry keys.
+#[derive(Debug)]
+pub(super) enum EncodeError {
+    /// The text of the serializer, from outside the compiler.
+    Reason(String),
+    /// Keyed diagnostics, reported as they are.
+    Diagnostics(Vec<SourceDiagnostic>),
+}
+
+impl From<String> for EncodeError {
+    fn from(reason: String) -> Self {
+        Self::Reason(reason)
+    }
+}
+
+impl EncodeError {
+    /// The diagnostics of a failed encoding to `format` at `span`.
+    pub(super) fn into_diagnostics(
+        self,
+        format: &str,
+        span: Span,
+    ) -> Vec<SourceDiagnostic> {
+        match self {
+            Self::Reason(reason) => key_diags(
+                span,
+                MessageKey::FailedToEncode,
+                vec![MessageArg::Name(format.into()), MessageArg::External(reason)],
+            ),
+            Self::Diagnostics(mut diagnostics) => {
+                for diagnostic in &mut diagnostics {
+                    diagnostic.span = span;
+                }
+                diagnostics
+            }
+        }
+    }
+}
 
 pub(super) fn canonical_numeric_token(mut token: String) -> String {
     if let Some(exponent) = token.find("e+") {
@@ -15,12 +54,18 @@ pub(super) fn canonical_numeric_token(mut token: String) -> String {
 
 /// Reescreve somente tokens numéricos; strings JSON, inclusive escapes e
 /// texto semelhante a números, são copiadas sem interpretação.
-pub(super) fn textual_content_fields(value: &Value) -> Result<Dict, String> {
+pub(super) fn textual_content_fields(value: &Value) -> Result<Dict, EncodeError> {
     use crate::entities::content::Content;
     let (content, snapshot) = match value {
         Value::Content(content) => (content, None),
         Value::LocatedContent(content, _) => (content.content(), content.fields()),
-        _ => return Err("expected content".into()),
+        _ => {
+            return Err(EncodeError::Diagnostics(found_diags(
+                Span::detached(),
+                &["content"],
+                value,
+            )))
+        }
     };
     // Wrappers de execução e origem não são variantes públicas do conteúdo.
     let mut content = content;
@@ -231,19 +276,13 @@ pub(super) fn textual_content_fields(value: &Value) -> Result<Dict, String> {
             Args::positional(vec![]),
             Span::detached(),
         )
-        .map_err(|diagnostics| {
-            diagnostics
-                .into_iter()
-                .map(|diagnostic| match diagnostic.keyed {
-                    // ADR-0133: a keyed diagnostic has no text in L1; name its key.
-                    Some(keyed) => keyed.key.name().to_string(),
-                    None => diagnostic.message,
-                })
-                .collect::<Vec<_>>()
-                .join("; ")
-        })?;
+        .map_err(EncodeError::Diagnostics)?;
         let Value::Dict(projected) = projected else {
-            return Err("content fields must be a dictionary".into());
+            return Err(EncodeError::Diagnostics(found_diags(
+                Span::detached(),
+                &["dictionary"],
+                &projected,
+            )));
         };
         fields.extend(projected);
     }
@@ -403,20 +442,17 @@ pub(super) fn textual_encoder_args(
             .iter()
             .find(|argument| argument.name.as_deref() == Some("value"))
         {
-            return Err(vec![SourceDiagnostic::error(
-                argument.span,
-                "the argument `value` is positional",
-            )
-            .with_hint("try removing `value:`")]);
+            return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("value".into())])
+            .with_hint_key(Message::new(
+                MessageKey::TryRemovingName,
+                vec![MessageArg::Name("value".into())],
+            ))]);
         }
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: value")]);
+        return Err(vec![missing_arg_diag(args.span, "value")]);
     };
     let argument = occurrences.remove(index);
     if toml && !matches!(argument.value, Value::Dict(_)) {
-        return Err(vec![SourceDiagnostic::error(
-            argument.value_span,
-            format!("expected dictionary, found {}", vanilla_type_name(&argument.value)),
-        )]);
+        return Err(vec![found_diag(argument.value_span, &["dictionary"], &argument.value)]);
     }
     let mut pretty = true;
     if allow_pretty {
@@ -425,13 +461,7 @@ pub(super) fn textual_encoder_args(
                 match &occurrence.value {
                     Value::Bool(value) => pretty = *value,
                     value => {
-                        return Err(vec![SourceDiagnostic::error(
-                            occurrence.value_span,
-                            format!(
-                                "expected boolean, found {}",
-                                vanilla_type_name(value)
-                            ),
-                        )])
+                        return Err(vec![found_diag(occurrence.value_span, &["boolean"], &value)])
                     }
                 }
             }
@@ -439,11 +469,11 @@ pub(super) fn textual_encoder_args(
         occurrences.retain(|occurrence| occurrence.name.as_deref() != Some("pretty"));
     }
     if let Some(occurrence) = occurrences.first() {
-        let message = match &occurrence.name {
-            Some(name) => format!("unexpected argument: {name}"),
-            None => "unexpected argument".into(),
+        let diagnostic = match &occurrence.name {
+            Some(name) => unexpected_named_diag(occurrence.span, name),
+            None => unexpected_arg_diag(occurrence.span),
         };
-        return Err(vec![SourceDiagnostic::error(occurrence.span, message)]);
+        return Err(vec![diagnostic]);
     }
     Ok((argument.value, argument.value_span, pretty))
 }
@@ -751,10 +781,12 @@ mod batch_f_fields_tests {
             vec!["func", "body"]
         );
         assert_eq!(caption.get("body"), Some(&Value::Content(Content::text("C"))));
-        assert_eq!(
-            textual_content_fields(&Value::Int(1)).unwrap_err(),
-            "expected content"
-        );
+        let EncodeError::Diagnostics(diagnostics) =
+            textual_content_fields(&Value::Int(1)).unwrap_err()
+        else {
+            panic!("keyed diagnostics expected")
+        };
+        assert_eq!(diagnostics[0].keyed.as_ref().unwrap().key, MessageKey::ExpectedFound);
     }
     #[test]
     fn batch_f_fields_snapshot_overrides_normalized_raw_without_fallback() {

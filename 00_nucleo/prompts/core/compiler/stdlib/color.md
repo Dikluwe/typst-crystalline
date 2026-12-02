@@ -1,5 +1,5 @@
 # L0 — stdlib/color
-Hash do Código: ef92c831
+Hash do Código: 698dcf4d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/color.rs`
@@ -29,3 +29,7 @@ The older no-tint scope-out is superseded by the later tint contract, not retain
 ## Acceptance
 
 Preserve the specified language semantics, syntax, morphology, diagnostics, spans, defaults and public identities. Do not change signatures, compatibility, feature defaults or phase ownership through this documentary revision. Shared pinned claims remain authoritative; this prompt owns only its exclusive consumer. Architectural decisions follow ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The color operators report keyed messages: `ExpectedFound` (with the `rgb`, `luma`, ... space list), `MissingArgument`, `UnexpectedNamedArgument`, `CmykNoAlpha`, `SpotNoAlpha`, `CannotSaturateSpot`, `CannotDesaturateSpot`, `CannotSaturateGrayscale`, `CannotDesaturateGrayscale` (with the `TryUsingFallbackColor` and `TryConvertingToRgb` hints), `CannotConvertProcessToSpot`, `CannotConvertSpotToDifferentSpot`, `HueRotationUnsupported`, `MixWeightNeedsTwoColors`, `MixTooManyColorsHue`, `MixWeightsNotPositive`, `ExpectedColorOrPair`, `SpotTintNegative`, `SpotTintTooLarge` and `SpotWhereProcessRequired`. The invented Portuguese argument messages now carry the vanilla `expected ..., found ...` and `missing argument: ...` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

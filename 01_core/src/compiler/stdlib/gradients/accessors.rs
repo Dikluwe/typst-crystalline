@@ -1,45 +1,24 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/accessors.md
-//! @prompt-hash a40bde22
+//! @prompt-hash 3461915d
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
 
-pub(super) fn gradient_error(message: impl Into<String>) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), message.into())])
-}
-
 pub(super) fn gradient_self<'a>(
     args: &'a Args,
-    name: &str,
+    _name: &str,
 ) -> SourceResult<&'a Gradient> {
-    if !args.named.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected named argument",
-        )]);
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
-    match args.items.first() {
-        Some(Value::Gradient(g)) => Ok(g),
-        Some(other) => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected gradient, found {}", other.type_name()),
-        )]),
-        None => {
-            Err(vec![SourceDiagnostic::error(Span::detached(), "missing argument: self")])
-        }
+    match args.items.as_slice() {
+        [Value::Gradient(g)] => Ok(g),
+        [Value::Gradient(_), ..] => Err(unexpected_arg_diags(Span::detached())),
+        [other, ..] => Err(found_diags(Span::detached(), &["gradient"], other)),
+        [] => Err(missing_arg_diags(Span::detached(), "self")),
     }
-    .and_then(|g| {
-        if args.items.len() == 1 {
-            Ok(g)
-        } else {
-            Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{name}: unexpected argument"),
-            )])
-        }
-    })
 }
 
 macro_rules! gradient_accessor {

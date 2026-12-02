@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/str_search.md
-//! @prompt-hash fec2f6a3
+//! @prompt-hash 7e8cb9e5
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -20,14 +20,8 @@ pub(super) fn str_position(s: EcoString, args: Args) -> SourceResult<Value> {
             .captures_first(s.as_str())
             .map(|m| Value::Int(m.start as i64))
             .unwrap_or(Value::None)),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("str.position() espera str ou regex, recebeu {}", other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.position() requer 1 argumento posicional".to_string(),
-        )]),
+        [other] => Err(vec![found_diag(Span::detached(), &["string", "regex"], other)]),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["pattern"])),
     }
 }
 
@@ -74,14 +68,8 @@ pub(super) fn str_match(s: EcoString, args: Args) -> SourceResult<Value> {
             .captures_first(s.as_str())
             .map(|m| match_dict(m.start, m.end, &m.text, m.captures))
             .unwrap_or(Value::None)),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("str.match() espera str ou regex, recebeu {}", other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.match() requer 1 argumento posicional".to_string(),
-        )]),
+        [other] => Err(vec![found_diag(Span::detached(), &["string", "regex"], other)]),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["pattern"])),
     }
 }
 
@@ -105,14 +93,8 @@ pub(super) fn str_matches(s: EcoString, args: Args) -> SourceResult<Value> {
                 .collect();
             Ok(Value::Array(arr))
         }
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("str.matches() espera str ou regex, recebeu {}", other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.matches() requer 1 argumento posicional".to_string(),
-        )]),
+        [other] => Err(vec![found_diag(Span::detached(), &["string", "regex"], other)]),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["pattern"])),
     }
 }
 
@@ -145,13 +127,7 @@ pub(super) fn str_find(s: EcoString, args: Args) -> SourceResult<Value> {
             .captures_first(s.as_str())
             .map(|m| Value::Str(m.text.into()))
             .unwrap_or(Value::None)),
-        [other] => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("str.find() espera str ou regex, recebeu {}", other.type_name()),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "str.find() requer 1 argumento posicional".to_string(),
-        )]),
+        [other] => Err(vec![found_diag(Span::detached(), &["string", "regex"], other)]),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["pattern"])),
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 8941a380
+//! @prompt-hash 6bb2b4d1
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -15,7 +15,9 @@ use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -231,24 +233,152 @@ pub use crate::compiler::stdlib::math_style::{
 
 // ── Helpers partilhados ─────────────────────────────────────────────────────
 
-/// Constrói um `SourceResult::Err` com mensagem única e span detached.
+/// An error whose text comes from outside the compiler (ADR-0133): the text is
+/// carried as an [`MessageKey::External`] message, shown verbatim.
 pub(super) fn err(msg: impl Into<String>) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), msg.into())])
+    Err(external_diags(Span::detached(), msg))
+}
+
+/// A keyed error (ADR-0133) of `key` with `args` at `span`.
+pub(in crate::compiler) fn key_diag(
+    span: Span,
+    key: MessageKey,
+    args: Vec<MessageArg>,
+) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(span, Message::new(key, args))
+}
+
+/// [`key_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn key_diags(
+    span: Span,
+    key: MessageKey,
+    args: Vec<MessageArg>,
+) -> Vec<SourceDiagnostic> {
+    vec![key_diag(span, key, args)]
+}
+
+/// An error whose text comes from outside the compiler, shown verbatim.
+pub(in crate::compiler) fn external_diag(
+    span: Span,
+    text: impl Into<String>,
+) -> SourceDiagnostic {
+    key_diag(span, MessageKey::External, vec![MessageArg::External(text.into())])
+}
+
+/// [`external_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn external_diags(
+    span: Span,
+    text: impl Into<String>,
+) -> Vec<SourceDiagnostic> {
+    vec![external_diag(span, text)]
+}
+
+fn types_arg(accepted: &[&str]) -> MessageArg {
+    MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect())
+}
+
+/// `expected {accepted}, found {found}` where `found` is already a type name.
+pub(in crate::compiler) fn found_name_diag(
+    span: Span,
+    accepted: &[&str],
+    found: &str,
+) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::ExpectedFound,
+        vec![types_arg(accepted), MessageArg::Type(found.to_string())],
+    )
+}
+
+/// `expected {accepted}, found {type of found}`.
+pub(in crate::compiler) fn found_diag(
+    span: Span,
+    accepted: &[&str],
+    found: &Value,
+) -> SourceDiagnostic {
+    found_name_diag(
+        span,
+        accepted,
+        crate::compiler::eval::operators::error_formatting::vanilla_type_name(found),
+    )
+}
+
+/// [`found_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn found_diags(
+    span: Span,
+    accepted: &[&str],
+    found: &Value,
+) -> Vec<SourceDiagnostic> {
+    vec![found_diag(span, accepted, found)]
+}
+
+/// `expected {accepted}`.
+pub(in crate::compiler) fn expected_diag(span: Span, accepted: &[&str]) -> SourceDiagnostic {
+    key_diag(span, MessageKey::Expected, vec![types_arg(accepted)])
+}
+
+/// `unexpected argument`.
+pub(in crate::compiler) fn unexpected_arg_diag(span: Span) -> SourceDiagnostic {
+    key_diag(span, MessageKey::UnexpectedArgument, vec![])
+}
+
+/// [`unexpected_arg_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn unexpected_arg_diags(span: Span) -> Vec<SourceDiagnostic> {
+    vec![unexpected_arg_diag(span)]
+}
+
+/// `unexpected argument: {name}`.
+pub(in crate::compiler) fn unexpected_named_diag(span: Span, name: &str) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::UnexpectedNamedArgument,
+        vec![MessageArg::Name(name.to_string())],
+    )
+}
+
+/// [`unexpected_named_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn unexpected_named_diags(
+    span: Span,
+    name: &str,
+) -> Vec<SourceDiagnostic> {
+    vec![unexpected_named_diag(span, name)]
+}
+
+/// `missing argument: {name}`.
+pub(in crate::compiler) fn missing_arg_diag(span: Span, name: &str) -> SourceDiagnostic {
+    key_diag(span, MessageKey::MissingArgument, vec![MessageArg::Name(name.to_string())])
+}
+
+/// [`missing_arg_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn missing_arg_diags(span: Span, name: &str) -> Vec<SourceDiagnostic> {
+    vec![missing_arg_diag(span, name)]
+}
+
+/// A wrong number of positional arguments, as the language reports it: the
+/// first parameter of `names` not given when too few, otherwise an unexpected
+/// argument.
+pub(in crate::compiler) fn arity_diags(
+    span: Span,
+    given: usize,
+    names: &[&str],
+) -> Vec<SourceDiagnostic> {
+    match names.get(given) {
+        Some(name) => missing_arg_diags(span, name),
+        None => unexpected_arg_diags(span),
+    }
 }
 
 /// Verifica que não foram passados argumentos nomeados não esperados (Passo 64).
 ///
 /// O Typst original é rigoroso: argumentos nomeados desconhecidos são
 /// erros semânticos, não silenciosos. Ignorá-los criaria uma linguagem
-/// permissiva que esconde typos do utilizador.
+/// permissiva que esconde typos do utilizador. The error is keyed
+/// (`unexpected argument: {name}`, ADR-0133).
 pub(super) fn expect_no_named(
     named: &IndexMap<EcoString, Value, FxBuildHasher>,
 ) -> SourceResult<()> {
     if let Some((key, _)) = named.iter().next() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("argumento nomeado inesperado: '{}'", key),
-        )]);
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     Ok(())
 }

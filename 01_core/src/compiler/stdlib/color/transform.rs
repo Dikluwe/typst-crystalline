@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/color/transform.md
-//! @prompt-hash 0aacab3b
+//! @prompt-hash da087be6
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -20,10 +20,7 @@ pub(crate) fn native_color_negate(
     };
     for key in args.named.keys() {
         if key.as_str() != "space" {
-            return err(format!(
-                "color.negate(): argumento nomeado inesperado '{}'",
-                key
-            ));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     match args.items.as_slice() {
@@ -33,16 +30,19 @@ pub(crate) fn native_color_negate(
                 check_space(&c, target)?;
                 if matches!(&c, Color::Spot(_)) && !matches!(target, ColorSpace::Spot(_))
                 {
-                    return err_typed(
-                        "cannot convert process color to spot colorant space",
-                    );
+                    return Err(key_diags(
+                        Span::detached(),
+                        MessageKey::CannotConvertProcessToSpot,
+                        vec![],
+                    ));
                 }
             }
             Ok(Value::Color(c.negate(space)))
         }
-        _ => err(format!(
-            "color.negate() requer 1 argumento (col), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self"],
         )),
     }
 }
@@ -55,33 +55,36 @@ pub(crate) fn native_color_saturate(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return err("color.saturate() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col, amount] => {
             let c = extract_color_arg(col, "color.saturate", "col")?;
             let a = extract_ratio_arg(amount, "color.saturate", "amount")?;
             if matches!(&c, Color::Spot(_)) {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     Span::detached(),
-                    "cannot saturate spot color",
+                    MessageKey::CannotSaturateSpot,
+                    vec![],
                 )
-                .with_hint("try using the fallback color instead")]);
+                .with_hint_key(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
             }
             match c.saturate(a) {
                 Some(sat) => Ok(Value::Color(sat)),
                 // Verbatim vanilla (medido P742) + hint.
-                None => Err(vec![SourceDiagnostic::error(
+                None => Err(vec![key_diag(
                     Span::detached(),
-                    "cannot saturate grayscale color",
+                    MessageKey::CannotSaturateGrayscale,
+                    vec![],
                 )
-                .with_hint("try converting your color to RGB first")]),
+                .with_hint_key(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
-        _ => err(format!(
-            "color.saturate() requer 2 argumentos (col, amount), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self", "factor"],
         )),
     }
 }
@@ -94,33 +97,36 @@ pub(crate) fn native_color_desaturate(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    if !args.named.is_empty() {
-        return err("color.desaturate() não aceita argumentos nomeados");
+    if let Some(key) = args.named.keys().next() {
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     match args.items.as_slice() {
         [col, amount] => {
             let c = extract_color_arg(col, "color.desaturate", "col")?;
             let a = extract_ratio_arg(amount, "color.desaturate", "amount")?;
             if matches!(&c, Color::Spot(_)) {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![key_diag(
                     Span::detached(),
-                    "cannot desaturate spot color",
+                    MessageKey::CannotDesaturateSpot,
+                    vec![],
                 )
-                .with_hint("try using the fallback color instead")]);
+                .with_hint_key(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
             }
             match c.desaturate(a) {
                 Some(desat) => Ok(Value::Color(desat)),
                 // Verbatim vanilla (medido P742) + hint.
-                None => Err(vec![SourceDiagnostic::error(
+                None => Err(vec![key_diag(
                     Span::detached(),
-                    "cannot desaturate grayscale color",
+                    MessageKey::CannotDesaturateGrayscale,
+                    vec![],
                 )
-                .with_hint("try converting your color to RGB first")]),
+                .with_hint_key(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
-        _ => err(format!(
-            "color.desaturate() requer 2 argumentos (col, amount), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self", "factor"],
         )),
     }
 }
@@ -134,7 +140,20 @@ pub(crate) fn native_color_rotate(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if matches!(args.named.get("space"), Some(Value::SpotColorant(_))) {
-        return err_typed("expected `rgb`, `luma`, `cmyk`, `oklab`, `oklch`, `color.linear-rgb`, `color.hsl`, or `color.hsv`, found spot colorant");
+        return Err(vec![found_name_diag(
+            Span::detached(),
+            &[
+                "`rgb`",
+                "`luma`",
+                "`cmyk`",
+                "`oklab`",
+                "`oklch`",
+                "`color.linear-rgb`",
+                "`color.hsl`",
+                "`color.hsv`",
+            ],
+            "spot colorant",
+        )]);
     }
     let space = match args.named.get("space") {
         Some(v) => Some(extract_color_space_arg(v, "color.rotate", "space")?),
@@ -142,38 +161,38 @@ pub(crate) fn native_color_rotate(
     };
     for key in args.named.keys() {
         if key.as_str() != "space" {
-            return err(format!(
-                "color.rotate(): argumento nomeado inesperado '{}'",
-                key
-            ));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     match args.items.as_slice() {
         [col, angle] => {
             let c = extract_color_arg(col, "color.rotate", "col")?;
             if matches!(&c, Color::Spot(_)) {
-                return err_typed("cannot convert process color to spot colorant space");
+                return Err(key_diags(
+                    Span::detached(),
+                    MessageKey::CannotConvertProcessToSpot,
+                    vec![],
+                ));
             }
             let deg = match angle {
                 Value::Angle(a) => a.to_deg() as f32,
                 other => {
-                    return err_typed(format!(
-                        "color.rotate: argumento 'angle' deve ser Angle, recebeu {}",
-                        other.type_name()
-                    ))
+                    return Err(found_diags(Span::detached(), &["angle"], other))
                 }
             };
             match c.rotate(deg, space) {
                 Some(rot) => Ok(Value::Color(rot)),
-                None => Err(vec![SourceDiagnostic::error(
+                None => Err(key_diags(
                     Span::detached(),
-                    "this color space does not support hue rotation",
-                )]),
+                    MessageKey::HueRotationUnsupported,
+                    vec![],
+                )),
             }
         }
-        _ => err(format!(
-            "color.rotate() requer 2 argumentos (col, angle), recebeu {}",
-            args.items.len()
+        _ => Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["self", "angle"],
         )),
     }
 }

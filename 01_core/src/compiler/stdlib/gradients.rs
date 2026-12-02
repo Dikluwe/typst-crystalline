@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients.md
-//! @prompt-hash d0c7ba23
+//! @prompt-hash 525ff66b
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -19,13 +19,19 @@
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::axes::Axes;
-use crate::entities::color::{Color, ColorSpace, ColorSpaceError};
+use crate::entities::color::{Color, ColorSpace};
 use crate::entities::dir::Dir;
 use crate::entities::file_id::FileId;
 use crate::entities::func::Func;
 use crate::entities::gradient::{Gradient, GradientStop};
 use crate::entities::layout_types::{Angle, Ratio};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageKey, SourceDiagnostic, SourceResult,
+};
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, found_diags, key_diag, key_diags,
+    missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 

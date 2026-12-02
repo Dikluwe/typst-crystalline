@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash 9afc9ad6
+//! @prompt-hash f2611316
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -614,11 +614,11 @@ pub fn native_image(
             current_file,
         ) {
             Ok(pair) => pair,
-            Err(msg) => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    msg,
-                )]);
+            Err(mut diagnostics) => {
+                for diagnostic in &mut diagnostics {
+                    diagnostic.span = args.span;
+                }
+                return Err(diagnostics);
             }
         };
         (

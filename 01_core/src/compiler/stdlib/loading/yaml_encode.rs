@@ -1,11 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/yaml_encode.md
-//! @prompt-hash 7f33c13c
+//! @prompt-hash 4503d417
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::encoding::{
-    canonical_numeric_token, textual_content_fields, textual_encoder_args,
+    canonical_numeric_token, textual_content_fields, textual_encoder_args, EncodeError,
 };
 use super::*;
 
@@ -17,12 +17,8 @@ pub fn native_yaml_encode(
 ) -> SourceResult<Value> {
     let (value, span, _) = textual_encoder_args(args, false, false)?;
     let mut output = String::new();
-    write_yaml_value(&value, &mut output, 0).map_err(|error| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!("failed to encode value as YAML ({error})"),
-        )]
-    })?;
+    write_yaml_value(&value, &mut output, 0)
+        .map_err(|error| error.into_diagnostics("YAML", span))?;
     Ok(Value::Str(output.into()))
 }
 
@@ -32,7 +28,7 @@ fn write_yaml_value(
     value: &Value,
     output: &mut String,
     indent: usize,
-) -> Result<(), String> {
+) -> Result<(), EncodeError> {
     match value {
         Value::Array(values) => {
             if values.is_empty() {
@@ -121,7 +117,7 @@ fn write_yaml_map(
     values: &Dict,
     output: &mut String,
     indent: usize,
-) -> Result<(), String> {
+) -> Result<(), EncodeError> {
     for (index, (name, value)) in values.iter().enumerate() {
         if index > 0 {
             output.push_str(&" ".repeat(indent));

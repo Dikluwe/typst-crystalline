@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/xml.md
-//! @prompt-hash 49294219
+//! @prompt-hash 39467525
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -12,9 +12,14 @@ use super::*;
 
 pub fn decode_xml(bytes: &[u8]) -> SourceResult<Value> {
     let s = std::str::from_utf8(bytes)
-        .map_err(|_| err("xml: ficheiro não é UTF-8 válido"))?;
-    let doc =
-        roxmltree::Document::parse(s).map_err(|e| err(format!("xml inválido: {e}")))?;
+        .map_err(|_| key_diags(Span::detached(), MessageKey::DataNotValidUtf8, vec![]))?;
+    let doc = roxmltree::Document::parse(s).map_err(|e| {
+        key_diags(
+            Span::detached(),
+            MessageKey::FailedToParse,
+            vec![MessageArg::Name("XML".into()), MessageArg::External(e.to_string())],
+        )
+    })?;
     // Topo: o elemento-raiz como nó único, num Array (paridade `convert_xml`).
     Ok(Value::Array(vec![xml_node_to_value(doc.root_element())]))
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/arguments.md
-//! @prompt-hash 0ae75cd9
+//! @prompt-hash bb1c0641
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -29,14 +29,14 @@ pub(super) fn arguments_named(arguments: Args, args: Args) -> SourceResult<Value
 
 pub(super) fn arguments_at(arguments: Args, args: Args) -> SourceResult<Value> {
     if args.named.keys().any(|name| name.as_str() != "default") {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let default = args.named.get("default").cloned();
     let Some(key) = args.items.first() else {
-        return Err(vec![SourceDiagnostic::error(args.span, "missing argument: key")]);
+        return Err(vec![missing_arg_diag(args.span, "key")]);
     };
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]);
+        return Err(vec![unexpected_arg_diag(args.span)]);
     }
     let value = match key {
         Value::Int(index) => {
@@ -49,17 +49,23 @@ pub(super) fn arguments_at(arguments: Args, args: Args) -> SourceResult<Value> {
         }
         Value::Str(name) => arguments.named.get(name).cloned(),
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected integer or string, found {}", other.type_name()),
-            )])
+            return Err(vec![found_diag(args.span, &["integer", "string"], &other)])
         }
     };
     value.or(default).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            args.span,
-            "argument key is invalid and no default value was specified",
-        )]
+        let diagnostic = match key {
+            Value::Int(index) => key_diag(
+                args.span,
+                MessageKey::NoPositionalArgumentNoDefault,
+                vec![MessageArg::Int(*index)],
+            ),
+            other => key_diag(
+                args.span,
+                MessageKey::NoNamedArgumentNoDefault,
+                vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(other))],
+            ),
+        };
+        vec![diagnostic]
     })
 }
 
@@ -84,10 +90,7 @@ pub(super) fn arguments_filter(
             Value::Bool(true) => occurrences.push(occurrence),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    test.diagnostic_span(),
-                    format!("expected boolean, found {}", vanilla_type_name(&other)),
-                )])
+                return Err(vec![found_diag(test.diagnostic_span(), &["boolean"], &other)])
             }
         }
     }

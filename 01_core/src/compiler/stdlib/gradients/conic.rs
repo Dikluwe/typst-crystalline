@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/gradients/conic.md
-//! @prompt-hash 77092f3d
+//! @prompt-hash 1d4441f0
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -24,10 +24,8 @@ pub fn native_gradient_conic(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "a gradient must have at least two stops".to_string(),
-        )]);
+        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
+            .with_hint_key(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let center = match args.named.get("center") {
@@ -37,13 +35,7 @@ pub fn native_gradient_conic(
             Axes::new(x, y)
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "gradient.conic(center): espera Array [Ratio, Ratio], recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(Span::detached(), &["array"], other))
         }
         None => Axes::new(Ratio(0.5), Ratio(0.5)),
     };
@@ -52,13 +44,7 @@ pub fn native_gradient_conic(
         Some(Value::Angle(a)) => *a,
         Some(Value::Float(f)) => Angle::rad(*f),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "gradient.conic(angle): espera Angle ou Float, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(Span::detached(), &["angle"], other))
         }
         None => Angle::rad(0.0),
     };
@@ -72,10 +58,7 @@ pub fn native_gradient_conic(
 
     for key in args.named.keys() {
         if key != "center" && key != "angle" && key != "space" && key != "relative" {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("gradient.conic: argumento nomeado inesperado '{}' (esperado: center, angle, space, relative)", key),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 
