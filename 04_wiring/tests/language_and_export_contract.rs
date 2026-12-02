@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/language_and_export_contract.md
-//! @prompt-hash 6eb7f2e5
+//! @prompt-hash a84d9289
 //! @layer L4
 //! @updated 2026-09-01
 //!
@@ -1614,7 +1614,7 @@ fn set_admission_keeps_every_element_settable() {
         let (output, _) = set_svg("warn", &format!("{source}\nok"));
         assert!(output.success(), "{source}: {output:#?}");
         assert!(output.stderr.contains(name), "{source}: {}", output.stderr);
-        assert!(output.stderr.contains("ainda não tem efeito"), "{source}");
+        assert!(output.stderr.contains("has no effect yet"), "{source}");
     }
 }
 

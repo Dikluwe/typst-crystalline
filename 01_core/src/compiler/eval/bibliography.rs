@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bibliography.md
-//! @prompt-hash 47bd0f47
+//! @prompt-hash ed030526
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -22,8 +22,18 @@ use hayagriva::citationberg::IndependentStyle;
 use crate::contracts::world::World;
 use crate::entities::bib_entry::BibEntry;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{external_diags, key_diags};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
+
+/// `failed to parse {format} ({detail})`, the detail being the parser's own text.
+fn failed_to_parse(format: &str, detail: String) -> Vec<crate::entities::source_result::SourceDiagnostic> {
+    key_diags(
+        Span::detached(),
+        MessageKey::FailedToParse,
+        vec![MessageArg::Text(format.to_string()), MessageArg::External(detail)],
+    )
+}
 
 /// Lê e parseia um ficheiro bibliográfico do disco, convertendo para
 /// `Vec<BibEntry>`.
@@ -39,13 +49,10 @@ pub fn load_bib_entries_from_path(
 ) -> SourceResult<Vec<BibEntry>> {
     let bytes = world
         .read_bytes(current_file, path)
-        .map_err(|e| vec![SourceDiagnostic::error(Span::detached(), e)])?;
+        .map_err(|e| external_diags(Span::detached(), e))?;
 
     let content = std::str::from_utf8(&bytes).map_err(|e| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("bibliography file is not valid UTF-8: {}", e),
-        )]
+        crate::compiler::stdlib::not_valid_utf8_diags(&bytes, e.valid_up_to(), path)
     })?;
 
     parse_bibliography(content, path)
@@ -62,27 +69,17 @@ pub fn parse_bibliography(content: &str, path: &str) -> SourceResult<Vec<BibEntr
     let library: hayagriva::Library = match ext.as_str() {
         "bib" => {
             // **P450** — parser BibTeX custom minimal.
-            return crate::compiler::eval::bibtex::parse_bibtex(content).map_err(|e| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("failed to parse BibTeX '{}': {}", path, e),
-                )]
-            });
+            return crate::compiler::eval::bibtex::parse_bibtex(content)
+                .map_err(|e| failed_to_parse("BibLaTeX", e.to_string()));
         }
-        "yaml" | "yml" => hayagriva::io::from_yaml_str(content).map_err(|e| {
-            vec![SourceDiagnostic::error(
+        "yaml" | "yml" => hayagriva::io::from_yaml_str(content)
+            .map_err(|e| failed_to_parse("YAML", e.to_string()))?,
+        _ => {
+            return Err(key_diags(
                 Span::detached(),
-                format!("failed to parse YAML '{}': {}", path, e),
-            )]
-        })?,
-        other => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "unsupported bibliography format '{}': expected .bib, .yaml or .yml",
-                    other
-                ),
-            )]);
+                MessageKey::UnknownBibliographyFormat,
+                vec![],
+            ));
         }
     };
 
@@ -118,25 +115,20 @@ fn load_csl_style_from_path(
     current_file: FileId,
     path: &str,
 ) -> SourceResult<IndependentStyle> {
-    let bytes = world.read_bytes(current_file, path).map_err(|e| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("failed to read CSL style file '{}': {}", path, e),
-        )]
-    })?;
+    let bytes = world
+        .read_bytes(current_file, path)
+        .map_err(|e| external_diags(Span::detached(), e))?;
 
     let content = std::str::from_utf8(&bytes).map_err(|e| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("CSL style file is not valid UTF-8 '{}': {}", path, e),
-        )]
+        crate::compiler::stdlib::not_valid_utf8_diags(&bytes, e.valid_up_to(), path)
     })?;
 
     crate::compiler::layout::bib_csl::parse_csl_style(content).map_err(|e| {
-        vec![SourceDiagnostic::error(
+        key_diags(
             Span::detached(),
-            format!("failed to parse CSL style '{}': {}", path, e),
-        )]
+            MessageKey::FailedToLoadCslStyle,
+            vec![MessageArg::External(e.to_string())],
+        )
     })
 }
 
@@ -146,10 +138,7 @@ fn hay_entry_to_bib_entry(entry: hayagriva::Entry) -> SourceResult<BibEntry> {
 
     // P644: chave vazia é erro, não omissão silenciosa.
     if key.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "bibliography contains entry with empty key".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::BibliographyEmptyKey, vec![]));
     }
 
     // Autor: primeiro autor disponível (authors > editors > organization).
@@ -252,16 +241,16 @@ smith2024:
         // hayagriva 0.10 não expõe from_json_str; scope-out.
         let r = parse_bibliography("{}", "refs.json");
         assert!(r.is_err());
-        let msg = r.unwrap_err()[0].message.clone();
-        assert!(msg.contains("unsupported bibliography format"), "{msg}");
+        let msg = r.unwrap_err()[0].described();
+        assert!(msg.contains("UnknownBibliographyFormat"), "{msg}");
     }
 
     #[test]
     fn parse_bibliography_formato_desconhecido() {
         let r = parse_bibliography("x", "refs.txt");
         assert!(r.is_err());
-        let msg = r.unwrap_err()[0].message.clone();
-        assert!(msg.contains("unsupported bibliography format"), "{msg}");
+        let msg = r.unwrap_err()[0].described();
+        assert!(msg.contains("UnknownBibliographyFormat"), "{msg}");
     }
 
     #[test]
@@ -422,9 +411,9 @@ smith2024:
         let world = MockWorldFs::new();
         let err = resolve_style(&world, world.main(), "nao-existe.csl").unwrap_err();
         assert!(
-            err[0].message.contains("failed to read CSL style file"),
+            err[0].described().contains("External"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -434,9 +423,9 @@ smith2024:
         world.add_file("bad.csl", b"<style>".to_vec());
         let err = resolve_style(&world, world.main(), "bad.csl").unwrap_err();
         assert!(
-            err[0].message.contains("failed to parse CSL style"),
+            err[0].described().contains("FailedToLoadCslStyle"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -445,7 +434,7 @@ smith2024:
         let mut world = MockWorldFs::new();
         world.add_file("bad-encoding.csl", vec![0xFF, 0xFE]);
         let err = resolve_style(&world, world.main(), "bad-encoding.csl").unwrap_err();
-        assert!(err[0].message.contains("not valid UTF-8"), "{}", err[0].message);
+        assert!(err[0].described().contains("FileNotValidUtf8"), "{}", err[0].described());
     }
 
     // ── P644 — entradas bibliográficas omitidas silenciosamente ───────────────
@@ -463,9 +452,9 @@ smith2024:
 "#;
         let err = parse_bibliography(yaml, "refs.yaml").unwrap_err();
         assert!(
-            err[0].message.contains("bibliography contains entry with empty key"),
+            err[0].described().contains("BibliographyEmptyKey"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -503,9 +492,9 @@ semtitulo:
         let err =
             load_bib_entries_from_path(&world, world.main(), "refs.yaml").unwrap_err();
         assert!(
-            err[0].message.contains("bibliography contains entry with empty key"),
+            err[0].described().contains("BibliographyEmptyKey"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 }

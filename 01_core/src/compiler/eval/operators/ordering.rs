@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/ordering.md
-//! @prompt-hash 66db679f
+//! @prompt-hash 069a05bf
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -14,6 +14,7 @@ use crate::entities::value::Value;
 
 use super::super::repr::repr_value;
 use super::error_formatting::{binary_mismatch, vanilla_type_name};
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 enum CompareFailure {
     Values(String, String),
@@ -22,7 +23,7 @@ enum CompareFailure {
 }
 
 /// Avalia `<`/`<=`/`>`/`>=` pela ordenação única da linguagem.
-pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, String> {
+pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
     use std::cmp::Ordering;
     let holds: fn(Ordering) -> bool = match op {
         BinOp::Lt => Ordering::is_lt,
@@ -36,14 +37,22 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
 }
 
 /// Ordem de dois valores da linguagem; ordem indefinida é erro.
-pub(crate) fn compare(lhs: &Value, rhs: &Value) -> Result<std::cmp::Ordering, String> {
+pub(crate) fn compare(lhs: &Value, rhs: &Value) -> Result<std::cmp::Ordering, Message> {
     value_cmp(lhs, rhs).map_err(|failure| match failure {
-        CompareFailure::Values(a, b) => format!("cannot compare {a} with {b}"),
-        CompareFailure::Kinds(a, b) => format!("cannot compare {a} and {b}"),
-        CompareFailure::Types => format!(
-            "cannot compare {} and {}",
-            vanilla_type_name(lhs),
-            vanilla_type_name(rhs)
+        CompareFailure::Values(a, b) => Message::new(
+            MessageKey::CannotCompareValues,
+            vec![MessageArg::Repr(a), MessageArg::Repr(b)],
+        ),
+        CompareFailure::Kinds(a, b) => Message::new(
+            MessageKey::CannotCompare,
+            vec![MessageArg::Type(a.to_string()), MessageArg::Type(b.to_string())],
+        ),
+        CompareFailure::Types => Message::new(
+            MessageKey::CannotCompare,
+            vec![
+                MessageArg::Type(vanilla_type_name(lhs).to_string()),
+                MessageArg::Type(vanilla_type_name(rhs).to_string()),
+            ],
         ),
     })
 }
@@ -237,7 +246,7 @@ mod tests {
                     Value::Length(Length::em(1.0))
                 )
                 .unwrap_err(),
-                "cannot compare 1pt with 1em"
+                "CannotCompareValues(1pt, 1em)"
             );
         }
 
@@ -248,7 +257,7 @@ mod tests {
                 Value::Length(Length::pt(1.0))
             )
             .unwrap_err(),
-            "cannot compare 1em with 1pt"
+            "CannotCompareValues(1em, 1pt)"
         );
     }
 
@@ -261,7 +270,7 @@ mod tests {
                 Value::Array(vec![Value::Length(Length::em(1.0))])
             )
             .unwrap_err(),
-            "cannot compare 1pt with 1em"
+            "CannotCompareValues(1pt, 1em)"
         );
     }
 
@@ -269,7 +278,7 @@ mod tests {
     fn p1216_tipos_distintos_e_controles_validos() {
         assert_eq!(
             apply_binary(BinOp::Lt, Value::Int(1), Value::Str("1".into())).unwrap_err(),
-            "cannot compare integer and string"
+            "CannotCompare(integer, string)"
         );
         assert_eq!(
             apply_binary(
@@ -334,7 +343,7 @@ mod tests {
                 Value::Relative(Rel::from_percent(20.0) + Length::pt(1.0))
             )
             .unwrap_err(),
-            "cannot compare ratio and relative length"
+            "CannotCompare(ratio, relative length)"
         );
     }
 
@@ -352,12 +361,12 @@ mod tests {
         assert_eq!(
             apply_binary(BinOp::Lt, Value::Datetime(date_a), Value::Datetime(time_a))
                 .unwrap_err(),
-            "cannot compare date and time"
+            "CannotCompare(date, time)"
         );
         assert_eq!(
             apply_binary(BinOp::Lt, Value::Datetime(time_a), Value::Datetime(dt_a))
                 .unwrap_err(),
-            "cannot compare time and datetime"
+            "CannotCompare(time, datetime)"
         );
     }
 
@@ -380,7 +389,7 @@ mod tests {
                 Value::Array(vec![Value::Datetime(Datetime::new_time(1, 0, 0).unwrap())])
             )
             .unwrap_err(),
-            "cannot compare date and time"
+            "CannotCompare(date, time)"
         );
     }
 }

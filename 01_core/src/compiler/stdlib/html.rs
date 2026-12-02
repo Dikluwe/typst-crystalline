@@ -1093,7 +1093,7 @@ mod p1471_tests {
     }
 
     /// Item 3 — `html()` falha sempre com exatamente
-    /// `"cannot be constructed manually"`.
+    /// `"CannotBeConstructedManually"`.
     #[test]
     fn p1471_html_call_fails_cannot_be_constructed_manually_with_feature_enabled() {
         for features in html_enabled_profiles() {
@@ -1171,15 +1171,15 @@ mod p1471_tests {
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1, "{expr} em {features:?}: {errors:?}");
                 assert_eq!(
-                    errors[0].message,
-                    "cannot access variable `html` because the `html` feature is not enabled",
+                    errors[0].described(),
+                    "VariableFeatureNotEnabled(html, html)",
                     "{expr} em {features:?}"
                 );
                 assert_eq!(
-                    errors[0].hints,
+                    errors[0].described_hints(),
                     vec![
-                        "try enabling the `html` feature".to_string(),
-                        "see https://typst.app/help/compiler-features for more details"
+                        "TryEnablingFeature(html)".to_string(),
+                        "SeeCompilerFeatures"
                             .to_string(),
                     ],
                     "{expr} em {features:?}"

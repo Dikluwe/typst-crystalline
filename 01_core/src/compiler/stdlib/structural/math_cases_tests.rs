@@ -492,8 +492,8 @@ fn p1430_cascata_nao_fabrica_explicitude_e_explicit_override() {
     );
 
     for (source, fragment) in [
-        ("#set math.cases(foo: 1); $cases(x)$", "unknown property"),
-        ("#set math.cases(delim: 1); $cases(x)$", "array, none, symbol, or string"),
+        ("#set math.cases(foo: 1); $cases(x)$", "UnknownProperty"),
+        ("#set math.cases(delim: 1); $cases(x)$", "array|none|symbol|string"),
         ("#set math.cases(reverse: 1); $cases(x)$", "boolean"),
         ("#set math.cases(gap: 1); $cases(x)$", "relative length"),
     ] {

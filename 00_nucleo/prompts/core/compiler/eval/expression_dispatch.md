@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: c2fd228f
+Hash do Código: 5bcd4fcc
 
 
 
@@ -661,3 +661,7 @@ visual/history and JPEG criteria; no normalization, suppression or limit change.
 `mm`, `cm` and `in` literals use the length constructors, which scale through raw units.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Binary and unary operators report the keyed messages of the operators; spreading reports `CannotSpreadIntoArray` and `CannotSpreadIntoDictionary` with `TryAddColonForDictionary`; the bare `asset` and `html` gates report `VariableFeatureNotEnabled` with `TryEnablingFeature` and `SeeCompilerFeatures`; the discarded-return warning is `ReturnDiscardsContent` with `TryOmitReturn` and `StateCounterUpdatesNeedDocument`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/selector_matching.md
-//! @prompt-hash 41496507
+//! @prompt-hash be2fe81e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -16,7 +16,7 @@ use crate::entities::element_kind::ElementKind;
 use crate::entities::func::Func;
 use crate::entities::selector::Selector as QuerySelector;
 use crate::entities::show::{NodeKind, Selector};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::{IntrospectedContent, Value};
 
@@ -94,13 +94,11 @@ pub(crate) fn query_selector_to_show_selector(
         }
         QuerySelector::Kind(kind) => match kind_to_show(kind) {
             Some(selector) => Ok(selector),
-            None => Err(vec![SourceDiagnostic::error(
+            None => Err(crate::compiler::stdlib::key_diags(
                 span,
-                format!(
-                    "selector de kind '{}' não é suportado em show rule",
-                    kind.as_str()
-                ),
-            )]),
+                MessageKey::UnsupportedShowSelectorKind,
+                vec![MessageArg::Text(kind.as_str().to_string())],
+            )),
         },
         // P493c — Where encadeado: converte recursivamente a base.
         QuerySelector::Where { base, field, value } => {
@@ -108,11 +106,11 @@ pub(crate) fn query_selector_to_show_selector(
             if is_node_rule(&base_sel) {
                 Ok(Selector::Where { base: Box::new(base_sel), field, value })
             } else {
-                Err(vec![SourceDiagnostic::error(
+                Err(crate::compiler::stdlib::key_diags(
                     span,
-                    "selector where com base não-node não suportado em show rule"
-                        .to_string(),
-                )])
+                    MessageKey::UnsupportedShowWhereBase,
+                    vec![],
+                ))
             }
         }
         // **P423 (S-M)** — combinadores And/Or convertidos recursivamente.
@@ -130,10 +128,11 @@ pub(crate) fn query_selector_to_show_selector(
             }
             Ok(Selector::Or(converted))
         }
-        _ => Err(vec![SourceDiagnostic::error(
+        _ => Err(crate::compiler::stdlib::key_diags(
             span,
-            "selector não suportado em show rule".to_string(),
-        )]),
+            MessageKey::UnsupportedShowSelector,
+            vec![],
+        )),
     }
 }
 
@@ -1660,7 +1659,7 @@ mod batch_c_selector_matching_tests {
                 Span::detached(),
             )
             .unwrap_err();
-            assert!(errors[0].message.contains(kind.as_str()));
+            assert!(errors[0].described().contains(kind.as_str()));
             assert_eq!(errors[0].span, Span::detached());
         }
     }

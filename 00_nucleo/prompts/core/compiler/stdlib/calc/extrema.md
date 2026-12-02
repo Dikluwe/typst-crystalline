@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/extrema
-Hash do Código: 32233fbd
+Hash do Código: b43dcc10
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/extrema.rs`
@@ -47,3 +47,5 @@ is `00_nucleo/prompts/core/compiler/stdlib/calc/extrema.md` at commit `f2c737125
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `calc/extrema.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Operator and comparison errors are the keyed messages of `eval/operators` instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

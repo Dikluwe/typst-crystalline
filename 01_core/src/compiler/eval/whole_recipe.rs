@@ -384,7 +384,7 @@ mod tests {
         error_origin(
             "#show: 1\n#panic(\"BODY\")",
             "1",
-            "expected content or function, found integer",
+            "ExpectedFound(content|function, integer)",
         );
     }
 
@@ -395,11 +395,11 @@ mod tests {
 
     #[test]
     fn selectorless_closure_arity_origin_is_parameter_list() {
-        error_origin("#show: () => []\nBODY", "()", "unexpected argument");
+        error_origin("#show: () => []\nBODY", "()", "UnexpectedArgument");
         error_origin(
             "#show: (body, extra) => body\nBODY",
             "(body, extra)",
-            "missing argument: extra",
+            "MissingArgument(extra)",
         );
     }
 
@@ -435,8 +435,8 @@ mod tests {
         assert_eq!(
             warnings
                 .iter()
-                .filter(|x| x.message
-                    == "this return unconditionally discards the content before it")
+                .filter(|x| x.described()
+                    == "ReturnDiscardsContent")
                 .count(),
             1
         );

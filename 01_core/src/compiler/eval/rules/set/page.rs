@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/page.md
-//! @prompt-hash d6ba3cec
+//! @prompt-hash f4b7d64f
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -103,12 +103,7 @@ pub(super) fn eval_set_page(
                     paper = match val {
                         Value::Str(s) => {
                             crate::entities::page_geometry::Paper::from_name(&s)
-                                .ok_or_else(|| {
-                                    vec![SourceDiagnostic::error(
-                                        span,
-                                        "unknown paper size",
-                                    )]
-                                })
+                                .ok_or_else(|| vec![expected_diag(span, PAPER_NAMES)])
                                 .map(Some)?
                         }
                         other => {
@@ -175,20 +170,14 @@ pub(super) fn eval_set_page(
                                     | "rest"
                             )
                         }) {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                format!("unknown margin key: {key}"),
-                            )]);
+                            return Err(vec![unexpected_key_diag(span, key, SIDE_KEYS)]);
                         }
                         let logical =
                             d.get("inside").is_some() || d.get("outside").is_some();
                         let physical =
                             d.get("left").is_some() || d.get("right").is_some();
                         if logical && physical {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                "`inside` and `outside` are mutually exclusive with `left` and `right`",
-                            )]);
+                            return Err(key_diags(span, MessageKey::InsideOutsideExclusive, vec![]));
                         }
                         let extract_field = |k: &str| -> SourceResult<Option<f64>> {
                             if let Some(v) = d.get(k) {
@@ -273,10 +262,11 @@ pub(super) fn eval_set_page(
                             crate::entities::page_running::PageNumberVAlign::Bottom
                         }
                         crate::entities::layout_types::VAlign::Horizon => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 span,
-                                "page number-align cannot use horizon".to_string(),
-                            )]);
+                                MessageKey::ExpectedTopBottomFound,
+                                vec![MessageArg::Text("horizon".to_string())],
+                            ));
                         }
                     };
                     number_align = Some(crate::entities::page_running::PageNumberAlign {
@@ -355,10 +345,11 @@ pub(super) fn eval_set_page(
                     columns = match val {
                         Value::Int(n) if n >= 1 => Some(n as usize),
                         Value::Int(n) if n < 1 => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 named.span(),
-                                "columns must be at least 1".to_string(),
-                            )]);
+                                MessageKey::NumberMustBePositive,
+                                vec![],
+                            ));
                         }
                         Value::None => None,
                         other => {
@@ -384,20 +375,18 @@ pub(super) fn eval_set_page(
                                         | "rest"
                                 )
                             }) {
-                                return Err(vec![SourceDiagnostic::error(
-                                    span,
-                                    format!("unknown bleed key: {key}"),
-                                )]);
+                                return Err(vec![unexpected_key_diag(span, key, SIDE_KEYS)]);
                             }
                             let logical = dict.get("inside").is_some()
                                 || dict.get("outside").is_some();
                             let physical =
                                 dict.get("left").is_some() || dict.get("right").is_some();
                             if logical && physical {
-                                return Err(vec![SourceDiagnostic::error(
-                                        span,
-                                        "`inside` and `outside` are mutually exclusive with `left` and `right`".to_string(),
-                                    )]);
+                                return Err(key_diags(
+                                    span,
+                                    MessageKey::InsideOutsideExclusive,
+                                    vec![],
+                                ));
                             }
                             let field = |key: &str| -> SourceResult<
                                 Option<
@@ -431,7 +420,7 @@ pub(super) fn eval_set_page(
                         }
                         Value::Auto => {
                             return Err(vec![type_mismatch(
-                                "relative length or dictionary",
+                                "relative length|dictionary",
                                 &val,
                                 span,
                             )]);
@@ -528,10 +517,7 @@ pub(super) fn eval_set_page(
                     });
                 }
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.span(),
-                        format!("unknown page property: {key}"),
-                    )]);
+                    return Err(unexpected_named_diags(named.span(), &key));
                 }
             }
         }
@@ -736,8 +722,8 @@ mod v16_c_structural_tests {
                     }
                 } else {
                     let error = result.unwrap_err();
-                    assert!(error[0].message.contains(if value == "auto" {
-                        "relative length or dictionary"
+                    assert!(error[0].described().contains(if value == "auto" {
+                        "relative length|dictionary"
                     } else {
                         "relative length"
                     }));
@@ -749,15 +735,15 @@ mod v16_c_structural_tests {
             });
         }
         for (value, message) in [
-            ("(inside:1pt,left:2pt)", "mutually exclusive"),
-            ("(invalid:1pt)", "unknown bleed key"),
+            ("(inside:1pt,left:2pt)", "InsideOutsideExclusive"),
+            ("(invalid:1pt)", "UnexpectedKeyValid"),
             ("(left:true)", "relative length"),
         ] {
             let world = TestWorld::new(&format!("#set page(bleed:{value})"));
             let error =
                 crate::compiler::eval::tests::eval_for_test(&world, &world.source)
                     .unwrap_err();
-            assert!(error[0].message.contains(message));
+            assert!(error[0].described().contains(message));
         }
     }
     #[test]
@@ -806,3 +792,115 @@ mod v16_c_structural_tests {
         });
     }
 }
+
+const PAPER_NAMES: &[&str] = &[
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
+    "a7",
+    "a8",
+    "a9",
+    "a10",
+    "a11",
+    "iso-b1",
+    "iso-b2",
+    "iso-b3",
+    "iso-b4",
+    "iso-b5",
+    "iso-b6",
+    "iso-b7",
+    "iso-b8",
+    "iso-c3",
+    "iso-c4",
+    "iso-c5",
+    "iso-c6",
+    "iso-c7",
+    "iso-c8",
+    "din-d3",
+    "din-d4",
+    "din-d5",
+    "din-d6",
+    "din-d7",
+    "din-d8",
+    "sis-g5",
+    "sis-e5",
+    "ansi-a",
+    "ansi-b",
+    "ansi-c",
+    "ansi-d",
+    "ansi-e",
+    "arch-a",
+    "arch-b",
+    "arch-c",
+    "arch-d",
+    "arch-e1",
+    "arch-e",
+    "jis-b0",
+    "jis-b1",
+    "jis-b2",
+    "jis-b3",
+    "jis-b4",
+    "jis-b5",
+    "jis-b6",
+    "jis-b7",
+    "jis-b8",
+    "jis-b9",
+    "jis-b10",
+    "jis-b11",
+    "sac-d0",
+    "sac-d1",
+    "sac-d2",
+    "sac-d3",
+    "sac-d4",
+    "sac-d5",
+    "sac-d6",
+    "iso-id-1",
+    "iso-id-2",
+    "iso-id-3",
+    "asia-f4",
+    "jp-shiroku-ban-4",
+    "jp-shiroku-ban-5",
+    "jp-shiroku-ban-6",
+    "jp-kiku-4",
+    "jp-kiku-5",
+    "jp-business-card",
+    "cn-business-card",
+    "eu-business-card",
+    "fr-tellière",
+    "fr-couronne-écriture",
+    "fr-couronne-édition",
+    "fr-raisin",
+    "fr-carré",
+    "fr-jésus",
+    "uk-brief",
+    "uk-draft",
+    "uk-foolscap",
+    "uk-quarto",
+    "uk-crown",
+    "uk-book-a",
+    "uk-book-b",
+    "us-letter",
+    "us-legal",
+    "us-tabloid",
+    "us-executive",
+    "us-foolscap-folio",
+    "us-statement",
+    "us-ledger",
+    "us-oficio",
+    "us-gov-letter",
+    "us-gov-legal",
+    "us-business-card",
+    "us-digest",
+    "us-trade",
+    "newspaper-compact",
+    "newspaper-berliner",
+    "newspaper-broadsheet",
+    "presentation-16-9",
+    "presentation-4-3",
+];
+const SIDE_KEYS: &[&str] =
+    &["left", "top", "right", "bottom", "outside", "inside", "x", "y", "rest"];

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bibliography
-Hash do Código: 961d1831
+Hash do Código: e7ab9ab9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bibliography.rs`
@@ -51,3 +51,7 @@ Preserve productive routes, existing test names/bodies, external APIs, defaults
 and phase. ADR-0127 continuous flow applies. Revalidate build/check for all
 workspace targets, the core suite, test inventory, Clippy and lineage; do not
 remove expectations to pass the gate.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The bibliography loader reports parse failures as `FailedToParse` (BibLaTeX, YAML), an unknown extension as `UnknownBibliographyFormat`, a CSL failure as `FailedToLoadCslStyle`, an empty key as `BibliographyEmptyKey`, and invalid UTF-8 as `FileNotValidUtf8`; text from the parsers or the world is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

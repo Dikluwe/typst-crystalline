@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 32c07efb
+Hash do Código: ac414fb7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227

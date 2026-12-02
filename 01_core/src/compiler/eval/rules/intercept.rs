@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/intercept.md
-//! @prompt-hash 4dcdfeb1
+//! @prompt-hash 8d220aa4
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -295,28 +295,18 @@ pub(crate) fn intercept_labelled(
                 Some(match call_result? {
                     Value::Content(c) => c,
                     Value::Str(s) => Content::text(s.as_str()),
-                    other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            Span::detached(),
-                            format!(
-                                "show rule deve retornar Content ou String, \
-                                 recebeu {}",
-                                other.type_name()
-                            ),
-                        )]);
-                    }
+                    other => return Err(vec![show_return_error(&other)]),
                 })
             }
             Transformation::Content(c) => Some(c.clone()),
             // `Str` sobre label é erro — paridade com o comportamento sobre
             // `NodeKind` ("requer função ou Content, recebeu str").
             Transformation::Str(_) => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     Span::detached(),
-                    "show rule com selector de label requer função ou Content, \
-                     recebeu str"
-                        .to_string(),
-                )]);
+                    MessageKey::ShowRuleLabelSelectorNeedsFunction,
+                    vec![],
+                ));
             }
             // Show-set: tratada acima (não consome o passe).
             Transformation::Style(_) => None,

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/intercept — Content interception
-Hash do Código: e6a72705
+Hash do Código: 1f7d5a5c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -116,3 +116,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+A string transformation on a label selector is `ShowRuleLabelSelectorNeedsFunction`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

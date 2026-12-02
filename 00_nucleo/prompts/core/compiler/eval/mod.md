@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 96e79f2c
+Hash do Código: afda3372
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -624,3 +624,7 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 `EvalContext` holds `set_args`, the argument list span of the set rule being applied and the arguments captured from its one evaluation, opened and closed by the set rule and filled by `eval_args`.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The loop limit is `LoopSeemsInfinite` and the empty-file warning is the Crystalline-only `EmptySourceFile`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

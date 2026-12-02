@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/compile.md
-//! @prompt-hash df54f6a7
+//! @prompt-hash 5ed5ac27
 //! @layer L4
 //! @updated 2026-10-08
 
@@ -296,8 +296,11 @@ pub(super) fn run_compile_observed_with_sessions(
                     report_in_order(
                         || report_status(ExitCode::from(1), false),
                         || {
-                            let mut message = format!("error: {}", diag.message);
-                            for hint in &diag.hints {
+                            let mut message = format!(
+                                "error: {}",
+                                typst_shell::diagnostic::message_text(&diag)
+                            );
+                            for hint in &typst_shell::diagnostic::hint_texts(&diag) {
                                 message.push_str(&format!("\n = hint: {hint}"));
                             }
                             diagnostics::write_stderr(&format!("{message}\n"))?;

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/closures.md
-//! @prompt-hash a3c2ddc9
+//! @prompt-hash 8cf1da3f
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -18,7 +18,10 @@ use crate::entities::ast::expr::{Closure as ClosureNode, Expr, Param, Pattern};
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::func::{ClosureParam, ClosureRepr, Func};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    key_diags, missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use crate::entities::world_types::{check_call_depth as route_check_call_depth, Route};
@@ -94,10 +97,7 @@ pub(super) fn apply_closure(
                     } else {
                         param.name.as_str()
                     };
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("missing argument: {name}"),
-                    )]);
+                    return Err(missing_arg_diags(args.span, name));
                 }
             }
         } else {
@@ -109,10 +109,11 @@ pub(super) fn apply_closure(
         match &param.pattern {
             Some(node) => {
                 let Some(pattern) = Pattern::from_untyped(node) else {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         Span::detached(),
-                        "padrão de parâmetro inválido".to_string(),
-                    )]);
+                        MessageKey::InvalidParameterPattern,
+                        vec![],
+                    ));
                 };
                 destructure_let(pattern, val, &mut call_scopes, ctx, engine)?;
             }
@@ -138,10 +139,7 @@ pub(super) fn apply_closure(
             // vanilla verbatim: `"unexpected argument"`), não descarte
             // silencioso. Verificado antes dos nomeados (ordem medida:
             // `f(1, 2, z: 3)` → "unexpected argument").
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "unexpected argument".to_string(),
-            )]);
+            return Err(unexpected_arg_diags(Span::detached()));
         }
         if let Some(k) = args.named.keys().next() {
             // **P733** — argumento nomeado sem parâmetro correspondente:
@@ -149,10 +147,7 @@ pub(super) fn apply_closure(
             // `foundations/args.rs:259-268`). O primeiro na ordem de
             // inserção (IndexMap), como o vanilla reporta o primeiro não
             // consumido.
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("unexpected argument: {k}"),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), k));
         }
     }
 

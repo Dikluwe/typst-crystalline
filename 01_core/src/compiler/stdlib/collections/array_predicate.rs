@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_predicate.md
-//! @prompt-hash 02417e84
+//! @prompt-hash ebb63afa
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -76,7 +76,7 @@ pub(super) fn array_sorted(
         keyed = merge_sort(keyed, &mut |earlier, later| {
             compare(&later.0, &earlier.0)
                 .map(Ordering::is_ge)
-                .map_err(|error| external_diags(args.span, error))
+                .map_err(|error| message_diags(args.span, error))
         })?;
     }
 

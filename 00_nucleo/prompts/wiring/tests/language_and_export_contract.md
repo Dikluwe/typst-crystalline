@@ -1,5 +1,5 @@
 # L0 — wiring/tests/language_and_export_contract
-Hash do Código: 8b80b064
+Hash do Código: ca9a97b4
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/language_and_export_contract.rs`
@@ -218,3 +218,5 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133): `grid.cell()` and `table.cell()` without a body report the language text `missing argument: body`, which replaces the invented Portuguese message in the expected transcript. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch7` (ADR-0133): the set-admission check reads the English warning `has no effect yet`, the text of the Crystalline-only key `SetPropertyNoEffect`, instead of the earlier Portuguese wording. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

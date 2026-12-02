@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 0894993a
+Hash do Código: 8cf6e4d2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -81,3 +81,5 @@ Batch `batch5` (ADR-0133) added the keys of `stdlib/shapes`, `stdlib/html` and `
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 For tests of L1, `SourceDiagnostic::described()` and `SourceDiagnostic::described_hints()` (both `#[cfg(test)]`) render the keyed message and the hints as `Key(args)`, falling back to the legacy text.
+
+Batch 7 adds the keys of the remaining eval owners: imports (`CyclicImport`, `UnresolvedImport`, ...), operators (`CannotSubtract`, `CannotCompare`, `CannotJoin`, ...), loops and flow, show and set rules, `format.pdf` standards, bibliography and the Crystalline-only limits of the set rules. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

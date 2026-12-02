@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash a7fa786a
+//! @prompt-hash 02700276
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -496,14 +496,11 @@ impl EvalContext {
     pub fn tick_loop(&mut self, span: Span) -> SourceResult<()> {
         self.loop_iterations += 1;
         if self.loop_iterations > self.max_loop_iterations {
-            Err(vec![SourceDiagnostic::error(
+            Err(crate::compiler::stdlib::key_diags(
                 span,
-                format!(
-                    "limite de iterações de loop atingido ({}) — \
-                     possível loop infinito",
-                    self.max_loop_iterations
-                ),
-            )])
+                crate::entities::source_result::MessageKey::LoopSeemsInfinite,
+                vec![],
+            ))
         } else {
             Ok(())
         }
@@ -840,11 +837,13 @@ fn eval_with_subtree_session(
     // quando o ficheiro fonte está vazio. Prova de vida do canal — o
     // caller lê `sink.into_diagnostics()` após este retorno.
     if source.text().is_empty() {
-        sink.warn_note(
+        sink.warn_diagnostic(SourceDiagnostic::warning_key(
             crate::entities::span::Span::detached(),
-            "ficheiro vazio: sem conteúdo",
-            "",
-        );
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::EmptySourceFile,
+                vec![],
+            ),
+        ));
     }
 
     // Execute common code once; show recipes retain their lexical environment

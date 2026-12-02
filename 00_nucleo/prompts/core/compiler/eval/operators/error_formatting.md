@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/error_formatting
-Hash do Código: ba9cb039
+Hash do Código: f82c9b3d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/error_formatting.rs`
@@ -41,3 +41,7 @@ For unary Pos on Symbol/Str/Bytes/Content/LocatedContent/Array/Dict/Datetime use
 Ordering's distinction between unsupported types and recognized-but-undefined
 comparisons belongs to ordering, not this formatter. This owner does not dispatch
 operators, choose spans, inspect scopes or alter values.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Operand mismatches are `CannotAdd`, `CannotSubtract`, `CannotMultiply`, `CannotDivide`, `CannotApplyBinary`, `CannotApplyUnary`, `CannotApplyUnaryPlus` and `CannotApplyUnaryMinus`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

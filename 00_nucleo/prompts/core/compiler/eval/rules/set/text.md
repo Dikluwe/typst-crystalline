@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: 68d96e2f
+Hash do Código: dac9b562
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -227,3 +227,7 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Named and positional fill carry Color and Gradient through text.fill. Gradient with explicit relative self is rejected with the same message and hint as the constructor. Tiling keeps its no-effect route. This supersedes the Gradient half of the partial transport.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`#set text` reports `FontWeightOutOfRange`, `ExpectedLanguageCode`, `FontFallbackEmpty`, `TextDirectionHorizontal` and the warnings `UnknownFontFamily`, `TextFallbackSvgOnly` and `TextCostsPartial`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

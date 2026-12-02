@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 6479d47e
+Hash do Código: 15311c13
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -180,3 +180,5 @@ Batch `batch4` (ADR-0133) added the locale entries of the root stdlib files and 
 Batch `batch5` (ADR-0133) added the English and Brazilian Portuguese templates of the `stdlib/shapes`, `stdlib/html` and `stdlib/layout` keys to `02_shell/locales/en.json` and `pt-BR.json`, and the `direction` type name to the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch6` (ADR-0133) added the matching English templates and arities of the new eval keys to `en.json`, with their `pt-BR` translations and the `state`, `arguments` and `regex` type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+`hint_texts` is public so L4 can render the hints of a diagnostic it builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

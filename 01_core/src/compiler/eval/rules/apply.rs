@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash f632b782
+//! @prompt-hash 56477fcf
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -243,14 +243,7 @@ fn apply_show_rules_inner(
                                     Value::Content(c) => c,
                                     Value::Str(s) => Content::text(s.as_str()),
                                     other => {
-                                        return Err(vec![SourceDiagnostic::error(
-                                            Span::detached(),
-                                            format!(
-                                                "show rule deve retornar Content ou String, \
-                                                 recebeu {}",
-                                                other.type_name()
-                                            ),
-                                        )])
+                                        return Err(vec![show_return_error(&other)])
                                     }
                                 };
                                 return Ok(Some((produced, rule.id)));
@@ -262,12 +255,11 @@ fn apply_show_rules_inner(
                             // de texto). Sobre NodeKind/DynKind é erro — paridade com o
                             // comportamento anterior ("recebeu str").
                             Transformation::Str(_) => {
-                                return Err(vec![SourceDiagnostic::error(
+                                return Err(key_diags(
                                     Span::detached(),
-                                    "show rule com selector de tipo requer função ou Content, \
-                                     recebeu str"
-                                        .to_string(),
-                                )])
+                                    MessageKey::ShowRuleTypeSelectorNeedsFunction,
+                                    vec![],
+                                ))
                             }
                             // Saltado acima; inalcançável.
                             Transformation::Style(_) => continue,
@@ -428,14 +420,7 @@ fn apply_show_rules_inner(
                                 match call_result? {
                                     Value::Content(c) => Ok(c),
                                     Value::Str(s) => Ok(Content::text(s.as_str())),
-                                    other => Err(vec![SourceDiagnostic::error(
-                                        Span::detached(),
-                                        format!(
-                                            "show rule regex deve retornar Content ou String, \
-                                             recebeu {}",
-                                            other.type_name()
-                                        ),
-                                    )]),
+                                    other => Err(vec![show_return_error(&other)]),
                                 }
                             },
                         )?
@@ -514,14 +499,7 @@ fn apply_show_rules_inner(
                             match call_result? {
                                 Value::Content(c) => Ok(c),
                                 Value::Str(s) => Ok(Content::text(s.as_str())),
-                                other => Err(vec![SourceDiagnostic::error(
-                                    Span::detached(),
-                                    format!(
-                                        "show rule deve retornar Content ou String, \
-                                     recebeu {}",
-                                        other.type_name()
-                                    ),
-                                )]),
+                                other => Err(vec![show_return_error(&other)]),
                             }
                         },
                     )
@@ -668,21 +646,15 @@ fn realize_occurrence(
             if ctx.occurrence_show_depth
                 >= crate::entities::world_types::Route::MAX_SHOW_RULE_DEPTH
             {
-                let mut error = SourceDiagnostic::error(
-                    Span::detached(),
-                    "maximum show rule depth exceeded",
-                )
-                .with_hint("maybe a show rule matches its own output")
-                .with_hint("maybe there are too deeply nested elements");
-                if ctx.full_error {
-                    let canon = node.morph_canon();
-                    error = error.with_hint(if ctx.occurrence_show_path.contains(&canon) {
-                    "erro completo: recursão CÍCLICA — uma forma de conteúdo repetiu-se no caminho de revisitação (a regra de #show reescreve para algo que reaparece)"
-                } else {
-                    "erro completo: recursão NÃO-CONVERGENTE — passou do limite sem repetir nem estabilizar (verifique se a regra termina, ou se é recursão legítima profunda)"
-                });
-                }
-                return Err(vec![error]);
+                let cycle = ctx.full_error
+                    && ctx.occurrence_show_path.contains(&node.morph_canon());
+                return Err(vec![
+                    crate::compiler::eval::show_rule_termination::show_rule_depth_exceeded_error(
+                        Span::detached(),
+                        cycle,
+                        ctx.full_error,
+                    ),
+                ]);
             }
             ctx.occurrence_show_results.insert(key, None);
             ctx.occurrence_show_depth += 1;
@@ -707,23 +679,16 @@ fn realize_occurrence(
                         Value::Content(content) => content,
                         Value::Str(text) => Content::text(text.as_str()),
                         Value::None => Content::Empty,
-                        other => {
-                            return Err(vec![SourceDiagnostic::error(
-                                Span::detached(),
-                                format!(
-                                    "show rule deve retornar Content ou String, recebeu {}",
-                                    other.type_name()
-                                ),
-                            )])
-                        }
+                        other => return Err(vec![show_return_error(&other)]),
                     }
                 }
                 Transformation::Content(content) => content.clone(),
                 Transformation::Str(_) => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         Span::detached(),
-                        "show rule com selector de tipo requer função ou Content, recebeu str",
-                    )])
+                        MessageKey::ShowRuleTypeSelectorNeedsFunction,
+                        vec![],
+                    ))
                 }
                 Transformation::Style(_) => unreachable!(),
             };

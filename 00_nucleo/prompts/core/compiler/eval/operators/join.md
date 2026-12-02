@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/join
-Hash do Código: 19865c14
+Hash do Código: 62dd2997
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/join.rs`
@@ -98,3 +98,7 @@ source/visual-product controls. Promise no linear append on Arc<[Content]>;
 measure time/RSS and retain prefix-copy limitation if current representation
 requires it. Local tests cover both operand sides, Empty/empty Text/None/aliases/
 spans/wrappers/internal Sequence child/repeated accumulation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`join` returns a keyed `Message`; a failed join is `CannotJoin`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

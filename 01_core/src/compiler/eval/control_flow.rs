@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/control_flow.md
-//! @prompt-hash d7c2e160
+//! @prompt-hash 4d58509c
 //! @layer L1
 //! @updated 2026-07-09
 //!
@@ -12,7 +12,8 @@ use crate::compiler::scopes::Scopes;
 use crate::entities::ast::code::{Conditional, ForLoop, WhileLoop};
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{found_diags, key_diags, message_diags};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
 use super::{bindings::destructure_let, eval_expr, operators, EvalContext, FlowEvent};
@@ -30,10 +31,7 @@ pub(super) fn eval_conditional(
             Some(else_body) => eval_expr(else_body, scopes, ctx, engine),
             None => Ok(Value::None),
         },
-        other => Err(vec![SourceDiagnostic::error(
-            cond.condition().span(),
-            format!("condição if deve ser bool, encontrado {}", other.type_name()),
-        )]),
+        other => Err(found_diags(cond.condition().span(), &["boolean"], &other)),
     };
 
     // P635 — marcar return como conditional (paridade com
@@ -66,9 +64,7 @@ pub(super) fn eval_while(
                 let value = eval_expr(loop_expr.body(), scopes, ctx, engine)?;
                 let joined = operators::join(output, value);
                 scopes.exit();
-                output = joined.map_err(|msg| {
-                    vec![SourceDiagnostic::error(loop_expr.body().span(), msg)]
-                })?;
+                output = joined.map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
 
                 match ctx.flow {
                     Some(FlowEvent::Break(_)) => {
@@ -82,13 +78,7 @@ pub(super) fn eval_while(
             }
             Value::Bool(false) => break,
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    loop_expr.condition().span(),
-                    format!(
-                        "condição while deve ser bool, encontrado {}",
-                        other.type_name()
-                    ),
-                )]);
+                return Err(found_diags(loop_expr.condition().span(), &["boolean"], &other));
             }
         }
     }
@@ -124,10 +114,13 @@ pub(super) fn eval_for(
         // `()` em Typst avalia para None via fronteira deliberada (não há parsing
         // de array literal neste passo). Tratar None como iterável vazio.
         Value::None => Ok(Value::None),
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(key_diags(
             loop_expr.iterable().span(),
-            format!("não é possível iterar sobre {}", other.type_name()),
-        )]),
+            MessageKey::CannotLoopOver,
+            vec![MessageArg::Type(
+                super::operators::error_formatting::vanilla_type_name(&other).to_string(),
+            )],
+        )),
     }
 }
 
@@ -178,7 +171,7 @@ fn run_for_loop(
         let joined = operators::join(output, value);
         scopes.exit();
         output = joined
-            .map_err(|msg| vec![SourceDiagnostic::error(loop_expr.body().span(), msg)])?;
+            .map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
 
         match ctx.flow {
             Some(FlowEvent::Break(_)) => {

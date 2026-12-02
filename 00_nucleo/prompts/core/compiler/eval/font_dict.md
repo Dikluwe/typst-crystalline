@@ -1,5 +1,5 @@
 # L0 — compiler/eval/font_dict
-Hash do Código: 6e1c0a08
+Hash do Código: 83d721e2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/font_dict.rs`
@@ -32,3 +32,7 @@ context and Engine; expression side effects remain real and ordered.
 fallback:false retains its current normalized-list behavior, not a new error.
 Font resolution/layout is not owned here; preserve parse_font_dict_named_fields,
 parse_font_dict_legacy and variants_from_value visibility and signatures.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Font dictionary errors use `ExpectedFound`, `UnexpectedKeyValid`, `FontDictFamilyMissing`, `FontFallbackEmpty` and the Crystalline-only `FontDictFieldsNamed` and `FontDictSpreadUnsupported`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

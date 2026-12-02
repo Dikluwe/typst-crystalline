@@ -229,7 +229,7 @@ mod calc_test_support {
 /// and arguments (ADR-0133); lists of types are joined with `|`.
 #[cfg(test)]
 pub(in crate::compiler::stdlib) fn described(d: &SourceDiagnostic) -> String {
-    let Some(message) = &d.keyed else { return d.message.clone() };
+    let Some(message) = &d.keyed else { return d.described().clone() };
     if message.args.is_empty() {
         return message.key.name().to_string();
     }
@@ -359,7 +359,7 @@ mod p1328_tests {
         let d = &errors[0];
         assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
-        assert!(d.hints.is_empty(), "{d:?}");
+        assert!(d.described_hints().is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
         assert_eq!(d.span, span);
     }
@@ -491,7 +491,7 @@ mod p1328_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), CONTENT_ERROR, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty(), "{text}: {d:?}");
+            assert!(d.described_hints().is_empty(), "{text}: {d:?}");
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
                 source.span_byte_range(d.span),
@@ -544,9 +544,9 @@ mod p1328_tests {
             let (source, result, warnings) = full(text, features);
             assert_eq!(warnings.len(), 1, "{warnings:?}");
             let w = &warnings[0];
-            assert_eq!(w.message, "this import has no effect");
+            assert_eq!(w.described(), "ImportHasNoEffect");
             assert_eq!(w.severity, Severity::Warning);
-            assert!(w.hints.is_empty());
+            assert!(w.described_hints().is_empty());
             assert!(w.trace.is_empty());
             assert_eq!(source.span_byte_range(w.span), Some(8..11));
             let errors = result.unwrap_err();
@@ -554,7 +554,7 @@ mod p1328_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), CONTENT_ERROR);
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             assert!(d.trace.is_empty());
             let start = text.find("[x]").unwrap();
             assert_eq!(source.span_byte_range(d.span), Some(start..start + 3));
@@ -587,7 +587,7 @@ mod p1328_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), "ResultTooLarge");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             assert!(d.trace.is_empty());
             let source = Source::new_with_parser(
                 world.main(),
@@ -621,7 +621,7 @@ mod p1328_tests {
                 let d = &errors[0];
                 assert_eq!(super::described(d), message);
                 assert_eq!(d.severity, Severity::Error);
-                assert!(d.hints.is_empty());
+                assert!(d.described_hints().is_empty());
                 let source = Source::new_with_parser(
                     world.main(),
                     expr.into(),
@@ -748,7 +748,7 @@ mod p1329_tests {
         let d = &errors[0];
         assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
-        assert!(d.hints.is_empty(), "{d:?}");
+        assert!(d.described_hints().is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
         assert_eq!(d.span, span);
     }
@@ -1017,7 +1017,7 @@ mod p1329_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
                 source.span_byte_range(d.span),
@@ -1081,9 +1081,9 @@ mod p1329_tests {
                 let (source, result, warnings) = full(text, features);
                 assert_eq!(warnings.len(), 1);
                 let w = &warnings[0];
-                assert_eq!(w.message, "this import has no effect");
+                assert_eq!(w.described(), "ImportHasNoEffect");
                 assert_eq!(w.severity, Severity::Warning);
-                assert!(w.hints.is_empty());
+                assert!(w.described_hints().is_empty());
                 assert!(w.trace.is_empty());
                 assert_eq!(source.span_byte_range(w.span), Some(8..11));
                 if success {
@@ -1094,7 +1094,7 @@ mod p1329_tests {
                     assert_eq!(errors.len(), 1);
                     assert_eq!(super::described(&errors[0]), MIXED_ERROR);
                     assert_eq!(errors[0].severity, Severity::Error);
-                    assert!(errors[0].hints.is_empty());
+                    assert!(errors[0].described_hints().is_empty());
                     assert!(errors[0].trace.is_empty());
                     assert_eq!(
                         source.span_byte_range(errors[0].span),
@@ -1213,7 +1213,7 @@ mod p1330_tests {
         let d = &errors[0];
         assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
-        assert!(d.hints.is_empty(), "{d:?}");
+        assert!(d.described_hints().is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
         assert_eq!(d.span, span);
     }
@@ -1233,7 +1233,7 @@ mod p1330_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
                 source.span_byte_range(d.span),
@@ -1464,9 +1464,9 @@ mod p1330_tests {
                 let (source, result, warnings) = full(text, features);
                 assert_eq!(warnings.len(), 1);
                 let w = &warnings[0];
-                assert_eq!(w.message, "this import has no effect");
+                assert_eq!(w.described(), "ImportHasNoEffect");
                 assert_eq!(w.severity, Severity::Warning);
-                assert!(w.hints.is_empty());
+                assert!(w.described_hints().is_empty());
                 assert!(w.trace.is_empty());
                 assert_eq!(source.span_byte_range(w.span), Some(8..11));
                 if fails {
@@ -1475,7 +1475,7 @@ mod p1330_tests {
                     let d = &errors[0];
                     assert_eq!(super::described(d), OVERFLOW);
                     assert_eq!(d.severity, Severity::Error);
-                    assert!(d.hints.is_empty());
+                    assert!(d.described_hints().is_empty());
                     assert!(d.trace.is_empty());
                     let start = text.find("-9223372036854775807 - 1").unwrap();
                     assert_eq!(
@@ -1616,7 +1616,7 @@ mod p1331_tests {
         let d = &errors[0];
         assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
-        assert!(d.hints.is_empty(), "{d:?}");
+        assert!(d.described_hints().is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
         assert_eq!(d.span, span);
     }
@@ -1636,7 +1636,7 @@ mod p1331_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
                 source.span_byte_range(d.span),
@@ -1901,9 +1901,9 @@ mod p1331_tests {
             let (source, result, warnings) = full(text, features);
             assert_eq!(warnings.len(), 1);
             let w = &warnings[0];
-            assert_eq!(w.message, "this import has no effect");
+            assert_eq!(w.described(), "ImportHasNoEffect");
             assert_eq!(w.severity, Severity::Warning);
-            assert!(w.hints.is_empty());
+            assert!(w.described_hints().is_empty());
             assert!(w.trace.is_empty());
             assert_eq!(source.span_byte_range(w.span), Some(8..11));
             let errors = result.unwrap_err();
@@ -1911,7 +1911,7 @@ mod p1331_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), rejection("boolean"));
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             assert!(d.trace.is_empty());
             assert_eq!(source.span_byte_range(d.span), Some(22..27));
         }
@@ -2189,9 +2189,9 @@ mod p1332_tests {
             assert_eq!(warnings.len(), usize::from(warning), "{text}: {warnings:?}");
             if warning {
                 let w = &warnings[0];
-                assert_eq!(w.message, "this import has no effect");
+                assert_eq!(w.described(), "ImportHasNoEffect");
                 assert_eq!(w.severity, Severity::Warning);
-                assert!(w.hints.is_empty());
+                assert!(w.described_hints().is_empty());
                 assert!(w.trace.is_empty());
                 let start = text.find("std").unwrap();
                 assert_eq!(source.span_byte_range(w.span), Some(start..start + 3));
@@ -2201,7 +2201,7 @@ mod p1332_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             if let Some(anchor) = anchor {
                 let start = text.rfind(anchor).unwrap();
                 assert_eq!(
@@ -2410,7 +2410,7 @@ mod p1333_tests {
         let d = &errors[0];
         assert_eq!(super::described(d), message);
         assert_eq!(d.severity, Severity::Error);
-        assert!(d.hints.is_empty(), "{d:?}");
+        assert!(d.described_hints().is_empty(), "{d:?}");
         assert!(d.trace.is_empty(), "{d:?}");
         assert_eq!(d.span, span);
     }
@@ -2430,7 +2430,7 @@ mod p1333_tests {
             let d = &errors[0];
             assert_eq!(super::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
-            assert!(d.hints.is_empty());
+            assert!(d.described_hints().is_empty());
             let start = text.rfind(anchor).unwrap();
             assert_eq!(
                 source.span_byte_range(d.span),
@@ -2743,7 +2743,7 @@ mod p1333_tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(p1333-eager)");
                 assert_eq!(errors[0].severity, Severity::Error);
-                assert!(errors[0].hints.is_empty());
+                assert!(errors[0].described_hints().is_empty());
             }
         }
     }

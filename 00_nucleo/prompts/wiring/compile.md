@@ -1,5 +1,5 @@
 # L0 — wiring/compile
-Hash do Código: fad19004
+Hash do Código: 465ad3b1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -445,3 +445,7 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 The world receives the input's own path, not only its file name, so `--root` with an input in a subdirectory finds it. A missing input reports `input file not found (searched at <input as given>)`; the root and containment errors come from the world; all three exit 1.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The `--pdf-standard` conflict diagnostic is rendered through `typst_shell::diagnostic::message_text` and `hint_texts`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

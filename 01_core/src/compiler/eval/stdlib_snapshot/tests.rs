@@ -495,10 +495,10 @@ fn syntax_failure_and_nested_trace_preserve_the_original_source() {
     assert_eq!(errors.len(), expected.len());
     for (error, source_error) in errors.iter().zip(expected) {
         assert_eq!(error.severity, Severity::Error);
-        assert_eq!(error.message, source_error.message.as_str());
+        assert_eq!(error.described(), format!("External({})", source_error.message));
         assert_eq!(
-            error.hints,
-            source_error.hints.iter().map(ToString::to_string).collect::<Vec<_>>()
+            error.described_hints(),
+            source_error.hints.iter().map(|hint| format!("External({hint})")).collect::<Vec<_>>()
         );
         assert_eq!(error.span, source_error.span);
         assert_eq!(
@@ -528,7 +528,7 @@ fn cyclic_import_remains_an_error_instead_of_becoming_a_cached_module() {
         &[("child.typ", "#import \"main.typ\" as parent")],
     );
     let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
-    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "cyclic import");
+    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "CyclicImport");
     assert_eq!(world.input_calls.load(Ordering::SeqCst), 2);
 }
 
@@ -1302,7 +1302,7 @@ fn full_error_diagnostics_and_causal_trace_survive_repeated_fresh_roots() {
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].severity, Severity::Error);
         assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(causal)");
-        assert!(errors[0].hints.is_empty());
+        assert!(errors[0].described_hints().is_empty());
         assert_eq!(errors[0].span.id(), Some(world.files["leaf.typ"].id()));
         assert_eq!(
             errors[0]

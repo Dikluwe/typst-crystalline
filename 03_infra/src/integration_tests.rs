@@ -25,6 +25,50 @@ mod integration {
     use typst_core::entities::module::Module;
     use typst_core::entities::source::Source;
     use typst_core::entities::source_result::SourceResult;
+
+    /// `Key(arg, ...)` descriptions of keyed diagnostics, for tests of L3 (ADR-0133).
+    trait Described {
+        fn described(&self) -> String;
+        fn described_hints(&self) -> Vec<String>;
+    }
+
+    fn describe_message(message: &typst_core::entities::source_result::Message) -> String {
+        use typst_core::entities::source_result::MessageArg;
+        if message.args.is_empty() {
+            return message.key.name().to_string();
+        }
+        let args: Vec<String> = message
+            .args
+            .iter()
+            .map(|arg| match arg {
+                MessageArg::Name(text)
+                | MessageArg::Type(text)
+                | MessageArg::Repr(text)
+                | MessageArg::Text(text)
+                | MessageArg::External(text) => text.clone(),
+                MessageArg::Types(items) => items.join("|"),
+                MessageArg::Int(number) => number.to_string(),
+            })
+            .collect();
+        format!("{}({})", message.key.name(), args.join(", "))
+    }
+
+    impl Described for typst_core::entities::source_result::SourceDiagnostic {
+        fn described(&self) -> String {
+            match &self.keyed {
+                Some(message) => describe_message(message),
+                None => self.message.clone(),
+            }
+        }
+
+        fn described_hints(&self) -> Vec<String> {
+            self.hints
+                .iter()
+                .cloned()
+                .chain(self.keyed_hints.iter().map(describe_message))
+                .collect()
+        }
+    }
     use typst_core::entities::value::Value;
 
     use crate::export::{export_pdf, extract_page_content_streams_text, StreamMode};
@@ -1835,17 +1879,15 @@ mod integration {
         let source = world.source(world.main()).unwrap();
         let errors = do_eval(&world, &source).expect_err("asset sem bundle deve falhar");
         assert_eq!(errors.len(), 1);
+        use typst_core::entities::source_result::{MessageKey, MessageArg};
+        let message = errors[0].keyed.as_ref().expect("keyed gate message");
+        assert_eq!(message.key, MessageKey::VariableFeatureNotEnabled);
         assert_eq!(
-            errors[0].message,
-            "cannot access variable `asset` because the `bundle` feature is not enabled",
+            message.args,
+            [MessageArg::Name("asset".into()), MessageArg::Name("bundle".into())]
         );
-        assert_eq!(
-            errors[0].hints,
-            [
-                "try enabling the `bundle` feature",
-                "see https://typst.app/help/compiler-features for more details",
-            ],
-        );
+        let hints: Vec<_> = errors[0].keyed_hints.iter().map(|hint| hint.key).collect();
+        assert_eq!(hints, [MessageKey::TryEnablingFeature, MessageKey::SeeCompilerFeatures]);
     }
 
     // ── Passo 398 — read binário + Value::Bytes ───────────────────────────────
@@ -2833,12 +2875,12 @@ mod integration {
             1,
             "ficheiro vazio deve gerar exactamente 1 warning; obteve {}: {:?}",
             warnings.len(),
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
         assert!(
-            warnings[0].message.contains("ficheiro vazio"),
+            warnings[0].described().contains("EmptySourceFile"),
             "mensagem esperada contém 'ficheiro vazio'; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
     }
 
@@ -2903,26 +2945,26 @@ mod integration {
             1,
             "esperado 1 warning para propriedade 'stroke'; obteve {}: {:?}",
             warnings.len(),
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
         assert!(
-            warnings[0].message.contains("'stroke'"),
+            warnings[0].described().contains("stroke"),
             "mensagem deve identificar a propriedade 'stroke'; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
         assert!(
-            warnings[0].message.contains("text"),
+            warnings[0].described().contains("text"),
             "mensagem deve identificar o target 'text'; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
         assert!(
-            !warnings[0].hints.is_empty(),
+            !warnings[0].described_hints().is_empty(),
             "warning deve ter pelo menos um hint referenciando ADR-0040"
         );
         assert!(
-            warnings[0].hints[0].contains("ADR-0040"),
+            warnings[0].described_hints()[0].contains("0040"),
             "hint deve referenciar ADR-0040; obteve: {:?}",
-            warnings[0].hints[0]
+            warnings[0].described_hints()[0]
         );
     }
 
@@ -2942,9 +2984,9 @@ mod integration {
         let (_result, warnings) = do_eval_with_sink(&world, &source);
         assert_eq!(warnings.len(), 1);
         assert!(
-            warnings[0].message.contains("'baseline'"),
+            warnings[0].described().contains("baseline"),
             "mensagem deve identificar 'baseline'; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
     }
 
@@ -2973,16 +3015,16 @@ mod integration {
             3,
             "esperado 3 warnings (kerning, baseline, stroke); obteve {}: {:?}",
             warnings.len(),
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
         let joined = warnings
             .iter()
-            .map(|d| d.message.clone())
+            .map(|d| d.described().clone())
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(joined.contains("'kerning'"), "faltou 'kerning': {}", joined);
-        assert!(joined.contains("'baseline'"), "faltou 'baseline': {}", joined);
-        assert!(joined.contains("'stroke'"), "faltou 'stroke': {}", joined);
+        assert!(joined.contains("kerning"), "faltou 'kerning': {}", joined);
+        assert!(joined.contains("baseline"), "faltou 'baseline': {}", joined);
+        assert!(joined.contains("stroke"), "faltou 'stroke': {}", joined);
     }
 
     /// Propriedades suportadas de `#set text(...)` (bold, italic, size,
@@ -2997,7 +3039,7 @@ mod integration {
         assert!(
             warnings.is_empty(),
             "propriedades suportadas não devem emitir warnings; obteve: {:?}",
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -3017,17 +3059,17 @@ mod integration {
             1,
             "propriedade sem efeito deve gerar 1 warning; obteve {}: {:?}",
             warnings.len(),
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
         assert!(
-            warnings[0].message.contains("underline.offset"),
+            warnings[0].described().contains("underline.offset"),
             "mensagem deve identificar a propriedade; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
         assert!(
-            warnings[0].message.contains("ainda não tem efeito"),
+            warnings[0].described().contains("SetPropertyNoEffect"),
             "mensagem deve indicar que é uma propriedade sem efeito; obteve: {:?}",
-            warnings[0].message
+            warnings[0].described()
         );
     }
 
@@ -3073,9 +3115,9 @@ mod integration {
         let errs = result.expect_err("propriedade inexistente deve falhar o eval");
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("unexpected argument: nonexistent-prop")),
+                .any(|e| e.described().contains("UnexpectedNamedArgument(nonexistent-prop)")),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -3090,13 +3132,13 @@ mod integration {
         let errs = result.expect_err("size com Int deve falhar o eval");
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("expected length, found integer")),
+                .any(|e| e.described().contains("ExpectedFound(length, integer)")),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
             errs.iter()
-                .any(|e| e.hints.iter().any(|h| h.contains("did you mean 12pt?"))),
+                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(12)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -3115,9 +3157,9 @@ mod integration {
         assert!(
             warnings
                 .iter()
-                .any(|d| d.message.contains("unknown font family: familiaquenaoexiste")),
+                .any(|d| d.described().contains("UnknownFontFamily(familiaquenaoexiste)")),
             "warning vanilla esperado; warnings: {:?}",
-            warnings.iter().map(|d| &d.message).collect::<Vec<_>>()
+            warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -3126,7 +3168,7 @@ mod integration {
     // 5 testes `format_diagnostic_*` removidos: duplicados das L2 unit
     // tests (`typst_shell::diagnostic::tests::formato_*`) e dos
     // `debt49_*` / `sink_canal_*` já existentes que asseveram
-    // `SourceDiagnostic.message` e `.hints` directamente. Cobertura
+    // `SourceDiagnostic.described()` e `.described_hints()` directamente. Cobertura
     // preservada sem duplicação.
 
     // ── Passo 140B — Wiring single-font (DEBT-52 gap 5) ─────────────────
@@ -4414,7 +4456,7 @@ mod integration {
             .iter()
             .map(|d| match &d.keyed {
                 Some(keyed) => keyed.key.name().to_string(),
-                None => d.message.clone(),
+                None => d.described().clone(),
             })
             .collect()
     }
@@ -4773,7 +4815,7 @@ mod integration {
         .expect_err("feature HTML ausente deve impedir a compilação");
 
         assert!(
-            errors.iter().any(|error| error.message.contains(
+            errors.iter().any(|error| error.described().contains(
                 "html export is only available when `--features html` is passed"
             )),
             "diagnóstico público da feature ausente não foi preservado: {errors:?}"
@@ -4781,7 +4823,7 @@ mod integration {
         assert!(
             errors
                 .iter()
-                .all(|error| !error.message.contains("p1421 closure não deve executar")),
+                .all(|error| !error.described().contains("p1421 closure não deve executar")),
             "a closure contextual executou antes do gate de feature: {errors:?}"
         );
     }
@@ -4789,7 +4831,7 @@ mod integration {
 /// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
 fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
     use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &d.keyed else { return d.message.clone() };
+    let Some(message) = &d.keyed else { return d.described().clone() };
     let args: Vec<String> = message
         .args
         .iter()
@@ -4841,8 +4883,8 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         );
         let errs = result.expect_err("ref a heading sem numbering deve errar");
         let found = errs.iter().any(|d| {
-            d.message.contains("cannot reference heading without numbering")
-                && d.hints.iter().any(|h| h.contains("#set heading(numbering: \"1.\")"))
+            d.described().contains("cannot reference heading without numbering")
+                && d.described_hints().iter().any(|h| h.contains("#set heading(numbering: \"1.\")"))
         });
         assert!(found, "erro/hint ausentes: {errs:?}");
     }
@@ -4861,7 +4903,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         );
         let errs = result.expect_err("ref a label inexistente deve errar");
         let found = errs.iter().any(|d| {
-            d.message
+            d.described()
                 .contains("label `<naoexiste1984>` does not exist in the document")
         });
         assert!(found, "erro ausente: {errs:?}");

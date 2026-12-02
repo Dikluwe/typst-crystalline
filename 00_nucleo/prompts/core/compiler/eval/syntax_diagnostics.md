@@ -1,5 +1,5 @@
 # L0 — compiler/eval/syntax_diagnostics
-Hash do Código: 40dbd115
+Hash do Código: 6870dbfd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/source-validation.toml sha256:727a433beef7710d70729176c3b5a5f851b7e98be320c7594b86e5b269d8d49d
@@ -76,3 +76,7 @@ fmt, V1/V5/V15/V26/reverse lineage and differential SARIF without new errors/
 warnings. The uniform V19 note for three error kinds may move to this owner;
 preserve exhaustive match and justification. Heavy commands sequentially under
 12 GiB/High 10 GiB/swap0/jobs1. No commit/push/merge/release or lint suppression.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Syntax errors and warnings of the tree are carried as `External`, text and hints verbatim. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

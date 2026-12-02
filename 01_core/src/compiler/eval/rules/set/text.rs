@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash 6e86adbd
+//! @prompt-hash 9e97542d
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -79,10 +79,7 @@ pub(super) fn eval_set_text(
                 // não existem no vanilla; o vanilla usa `weight: "bold"` e
                 // `style: "italic"`. Rejeitar para manter a linguagem alinhada.
                 "bold" | "italic" => {
-                    return Err(vec![SourceDiagnostic::error(
-                        name_span,
-                        format!("unexpected argument: {}", key),
-                    )]);
+                                        return Err(unexpected_named_diags(name_span, &key));
                 }
                 "size" => {
                     // P816 (achado #3c de P810): tipo errado deixa de ser
@@ -118,13 +115,7 @@ pub(super) fn eval_set_text(
                         // Tiling needs a prepared cell; it has no text carrier.
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            value_span,
-                            format!(
-                                "expected color, gradient, or tiling, found {}",
-                                vanilla_type_name(&other)
-                            ),
-                        )])
+                        return Err(found_diags(value_span, &["color", "gradient", "tiling"], &other))
                     }
                 },
                 "weight" => {
@@ -138,10 +129,11 @@ pub(super) fn eval_set_text(
                                     .styles
                                     .push_custom("text.weight", Value::Int(w as i64));
                             } else {
-                                return Err(vec![SourceDiagnostic::error(
+                                                                return Err(key_diags(
                                     span,
-                                    "font weight must be between 100 and 900".to_string(),
-                                )]);
+                                    MessageKey::FontWeightOutOfRange,
+                                    vec![],
+                                ));
                             }
                         }
                         Value::Str(s) => {
@@ -151,9 +143,20 @@ pub(super) fn eval_set_text(
                                     Value::Int(fw.to_number() as i64),
                                 );
                             } else {
-                                return Err(vec![SourceDiagnostic::error(
+                                                                return Err(vec![expected_diag(
                                     span,
-                                    format!("unknown font weight name: {s}"),
+                                    &[
+                                        "integer",
+                                        "\"thin\"",
+                                        "\"extralight\"",
+                                        "\"light\"",
+                                        "\"regular\"",
+                                        "\"medium\"",
+                                        "\"semibold\"",
+                                        "\"bold\"",
+                                        "\"extrabold\"",
+                                        "\"black\"",
+                                    ],
                                 )]);
                             }
                         }
@@ -179,9 +182,9 @@ pub(super) fn eval_set_text(
                                     .push_custom("text.style", Value::Str(s.clone()));
                             }
                             _ => {
-                                return Err(vec![SourceDiagnostic::error(
+                                                                return Err(vec![expected_diag(
                                     span,
-                                    format!("unknown font style name: {s}"),
+                                    &["\"normal\"", "\"italic\"", "\"oblique\""],
                                 )]);
                             }
                         }
@@ -226,11 +229,12 @@ pub(super) fn eval_set_text(
                                     Value::Str(lang.as_str().into()),
                                 );
                             }
-                            Err(msg) => {
-                                return Err(vec![SourceDiagnostic::error(
+                                                        Err(_) => {
+                                return Err(key_diags(
                                     value_span,
-                                    msg.to_string(),
-                                )]);
+                                    MessageKey::ExpectedLanguageCode,
+                                    vec![],
+                                ));
                             }
                         }
                     }
@@ -259,19 +263,19 @@ pub(super) fn eval_set_text(
                                                 node.get()?,
                                             )));
                                         } else {
-                                            return Err(vec![SourceDiagnostic::error(
+                                                                                        return Err(vec![expected_diag(
                                                 span,
-                                                "font array must contain only strings"
-                                                    .to_string(),
+                                                &["string", "dictionary"],
                                             )]);
                                         }
                                     }
                                 }
                                 if items.is_empty() {
-                                    return Err(vec![SourceDiagnostic::error(
+                                                                        return Err(key_diags(
                                         span,
-                                        "font array must not be empty".to_string(),
-                                    )]);
+                                        MessageKey::FontFallbackEmpty,
+                                        vec![],
+                                    ));
                                 }
                                 items
                             }
@@ -299,10 +303,9 @@ pub(super) fn eval_set_text(
                                 }
                             }
                             _ => {
-                                return Err(vec![SourceDiagnostic::error(
+                                                                return Err(vec![expected_diag(
                                     span,
-                                    "font expects a string, array of strings, or dict"
-                                        .to_string(),
+                                    &["string", "dictionary", "array"],
                                 )]);
                             }
                         }
@@ -315,18 +318,20 @@ pub(super) fn eval_set_text(
                                         .iter()
                                         .all(|item| matches!(item, Value::Str(_)))
                                 {
-                                    return Err(vec![SourceDiagnostic::error(
-                                        span,
-                                        "font expects a string, array of strings, or dict",
-                                    )]);
+                                                                        return Err(if items.is_empty() {
+                                        key_diags(span, MessageKey::FontFallbackEmpty, vec![])
+                                    } else {
+                                        vec![expected_diag(span, &["string", "dictionary"])]
+                                    });
                                 }
                                 items.clone()
                             }
                             _ => {
-                                return Err(vec![SourceDiagnostic::error(
+                                                                return Err(found_diags(
                                     span,
-                                    "font expects a string, array of strings, or dict",
-                                )])
+                                    &["string", "dictionary", "array"],
+                                    &val,
+                                ))
                             }
                         }
                     };
@@ -433,21 +438,26 @@ pub(super) fn eval_set_text(
                             .collect()
                     };
                     for family in missing_families {
-                        engine.sink.warn_note(
+                                                engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
                             span,
-                            &format!("unknown font family: {family}"),
-                            "",
-                        );
+                            Message::new(
+                                MessageKey::UnknownFontFamily,
+                                vec![MessageArg::Text(family)],
+                            ),
+                        ));
                     }
                     *engine.styles =
                         engine.styles.push_custom("text.font", Value::Array(arr));
                 }
                 "fallback" => {
                     if !matches!(val, Value::Bool(_)) {
-                        return Err(vec![SourceDiagnostic::error(value_span,format!("expected boolean, found {}",crate::compiler::eval::operators::error_formatting::vanilla_type_name(&val)))]);
+                        return Err(found_diags(value_span, &["boolean"], &val));
                     }
                     *engine.styles = engine.styles.push_custom("text.fallback", val);
-                    engine.sink.warn_note(name_span,"text.fallback affects SVG images; ordinary text fallback remains unsupported","");
+                                        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                        name_span,
+                        Message::new(MessageKey::TextFallbackSvgOnly, vec![]),
+                    ));
                 }
                 "top-edge" => {
                     // P837 (achados #22/#23 de P831) — paridade do cast
@@ -496,9 +506,16 @@ pub(super) fn eval_set_text(
                         *engine.styles = engine.styles.push_custom(key, value);
                     }
                     if pagination {
-                        engine.sink.warn_note(value_span,
-                        "text.costs: proteção de widow/orphan limitada a parágrafos preparados com métricas verticais uniformes",
-                        "colunas, notas e conteúdo misto ainda não têm proteção regional certificada");
+                                                engine.sink.warn_diagnostic(
+                            SourceDiagnostic::warning_key(
+                                value_span,
+                                Message::new(MessageKey::TextCostsPartial, vec![]),
+                            )
+                            .with_hint_key(Message::new(
+                                MessageKey::TextCostsPartialHint,
+                                vec![],
+                            )),
+                        );
                     }
                 }
                 "overhang" => match val {
@@ -528,10 +545,11 @@ pub(super) fn eval_set_text(
                 "dir" => {
                     if let Value::Dir(dir) = val {
                         if dir.is_vertical() {
-                            return Err(vec![SourceDiagnostic::error(
-                                value_span,
-                                "text direction must be horizontal".to_string(),
-                            )]);
+                                                    return Err(key_diags(
+                            value_span,
+                            MessageKey::TextDirectionHorizontal,
+                            vec![],
+                        ));
                         }
                         *engine.styles =
                             engine.styles.push_custom("text.dir", Value::Dir(dir));
@@ -549,14 +567,9 @@ pub(super) fn eval_set_text(
                     // `stroke`, `baseline`) mantêm o warning de scope-out
                     // do Passo 107 (encerra DEBT-49, hint ADR-0040).
                     if !VANILLA_TEXT_SET_PROPS.contains(&key.as_str()) {
-                        return Err(vec![SourceDiagnostic::error(
-                            name_span,
-                            format!("unexpected argument: {}", key),
-                        )]);
+                                                return Err(unexpected_named_diags(name_span, &key));
                     }
-                    let (msg, hint) =
-                        unsupported_property_warn("text", &key, Some("0040"));
-                    engine.sink.warn_note(name_span, &msg, &hint);
+                    warn_unsupported_property(engine, name_span, "text", &key, Some("0040"));
                 }
             }
         }
@@ -565,7 +578,7 @@ pub(super) fn eval_set_text(
     if let Some(arg) =
         remaining.occurrence_sequence().iter().find(|arg| arg.name.is_none())
     {
-        return Err(vec![SourceDiagnostic::error(arg.span, "unexpected argument")]);
+        return Err(unexpected_arg_diags(arg.span));
     }
 
     Ok(Value::None)
@@ -676,7 +689,7 @@ mod v16_c_structural_tests {
             result.unwrap();
             let warnings = sink.into_diagnostics();
             assert_eq!(warnings.len(), 1, "{text}: {warnings:?}");
-            assert_eq!(warnings[0].message, "unknown font family: missing family");
+            assert_eq!(warnings[0].described(), "UnknownFontFamily(missing family)");
         }
         for text in ["#set text(font: true)", "#set text(font: (true,))"] {
             let world = TestWorld::new(text);

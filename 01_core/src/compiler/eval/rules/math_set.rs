@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/math_set.md
-//! @prompt-hash 35a2f33b
+//! @prompt-hash cae17644
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -15,27 +15,48 @@ use super::*;
 /// Passo 134: parâmetro `adr_ref` opcional — `Some("0040")` referencia
 /// catálogo vivo (set text); `None` produz hint genérico (set par, até
 /// ADR dedicada existir).
-pub(crate) fn unsupported_property_warn(
+pub(crate) fn warn_unsupported_property(
+    engine: &mut Engine<'_>,
+    span: Span,
     target: &str,
     field: &str,
     adr_ref: Option<&str>,
-) -> (String, String) {
-    let msg = format!("{target}: propriedade '{field}' ainda não suportada");
+) {
     let hint = match adr_ref {
-        Some(adr) => format!("ver ADR-{adr} para propriedades cobertas por set {target}"),
-        None => format!("propriedades de set {target} ainda não são capturadas"),
+        Some(adr) => Message::new(
+            MessageKey::SetPropertySeeAdr,
+            vec![MessageArg::Text(target.to_string()), MessageArg::Text(adr.to_string())],
+        ),
+        None => Message::new(
+            MessageKey::SetPropertiesNotCaptured,
+            vec![MessageArg::Text(target.to_string())],
+        ),
     };
-    (msg, hint)
+    engine.sink.warn_diagnostic(
+        SourceDiagnostic::warning_key(
+            span,
+            Message::new(
+                MessageKey::SetPropertyUnsupported,
+                vec![MessageArg::Text(target.to_string()), MessageArg::Text(field.to_string())],
+            ),
+        )
+        .with_hint_key(hint),
+    );
 }
 
 /// Helper para warning de `#set` com target desconhecido (Passo 107).
 /// Lista actualizada em Passo 133 para incluir `par` (activado).
-pub(crate) fn unsupported_target_warn(target: &str) -> (String, String) {
-    (
-        format!("set: target '{target}' ainda não suportado"),
-        "targets suportados: heading, page, figure, text, par, table, smartquote"
-            .to_string(),
-    )
+pub(crate) fn warn_unsupported_target(engine: &mut Engine<'_>, span: Span, target: &str) {
+    engine.sink.warn_diagnostic(
+        SourceDiagnostic::warning_key(
+            span,
+            Message::new(
+                MessageKey::SetTargetUnsupported,
+                vec![MessageArg::Text(target.to_string())],
+            ),
+        )
+        .with_hint_key(Message::new(MessageKey::SetTargetsSupportedHint, vec![])),
+    );
 }
 
 /// **P1030** — parâmetros que **a linguagem** define para cada elemento math,
@@ -93,12 +114,15 @@ pub(crate) fn eval_set_math_rule(
         // símbolo (`symbol π is not callable`). Distingui-los exige resolver o
         // nome no scope do módulo — **fora da fatia 1**. Até lá avisa nomeando
         // o alvo, em vez de errar com uma mensagem que poderia ser falsa.
-        engine.sink.warn_note(
-            target_span,
-            &format!(
-                "#set math.{elem}(...) não é reconhecido como elemento configurável"
-            ),
-            "no vanilla isto é erro; a paridade da mensagem está por fazer",
+        engine.sink.warn_diagnostic(
+            SourceDiagnostic::warning_key(
+                target_span,
+                Message::new(
+                    MessageKey::SetMathElementUnrecognized,
+                    vec![MessageArg::Name(elem.to_string())],
+                ),
+            )
+            .with_hint_key(Message::new(MessageKey::SetMathElementUnrecognizedHint, vec![])),
         );
         return Ok(Value::None);
     };
@@ -110,10 +134,7 @@ pub(crate) fn eval_set_math_rule(
         let nome = named.name().as_str();
 
         if seen.contains(&nome) {
-            return Err(vec![SourceDiagnostic::error(
-                named.name().to_untyped().span(),
-                format!("duplicate argument: {nome}"),
-            )]);
+            return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), nome)]);
         }
         seen.push(nome);
 
@@ -121,14 +142,16 @@ pub(crate) fn eval_set_math_rule(
             // Paridade com o vanilla, que rejeita o argumento em vez de o
             // aceitar e ignorar (medido P1030 Fase A: `#set math.binom(lower:)`
             // → `error: unexpected argument: lower`).
-            return Err(vec![SourceDiagnostic::error(
-                named.name().to_untyped().span(),
-                if matches!(elem, "accent" | "cases") {
-                    format!("unknown property: {nome}")
-                } else {
-                    format!("unexpected argument: {nome}")
-                },
-            )]);
+            let span = named.name().to_untyped().span();
+            return Err(if matches!(elem, "accent" | "cases") {
+                key_diags(
+                    span,
+                    MessageKey::UnknownProperty,
+                    vec![MessageArg::Name(nome.to_string())],
+                )
+            } else {
+                unexpected_named_diags(span, nome)
+            });
         }
 
         let val = eval_expr(named.expr(), scopes, ctx, engine)?;
@@ -153,25 +176,17 @@ pub(crate) fn eval_set_math_rule(
                             "vertical" | "skewed" | "horizontal"
                         ) => {}
                     Value::Str(_) => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(vec![expected_diag(
                             named.expr().span(),
-                            "expected \"vertical\", \"skewed\", or \"horizontal\""
-                                .to_string(),
+                            &["\"vertical\"", "\"skewed\"", "\"horizontal\""],
                         )]);
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             named.expr().span(),
-                            format!(
-                                "expected \"vertical\", \"skewed\", or \"horizontal\", found {}",
-                                match other {
-                                    Value::Int(_) => "integer",
-                                    Value::Str(_) => "string",
-                                    Value::Bool(_) => "boolean",
-                                    _ => other.type_name(),
-                                }
-                            ),
-                        )]);
+                            &["\"vertical\"", "\"skewed\"", "\"horizontal\""],
+                            other,
+                        ));
                     }
                 }
             }
@@ -182,33 +197,16 @@ pub(crate) fn eval_set_math_rule(
                 match &val {
                     Value::Relative(_) | Value::Ratio(_) | Value::Length(_) => {}
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             named.expr().span(),
-                            format!(
-                                "expected relative length, found {}",
-                                match other {
-                                    Value::Int(_) => "integer",
-                                    Value::Bool(_) => "boolean",
-                                    Value::Str(_) => "string",
-                                    _ => other.type_name(),
-                                }
-                            ),
-                        )]);
+                            &["relative length"],
+                            other,
+                        ));
                     }
                 }
             }
             if (elem, nome) == ("accent", "dotless") && !matches!(&val, Value::Bool(_)) {
-                return Err(vec![SourceDiagnostic::error(
-                    named.expr().span(),
-                    format!(
-                        "expected boolean, found {}",
-                        match &val {
-                            Value::Int(_) => "integer",
-                            Value::Str(_) => "string",
-                            _ => val.type_name(),
-                        }
-                    ),
-                )]);
+                return Err(found_diags(named.expr().span(), &["boolean"], &val));
             }
             if elem == "cases" {
                 let mut options = crate::compiler::stdlib::MathCasesOptions::default();
@@ -237,12 +235,21 @@ pub(crate) fn eval_set_math_rule(
                     engine.styles.push_custom(format!("math.{elem}.{nome}"), val);
             }
         } else {
-            engine.sink.warn_note(
-                named.name().to_untyped().span(),
-                &format!(
-                    "#set math.{elem}({nome}:) é da linguagem mas ainda não tem efeito"
-                ),
-                "o parâmetro é aceite e ignorado; o documento compila sem ele",
+            engine.sink.warn_diagnostic(
+                SourceDiagnostic::warning_key(
+                    named.name().to_untyped().span(),
+                    Message::new(
+                        MessageKey::SetMathParameterNoEffect,
+                        vec![
+                            MessageArg::Name(elem.to_string()),
+                            MessageArg::Name(nome.to_string()),
+                        ],
+                    ),
+                )
+                .with_hint_key(Message::new(
+                    MessageKey::SetMathParameterNoEffectHint,
+                    vec![],
+                )),
             );
         }
     }
@@ -375,8 +382,8 @@ mod issue_8973_tests {
             let (result, _) = evaluate(&format!("#set math.lr(size: {value})\n$lr(x)$"));
             let errors = result.expect_err("invalid set value must fail");
             assert_eq!(
-                errors[0].message,
-                format!("expected relative length, found {kind}")
+                errors[0].described(),
+                format!("ExpectedFound(relative length, {kind})")
             );
         }
     }
@@ -409,10 +416,10 @@ mod issue_8973_tests {
     #[test]
     fn issue_8973_lr_set_rejects_unknown_and_duplicate_names() {
         for (source, message) in [
-            ("#set math.lr(size:1em,size:2em)\nx", "duplicate argument: size"),
-            ("#set math.lr(size:1em,nope:2em)\nx", "unexpected argument: nope"),
+            ("#set math.lr(size:1em,size:2em)\nx", "External(duplicate argument: size)"),
+            ("#set math.lr(size:1em,nope:2em)\nx", "UnexpectedNamedArgument(nope)"),
         ] {
-            assert_eq!(evaluate(source).0.expect_err("invalid rule")[0].message, message);
+            assert_eq!(evaluate(source).0.expect_err("invalid rule")[0].described(), message);
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 15f7f7a7
+//! @prompt-hash 16e2313a
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -847,6 +847,251 @@ message_keys! {
     TrySpacedLetters,
     /// Hint: `` or if you meant to display this as text, try placing it in quotes: `"{0}"` ``.
     TryQuotedText,
+    /// `cyclic import`.
+    CyclicImport,
+    /// `cannot import from user-defined functions`.
+    CannotImportFromUserFunctions,
+    /// `unnecessary import rename to same name`.
+    UnnecessaryImportRename,
+    /// `this import has no effect`.
+    ImportHasNoEffect,
+    /// `dynamic import requires an explicit name`.
+    DynamicImportNeedsName,
+    /// `` you can name the import with `as` ``.
+    TryNameImportAs,
+    /// `module name would not be a valid identifier`.
+    InvalidModuleName,
+    /// `` you can rename the import with `as` ``.
+    TryRenameImportAs,
+    /// ``cannot import `{0}` because the `{1}` feature is not enabled``.
+    ImportFeatureNotEnabled,
+    /// `unresolved import`.
+    UnresolvedImport,
+    /// Crystalline-only: the language includes the module's content, which this implementation does not keep.
+    /// `cannot include a module value`.
+    CannotIncludeModule,
+    /// `include the module's file path instead`.
+    TryIncludeModuleFile,
+    /// `cannot break outside of loop`.
+    CannotBreakOutsideLoop,
+    /// `cannot continue outside of loop`.
+    CannotContinueOutsideLoop,
+    /// `cannot return outside of function`.
+    CannotReturnOutsideFunction,
+    /// Crystalline-only: an internal invariant of closure parameters.
+    /// `invalid parameter pattern`.
+    InvalidParameterPattern,
+    /// `cannot subtract {0} from {1}`.
+    CannotSubtract,
+    /// `cannot multiply {0} with {1}`.
+    CannotMultiply,
+    /// `cannot divide {0} by {1}`.
+    CannotDivide,
+    /// `cannot apply '{0}' to {1} and {2}`.
+    CannotApplyBinary,
+    /// `cannot apply unary '+' to {0}`.
+    CannotApplyUnaryPlus,
+    /// `cannot apply unary '-' to {0}`.
+    CannotApplyUnaryMinus,
+    /// `cannot apply '{0}' to {1}`.
+    CannotApplyUnary,
+    /// `cannot compare {0} and {1}`.
+    CannotCompare,
+    /// `cannot compare {0} with {1}`.
+    CannotCompareValues,
+    /// `cannot join {0} with {1}`.
+    CannotJoin,
+    /// `cannot divide by zero`.
+    CannotDivideByZero,
+    /// `cannot repeat this array {0} times`.
+    CannotRepeatArray,
+    /// `cannot repeat this string {0} times`.
+    CannotRepeatString,
+    /// Crystalline-only: the language panics on an out-of-range duration or datetime.
+    /// `the result is out of range`.
+    ResultOutOfRange,
+    /// `cannot divide these two relative lengths`.
+    CannotDivideRelativeLengths,
+    /// `cannot divide these two lengths`.
+    CannotDivideLengths,
+    /// `cannot add two horizontal alignments`.
+    CannotAddTwoHorizontalAlignments,
+    /// `cannot add two vertical alignments`.
+    CannotAddTwoVerticalAlignments,
+    /// `cannot add two 2D alignments`.
+    CannotAddTwoBothAlignments,
+    /// `cannot add a horizontal and a 2D alignment`.
+    CannotAddHorizontalAndBoth,
+    /// `cannot add a vertical and a 2D alignment`.
+    CannotAddVerticalAndBoth,
+    /// ``cannot access variable `{0}` because the `{1}` feature is not enabled``.
+    VariableFeatureNotEnabled,
+    /// `cannot spread {0} into array`.
+    CannotSpreadIntoArray,
+    /// `cannot spread {0} into dictionary`.
+    CannotSpreadIntoDictionary,
+    /// `` add a colon to create a dictionary instead: `{0}` ``.
+    TryAddColonForDictionary,
+    /// `this return unconditionally discards the content before it`.
+    ReturnDiscardsContent,
+    /// ``try omitting the `return` to automatically join all values``.
+    TryOmitReturn,
+    /// `state/counter updates are content that must end up in the document to have an effect`.
+    StateCounterUpdatesNeedDocument,
+    /// `cannot loop over {0}`.
+    CannotLoopOver,
+    /// `loop seems to be infinite`.
+    LoopSeemsInfinite,
+    /// Crystalline-only: the language does not warn about an empty file.
+    /// `source file is empty`.
+    EmptySourceFile,
+    /// ``label `<{0}>` is not attached to anything``.
+    LabelNotAttached,
+    /// `value of {0} did not converge`.
+    ValueDidNotConverge,
+    /// `value of the page counter did not converge`.
+    PageCounterDidNotConverge,
+    /// `the following values were observed:{0}`.
+    ObservedValues,
+    /// `see https://typst.app/help/state-convergence for help`.
+    SeeStateConvergence,
+    /// Crystalline-only: the language only reports the depth limit.
+    /// `show rule cycle detected`.
+    ShowRuleCycle,
+    /// Crystalline-only: the language only reports the depth limit.
+    /// `the loop repeated a content form between steps {0} and {1} (rules involved: {2})`.
+    ShowRuleLoopRepeated,
+    /// `maximum show rule depth exceeded`.
+    MaxShowRuleDepth,
+    /// `maybe a show rule matches its own output`.
+    MaybeShowRuleMatchesOwnOutput,
+    /// `maybe there are too deeply nested elements`.
+    MaybeTooDeeplyNested,
+    /// Crystalline-only: an opt-in diagnostic mode of this implementation.
+    /// `full error: cyclic recursion - a content form repeated along the revisit path (the show rule rewrites into something that reappears)`.
+    ShowRuleRecursionCyclic,
+    /// Crystalline-only: an opt-in diagnostic mode of this implementation.
+    /// `full error: non-convergent recursion - passed the limit without repeating or stabilizing (check that the rule terminates, or that it is legitimate deep recursion)`.
+    ShowRuleRecursionNonConvergent,
+    /// Crystalline-only: the show rule model of this implementation is narrower than the language's.
+    /// `selector kind '{0}' is not supported in a show rule`.
+    UnsupportedShowSelectorKind,
+    /// Crystalline-only: the show rule model of this implementation is narrower than the language's.
+    /// `` `where` selector on a non-node base is not supported in a show rule ``.
+    UnsupportedShowWhereBase,
+    /// Crystalline-only: the show rule model of this implementation is narrower than the language's.
+    /// `selector is not supported in a show rule`.
+    UnsupportedShowSelector,
+    /// Crystalline-only: the named-fields font dictionary is a form of this implementation.
+    /// `font dictionary fields must be named with identifiers`.
+    FontDictFieldsNamed,
+    /// Crystalline-only: the legacy font dictionary form of this implementation.
+    /// `spread is not supported in a font dictionary`.
+    FontDictSpreadUnsupported,
+    /// `unknown bibliography format (must be .yaml/.yml or .bib)`.
+    UnknownBibliographyFormat,
+    /// `failed to load CSL style ({0})`.
+    FailedToLoadCslStyle,
+    /// `bibliography contains entry with empty key`.
+    BibliographyEmptyKey,
+    /// `page numbers start at one`.
+    PageNumbersStartAtOne,
+    /// `page range must not be empty`.
+    PageRangeEmpty,
+    /// `start of page range cannot be larger than end`.
+    PageRangeStartAfterEnd,
+    /// `PDF cannot conform to {0} and {1} at the same time`.
+    PdfConflictingVersions,
+    /// `choose at most one PDF/A standard`.
+    PdfMultipleArchival,
+    /// `choose at most one PDF/UA standard`.
+    PdfMultipleAccessibility,
+    /// `{0} are mutually incompatible because they do not have any overlapping PDF versions`.
+    PdfNoOverlappingRange,
+    /// `{0} is not compatible with {1}`.
+    PdfVersionOutOfRange,
+    /// `{0} requires version {1}`.
+    PdfRequiresVersion,
+    /// `{0} requires a version between {1} and {2}`.
+    PdfRequiresVersionBetween,
+    /// Crystalline-only: the language displays any value a show rule returns.
+    /// `show rule must return content or string, found {0}`.
+    ShowRuleMustReturnContent,
+    /// Crystalline-only: the language accepts a string here.
+    /// `show rule on an element selector needs a function or content, found string`.
+    ShowRuleTypeSelectorNeedsFunction,
+    /// Crystalline-only: the language accepts a string here.
+    /// `show rule on a label selector needs a function or content, found string`.
+    ShowRuleLabelSelectorNeedsFunction,
+    /// `unknown property: {0}`.
+    UnknownProperty,
+    /// Crystalline-only: the language reports an error here and this implementation warns.
+    /// `#set math.{0}(...) is not recognized as a configurable element`.
+    SetMathElementUnrecognized,
+    /// Crystalline-only: the language reports an error here and this implementation warns.
+    /// `in the language this is an error; matching its message is still pending`.
+    SetMathElementUnrecognizedHint,
+    /// Crystalline-only: this implementation accepts the parameter without applying it.
+    /// `#set math.{0}({1}:) is part of the language but has no effect yet`.
+    SetMathParameterNoEffect,
+    /// Crystalline-only: this implementation accepts the parameter without applying it.
+    /// `the parameter is accepted and ignored; the document compiles without it`.
+    SetMathParameterNoEffectHint,
+    /// `` `show page` is not supported and has no effect ``.
+    ShowPageUnsupported,
+    /// ``customize pages with `set page(..)` instead``.
+    TryCustomizePagesSet,
+    /// `` `show par: set block(spacing: ..)` has no effect anymore ``.
+    ShowParSetBlockNoEffect,
+    /// ``write `set par(spacing: ..)` instead``.
+    TryParSpacing,
+    /// `this is specific to paragraphs as they are not considered blocks anymore`.
+    ParagraphsNotBlocks,
+    /// Crystalline-only: the show rule model of this implementation has no selector-less form here.
+    /// `show rule needs a selector`.
+    ShowRuleNeedsSelector,
+    /// `only element functions can be used in set rules`.
+    OnlyElementFunctionsInSetRules,
+    /// Crystalline-only: an implementation limit.
+    /// `set: target '{0}' is not supported yet`.
+    SetTargetUnsupported,
+    /// Crystalline-only: an implementation limit.
+    /// `supported targets: heading, page, figure, text, par, table, smartquote`.
+    SetTargetsSupportedHint,
+    /// Crystalline-only: an implementation limit.
+    /// `{0}: property '{1}' is not supported yet`.
+    SetPropertyUnsupported,
+    /// Crystalline-only: an implementation limit.
+    /// `see ADR-{1} for properties covered by set {0}`.
+    SetPropertySeeAdr,
+    /// Crystalline-only: an implementation limit.
+    /// `properties of set {0} are not captured yet`.
+    SetPropertiesNotCaptured,
+    /// Crystalline-only: an implementation limit.
+    /// `par: global selection has partial support`.
+    ParGlobalSelectionPartial,
+    /// Crystalline-only: an implementation limit.
+    /// `global selection is certified for Latin words of uniform style and policy at constant width; other cases keep incremental selection`.
+    ParGlobalSelectionHint,
+    /// Crystalline-only: an implementation limit.
+    /// `set: {0} has no effect yet`.
+    SetPropertyNoEffect,
+    /// Crystalline-only: an implementation limit.
+    /// `the declaration was accepted and will be ignored`.
+    SetDeclarationIgnored,
+    /// Crystalline-only: an implementation limit.
+    /// `text.fallback affects SVG images; ordinary text fallback remains unsupported`.
+    TextFallbackSvgOnly,
+    /// Crystalline-only: an implementation limit.
+    /// `text.costs: widow/orphan protection is limited to paragraphs prepared with uniform vertical metrics`.
+    TextCostsPartial,
+    /// Crystalline-only: an implementation limit.
+    /// `columns, notes and mixed content do not have certified regional protection yet`.
+    TextCostsPartialHint,
+    /// `unknown font family: {0}`.
+    UnknownFontFamily,
+    /// `expected two or three letter language code (ISO 639-1/2/3)`.
+    ExpectedLanguageCode,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -1006,6 +1251,14 @@ pub(crate) fn described_message(message: &Message) -> String {
         })
         .collect();
     format!("{}({})", message.key.name(), args.join(", "))
+}
+
+/// A message equals its `Key(arg, ...)` description, for tests of L1.
+#[cfg(test)]
+impl PartialEq<&str> for Message {
+    fn eq(&self, other: &&str) -> bool {
+        described_message(self) == *other
+    }
 }
 
 /// Resultado de uma operação do compilador Typst.

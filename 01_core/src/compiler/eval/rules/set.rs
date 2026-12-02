@@ -1,13 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash 03b7c727
+//! @prompt-hash 5c40cdf4
 //! @layer L1
 //! @updated 2026-10-24
 //!
 //! Comportamento de `eval/rules::set`.
 
 use super::*;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 
 mod page;
 pub(in crate::compiler::eval) mod schema;
@@ -101,10 +100,7 @@ fn apply_set_rule(
             Value::Bool(false) => return Ok(Value::None),
             Value::Bool(true) => {}
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    condition.span(),
-                    format!("expected boolean, found {}", vanilla_type_name(&other)),
-                )]);
+                return Err(found_diags(condition.span(), &["boolean"], &other));
             }
         }
     }
@@ -176,10 +172,7 @@ fn apply_set_rule(
             Value::Func(function) => Some(function),
             Value::Type(_) => return Err(not_an_element(&set)),
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    set.target().span(),
-                    format!("expected function, found {}", vanilla_type_name(&other)),
-                )])
+                return Err(found_diags(set.target().span(), &["function"], &other))
             }
         }
     } else {
@@ -230,10 +223,7 @@ fn apply_set_rule(
         let mut styles = engine.styles.clone();
         for arg in args.occurrence_sequence() {
             let Some(name) = arg.name.as_deref() else {
-                return Err(vec![SourceDiagnostic::error(
-                    arg.span,
-                    "unexpected argument",
-                )]);
+                return Err(unexpected_arg_diags(arg.span));
             };
             let value = match name {
                 "indent" | "gap" | "clearance" => {
@@ -249,20 +239,11 @@ fn apply_set_rule(
                     Value::Content(_) | Value::None => arg.value.clone(),
                     Value::Str(text) => Value::Content(Content::text(text.as_str())),
                     value => {
-                        return Err(vec![SourceDiagnostic::error(
-                            arg.value_span,
-                            format!(
-                                "expected content, found {}",
-                                vanilla_type_name(value)
-                            ),
-                        )])
+                        return Err(found_diags(arg.value_span, &["content"], value))
                     }
                 },
                 _ => {
-                    return Err(vec![SourceDiagnostic::error(
-                        arg.span,
-                        format!("unexpected argument: {name}"),
-                    )])
+                    return Err(unexpected_named_diags(arg.span, name))
                 }
             };
             styles = styles.push_custom(format!("footnote.entry.{name}"), value);
@@ -287,11 +268,10 @@ fn apply_set_rule(
             args.named.first().map(|(name, _)| (args.span, Some(name.as_str())))
         };
         if let Some((span, name)) = extra {
-            let message = name.map_or_else(
-                || "unexpected argument".to_string(),
-                |name| format!("unexpected argument: {name}"),
-            );
-            return Err(vec![SourceDiagnostic::error(span, message)]);
+            return Err(match name {
+                Some(name) => unexpected_named_diags(span, name),
+                None => unexpected_arg_diags(span),
+            });
         }
         return Ok(Value::None);
     }
@@ -323,10 +303,7 @@ fn apply_set_rule(
                             _ => false,
                         };
                     if !valid {
-                        return Err(vec![SourceDiagnostic::error(
-                            arg.span,
-                            "unexpected argument",
-                        )]);
+                        return Err(unexpected_arg_diags(arg.span));
                     }
                     positional_seen = true;
                 }
@@ -382,16 +359,10 @@ fn apply_set_rule(
                     | "inset" | "breakable",
                 ) => {}
                 Some(name) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        occurrence.span,
-                        format!("unexpected argument: {name}"),
-                    )])
+                    return Err(unexpected_named_diags(occurrence.span, name))
                 }
                 None => {
-                    return Err(vec![SourceDiagnostic::error(
-                        occurrence.span,
-                        "unexpected argument",
-                    )])
+                    return Err(unexpected_arg_diags(occurrence.span))
                 }
             }
         }
@@ -583,37 +554,19 @@ fn apply_set_rule(
             };
 
             let Arg::Named(named) = arg else {
-                return Err(vec![SourceDiagnostic::error(
-                    arg.to_untyped().span(),
-                    "unexpected argument",
-                )]);
+                return Err(unexpected_arg_diags(arg.to_untyped().span()));
             };
             let key = named.name().as_str();
             if key != "pretty" {
-                return Err(vec![SourceDiagnostic::error(
-                    named.name().to_untyped().span(),
-                    format!("unexpected argument: {key}"),
-                )]);
+                return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
             }
             if seen_pretty {
-                return Err(vec![SourceDiagnostic::error(
-                    named.name().to_untyped().span(),
-                    "duplicate argument: pretty",
-                )]);
+                return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
             }
             seen_pretty = true;
 
             let Value::Bool(pretty) = value else {
-                let found = match &value {
-                    Value::Int(_) => "integer",
-                    Value::Str(_) => "string",
-                    Value::Bool(_) => "boolean",
-                    other => other.type_name(),
-                };
-                return Err(vec![SourceDiagnostic::error(
-                    named.expr().span(),
-                    format!("expected boolean, found {found}"),
-                )]);
+                return Err(found_diags(named.expr().span(), &["boolean"], &value));
             };
             *engine.styles =
                 engine.styles.push_custom("format.html.pretty", Value::Bool(pretty));
@@ -627,38 +580,20 @@ fn apply_set_rule(
             let mut seen_pretty = false;
             for arg in set.args().items() {
                 let Arg::Named(named) = arg else {
-                    return Err(vec![SourceDiagnostic::error(
-                        target_span,
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(target_span));
                 };
                 let key = named.name().as_str();
                 if key != "pretty" {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        format!("unexpected argument: {key}"),
-                    )]);
+                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
                 }
                 if seen_pretty {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        "duplicate argument: pretty",
-                    )]);
+                    return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
                 }
                 seen_pretty = true;
 
                 let value = eval_expr(named.expr(), scopes, ctx, engine)?;
                 let Value::Bool(pretty) = value else {
-                    let found = match &value {
-                        Value::Int(_) => "integer",
-                        Value::Str(_) => "string",
-                        Value::Bool(_) => "boolean",
-                        other => other.type_name(),
-                    };
-                    return Err(vec![SourceDiagnostic::error(
-                        named.expr().span(),
-                        format!("expected boolean, found {found}"),
-                    )]);
+                    return Err(found_diags(named.expr().span(), &["boolean"], &value));
                 };
                 *engine.styles =
                     engine.styles.push_custom("format.svg.pretty", Value::Bool(pretty));
@@ -671,23 +606,14 @@ fn apply_set_rule(
             let mut ppi = None;
             for arg in set.args().items() {
                 let Arg::Named(named) = arg else {
-                    return Err(vec![SourceDiagnostic::error(
-                        target_span,
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(target_span));
                 };
                 let key = named.name().as_str();
                 if key != "ppi" {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        format!("unexpected argument: {key}"),
-                    )]);
+                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
                 }
                 if ppi.is_some() {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        "duplicate argument: ppi",
-                    )]);
+                    return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "ppi")]);
                 }
 
                 let value = eval_expr(named.expr(), scopes, ctx, engine)?;
@@ -695,16 +621,7 @@ fn apply_set_rule(
                     Value::Int(value) => value as f64,
                     Value::Float(value) => value,
                     other => {
-                        let found = match &other {
-                            Value::Int(_) => "integer",
-                            Value::Str(_) => "string",
-                            Value::Bool(_) => "boolean",
-                            value => value.type_name(),
-                        };
-                        return Err(vec![SourceDiagnostic::error(
-                            named.expr().span(),
-                            format!("expected float, found {found}"),
-                        )]);
+                        return Err(found_diags(named.expr().span(), &["float"], &other));
                     }
                 };
                 ppi = Some(value);
@@ -724,10 +641,7 @@ fn apply_set_rule(
             let mut seen_standard = false;
             for arg in set.args().items() {
                 let Arg::Named(named) = arg else {
-                    return Err(vec![SourceDiagnostic::error(
-                        target_span,
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(target_span));
                 };
                 let key = named.name().as_str();
                 if key != "tagged"
@@ -735,57 +649,30 @@ fn apply_set_rule(
                     && key != "pages"
                     && key != "standard"
                 {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        format!("unexpected argument: {key}"),
-                    )]);
+                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
                 }
 
                 if key == "tagged" {
                     if seen_tagged {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.name().to_untyped().span(),
-                            "duplicate argument: tagged",
-                        )]);
+                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "tagged")]);
                     }
                     seen_tagged = true;
 
                     let value = eval_expr(named.expr(), scopes, ctx, engine)?;
                     if !matches!(value, Value::Auto | Value::Bool(_)) {
-                        let found = match &value {
-                            Value::Int(_) => "integer",
-                            Value::Str(_) => "string",
-                            Value::Bool(_) => "boolean",
-                            other => other.type_name(),
-                        };
-                        return Err(vec![SourceDiagnostic::error(
-                            named.expr().span(),
-                            format!("expected boolean or auto, found {found}"),
-                        )]);
+                        return Err(found_diags(named.expr().span(), &["boolean", "auto"], &value));
                     }
                     *engine.styles =
                         engine.styles.push_custom("format.pdf.tagged", value);
                 } else if key == "pretty" {
                     if seen_pretty {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.name().to_untyped().span(),
-                            "duplicate argument: pretty",
-                        )]);
+                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
                     }
                     seen_pretty = true;
 
                     let value = eval_expr(named.expr(), scopes, ctx, engine)?;
                     let Value::Bool(pretty) = value else {
-                        let found = match &value {
-                            Value::Int(_) => "integer",
-                            Value::Str(_) => "string",
-                            Value::Bool(_) => "boolean",
-                            other => other.type_name(),
-                        };
-                        return Err(vec![SourceDiagnostic::error(
-                            named.expr().span(),
-                            format!("expected boolean, found {found}"),
-                        )]);
+                        return Err(found_diags(named.expr().span(), &["boolean"], &value));
                     };
                     *engine.styles = engine
                         .styles
@@ -797,10 +684,7 @@ fn apply_set_rule(
                     // como recebido — a conversão para `PageRanges` tipado é
                     // feita por `compiler/layout/format_options.rs`.
                     if seen_pages {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.name().to_untyped().span(),
-                            "duplicate argument: pages",
-                        )]);
+                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pages")]);
                     }
                     seen_pages = true;
 
@@ -817,13 +701,11 @@ fn apply_set_rule(
                             }
                         }
                         other => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(crate::compiler::stdlib::found_diags(
                                 span,
-                                format!(
-                                    "expected integer, dictionary, array, or none, found {}",
-                                    pdf_pages_found_name(other)
-                                ),
-                            )]);
+                                &["integer", "dictionary", "array", "none"],
+                                other,
+                            ));
                         }
                     }
                     *engine.styles = engine.styles.push_custom("format.pdf.pages", value);
@@ -837,10 +719,7 @@ fn apply_set_rule(
                     // `pages`): a única forma de "documento não decide" é a
                     // ausência do named.
                     if seen_standard {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.name().to_untyped().span(),
-                            "duplicate argument: standard",
-                        )]);
+                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "standard")]);
                     }
                     seen_standard = true;
 
@@ -851,13 +730,7 @@ fn apply_set_rule(
                         Value::Str(s) => {
                             let Some(standard) = pdf_standard_from_name(s.as_str())
                             else {
-                                return Err(vec![SourceDiagnostic::error(
-                                    span,
-                                    format!(
-                                        "expected {}",
-                                        pdf_standard_expected_list(true)
-                                    ),
-                                )]);
+                                return Err(vec![pdf_expected(span, true)]);
                             };
                             vec![standard]
                         }
@@ -869,24 +742,13 @@ fn apply_set_rule(
                                         let Some(standard) =
                                             pdf_standard_from_name(s.as_str())
                                         else {
-                                            return Err(vec![SourceDiagnostic::error(
-                                                span,
-                                                format!(
-                                                    "expected {}",
-                                                    pdf_standard_expected_list(false)
-                                                ),
-                                            )]);
+                                            return Err(vec![pdf_expected(span, false)]);
                                         };
                                         collected.push(standard);
                                     }
                                     other => {
-                                        return Err(vec![SourceDiagnostic::error(
-                                            span,
-                                            format!(
-                                                "expected {}, found {}",
-                                                pdf_standard_expected_list(false),
-                                                pdf_pages_found_name(other)
-                                            ),
+                                        return Err(vec![pdf_expected_found(
+                                            span, false, other,
                                         )]);
                                     }
                                 }
@@ -894,14 +756,7 @@ fn apply_set_rule(
                             collected
                         }
                         other => {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                format!(
-                                    "expected {}, found {}",
-                                    pdf_standard_expected_list(true),
-                                    pdf_pages_found_name(other)
-                                ),
-                            )]);
+                            return Err(vec![pdf_expected_found(span, true, other)]);
                         }
                     };
 
@@ -928,10 +783,7 @@ fn apply_set_rule(
 
             for arg in set.args().items() {
                 let Arg::Named(named) = arg else {
-                    return Err(vec![SourceDiagnostic::error(
-                        target_span,
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(target_span));
                 };
                 let key = named.name().as_str();
                 let span = named.expr().span();
@@ -990,18 +842,12 @@ fn apply_set_rule(
                         Value::Str(scope)
                             if matches!(scope.as_str(), "document" | "page") => {}
                         Value::Str(_) => {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                "expected \"document\" or \"page\"",
-                            )]);
+                            return Err(vec![expected_diag(span, &["\"document\"", "\"page\""])]);
                         }
                         _ => return Err(vec![type_mismatch("string", &value, span)]),
                     },
                     _ => {
-                        return Err(vec![SourceDiagnostic::error(
-                            named.name().to_untyped().span(),
-                            format!("unexpected argument: {key}"),
-                        )]);
+                        return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
                     }
                 }
                 *engine.styles =
@@ -1014,17 +860,11 @@ fn apply_set_rule(
         {
             for arg in set.args().items() {
                 let Arg::Named(named) = arg else {
-                    return Err(vec![SourceDiagnostic::error(
-                        target_span,
-                        "unexpected argument",
-                    )]);
+                    return Err(unexpected_arg_diags(target_span));
                 };
                 let key = named.name().as_str();
                 if key != "fill" {
-                    return Err(vec![SourceDiagnostic::error(
-                        named.name().to_untyped().span(),
-                        format!("unexpected argument: {key}"),
-                    )]);
+                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
                 }
                 let value = match eval_expr(named.expr(), scopes, ctx, engine)? {
                     Value::Str(text) => Value::Content(Content::text(text.as_str())),
@@ -1287,7 +1127,7 @@ fn apply_set_rule(
                     "numbering" => {
                         if !matches!(value, Value::Str(_) | Value::Func(_) | Value::None)
                         {
-                            return Err(vec![SourceDiagnostic::error(span, format!("expected string, function, or none, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(&value)))]);
+                            return Err(found_diags(span, &["string", "function", "none"], &value));
                         }
                     }
                     "gap" | "outlined" => {}
@@ -1454,9 +1294,16 @@ fn apply_set_rule(
                             *engine.styles =
                                 engine.styles.push_custom("par.justify", Value::Bool(b));
                             if b {
-                                engine.sink.warn_note(arg.value_span,
-                                    "par: seleção global tem suporte parcial",
-                                    "seleção global certificada para palavras latinas de estilo e política uniformes em largura constante; demais casos mantêm seleção incremental");
+                                engine.sink.warn_diagnostic(
+                                    SourceDiagnostic::warning_key(
+                                        arg.value_span,
+                                        Message::new(MessageKey::ParGlobalSelectionPartial, vec![]),
+                                    )
+                                    .with_hint_key(Message::new(
+                                        MessageKey::ParGlobalSelectionHint,
+                                        vec![],
+                                    )),
+                                );
                             }
                         }
                         other => {
@@ -1474,9 +1321,9 @@ fn apply_set_rule(
                             Value::Str(name)
                                 if matches!(name.as_str(), "simple" | "optimized") => {}
                             Value::Str(_) => {
-                                return Err(vec![SourceDiagnostic::error(
+                                return Err(vec![expected_diag(
                                     arg.value_span,
-                                    expected,
+                                    &["\"simple\"", "\"optimized\"", "auto"],
                                 )])
                             }
                             other => {
@@ -1566,8 +1413,7 @@ fn apply_set_rule(
     if target != "text" {
         let args = call_dispatch::eval_args(set.args(), scopes, ctx, engine)?;
         let Some(element) = element else {
-            let (msg, hint) = unsupported_target_warn(&target);
-            engine.sink.warn_note(target_span, &msg, &hint);
+            warn_unsupported_target(engine, target_span, &target);
             return Ok(Value::None);
         };
         schema::check(element, &args)?;
@@ -1618,10 +1464,7 @@ fn apply_set_rule(
 }
 
 fn not_an_element(set: &SetRule<'_>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
-        set.target().span(),
-        "only element functions can be used in set rules",
-    )]
+    key_diags(set.target().span(), MessageKey::OnlyElementFunctionsInSetRules, vec![])
 }
 
 /// Uma ocorrência isolada, para conferir na ordem dos efeitos.
@@ -1639,10 +1482,12 @@ fn warn_no_effect(
         .name
         .as_deref()
         .map_or_else(|| element.to_owned(), |name| format!("{element}.{name}"));
-    engine.sink.warn_note(
-        arg.span.or(span),
-        &format!("set: {property} ainda não tem efeito"),
-        "a declaração foi aceita e será ignorada",
+    engine.sink.warn_diagnostic(
+        SourceDiagnostic::warning_key(
+            arg.span.or(span),
+            Message::new(MessageKey::SetPropertyNoEffect, vec![MessageArg::Text(property)]),
+        )
+        .with_hint_key(Message::new(MessageKey::SetDeclarationIgnored, vec![])),
     );
 }
 
@@ -1725,7 +1570,7 @@ mod v16_c_structural_tests {
             let errors =
                 crate::compiler::eval::tests::eval_for_test(&world, &world.source)
                     .unwrap_err();
-            assert!(!errors[0].message.contains("argument executed"));
+            assert!(!errors[0].described().contains("argument executed"));
             assert!(errors[0].described().contains("missing"));
         }
         let world = TestWorld::new("#let p=page\n#set p(width:120pt)\nOK");
@@ -1735,16 +1580,16 @@ mod v16_c_structural_tests {
     #[test]
     fn r12_entry_set_rejects_wrong_types_and_unknown_or_positional_arguments() {
         for (args, expected) in [
-            ("indent:1", "expected length, found integer"),
-            ("gap:\"bad\"", "expected length, found string"),
-            ("wrong:1pt", "unexpected argument: wrong"),
-            ("[X]", "unexpected argument"),
+            ("indent:1", "ExpectedFound(length, integer)"),
+            ("gap:\"bad\"", "ExpectedFound(length, string)"),
+            ("wrong:1pt", "UnexpectedNamedArgument(wrong)"),
+            ("[X]", "UnexpectedArgument"),
         ] {
             let world = TestWorld::new(&format!("#set footnote.entry({args})\nOK"));
             let errors =
                 crate::compiler::eval::tests::eval_for_test(&world, &world.source)
                     .unwrap_err();
-            assert_eq!(errors[0].message, expected);
+            assert_eq!(errors[0].described(), expected);
         }
     }
     #[test]

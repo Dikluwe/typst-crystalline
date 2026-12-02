@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: c9343851
+Hash do Código: e13f1c53
 
 
 
@@ -810,3 +810,7 @@ segment, loose items are grouped as in `compiler/realize/lists.md` and the show 
 in force for that segment are applied once to each new container.
 
 Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The orphan label warning is `LabelNotAttached`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

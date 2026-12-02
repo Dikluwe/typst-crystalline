@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/join.md
-//! @prompt-hash 34415cf3
+//! @prompt-hash 012fd958
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -16,6 +16,7 @@ use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::args::Args;
 use crate::entities::bytes::Bytes;
 use crate::entities::content::Content;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -55,7 +56,7 @@ pub(super) fn concat_content(lhs: Content, rhs: Content) -> Content {
 /// `None` é identidade nos dois lados; texto/content/array/dict/args/bytes
 /// concatenam ou fazem merge; qualquer outra combinação é erro de tipo
 /// (`cannot join X with Y`, medido: `{ 1; 2 }` erra no vanilla).
-pub(crate) fn join(lhs: Value, rhs: Value) -> Result<Value, String> {
+pub(crate) fn join(lhs: Value, rhs: Value) -> Result<Value, Message> {
     match (lhs, rhs) {
         (a, Value::None) => Ok(a),
         (Value::None, b) => Ok(b),
@@ -108,10 +109,12 @@ pub(crate) fn join(lhs: Value, rhs: Value) -> Result<Value, String> {
             left.extend(right);
             Ok(Value::Args(Args::from_occurrences(Span::detached(), left)))
         }
-        (a, b) => Err(format!(
-            "cannot join {} with {}",
-            vanilla_type_name(&a),
-            vanilla_type_name(&b)
+        (a, b) => Err(Message::new(
+            MessageKey::CannotJoin,
+            vec![
+                MessageArg::Type(vanilla_type_name(&a).to_string()),
+                MessageArg::Type(vanilla_type_name(&b).to_string()),
+            ],
         )),
     }
 }

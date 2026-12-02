@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/show.md
-//! @prompt-hash 762ed339
+//! @prompt-hash a84ab0c7
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -55,10 +55,12 @@ pub(crate) fn eval_show_rule(
         let rule_span = show_rule.to_untyped().span();
         match ident.as_str() {
             "page" => {
-                engine.sink.warn_note(
-                    rule_span,
-                    "`show page` is not supported and has no effect",
-                    "customize pages with `set page(..)` instead",
+                engine.sink.warn_diagnostic(
+                    SourceDiagnostic::warning_key(
+                        rule_span,
+                        Message::new(MessageKey::ShowPageUnsupported, vec![]),
+                    )
+                    .with_hint_key(Message::new(MessageKey::TryCustomizePagesSet, vec![])),
                 );
                 return Ok(Value::None);
             }
@@ -77,12 +79,13 @@ pub(crate) fn eval_show_rule(
                             ))
                 );
                 if is_set_block_spacing {
-                    engine.sink.warn_note2(
-                        rule_span,
-                        "`show par: set block(spacing: ..)` has no effect anymore",
-                        "write `set par(spacing: ..)` instead",
-                        "this is specific to paragraphs as they are not considered \
-                         blocks anymore",
+                    engine.sink.warn_diagnostic(
+                        SourceDiagnostic::warning_key(
+                            rule_span,
+                            Message::new(MessageKey::ShowParSetBlockNoEffect, vec![]),
+                        )
+                        .with_hint_key(Message::new(MessageKey::TryParSpacing, vec![]))
+                        .with_hint_key(Message::new(MessageKey::ParagraphsNotBlocks, vec![])),
                     );
                     return Ok(Value::None);
                 }
@@ -99,10 +102,11 @@ pub(crate) fn eval_show_rule(
     } else {
         match show_rule.selector() {
             None => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     show_rule.to_untyped().span(),
-                    "show rule requer um selector".to_string(),
-                )]);
+                    MessageKey::ShowRuleNeedsSelector,
+                    vec![],
+                ));
             }
             Some(sel_expr) => {
                 let selector_val = eval_expr(sel_expr, scopes, ctx, engine)?;
@@ -111,10 +115,11 @@ pub(crate) fn eval_show_rule(
                         // P790 — paridade vanilla `selector.rs:110` (medido por
                         // execução): selector de texto vazio é erro, não no-op.
                         if s.is_empty() {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 sel_expr.span(),
-                                "text selector is empty".to_string(),
-                            )]);
+                                MessageKey::TextSelectorEmpty,
+                                vec![],
+                            ));
                         }
                         Selector::Text(s.to_string())
                     }
@@ -180,10 +185,11 @@ pub(crate) fn eval_show_rule(
                                 .any(|candidate| fn_addr_eq(call, candidate))
                             })
                         {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 sel_expr.span(),
-                                "only element functions can be used as selectors",
-                            )]);
+                                MessageKey::OnlyElementFunctionsAsSelectors,
+                                vec![],
+                            ));
                         }
                         match f.native_fn_addr() {
                             Some(addr)
@@ -387,36 +393,21 @@ pub(crate) fn eval_show_rule(
                             _ if crate::compiler::eval::bindings::native_element_fields(f).is_some() => {
                                 Selector::NativeElement(f.clone())
                             }
-                            Some(_) => {
-                                return Err(vec![SourceDiagnostic::error(
+                            Some(_) | None => {
+                                return Err(key_diags(
                                     sel_expr.span(),
-                                    format!(
-                                        "função '{}' não é um tipo de nó suportado como selector. \
-                                 Tipos suportados: heading, figure, strong, emph, raw, \
-                                 underline, strike, overline, smallcaps, sub, super, \
-                                 link, quote, list, enum, par.",
-                                        f.name().unwrap_or("<anónima>")
-                                    ),
-                                )]);
-                            }
-                            None => {
-                                return Err(vec![SourceDiagnostic::error(
-                                    sel_expr.span(),
-                                    "o selector de show rule deve ser uma função nativa \
-                             ou uma string literal. Closures não são suportadas."
-                                        .to_string(),
-                                )]);
+                                    MessageKey::OnlyElementFunctionsAsSelectors,
+                                    vec![],
+                                ));
                             }
                         }
                     }
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(found_diags(
                             sel_expr.span(),
-                            format!(
-                                "selector inválido para show rule: {}",
-                                other.type_name()
-                            ),
-                        )]);
+                            &["symbol", "string", "label", "function", "regex", "selector"],
+                            &other,
+                        ));
                     }
                 }
             }
@@ -453,21 +444,7 @@ pub(in crate::compiler::eval) fn capture_show_transformation(
                 Value::Content(c) => Transformation::Content(c),
                 Value::Str(s) => Transformation::Str(s),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        expr.span(),
-                        if show_rule.selector().is_none() {
-                            format!(
-                                "expected content or function, found {}",
-                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
-                            )
-                        } else {
-                            format!(
-                                "transformação de show rule inválida: esperado função, \
-                             Content, string ou set rule, recebeu {}",
-                                other.type_name()
-                            )
-                        },
-                    )]);
+                    return Err(found_diags(expr.span(), &["content", "function"], &other));
                 }
             }
         }

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/selector_matching
-Hash do Código: ef182511
+Hash do Código: 0f0a60d1
 
 
 
@@ -556,3 +556,7 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 Grid header values carry the header level.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Unsupported selectors in a show rule are `UnsupportedShowSelectorKind`, `UnsupportedShowWhereBase` and `UnsupportedShowSelector`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

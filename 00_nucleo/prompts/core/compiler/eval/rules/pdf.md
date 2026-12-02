@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/pdf — PDF option validation
-Hash do Código: 4dcc845d
+Hash do Código: e0424c71
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/pdf.rs`
@@ -17,3 +17,7 @@ Preserve observed signatures, identities, casts, defaults, error precedence and 
 ## Acceptance
 
 The L1 suite and `crystalline-lint .` must remain regression-free. Parity concerns semantics, syntax and morphology (ADR-0107/0108); preserve exclusive ownership and valid pins (ADR-0129/0130).
+
+## Diagnostic catalog migration (ADR-0133)
+
+`format.pdf` reports `PageNumbersStartAtOne`, `PageRangeEmpty`, `PageRangeStartAfterEnd`, `UnexpectedKeyValid`, `ExpectedFound` and the standards conflicts `PdfConflictingVersions`, `PdfMultipleArchival`, `PdfMultipleAccessibility`, `PdfNoOverlappingRange` and `PdfVersionOutOfRange` with `PdfRequiresVersion` hints. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

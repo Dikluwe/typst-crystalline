@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/show — Show rule evaluation
-Hash do Código: 7f32c775
+Hash do Código: 0f4b6f02
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -410,3 +410,7 @@ Require actual source RED before code, then focused GREEN including identity/wra
 `list.item`, `enum.item`, `terms` and `terms.item` are native element selectors.
 
 Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Show rules report `OnlyElementFunctionsAsSelectors`, `TextSelectorEmpty`, `ExpectedFound`, `ShowRuleNeedsSelector` and the warnings `ShowPageUnsupported` and `ShowParSetBlockNoEffect`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

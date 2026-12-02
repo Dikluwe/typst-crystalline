@@ -1,24 +1,14 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/pdf.md
-//! @prompt-hash b23614fb
+//! @prompt-hash faaeedeb
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Comportamento de `eval/rules::pdf`.
 
 use super::*;
-
-/// **P1468** — nome do tipo no vocabulário do vanilla para as mensagens de
-/// `format.pdf(pages: ...)` (mesmo mapeamento de `expected_length_error`/
-/// `edge_cast_error`: `int`/`str`/`bool` → `integer`/`string`/`boolean`).
-pub(crate) fn pdf_pages_found_name(value: &Value) -> &'static str {
-    match value.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    }
-}
+use crate::compiler::stdlib::{found_diags, key_diag, key_diags};
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// **P1468** — valida um candidato a página única (`Value::Int`) ou
 /// intervalo (`Value::Dict` com `from`/`to`), tanto no topo de
@@ -34,10 +24,7 @@ pub(crate) fn validate_pdf_page_range_element(
     match value {
         Value::Int(nr) => {
             if *nr < 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "page numbers start at one",
-                )]);
+                return Err(key_diags(span, MessageKey::PageNumbersStartAtOne, vec![]));
             }
             Ok(())
         }
@@ -45,70 +32,52 @@ pub(crate) fn validate_pdf_page_range_element(
             if let Some(key) =
                 dict.keys().find(|k| k.as_str() != "from" && k.as_str() != "to")
             {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![crate::compiler::stdlib::unexpected_key_diag(
                     span,
-                    format!(
-                        "unexpected key \"{key}\", valid keys are \"from\" and \"to\""
-                    ),
+                    key,
+                    &["from", "to"],
                 )]);
             }
             let from = dict.get("from");
             let to = dict.get("to");
             if from.is_none() && to.is_none() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "page range must not be empty",
-                )]);
+                return Err(key_diags(span, MessageKey::PageRangeEmpty, vec![]));
             }
             let parse_bound = |bound: Option<&Value>| -> SourceResult<Option<i64>> {
                 match bound {
                     None => Ok(None),
                     Some(Value::Int(nr)) => {
                         if *nr < 1 {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(key_diags(
                                 span,
-                                "page numbers start at one",
-                            )]);
+                                MessageKey::PageNumbersStartAtOne,
+                                vec![],
+                            ));
                         }
                         Ok(Some(*nr))
                     }
-                    Some(other) => Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "expected integer, found {}",
-                            pdf_pages_found_name(other)
-                        ),
-                    )]),
+                    Some(other) => Err(found_diags(span, &["integer"], other)),
                 }
             };
             let from_nr = parse_bound(from)?;
             let to_nr = parse_bound(to)?;
             if let (Some(f), Some(t)) = (from_nr, to_nr) {
                 if f > t {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "start of page range cannot be larger than end",
-                    )]);
+                    return Err(key_diags(span, MessageKey::PageRangeStartAfterEnd, vec![]));
                 }
             }
             Ok(())
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected integer or dictionary, found {}",
-                pdf_pages_found_name(other)
-            ),
-        )]),
+        other => Err(found_diags(span, &["integer", "dictionary"], other)),
     }
 }
 
-/// **P1469** (escopo reduzido — contrato de linguagem) — lista de opções
-/// formatada `"1.4", "1.5", ..., "ua-1"[, or array]`, medida em
+/// **P1469** (escopo reduzido — contrato de linguagem) — as opções aceitas
+/// `"1.4", "1.5", ..., "ua-1"[, array]`, medidas em
 /// `entities/document_format_options.md`/`compiler/eval/rules.md` P1469.
 /// `include_array` acrescenta a opção `array` (só no topo de
 /// `format.pdf(standard: ...)`, nunca dentro de um elemento).
-pub(crate) fn pdf_standard_expected_list(include_array: bool) -> String {
+pub(crate) fn pdf_standard_accepted(include_array: bool) -> Vec<String> {
     let mut items: Vec<String> = PDF_STANDARD_NAMES
         .iter()
         .map(|(name, _)| format!("\"{name}\""))
@@ -116,11 +85,25 @@ pub(crate) fn pdf_standard_expected_list(include_array: bool) -> String {
     if include_array {
         items.push("array".to_string());
     }
-    match items.as_slice() {
-        [] => String::new(),
-        [only] => only.clone(),
-        [rest @ .., last] => format!("{}, or {last}", rest.join(", ")),
-    }
+    items
+}
+
+/// `expected {standards}` for `format.pdf(standard:)`.
+pub(crate) fn pdf_expected(span: Span, include_array: bool) -> SourceDiagnostic {
+    let items = pdf_standard_accepted(include_array);
+    let names: Vec<&str> = items.iter().map(String::as_str).collect();
+    crate::compiler::stdlib::expected_diag(span, &names)
+}
+
+/// `expected {standards}, found {type}` for `format.pdf(standard:)`.
+pub(crate) fn pdf_expected_found(
+    span: Span,
+    include_array: bool,
+    found: &Value,
+) -> SourceDiagnostic {
+    let items = pdf_standard_accepted(include_array);
+    let names: Vec<&str> = items.iter().map(String::as_str).collect();
+    crate::compiler::stdlib::found_diag(span, &names, found)
 }
 
 /// Junta rótulos de validators com "and" (dois itens, único caso alcançável
@@ -147,14 +130,21 @@ pub(crate) fn pdf_standard_version_hint(
     label: &str,
     min: PdfVersion,
     max: PdfVersion,
-) -> String {
+) -> Message {
+    let label = MessageArg::Text(label.to_string());
     if min == max {
-        format!("{label} requires version {}", pdf_version_display(min))
+        Message::new(
+            MessageKey::PdfRequiresVersion,
+            vec![label, MessageArg::Text(pdf_version_display(min))],
+        )
     } else {
-        format!(
-            "{label} requires a version between {} and {}",
-            pdf_version_display(min),
-            pdf_version_display(max)
+        Message::new(
+            MessageKey::PdfRequiresVersionBetween,
+            vec![
+                label,
+                MessageArg::Text(pdf_version_display(min)),
+                MessageArg::Text(pdf_version_display(max)),
+            ],
         )
     }
 }
@@ -199,7 +189,7 @@ pub(crate) fn pdf_standards_conflict_diagnostic(
     ) -> SourceDiagnostic {
         for validator in validators {
             let (min, max) = pdf_validator_range(*validator);
-            diag = diag.with_hint(pdf_standard_version_hint(
+            diag = diag.with_hint_key(pdf_standard_version_hint(
                 pdf_validator_label(*validator),
                 min,
                 max,
@@ -209,42 +199,40 @@ pub(crate) fn pdf_standards_conflict_diagnostic(
     }
 
     match conflict {
-        PdfStandardsConflict::ConflictingVersions(prev, new) => SourceDiagnostic::error(
+        PdfStandardsConflict::ConflictingVersions(prev, new) => key_diag(
             span,
-            format!(
-                "PDF cannot conform to {} and {} at the same time",
-                pdf_version_display(prev),
-                pdf_version_display(new)
-            ),
+            MessageKey::PdfConflictingVersions,
+            vec![
+                MessageArg::Text(pdf_version_display(prev)),
+                MessageArg::Text(pdf_version_display(new)),
+            ],
         ),
         PdfStandardsConflict::MultipleArchival => {
-            SourceDiagnostic::error(span, "choose at most one PDF/A standard")
+            key_diag(span, MessageKey::PdfMultipleArchival, vec![])
         }
         PdfStandardsConflict::MultipleAccessibility => {
-            SourceDiagnostic::error(span, "choose at most one PDF/UA standard")
+            key_diag(span, MessageKey::PdfMultipleAccessibility, vec![])
         }
         PdfStandardsConflict::NoOverlappingRange { validators } => {
             let labels: Vec<&str> =
                 validators.iter().map(|v| pdf_validator_label(*v)).collect();
-            let diag = SourceDiagnostic::error(
+            let diag = key_diag(
                 span,
-                format!(
-                    "{} are mutually incompatible because they do not have any overlapping PDF versions",
-                    pdf_standard_and_list(&labels)
-                ),
+                MessageKey::PdfNoOverlappingRange,
+                vec![MessageArg::Text(pdf_standard_and_list(&labels))],
             );
             with_validator_hints(diag, &validators)
         }
         PdfStandardsConflict::VersionOutOfRange { version, validators } => {
             let labels: Vec<&str> =
                 validators.iter().map(|v| pdf_validator_label(*v)).collect();
-            let diag = SourceDiagnostic::error(
+            let diag = key_diag(
                 span,
-                format!(
-                    "{} is not compatible with {}",
-                    pdf_version_display(version),
-                    pdf_standard_and_list(&labels)
-                ),
+                MessageKey::PdfVersionOutOfRange,
+                vec![
+                    MessageArg::Text(pdf_version_display(version)),
+                    MessageArg::Text(pdf_standard_and_list(&labels)),
+                ],
             );
             with_validator_hints(diag, &validators)
         }

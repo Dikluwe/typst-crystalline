@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/textual/matching.md
-//! @prompt-hash 654c32fe
+//! @prompt-hash ce482a3e
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -8,13 +8,13 @@
 
 use std::sync::Arc;
 
+use crate::compiler::eval::rules::show_return_error;
 use crate::compiler::scopes::Scopes;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::engine::Engine;
 use crate::entities::show::{Selector, ShowRule, Transformation};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
-use crate::entities::span::Span;
+use crate::entities::source_result::SourceResult;
 use crate::entities::style::Styles;
 use crate::entities::value::Value;
 use crate::entities::world_types::check_show_depth as route_check_show_depth;
@@ -152,12 +152,13 @@ fn apply_group_text_rules(
         if ctx.occurrence_show_depth
             >= crate::entities::world_types::Route::MAX_SHOW_RULE_DEPTH
         {
-            return Err(vec![SourceDiagnostic::error(
-                matched.source_span(),
-                "maximum show rule depth exceeded",
-            )
-            .with_hint("maybe a show rule matches its own output")
-            .with_hint("maybe there are too deeply nested elements")]);
+            return Err(vec![
+                crate::compiler::eval::show_rule_termination::show_rule_depth_exceeded_error(
+                    matched.source_span(),
+                    false,
+                    false,
+                ),
+            ]);
         }
         let guard_depth = engine.active_guards.len();
         engine.active_guards.push(rule.id);
@@ -389,20 +390,7 @@ fn transform_textual_match(
             match call_dispatch::apply_func(func.clone(), args, scopes, ctx, engine)? {
                 Value::Content(content) => Ok(content),
                 Value::Str(text) => Ok(Content::text(text.as_str())),
-                other => {
-                    let label = if matches!(rule.selector, Selector::Regex(_)) {
-                        "show rule regex"
-                    } else {
-                        "show rule"
-                    };
-                    Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "{label} deve retornar Content ou String, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
-                }
+                other => Err(vec![show_return_error(&other)]),
             }
         }
         Transformation::Content(content) => Ok(content.clone()),
@@ -675,6 +663,7 @@ fn has_real_text(content: &Content) -> bool {
 #[cfg(test)]
 mod v16_whitespace_tests {
     use super::*;
+    use crate::entities::span::Span;
     use crate::entities::content::{LocatedContent, RealizedContent};
     use crate::entities::{file_id::FileId, location::Location};
     fn carriers(body: Content) -> Vec<Content> {

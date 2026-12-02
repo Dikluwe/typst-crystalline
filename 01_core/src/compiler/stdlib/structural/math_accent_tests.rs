@@ -489,7 +489,7 @@ fn p1429_rotas_bare_qualificada_e_wrappers_convergem() {
     for (source, fragment) in [
         ("$hat(x, y)$", "UnexpectedArgument"),
         ("$hat(foo: #1, x)$", "UnexpectedNamedArgument(foo)"),
-        ("#set math.accent(foo: 1); $hat(x)$", "unknown property"),
+        ("#set math.accent(foo: 1); $hat(x)$", "UnknownProperty"),
         ("#set math.accent(size: 1); $hat(x)$", "relative length"),
         ("#set math.accent(dotless: 1); $hat(x)$", "boolean"),
     ] {

@@ -1,5 +1,5 @@
 # world_types — World domain interfaces
-Hash do Código: 0495e41f
+Hash do Código: 06028a56
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/world_types.rs`
@@ -91,3 +91,7 @@ The original specification and its construction chronology are preserved in
 `Datetime::kind`, `shifted` and `since` own date arithmetic: a date gains a time only off midnight, a time wraps around the day, and only values of one kind subtract. Calendar arithmetic is pure, over days since 1970-01-01.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`Datetime::since` returns `None` when the kinds differ; the caller reports `CannotSubtract`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

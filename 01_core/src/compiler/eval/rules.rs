@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 7dc8532f
+//! @prompt-hash 562040b9
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -14,6 +14,10 @@ use std::sync::Arc;
 use std::str::FromStr;
 
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{
+    duplicate_arg_diag, expected_diag, found_diags, key_diags,
+    unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::ast::code::{SetRule, ShowRule as ShowRuleNode};
 use crate::entities::ast::expr::{Arg, ArrayItem, DictItem, Expr};
@@ -27,7 +31,9 @@ use crate::entities::engine::Engine;
 use crate::entities::font_book::FontWeight;
 use crate::entities::lang::Lang;
 use crate::entities::show::{NodeKind, Selector, ShowRule, Transformation};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::style::Styles;
 use crate::entities::style_chain::StyleChain;
@@ -63,11 +69,10 @@ pub(crate) use self::intercept::intercept_labelled;
 pub(crate) use self::intercept::intercept_paragraphs;
 pub(crate) use self::intercept::offset_heading;
 use self::math_set::eval_set_math_rule;
-use self::math_set::unsupported_property_warn;
-use self::math_set::unsupported_target_warn;
+use self::math_set::warn_unsupported_property;
+use self::math_set::warn_unsupported_target;
 pub use self::outline::realize_outlines;
-use self::pdf::pdf_pages_found_name;
-use self::pdf::pdf_standard_expected_list;
+use self::pdf::{pdf_expected, pdf_expected_found};
 pub(crate) use self::pdf::pdf_standards_conflict_diagnostic;
 use self::pdf::validate_pdf_page_range_element;
 pub(crate) use self::realize::{realize_node, realize_paragraphs};
@@ -75,79 +80,92 @@ pub(super) use self::set::eval_set_rule;
 pub(in crate::compiler::eval) use self::set::schema as set_schema;
 pub(super) use self::show::{capture_show_transformation, eval_show_rule};
 
-/// P636 — mensagem de mismatch de tipo no formato do vanilla
+/// The accepted types of a phrase such as `"string, function, or none"`,
+/// with the language's long type names (`int` is `integer`).
+fn accepted_types(phrase: &str) -> Vec<String> {
+    phrase
+        .replace(", or ", ", ")
+        .replace(" or ", ", ")
+        .split(", ")
+        .map(|name| match name.trim() {
+            "int" => "integer".to_string(),
+            "str" => "string".to_string(),
+            "bool" => "boolean".to_string(),
+            other => other.to_string(),
+        })
+        .collect()
+}
+
+/// `expected {accepted}, found {type of found}` with the language's hint for
+/// an integer where a length is accepted.
+fn mismatch_diag(accepted: &[String], found: &Value, span: Span) -> SourceDiagnostic {
+    let names: Vec<&str> = accepted.iter().map(String::as_str).collect();
+    let diagnostic = crate::compiler::stdlib::found_diag(span, &names, found);
+    match found {
+        Value::Int(i) if names.contains(&"length") => diagnostic.with_hint_key(Message::new(
+            MessageKey::TryLengthUnit,
+            vec![MessageArg::Int(*i)],
+        )),
+        _ => diagnostic,
+    }
+}
+
+/// P636 — mismatch de tipo no formato do vanilla
 /// (`foundations/cast.rs:325-335`): "expected {expected}, found {actual}".
 pub(crate) fn type_mismatch(
     expected: &str,
     found: &Value,
     span: Span,
 ) -> SourceDiagnostic {
-    SourceDiagnostic::error(
-        span,
-        format!("expected {}, found {}", expected, found.type_name()),
+    mismatch_diag(&accepted_types(expected), found, span)
+}
+
+/// A show rule returned a value that is neither content nor a string.
+pub(crate) fn show_return_error(found: &Value) -> SourceDiagnostic {
+    crate::compiler::stdlib::key_diag(
+        Span::detached(),
+        MessageKey::ShowRuleMustReturnContent,
+        vec![MessageArg::Type(
+            crate::compiler::eval::operators::error_formatting::vanilla_type_name(found)
+                .to_string(),
+        )],
     )
 }
 
 /// **P816** (achado #3c de P810) — erro de cast para `Length` no formato
 /// do vanilla (`foundations/cast.rs:325-343`): `expected length, found
-/// {type}` com hint `a length needs a unit - did you mean {i}pt?` quando o
-/// valor recebido é `Int` (hint medido no vanilla, `text(mod.rs)` via
-/// `cast.rs:341-343`).
+/// {type}` com a dica `a length needs a unit - did you mean {i}pt?` quando
+/// o valor recebido é `Int` (medido: `#set text(size: 12)`).
 pub(crate) fn expected_length_error(found: &Value, span: Span) -> SourceDiagnostic {
-    // Nome do tipo no vocabulário do vanilla (`foundations/cast.rs`,
-    // `Value::ty`): o `type_name()` cristalino diverge em `int`/`str`/`bool`
-    // (P636); o vanilla diz `integer`/`string`/`boolean` — medido em
-    // `#set text(size: 12)` → "expected length, found integer".
-    let found_name = match found.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    let mut diag =
-        SourceDiagnostic::error(span, format!("expected length, found {found_name}"));
-    if let Value::Int(i) = found {
-        diag = diag.with_hint(format!("a length needs a unit - did you mean {i}pt?"));
-    }
-    diag
+    mismatch_diag(&["length".to_string()], found, span)
 }
 
 /// **P837** (achado #22 de P831) — erro de cast para `top-edge`/
-/// `bottom-edge` no formato verbatim do vanilla 0.15.0 (medido:
-/// `error: expected "ascender", "cap-height", "x-height", "baseline",
-/// "bounds", or length` para top; `expected "baseline", "descender",
-/// "bounds", or length` para bottom; exit 1). String fora do domínio
-/// enumerado falha o cast de `TopEdgeMetric`/`BottomEdgeMetric` sem
-/// sufixo `found`; outros tipos levam `, found {type}` e, para `Int`,
-/// o hint `a length needs a unit - did you mean {i}pt?` (mesmo hint de
-/// `expected_length_error`, P816, `foundations/cast.rs:341-343`).
+/// `bottom-edge` no formato do vanilla 0.15.0 (medido: `expected
+/// "ascender", "cap-height", "x-height", "baseline", "bounds", or length`
+/// para top; `expected "baseline", "descender", "bounds", or length` para
+/// bottom). String fora do domínio enumerado falha o cast sem sufixo
+/// `found`; outros tipos levam `, found {type}` e, para `Int`, a dica de
+/// unidade (`foundations/cast.rs:341-343`).
 pub(crate) fn edge_cast_error(
     is_top: bool,
     found: &Value,
     span: Span,
 ) -> SourceDiagnostic {
-    let expected = if is_top {
-        "\"ascender\", \"cap-height\", \"x-height\", \"baseline\", \"bounds\", or length"
+    let mut accepted: Vec<String> = if is_top {
+        vec!["ascender", "cap-height", "x-height", "baseline", "bounds"]
     } else {
-        "\"baseline\", \"descender\", \"bounds\", or length"
-    };
+        vec!["baseline", "descender", "bounds"]
+    }
+    .into_iter()
+    .map(|name| format!("\"{name}\""))
+    .collect();
+    accepted.push("length".to_string());
     if let Value::Str(_) = found {
-        return SourceDiagnostic::error(span, format!("expected {expected}"));
+        let names: Vec<&str> = accepted.iter().map(String::as_str).collect();
+        return crate::compiler::stdlib::expected_diag(span, &names);
     }
-    // Nome do tipo no vocabulário do vanilla (mesmo mapeamento de
-    // `expected_length_error`, P816).
-    let found_name = match found.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    let mut diag =
-        SourceDiagnostic::error(span, format!("expected {expected}, found {found_name}"));
-    if let Value::Int(i) = found {
-        diag = diag.with_hint(format!("a length needs a unit - did you mean {i}pt?"));
-    }
-    diag
+    mismatch_diag(&accepted, found, span)
 }
 
 /// **P837** — domínios enumerados válidos de `top-edge`/`bottom-edge`
@@ -226,15 +244,10 @@ const MATH_SET_LIGADOS: &[(&str, &str)] = &[
     ("lr", "size"),
 ];
 
-/// Diagnostic vocabulary differs from the public short names of types.
+/// `{expected}, found {type}` where `expected` reads `expected boolean or auto`.
 fn break_policy_error(expected: &str, found: &Value, span: Span) -> SourceDiagnostic {
-    let name = match found.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    SourceDiagnostic::error(span, format!("{expected}, found {name}"))
+    let phrase = expected.strip_prefix("expected ").unwrap_or(expected);
+    mismatch_diag(&accepted_types(phrase), found, span)
 }
 
 // P1467 (RED — Agente B) — testes do braço `format.pdf` de `eval_set_rule`.
@@ -630,7 +643,7 @@ mod tests {
     fn p1467_unknown_named_argument_is_rejected() {
         let errors = eval_err("#set format.pdf(nope: 1)\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains("unexpected argument: nope")),
+            errors.iter().any(|e| e.described().contains("UnexpectedNamedArgument(nope)")),
             "{errors:?}"
         );
     }
@@ -639,7 +652,7 @@ mod tests {
     fn p1467_positional_argument_is_rejected() {
         let errors = eval_err("#set format.pdf(true)\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains("unexpected argument")),
+            errors.iter().any(|e| e.described().contains("UnexpectedArgument")),
             "{errors:?}"
         );
     }
@@ -650,7 +663,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("duplicate argument: tagged")),
+                .any(|e| e.described().contains("External(duplicate argument: tagged)")),
             "{errors:?}"
         );
     }
@@ -661,7 +674,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("duplicate argument: pretty")),
+                .any(|e| e.described().contains("External(duplicate argument: pretty)")),
             "{errors:?}"
         );
     }
@@ -675,7 +688,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("expected boolean or auto, found integer")),
+                .any(|e| e.described().contains("ExpectedFound(boolean|auto, integer)")),
             "{errors:?}"
         );
     }
@@ -686,7 +699,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("expected boolean, found integer")),
+                .any(|e| e.described().contains("ExpectedFound(boolean, integer)")),
             "{errors:?}"
         );
     }
@@ -695,7 +708,7 @@ mod tests {
     fn p1467_generic_unsupported_target_warning_is_not_emitted_for_pdf() {
         let warnings = eval_warnings("#set format.pdf(tagged: true)\nHello");
         assert!(
-            !warnings.iter().any(|w| w.message.contains("ainda não suportado")),
+            !warnings.iter().any(|w| w.described().contains("ainda não suportado")),
             "o aviso genérico de target não suportado não deve mais alcançar format.pdf: {warnings:?}"
         );
     }
@@ -830,7 +843,7 @@ mod tests {
     fn p1468_pages_duplicate_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: 1, pages: 2)\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains("duplicate argument: pages")),
+            errors.iter().any(|e| e.described().contains("External(duplicate argument: pages)")),
             "{errors:?}"
         );
     }
@@ -841,7 +854,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("page range must not be empty")),
+                .any(|e| e.described().contains("PageRangeEmpty")),
             "{errors:?}"
         );
     }
@@ -850,8 +863,8 @@ mod tests {
     fn p1468_pages_dict_extra_key_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: (from: 1, extra: 2))\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains(
-                "unexpected key \"extra\", valid keys are \"from\" and \"to\""
+            errors.iter().any(|e| e.described().contains(
+                "UnexpectedKeyValid(\"extra\", \"from\" and \"to\")"
             )),
             "{errors:?}"
         );
@@ -862,8 +875,8 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: (from: 5, to: 2))\nHello");
         assert!(
             errors.iter().any(|e| e
-                .message
-                .contains("start of page range cannot be larger than end")),
+                .described()
+                .contains("PageRangeStartAfterEnd")),
             "{errors:?}"
         );
     }
@@ -872,7 +885,7 @@ mod tests {
     fn p1468_pages_zero_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: 0)\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains("page numbers start at one")),
+            errors.iter().any(|e| e.described().contains("PageNumbersStartAtOne")),
             "{errors:?}"
         );
     }
@@ -881,7 +894,7 @@ mod tests {
     fn p1468_pages_negative_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: -1)\nHello");
         assert!(
-            errors.iter().any(|e| e.message.contains("page numbers start at one")),
+            errors.iter().any(|e| e.described().contains("PageNumbersStartAtOne")),
             "{errors:?}"
         );
     }
@@ -891,8 +904,8 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: 1.5)\nHello");
         assert!(
             errors.iter().any(|e| e
-                .message
-                .contains("expected integer, dictionary, array, or none, found float")),
+                .described()
+                .contains("ExpectedFound(integer|dictionary|array|none, float)")),
             "{errors:?}"
         );
     }
@@ -902,8 +915,8 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: \"1\")\nHello");
         assert!(
             errors.iter().any(|e| e
-                .message
-                .contains("expected integer, dictionary, array, or none, found string")),
+                .described()
+                .contains("ExpectedFound(integer|dictionary|array|none, string)")),
             "{errors:?}"
         );
     }
@@ -913,8 +926,8 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: auto)\nHello");
         assert!(
             errors.iter().any(|e| e
-                .message
-                .contains("expected integer, dictionary, array, or none, found auto")),
+                .described()
+                .contains("ExpectedFound(integer|dictionary|array|none, auto)")),
             "{errors:?}"
         );
     }
@@ -927,12 +940,12 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: (1, \"x\"))\nHello");
         assert!(
             errors.iter().any(|e| e
-                .message
-                .contains("expected integer or dictionary, found string")),
+                .described()
+                .contains("ExpectedFound(integer|dictionary, string)")),
             "{errors:?}"
         );
         assert!(
-            !errors.iter().any(|e| e.message.contains("array, or none")),
+            !errors.iter().any(|e| e.described().contains("array, or none")),
             "mensagem de elemento não deve reutilizar a forma de topo: {errors:?}"
         );
     }
@@ -973,12 +986,11 @@ mod tests {
     // (com `array` como opção adicional): medida via `typst eval` em
     // 2026-09-21, mesmo padrão Oxford-comma já usado em
     // `stdlib/html.rs`/`stdlib/pdf.rs` para `cast!` de enums de string.
-    const STANDARD_SEVENTEEN_NAMES_LIST: &str = "\"1.4\", \"1.5\", \"1.6\", \"1.7\", \"2.0\", \"a-1b\", \"a-1a\", \"a-2b\", \"a-2u\", \"a-2a\", \"a-3b\", \"a-3u\", \"a-3a\", \"a-4\", \"a-4f\", \"a-4e\", \"ua-1\"";
 
     // Mesma lista, mas como forma de ELEMENTO de array: sem a opção
     // `array` (um elemento não pode ser array aninhado), logo o último
     // nome (`ua-1`) é que recebe o prefixo "or".
-    const STANDARD_SEVENTEEN_NAMES_OR_LIST: &str = "\"1.4\", \"1.5\", \"1.6\", \"1.7\", \"2.0\", \"a-1b\", \"a-1a\", \"a-2b\", \"a-2u\", \"a-2a\", \"a-3b\", \"a-3u\", \"a-3a\", \"a-4\", \"a-4f\", \"a-4e\", or \"ua-1\"";
+    const STANDARD_SEVENTEEN_NAMES_PIPE: &str = "\"1.4\"|\"1.5\"|\"1.6\"|\"1.7\"|\"2.0\"|\"a-1b\"|\"a-1a\"|\"a-2b\"|\"a-2u\"|\"a-2a\"|\"a-3b\"|\"a-3u\"|\"a-3a\"|\"a-4\"|\"a-4f\"|\"a-4e\"|\"ua-1\"";
 
     #[test]
     fn p1469_standard_each_of_seventeen_names_inserts_value_array_of_one_string() {
@@ -1033,8 +1045,8 @@ mod tests {
     fn p1469_standard_conflict_two_versions_uses_exact_message() {
         let errors = eval_err("#set format.pdf(standard: (\"1.4\", \"1.7\"))\nHello");
         assert!(
-            errors.iter().any(|e| e.message
-                == "PDF cannot conform to PDF 1.4 and PDF 1.7 at the same time"),
+            errors.iter().any(|e| e.described()
+                == "PdfConflictingVersions(PDF 1.4, PDF 1.7)"),
             "{errors:?}"
         );
     }
@@ -1045,7 +1057,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message == "choose at most one PDF/A standard"),
+                .any(|e| e.described() == "PdfMultipleArchival"),
             "{errors:?}"
         );
     }
@@ -1058,7 +1070,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message == "choose at most one PDF/UA standard"),
+                .any(|e| e.described() == "PdfMultipleAccessibility"),
             "{errors:?}"
         );
     }
@@ -1082,13 +1094,13 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message == "PDF 2.0 is not compatible with PDF/UA-1"),
+                .any(|e| e.described() == "PdfVersionOutOfRange(PDF 2.0, PDF/UA-1)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.hints.iter()).collect();
+        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
             hints.iter().any(|h| h.as_str()
-                == "PDF/UA-1 requires a version between PDF 1.4 and PDF 1.7"),
+                == "PdfRequiresVersionBetween(PDF/UA-1, PDF 1.4, PDF 1.7)"),
             "{hints:?}"
         );
 
@@ -1097,14 +1109,14 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message == "PDF 1.7 is not compatible with PDF/A-1b"),
+                .any(|e| e.described() == "PdfVersionOutOfRange(PDF 1.7, PDF/A-1b)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.hints.iter()).collect();
+        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
             hints
                 .iter()
-                .any(|h| h.as_str() == "PDF/A-1b requires version PDF 1.4"),
+                .any(|h| h.as_str() == "PdfRequiresVersion(PDF/A-1b, PDF 1.4)"),
             "{hints:?}"
         );
         assert!(
@@ -1117,12 +1129,12 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message == "PDF 1.7 is not compatible with PDF/A-4"),
+                .any(|e| e.described() == "PdfVersionOutOfRange(PDF 1.7, PDF/A-4)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.hints.iter()).collect();
+        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
-            hints.iter().any(|h| h.as_str() == "PDF/A-4 requires version PDF 2.0"),
+            hints.iter().any(|h| h.as_str() == "PdfRequiresVersion(PDF/A-4, PDF 2.0)"),
             "{hints:?}"
         );
     }
@@ -1131,9 +1143,9 @@ mod tests {
     fn p1469_standard_none_is_rejected_with_found_none_suffix() {
         let errors = eval_err("#set format.pdf(standard: none)\nHello");
         assert!(
-            errors.iter().any(|e| e.message
+            errors.iter().any(|e| e.described()
                 == format!(
-                    "expected {STANDARD_SEVENTEEN_NAMES_LIST}, or array, found none"
+                    "ExpectedFound({STANDARD_SEVENTEEN_NAMES_PIPE}|array, none)"
                 )),
             "{errors:?}"
         );
@@ -1143,9 +1155,9 @@ mod tests {
     fn p1469_standard_integer_is_rejected_with_found_integer_suffix() {
         let errors = eval_err("#set format.pdf(standard: 17)\nHello");
         assert!(
-            errors.iter().any(|e| e.message
+            errors.iter().any(|e| e.described()
                 == format!(
-                    "expected {STANDARD_SEVENTEEN_NAMES_LIST}, or array, found integer"
+                    "ExpectedFound({STANDARD_SEVENTEEN_NAMES_PIPE}|array, integer)"
                 )),
             "{errors:?}"
         );
@@ -1155,9 +1167,9 @@ mod tests {
     fn p1469_standard_boolean_is_rejected_with_found_boolean_suffix() {
         let errors = eval_err("#set format.pdf(standard: true)\nHello");
         assert!(
-            errors.iter().any(|e| e.message
+            errors.iter().any(|e| e.described()
                 == format!(
-                    "expected {STANDARD_SEVENTEEN_NAMES_LIST}, or array, found boolean"
+                    "ExpectedFound({STANDARD_SEVENTEEN_NAMES_PIPE}|array, boolean)"
                 )),
             "{errors:?}"
         );
@@ -1172,11 +1184,11 @@ mod tests {
         // acima, que NÃO são string).
         let errors = eval_err("#set format.pdf(standard: \"3.0\")\nHello");
         assert!(
-            errors.iter().any(|e| e.message
-                == format!("expected {STANDARD_SEVENTEEN_NAMES_LIST}, or array")),
+            errors.iter().any(|e| e.described()
+                == format!("Expected({STANDARD_SEVENTEEN_NAMES_PIPE}|array)")),
             "{errors:?}"
         );
-        assert!(!errors.iter().any(|e| e.message.contains("found string")), "{errors:?}");
+        assert!(!errors.iter().any(|e| e.described().contains("found string")), "{errors:?}");
     }
 
     #[test]
@@ -1185,16 +1197,16 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message
-                    == format!("expected {STANDARD_SEVENTEEN_NAMES_OR_LIST}")),
+                .any(|e| e.described()
+                    == format!("Expected({STANDARD_SEVENTEEN_NAMES_PIPE})")),
             "{errors:?}"
         );
         assert!(
-            !errors.iter().any(|e| e.message.contains("array")),
+            !errors.iter().any(|e| e.described().contains("array")),
             "mensagem de elemento não deve mencionar a opção `array`: {errors:?}"
         );
         assert!(
-            !errors.iter().any(|e| e.message.contains("found")),
+            !errors.iter().any(|e| e.described().contains("found")),
             "mensagem de elemento não deve usar sufixo `found`: {errors:?}"
         );
     }
@@ -1226,7 +1238,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.message.contains("duplicate argument: standard")),
+                .any(|e| e.described().contains("External(duplicate argument: standard)")),
             "{errors:?}"
         );
     }

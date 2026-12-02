@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_sequence.md
-//! @prompt-hash 9391f44c
+//! @prompt-hash 14da3b55
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -190,10 +190,10 @@ pub(super) fn array_join(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
                 separator.clone()
             };
             result = crate::compiler::eval::operators::join(result, sep)
-                .map_err(|msg| external_diags(span, msg))?;
+                .map_err(|msg| message_diags(span, msg))?;
         }
         result = crate::compiler::eval::operators::join(result, value)
-            .map_err(|msg| external_diags(span, msg))?;
+            .map_err(|msg| message_diags(span, msg))?;
     }
     Ok(result)
 }

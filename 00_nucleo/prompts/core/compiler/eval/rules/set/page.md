@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/page — Page settings and geometry transport
-Hash do Código: 6b580833
+Hash do Código: 51a195ca
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/set/page.rs`
@@ -152,3 +152,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`#set page` reports `ExpectedFound`, `Expected` (paper names), `UnexpectedKeyValid`, `InsideOutsideExclusive`, `NumberMustBePositive` and `ExpectedTopBottomFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/show_rule_termination
-Hash do Código: f77bb6d1
+Hash do Código: 05dedd3a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/table/cell-occurrence.toml sha256:bba33b336e651ccd6d41f88b0e16449932d0a986de1ee2cc3c1fdf5c8fb8c6dc
@@ -126,3 +126,7 @@ implementation promise follows from that scope-out. General Table defaults/
 equality, rich casts/paint/strokes/insets, rows/gutters/multipage spans, PDF/UA
 and general nonlocatable policy remain open. Do not fix/normalize the preexisting
 empty-file eval warning merely to claim parity.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The cycle and depth errors are `ShowRuleCycle`, `ShowRuleLoopRepeated`, `MaxShowRuleDepth` and `ShowRuleRecursionCyclic` or `ShowRuleRecursionNonConvergent`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

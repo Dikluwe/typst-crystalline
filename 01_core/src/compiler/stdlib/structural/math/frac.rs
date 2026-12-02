@@ -224,7 +224,7 @@ $frac(1,2,style:"horizontal")$"#;
         ] {
             let errors = run(text).expect_err("literal duplicate must reject");
             assert!(
-                errors.iter().any(|e| e.message.contains("duplicate argument: style")),
+                errors.iter().any(|e| e.described().contains("duplicate argument: style")),
                 "{errors:?}"
             );
         }

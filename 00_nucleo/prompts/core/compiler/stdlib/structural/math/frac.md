@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/frac
-Hash do Código: 9ad69359
+Hash do Código: 8e0a7ffe
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/frac.rs`

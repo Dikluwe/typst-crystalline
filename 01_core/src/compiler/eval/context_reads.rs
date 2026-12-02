@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/context_reads.md
-//! @prompt-hash 088e5968
+//! @prompt-hash effd0aff
 //! @layer L1
 //! @updated 2026-10-06
 
 use super::*;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Closed vocabulary of causal reads. It is deliberately separate from the
 /// language's equality and from the introspector's stores.
@@ -538,15 +539,13 @@ impl EvalContext {
                 | ContextReadRequest::CounterFinal { key }
                 | ContextReadRequest::CounterTotal { key } => {
                     let name = match key {
-                        crate::entities::counter::CounterKey::Page => {
-                            "the page counter".to_owned()
-                        }
-                        _ => format!(
+                        crate::entities::counter::CounterKey::Page => None,
+                        _ => Some(format!(
                             "`{}`",
                             repr::repr_value(&Value::Counter(
                                 crate::entities::counter::Counter { key: key.clone() }
                             ))
-                        ),
+                        )),
                     };
                     (name, true)
                 }
@@ -554,10 +553,10 @@ impl EvalContext {
                 | ContextReadRequest::StateDisplay { state }
                 | ContextReadRequest::StateAt { state, .. }
                 | ContextReadRequest::StateFinal { state } => (
-                    format!(
+                    Some(format!(
                         "`state({})`",
                         repr::repr_value(&Value::Str(state.key.clone()))
-                    ),
+                    )),
                     false,
                 ),
                 ContextReadRequest::CounterFold { .. }
@@ -588,7 +587,7 @@ impl EvalContext {
             {
                 continue;
             }
-            let mut hint = String::from("the following values were observed:");
+            let mut hint = String::new();
             for (index, projection) in projections.iter().enumerate() {
                 let iteration = if index == last {
                     "final".to_owned()
@@ -605,14 +604,21 @@ impl EvalContext {
                 };
                 hint.push_str(&format!("\n- {iteration}: {rendered}"));
             }
-            let mut diagnostic = SourceDiagnostic::warning(
-                read.span,
-                format!("value of {name} did not converge"),
-            )
-            .with_hint(hint);
+            let message = match name {
+                Some(name) => Message::new(
+                    MessageKey::ValueDidNotConverge,
+                    vec![MessageArg::Text(name)],
+                ),
+                None => Message::new(MessageKey::PageCounterDidNotConverge, vec![]),
+            };
+            let mut diagnostic = SourceDiagnostic::warning_key(read.span, message)
+                .with_hint_key(Message::new(
+                    MessageKey::ObservedValues,
+                    vec![MessageArg::Text(hint)],
+                ));
             if !counter {
                 diagnostic = diagnostic
-                    .with_hint("see https://typst.app/help/state-convergence for help");
+                    .with_hint_key(Message::new(MessageKey::SeeStateConvergence, vec![]));
             }
             diagnostics.push(diagnostic);
         }

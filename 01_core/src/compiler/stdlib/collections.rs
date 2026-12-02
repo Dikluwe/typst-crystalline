@@ -32,7 +32,7 @@ use crate::entities::source_result::{
     MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
 use crate::compiler::stdlib::{
-    arity_diags, expected_diag, external_diags, found_diag, found_diags,
+    arity_diags, expected_diag, message_diags, found_diag, found_diags,
     found_name_diag, key_diag, key_diags, missing_arg_diag, unexpected_arg_diag,
     unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
 };

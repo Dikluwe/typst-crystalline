@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash b16d96c8
+//! @prompt-hash d9dcb346
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -523,11 +523,13 @@ fn attach_label(
         let labelled = Content::label_auto(name, body);
         *target = rules::intercept_labelled(labelled, ctx, engine)?;
     } else {
-        engine.sink.warn_note(
+        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
             span,
-            &format!("label `<{name}>` is not attached to anything"),
-            "",
-        );
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::LabelNotAttached,
+                vec![crate::entities::source_result::MessageArg::Name(name.to_string())],
+            ),
+        ));
     }
     Ok(())
 }

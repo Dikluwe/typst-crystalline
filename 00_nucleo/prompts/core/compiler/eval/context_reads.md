@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: db72833b
+Hash do Código: ec047ab5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -177,3 +177,7 @@ The private input row observes source.content() and the corresponding Location
 as separate ordinary Values. Synthesis never reads IntrospectedContent.fields();
 therefore unrelated introspected field snapshots must not become an invented
 dependency. The strict source Content and Location observers remain unchanged.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The convergence warning is `ValueDidNotConverge` (or `PageCounterDidNotConverge`) with the hints `ObservedValues` and `SeeStateConvergence`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

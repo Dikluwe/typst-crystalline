@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/error_formatting.md
-//! @prompt-hash 5d731ca9
+//! @prompt-hash 05e4c4a6
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -9,27 +9,51 @@
 //! do vanilla com os nomes longos de tipo (a mensagem é o observável).
 
 use crate::entities::ast::expr::{BinOp, UnOp};
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::value::Value;
 
-/// **P842 (#39)** — mensagem de fronteira binária no formato verbatim do
-/// vanilla (`ops::add/sub/mul/div`, `foundations/ops.rs:170,214,284,340`).
+/// **P842 (#39)** — mensagem de fronteira binária como chave da linguagem
+/// (`ops::add/sub/mul/div`, `foundations/ops.rs:170,214,284,340`).
 /// `Sub` inverte a ordem dos operandos ("cannot subtract {rhs} from {lhs}").
-pub(crate) fn binary_mismatch(op: BinOp, lhs: &Value, rhs: &Value) -> String {
-    let (a, b) = (vanilla_type_name(lhs), vanilla_type_name(rhs));
+pub(crate) fn binary_mismatch(op: BinOp, lhs: &Value, rhs: &Value) -> Message {
+    let a = MessageArg::Type(vanilla_type_name(lhs).to_string());
+    let b = MessageArg::Type(vanilla_type_name(rhs).to_string());
     match op {
-        BinOp::Add => format!("cannot add {a} and {b}"),
-        BinOp::Sub => format!("cannot subtract {b} from {a}"),
-        BinOp::Mul => format!("cannot multiply {a} with {b}"),
-        BinOp::Div => format!("cannot divide {a} by {b}"),
-        _ => format!("cannot apply '{}' to {a} and {b}", op.as_str()),
+        BinOp::Add => Message::new(MessageKey::CannotAdd, vec![a, b]),
+        BinOp::Sub => Message::new(MessageKey::CannotSubtract, vec![b, a]),
+        BinOp::Mul => Message::new(MessageKey::CannotMultiply, vec![a, b]),
+        BinOp::Div => Message::new(MessageKey::CannotDivide, vec![a, b]),
+        BinOp::And
+        | BinOp::Or
+        | BinOp::Eq
+        | BinOp::Neq
+        | BinOp::Lt
+        | BinOp::Leq
+        | BinOp::Gt
+        | BinOp::Geq
+        | BinOp::Assign
+        | BinOp::In
+        | BinOp::NotIn
+        | BinOp::AddAssign
+        | BinOp::SubAssign
+        | BinOp::MulAssign
+        | BinOp::DivAssign => Message::new(
+            MessageKey::CannotApplyBinary,
+            vec![MessageArg::Text(op.as_str().to_string()), a, b],
+        ),
     }
 }
 
-pub(crate) fn unary_mismatch(op: UnOp, operand: &Value) -> String {
-    let kind = vanilla_type_name(operand);
-    match (op, operand) {
-        (
-            UnOp::Pos,
+pub(crate) fn unary_mismatch(op: UnOp, operand: &Value) -> Message {
+    let kind = MessageArg::Type(vanilla_type_name(operand).to_string());
+    let generic = |kind: MessageArg| {
+        Message::new(
+            MessageKey::CannotApplyUnary,
+            vec![MessageArg::Text(op.as_str().to_string()), kind],
+        )
+    };
+    match op {
+        UnOp::Pos => match operand {
             Value::Symbol(_)
             | Value::Str(_)
             | Value::Bytes(_)
@@ -37,12 +61,14 @@ pub(crate) fn unary_mismatch(op: UnOp, operand: &Value) -> String {
             | Value::LocatedContent(_, _)
             | Value::Array(_)
             | Value::Dict(_)
-            | Value::Datetime(_),
-        ) => format!("cannot apply unary '+' to {kind}"),
-        (UnOp::Neg, Value::Datetime(_)) => {
-            format!("cannot apply unary '-' to {kind}")
-        }
-        _ => format!("cannot apply '{}' to {kind}", op.as_str()),
+            | Value::Datetime(_) => Message::new(MessageKey::CannotApplyUnaryPlus, vec![kind]),
+            _other => generic(kind),
+        },
+        UnOp::Neg => match operand {
+            Value::Datetime(_) => Message::new(MessageKey::CannotApplyUnaryMinus, vec![kind]),
+            _other => generic(kind),
+        },
+        UnOp::Not => generic(kind),
     }
 }
 
@@ -112,12 +138,12 @@ mod tests {
         // O caso do achado: `2 * ltr`.
         assert_eq!(
             eval_binary_op(BinOp::Mul, Value::Int(2), dir()).unwrap_err(),
-            "cannot multiply integer with direction"
+            "CannotMultiply(integer, direction)"
         );
         // Ordem invertida preservada: `ltr * 2`.
         assert_eq!(
             eval_binary_op(BinOp::Mul, dir(), Value::Int(2)).unwrap_err(),
-            "cannot multiply direction with integer"
+            "CannotMultiply(direction, integer)"
         );
         // Add: "cannot add {a} and {b}".
         assert_eq!(
@@ -127,7 +153,7 @@ mod tests {
                 dir()
             )
             .unwrap_err(),
-            "cannot add length and direction"
+            "CannotAdd(length, direction)"
         );
         // Sub: "cannot subtract {b} from {a}" (ordem invertida no vanilla).
         assert_eq!(
@@ -137,22 +163,22 @@ mod tests {
                 dir()
             )
             .unwrap_err(),
-            "cannot subtract direction from length"
+            "CannotSubtract(direction, length)"
         );
         // Div: "cannot divide {a} by {b}".
         assert_eq!(
             eval_binary_op(BinOp::Div, Value::Int(1), dir()).unwrap_err(),
-            "cannot divide integer by direction"
+            "CannotDivide(integer, direction)"
         );
         // Comparação: "cannot compare {a} and {b}".
         assert_eq!(
             eval_binary_op(BinOp::Lt, dir(), Value::Int(2)).unwrap_err(),
-            "cannot compare direction and integer"
+            "CannotCompare(direction, integer)"
         );
         // Nomes longos: bool→boolean, str→string, relative→relative length.
         assert_eq!(
             eval_binary_op(BinOp::Add, Value::Bool(true), Value::Int(1)).unwrap_err(),
-            "cannot add boolean and integer"
+            "CannotAdd(boolean, integer)"
         );
         assert_eq!(
             eval_binary_op(
@@ -164,19 +190,19 @@ mod tests {
                 dir()
             )
             .unwrap_err(),
-            "cannot add relative length and direction"
+            "CannotAdd(relative length, direction)"
         );
 
         // P1216 — spelling da linguagem, nunca o nome Debug da enum Rust.
         assert_eq!(
             eval_binary_op(BinOp::In, Value::Int(1), Value::Str("hello".into()))
                 .unwrap_err(),
-            "cannot apply 'in' to integer and string"
+            "CannotApplyBinary(in, integer, string)"
         );
         assert_eq!(
             eval_binary_op(BinOp::NotIn, Value::Int(1), Value::Str("hello".into()))
                 .unwrap_err(),
-            "cannot apply 'not in' to integer and string"
+            "CannotApplyBinary(not in, integer, string)"
         );
     }
 }

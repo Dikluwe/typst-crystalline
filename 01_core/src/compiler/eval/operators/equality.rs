@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 4897b2e1
+//! @prompt-hash 98f92511
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -20,7 +20,7 @@ use super::error_formatting::binary_mismatch;
 
 /// Avalia `==`/`!=`/`in`/`not in` com a semântica da linguagem (ADR-0025:
 /// distinta do `PartialEq` derivado, que fica para o Rust).
-pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, String> {
+pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, crate::entities::source_result::Message> {
     match (op, lhs, rhs) {
         // ── Comparações ──────────────────────────────────────────────────────
         // ADR-0025: coerção Int↔Float em Eq/Neq e ordenação, como no original.

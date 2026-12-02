@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/mod.md
-//! @prompt-hash f89826a0
+//! @prompt-hash 814ddadd
 //! @layer L1
 //! @updated 2026-08-12
 
@@ -24,7 +24,13 @@ pub(crate) use arithmetic::eval_unary_op;
 pub(crate) use join::join;
 
 use crate::entities::ast::expr::BinOp;
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::value::Value;
+
+/// A message of `key` without arguments.
+pub(crate) fn plain(key: MessageKey) -> Message {
+    Message::new(key, vec![])
+}
 
 /// Avalia uma operação binária com semântica Typst.
 ///
@@ -35,7 +41,7 @@ use crate::entities::value::Value;
 /// - Divisão por zero → Err explícito
 /// - `Int == Float` — ADR-0025 Opção B: coerção em eval_binary_op,
 ///   derive(PartialEq) mantido para Rust
-pub(crate) fn eval_binary_op(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, String> {
+pub(crate) fn eval_binary_op(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
     match op {
         BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::And | BinOp::Or => {
             arithmetic::apply_binary(op, lhs, rhs)

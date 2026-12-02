@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash ce03a8ba
+//! @prompt-hash 6e6863a3
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -23,7 +23,10 @@ use crate::entities::module::Module;
 use crate::entities::package_spec::PackageSpec;
 use crate::entities::show::{RuleId, ShowRule};
 use crate::entities::source::Source;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult, Tracepoint};
+use crate::compiler::stdlib::{external_diags, found_diags, key_diag, key_diags};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult, Tracepoint,
+};
 use crate::entities::span::{Span, Spanned};
 use crate::entities::style_chain::StyleChain;
 use crate::entities::value::Value;
@@ -121,17 +124,17 @@ fn import_str(
 ) -> SourceResult<Module> {
     let (source, name) = if path.starts_with('@') {
         let spec = PackageSpec::from_str(path)
-            .map_err(|e| vec![SourceDiagnostic::error(source_span, e.to_string())])?;
+            .map_err(|e| external_diags(source_span, e.to_string()))?;
         let source = engine
             .world
             .resolve_package(&spec)
-            .map_err(|msg| vec![SourceDiagnostic::error(source_span, msg)])?;
+            .map_err(|msg| external_diags(source_span, msg))?;
         (source, spec.name.to_string())
     } else {
         let source = engine
             .world
             .include_source(engine.current_file, path)
-            .map_err(|msg| vec![SourceDiagnostic::error(source_span, msg)])?;
+            .map_err(|msg| external_diags(source_span, msg))?;
         (source, path_stem(path))
     };
     import_loaded(&source, &name, path.to_string(), source_span, import_span, ctx, engine)
@@ -148,7 +151,7 @@ fn import_path(
     let source = engine
         .world
         .include_path(path)
-        .map_err(|msg| vec![SourceDiagnostic::error(source_span, msg)])?;
+        .map_err(|msg| external_diags(source_span, msg))?;
     let trace = path.vpath().get_with_slash().to_string();
     let name = path_stem(&trace);
     import_loaded(&source, &name, trace, source_span, import_span, ctx, engine)
@@ -175,7 +178,7 @@ fn import_loaded(
 ) -> SourceResult<Module> {
     // Detecção de ciclo via `Route::contains` (ADR-0033, ADR-0036).
     if engine.route.contains(source.id()) {
-        return Err(vec![SourceDiagnostic::error(source_span, "cyclic import")]);
+        return Err(key_diags(source_span, MessageKey::CyclicImport, vec![]));
     }
     super::syntax_diagnostics::validate_syntax(source.root(), |diagnostic| {
         engine.sink.warn_diagnostic(diagnostic);
@@ -194,7 +197,6 @@ pub(super) fn eval_module_import(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     use super::bindings::{module_field_gate, value_scope, NoScope};
-    use super::operators::error_formatting::vanilla_type_name;
     use crate::entities::ast::code::ImportItem;
 
     // A fonte é avaliada como expressão e decidida pelo valor
@@ -217,19 +219,18 @@ pub(super) fn eval_module_import(
             match value_scope(&other) {
                 Ok(_) => {}
                 Err(NoScope::UserFunction) => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         source_span,
-                        "cannot import from user-defined functions",
-                    )])
+                        MessageKey::CannotImportFromUserFunctions,
+                        vec![],
+                    ))
                 }
                 Err(NoScope::NotScoped) => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(found_diags(
                         source_span,
-                        format!(
-                            "expected path, module, function, or type, found {}",
-                            vanilla_type_name(&other)
-                        ),
-                    )])
+                        &["path", "module", "function", "type"],
+                        &other,
+                    ))
                 }
             }
             (other, false)
@@ -240,11 +241,10 @@ pub(super) fn eval_module_import(
     let new_name = import.new_name();
     if let Some(new_name) = new_name {
         if matches!(source_expr, Expr::Ident(ident) if ident.get() == new_name.get()) {
-            engine.sink.warn_note(
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
                 new_name.span(),
-                "unnecessary import rename to same name",
-                "",
-            );
+                Message::new(MessageKey::UnnecessaryImportRename, vec![]),
+            ));
         }
         scopes.define(new_name.get(), source.clone());
     }
@@ -258,23 +258,24 @@ pub(super) fn eval_module_import(
             match import.bare_name() {
                 Ok(name) if !dynamic => {
                     if matches!(source_expr, Expr::Ident(_)) {
-                        engine.sink.warn_note(source_span, "this import has no effect", "");
+                        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                            source_span,
+                            Message::new(MessageKey::ImportHasNoEffect, vec![]),
+                        ));
                     }
                     scopes.define(&name, source.clone());
                 }
                 Ok(_) | Err(BareImportError::Dynamic) => {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(vec![key_diag(
                         source_span,
-                        "dynamic import requires an explicit name",
+                        MessageKey::DynamicImportNeedsName,
+                        vec![],
                     )
-                    .with_hint("you can name the import with `as`")]);
+                    .with_hint_key(Message::new(MessageKey::TryNameImportAs, vec![]))]);
                 }
                 Err(BareImportError::PathInvalid | BareImportError::PackageInvalid) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        source_span,
-                        "module name would not be a valid identifier",
-                    )
-                    .with_hint("you can rename the import with `as`")]);
+                    return Err(vec![key_diag(source_span, MessageKey::InvalidModuleName, vec![])
+                        .with_hint_key(Message::new(MessageKey::TryRenameImportAs, vec![]))]);
                 }
             }
         }
@@ -299,43 +300,42 @@ pub(super) fn eval_module_import(
                     };
                     if let Some(feature) = module_field_gate(&owner, field, ctx.features) {
                         errors.push(
-                            SourceDiagnostic::error(
+                            key_diag(
                                 component.span(),
-                                format!(
-                                    "cannot import `{field}` because the `{feature}` feature is not enabled"
-                                ),
+                                MessageKey::ImportFeatureNotEnabled,
+                                vec![
+                                    MessageArg::Name(field.to_string()),
+                                    MessageArg::Name(feature.to_string()),
+                                ],
                             )
-                            .with_hint(format!("try enabling the `{feature}` feature"))
-                            .with_hint(
-                                "see https://typst.app/help/compiler-features for more details",
-                            ),
+                            .with_hint_key(Message::new(
+                                MessageKey::TryEnablingFeature,
+                                vec![MessageArg::Name(feature.to_string())],
+                            ))
+                            .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![])),
                         );
                         break;
                     }
                     let Some(value) = current.get(field) else {
-                        errors.push(SourceDiagnostic::error(
-                            component.span(),
-                            "unresolved import",
-                        ));
+                        errors.push(key_diag(component.span(), MessageKey::UnresolvedImport, vec![]));
                         break;
                     };
                     if path.peek().is_some() {
                         match value_scope(&value) {
                             Ok(_) => owner = value,
                             Err(NoScope::UserFunction) => {
-                                errors.push(SourceDiagnostic::error(
+                                errors.push(key_diag(
                                     component.span(),
-                                    "cannot import from user-defined functions",
+                                    MessageKey::CannotImportFromUserFunctions,
+                                    vec![],
                                 ));
                                 break;
                             }
                             Err(NoScope::NotScoped) => {
-                                errors.push(SourceDiagnostic::error(
+                                errors.extend(found_diags(
                                     component.span(),
-                                    format!(
-                                        "expected module, function, or type, found {}",
-                                        vanilla_type_name(&value)
-                                    ),
+                                    &["module", "function", "type"],
+                                    &value,
                                 ));
                                 break;
                             }
@@ -343,11 +343,10 @@ pub(super) fn eval_module_import(
                     } else {
                         if let ImportItem::Renamed(renamed) = item {
                             if renamed.original_name().get() == renamed.new_name().get() {
-                                engine.sink.warn_note(
+                                engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
                                     renamed.new_name().span(),
-                                    "unnecessary import rename to same name",
-                                    "",
-                                );
+                                    Message::new(MessageKey::UnnecessaryImportRename, vec![]),
+                                ));
                             }
                         }
                         scopes.define(item.bound_name().get(), value);
@@ -418,36 +417,27 @@ pub(super) fn eval_module_include(
         Value::Str(s) => engine
             .world
             .include_source(engine.current_file, &s)
-            .map_err(|msg| vec![SourceDiagnostic::error(path_span, msg)])?,
+            .map_err(|msg| external_diags(path_span, msg))?,
         Value::Path(path) => engine
             .world
             .include_path(&path)
-            .map_err(|msg| vec![SourceDiagnostic::error(path_span, msg)])?,
+            .map_err(|msg| external_diags(path_span, msg))?,
         // Módulos importados não guardam o seu conteúdo (são avaliados sem
         // show rules e o conteúdo é descartado), então incluir um módulo
         // diferiria de incluir o seu ficheiro.
         Value::Module(_) => {
-            return Err(vec![SourceDiagnostic::error(
-                path_span,
-                "cannot include a module value",
-            )
-            .with_hint("include the module's file path instead")]);
+            return Err(vec![key_diag(path_span, MessageKey::CannotIncludeModule, vec![])
+                .with_hint_key(Message::new(MessageKey::TryIncludeModuleFile, vec![]))]);
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                path_span,
-                format!(
-                    "expected path or module, found {}",
-                    super::operators::error_formatting::vanilla_type_name(&other)
-                ),
-            )]);
+            return Err(found_diags(path_span, &["path", "module"], &other));
         }
     };
 
     let src_id = source.id();
     // Detecção de ciclo via `Route::contains` real (ADR-0033, ADR-0036).
     if engine.route.contains(src_id) {
-        return Err(vec![SourceDiagnostic::error(path_span, "cyclic import")]);
+        return Err(key_diags(path_span, MessageKey::CyclicImport, vec![]));
     }
 
     super::syntax_diagnostics::validate_syntax(source.root(), |diagnostic| {
@@ -673,9 +663,12 @@ mod import_syntax_tests {
         assert_eq!(errors.len(), expected.len(), "{text}/{bad}: {errors:?}");
         for (actual, expected) in errors.iter().zip(expected) {
             assert_eq!(actual.severity, Severity::Error);
-            assert_eq!(actual.message, expected.message);
+            assert_eq!(actual.described(), format!("External({})", expected.message));
             assert_eq!(actual.span, expected.span);
-            assert_eq!(actual.hints, expected.hints);
+            assert_eq!(
+                actual.described_hints(),
+                expected.hints.iter().map(|hint| format!("External({hint})")).collect::<Vec<_>>()
+            );
             assert!(world.files["bad.typ"].span_byte_range(actual.span).is_some());
             assert_eq!(actual.trace.len(), trace.len(), "{text}: {:?}", actual.trace);
             for (point, name) in actual.trace.iter().zip(trace) {
@@ -754,7 +747,7 @@ mod import_syntax_tests {
         assert_eq!(warnings.len(), 1);
         assert_eq!(warnings[0].severity, Severity::Warning);
         assert_eq!(world.files["bad.typ"].span_byte_range(warnings[0].span), Some(0..2));
-        assert!(!warnings[0].hints.is_empty());
+        assert!(!warnings[0].described_hints().is_empty());
     }
     #[test]
     fn import_syntax_empty_markup_warnings_are_nonfatal_and_deduplicated() {
@@ -772,7 +765,7 @@ mod import_syntax_tests {
                     world.files["bad.typ"].span_byte_range(warning.span),
                     Some(range)
                 );
-                assert!(!warning.hints.is_empty());
+                assert!(!warning.described_hints().is_empty());
                 assert!(warning.trace.is_empty());
             }
         }
@@ -891,11 +884,11 @@ mod import_syntax_tests {
         assert_eq!(result_of("#import \"1.typ\" as one\n#let r = one.v"), Value::Int(3));
         assert_eq!(
             first_error("#let p = \"m.typ\"\n#import p"),
-            ("dynamic import requires an explicit name".into(), "p".into())
+            ("DynamicImportNeedsName".into(), "p".into())
         );
         assert_eq!(
             first_error("#import path(\"m.typ\")"),
-            ("dynamic import requires an explicit name".into(), "path(\"m.typ\")".into())
+            ("DynamicImportNeedsName".into(), "path(\"m.typ\")".into())
         );
     }
 
@@ -919,20 +912,20 @@ mod import_syntax_tests {
 
     #[test]
     fn import_sources_reject_closures_and_other_values() {
-        let closure = ("cannot import from user-defined functions".to_string(), "f".to_string());
+        let closure = ("CannotImportFromUserFunctions".to_string(), "f".to_string());
         assert_eq!(first_error("#let f(x) = x\n#import f: *"), closure);
         assert_eq!(first_error("#let f(x) = x\n#import f as g"), closure);
         assert_eq!(
             first_error("#let f(x) = x\n#import f.with(1): *"),
-            ("cannot import from user-defined functions".into(), "f.with(1)".into())
+            ("CannotImportFromUserFunctions".into(), "f.with(1)".into())
         );
         assert_eq!(
             first_error("#import 1: a"),
-            ("expected path, module, function, or type, found integer".into(), "1".into())
+            ("ExpectedFound(path|module|function|type, integer)".into(), "1".into())
         );
         assert_eq!(
             first_error("#let s = 1.5\n#import s as t"),
-            ("expected path, module, function, or type, found float".into(), "s".into())
+            ("ExpectedFound(path|module|function|type, float)".into(), "s".into())
         );
     }
 
@@ -944,23 +937,23 @@ mod import_syntax_tests {
         assert_eq!(result_of("#import \"m.typ\": n, n.w\n#let r = n.w + w"), Value::Int(4));
         assert_eq!(
             first_error("#import std: calc.pi.something"),
-            ("expected module, function, or type, found float".into(), "pi".into())
+            ("ExpectedFound(module|function|type, float)".into(), "pi".into())
         );
         assert_eq!(
             first_error("#let f(x) = x\n#let d = (f: f)\n#import \"m.typ\": v.x"),
-            ("expected module, function, or type, found integer".into(), "v".into())
+            ("ExpectedFound(module|function|type, integer)".into(), "v".into())
         );
-        assert_eq!(first_error("#import \"m.typ\": nope"), ("unresolved import".into(), "nope".into()));
+        assert_eq!(first_error("#import \"m.typ\": nope"), ("UnresolvedImport".into(), "nope".into()));
         let (main, errors) = errors_of("#import \"m.typ\": nope, v, n.nada", Features::empty());
         let found: Vec<_> = errors
             .iter()
-            .map(|e| (e.message.to_string(), main.text()[main.span_byte_range(e.span).unwrap()].to_string()))
+            .map(|e| (e.described().to_string(), main.text()[main.span_byte_range(e.span).unwrap()].to_string()))
             .collect();
         assert_eq!(
             found,
             vec![
-                ("unresolved import".to_string(), "nope".to_string()),
-                ("unresolved import".to_string(), "nada".to_string()),
+                ("UnresolvedImport".to_string(), "nope".to_string()),
+                ("UnresolvedImport".to_string(), "nada".to_string()),
             ]
         );
     }
@@ -978,7 +971,7 @@ mod import_syntax_tests {
             .unwrap();
             warnings
                 .iter()
-                .filter(|w| w.message == "unnecessary import rename to same name")
+                .filter(|w| w.described() == "UnnecessaryImportRename")
                 .map(|w| main.text()[main.span_byte_range(w.span).unwrap()].to_string())
                 .collect()
         };
@@ -991,13 +984,13 @@ mod import_syntax_tests {
     #[test]
     fn import_sources_feature_gated_items_follow_field_access() {
         let (main, errors) = errors_of("#import std: html", Features::empty());
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "cannot import `html` because the `html` feature is not enabled");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "ImportFeatureNotEnabled(html, html)");
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "html");
         assert_eq!(
-            errors[0].hints,
+            errors[0].described_hints(),
             vec![
-                "try enabling the `html` feature".to_string(),
-                "see https://typst.app/help/compiler-features for more details".to_string(),
+                "TryEnablingFeature(html)".to_string(),
+                "SeeCompilerFeatures".to_string(),
             ]
         );
         eval_ok("#import std: html", features(1));
@@ -1006,16 +999,16 @@ mod import_syntax_tests {
     #[test]
     fn import_sources_cycles_and_includes_use_language_messages() {
         let (_, errors) = errors_of("#import \"c.typ\"", Features::empty());
-        assert!(errors.iter().any(|e| e.message == "cyclic import"), "{errors:?}");
+        assert!(errors.iter().any(|e| e.described() == "CyclicImport"), "{errors:?}");
         let (_, errors) = errors_of("#include \"i.typ\"", Features::empty());
-        assert!(errors.iter().any(|e| e.message == "cyclic import"), "{errors:?}");
+        assert!(errors.iter().any(|e| e.described() == "CyclicImport"), "{errors:?}");
         assert_eq!(
             first_error("#include 1"),
-            ("expected path or module, found integer".into(), "1".into())
+            ("ExpectedFound(path|module, integer)".into(), "1".into())
         );
         let (main, errors) = errors_of("#import \"m.typ\" as m\n#include m", Features::empty());
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "cannot include a module value");
-        assert_eq!(errors[0].hints, vec!["include the module's file path instead".to_string()]);
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "CannotIncludeModule");
+        assert_eq!(errors[0].described_hints(), vec!["TryIncludeModuleFile".to_string()]);
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "m");
     }
 }
@@ -1094,7 +1087,7 @@ mod v16_c_structural_tests {
                     .unwrap_err();
             assert_eq!(
                 crate::entities::source_result::described(&errors[0]),
-                format!("expected path or module, found {kind}")
+                format!("ExpectedFound(path|module, {kind})")
             );
             assert_eq!(world.source.span_byte_range(errors[0].span), Some(9..text.len()));
             assert!(errors[0].trace.is_empty());

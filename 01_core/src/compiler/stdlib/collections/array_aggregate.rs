@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_aggregate.md
-//! @prompt-hash ccd3ddf2
+//! @prompt-hash 79c65a10
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -65,7 +65,7 @@ pub(super) fn array_product(arr: Vec<Value>, args: Args) -> SourceResult<Value> 
             product,
             value,
         )
-        .map_err(|message| external_diags(args.span, message))?;
+        .map_err(|message| message_diags(args.span, message))?;
     }
     Ok(product)
 }

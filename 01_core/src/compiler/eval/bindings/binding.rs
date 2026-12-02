@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/binding.md
-//! @prompt-hash 25258af0
+//! @prompt-hash 25368f06
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -21,7 +21,7 @@ use crate::entities::ast::expr::{
 };
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::compiler::stdlib::{external_diags, key_diag, key_diags};
+use crate::compiler::stdlib::{key_diag, key_diags, message_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -405,7 +405,7 @@ pub(in crate::compiler::eval) fn eval_assign(
                 _ => unreachable!("filtrado por eval_expr antes de chamar eval_assign"),
             };
             crate::compiler::eval::operators::eval_binary_op(underlying, current, rhs)
-                .map_err(|msg| external_diags(binary.span(), msg))?
+                .map_err(|msg| message_diags(binary.span(), msg))?
         }
     };
     *location = new_value;

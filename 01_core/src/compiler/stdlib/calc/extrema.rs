@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/extrema.md
-//! @prompt-hash 1b0c4d97
+//! @prompt-hash 892ea614
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -36,11 +36,7 @@ fn extremum(args: &Args, goal: Ordering) -> SourceResult<Value> {
     let mut result = first;
     for (index, value) in rest.iter().enumerate() {
         let ordering = compare(value, result).map_err(|message| {
-            vec![keyed(
-                positional_span(args, index + 1),
-                MessageKey::External,
-                vec![MessageArg::External(message)],
-            )]
+            crate::compiler::stdlib::message_diags(positional_span(args, index + 1), message)
         })?;
         if ordering == goal {
             result = value;

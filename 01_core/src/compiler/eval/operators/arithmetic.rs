@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/arithmetic.md
-//! @prompt-hash 43154a4d
+//! @prompt-hash 8ffa2787
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -17,6 +17,8 @@ use crate::entities::duration::Duration;
 use crate::entities::value::Value;
 
 use super::error_formatting::{binary_mismatch, unary_mismatch};
+use super::plain;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Avalia uma operação aritmética/booleana com semântica Typst.
 ///
@@ -25,42 +27,42 @@ use super::error_formatting::{binary_mismatch, unary_mismatch};
 /// - Int overflow → Err (checked_add/sub/mul/neg, como no original)
 /// - Float: IEEE 754 propagado silenciosamente (sem guarda NaN/Inf)
 /// - Divisão por zero → Err explícito (gate pré-match)
-pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, String> {
+pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
     if matches!(op, BinOp::Div) {
         match &rhs {
             Value::Int(n) => {
                 if *n == 0 {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Float(f) => {
                 if *f == 0.0 {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Decimal(d) => {
                 if d.0.is_zero() {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Length(l) => {
                 if l.is_zero() {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Relative(r) => {
                 if matches!((r.abs.is_zero(), r.rel == 0.0), (true, true)) {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Ratio(r) => {
                 if r.0 == 0.0 {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::Angle(a) => {
                 if a.to_rad() == 0.0 {
-                    return Err("cannot divide by zero".into());
+                    return Err(plain(MessageKey::CannotDivideByZero));
                 }
             }
             Value::None
@@ -101,7 +103,7 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
     match (op, lhs, rhs) {
         // ── Adição ──────────────────────────────────────────────────────────
         (BinOp::Add, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_add(b).ok_or("number too large")?))
+            Ok(Value::Int(a.checked_add(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
         }
         (BinOp::Add, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a + b)),
         (BinOp::Add, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a + b as f64)),
@@ -113,18 +115,18 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Add, Value::Decimal(a), Value::Int(b)) => {
             a.0.checked_add(Decimal::from_i64(b).0)
                 .map(|value| Value::Decimal(Decimal(value)))
-                .ok_or_else(|| "value is too large".to_string())
+                .ok_or_else(|| plain(MessageKey::ValueTooLarge))
         }
         (BinOp::Add, Value::Int(a), Value::Decimal(b)) => Decimal::from_i64(a)
             .0
             .checked_add(b.0)
             .map(|value| Value::Decimal(Decimal(value)))
-            .ok_or_else(|| "value is too large".to_string()),
+            .ok_or_else(|| plain(MessageKey::ValueTooLarge)),
         // P405 — adição Duration homogénea (Passo 850: com sinal).
         (BinOp::Add, Value::Duration(a), Value::Duration(b)) => {
             match a.nanos.checked_add(b.nanos) {
                 Some(sum) => Ok(Value::Duration(Duration::from_nanos(sum))),
-                None => Err("overflow em duration + duration".into()),
+                None => Err(plain(MessageKey::ResultOutOfRange)),
             }
         }
         // A duration moves a datetime; out of the calendar is an error, not a crash.
@@ -132,7 +134,7 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         | (BinOp::Add, Value::Duration(b), Value::Datetime(a)) => a
             .shifted(b.nanos)
             .map(Value::Datetime)
-            .ok_or_else(|| "the result is out of range".to_string()),
+            .ok_or_else(|| plain(MessageKey::ResultOutOfRange)),
         (BinOp::Add, Value::Str(a), Value::Str(b)) => Ok(Value::Str(a + b.as_str())),
         (BinOp::Add, Value::Content(a), Value::Content(b)) => {
             Ok(Value::Content(concat_content(a, b)))
@@ -184,7 +186,7 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Add, Value::None, a @ Value::Args(_)) => Ok(a),
         // ── Subtracção ──────────────────────────────────────────────────────
         (BinOp::Sub, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_sub(b).ok_or("number too large")?))
+            Ok(Value::Int(a.checked_sub(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
         }
         (BinOp::Sub, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a - b)),
         (BinOp::Sub, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a - b as f64)),
@@ -196,18 +198,18 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Sub, Value::Decimal(a), Value::Int(b)) => {
             a.0.checked_sub(Decimal::from_i64(b).0)
                 .map(|value| Value::Decimal(Decimal(value)))
-                .ok_or_else(|| "value is too large".to_string())
+                .ok_or_else(|| plain(MessageKey::ValueTooLarge))
         }
         (BinOp::Sub, Value::Int(a), Value::Decimal(b)) => Decimal::from_i64(a)
             .0
             .checked_sub(b.0)
             .map(|value| Value::Decimal(Decimal(value)))
-            .ok_or_else(|| "value is too large".to_string()),
+            .ok_or_else(|| plain(MessageKey::ValueTooLarge)),
         // P405 — subtracção Duration homogénea (Passo 850: com sinal).
         (BinOp::Sub, Value::Duration(a), Value::Duration(b)) => {
             match a.nanos.checked_sub(b.nanos) {
                 Some(diff) => Ok(Value::Duration(Duration::from_nanos(diff))),
-                None => Err("underflow em duration - duration".into()),
+                None => Err(plain(MessageKey::ResultOutOfRange)),
             }
         }
         (BinOp::Sub, Value::Datetime(a), Value::Duration(b)) => b
@@ -215,13 +217,21 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
             .checked_neg()
             .and_then(|nanos| a.shifted(nanos))
             .map(Value::Datetime)
-            .ok_or_else(|| "the result is out of range".to_string()),
+            .ok_or_else(|| plain(MessageKey::ResultOutOfRange)),
         (BinOp::Sub, Value::Datetime(a), Value::Datetime(b)) => {
-            a.since(&b).map(|nanos| Value::Duration(Duration::from_nanos(nanos)))
+            a.since(&b).map(|nanos| Value::Duration(Duration::from_nanos(nanos))).ok_or_else(|| {
+                Message::new(
+                    MessageKey::CannotSubtract,
+                    vec![
+                        MessageArg::Type(b.kind().to_string()),
+                        MessageArg::Type(a.kind().to_string()),
+                    ],
+                )
+            })
         }
         // ── Multiplicação ────────────────────────────────────────────────────
         (BinOp::Mul, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_mul(b).ok_or("number too large")?))
+            Ok(Value::Int(a.checked_mul(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
         }
         (BinOp::Mul, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a * b)),
         (BinOp::Mul, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a * b as f64)),
@@ -233,19 +243,19 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Mul, Value::Decimal(a), Value::Int(b)) => {
             a.0.checked_mul(Decimal::from_i64(b).0)
                 .map(|value| Value::Decimal(Decimal(value)))
-                .ok_or_else(|| "value is too large".to_string())
+                .ok_or_else(|| plain(MessageKey::ValueTooLarge))
         }
         (BinOp::Mul, Value::Int(a), Value::Decimal(b)) => Decimal::from_i64(a)
             .0
             .checked_mul(b.0)
             .map(|value| Value::Decimal(Decimal(value)))
-            .ok_or_else(|| "value is too large".to_string()),
+            .ok_or_else(|| plain(MessageKey::ValueTooLarge)),
         // P405 — multiplicação Duration por Int/Float (Passo 850: com sinal).
         (BinOp::Mul, Value::Duration(d), Value::Int(n))
         | (BinOp::Mul, Value::Int(n), Value::Duration(d)) => {
             match d.nanos.checked_mul(n as i128) {
                 Some(prod) => Ok(Value::Duration(Duration::from_nanos(prod))),
-                None => Err("overflow em duration * int".into()),
+                None => Err(plain(MessageKey::ResultOutOfRange)),
             }
         }
         (BinOp::Mul, Value::Duration(d), Value::Float(f))
@@ -260,19 +270,21 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Mul, Value::Array(a), Value::Int(n))
         | (BinOp::Mul, Value::Int(n), Value::Array(a)) => {
             if n < 0 {
-                return Err("number must be at least zero".into());
+                return Err(plain(MessageKey::NumberMustBeAtLeastZero));
             }
             let count = a
                 .len()
                 .checked_mul(n as usize)
-                .ok_or_else(|| format!("cannot repeat this array {n} times"))?;
+                .ok_or_else(|| {
+                    Message::new(MessageKey::CannotRepeatArray, vec![MessageArg::Int(n)])
+                })?;
             Ok(Value::Array(a.iter().cloned().cycle().take(count).collect()))
         }
         // ref: lab/typst-original/crates/typst-library/src/foundations/ops.rs:276-277
         // Content repeats as a sequence of copies.
         (BinOp::Mul, Value::Content(c), Value::Int(n))
         | (BinOp::Mul, Value::Int(n), Value::Content(c)) => {
-            let count = usize::try_from(n).map_err(|_| "number must be at least zero")?;
+            let count = usize::try_from(n).map_err(|_| plain(MessageKey::NumberMustBeAtLeastZero))?;
             Ok(Value::Content(Content::sequence(vec![c; count])))
         }
         // P818-e — Str * Int / Int * Str (paridade `Str::repeat`, vanilla
@@ -283,10 +295,10 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Mul, Value::Str(s), Value::Int(n))
         | (BinOp::Mul, Value::Int(n), Value::Str(s)) => {
             if n < 0 {
-                return Err("number must be at least zero".into());
+                return Err(plain(MessageKey::NumberMustBeAtLeastZero));
             }
             if s.len().checked_mul(n as usize).is_none() {
-                return Err(format!("cannot repeat this string {n} times"));
+                return Err(Message::new(MessageKey::CannotRepeatString, vec![MessageArg::Int(n)]));
             }
             Ok(Value::Str(s.as_str().repeat(n as usize).into()))
         }
@@ -315,29 +327,29 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         (BinOp::Div, Value::Decimal(a), Value::Int(b)) => {
             a.0.checked_div(Decimal::from_i64(b).0)
                 .map(|value| Value::Decimal(Decimal(value)))
-                .ok_or_else(|| "value is too large".to_string())
+                .ok_or_else(|| plain(MessageKey::ValueTooLarge))
         }
         (BinOp::Div, Value::Int(a), Value::Decimal(b)) => Decimal::from_i64(a)
             .0
             .checked_div(b.0)
             .map(|value| Value::Decimal(Decimal(value)))
-            .ok_or_else(|| "value is too large".to_string()),
+            .ok_or_else(|| plain(MessageKey::ValueTooLarge)),
         // P405 — divisão Duration por Int/Float/Duration (Passo 850: com sinal).
         (BinOp::Div, Value::Duration(d), Value::Int(n)) => {
             if n == 0 {
-                return Err("divisão por zero".into());
+                return Err(plain(MessageKey::CannotDivideByZero));
             }
             Ok(Value::Duration(Duration::from_nanos(d.nanos / n as i128)))
         }
         (BinOp::Div, Value::Duration(d), Value::Float(f)) => {
             if f == 0.0 {
-                return Err("divisão por zero".into());
+                return Err(plain(MessageKey::CannotDivideByZero));
             }
             Ok(Value::Duration(Duration::from_nanos((d.nanos as f64 / f) as i128)))
         }
         (BinOp::Div, Value::Duration(a), Value::Duration(b)) => {
             if b.nanos == 0 {
-                return Err("divisão por zero".into());
+                return Err(plain(MessageKey::CannotDivideByZero));
             }
             Ok(Value::Float(a.nanos as f64 / b.nanos as f64))
         }
@@ -363,7 +375,7 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
             };
             result
                 .map(Value::Float)
-                .ok_or_else(|| "cannot divide these two relative lengths".to_string())
+                .ok_or_else(|| plain(MessageKey::CannotDivideRelativeLengths))
         }
         // P818-d — Ratio / Ratio (vanilla `ops.rs:323`). `Value::Ratio` não
         // é produzível por sintaxe de utilizador no cristalino, mas o braço
@@ -551,7 +563,7 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
             };
             result
                 .map(Value::Float)
-                .ok_or_else(|| "cannot divide these two lengths".to_string())
+                .ok_or_else(|| plain(MessageKey::CannotDivideLengths))
         }
         // ── Alinhamento (Passo 84.5, encerra DEBT-36) ────────────────────────
         // `center + bottom` → Align2D { h: Center, v: Bottom }.
@@ -559,19 +571,30 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, S
         // dois H, dois V, ou qualquer combinação que tente sobrepor o mesmo
         // eixo retorna `Err`.
         (BinOp::Add, Value::Align(a), Value::Align(b)) => {
-            let h_conflict = a.h.is_some() && b.h.is_some();
-            let v_conflict = a.v.is_some() && b.v.is_some();
-            if h_conflict && v_conflict {
-                Err("cannot add two 2D alignments".to_string())
-            } else if h_conflict {
-                Err("cannot add two horizontal alignments".to_string())
-            } else if v_conflict {
-                Err("cannot add two vertical alignments".to_string())
-            } else {
-                Ok(Value::Align(crate::entities::layout_types::Align2D {
+            // The language's classes: horizontal only, vertical only, or both axes.
+            let class = |align: &crate::entities::layout_types::Align2D| {
+                (align.h.is_some(), align.v.is_some())
+            };
+            match (class(&a), class(&b)) {
+                ((true, false), (true, false)) => {
+                    Err(plain(MessageKey::CannotAddTwoHorizontalAlignments))
+                }
+                ((false, true), (false, true)) => {
+                    Err(plain(MessageKey::CannotAddTwoVerticalAlignments))
+                }
+                ((true, true), (true, true)) => {
+                    Err(plain(MessageKey::CannotAddTwoBothAlignments))
+                }
+                ((true, false), (true, true)) | ((true, true), (true, false)) => {
+                    Err(plain(MessageKey::CannotAddHorizontalAndBoth))
+                }
+                ((false, true), (true, true)) | ((true, true), (false, true)) => {
+                    Err(plain(MessageKey::CannotAddVerticalAndBoth))
+                }
+                _ => Ok(Value::Align(crate::entities::layout_types::Align2D {
                     h: a.h.or(b.h),
                     v: a.v.or(b.v),
-                }))
+                })),
             }
         }
         // ── Fronteira — combinações inválidas ────────────────────────────
@@ -608,10 +631,10 @@ fn sanitize_length_nan(
 ///
 /// Int negation usa `checked_neg` para retornar Err em overflow
 /// (mesma política do original).
-pub(crate) fn eval_unary_op(op: UnOp, operand: Value) -> Result<Value, String> {
+pub(crate) fn eval_unary_op(op: UnOp, operand: Value) -> Result<Value, Message> {
     match (op, operand) {
         (UnOp::Neg, Value::Int(i)) => {
-            Ok(Value::Int(i.checked_neg().ok_or("number too large")?))
+            Ok(Value::Int(i.checked_neg().ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
         }
         (UnOp::Neg, Value::Float(f)) => Ok(Value::Float(-f)),
         // P404 — negação Decimal.
@@ -731,15 +754,15 @@ mod tests {
         use crate::entities::world_types::Datetime;
         assert_eq!(
             eval_unary_op(UnOp::Pos, Value::Bool(true)).unwrap_err(),
-            "cannot apply '+' to boolean"
+            "CannotApplyUnary(+, boolean)"
         );
         assert_eq!(
             eval_unary_op(UnOp::Pos, Value::Str("x".into())).unwrap_err(),
-            "cannot apply unary '+' to string"
+            "CannotApplyUnaryPlus(string)"
         );
         assert_eq!(
             eval_unary_op(UnOp::Neg, Value::Bool(true)).unwrap_err(),
-            "cannot apply '-' to boolean"
+            "CannotApplyUnary(-, boolean)"
         );
         assert_eq!(
             eval_unary_op(
@@ -747,11 +770,11 @@ mod tests {
                 Value::Datetime(Datetime::new_date(2020, 1, 1).unwrap())
             )
             .unwrap_err(),
-            "cannot apply unary '-' to datetime"
+            "CannotApplyUnaryMinus(datetime)"
         );
         assert_eq!(
             eval_unary_op(UnOp::Not, Value::Int(1)).unwrap_err(),
-            "cannot apply 'not' to integer"
+            "CannotApplyUnary(not, integer)"
         );
     }
 
@@ -782,16 +805,16 @@ mod tests {
         );
         assert_eq!(
             eval_binary_op(BinOp::Div, d("1"), Value::Int(0)).unwrap_err(),
-            "cannot divide by zero"
+            "CannotDivideByZero"
         );
         assert_eq!(
             eval_binary_op(BinOp::Div, Value::Int(1), d("0.00")).unwrap_err(),
-            "cannot divide by zero"
+            "CannotDivideByZero"
         );
         assert_eq!(
             eval_binary_op(BinOp::Add, d("79228162514264337593543950335"), Value::Int(1))
                 .unwrap_err(),
-            "value is too large"
+            "ValueTooLarge"
         );
     }
 
@@ -921,7 +944,7 @@ mod tests {
         // C1=T, C2=T: r.abs.is_zero() && r.rel == 0.0 -> erro de divisão por zero
         let rel_zero = Value::Relative(Rel { rel: 0.0, abs: Length::ZERO });
         let res = apply_binary(BinOp::Div, Value::Int(10), rel_zero);
-        assert_eq!(res.unwrap_err(), "cannot divide by zero");
+        assert_eq!(res.unwrap_err(), "CannotDivideByZero");
     }
 
     #[test]
@@ -930,7 +953,7 @@ mod tests {
         let rel_non_zero = Value::Relative(Rel { rel: 0.5, abs: Length::ZERO });
         let res = apply_binary(BinOp::Div, Value::Int(10), rel_non_zero);
         assert!(res.is_err());
-        assert_ne!(res.unwrap_err(), "cannot divide by zero");
+        assert_ne!(res.unwrap_err(), "CannotDivideByZero");
     }
 
     #[test]
@@ -939,7 +962,7 @@ mod tests {
         let rel_abs_non_zero = Value::Relative(Rel { rel: 0.0, abs: Length::pt(10.0) });
         let res = apply_binary(BinOp::Div, Value::Int(10), rel_abs_non_zero);
         assert!(res.is_err());
-        assert_ne!(res.unwrap_err(), "cannot divide by zero");
+        assert_ne!(res.unwrap_err(), "CannotDivideByZero");
     }
 }
 
@@ -963,7 +986,7 @@ mod v16_c_structural_tests {
         ] {
             assert_eq!(
                 apply_binary(BinOp::Div, Value::Bool(true), rhs).unwrap_err(),
-                "cannot divide by zero"
+                "CannotDivideByZero"
             );
         }
         for rhs in [
@@ -982,7 +1005,7 @@ mod v16_c_structural_tests {
             Value::Duration(Duration::from_nanos(0)),
         ] {
             let error = apply_binary(BinOp::Div, Value::Bool(true), rhs).unwrap_err();
-            assert_ne!(error, "cannot divide by zero");
+            assert_ne!(error, "CannotDivideByZero");
         }
         assert_eq!(
             apply_binary(BinOp::Div, Value::Int(6), Value::Int(2)).unwrap(),

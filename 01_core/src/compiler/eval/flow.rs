@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/flow.md
-//! @prompt-hash 9cb9c366
+//! @prompt-hash 35e492e3
 //! @layer L1
 //! @updated 2026-07-09
 //!
@@ -8,7 +8,7 @@
 //! contexto. Extraído para módulo próprio no Passo 635, espelhando
 //! `typst-eval/src/flow.rs` do vanilla.
 
-use crate::entities::source_result::SourceDiagnostic;
+use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -29,14 +29,16 @@ impl FlowEvent {
     pub fn forbidden(&self) -> SourceDiagnostic {
         match *self {
             Self::Break(span) => {
-                SourceDiagnostic::error(span, "cannot break outside of loop")
+                SourceDiagnostic::error_key(span, Message::new(MessageKey::CannotBreakOutsideLoop, vec![]))
             }
-            Self::Continue(span) => {
-                SourceDiagnostic::error(span, "cannot continue outside of loop")
-            }
-            Self::Return(span, _, _) => {
-                SourceDiagnostic::error(span, "cannot return outside of function")
-            }
+            Self::Continue(span) => SourceDiagnostic::error_key(
+                span,
+                Message::new(MessageKey::CannotContinueOutsideLoop, vec![]),
+            ),
+            Self::Return(span, _, _) => SourceDiagnostic::error_key(
+                span,
+                Message::new(MessageKey::CannotReturnOutsideFunction, vec![]),
+            ),
         }
     }
 }
@@ -48,19 +50,19 @@ mod tests {
     #[test]
     fn break_forbidden_message() {
         let diag = FlowEvent::Break(Span::detached()).forbidden();
-        assert_eq!(diag.message, "cannot break outside of loop");
+        assert_eq!(diag.described(), "CannotBreakOutsideLoop");
     }
 
     #[test]
     fn continue_forbidden_message() {
         let diag = FlowEvent::Continue(Span::detached()).forbidden();
-        assert_eq!(diag.message, "cannot continue outside of loop");
+        assert_eq!(diag.described(), "CannotContinueOutsideLoop");
     }
 
     #[test]
     fn return_forbidden_message() {
         let diag = FlowEvent::Return(Span::detached(), None, false).forbidden();
-        assert_eq!(diag.message, "cannot return outside of function");
+        assert_eq!(diag.described(), "CannotReturnOutsideFunction");
     }
 
     #[test]

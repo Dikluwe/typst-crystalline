@@ -1,16 +1,18 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/schema.md
-//! @prompt-hash bcb7e81a
+//! @prompt-hash e3d4dd26
 //! @layer L1
 //! @updated 2026-11-24
 //!
 //! Propriedades configuráveis por elemento e os tipos que cada uma admite.
 
 use crate::compiler::eval::bindings::native_element_fields;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::func::{Func, FuncRepr};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, found_length_diags, unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::SourceResult;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::value::Value;
@@ -78,38 +80,26 @@ fn check_argument(
     arg: &ArgOccurrence,
     args: &Args,
 ) -> SourceResult<()> {
-    let error = |span: crate::entities::span::Span, message: String| {
-        Err(vec![SourceDiagnostic::error(span.or(args.span), message)])
-    };
     let Some(name) = arg.name.as_deref() else {
         return if matches!(element, "columns" | "rotate" | "scale") {
             Ok(())
         } else {
-            error(arg.span, "unexpected argument".into())
+            Err(unexpected_arg_diags(arg.span.or(args.span)))
         };
     };
     let Some((_, types)) = schema.iter().find(|(property, _)| *property == name) else {
-        return error(arg.span, format!("unexpected argument: {name}"));
+        return Err(unexpected_named_diags(arg.span.or(args.span), name));
     };
     if types.is_empty() || admits(types, &arg.value) {
         return Ok(());
     }
     let literal = types.contains('"') && matches!(arg.value, Value::Str(_));
-    let found = if literal {
-        String::new()
-    } else {
-        format!(", found {}", vanilla_type_name(&arg.value))
-    };
-    let mut diagnostic = SourceDiagnostic::error(
-        arg.value_span.or(args.span),
-        format!("expected {types}{found}"),
-    );
-    let length = admits_type_name(types, "length");
-    if let (Value::Int(number), true) = (&arg.value, length) {
-        diagnostic = diagnostic
-            .with_hint(format!("a length needs a unit - did you mean {number}pt?"));
+    let accepted: Vec<&str> = type_names(types).collect();
+    let span = arg.value_span.or(args.span);
+    if literal {
+        return Err(vec![expected_diag(span, &accepted)]);
     }
-    Err(vec![diagnostic])
+    Err(found_length_diags(span, &accepted, &arg.value))
 }
 
 fn type_names(types: &str) -> impl Iterator<Item = &str> {
@@ -1485,17 +1475,17 @@ mod tests {
     }
 
     fn message(element: &str, args: &Args) -> String {
-        check(element, args).unwrap_err()[0].message.to_string()
+        check(element, args).unwrap_err()[0].described()
     }
 
     #[test]
     fn names_positionals_and_unlisted_elements() {
         assert_eq!(
             message("table", &named("nao", Value::None)),
-            "unexpected argument: nao"
+            "UnexpectedNamedArgument(nao)"
         );
         let positional = Args::positional(vec![Value::Int(1)]);
-        assert_eq!(message("table", &positional), "unexpected argument");
+        assert_eq!(message("table", &positional), "UnexpectedArgument");
         assert!(check("columns", &positional).is_ok());
         assert!(check("elemento-desconhecido", &positional).is_ok());
     }
@@ -1514,15 +1504,15 @@ mod tests {
         }
         assert_eq!(
             message("image", &named("fit", Value::Str("x".into()))),
-            "expected \"cover\", \"contain\", or \"stretch\""
+            "Expected(\"cover\"|\"contain\"|\"stretch\")"
         );
         assert_eq!(
             message("image", &named("fit", Value::Int(1))),
-            "expected \"cover\", \"contain\", or \"stretch\", found integer"
+            "ExpectedFound(\"cover\"|\"contain\"|\"stretch\", integer)"
         );
         assert_eq!(
             message("block", &named("above", Value::Str("x".into()))),
-            "expected relative length, fraction, or auto, found string"
+            "ExpectedFound(relative length|fraction|auto, string)"
         );
     }
 

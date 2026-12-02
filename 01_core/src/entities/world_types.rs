@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/world_types.md
-//! @prompt-hash 337977d6
+//! @prompt-hash 14340cf0
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -230,16 +230,16 @@ impl Datetime {
         Some(Self { date: Some(date), time })
     }
 
-    /// The nanoseconds from `other` to `self`; both must be of one kind.
-    pub fn since(&self, other: &Self) -> Result<i128, String> {
+    /// The nanoseconds from `other` to `self`; `None` when they are not of one kind.
+    pub fn since(&self, other: &Self) -> Option<i128> {
         if self.kind() != other.kind() {
-            return Err(format!("cannot subtract {} from {}", other.kind(), self.kind()));
+            return None;
         }
         let at = |value: &Self| {
             value.date.map_or(0, |date| i128::from(days_from_civil(&date)) * NANOS_PER_DAY)
                 + value.time.map_or(0, time_nanos)
         };
-        Ok(at(self) - at(other))
+        Some(at(self) - at(other))
     }
 }
 

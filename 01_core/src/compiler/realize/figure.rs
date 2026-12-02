@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash e5419610
+//! @prompt-hash bd7ea881
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -270,7 +270,7 @@ pub(super) fn realize_children(
             Value::Content(Content::Parbreak),
         )
         .map_err(|message| {
-            vec![SourceDiagnostic::error(figure.body.source_span(), message)]
+            crate::compiler::stdlib::message_diags(figure.body.source_span(), message)
         })?;
         let Value::Content(body) = joined else {
             unreachable!("joining two Content values returns Content");
@@ -586,8 +586,8 @@ mod nested_supplement_tests {
             .expect_err("invalid show return stays rejected");
         assert!(
             errors.iter().any(|error| error
-                .message
-                .contains("show rule deve retornar Content ou String, recebeu int")),
+                .described()
+                .contains("ShowRuleMustReturnContent(integer)")),
             "{errors:?}"
         );
     }

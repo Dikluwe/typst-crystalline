@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/font_dict.md
-//! @prompt-hash 48139a74
+//! @prompt-hash a7101dd3
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -16,7 +16,10 @@ use crate::compiler::eval::{eval_expr, EvalContext};
 use crate::compiler::scopes::Scopes;
 use crate::entities::ast::expr::{Dict, DictItem, Expr};
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, found_diags, key_diags, unexpected_key_diag,
+};
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -44,10 +47,7 @@ pub(crate) fn parse_font_dict_named_fields<'a>(
         let named = match item {
             DictItem::Named(n) => n,
             _ => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "font dict named fields must use identifiers as keys".to_string(),
-                )]);
+                return Err(key_diags(span, MessageKey::FontDictFieldsNamed, vec![]));
             }
         };
 
@@ -57,26 +57,14 @@ pub(crate) fn parse_font_dict_named_fields<'a>(
         match field {
             "family" => {
                 if !matches!(value, Value::Str(_) | Value::Regex(_)) {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "font dict field 'family' expects string or regex, recebeu {}",
-                            value.type_name()
-                        ),
-                    )]);
+                    return Err(found_diags(span, &["string", "regex"], &value));
                 }
                 family = Some(value);
             }
             "variant" => match value {
                 Value::Str(s) => variant = Some(s),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "font dict field 'variant' expects string, recebeu {}",
-                            other.type_name()
-                        ),
-                    )]);
+                    return Err(found_diags(span, &["string"], &other));
                 }
             },
             "weight" => {
@@ -84,13 +72,7 @@ pub(crate) fn parse_font_dict_named_fields<'a>(
                     Value::Int(n) => EcoString::from(n.to_string()),
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "font dict field 'weight' expects integer or string, recebeu {}",
-                                other.type_name()
-                            ),
-                        )]);
+                        return Err(found_diags(span, &["integer", "string"], &other));
                     }
                 };
                 weight = Some(s);
@@ -98,42 +80,27 @@ pub(crate) fn parse_font_dict_named_fields<'a>(
             "style" => match value {
                 Value::Str(s) => style = Some(s),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "font dict field 'style' expects string, recebeu {}",
-                            other.type_name()
-                        ),
-                    )]);
+                    return Err(found_diags(span, &["string"], &other));
                 }
             },
             "fallback" => match value {
                 Value::Bool(b) => fallback = b,
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "font dict field 'fallback' expects boolean, recebeu {}",
-                            other.type_name()
-                        ),
-                    )]);
+                    return Err(found_diags(span, &["boolean"], &other));
                 }
             },
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![unexpected_key_diag(
                     span,
-                    format!("unknown font dict field: {}", other),
+                    other,
+                    &["family", "variant", "weight", "style", "fallback"],
                 )]);
             }
         }
     }
 
-    let family = family.ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            span,
-            "font dict missing field 'family'".to_string(),
-        )]
-    })?;
+    let family = family
+        .ok_or_else(|| key_diags(span, MessageKey::FontDictFamilyMissing, vec![]))?;
 
     if !fallback {
         // `fallback: false` semanticamente força fonte única. Como a forma
@@ -180,21 +147,12 @@ pub(crate) fn parse_font_dict_legacy<'a>(
                         match eval_expr(Expr::FuncCall(call), scopes, ctx, engine)? {
                             Value::Regex(re) => Value::Regex(re),
                             other => {
-                                return Err(vec![SourceDiagnostic::error(
-                                    span,
-                                    format!(
-                                        "font dict key must be string or regex, recebeu {}",
-                                        other.type_name()
-                                    ),
-                                )]);
+                                return Err(found_diags(span, &["string", "regex"], &other));
                             }
                         }
                     }
                     _other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            "font dict key must be string or regex".to_string(),
-                        )]);
+                        return Err(vec![expected_diag(span, &["string", "regex"])]);
                     }
                 };
                 let value = eval_expr(keyed.expr(), scopes, ctx, engine)?;
@@ -211,10 +169,7 @@ pub(crate) fn parse_font_dict_legacy<'a>(
                 (name_val, variants)
             }
             DictItem::Spread(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "font dict spread not supported".to_string(),
-                )]);
+                return Err(key_diags(span, MessageKey::FontDictSpreadUnsupported, vec![]));
             }
         };
         let mut entry: IndexMap<EcoString, Value, FxBuildHasher> = IndexMap::default();
@@ -223,10 +178,7 @@ pub(crate) fn parse_font_dict_legacy<'a>(
         items.push(Value::Dict(entry));
     }
     if items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "font dict must not be empty".to_string(),
-        )]);
+        return Err(key_diags(span, MessageKey::FontFallbackEmpty, vec![]));
     }
     Ok(items)
 }
@@ -241,20 +193,11 @@ pub(crate) fn variants_from_value(value: Value, span: Span) -> SourceResult<Vec<
                 if let Value::Str(s) = v {
                     vs.push(Value::Str(s.clone()));
                 } else {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "font variants must be strings".to_string(),
-                    )]);
+                    return Err(vec![expected_diag(span, &["string"])]);
                 }
             }
             Ok(vs)
         }
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "font dict value must be string or array of strings, recebeu {}",
-                other.type_name()
-            ),
-        )]),
+        other => Err(found_diags(span, &["string", "array"], &other)),
     }
 }

@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/operators/mod
-Hash do Código: 9555d34c
+Hash do Código: 62117c5c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/mod.rs`
@@ -37,3 +37,7 @@ Boolean short-circuit and percent-literal construction belong to
 00_nucleo/prompts/core/compiler/eval/mod.md. Code-block and loop accumulation call join
 but do not transfer their evaluation order to the operator module. Language
 equality remains distinct from Rust PartialEq and internal observation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`eval_binary_op` and `eval_unary_op` return a keyed `Message` instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

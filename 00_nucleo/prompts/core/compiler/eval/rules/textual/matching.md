@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual/matching
-Hash do Código: d0144b3b
+Hash do Código: 6d6dd5f7
 
 
 
@@ -258,3 +258,7 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 Expose the complete Symbol text to textual regex matching and significant bounds. Native text-element filters remain separate from regex/literal selectors; no grouping across mathematical elements is introduced.
 
 Candidate1 realization regression fails on math regex: Symbol has textual payload but significant_bounds excludes it. Treat a nonempty Symbol string as significant over its entire byte range, matching Text bounds without trimming or changing text-edge policy.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Textual show rules report `MaxShowRuleDepth` and `ShowRuleMustReturnContent`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

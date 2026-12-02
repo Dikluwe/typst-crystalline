@@ -1,5 +1,5 @@
 # L0 — compiler/eval/closures
-Hash do Código: a08f0ded
+Hash do Código: 85021a71
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/closures.rs`
@@ -69,3 +69,7 @@ Execute no rule, anticipate no body and install no global rule in evaluation;
 change no public signature. Function closures and absent snapshots retain
 existing behavior. This ADR-0127 continuous-flow correction repairs internal
 identity collision inside the existing phase.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Argument errors of closures use `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`; the invalid parameter pattern is the Crystalline-only `InvalidParameterPattern`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

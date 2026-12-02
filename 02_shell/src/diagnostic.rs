@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash e09b6506
+//! @prompt-hash f3858bb9
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -160,7 +160,7 @@ pub fn message_text(diag: &SourceDiagnostic) -> String {
 }
 
 /// The hints of a diagnostic: legacy hints first, then keyed hints rendered.
-fn hint_texts(diag: &SourceDiagnostic) -> Vec<String> {
+pub fn hint_texts(diag: &SourceDiagnostic) -> Vec<String> {
     diag.hints
         .iter()
         .cloned()

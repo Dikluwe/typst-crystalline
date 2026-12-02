@@ -22,6 +22,7 @@ use crate::entities::introspector::Introspector;
 use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
+use crate::entities::source_result::{Message, MessageKey};
 
 #[test]
 fn default_contract_eval_context_preserves_settings_budget_and_isolation() {
@@ -337,7 +338,7 @@ mod regressions {
     /// legacy text; lists of types are joined with `|`.
     fn described(d: &crate::entities::source_result::SourceDiagnostic) -> String {
         use crate::entities::source_result::MessageArg;
-        let Some(message) = &d.keyed else { return d.message.clone() };
+        let Some(message) = &d.keyed else { return d.described().clone() };
         if message.args.is_empty() {
             return message.key.name().to_string();
         }
@@ -494,10 +495,10 @@ mod regressions {
     #[test]
     fn ts1_text_argument_diagnostics_and_causal_spans() {
         for (src, expected, token) in [
-            ("#text(size:12)[A]", "expected length, found integer", "12"),
+            ("#text(size:12)[A]", "ExpectedFound(length, integer)", "12"),
             ("#text(18pt,size:20pt)[A]", "ExpectedFound(content, length)", "18pt"),
             ("#text([A],[B])", "UnexpectedArgument", "[B]"),
-            ("#set text(18pt,20pt)\nA", "unexpected argument", "20pt"),
+            ("#set text(18pt,20pt)\nA", "UnexpectedArgument", "20pt"),
             ("#text(body:[A])", "PositionalNamed(body)", "body:[A]"),
         ] {
             let world = MockWorld::new(src);
@@ -505,14 +506,14 @@ mod regressions {
             assert_eq!(crate::entities::source_result::described(&errors[0]), expected, "{src}");
             let range = world.source.span_byte_range(errors[0].span).unwrap();
             assert_eq!(&src[range], token, "{src}");
-            if expected == "expected length, found integer" {
+            if expected == "ExpectedFound(length, integer)" {
                 assert_eq!(
-                    errors[0].hints,
-                    ["a length needs a unit - did you mean 12pt?"]
+                    errors[0].described_hints(),
+                    ["TryLengthUnit(12)"]
                 );
             }
-            if expected == "the argument `body` is positional" {
-                assert_eq!(errors[0].hints, ["try removing `body:`"]);
+            if expected == "PositionalNamed(body)" {
+                assert_eq!(errors[0].described_hints(), ["TryRemovingName(body)"]);
             }
         }
     }
@@ -1620,11 +1621,11 @@ mod regressions {
         assert!(
             !diags
                 .iter()
-                .any(|d| d.message.contains("math.mat") && d.message.contains("gap")),
+                .any(|d| d.described().contains("math.mat") && d.described().contains("gap")),
             "math.mat(gap:) implementado não pode emitir aviso: {diags:?}"
         );
         assert!(
-            !diags.iter().any(|d| d.message.contains("target ''")),
+            !diags.iter().any(|d| d.described().contains("target ''")),
             "o aviso do alvo vazio não pode sobreviver: {diags:?}"
         );
     }
@@ -1636,9 +1637,9 @@ mod regressions {
         let source = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &source)
             .expect_err("parâmetro fora da linguagem tem de ser erro");
-        let msg = err[0].message.to_string();
+        let msg = err[0].described().to_string();
         assert!(
-            msg.contains("unexpected argument") && msg.contains("lower"),
+            msg.contains("UnexpectedNamedArgument") && msg.contains("lower"),
             "mensagem tem de espelhar a do vanilla, obteve: {msg}"
         );
     }
@@ -2792,12 +2793,12 @@ mod regressions {
         let world = MockWorld::new("#show heading: it => [= Z]\n= a");
         let err = eval_for_test(&world, &world.source)
             .expect_err("fresh equal headings do not terminate");
-        assert_eq!(err[0].message, "maximum show rule depth exceeded");
+        assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             [
-                "maybe a show rule matches its own output",
-                "maybe there are too deeply nested elements"
+                "MaybeShowRuleMatchesOwnOutput",
+                "MaybeTooDeeplyNested"
             ]
         );
     }
@@ -2809,12 +2810,12 @@ mod regressions {
         );
         let err = eval_for_test(&world, &world.source)
             .expect_err("fresh cyclic headings do not terminate");
-        assert_eq!(err[0].message, "maximum show rule depth exceeded");
+        assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             [
-                "maybe a show rule matches its own output",
-                "maybe there are too deeply nested elements"
+                "MaybeShowRuleMatchesOwnOutput",
+                "MaybeTooDeeplyNested"
             ]
         );
     }
@@ -2826,12 +2827,12 @@ mod regressions {
             "#show heading: it => { if it.body == [a] {[= b]} else {[= a]} }\n= a",
         );
         let err = eval_for_test(&world, &world.source).expect_err("cycle rejects");
-        assert_eq!(err[0].message, "maximum show rule depth exceeded");
+        assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             [
-                "maybe a show rule matches its own output",
-                "maybe there are too deeply nested elements"
+                "MaybeShowRuleMatchesOwnOutput",
+                "MaybeTooDeeplyNested"
             ]
         );
     }
@@ -2843,8 +2844,8 @@ mod regressions {
         );
         let err =
             eval_for_test_full_error(&world, &world.source).expect_err("cycle rejects");
-        assert_eq!(err[0].message, "maximum show rule depth exceeded");
-        assert!(err[0].hints.iter().any(|h| h.contains("CÍCLICA")));
+        assert_eq!(err[0].described(), "MaxShowRuleDepth");
+        assert!(err[0].described_hints().iter().any(|h| h.contains("ShowRuleRecursionCyclic")));
     }
 
     #[test]
@@ -2855,11 +2856,11 @@ mod regressions {
         let world = MockWorld::new("#show heading: it => [= #it.body x]\n= a");
         let src = world.source(world.main()).unwrap();
         let err = eval_for_test_full_error(&world, &src).expect_err("divergente erra");
-        assert_eq!(err[0].message, "maximum show rule depth exceeded");
+        assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert!(
-            err[0].hints.iter().any(|h| h.contains("NÃO-CONVERGENTE")),
+            err[0].described_hints().iter().any(|h| h.contains("ShowRuleRecursionNonConvergent")),
             "3º hint classifica NÃO-CONVERGENTE: {:?}",
-            err[0].hints
+            err[0].described_hints()
         );
     }
 
@@ -2933,9 +2934,9 @@ mod regressions {
         let err = result.unwrap_err();
         assert!(!err.is_empty());
         assert!(
-            err[0].message.contains("iterações") || err[0].message.contains("limite"),
+            err[0].described().contains("LoopSeemsInfinite"),
             "mensagem de erro deve mencionar limite: {:?}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -3049,7 +3050,7 @@ mod regressions {
         let zero = Length { abs: Abs(0.0), em: 0.0 };
         let err = eval_binary_op(BinOp::Div, Value::Length(a), Value::Length(zero))
             .unwrap_err();
-        assert!(err.contains("divide by zero"), "erro inesperado: {err}");
+        assert_eq!(err, "CannotDivideByZero");
     }
 
     #[test]
@@ -3239,7 +3240,7 @@ mod regressions {
 
     #[test]
     fn p722_array_vezes_negativo_erro() {
-        // Medido no vanilla: (1, 2) * -1 → "number must be at least zero"
+        // Medido no vanilla: (1, 2) * -1 → "NumberMustBeAtLeastZero"
         // (cast Int → usize, foundations/int.rs:507).
         assert_eq!(
             eval_binary_op(
@@ -3247,7 +3248,7 @@ mod regressions {
                 Value::Array(vec![Value::Int(1), Value::Int(2)]),
                 Value::Int(-1),
             ),
-            Err("number must be at least zero".to_string())
+            Err(Message::new(MessageKey::NumberMustBeAtLeastZero, vec![]))
         );
     }
 
@@ -3255,14 +3256,14 @@ mod regressions {
     fn p722_dict_vezes_int_erro_fronteira() {
         // Medido no vanilla: (:) * 2 → erro (Dict * Int não existe).
         // P842 (#39): a fronteira genérica usa o formato verbatim do vanilla
-        // ("cannot multiply {a} with {b}", nomes longos de tipo).
+        // ("CannotMultiply({a}, {b})", nomes longos de tipo).
         let result = eval_binary_op(
             BinOp::Mul,
             Value::Dict(indexmap::IndexMap::default()),
             Value::Int(2),
         );
         assert!(result.is_err(), "Dict * Int deve ser erro");
-        assert_eq!(result.unwrap_err(), "cannot multiply dictionary with integer");
+        assert_eq!(result.unwrap_err(), "CannotMultiply(dictionary, integer)");
     }
 
     #[test]
@@ -3685,7 +3686,7 @@ mod regressions {
     fn paridade_nan_propagado() {
         // O original propaga NaN silenciosamente (Float(a / b) sem guarda)
         // 0.0 / 0.0 = NaN em IEEE 754 — mas a guarda de is_zero captura 0.0
-        // portanto Float(0.0) / Float(0.0) → Err("cannot divide by zero")
+        // portanto Float(0.0) / Float(0.0) → Err("CannotDivideByZero")
         let r = eval_binary_op(BinOp::Div, Value::Float(0.0), Value::Float(0.0));
         assert!(r.is_err());
     }
@@ -4087,7 +4088,7 @@ mod regressions {
                 |d| described(d) == "External(component index out of bounds (index: -10, len: 3))"
             ),
             "recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -4495,7 +4496,7 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let result = eval_for_test_with_limits(&world, &src, 1_000_000);
         assert!(result.is_err(), "recursão infinita deve Err, não crash");
-        let msg = &result.unwrap_err()[0].message;
+        let msg = &result.unwrap_err()[0].described();
         assert!(
             msg.contains("profundidade") || msg.contains("depth"),
             "mensagem deve mencionar limite: {:?}",
@@ -5448,7 +5449,7 @@ mod regressions {
         let r = eval_binary_op(BinOp::Add, center, right);
         assert!(r.is_err(), "dois H devem dar Err: {:?}", r);
         assert!(
-            r.unwrap_err().contains("horizontal"),
+            r.unwrap_err() == "CannotAddTwoHorizontalAlignments",
             "mensagem deve mencionar 'horizontal'"
         );
     }
@@ -5462,7 +5463,7 @@ mod regressions {
         let r = eval_binary_op(BinOp::Add, top, bottom);
         assert!(r.is_err(), "dois V devem dar Err: {:?}", r);
         assert!(
-            r.unwrap_err().contains("vertical"),
+            r.unwrap_err() == "CannotAddTwoVerticalAlignments",
             "mensagem deve mencionar 'vertical'"
         );
     }
@@ -5889,13 +5890,13 @@ mod regressions {
             Value::Relative(Rel::<Length>::from_percent(0.0) + Length::pt(5.0)),
         );
         assert_eq!(r, Ok(Value::Float(2.0)));
-        // 50% / 0% → Err "cannot divide by zero" (gate is_zero vanilla).
+        // 50% / 0% → Err "CannotDivideByZero" (gate is_zero vanilla).
         let r = eval_binary_op(
             BinOp::Div,
             Value::Relative(Rel::<Length>::from_percent(50.0)),
             Value::Relative(Rel::<Length>::from_percent(0.0)),
         );
-        assert_eq!(r, Err("cannot divide by zero".to_string()));
+        assert_eq!(r, Err(Message::new(MessageKey::CannotDivideByZero, vec![])));
         // Misto (rel e abs não-zero dos dois lados) → Err incomensurável.
         let r = eval_binary_op(
             BinOp::Div,
@@ -5928,7 +5929,7 @@ mod regressions {
         assert_eq!(r, Ok(Value::Str("".into())));
         // n < 0 → erro do cast (verbatim vanilla).
         let r = eval_binary_op(BinOp::Mul, Value::Str("ab".into()), Value::Int(-1));
-        assert_eq!(r, Err("number must be at least zero".to_string()));
+        assert_eq!(r, Err(Message::new(MessageKey::NumberMustBeAtLeastZero, vec![])));
     }
 
     #[test]
@@ -6073,9 +6074,9 @@ mod regressions {
         let err = result.unwrap_err();
         assert!(!err.is_empty());
         // A mensagem deve mencionar limite de iterações
-        let msg = &err[0].message;
+        let msg = &err[0].described();
         assert!(
-            msg.contains("iterações") || msg.contains("limite"),
+            msg.contains("LoopSeemsInfinite"),
             "mensagem deve mencionar iterações: {:?}",
             msg
         );
@@ -6094,7 +6095,7 @@ mod regressions {
         assert!(result.is_err(), "recursão infinita deve retornar Err");
         let err = result.unwrap_err();
         assert!(!err.is_empty());
-        let msg = &err[0].message;
+        let msg = &err[0].described();
         assert!(
             msg.contains("profundidade")
                 || msg.contains("depth")
@@ -6301,9 +6302,9 @@ mod regressions {
         );
         let err = result.unwrap_err();
         assert!(
-            err.iter().any(|d| d.message == "cyclic import"),
+            err.iter().any(|d| d.described() == "CyclicImport"),
             "pelo menos um diagnóstico deve ser `cyclic import`; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -6390,9 +6391,9 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).expect_err("item inexistente deve errar");
         assert!(
-            err.iter().any(|d| d.message.contains("unresolved import")),
+            err.iter().any(|d| d.described().contains("UnresolvedImport")),
             "esperava 'unresolved import'; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -6405,9 +6406,9 @@ mod regressions {
         assert!(result.is_err(), "import de ficheiro ausente deve ser Err");
         let err = result.unwrap_err();
         assert!(
-            err.iter().any(|d| d.message.contains("foo.typ")),
+            err.iter().any(|d| d.described().contains("foo.typ")),
             "esperava menção ao caminho; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -6513,9 +6514,9 @@ mod regressions {
         let err = eval_for_test(&world, &src).expect_err("fonte não-módulo deve errar");
         assert!(
             err.iter()
-                .any(|d| d.message == "expected path, module, function, or type, found integer"),
+                .any(|d| d.described() == "ExpectedFound(path|module|function|type, integer)"),
             "esperava erro de fonte não-módulo; recebido: {:?}",
-            err.iter().map(|d| &d.message).collect::<Vec<_>>()
+            err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -6658,7 +6659,7 @@ mod regressions {
             let input = format!("#let result={{{prefix};set text(fill:red);\"tail\"}};");
             let world = MockWorld::new(&input);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, format!("cannot join {kind} with content"));
+            assert_eq!(errors[0].described(), format!("CannotJoin({kind}, content)"));
             let start = input.find("set text").unwrap();
             assert_eq!(
                 world.source.span_byte_range(errors[0].span),
@@ -6734,7 +6735,7 @@ mod regressions {
         let input = "#let result={set text(fill:red);1;2}";
         let world = MockWorld::new(input);
         let errors = eval_for_test(&world, &world.source).unwrap_err();
-        assert_eq!(errors[0].message, "cannot join integer with integer");
+        assert_eq!(errors[0].described(), "CannotJoin(integer, integer)");
         let i = input.rfind('2').unwrap();
         assert_eq!(world.source.span_byte_range(errors[0].span), Some(i..i + 1));
     }
@@ -6748,8 +6749,8 @@ mod regressions {
         let diagnostics = sink.into_diagnostics();
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(
-            diagnostics[0].message,
-            "this return unconditionally discards the content before it"
+            diagnostics[0].described(),
+            "ReturnDiscardsContent"
         );
     }
 
@@ -6823,12 +6824,12 @@ mod regressions {
                 let (result, sink) = eval_for_test_keep_sink(&world, &world.source);
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1, "{input}");
-                assert_eq!(errors[0].message, format!("expected boolean, found {kind}"));
+                assert_eq!(errors[0].described(), format!("ExpectedFound(boolean, {kind})"));
                 assert_eq!(
                     errors[0].severity,
                     crate::entities::source_result::Severity::Error
                 );
-                assert!(errors[0].hints.is_empty());
+                assert!(errors[0].described_hints().is_empty());
                 assert!(errors[0].trace.is_empty());
                 assert_eq!(
                     world.source.span_byte_range(errors[0].span),
@@ -6997,7 +6998,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("'weight'")),
+            diags.iter().all(|d| !d.described().contains("'weight'")),
             "weight não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -7029,7 +7030,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("'tracking'")),
+            diags.iter().all(|d| !d.described().contains("'tracking'")),
             "tracking não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -7057,9 +7058,9 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("unexpected argument: leading")),
+                .any(|e| e.described().contains("UnexpectedNamedArgument(leading)")),
             "mensagem deve ser `unexpected argument: leading`; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7078,9 +7079,9 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("unexpected argument: nonexistent-prop")),
+                .any(|e| e.described().contains("UnexpectedNamedArgument(nonexistent-prop)")),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7099,7 +7100,7 @@ mod regressions {
         );
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.message.contains("'baseline'")),
+            diags.iter().any(|d| d.described().contains("baseline")),
             "baseline deve manter warning de scope-out; diagnostics: {:?}",
             diags
         );
@@ -7118,13 +7119,13 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("expected length, found integer")),
+                .any(|e| e.described().contains("ExpectedFound(length, integer)")),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
             errs.iter()
-                .any(|e| e.hints.iter().any(|h| h.contains("did you mean 12pt?"))),
+                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(12)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -7142,9 +7143,9 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter()
-                .any(|e| e.message.contains("expected length, found integer")),
+                .any(|e| e.described().contains("ExpectedFound(length, integer)")),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7162,10 +7163,10 @@ mod regressions {
         assert!(result.is_err(), "top-edge inválido deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.message
-                == "expected \"ascender\", \"cap-height\", \"x-height\", \"baseline\", \"bounds\", or length"),
+            errs.iter().any(|e| e.described()
+                == "Expected(\"ascender\"|\"cap-height\"|\"x-height\"|\"baseline\"|\"bounds\"|length)"),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7180,10 +7181,10 @@ mod regressions {
         assert!(result.is_err(), "bottom-edge inválido deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.message
-                == "expected \"baseline\", \"descender\", \"bounds\", or length"),
+            errs.iter().any(|e| e.described()
+                == "Expected(\"baseline\"|\"descender\"|\"bounds\"|length)"),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7195,11 +7196,11 @@ mod regressions {
         for (src_text, expected) in [
             (
                 "#set text(top-edge: \"descender\")\nOlá",
-                "expected \"ascender\", \"cap-height\", \"x-height\", \"baseline\", \"bounds\", or length",
+                "Expected(\"ascender\"|\"cap-height\"|\"x-height\"|\"baseline\"|\"bounds\"|length)",
             ),
             (
                 "#set text(bottom-edge: \"ascender\")\nOlá",
-                "expected \"baseline\", \"descender\", \"bounds\", or length",
+                "Expected(\"baseline\"|\"descender\"|\"bounds\"|length)",
             ),
         ] {
             let world = MockWorld::new(src_text);
@@ -7208,9 +7209,9 @@ mod regressions {
             assert!(result.is_err(), "{src_text:?} deve erro; got: {:?}", result);
             let errs = result.unwrap_err();
             assert!(
-                errs.iter().any(|e| e.message == expected),
+                errs.iter().any(|e| e.described() == expected),
                 "{src_text:?} → errs: {:?}",
-                errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+                errs.iter().map(|e| e.described()).collect::<Vec<_>>()
             );
         }
     }
@@ -7226,14 +7227,14 @@ mod regressions {
         assert!(result.is_err(), "top-edge Int deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.message
-                == "expected \"ascender\", \"cap-height\", \"x-height\", \"baseline\", \"bounds\", or length, found integer"),
+            errs.iter().any(|e| e.described()
+                == "ExpectedFound(\"ascender\"|\"cap-height\"|\"x-height\"|\"baseline\"|\"bounds\"|length, integer)"),
             "errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
             errs.iter()
-                .any(|e| e.hints.iter().any(|h| h.contains("did you mean 3pt?"))),
+                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(3)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -7264,7 +7265,7 @@ mod regressions {
                 "{src_text:?} deve ser aceite: {:?}",
                 result
                     .err()
-                    .map(|es| es.iter().map(|e| e.message.clone()).collect::<Vec<_>>())
+                    .map(|es| es.iter().map(|e| e.described().clone()).collect::<Vec<_>>())
             );
         }
     }
@@ -7282,7 +7283,7 @@ mod regressions {
         assert!(
             diags
                 .iter()
-                .any(|d| d.message.contains("unknown font family: familiaquenaoexiste")),
+                .any(|d| d.described().contains("UnknownFontFamily(familiaquenaoexiste)")),
             "warning vanilla esperado (nome lowercased); diagnostics: {:?}",
             diags
         );
@@ -7303,7 +7304,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("unknown font family")),
+            diags.iter().all(|d| !d.described().contains("unknown font family")),
             "família conhecida não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -7479,7 +7480,7 @@ mod regressions {
         assert!(
             sink.into_diagnostics()
                 .iter()
-                .all(|d| !d.message.contains("deprecated")),
+                .all(|d| !d.described().contains("deprecated")),
             "Dict homonimo nao possui deprecacao de simbolos"
         );
 
@@ -7498,7 +7499,7 @@ mod regressions {
             );
             let diags = sink.into_diagnostics();
             assert!(
-                diags.iter().all(|d| !d.message.contains("deprecated")),
+                diags.iter().all(|d| !d.described().contains("deprecated")),
                 "{source}: modulo importado homonimo nao e std: {diags:?}"
             );
         }
@@ -7513,7 +7514,7 @@ mod regressions {
         assert!(result.is_err(), "campo inexistente deve falhar");
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("deprecated")),
+            diags.iter().all(|d| !d.described().contains("deprecated")),
             "campo ausente nao pode emitir warning antes do erro: {diags:?}"
         );
     }
@@ -7528,7 +7529,7 @@ mod regressions {
             assert!(result.is_ok(), "{source}: binding local deve resolver: {result:?}");
             let diags = sink.into_diagnostics();
             assert!(
-                diags.iter().all(|d| !d.message.contains("deprecated")),
+                diags.iter().all(|d| !d.described().contains("deprecated")),
                 "{source}: binding local nao herda deprecacao: {diags:?}"
             );
         }
@@ -7621,7 +7622,7 @@ mod regressions {
         assert!(result.is_ok(), "bowtie.big deve compilar: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("deprecated")),
+            diags.iter().all(|d| !d.described().contains("deprecated")),
             "bowtie não é depreciado — sem warning; diagnostics: {:?}",
             diags
         );
@@ -7654,9 +7655,9 @@ mod regressions {
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
-            errs.iter().all(|e| !e.message.contains("variável desconhecida")),
+            errs.iter().all(|e| !e.described().contains("variável desconhecida")),
             "não pode restar mensagem em português; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7687,7 +7688,7 @@ mod regressions {
         let diags = sink.into_diagnostics();
         // Sem warning para 'leading' — captura é silent em par.
         assert!(
-            diags.iter().all(|d| !d.message.contains("'leading'")),
+            diags.iter().all(|d| !d.described().contains("'leading'")),
             "par deve capturar leading sem warning; diagnostics: {:?}",
             diags
         );
@@ -7721,13 +7722,13 @@ mod regressions {
         let diags = sink.into_diagnostics();
         // Warning é sobre PROPRIEDADE 'first-line-indent', não sobre target 'par'.
         assert!(
-            diags.iter().any(|d| d.message.contains("par.first-line-indent")),
+            diags.iter().any(|d| d.described().contains("par.first-line-indent")),
             "par deve emitir warning de propriedade first-line-indent; diagnostics: {:?}",
             diags
         );
         // `par` NÃO deve aparecer como target não suportado.
         assert!(
-            diags.iter().all(|d| !d.message.contains("target 'par'")),
+            diags.iter().all(|d| !d.described().contains("target 'par'")),
             "par não deve aparecer como target unknown; diagnostics: {:?}",
             diags
         );
@@ -7770,7 +7771,7 @@ mod regressions {
             assert!(result.is_ok(), "eval falhou para nome '{}': {:?}", nome, result);
             let diags = sink.into_diagnostics();
             assert!(
-                diags.iter().all(|d| !d.message.contains("'weight'")),
+                diags.iter().all(|d| !d.described().contains("'weight'")),
                 "nome simbólico '{}' não deve emitir warning; got: {:?}",
                 nome,
                 diags
@@ -7833,7 +7834,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("'lang'")),
+            diags.iter().all(|d| !d.described().contains("'lang'")),
             "lang válido não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -7867,10 +7868,10 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter().any(|e| e
-                .message
-                .contains("expected two or three letter language code")),
+                .described()
+                .contains("ExpectedLanguageCode")),
             "mensagem deve ser literal vanilla; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7900,10 +7901,10 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter().any(|e| e
-                .message
-                .contains("expected two or three letter language code")),
+                .described()
+                .contains("ExpectedLanguageCode")),
             "mensagem deve ser literal vanilla; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -7935,7 +7936,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.message.contains("'stroke'")),
+            diags.iter().any(|d| d.described().contains("stroke")),
             "stroke deve emitir warning (canary); diagnostics: {:?}",
             diags
         );
@@ -7966,7 +7967,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("'font'")),
+            diags.iter().all(|d| !d.described().contains("'font'")),
             "font válido não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -7998,7 +7999,7 @@ mod regressions {
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().all(|d| !d.message.contains("'font'")),
+            diags.iter().all(|d| !d.described().contains("'font'")),
             "font array válido não deve emitir warning; diagnostics: {:?}",
             diags
         );
@@ -8062,10 +8063,10 @@ mod regressions {
         let errs = result.unwrap_err();
         assert!(
             errs.iter().any(|e| e
-                .message
-                .contains("font expects a string, array of strings, or dict")),
+                .described()
+                .contains("Expected(string|dictionary|array)")),
             "mensagem deve indicar tipo esperado; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -8094,9 +8095,9 @@ mod regressions {
         assert!(result.is_err(), "array vazio deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.message.contains("must not be empty")),
+            errs.iter().any(|e| e.described().contains("FontFallbackEmpty")),
             "mensagem deve indicar array vazio; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -8124,9 +8125,9 @@ mod regressions {
         assert!(result.is_err(), "array com int deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.message.contains("only strings")),
+            errs.iter().any(|e| e.described().contains("Expected(string|dictionary)")),
             "mensagem deve indicar 'only strings'; errs: {:?}",
-            errs.iter().map(|e| &e.message).collect::<Vec<_>>()
+            errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
     }
 
@@ -8888,7 +8889,7 @@ mod regressions {
     fn set_em_content_block_nao_vaza() {
         // Content block [ ] também deve ter scoping de styles
         // P786a: fonte corrigida — `[#set text(..) normal]` na mesma linha é
-        // rejeitada pelo vanilla ("expected semicolon or line break"); a
+        // rejeitada pelo vanilla ("Expected(semicolon|line break)"); a
         // quebra de linha separa a regra set do conteúdo, validado.
         let world = MockWorld::new(
             "#set text(weight: 700)\n\
@@ -9127,23 +9128,23 @@ mod regressions {
         let module = result.unwrap();
         let content = module.content().expect("deve ter content");
         let Content::Realized(realized) = content.source_body() else {
-            panic!("expected retained semantic Ref and deferred producer: {content:?}");
+            panic!("Expected(retained semantic Ref and deferred producer: {content:?})");
         };
         let Content::Located(original) = realized.original.source_body() else {
-            panic!("expected canonical Ref Location: {:?}", realized.original);
+            panic!("Expected(canonical Ref Location: {:?})", realized.original);
         };
         let Content::Ref(reference) = original.body.source_body() else {
-            panic!("expected canonical Ref(meu_label): {:?}", original.body);
+            panic!("Expected(canonical Ref(meu_label): {:?})", original.body);
         };
         assert_eq!(reference.name, "meu_label");
         assert_eq!(reference.form, RefForm::Normal);
         assert!(reference.supplement.is_none());
         let Content::Located(actual) = realized.visual.source_body() else {
-            panic!("expected actual producer Location: {:?}", realized.visual);
+            panic!("Expected(actual producer Location: {:?})", realized.visual);
         };
         assert_eq!(actual.location, original.location);
         let Content::ContextBlock(producer) = actual.body.source_body() else {
-            panic!("expected deferred reference producer: {:?}", actual.body);
+            panic!("Expected(deferred reference producer: {:?})", actual.body);
         };
         assert!(crate::compiler::realize::reference_supplements::is_reference_supplement_producer(producer));
         let FuncRepr::With(bound) = producer.closure.repr() else {
@@ -9153,7 +9154,7 @@ mod regressions {
             panic!("classified producer must bind exactly one raw Ref");
         };
         let Content::Ref(captured_reference) = captured.source_body() else {
-            panic!("expected original raw Ref argument: {captured:?}");
+            panic!("Expected(original raw Ref argument: {captured:?})");
         };
         assert_eq!(captured_reference.name, "meu_label");
         assert_eq!(captured_reference.form, RefForm::Normal);
@@ -9180,9 +9181,9 @@ mod regressions {
         assert!(
             diags
                 .iter()
-                .any(|d| d.message == "label `<abc>` is not attached to anything"),
+                .any(|d| d.described() == "LabelNotAttached(abc)"),
             "warning de label órfã ausente; diagnósticos: {:?}",
-            diags.iter().map(|d| &d.message).collect::<Vec<_>>()
+            diags.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
     }
 
@@ -9198,9 +9199,9 @@ mod regressions {
             result.expect("eval sem erro fatal");
             let diags = sink.into_diagnostics();
             assert!(
-                !diags.iter().any(|d| d.message.contains("is not attached")),
+                !diags.iter().any(|d| d.described().contains("is not attached")),
                 "warning de órfã indevida para `{src_text}`: {:?}",
-                diags.iter().map(|d| &d.message).collect::<Vec<_>>()
+                diags.iter().map(|d| d.described()).collect::<Vec<_>>()
             );
         }
     }
@@ -9262,9 +9263,9 @@ mod regressions {
             diagnostics[0].severity,
             crate::entities::source_result::Severity::Warning
         );
-        assert!(diagnostics[0].hints.is_empty());
+        assert!(diagnostics[0].described_hints().is_empty());
         assert!(diagnostics[0].trace.is_empty());
-        assert_eq!(diagnostics[0].message, "label `<é/😀>` is not attached to anything");
+        assert_eq!(diagnostics[0].described(), "LabelNotAttached(é/😀)");
         assert_eq!(
             source.span_byte_range(diagnostics[0].span),
             Some(1..input.find(" Texto").unwrap())
@@ -9280,8 +9281,8 @@ mod regressions {
         let (result, sink) = eval_for_test_keep_sink(&world, &source);
         assert_eq!(result.unwrap().content().unwrap().plain_text(), "Alvo");
         assert_eq!(
-            sink.into_diagnostics()[0].message,
-            "label `<alvo>` is not attached to anything"
+            sink.into_diagnostics()[0].described(),
+            "LabelNotAttached(alvo)"
         );
     }
 
@@ -9345,14 +9346,14 @@ mod regressions {
                 let warnings = sink.into_diagnostics();
                 assert_eq!(warnings.len(), 1, "{input}");
                 assert_eq!(
-                    warnings[0].message,
-                    "label `<alvo>` is not attached to anything"
+                    warnings[0].described(),
+                    "LabelNotAttached(alvo)"
                 );
                 assert_eq!(
                     warnings[0].severity,
                     crate::entities::source_result::Severity::Warning
                 );
-                assert!(warnings[0].hints.is_empty());
+                assert!(warnings[0].described_hints().is_empty());
                 assert!(warnings[0].trace.is_empty());
                 let start =
                     input.rfind(label).unwrap() + usize::from(label.starts_with('#'));
@@ -9373,7 +9374,7 @@ mod regressions {
         assert!(result.unwrap().content().unwrap().plain_text().ends_with("Texto"));
         let warnings = sink.into_diagnostics();
         assert_eq!(warnings.len(), 1);
-        assert_eq!(warnings[0].message, "label `<alvo>` is not attached to anything");
+        assert_eq!(warnings[0].described(), "LabelNotAttached(alvo)");
         let start = input.find("<alvo>").unwrap();
         assert_eq!(source.span_byte_range(warnings[0].span), Some(start..start + 6));
     }
@@ -9546,7 +9547,7 @@ mod regressions {
         let result = eval_for_test(&world, &src);
         assert!(result.is_err());
         let err = result.unwrap_err();
-        // P843 (F7) — paridade vanilla: "assertion failed".
+        // P843 (F7) — paridade vanilla: "AssertionFailed".
         assert_eq!(crate::entities::source_result::described(&err[0]), "AssertionFailed");
     }
 
@@ -9732,9 +9733,9 @@ mod regressions {
         assert!(result.is_err(), "retornar bool de show rule deve gerar Err");
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("Content") || err[0].message.contains("String"),
+            err[0].described().contains("Content") || err[0].described().contains("String"),
             "mensagem deve mencionar tipos aceites: {:?}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -9872,16 +9873,16 @@ mod regressions {
         let diags = sink.into_diagnostics();
         let diag = diags
             .iter()
-            .find(|d| d.message == "`show page` is not supported and has no effect")
+            .find(|d| d.described() == "ShowPageUnsupported")
             .unwrap_or_else(|| {
                 panic!("warning do vanilla (texto exacto) esperado: {:?}", diags)
             });
         assert!(
-            diag.hints
+            diag.described_hints()
                 .iter()
-                .any(|h| h == "customize pages with `set page(..)` instead"),
+                .any(|h| h == "TryCustomizePagesSet"),
             "hint deve ser idêntico ao vanilla: {:?}",
-            diag.hints
+            diag.described_hints()
         );
     }
 
@@ -9916,21 +9917,21 @@ mod regressions {
         let diag = diags
             .iter()
             .find(|d| {
-                d.message == "`show par: set block(spacing: ..)` has no effect anymore"
+                d.described() == "ShowParSetBlockNoEffect"
             })
             .unwrap_or_else(|| {
                 panic!("warning do vanilla (texto exacto) esperado: {:?}", diags)
             });
         assert!(
-            diag.hints.iter().any(|h| h == "write `set par(spacing: ..)` instead"),
+            diag.described_hints().iter().any(|h| h == "TryParSpacing"),
             "1º hint idêntico ao vanilla: {:?}",
-            diag.hints
+            diag.described_hints()
         );
         assert!(
-            diag.hints.iter().any(|h| h
-                == "this is specific to paragraphs as they are not considered blocks anymore"),
+            diag.described_hints().iter().any(|h| h
+                == "ParagraphsNotBlocks"),
             "2º hint idêntico ao vanilla: {:?}",
-            diag.hints
+            diag.described_hints()
         );
     }
 
@@ -9942,7 +9943,7 @@ mod regressions {
         let result = eval_for_test(&world, &src);
         let err = result.expect_err("selector de texto vazio deve gerar Err");
         assert!(
-            err.iter().any(|d| d.message == "text selector is empty"),
+            err.iter().any(|d| d.described() == "TextSelectorEmpty"),
             "mensagem idêntica ao vanilla: {:?}",
             err
         );
@@ -11562,7 +11563,7 @@ mod regressions {
         assert!(
             crate::entities::source_result::described(&diags[0]).contains("expected expression"),
             "mensagem real do parser: {}",
-            diags[0].message
+            diags[0].described()
         );
         assert_eq!(src.span_to_line_col(diags[0].span), Some((4, 2)));
     }
@@ -11588,7 +11589,7 @@ mod regressions {
         );
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "cannot add integer and string");
+        assert_eq!(diags[0].described(), "CannotAdd(integer, string)");
         assert_eq!(src.span_to_line_col(diags[0].span), Some((1, 13)));
         let trace = &diags[0].trace;
         assert_eq!(trace.len(), 3, "um nível por chamada: {trace:?}");
@@ -11625,7 +11626,7 @@ mod regressions {
         let world = MockWorld::new("#(() => { 1 + \"a\" })()\n");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "cannot add integer and string");
+        assert_eq!(diags[0].described(), "CannotAdd(integer, string)");
         assert!(
             diags[0].trace.is_empty(),
             "erro contido no span da chamada não gera tracepoint: {:?}",
@@ -18526,9 +18527,9 @@ mod regressions {
         );
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("failed to read CSL style file"),
+            err[0].described().contains("External"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -18552,9 +18553,9 @@ mod regressions {
         assert!(result.is_err(), "XML malformado deve produzir erro");
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("failed to parse CSL style"),
+            err[0].described().contains("failed to parse CSL style"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 
@@ -19180,7 +19181,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("cannot compare string and integer"),
+            msg.contains("CannotCompare(string, integer)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -19232,7 +19233,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("cannot compare string and integer"),
+            msg.contains("CannotCompare(string, integer)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -19535,7 +19536,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).expect_err("size int deve falhar");
         let msg = err.first().map(described).unwrap_or_default();
         assert!(
-            msg.contains("expected length, found integer"),
+            msg.contains("ExpectedFound(length, integer)"),
             "mensagem deve bater com #set text; obtida: {msg}"
         );
     }
@@ -20057,7 +20058,7 @@ mod regressions {
             let errors = eval_for_test_keep_sink(&world, &world.source).0.unwrap_err();
             let error = errors
                 .iter()
-                .find(|error| error.message == "maximum show rule depth exceeded")
+                .find(|error| error.described() == "MaxShowRuleDepth")
                 .unwrap();
             let start = source.find(constructor).unwrap();
             assert_eq!(
@@ -20113,16 +20114,16 @@ mod regressions {
             let errors = eval_for_test_keep_sink(&world, &world.source).0.unwrap_err();
             let diagnostic = errors
                 .iter()
-                .find(|d| d.message == "maximum show rule depth exceeded")
+                .find(|d| d.described() == "MaxShowRuleDepth")
                 .unwrap_or_else(|| panic!("wrong rejection for {recipe}: {errors:?}"));
             assert!(diagnostic
-                .hints
+                .described_hints()
                 .iter()
-                .any(|h| h == "maybe a show rule matches its own output"));
+                .any(|h| h == "MaybeShowRuleMatchesOwnOutput"));
             assert!(diagnostic
-                .hints
+                .described_hints()
                 .iter()
-                .any(|h| h == "maybe there are too deeply nested elements"));
+                .any(|h| h == "MaybeTooDeeplyNested"));
         }
     }
 
@@ -20697,14 +20698,14 @@ mod regressions {
     #[test]
     fn p708_extra_posicional_sem_sink_e_erro() {
         // P708 — corrigido: antes aceitava silenciosamente e fazia
-        // close = 3 (Int); vanilla erra "unexpected argument" (medido).
+        // close = 3 (Int); vanilla erra "UnexpectedArgument" (medido).
         let world = MockWorld::new(
             "#let f(a, b, close: false) = (a, b, close)\n#let x = f(1, 2, 3)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert!(msg.contains("unexpected argument"), "msg: {msg}");
+        assert!(msg.contains("UnexpectedArgument"), "msg: {msg}");
     }
 
     #[test]
@@ -21004,7 +21005,7 @@ mod regressions {
     fn p635_break_in_for_stops_loop() {
         // P786a: fontes deste bloco P635 corrigidas para sintaxe válida —
         // expressões consecutivas em código sem `;`/newline são rejeitadas
-        // pelo vanilla ("expected semicolon or line break") e só passavam
+        // pelo vanilla ("Expected(semicolon|line break)") e só passavam
         // porque o eval descartava erros de parser. Asserções inalteradas.
         let text = p635_plain_text("#for i in range(10) { if i == 3 { break }; str(i) }");
         assert_eq!(text, "012", "break deve parar o ciclo for em i=3; obtido: {text:?}");
@@ -21384,7 +21385,7 @@ mod regressions {
             crate::entities::source_result::described(error),
             "ExpectedFound(auto|relative length|fraction|integer|array, string)"
         );
-        assert!(error.hints.is_empty(), "{error:?}");
+        assert!(error.described_hints().is_empty(), "{error:?}");
         assert!(error.trace.is_empty(), "{error:?}");
         assert_eq!(error.span.id(), Some(world.source.id()));
         assert_eq!(world.source.span_byte_range(error.span), Some(23..28));
@@ -21406,7 +21407,7 @@ mod regressions {
     // parser que o eval passou a propagar selectivamente.
     // P786a: asserção alargada de `first()` para `any()` — a propagação
     // integral devolve TODOS os erros em ordem de árvore; o parser emite
-    // "expected expression" antes do erro de hex (cascata após o token
+    // "Expected(expression)" antes do erro de hex (cascata após o token
     // inválido — divergência menor de contagem vs vanilla, que suprime a
     // cascata e reporta 1 erro; registado no relatório P786a).
     #[test]
@@ -21415,7 +21416,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.message.contains("invalid hexadecimal number: 0xZZ"));
+            .any(|d| d.described().contains("invalid hexadecimal number: 0xZZ"));
         assert!(found, "erro de hex ausente: {err:?}");
     }
 
@@ -21462,7 +21463,7 @@ mod regressions {
         assert!(msg.contains("not valid in code"), "mensagem inesperada: {msg}");
     }
 
-    // `)` inesperado — erros "expected ..." também propagam.
+    // `)` inesperado — erros "Expected(...)" também propagam.
     #[test]
     fn p786a_unexpected_closing_paren_errors() {
         let world = MockWorld::new("#let y = )");
@@ -21527,8 +21528,8 @@ mod regressions {
         assert!(result.is_ok(), "warning não pode abortar: {result:?}");
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.message.contains("no text within stars")
-                && d.hints.iter().any(|h| h.contains("has no additional effect"))),
+            diags.iter().any(|d| d.described().contains("no text within stars")
+                && d.described_hints().iter().any(|h| h.contains("has no additional effect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -21554,8 +21555,8 @@ mod regressions {
         assert!(result.is_ok(), "warning não pode abortar: {result:?}");
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.message.contains("no text within underscores")
-                && d.hints.iter().any(|h| h.contains("has no additional effect"))),
+            diags.iter().any(|d| d.described().contains("no text within underscores")
+                && d.described_hints().iter().any(|h| h.contains("has no additional effect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -22259,7 +22260,7 @@ mod regressions {
         // Ao contrário do at_mut (P716), o erro do remove NÃO tem hint.
         let err = p716_eval("#let d = (a: 1)\n#{ d.remove(\"x\") }").unwrap_err();
         assert_eq!(err[0].described(), "DictMissingKey(\"x\")");
-        assert!(err[0].hints.is_empty());
+        assert!(err[0].described_hints().is_empty());
     }
 
     #[test]
@@ -22372,29 +22373,29 @@ mod regressions {
     fn p718_array_spread_dict_sem_hint() {
         // Array-spread antes zera all_dict_spreads — erro sem hint.
         let err = p716_eval("#let a = (..(1, 2), ..(a: 1))").unwrap_err();
-        assert_eq!(err[0].message, "cannot spread dictionary into array");
-        assert!(err[0].hints.is_empty());
+        assert_eq!(err[0].described(), "CannotSpreadIntoArray(dictionary)");
+        assert!(err[0].described_hints().is_empty());
     }
 
     #[test]
     fn p718_array_spread_dict_com_hint() {
         // Todos os itens são spreads de dict — hint sugere criar dict.
         let err = p716_eval("#let a = (..(a: 1), ..(b: 2))").unwrap_err();
-        assert_eq!(err[0].message, "cannot spread dictionary into array");
-        assert!(err[0].hints.iter().any(|h| h.contains("add a colon")));
-        assert!(err[0].hints.iter().any(|h| h.contains("(: ..(a: 1), ..(b: 2))")));
+        assert_eq!(err[0].described(), "CannotSpreadIntoArray(dictionary)");
+        assert!(err[0].described_hints().iter().any(|h| h.contains("TryAddColonForDictionary")));
+        assert!(err[0].described_hints().iter().any(|h| h.contains("(: ..(a: 1), ..(b: 2))")));
     }
 
     #[test]
     fn p718_array_spread_tipo_invalido_erra() {
         let err = p716_eval("#let a = (1, ..5)").unwrap_err();
-        assert_eq!(err[0].message, "cannot spread integer into array");
+        assert_eq!(err[0].described(), "CannotSpreadIntoArray(integer)");
     }
 
     #[test]
     fn p718_dict_spread_tipo_invalido_erra() {
         let err = p716_eval("#let d = (a: 1, ..5)").unwrap_err();
-        assert_eq!(err[0].message, "cannot spread integer into dictionary");
+        assert_eq!(err[0].described(), "CannotSpreadIntoDictionary(integer)");
     }
 
     #[test]
@@ -22622,9 +22623,9 @@ mod regressions {
 
     #[test]
     fn p728_codeblock_join_invalido_erra() {
-        // Vanilla: `{ 1; 2 }` → erro "cannot join integer with integer".
+        // Vanilla: `{ 1; 2 }` → erro "CannotJoin(integer, integer)".
         let err = p728_eval("#let x = { 1; 2 }").unwrap_err();
-        assert!(err[0].message.contains("cannot join"), "msg: {}", err[0].message);
+        assert!(err[0].described().contains("CannotJoin"), "msg: {}", err[0].described());
     }
 
     #[test]
@@ -22711,16 +22712,16 @@ mod regressions {
     #[test]
     fn p729_for_join_invalido_entre_iteracoes_erra() {
         // Iteração 1: join(None, 1) = 1; iteração 2: join(1, 1) → erro
-        // (paridade vanilla "cannot join integer with integer").
+        // (paridade vanilla "CannotJoin(integer, integer)").
         let err = p729_eval("#let x = for i in (1, 2) { 1 }").unwrap_err();
-        assert!(err[0].message.contains("cannot join"), "msg: {}", err[0].message);
+        assert!(err[0].described().contains("CannotJoin"), "msg: {}", err[0].described());
     }
 
     #[test]
     fn p729_while_join_invalido_entre_iteracoes_erra() {
         let err =
             p729_eval("#let i = 0\n#let x = while i < 2 { i += 1; 1 }").unwrap_err();
-        assert!(err[0].message.contains("cannot join"), "msg: {}", err[0].message);
+        assert!(err[0].described().contains("CannotJoin"), "msg: {}", err[0].described());
     }
 
     #[test]
@@ -22895,13 +22896,13 @@ mod regressions {
     #[test]
     fn p733_nomeado_extra_sem_parametro_e_erro() {
         // Medido vanilla: `#let f(a) = a; f(1, z: 2)` →
-        // "unexpected argument: z". Cristalino pré-P733: aceite
+        // "UnexpectedNamedArgument(z)". Cristalino pré-P733: aceite
         // silenciosamente (exit 0).
         let world = MockWorld::new("#let f(a) = a\n#let x = f(1, z: 2)");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert_eq!(msg, "unexpected argument: z", "msg: {msg}");
+        assert_eq!(msg, "UnexpectedNamedArgument(z)", "msg: {msg}");
     }
 
     #[test]
@@ -22944,13 +22945,13 @@ mod regressions {
 
     #[test]
     fn p733_ordem_posicional_reportado_primeiro() {
-        // Medido vanilla: `f(1, 2, z: 3)` → "unexpected argument" (o
+        // Medido vanilla: `f(1, 2, z: 3)` → "UnexpectedArgument" (o
         // posicional é reportado). Não-regressão do caminho P708.
         let world = MockWorld::new("#let f(a) = a\n#let x = f(1, 2, z: 3)");
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert_eq!(msg, "unexpected argument", "msg: {msg}");
+        assert_eq!(msg, "UnexpectedArgument", "msg: {msg}");
     }
 
     // ── Passo 734 — polygon rejeita Int/Float (paridade vanilla) ────────
@@ -22958,7 +22959,7 @@ mod regressions {
     #[test]
     fn p734_polygon_int_rejeitado_e2e() {
         // Medido vanilla: `#polygon((0, 0), (50, 0), (25, 40))` →
-        // "expected relative length, found integer". Cristalino pré-P734:
+        // "ExpectedFound(relative length, integer)". Cristalino pré-P734:
         // aceitava (e pré-P732 era a única forma aceite — domínio invertido).
         let m = p729_eval("#polygon((0, 0), (50, 0), (25, 40))");
         let err = m.expect_err("polygon com Int deve ser rejeitado (P734)");
@@ -23241,7 +23242,7 @@ mod regressions {
 
     #[test]
     fn p736_color_campo_inexistente_mensagem_vanilla() {
-        // Medido vanilla: `#color.foo` → "type color does not contain field `foo`".
+        // Medido vanilla: `#color.foo` → "TypeDoesNotContainFieldTicks(color, foo)".
         let m = p729_eval("#color.foo");
         let err = m.expect_err("color.foo deve ser erro");
         let msg = err.first().map(described).unwrap_or_default();
@@ -23388,7 +23389,7 @@ mod regressions {
     #[test]
     fn p742_saturate_luma_erro_verbatim_vanilla() {
         // Medido vanilla: "CannotSaturateGrayscale" + hint
-        // "try converting your color to RGB first".
+        // "TryConvertingToRgb".
         let err = p729_eval("#luma(128).saturate(20%)")
             .expect_err("luma.saturate deve ser erro");
         let d = err.first().expect("diagnóstico");
@@ -23740,20 +23741,20 @@ mod regressions {
     fn p740a_warn_return_descarta_conteudo() {
         // Medido vanilla: `#{ [conteúdo]; return "x" }` → warning "this
         // return unconditionally discards the content before it" + hint
-        // "try omitting the `return` to automatically join all values"
-        // (coexiste com o erro "cannot return outside of function").
+        // "TryOmitReturn"
+        // (coexiste com o erro "CannotReturnOutsideFunction").
         // Cristalino pré-P740: só o erro, sem warning.
         let (_r, diags) = p740a_eval_com_sink("#{ [conteúdo]; return \"x\" }");
         let w = diags.iter().find(|d| {
-            d.message == "this return unconditionally discards the content before it"
+            d.described() == "ReturnDiscardsContent"
         });
         let w = w.expect("warning de return ausente; diagnostics: {diags:?}");
         assert!(
-            w.hints.iter().any(
-                |h| h == "try omitting the `return` to automatically join all values"
+            w.described_hints().iter().any(
+                |h| h == "TryOmitReturn"
             ),
             "hint base ausente: {:?}",
-            w.hints
+            w.described_hints()
         );
     }
 
@@ -23766,15 +23767,15 @@ mod regressions {
             "#{ let s = state(\"k\", 0); [txt]; s.update(1); return \"x\" }",
         );
         let w = diags.iter().find(|d| {
-            d.message == "this return unconditionally discards the content before it"
+            d.described() == "ReturnDiscardsContent"
         });
         let w = w.expect("warning de return ausente; diagnostics: {diags:?}");
         assert!(
-            w.hints
+            w.described_hints()
                 .iter()
-                .any(|h| h.contains("state/counter updates are content")),
+                .any(|h| h.contains("StateCounterUpdatesNeedDocument")),
             "hint state/counter ausente: {:?}",
-            w.hints
+            w.described_hints()
         );
     }
 
@@ -23785,7 +23786,7 @@ mod regressions {
         // `Value::Content(tree)` em `warn_for_discarded_content`).
         let (_r, diags) = p740a_eval_com_sink("#{ 1; return \"x\" }");
         assert!(
-            diags.iter().all(|d| !d.message.contains("discards the content")),
+            diags.iter().all(|d| !d.described().contains("discards the content")),
             "warning indevido: {diags:?}"
         );
     }
@@ -23834,9 +23835,9 @@ mod regressions {
     #[test]
     fn p740d_rgb_erros_verbatim() {
         // Medido vanilla (Component cast, visualize/color.rs:2680-2692):
-        // - Int fora de [0,255] → "number must be between 0 and 255"
-        // - Float → "expected integer or ratio, found float"
-        // - Ratio fora de [0%,100%] → "ratio must be between 0% and 100%"
+        // - Int fora de [0,255] → "NumberOutOfRange(0, 255)"
+        // - Float → "ExpectedFound(integer|ratio, float)"
+        // - Ratio fora de [0%,100%] → "RatioOutOfRange"
         let e = p729_eval("#rgb(300, 0, 0)").unwrap_err();
         assert_eq!(described(&e[0]), "NumberOutOfRange(0, 255)");
         let e2 = p729_eval("#rgb(0.5, 0, 0)").unwrap_err();
@@ -23924,7 +23925,7 @@ mod regressions {
     fn p772r_sem_hifen_sem_hint() {
         let err = p729_eval("#simplyunknown").unwrap_err();
         assert_eq!(err[0].described(), "UnknownVariable(simplyunknown)");
-        assert!(err[0].hints.is_empty(), "sem hífen não deve ter hint");
+        assert!(err[0].described_hints().is_empty(), "sem hífen não deve ter hint");
     }
 
     #[test]
@@ -24247,7 +24248,7 @@ mod regressions {
         assert!(res.is_err());
         let errors = res.unwrap_err();
         assert!(!errors.is_empty());
-        let error_msg = &errors[0].message;
+        let error_msg = &errors[0].described();
         assert!(error_msg.contains("expected 2 characters, found 3 characters"));
     }
 
@@ -24306,9 +24307,9 @@ mod regressions {
     fn eval_text_variations_tag5_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (wgght: 1))[x]");
         let err = res.expect_err("tag com 5 chars deve falhar");
-        assert_eq!(err[0].message, "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "tag must be one to four characters in length");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
                 "found 5 characters".to_string(),
                 "occurred in tag at index 0 (`\"wgght\"`)".to_string(),
@@ -24321,9 +24322,9 @@ mod regressions {
     fn eval_text_variations_tag_vazia_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"\": 1))[x]");
         let err = res.expect_err("tag vazia deve falhar");
-        assert_eq!(err[0].message, "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "tag must be one to four characters in length");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
                 "found 0 characters".to_string(),
                 "occurred in tag at index 0 (`\"\"`)".to_string(),
@@ -24336,9 +24337,9 @@ mod regressions {
     fn eval_text_variations_valor_string_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (wght: \"bold\"))[x]");
         let err = res.expect_err("valor string deve falhar");
-        assert_eq!(err[0].message, "expected float, found string");
+        assert_eq!(err[0].described(), "expected float, found string");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec!["occurred in tag at index 0 (`\"wght\"`)".to_string()]
         );
     }
@@ -24349,9 +24350,9 @@ mod regressions {
     fn eval_text_variations_nao_ascii_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"wg€t\": 1))[x]");
         let err = res.expect_err("tag não-ASCII deve falhar");
-        assert_eq!(err[0].message, "tag may contain only printable ASCII characters");
+        assert_eq!(err[0].described(), "tag may contain only printable ASCII characters");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
                 "found invalid cluster `\"€\"`".to_string(),
                 "occurred in tag at index 0 (`\"wg€t\"`)".to_string(),
@@ -24365,9 +24366,9 @@ mod regressions {
     fn eval_text_variations_espaco_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"w g\": 1))[x]");
         let err = res.expect_err("espaço interior deve falhar");
-        assert_eq!(err[0].message, "spaces may only appear as padding following a tag");
+        assert_eq!(err[0].described(), "spaces may only appear as padding following a tag");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec!["occurred in tag at index 0 (`\"w g\"`)".to_string()]
         );
     }
@@ -24378,8 +24379,8 @@ mod regressions {
     fn eval_text_variations_nao_dict_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: 5)[x]");
         let err = res.expect_err("não-dict deve falhar");
-        assert_eq!(err[0].message, "expected dictionary, found integer");
-        assert!(err[0].hints.is_empty());
+        assert_eq!(err[0].described(), "expected dictionary, found integer");
+        assert!(err[0].described_hints().is_empty());
     }
 
     /// P836: os mesmos erros disparam via set rule (validação partilhada).
@@ -24387,9 +24388,9 @@ mod regressions {
     fn eval_set_text_variations_tag5_erro_passo_836() {
         let res = eval_variations_p836("#set text(variations: (wgght: 1))\nOlá");
         let err = res.expect_err("tag com 5 chars na set rule deve falhar");
-        assert_eq!(err[0].message, "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "tag must be one to four characters in length");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
                 "found 5 characters".to_string(),
                 "occurred in tag at index 0 (`\"wgght\"`)".to_string(),
@@ -24631,7 +24632,7 @@ mod regressions {
         // ── F6 — panic variádico ───────────────────────────────────────────────
         //
         // Medido vanilla (`temp/p843/f6_*.typ`): prefixo "panicked with: ",
-        // strings cruas, não-strings via repr, separador ", "; vazio → "panicked".
+        // strings cruas, não-strings via repr, separador ", "; vazio → "Panicked".
 
         #[test]
         fn p843_f6_panic_str() {
@@ -24661,8 +24662,8 @@ mod regressions {
 
         // ── F7 — mensagens de assert ───────────────────────────────────────────
         //
-        // Medido vanilla (`temp/p843/f7_*.typ`): "assertion failed" /
-        // "assertion failed: {msg}". assert.eq/ne já estavam em paridade — os
+        // Medido vanilla (`temp/p843/f7_*.typ`): "AssertionFailed" /
+        // "AssertionFailedMessage({msg})". assert.eq/ne já estavam em paridade — os
         // testes de não-regressão ficam aqui ao lado.
 
         #[test]
@@ -24701,7 +24702,7 @@ mod regressions {
         // Medido vanilla (`temp/p843/join*.typ`): separador posicional opcional
         // (default none), `last:` separador alternativo antes do último,
         // `default:` devolvido para array vazio; vazio sem default → none;
-        // não-strings via op `join` da linguagem → "cannot join X with Y".
+        // não-strings via op `join` da linguagem → "CannotJoin(X, Y)".
 
         #[test]
         fn p843_join_com_e_sem_separador() {
@@ -24738,7 +24739,7 @@ mod regressions {
         fn p843_join_tipo_invalido_erra_mensagem_vanilla() {
             assert_eq!(
                 p843_erro(r#"#let r = (1, 2).join("-")"#),
-                "External(cannot join integer with string)"
+                "CannotJoin(integer, string)"
             );
         }
 
@@ -26275,8 +26276,8 @@ mod regressions {
         // ── P992b — paridade de erros em named args ─────────────────────
         //
         // Mensagens medidas no vanilla (`/tmp/e1..e3.typ`):
-        // `scripts(A, foo: 1)`/`limits(A, foo: 1)` → "unexpected argument: foo";
-        // `limits(A, inline: 5)` → "expected boolean, found content".
+        // `scripts(A, foo: 1)`/`limits(A, foo: 1)` → "UnexpectedNamedArgument(foo)";
+        // `limits(A, inline: 5)` → "ExpectedFound(boolean, content)".
         // Antes: named args desconhecidos ignorados e `inline` não-booleano
         // descartado silenciosamente (`if let Ok(Value::Bool)`).
 
@@ -26291,7 +26292,7 @@ mod regressions {
         }
 
         /// **P992b** — named arg desconhecido em `scripts` → erro
-        /// "unexpected argument: foo" (antes: ignorado silenciosamente).
+        /// "UnexpectedNamedArgument(foo)" (antes: ignorado silenciosamente).
         #[test]
         fn p992b_scripts_named_arg_desconhecido_erro_vanilla() {
             let errs = eval_err("$ scripts(A, foo: 1) $");
@@ -26302,7 +26303,7 @@ mod regressions {
         }
 
         /// **P992b** — named arg desconhecido em `limits` → erro
-        /// "unexpected argument: foo" (antes: `_ => {}` no loop).
+        /// "UnexpectedNamedArgument(foo)" (antes: `_ => {}` no loop).
         #[test]
         fn p992b_limits_named_arg_desconhecido_erro_vanilla() {
             let errs = eval_err("$ limits(A, foo: 1) $");
@@ -26850,9 +26851,9 @@ mod regressions {
             "esperava erro ao fazer spread de dict em array literal"
         );
         assert!(errs[0]
-            .hints
+            .described_hints()
             .iter()
-            .any(|h| h.contains("add a colon to create a dictionary")));
+            .any(|h| h.contains("TryAddColonForDictionary")));
     }
 
     #[test]
@@ -26864,9 +26865,9 @@ mod regressions {
             "esperava erro ao fazer spread de dict em array com elementos normais"
         );
         assert!(!errs[0]
-            .hints
+            .described_hints()
             .iter()
-            .any(|h| h.contains("add a colon to create a dictionary")));
+            .any(|h| h.contains("TryAddColonForDictionary")));
     }
 
     #[test]
@@ -26878,9 +26879,9 @@ mod regressions {
             "esperava erro ao fazer spread de dict em array com elementos normais"
         );
         assert!(!errs[0]
-            .hints
+            .described_hints()
             .iter()
-            .any(|h| h.contains("add a colon to create a dictionary")));
+            .any(|h| h.contains("TryAddColonForDictionary")));
     }
 
     // ── Passo 1105: Função Matemática Nativa attach(base, t:, b:, tl:, bl:, tr:, br:) ──
@@ -28295,10 +28296,10 @@ mod regressions {
         let html_gate_mismatches = p1303_error_mismatches(
             "html",
             Features::empty(),
-            "cannot access variable `html` because the `html` feature is not enabled",
+            "VariableFeatureNotEnabled(html, html)",
             &[
-                "try enabling the `html` feature",
-                "see https://typst.app/help/compiler-features for more details",
+                "TryEnablingFeature(html)",
+                "SeeCompilerFeatures",
             ],
             0..4,
         );
@@ -28429,9 +28430,9 @@ mod regressions {
         ) {
             assert_eq!(side.len(), ranges.len(), "{}: {side:?}", source.text());
             for (diagnostic, range) in side.iter().zip(ranges) {
-                assert_eq!(diagnostic.message, "this import has no effect");
+                assert_eq!(diagnostic.described(), "ImportHasNoEffect");
                 assert_eq!(diagnostic.severity, Severity::Warning);
-                assert!(diagnostic.hints.is_empty(), "{diagnostic:?}");
+                assert!(diagnostic.described_hints().is_empty(), "{diagnostic:?}");
                 assert!(diagnostic.trace.is_empty(), "{diagnostic:?}");
                 assert_eq!(source.span_byte_range(diagnostic.span), Some(range.clone()));
             }
@@ -28548,7 +28549,7 @@ mod regressions {
                     assert_eq!(errors.len(), 1);
                     assert_eq!(errors[0].described(), "UnknownVariable(global)");
                     assert_eq!(errors[0].severity, Severity::Error);
-                    assert!(errors[0].hints.is_empty());
+                    assert!(errors[0].described_hints().is_empty());
                     assert!(errors[0].trace.is_empty());
                     assert_eq!(source.span_byte_range(errors[0].span), Some(error));
                 }
@@ -28580,8 +28581,8 @@ mod regressions {
                 let (result, side) =
                     eval_expression_with_features(&world(), expression, features);
                 assert_eq!(result.unwrap(), Value::Int(16));
-                let found: Vec<_> = side.iter().map(|d| d.message.to_string()).collect();
-                assert_eq!(found, vec!["unnecessary import rename to same name".to_string()]);
+                let found: Vec<_> = side.iter().map(|d| d.described().to_string()).collect();
+                assert_eq!(found, vec!["UnnecessaryImportRename".to_string()]);
             }
         }
 
@@ -28591,21 +28592,21 @@ mod regressions {
                 for (expression, message, range, hints) in [
                     (
                         "{ import (std); none }",
-                        "dynamic import requires an explicit name",
+                        "DynamicImportNeedsName",
                         9..14,
-                        &["you can name the import with `as`"][..],
+                        &["TryNameImportAs"][..],
                     ),
                     (
                         "{ import { std }; none }",
-                        "dynamic import requires an explicit name",
+                        "DynamicImportNeedsName",
                         9..16,
-                        &["you can name the import with `as`"][..],
+                        &["TryNameImportAs"][..],
                     ),
                     (
                         "{ let f() = std; import f(); none }",
-                        "dynamic import requires an explicit name",
+                        "DynamicImportNeedsName",
                         24..27,
-                        &["you can name the import with `as`"][..],
+                        &["TryNameImportAs"][..],
                     ),
                     (
                         "{ import absent; none }",
@@ -28615,7 +28616,7 @@ mod regressions {
                     ),
                     (
                         "{ let specimen = 42; import specimen; none }",
-                        "expected path, module, function, or type, found integer",
+                        "ExpectedFound(path|module|function|type, integer)",
                         28..36,
                         &[][..],
                     ),
@@ -28639,7 +28640,7 @@ mod regressions {
                     assert_eq!(errors[0].described(), message);
                     assert_eq!(errors[0].severity, Severity::Error);
                     assert_eq!(
-                        errors[0].hints.iter().map(|h| h.as_str()).collect::<Vec<_>>(),
+                        errors[0].described_hints().iter().map(|h| h.as_str()).collect::<Vec<_>>(),
                         hints
                     );
                     assert!(errors[0].trace.is_empty());
@@ -29833,21 +29834,21 @@ mod regressions {
                 ),
                 (
                     "{ import (std); global }",
-                    "dynamic import requires an explicit name",
+                    "DynamicImportNeedsName",
                     9..14,
-                    &["you can name the import with `as`"],
+                    &["TryNameImportAs"],
                 ),
                 (
                     "{ import { std }; none }",
-                    "dynamic import requires an explicit name",
+                    "DynamicImportNeedsName",
                     9..16,
-                    &["you can name the import with `as`"],
+                    &["TryNameImportAs"],
                 ),
                 (
                     "{ let f() = std; import f(); none }",
-                    "dynamic import requires an explicit name",
+                    "DynamicImportNeedsName",
                     24..27,
-                    &["you can name the import with `as`"],
+                    &["TryNameImportAs"],
                 ),
             ];
             for (profile, features) in p1300_profiles() {
@@ -29884,7 +29885,7 @@ mod regressions {
                     );
                     assert_eq!(
                         diagnostics[0]
-                            .hints
+                            .described_hints()
                             .iter()
                             .map(|h| h.as_str())
                             .collect::<Vec<_>>(),
@@ -30318,8 +30319,8 @@ mod regressions {
                     ),
                     (
                         "{ import (std); none }",
-                        "dynamic import requires an explicit name",
-                        &["you can name the import with `as`"][..],
+                        "DynamicImportNeedsName",
+                        &["TryNameImportAs"][..],
                         9..14,
                     ),
                 ] {
@@ -30885,7 +30886,7 @@ mod regressions {
                     crate::entities::source_result::Severity::Error
                 );
                 assert_eq!(described(&error), message, "{profile}/{expression}");
-                assert!(error.hints.is_empty(), "{profile}/{expression}: {error:?}");
+                assert!(error.described_hints().is_empty(), "{profile}/{expression}: {error:?}");
                 assert_eq!(
                     source.span_byte_range(error.span),
                     range,
@@ -31180,7 +31181,7 @@ mod regressions {
         fn p1308_unsupported_add_control() {
             diagnostic(
                 "arguments(1) + 1",
-                "cannot add arguments and integer",
+                "CannotAdd(arguments, integer)",
                 Some(0..16),
                 &[],
             );
@@ -31297,7 +31298,7 @@ mod regressions {
                 assert_eq!(errors.len(), 1);
                 let error = &errors[0];
                 assert_eq!(described(&error), "ExpectedFound(boolean, string)");
-                assert!(error.hints.is_empty());
+                assert!(error.described_hints().is_empty());
                 assert_eq!(error.span.id(), Some(external.id()));
                 assert_eq!(external.span_byte_range(error.span), Some(16..23));
                 assert_eq!(error.trace.len(), 1, "{profile}: {error:?}");
@@ -31337,7 +31338,7 @@ mod regressions {
         for (expression, message, span) in [
             (
                 "asset",
-                "cannot access variable `asset` because the `bundle` feature is not enabled",
+                "VariableFeatureNotEnabled(asset, bundle)",
                 0..5,
             ),
             (
@@ -31359,8 +31360,8 @@ mod regressions {
                 ["TryEnablingFeature(bundle)", "SeeCompilerFeatures"]
             } else {
                 [
-                    "try enabling the `bundle` feature",
-                    "see https://typst.app/help/compiler-features for more details",
+                    "TryEnablingFeature(bundle)",
+                    "SeeCompilerFeatures",
                 ]
             };
             assert_eq!(errors[0].hints, expected_hints, "{expression}");
@@ -31397,7 +31398,7 @@ mod regressions {
             for (expression, gated) in [
                 (
                     "asset",
-                    "cannot access variable `asset` because the `bundle` feature is not enabled",
+                    "VariableFeatureNotEnabled(asset, bundle)",
                 ),
                 (
                     "std.asset",
@@ -31633,7 +31634,7 @@ mod regressions {
         ] {
             let (result, _) = break_policy_eval(&format!("#set text(costs:{value})\nx"));
             let err = result.unwrap_err();
-            assert_eq!(err[0].message, expected);
+            assert_eq!(err[0].described(), expected);
             assert!(!err[0].span.is_detached());
         }
         let (result, sink) =
@@ -31655,7 +31656,7 @@ mod regressions {
             let (result, _) =
                 break_policy_eval(&format!("#set text(overhang: {value})\nx"));
             let err = result.unwrap_err();
-            assert_eq!(err[0].message, format!("expected boolean, found {kind}"));
+            assert_eq!(err[0].described(), format!("ExpectedFound(boolean, {kind})"));
             assert!(!err[0].span.is_detached());
         }
     }
@@ -31668,7 +31669,7 @@ mod regressions {
             // The set rule's own message is still text; the constructor's is keyed.
             let described = crate::entities::source_result::described(&err[0]);
             assert!(
-                described == "expected boolean or auto, found integer"
+                described == "ExpectedFound(boolean|auto, integer)"
                     || described == "ExpectedFound(boolean|auto, integer)",
                 "{source}: {described}"
             );
@@ -31683,7 +31684,7 @@ mod regressions {
             // The `set` rule still reports text; the constructor reports a key.
             let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
             assert!(
-                message == "expected boolean, found integer"
+                message == "ExpectedFound(boolean, integer)"
                     || message == "ExpectedFound(boolean, integer)",
                 "{source}: {message}"
             );
@@ -31698,7 +31699,7 @@ mod regressions {
             let (result, _) = break_policy_eval(source);
             let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
             assert!(
-                message == "expected \"simple\", \"optimized\", or auto"
+                message == "Expected(\"simple\"|\"optimized\"|auto)"
                     || message == "Expected(\"simple\"|\"optimized\"|auto)",
                 "{source}: {message}"
             );
@@ -31878,7 +31879,7 @@ mod regressions {
                 !sink
                     .into_diagnostics()
                     .iter()
-                    .any(|d| d.message.contains("'hyphenate'")),
+                    .any(|d| d.described().contains("'hyphenate'")),
                 "supported property warned"
             );
         }
@@ -32098,11 +32099,11 @@ mod regressions {
                 .map(|w| {
                     assert_eq!(w.span.id(), Some(world.main()));
                     assert!(
-                        w.message == "no text within stars"
-                            || w.message == "no text within underscores"
+                        w.described() == "External(no text within stars)"
+                            || w.described() == "External(no text within underscores)"
                     );
                     assert!(w
-                        .hints
+                        .described_hints()
                         .iter()
                         .any(|h| h.contains("has no additional effect")));
                     world.source.span_byte_range(w.span).unwrap()
@@ -32203,7 +32204,7 @@ mod regressions {
             "#show math.equation.where():it=>it.body\n#math.frac([1],[2])",
         );
         let errors = eval_for_test(&world, &world.source).unwrap_err();
-        assert!(errors.iter().any(|e| e.message == "maximum show rule depth exceeded"));
+        assert!(errors.iter().any(|e| e.described() == "MaxShowRuleDepth"));
     }
 
     #[test]
@@ -32249,7 +32250,7 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         assert!(errors
             .iter()
-            .any(|e| e.message == "attempted to place a second cell at column 0, row 0"));
+            .any(|e| e.described() == "attempted to place a second cell at column 0, row 0"));
     }
 
     #[test]
@@ -32277,10 +32278,10 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         let e = errors
             .iter()
-            .find(|e| e.message == "cell would conflict with header also spanning row 0")
+            .find(|e| e.described() == "cell would conflict with header also spanning row 0")
             .unwrap();
         assert!(!e.span.is_detached());
-        assert_eq!(e.hints, vec!["try moving the cell or the header"]);
+        assert_eq!(e.described_hints(), vec!["try moving the cell or the header"]);
     }
 
     #[test]
@@ -32301,9 +32302,9 @@ mod regressions {
         ] {
             let world = MockWorld::new(src);
             let e = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(e[0].message, message);
+            assert_eq!(e[0].described(), message);
             assert!(!e[0].span.is_detached());
-            assert!(!e[0].hints.is_empty());
+            assert!(!e[0].described_hints().is_empty());
         }
     }
 
@@ -32431,7 +32432,7 @@ mod regressions {
             let errors = eval_for_test(&world, &world.source).unwrap_err();
             let error = errors
                 .iter()
-                .find(|e| e.message == "maximum show rule depth exceeded")
+                .find(|e| e.described() == "maximum show rule depth exceeded")
                 .unwrap();
             assert!(!error.span.is_detached());
         }
@@ -32464,7 +32465,7 @@ mod regressions {
             let errors = eval_for_test(&world, &world.source).unwrap_err();
             let error = errors
                 .iter()
-                .find(|e| e.message == "maximum show rule depth exceeded")
+                .find(|e| e.described() == "maximum show rule depth exceeded")
                 .unwrap();
             assert_eq!(
                 world.source.span_byte_range(error.span),
@@ -32644,7 +32645,7 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         let error = errors
             .iter()
-            .find(|e| e.message.contains("cell would conflict"))
+            .find(|e| e.described().contains("cell would conflict"))
             .unwrap();
         assert!(!error.span.is_detached(), "{errors:?}");
         let range = world.source.span_byte_range(error.span).unwrap();
@@ -32872,13 +32873,13 @@ mod regressions {
                 assert!(eval_for_test(&world, &world.source).is_ok(), "{source}");
             }
             for (rule, message) in [
-                ("set f(children:())", "unexpected argument: children"),
-                ("set f(())", "unexpected argument"),
-                ("set f(x:1)", "unexpected argument: x"),
+                ("set f(children:())", "UnexpectedNamedArgument(children)"),
+                ("set f(())", "UnexpectedArgument"),
+                ("set f(x:1)", "UnexpectedNamedArgument(x)"),
                 ("set f(children:panic(\"BAD\"))", "PanickedWith(BAD)"),
                 (
                     "let g=f.with(());set g()",
-                    "only element functions can be used in set rules",
+                    "OnlyElementFunctionsInSetRules",
                 ),
             ] {
                 let source = format!("#let f=[].func()\n#{{{rule}}}");
@@ -32964,7 +32965,7 @@ mod regressions {
             let source = "#let f=[].func()\n#show f:it=>[]\n#([A]+[B])";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "maximum show rule depth exceeded");
+            assert_eq!(errors[0].described(), "maximum show rule depth exceeded");
             let start = source.rfind("[]").unwrap();
             assert_eq!(
                 world.source.span_byte_range(errors[0].span),
@@ -33030,7 +33031,7 @@ mod regressions {
                 "#let f=[].func()\n#show f:it=>f(it.children)\n#([A]+[B])",
             );
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "maximum show rule depth exceeded");
+            assert_eq!(errors[0].described(), "maximum show rule depth exceeded");
         }
     }
 
@@ -33136,16 +33137,16 @@ mod regressions {
                         panic!("invalid hanging-indent must be rejected: {source}");
                     };
                     assert_eq!(
-                        errors[0].message,
-                        format!("expected length, found {kind}"),
+                        errors[0].described(),
+                        format!("ExpectedFound(length, {kind})"),
                         "{source}"
                     );
                     let range = world.source.span_byte_range(errors[0].span).unwrap();
                     assert_eq!(&source[range], literal, "{source}");
                     if literal == "1" {
                         assert_eq!(
-                            errors[0].hints,
-                            ["a length needs a unit - did you mean 1pt?"]
+                            errors[0].described_hints(),
+                            ["TryLengthUnit(1)"]
                         );
                     }
                 }
@@ -33159,7 +33160,7 @@ mod regressions {
             {
                 let world = MockWorld::new(source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(errors[0].message, "expected length, found none");
+                assert_eq!(errors[0].described(), "ExpectedFound(length, none)");
                 let range = world.source.span_byte_range(errors[0].span).unwrap();
                 assert_eq!(&source[range], "none");
             }
@@ -34248,7 +34249,7 @@ mod regressions {
         fn content_repeats_by_an_integer() {
             eval_result(r#"#assert.eq(repr([a] * 3), "sequence([a], [a], [a])")"#).unwrap();
             eval_result(r#"#assert.eq(repr(2 * [b]), "sequence([b], [b])")"#).unwrap();
-            fails_with("#([a] * -1)", "number must be at least zero");
+            fails_with("#([a] * -1)", "NumberMustBeAtLeastZero");
         }
 
         #[test]

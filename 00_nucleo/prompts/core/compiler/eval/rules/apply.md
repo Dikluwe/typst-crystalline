@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: 2409b549
+Hash do Código: f6ee87bb
 
 
 Layer: L1
@@ -652,3 +652,7 @@ public contract or global expression-source/argument-merge changes.
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/set-contract-package-2026-11-24.pt-BR.md`.
 Show-set block spacing selected for a heading is also recorded under heading.block.*,
 so that a heading reads its own show-set and not an ambient set block.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The show-rule depth limit uses `MaxShowRuleDepth` with its hints; a string transformation on an element selector is `ShowRuleTypeSelectorNeedsFunction`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

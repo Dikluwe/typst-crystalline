@@ -1,10 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash 3bfbc410
+//! @prompt-hash 825bddca
 //! @layer L1
 //! @updated 2026-10-07
 
 use super::*;
+use crate::compiler::stdlib::{key_diag, message_diags};
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 enum CodeTail {
     Set(Box<CodeSetTail>),
@@ -49,20 +51,45 @@ fn style_code_tail(content: Content, styles: crate::entities::style::Styles) -> 
     }
 }
 
+/// ``cannot access variable `{name}` because the `{feature}` feature is not
+/// enabled`` with the hints of the language.
+fn variable_feature_diag(span: Span, name: &str, feature: &str) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::VariableFeatureNotEnabled,
+        vec![MessageArg::Name(name.to_string()), MessageArg::Name(feature.to_string())],
+    )
+    .with_hint_key(Message::new(
+        MessageKey::TryEnablingFeature,
+        vec![MessageArg::Name(feature.to_string())],
+    ))
+    .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
+}
+
+/// `cannot spread {type} into array|dictionary`.
+fn key_diags_spread(span: Span, key: MessageKey, value: Value) -> Vec<SourceDiagnostic> {
+    vec![key_diag(
+        span,
+        key,
+        vec![MessageArg::Type(vanilla_type_name(&value).to_string())],
+    )]
+}
+
 fn warn_discarded_output(output: &Value, ctx: &EvalContext, engine: &mut Engine<'_>) {
     if let Some(FlowEvent::Return(span, Some(_), false)) = &ctx.flow {
         if let Value::Content(c) = output {
-            let hint2 = if content_has_state_or_counter(c) {
-                "state/counter updates are content that must end up in the document to have an effect"
-            } else {
-                ""
-            };
-            engine.sink.warn_note2(
+            let mut warning = SourceDiagnostic::warning_key(
                 *span,
-                "this return unconditionally discards the content before it",
-                "try omitting the `return` to automatically join all values",
-                hint2,
-            );
+                Message::new(MessageKey::ReturnDiscardsContent, vec![]),
+            )
+            .with_hint_key(Message::new(MessageKey::TryOmitReturn, vec![]));
+            if content_has_state_or_counter(c) {
+                warning = warning.with_hint_key(Message::new(
+                    MessageKey::StateCounterUpdatesNeedDocument,
+                    vec![],
+                ));
+            }
+            engine.sink.warn_diagnostic(warning);
         }
     }
 }
@@ -128,12 +155,7 @@ fn eval_expr_inner(
                     .features
                     .contains(crate::entities::compiler_features::Feature::Bundle)
                 {
-                    return Err(vec![SourceDiagnostic::error(
-                        ident.span(),
-                        "cannot access variable `asset` because the `bundle` feature is not enabled",
-                    )
-                    .with_hint("try enabling the `bundle` feature")
-                    .with_hint("see https://typst.app/help/compiler-features for more details")]);
+                    return Err(vec![variable_feature_diag(ident.span(), "asset", "bundle")]);
                 }
             }
             if name == "html"
@@ -141,12 +163,7 @@ fn eval_expr_inner(
                     .features
                     .contains(crate::entities::compiler_features::Feature::Html)
             {
-                return Err(vec![SourceDiagnostic::error(
-                    ident.span(),
-                    "cannot access variable `html` because the `html` feature is not enabled",
-                )
-                .with_hint("try enabling the `html` feature")
-                .with_hint("see https://typst.app/help/compiler-features for more details")]);
+                return Err(vec![variable_feature_diag(ident.span(), "html", "html")]);
             }
             // P772r — hint de subtracção quando o nome contém hífen,
             // paridade vanilla `foundations/scope.rs::unknown_variable`.
@@ -351,7 +368,7 @@ fn eval_expr_inner(
                         }
                     }
                     output = operators::join(output, value)
-                        .map_err(|msg| vec![SourceDiagnostic::error(span, msg)])?;
+                        .map_err(|msg| message_diags(span, msg))?;
                     if ctx.flow.is_some() {
                         break;
                     }
@@ -403,9 +420,7 @@ fn eval_expr_inner(
                             }
                             output =
                                 operators::join(tail.prefix, Value::Content(content))
-                                    .map_err(|message| {
-                                        vec![SourceDiagnostic::error(tail.span, message)]
-                                    })?;
+                                    .map_err(|message| message_diags(tail.span, message))?;
                         }
                         CodeTail::Whole { prefix, span, recipe } => {
                             warn_discarded_output(&output, ctx, &mut local_engine);
@@ -414,9 +429,7 @@ fn eval_expr_inner(
                             let content =
                                 recipe.apply(content, ctx, &mut local_engine)?;
                             output = operators::join(prefix, Value::Content(content))
-                                .map_err(|message| {
-                                    vec![SourceDiagnostic::error(span, message)]
-                                })?;
+                                .map_err(|message| message_diags(span, message))?;
                         }
                     }
                 }
@@ -477,7 +490,7 @@ fn eval_expr_inner(
             } else {
                 let rhs = eval_expr(binary.rhs(), scopes, ctx, engine)?;
                 operators::eval_binary_op(binary.op(), lhs, rhs)
-                    .map_err(|msg| vec![SourceDiagnostic::error(binary.span(), msg)])
+                    .map_err(|msg| message_diags(binary.span(), msg))
             }
         }
 
@@ -485,13 +498,13 @@ fn eval_expr_inner(
             let lhs = eval_expr(binary.lhs(), scopes, ctx, engine)?;
             let rhs = eval_expr(binary.rhs(), scopes, ctx, engine)?;
             operators::eval_binary_op(binary.op(), lhs, rhs)
-                .map_err(|msg| vec![SourceDiagnostic::error(binary.span(), msg)])
+                .map_err(|msg| message_diags(binary.span(), msg))
         }
 
         Expr::Unary(unary) => {
             let operand = eval_expr(unary.expr(), scopes, ctx, engine)?;
             operators::eval_unary_op(unary.op(), operand)
-                .map_err(|msg| vec![SourceDiagnostic::error(unary.span(), msg)])
+                .map_err(|msg| message_diags(unary.span(), msg))
         }
 
         Expr::Conditional(cond) => {
@@ -643,33 +656,31 @@ fn eval_expr_inner(
                                         engine,
                                     );
                                 if !all_remaining_are_dict_spreads {
-                                    return Err(vec![SourceDiagnostic::error(
+                                    return Err(key_diags_spread(
                                         spread.span(),
-                                        format!(
-                                            "cannot spread {} into array",
-                                            Value::Dict(dict).type_name()
-                                        ),
-                                    )]);
+                                        MessageKey::CannotSpreadIntoArray,
+                                        Value::Dict(dict),
+                                    ));
                                 }
                                 let full_text =
                                     arr.to_untyped().clone().into_text().to_string();
                                 let fixed = full_text.replacen('(', "(: ", 1);
-                                return Err(vec![SourceDiagnostic::error(
+                                return Err(vec![key_diag(
                                     spread.span(),
-                                    "cannot spread dictionary into array".to_string(),
+                                    MessageKey::CannotSpreadIntoArray,
+                                    vec![MessageArg::Type("dictionary".to_string())],
                                 )
-                                .with_hint(format!(
-                                    "add a colon to create a dictionary instead: `{fixed}`"
+                                .with_hint_key(Message::new(
+                                    MessageKey::TryAddColonForDictionary,
+                                    vec![MessageArg::Text(fixed)],
                                 ))]);
                             }
                             other => {
-                                return Err(vec![SourceDiagnostic::error(
+                                return Err(key_diags_spread(
                                     spread.span(),
-                                    format!(
-                                        "cannot spread {} into array",
-                                        vanilla_type_name(&other)
-                                    ),
-                                )]);
+                                    MessageKey::CannotSpreadIntoArray,
+                                    other,
+                                ));
                             }
                         }
                     }
@@ -710,13 +721,11 @@ fn eval_expr_inner(
                             Value::None => {}
                             Value::Dict(d) => map.extend(d),
                             other => {
-                                return Err(vec![SourceDiagnostic::error(
+                                return Err(key_diags_spread(
                                     spread.span(),
-                                    format!(
-                                        "cannot spread {} into dictionary",
-                                        vanilla_type_name(&other)
-                                    ),
-                                )]);
+                                    MessageKey::CannotSpreadIntoDictionary,
+                                    other,
+                                ));
                             }
                         }
                     }
@@ -1070,7 +1079,6 @@ mod smoke {
 #[cfg(test)]
 mod v16_c_effect_tests {
     use super::*;
-
     use crate::contracts::world::World;
     use crate::entities::world_types::{
         Bytes, Datetime, FileError, FileResult, Font, Library,
@@ -1191,16 +1199,16 @@ mod v16_c_effect_tests {
         let (result, sink) =
             super::super::tests::eval_for_test_keep_sink(&world, &world.source);
         let errors = result.expect_err("return outside a function must remain invalid");
-        assert!(errors.iter().any(|e| e.message.contains("cannot return outside")));
+        assert!(errors.iter().any(|e| e.described().contains("CannotReturnOutsideFunction")));
         sink.into_diagnostics()
             .into_iter()
             .find(|d| {
-                d.message == "this return unconditionally discards the content before it"
+                d.described() == "ReturnDiscardsContent"
             })
             .expect("discarded-content warning must coexist with the return error")
     }
     fn has_update_hint(warning: &SourceDiagnostic) -> bool {
-        warning.hints.iter().any(|h| h == "state/counter updates are content that must end up in the document to have an effect")
+        warning.described_hints().iter().any(|h| h == "StateCounterUpdatesNeedDocument")
     }
     #[test]
     fn v16_c_update_hint_follows_content_block() {
@@ -1221,10 +1229,10 @@ mod v16_c_effect_tests {
         )));
         let hidden = warning("#{ context { panic(\"EXECUTED\"); state(\"k\",0).update(1) }; return \"x\" }");
         assert!(!has_update_hint(&hidden));
-        assert_eq!(hidden.hints.len(), 1);
+        assert_eq!(hidden.described_hints().len(), 1);
         assert_eq!(
-            hidden.hints[0],
-            "try omitting the `return` to automatically join all values"
+            hidden.described_hints()[0],
+            "TryOmitReturn"
         );
     }
     #[test]

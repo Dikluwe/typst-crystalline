@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/arithmetic
-Hash do Código: 793f2da0
+Hash do Código: 6aa6d25e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/arithmetic.rs`
@@ -266,3 +266,7 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 `content * int` and `int * content` repeat the content as a sequence, as the language does; a negative count reports `number must be at least zero`.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Arithmetic errors are keyed: `CannotDivideByZero`, `NumberTooLarge`, `ValueTooLarge`, `NumberMustBeAtLeastZero`, `CannotRepeatArray`, `CannotRepeatString`, `ResultOutOfRange`, the alignment sums (`CannotAddTwoHorizontalAlignments` and its siblings) and `CannotSubtract` for mixed datetime kinds. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash 97a3c560
+//! @prompt-hash 77b47b0e
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -971,12 +971,12 @@ mod borrowed_len_tests {
         error(
             &world,
             "{let html=(1,2);html.len()}",
-            "cannot access variable `html` because the `html` feature is not enabled",
+            "VariableFeatureNotEnabled(html, html)",
         );
         error(
             &world,
             "asset.len()",
-            "cannot access variable `asset` because the `bundle` feature is not enabled",
+            "VariableFeatureNotEnabled(asset, bundle)",
         );
         check("{let asset=(1,2);asset.len()==2}");
     }

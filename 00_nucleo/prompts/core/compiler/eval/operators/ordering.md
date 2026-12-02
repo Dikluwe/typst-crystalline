@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/ordering
-Hash do Código: 7e791199
+Hash do Código: bfb97b03
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/ordering.rs`
@@ -45,3 +45,7 @@ Preserve short-circuiting and the incomparable controls.
 Package approved on 2026-11-24 (“Aprovo A–F”), refined by the owner's instruction
 not to copy proven reference errors: `00_nucleo/diagnostics/value-comparison-package-2026-11-24.pt-BR.md`. Earlier
 source anchors of this owner are at commit `f2c737125`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Comparison failures are `CannotCompare` and `CannotCompareValues`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 0bfc0275
+//! @prompt-hash ed6deec4
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -179,6 +179,7 @@ pub use crate::compiler::stdlib::loading::{
     native_cbor, native_cbor_encode, native_csv, native_json, native_read, native_toml,
     native_xml, native_yaml,
 };
+pub(in crate::compiler) use crate::compiler::stdlib::loading::not_valid_utf8_diags;
 pub(crate) use crate::compiler::stdlib::loading::{
     native_json_encode, native_toml_encode, native_yaml_encode,
 };
@@ -257,6 +258,16 @@ pub(in crate::compiler) fn external_diag(
     text: impl Into<String>,
 ) -> SourceDiagnostic {
     key_diag(span, MessageKey::External, vec![MessageArg::External(text.into())])
+}
+
+/// An error of an already keyed `message`.
+pub(in crate::compiler) fn message_diag(span: Span, message: Message) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(span, message)
+}
+
+/// [`message_diag`] as the diagnostics list of a result.
+pub(in crate::compiler) fn message_diags(span: Span, message: Message) -> Vec<SourceDiagnostic> {
+    vec![message_diag(span, message)]
 }
 
 /// [`external_diag`] as the diagnostics list of a result.

@@ -86,7 +86,7 @@ pub fn native_par(
         }
         None => {
             // Literal vanilla (`typst-library/src/model/par.rs` — medido:
-            // `#par()` → "missing argument: body").
+            // `#par()` → "MissingArgument(body)").
             return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
     };
@@ -250,8 +250,8 @@ mod v16_paragraph_spacing_tests {
             let mut args = Args::positional(vec![Value::Content(Content::Empty)]);
             args.named.insert("spacing".into(), value);
             assert!(invoke(&args).unwrap_err()[0]
-                .message
-                .starts_with("expected length, found"));
+                .described()
+                .starts_with("ExpectedFound(length"));
         }
     }
 
@@ -285,9 +285,9 @@ mod v16_paragraph_spacing_tests {
             ],
         );
         let diagnostics = invoke(&args).unwrap_err();
-        assert_eq!(diagnostics[0].message, "expected length, found integer");
+        assert_eq!(diagnostics[0].described(), "ExpectedFound(length, integer)");
         assert_eq!(diagnostics[0].span, last);
-        assert_eq!(diagnostics[0].hints, ["a length needs a unit - did you mean 1pt?"]);
+        assert_eq!(diagnostics[0].described_hints(), ["TryLengthUnit(1)"]);
     }
 
     #[test]

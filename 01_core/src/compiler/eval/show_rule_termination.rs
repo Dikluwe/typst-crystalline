@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/show_rule_termination.md
-//! @prompt-hash 7d287917
+//! @prompt-hash fdc31f40
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -10,7 +10,9 @@
 
 use crate::entities::content::Content;
 use crate::entities::show::RuleId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 
 /// Executa o loop α de reescrita de um único nó até terminação.
@@ -99,7 +101,7 @@ where
     }
 
     // Desfecho 3 — limite de profundidade (backstop).
-    Err(vec![show_rule_depth_exceeded_error(cycle, full_error)])
+    Err(vec![show_rule_depth_exceeded_error(Span::detached(), cycle, full_error)])
 }
 
 /// Erro para ciclo de show rules (capacidade nova, sem equivalente vanilla).
@@ -109,32 +111,43 @@ fn show_rule_cycle_error(
     rules: Vec<RuleId>,
 ) -> SourceDiagnostic {
     let rules_str = rules.iter().map(|id| id.to_string()).collect::<Vec<_>>().join(", ");
-    SourceDiagnostic::error(Span::detached(), "show rule cycle detected").with_hint(
-        format!(
-            "the loop repeated a content form between steps {start} and {end} \
-             (rules involved: {rules_str})"
-        ),
+    SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(MessageKey::ShowRuleCycle, vec![]),
     )
+    .with_hint_key(Message::new(
+        MessageKey::ShowRuleLoopRepeated,
+        vec![
+            MessageArg::Int(start as i64),
+            MessageArg::Int(end as i64),
+            MessageArg::Text(rules_str),
+        ],
+    ))
 }
 
 /// Erro para limite de profundidade de show rules — mensagem primária
 /// byte-idêntica ao vanilla (ADR-0033).
-fn show_rule_depth_exceeded_error(cycle: bool, full_error: bool) -> SourceDiagnostic {
-    let mut diag =
-        SourceDiagnostic::error(Span::detached(), "maximum show rule depth exceeded")
-            .with_hint("maybe a show rule matches its own output")
-            .with_hint("maybe there are too deeply nested elements");
+pub(crate) fn show_rule_depth_exceeded_error(
+    span: Span,
+    cycle: bool,
+    full_error: bool,
+) -> SourceDiagnostic {
+    let mut diag = SourceDiagnostic::error_key(
+        span,
+        Message::new(MessageKey::MaxShowRuleDepth, vec![]),
+    )
+    .with_hint_key(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
+    .with_hint_key(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]));
 
     if full_error {
-        diag = diag.with_hint(if cycle {
-            "erro completo: recursão CÍCLICA — uma forma de conteúdo \
-             repetiu-se no caminho de revisitação (a regra de #show \
-             reescreve para algo que reaparece)"
-        } else {
-            "erro completo: recursão NÃO-CONVERGENTE — passou do limite \
-             sem repetir nem estabilizar (verifique se a regra termina, \
-             ou se é recursão legítima profunda)"
-        });
+        diag = diag.with_hint_key(Message::new(
+            if cycle {
+                MessageKey::ShowRuleRecursionCyclic
+            } else {
+                MessageKey::ShowRuleRecursionNonConvergent
+            },
+            vec![],
+        ));
     }
 
     diag
@@ -191,7 +204,7 @@ mod tests {
             false,
         );
         let err = result.unwrap_err();
-        assert!(err.iter().any(|d| d.message.contains("cycle")));
+        assert!(err.iter().any(|d| d.described().contains("ShowRuleCycle")));
     }
 
     #[test]
@@ -211,6 +224,6 @@ mod tests {
             false,
         );
         let err = result.unwrap_err();
-        assert!(err.iter().any(|d| d.message == "maximum show rule depth exceeded"));
+        assert!(err.iter().any(|d| d.described() == "MaxShowRuleDepth"));
     }
 }

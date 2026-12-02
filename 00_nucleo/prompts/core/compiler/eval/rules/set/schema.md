@@ -1,5 +1,5 @@
 # L0 — eval/rules/set/schema
-Hash do Código: 676d73f7
+Hash do Código: fd1e9fc7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -49,3 +49,7 @@ The value folds the declarations recorded by set rules, outermost first, over th
 The read decides no effect and changes no style; layout keeps its own channels.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The element schema check reports `UnexpectedArgument`, `UnexpectedNamedArgument`, `Expected` and `ExpectedFound` with `TryLengthUnit`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
