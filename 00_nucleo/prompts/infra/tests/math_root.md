@@ -1,5 +1,5 @@
 # L0 — Public math root integration tests
-Hash do Código: d85c596f
+Hash do Código: 89ebf9cb
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_root.rs`
@@ -43,3 +43,7 @@ Batch `batch3` (ADR-0133): the diagnostics of `math.root` are keyed messages, so
 Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The test helpers that render a keyed message as `Key(args)` cover the new `MessageArg::QuotedAnd` argument, and the tests that asserted syntax errors as text (`External(duplicate argument: x)`, `no text within stars`) assert their keys (`DuplicateArgument(x)`, `NoTextWithinStars`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The tests read a message through `Message::debug_description`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

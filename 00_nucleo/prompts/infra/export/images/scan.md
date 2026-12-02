@@ -1,5 +1,5 @@
 # L0 — images/scan
-Hash do Código: af650a10
+Hash do Código: e56de46e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -643,3 +643,7 @@ nested/multipage resources, warnings and current-pixel PDF output. Run these
 regressions, existing image/decoder/export tests, actual watch cycles and build/
 lineage checks in RAM. Mutate the fix back to cross-call pointer reuse and
 require the stale-image regression to reject it. All received edits stay intact.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `validate_document_images` returns a `Message` (`ImageFormatMismatch`, or `FailedToDecodeImage` whose argument is the decoder's own text as `External`) instead of a `String`. The omission warnings are keyed: `FailedToDecodeImage`, `FailedToPrepareSvgPdf` (library text as `External`) and `UnknownImageFormatOmitted` (Crystalline-only); the Portuguese suffix `— imagem omitida` is gone. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

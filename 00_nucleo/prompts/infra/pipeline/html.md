@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/html
-Hash do Código: d123aedc
+Hash do Código: 7c0e40c7
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/html.rs`
@@ -162,3 +162,7 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Handle Symbol explicitly as a native childless textual leaf in exhaustive complements and existing projections. Preserve the complete Unicode payload and reconstruct the same variant when mapping. Do not silently classify Symbol as a bare equation outside math.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The HTML feature-flag error and its hints are keyed (`HtmlExportRequiresFeatureFlag`, `HtmlExportUnderDevelopment`, `SeeIssueForMoreInformation` with the issue URL as `Text`); the `html.frame` and stability errors are Crystalline-only keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

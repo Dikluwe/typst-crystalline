@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_representation_provenance.md
-//! @prompt-hash 243ad1f3
+//! @prompt-hash 7cc97666
 //! @layer L3
 //!
 //! Recalibração independente dos observadores públicos `math.frac` P1428.
@@ -70,7 +70,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message.to_string())
+                .map(|error| error.message.debug_description())
                 .collect::<Vec<_>>()
                 .join("\n")
         })

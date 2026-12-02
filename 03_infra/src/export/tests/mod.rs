@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/tests/mod.md
-//! @prompt-hash dfd7395e
+//! @prompt-hash 8d9d0273
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -1012,9 +1012,14 @@ fn p833_validate_png_corrompido_erro_formato_vanilla() {
     data.extend_from_slice(b"lixo-corrompido");
     let err = crate::export::validate_document_images(&doc_com_imagem(data))
         .expect_err("PNG corrompido deve falhar a validação");
+    assert_eq!(err.key, typst_core::entities::source_result::MessageKey::FailedToDecodeImage);
     assert!(
-        err.starts_with("failed to decode image (Format error decoding Png:"),
-        "mensagem deve bater com o formato do vanilla: {err}"
+        matches!(
+            err.args.as_slice(),
+            [typst_core::entities::source_result::MessageArg::External(detail)]
+                if detail.starts_with("Format error decoding Png:")
+        ),
+        "mensagem deve bater com o formato do vanilla: {err:?}"
     );
 }
 
@@ -1025,9 +1030,10 @@ fn p833_validate_jpeg_corrompido_erro() {
     let data = b"\xff\xd8\xff\xe0lixo-corrompido-nao-e-jpeg".to_vec();
     let err = crate::export::validate_document_images(&doc_com_imagem(data))
         .expect_err("JPEG corrompido deve falhar a validação");
-    assert!(
-        err.starts_with("failed to decode image ("),
-        "mensagem deve ter o envelope do vanilla: {err}"
+    assert_eq!(
+        err.key,
+        typst_core::entities::source_result::MessageKey::FailedToDecodeImage,
+        "mensagem deve ter o envelope do vanilla: {err:?}"
     );
 }
 

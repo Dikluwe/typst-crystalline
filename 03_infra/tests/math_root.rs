@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_root.md
-//! @prompt-hash 70dd5a95
+//! @prompt-hash ed581eb6
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.root` P1426.
@@ -45,7 +45,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message.to_string())
+                .map(|error| error.message.debug_description())
                 .collect::<Vec<_>>()
                 .join("\n")
         })

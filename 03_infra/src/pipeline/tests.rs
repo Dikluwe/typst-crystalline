@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 3a6f3bba
+//! @prompt-hash 2153fdd2
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -20,7 +20,7 @@ fn describe_message(message: &typst_core::entities::source_result::Message) -> S
     use typst_core::entities::source_result::{MessageArg, MessageKey};
     match (message.key, message.args.as_slice()) {
         (MessageKey::External, [MessageArg::External(text)]) => text.clone(),
-        _ => message.to_string(),
+        _ => message.debug_description(),
     }
 }
 
@@ -2018,7 +2018,7 @@ fn p1468_resolve_pages_present_with_document_tagged_explicit_true_errors() {
     assert!(
         errors.iter().any(|e| e
             .described()
-            .contains("cannot enable tagged PDF and export a page range")),
+            .contains("CannotEnableTaggedPdfWithPageRange")),
         "{errors:?}"
     );
 }
@@ -2034,20 +2034,20 @@ fn p1468_resolve_pages_present_with_auto_tagged_warns_and_disables() {
     assert!(
         diagnostics
             .iter()
-            .any(|d| d.described().contains("exporting a page range disables PDF tagging")),
+            .any(|d| d.described().contains("PageRangeDisablesPdfTagging")),
         "{diagnostics:?}"
     );
     let hints: Vec<_> = diagnostics.iter().flat_map(|d| d.described_hints().into_iter()).collect();
     assert!(
         hints
             .iter()
-            .any(|h| h.contains("the resulting PDF will be inaccessible")),
+            .any(|h| h.contains("ResultingPdfInaccessible")),
         "{hints:?}"
     );
     assert!(
         hints
             .iter()
-            .any(|h| h.contains("set `pdf(tagged: false)` to silence this warning")),
+            .any(|h| h.contains("SetPdfTaggedFalseToSilence")),
         "{hints:?}"
     );
 }
@@ -2165,7 +2165,7 @@ fn p1468_pipeline_pages_override_without_document_tagged_decision_disables_tags_
     assert!(
         warnings
             .iter()
-            .any(|w| w.described().contains("exporting a page range disables PDF tagging")),
+            .any(|w| w.described().contains("PageRangeDisablesPdfTagging")),
         "{warnings:?}"
     );
 }
@@ -2189,7 +2189,7 @@ fn p1468_pipeline_pages_override_with_document_tagged_true_errors_end_to_end() {
     assert!(
         errors.iter().any(|e| e
             .described()
-            .contains("cannot enable tagged PDF and export a page range")),
+            .contains("CannotEnableTaggedPdfWithPageRange")),
         "{errors:?}"
     );
 }
@@ -2259,7 +2259,7 @@ fn p1469_resolve_standard_accessible_profile_with_document_tagged_explicit_false
     assert!(
         errors.iter().any(|e| e
             .described()
-            .contains("cannot set `pdf(tagged: false)` when exporting a")),
+            .contains("CannotDisableTaggingForStandard")),
         "{errors:?}"
     );
     let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
@@ -2282,14 +2282,14 @@ fn p1469_resolve_standard_accessible_profile_with_pages_active_errors_with_pages
     assert!(
         errors.iter().any(|e| e
             .described()
-            .contains("cannot set `pdf(tagged: false)` when exporting a")),
+            .contains("CannotDisableTaggingForStandard")),
         "{errors:?}"
     );
     let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
     assert!(
         hints
             .iter()
-            .any(|h| h.contains("using `pdf(pages: ...)` implies `pdf(tagged: false)`")),
+            .any(|h| h.contains("PagesImplyTaggedFalse")),
         "causa raiz foi `pages`, hint deve aparecer: {hints:?}"
     );
 }
@@ -2474,8 +2474,8 @@ fn bundle_ua1_requires_title_before_publishing_pdf() {
         Ok(_) => panic!("PDF/UA-1 sem título deve falhar no bundle"),
     };
     assert_eq!(missing.len(), 1);
-    assert_eq!(missing[0].described(), "PDF/UA-1 error: missing document title");
-    assert_eq!(missing[0].described_hints(), vec!["set the title with `set document(title: [...])`"]);
+    assert_eq!(missing[0].described(), "PdfUa1MissingDocumentTitle");
+    assert_eq!(missing[0].described_hints(), vec!["TrySetDocumentTitle"]);
 
     let titled = {
         let source = "#document(\"one.pdf\", title: [Okay])[#set format.pdf(standard: \"ua-1\")\nHello]";
@@ -2538,7 +2538,7 @@ fn bundle_ua1_requires_title_before_publishing_pdf() {
         Err(errors) => errors,
         Ok(_) => panic!("o segundo documento não pode herdar o primeiro título"),
     };
-    assert_eq!(errors[0].described(), "PDF/UA-1 error: missing document title");
+    assert_eq!(errors[0].described(), "PdfUa1MissingDocumentTitle");
 }
 
 #[test]
@@ -2548,8 +2548,8 @@ fn p1480_ua1_sem_titulo_retorna_diagnostico_exato() {
             .expect_err("ua-1 sem document(title:) deve falhar");
 
     assert_eq!(errors.len(), 1, "esperado um único diagnóstico: {errors:?}");
-    assert_eq!(errors[0].described(), "PDF/UA-1 error: missing document title");
-    assert_eq!(errors[0].described_hints(), vec!["set the title with `set document(title: [...])`"]);
+    assert_eq!(errors[0].described(), "PdfUa1MissingDocumentTitle");
+    assert_eq!(errors[0].described_hints(), vec!["TrySetDocumentTitle"]);
 }
 
 #[test]
@@ -2571,8 +2571,8 @@ fn p1481_ua1_imagem_real_exige_alt_artifact_nao() {
     let ua1 = standards(&[PdfStandard::Ua1]);
     let mut doc = PagedDocument::new(vec![page_with(vec![image.clone()])]);
     let diag = require_ua1_image_alt(&doc, &ua1).expect("imagem real sem alt");
-    assert_eq!(diag.described(), "PDF/UA-1 error: missing alt text");
-    assert_eq!(diag.described_hints(), vec!["make sure your images and equations have alt text"]);
+    assert_eq!(diag.described(), "PdfUa1MissingAltText");
+    assert_eq!(diag.described_hints(), vec!["AddAltTextHint"]);
     assert!(require_ua1_image_alt(&doc, &PdfStandards::default()).is_none());
     if let FrameItem::Image { alt, .. } = &mut doc.pages[0].items[0] {
         *alt = Some("".into());
@@ -4835,7 +4835,7 @@ fn remaining_html_page_warning_keeps_true_source_and_dormant_template() {
         }
         let page: Vec<_> = warnings
             .iter()
-            .filter(|w| w.described() == "page set rule was ignored during HTML export")
+            .filter(|w| w.described() == "PageSetRuleIgnoredInHtml")
             .collect();
         assert_eq!(page.len(), 1, "{text}: {warnings:?}");
         let start = text.find("set ").unwrap();
@@ -4871,7 +4871,7 @@ fn remaining_html_page_container_error(text: &str) {
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert_eq!(
         errors[0].described(),
-        "page configuration is not allowed inside of containers"
+        "PageConfigInContainer"
     );
     let start = text.find("set page(").unwrap();
     let end = text[start..].find('\n').map(|n| start + n).unwrap();
@@ -4906,7 +4906,7 @@ fn remaining_html_reused_heading_warning_keeps_first_source_once() {
     );
     let headings: Vec<_> = warnings
         .iter()
-        .filter(|w| w.described().starts_with("heading of level 6 was transformed"))
+        .filter(|w| w.described().starts_with("HeadingTransformedToDiv(6"))
         .collect();
     assert_eq!(headings.len(), 1, "same source occurrence warns once: {warnings:?}");
     let start = text.find("heading(").unwrap();
@@ -4916,13 +4916,13 @@ fn remaining_html_reused_heading_warning_keeps_first_source_once() {
     );
     assert_eq!(
         headings[0].described(),
-        "heading of level 6 was transformed to <div role=\"heading\" aria-level=\"7\">, which is not supported by all assistive technology"
+        "HeadingTransformedToDiv(6, 7)"
     );
     assert_eq!(headings[0].described_hints().len(), 2);
-    assert_eq!(headings[0].described_hints()[0], "HTML only supports <h1> to <h6>, not <h7>");
+    assert_eq!(headings[0].described_hints()[0], "HtmlOnlySupportsH1ToH6(7)");
     assert_eq!(
         headings[0].described_hints()[1],
-        "you may want to restructure your document so that it doesn't contain deep headings"
+        "RestructureDeepHeadings"
     );
 }
 
@@ -4936,8 +4936,8 @@ fn remaining_html_distinct_heading_warnings_preserve_causal_page_order() {
     let relevant: Vec<_> = warnings
         .iter()
         .filter(|w| {
-            w.described().starts_with("heading of level 6 was transformed")
-                || w.described() == "page set rule was ignored during HTML export"
+            w.described().starts_with("HeadingTransformedToDiv(6")
+                || w.described() == "PageSetRuleIgnoredInHtml"
         })
         .collect();
     assert_eq!(
@@ -4956,9 +4956,9 @@ fn remaining_html_distinct_heading_warnings_preserve_causal_page_order() {
             Some(start..start + spelling.len())
         );
     }
-    assert!(relevant[0].described().starts_with("heading of level 6 was transformed"));
-    assert_eq!(relevant[1].described(), "page set rule was ignored during HTML export");
-    assert!(relevant[2].described().starts_with("heading of level 6 was transformed"));
+    assert!(relevant[0].described().starts_with("HeadingTransformedToDiv(6"));
+    assert_eq!(relevant[1].described(), "PageSetRuleIgnoredInHtml");
+    assert!(relevant[2].described().starts_with("HeadingTransformedToDiv(6"));
     assert_ne!(relevant[0].span, relevant[2].span);
     assert_eq!(relevant[0].described_hints(), relevant[2].described_hints());
 }
@@ -4975,7 +4975,7 @@ fn remaining_html_page_only_body_is_empty_with_original_warning() {
         assert_eq!(
             warnings
                 .iter()
-                .filter(|w| w.described() == "page set rule was ignored during HTML export")
+                .filter(|w| w.described() == "PageSetRuleIgnoredInHtml")
                 .count(),
             count
         );
@@ -5301,7 +5301,7 @@ fn png_bytes_pipeline_truncation_is_not_success() {
     assert!(
         errors
             .iter()
-            .any(|e| e.described().starts_with("failed to decode image (")),
+            .any(|e| e.described().starts_with("FailedToDecodeImage(")),
         "{errors:?}"
     );
 }
@@ -5497,7 +5497,7 @@ mod raster_bytes_pipeline_tests {
             assert!(
                 errors
                     .iter()
-                    .any(|e| e.described().starts_with("failed to decode image (")),
+                    .any(|e| e.described().starts_with("FailedToDecodeImage(")),
                 "{errors:?}"
             );
         }
@@ -5814,7 +5814,7 @@ fn subtree_pdf_session_keeps_asset_guard_after_hit() {
     assert!(
         errors
             .iter()
-            .any(|e| e.described() == "assets are only supported in the bundle target"),
+            .any(|e| e.described() == "AssetsOnlyInBundleTarget"),
         "{errors:?}"
     );
     assert!(session.evaluation.stats().0 > 0);

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/syntax_node/representation.md
-//! @prompt-hash 882383a2
+//! @prompt-hash b9575913
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -623,7 +623,7 @@ impl ErrorNode {
 
 impl Debug for ErrorNode {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "Error: {:?} ({})", self.text, self.error.message)
+        write!(f, "Error: {:?} ({})", self.text, self.error.message.debug_description())
     }
 }
 

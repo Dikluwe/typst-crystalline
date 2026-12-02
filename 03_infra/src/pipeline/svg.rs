@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/svg.md
-//! @prompt-hash bab15caa
+//! @prompt-hash d3b2c83c
 //! @layer L3
 //! @updated 2026-09-28
 //!
 //! Possui as fachadas SVG, o contexto de destinos por página e a associação de fontes de glifos. Compila pelo caminho paginado comum, conserva pretty, primeira página, identidade de fontes e Unknown nos casos sem associação comprovada.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 
 /// Pipeline completo `Source` → string SVG (primeira página).
@@ -227,11 +227,14 @@ pub(super) fn page_template(
     let indexable = ["{p}", "{0p}", "{n}"].iter().any(|token| template.contains(token));
     if selected > 1 && !indexable {
         let message = if output == std::path::Path::new("-") {
-            "cannot export multiple images to stdout"
+            Message::plain(MessageKey::CannotExportMultipleImagesToStdout)
         } else {
-            "cannot export multiple images without a page number template ({p}, {0p}) in the output path"
+            Message::new(
+                MessageKey::CannotExportMultipleImagesWithoutTemplate,
+                vec![MessageArg::Text("{p}, {0p}".to_string())],
+            )
         };
-        return Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(message))]);
+        return Err(vec![SourceDiagnostic::error(Span::detached(), message)]);
     }
     Ok(indexable)
 }
@@ -381,9 +384,9 @@ mod remaining_svg_output_tests {
     fn remaining_svg_outputs_reject_ambiguous_destinations_and_preserve_empty_selection()
     {
         for (path, message) in [
-            ("out.svg", "cannot export multiple images without a page number template ({p}, {0p}) in the output path"),
-            ("out-{t}.svg", "cannot export multiple images without a page number template ({p}, {0p}) in the output path"),
-            ("-", "cannot export multiple images to stdout"),
+            ("out.svg", "CannotExportMultipleImagesWithoutTemplate({p}, {0p})"),
+            ("out-{t}.svg", "CannotExportMultipleImagesWithoutTemplate({p}, {0p})"),
+            ("-", "CannotExportMultipleImagesToStdout"),
         ] {
             let errors = outputs(path, None).expect_err("multiple outputs need a valid destination");
             assert_eq!(errors.len(), 1);

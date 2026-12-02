@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/html_frame.md
-//! @prompt-hash 34a8b1a9
+//! @prompt-hash 363174b4
 //! @layer L3
 //!
 //! Testes A/B independentes da integração HTML P1424.
@@ -46,7 +46,7 @@ fn compile(source_text: &str, features: Features) -> Result<String, String> {
     compile_to_html_string_with_features(&world, &source, features)
         .0
         .map_err(|errors| {
-            errors.iter().map(|error| error.message.to_string()).collect::<Vec<_>>().join("\n")
+            errors.iter().map(|error| error.message.debug_description()).collect::<Vec<_>>().join("\n")
         })
 }
 
@@ -94,7 +94,7 @@ fn svg_projection(document: &str) -> (Vec<f64>, f64, f64, bool, bool) {
 fn p1424_html_feature_binding_e_assinatura_publica() {
     let off = compile("#html.frame([x])", Features::default()).unwrap_err();
     assert!(
-        off.contains("html export is only available when `--features html` is passed")
+        off.contains("HtmlExportRequiresFeatureFlag")
     );
 
     let repr = html("#repr(html.frame)");
@@ -178,7 +178,7 @@ fn p1424_html_literal_sem_frame_e_unresolved_fail_closed() {
     let error = typst_infra::export::export_html(&unresolved)
         .expect_err("exporter sem resolvedor não pode omitir HtmlFrame");
     assert!(
-        error.message.to_string().contains("frame") || error.message.to_string().contains("resolve"),
+        error.message.key == typst_core::entities::source_result::MessageKey::HtmlFrameMustBeResolved,
         "diagnóstico explícito ausente: {error:?}"
     );
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash acdd3deb
+//! @prompt-hash 5dcedc06
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -20372,7 +20372,7 @@ Goodbye #footnote[Nota B] moon."#,
         assert!(
             doc.layout_warnings
                 .iter()
-                .any(|w: &String| w.contains("footnote body")),
+                .any(|w| w.key == crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight),
             "deve haver aviso de footnote body exceed: {:?}",
             doc.layout_warnings
         );

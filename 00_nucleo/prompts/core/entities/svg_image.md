@@ -1,5 +1,5 @@
 # L0 — 01_core/src/entities/svg_image.rs
-Hash do Código: dad43662
+Hash do Código: 7d2efb2a
 
 
 **Status:** Approved by owner 2026-11-01; approval at `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`.
@@ -26,3 +26,7 @@ L0 activation and owner/hash/pins precede module behavioral RED then GREEN. See 
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Implement the approved exclusive SVG responsibility; see the full contract above.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `PreparedSvg::warnings` is a `Vec<Message>` (keyed), not `Vec<String>`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

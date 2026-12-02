@@ -1,5 +1,5 @@
 # L0 — Query parsing, summaries and located results
-Hash do Código: 20b73429
+Hash do Código: fc21b507
 
 
 **Layer:** L3
@@ -280,3 +280,7 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `QueryError::InvalidSelector` carries a keyed `Message` (`InvalidSelectorEmpty`, `InvalidSelectorEmptyLabel`, `InvalidSelectorComplex`, `InvalidSelectorUnknownKind`, `TextNotLocatable`); `query_elements` passes it on and L2 renders it. `QueryResultNotLocatable` is a Crystalline-only key. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

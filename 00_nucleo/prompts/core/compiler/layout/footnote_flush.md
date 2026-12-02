@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/footnote_flush
-Hash do Código: 017d7852
+Hash do Código: 49cffa56
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -401,3 +401,7 @@ This is internal convergence/restoration of existing language behavior under ADR
 On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 `00_nucleo/diagnostics/text-gradient-fill-package-2026-11-24.pt-BR.md`. The default separator color is Solid Paint with unchanged output.
 Verify a gradient case that asserts paint and a solid control.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The footnote-height warning is the keyed message `FootnoteBodyExceedsHeight` (Crystalline-only; argument: the footnote number), pushed to `layout_warnings`, which is now a `Vec<Message>`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

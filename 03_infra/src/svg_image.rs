@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/svg_image.md
-//! @prompt-hash b394bbc0
+//! @prompt-hash f017a1fb
 //! @layer L3
 //! @updated 2026-11-01
 
@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use svg2pdf::usvg;
 use typst_core::contracts::world::World;
+use typst_core::entities::source_result::{Message, MessageKey};
 use typst_core::entities::{
     font_list::FontList,
     image_sizer::ImageSizer,
@@ -176,7 +177,7 @@ struct Preparation<'a> {
     fallback: bool,
     total: &'a AtomicUsize,
     errors: &'a Mutex<Vec<String>>,
-    warnings: &'a Mutex<Vec<String>>,
+    warnings: &'a Mutex<Vec<Message>>,
 }
 fn prepare_tree(
     ctx: &Preparation<'_>,
@@ -214,7 +215,7 @@ fn prepare_tree(
         warnings
             .lock()
             .unwrap()
-            .push("SVG foreignObject content may be unsupported".into());
+            .push(Message::plain(MessageKey::SvgForeignObjectUnsupported));
     }
     let mut parents = stack.to_vec();
     if let SvgOrigin::File(path) = origin {

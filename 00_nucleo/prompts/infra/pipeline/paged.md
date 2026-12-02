@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/paged
-Hash do Código: aba2515b
+Hash do Código: 9e2c61f4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -668,3 +668,7 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 Test grids set the declared surface to none.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The paged pipeline errors are keyed. A layout warning is passed through as the `Message` that L1 produced; `validate_document_images` returns the message to use; the angle check reuses `ExpectedFound`; the callback and bundle page-store invariants are Crystalline-only keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

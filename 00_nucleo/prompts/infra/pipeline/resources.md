@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/resources
-Hash do Código: bb429a9e
+Hash do Código: bbe11f21
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -283,3 +283,7 @@ instead of a nine-argument helper. Test FontList HashMap/HashSet contracts throu
 generic Eq+Hash helpers so immutable regex backend caches do not trigger a
 concrete mutable-key lint; keep actual map lookup, deduplication and field coverage.
 No lint suppression or productive algorithm change is permitted by this cleanup.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The variable-font instancing error is the keyed message `VariableFontRequiresInstancing` (Crystalline-only); its English text replaces a Portuguese one. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

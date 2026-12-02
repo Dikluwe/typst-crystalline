@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/svg_image.md
-//! @prompt-hash f24132d2
+//! @prompt-hash ef139815
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -21,5 +21,5 @@ pub struct PreparedSvg {
     pub data: Arc<Vec<u8>>,
     pub width_px: f64,
     pub height_px: f64,
-    pub warnings: Vec<String>,
+    pub warnings: Vec<crate::entities::source_result::Message>,
 }

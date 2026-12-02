@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/bundle.md
-//! @prompt-hash ad92ac14
+//! @prompt-hash 6c4be3f6
 //! @layer L3
 //! @updated 2026-10-07
 //!
 //! Orquestra o target bundle: entradas ordenadas, paths e colisões, snapshots globais, fronteiras Page por body e exportação por formato. Devolve a coleção completa ou erro; o write continua responsabilidade de L4. Reutiliza helpers de paged, html, pdf, svg e resources sem reconstruir snapshots isolados.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 use typst_core::entities::document_info::DocumentInfo;
 
@@ -85,8 +85,8 @@ pub struct BundleCompileOptions {
     pub pretty_override: Option<bool>,
 }
 
-pub(super) fn bundle_error(message: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(Span::detached(), Message::external(message.into()))]
+pub(super) fn bundle_error(message: Message) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error(Span::detached(), message)]
 }
 
 /// Evaluate once in the bundle target, validate the full virtual tree, then export.
@@ -101,9 +101,9 @@ pub fn compile_to_bundle_files(
         return (
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("bundle export is only available when --features bundle is passed"),
+                Message::plain(MessageKey::BundleExportRequiresFeatureFlag),
             )
-            .with_hint(Message::external("bundle export is experimental"))]),
+            .with_hint(Message::plain(MessageKey::BundleExportExperimental))]),
             Vec::new(),
             timings,
         );
@@ -134,9 +134,9 @@ pub fn compile_to_bundle_files(
         };
         if !paths.insert(path.to_string()) {
             return (
-                Err(bundle_error(format!(
-                    "path \x60{}\x60 occurs multiple times in the bundle",
-                    path.trim_start_matches('/'),
+                Err(bundle_error(Message::new(
+                    MessageKey::PathOccursMultipleTimesInBundle,
+                    vec![MessageArg::Text(path.trim_start_matches('/').to_string())],
                 ))),
                 warnings,
                 timings,
@@ -245,7 +245,7 @@ pub fn compile_to_bundle_files(
                     Some(next) => next,
                     None => {
                         return (
-                            Err(bundle_error("page offset overflow")),
+                            Err(bundle_error(Message::plain(MessageKey::BundlePageOffsetOverflow))),
                             warnings,
                             timings,
                         );
@@ -264,7 +264,7 @@ pub fn compile_to_bundle_files(
         bundle_intr.page_store.total_pages().map(|n| n.get()).unwrap_or(0);
     if page_offset != realized_pages {
         return (
-            Err(bundle_error("bundle page store does not match rendered documents")),
+            Err(bundle_error(Message::plain(MessageKey::BundlePageStoreMismatch))),
             warnings,
             timings,
         );
@@ -314,12 +314,12 @@ pub(super) fn collect_bundle_entries(
         }
         _ => Err(vec![SourceDiagnostic::error(
             Span::detached(),
-            Message::external(format!(
-                "{} is not allowed at the top-level in bundle export",
-                content.elem_name()
-            )),
+            Message::new(
+                MessageKey::NotAllowedAtBundleTopLevel,
+                vec![MessageArg::Name(content.elem_name().to_string())],
+            ),
         )
-        .with_hint(Message::external("try wrapping the content in a document instead"))]),
+        .with_hint(Message::plain(MessageKey::TryWrappingInDocument))]),
     }
 }
 
@@ -425,12 +425,12 @@ fn bundle_html_visual_content(
                 if context.container {
                     errors.push(SourceDiagnostic::error(
                         context.origin,
-                        Message::external("page configuration is not allowed inside of containers"),
+                        Message::plain(MessageKey::PageConfigInContainer),
                     ));
                 } else if !context.validate_only {
                     let warning = SourceDiagnostic::warning(
                         context.origin,
-                        Message::external("page set rule was ignored during HTML export"),
+                        Message::plain(MessageKey::PageSetRuleIgnoredInHtml),
                     );
                     if !warnings.iter().any(|old| {
                         old.span == warning.span && old.message == warning.message
@@ -465,9 +465,18 @@ fn bundle_html_visual_content(
                 if emitted && !context.validate_only {
                     let warning = SourceDiagnostic::warning(
                         context.origin,
-                        Message::external(format!("heading of level {} was transformed to <div role=\"heading\" aria-level=\"{}\">, which is not supported by all assistive technology", heading.level, level)),
-                    ).with_hint(Message::external(format!("HTML only supports <h1> to <h6>, not <h{}>", level)))
-                     .with_hint(Message::external("you may want to restructure your document so that it doesn't contain deep headings"));
+                        Message::new(
+                            MessageKey::HeadingTransformedToDiv,
+                            vec![
+                                MessageArg::Int(i64::from(heading.level)),
+                                MessageArg::Int(i64::from(level)),
+                            ],
+                        ),
+                    ).with_hint(Message::new(
+                        MessageKey::HtmlOnlySupportsH1ToH6,
+                        vec![MessageArg::Int(i64::from(level))],
+                    ))
+                     .with_hint(Message::plain(MessageKey::RestructureDeepHeadings));
                     if !warnings.iter().any(|old| {
                         old.span == warning.span && old.message == warning.message
                     }) {
@@ -781,9 +790,10 @@ fn render_bundle_document(
         if !options.features.contains(Feature::Html) {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("html export is only available when --features html is passed"),
+                Message::plain(MessageKey::HtmlExportRequiresFeatureEnabled),
             )
-            .with_hint(Message::external("enable the html feature for HTML documents"))]);
+            .with_hint(Message::plain(MessageKey::HtmlExportUnderDevelopment))
+            .with_hint(Message::plain(MessageKey::EnableBundleAndHtmlFeatures))]);
         }
         let prepared = body.clone();
         // Labels identify elements during global introspection, but have no
@@ -806,7 +816,7 @@ fn render_bundle_document(
             if contains_html {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    Message::external("html.frame body contains content unsupported by paged layout"),
+                    Message::plain(MessageKey::HtmlFrameUnsupportedContent),
                 ));
             }
             let page = typst_core::compiler::layout::layout_html_frame(
@@ -830,9 +840,9 @@ fn render_bundle_document(
     if !matches!(format, "pdf" | "svg" | "png") {
         return Err(vec![SourceDiagnostic::error(
             Span::detached(),
-            Message::external("unknown document format"),
+            Message::plain(MessageKey::UnknownDocumentFormat),
         )
-        .with_hint(Message::external("set the format parameter explicitly"))]);
+        .with_hint(Message::plain(MessageKey::TrySpecifyingFormat))]);
     }
     let render_content = body.clone();
     let mut render_intr = bundle_intr.clone();
@@ -858,7 +868,7 @@ fn render_bundle_document(
         document
             .layout_warnings
             .drain(..)
-            .map(|message| SourceDiagnostic::warning(Span::detached(), Message::external(message))),
+            .map(|message| SourceDiagnostic::warning(Span::detached(), message)),
     );
     if !document.layout_errors.is_empty() {
         return Err(document.layout_errors.drain(..).collect());
@@ -877,9 +887,9 @@ fn render_bundle_document(
         return Err(bundle_error(message));
     }
     if matches!(format, "svg" | "png") && document.pages.len() != 1 {
-        return Err(bundle_error(format!(
-            "{} document must have exactly one page",
-            format,
+        return Err(bundle_error(Message::new(
+            MessageKey::ImageDocumentNeedsOnePage,
+            vec![MessageArg::Name(format.to_string())],
         )));
     }
     match format {
@@ -982,10 +992,10 @@ fn localize_bundle_margin_views(
 
     let total = store
         .total_pages()
-        .ok_or_else(|| bundle_error("missing realized bundle page store"))?;
+        .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedBundlePageStore)))?;
     let count = total.get();
     if offset > count {
-        return Err(bundle_error("bundle page offset exceeds realized page store"));
+        return Err(bundle_error(Message::plain(MessageKey::BundlePageOffsetExceedsStore)));
     }
     let page_at = |index: usize| {
         std::num::NonZeroUsize::new(index + 1).expect("page indices start at one")
@@ -1006,12 +1016,12 @@ fn localize_bundle_margin_views(
         logical_numbers.push(
             store
                 .logical_number_for_page(global_page)
-                .ok_or_else(|| bundle_error("missing realized logical page number"))?,
+                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber)))?,
         );
         numbering_spans.push(
             store
                 .numbering_span_for_page(local_page)
-                .ok_or_else(|| bundle_error("missing realized page numbering span"))?,
+                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedPageNumberingSpan)))?,
         );
         visible_numberings.push(store.visible_numbering_for_page(global_page).cloned());
         reference_numberings
@@ -1020,7 +1030,7 @@ fn localize_bundle_margin_views(
             store
                 .supplement_for_page(local_page)
                 .cloned()
-                .ok_or_else(|| bundle_error("missing realized page supplement"))?,
+                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedPageSupplement)))?,
         );
     }
     Ok(PageStore::from_realized(
@@ -1197,7 +1207,7 @@ mod batch_g_html_bundle_tests {
             matches!(&table.caption,Some(Content::Heading(h)) if h.body.plain_text()=="DORMANT-CAPTION")
         );
         assert_eq!(warnings.len(), 1, "only emitted deep header contributes warning");
-        assert!(warnings[0].described().contains("heading of level 6"));
+        assert!(warnings[0].described().contains("HeadingTransformedToDiv(6"));
     }
 
     #[test]
@@ -1358,13 +1368,13 @@ mod batch_g_html_bundle_tests {
         assert_eq!(warnings.len(), 1);
         assert_eq!(
             warnings[0].described(),
-            "heading of level 6 was transformed to <div role=\"heading\" aria-level=\"7\">, which is not supported by all assistive technology"
+            "HeadingTransformedToDiv(6, 7)"
         );
         assert_eq!(
             warnings[0].described_hints(),
             vec![
-                "HTML only supports <h1> to <h6>, not <h7>",
-                "you may want to restructure your document so that it doesn't contain deep headings",
+                "HtmlOnlySupportsH1ToH6(7)",
+                "RestructureDeepHeadings",
             ]
         );
     }
@@ -1401,18 +1411,18 @@ mod batch_g_html_bundle_tests {
         assert!(html.contains("<tfoot><tr><td><div role=\"heading\" aria-level=\"7\">FOOT</div></td></tr></tfoot>"), "{html}");
         let deep = warnings
             .iter()
-            .filter(|w| w.described().contains("heading of level 6"))
+            .filter(|w| w.described().contains("HeadingTransformedToDiv(6"))
             .collect::<Vec<_>>();
         assert_eq!(deep.len(), 1);
         assert_eq!(
             deep[0].described(),
-            "heading of level 6 was transformed to <div role=\"heading\" aria-level=\"7\">, which is not supported by all assistive technology"
+            "HeadingTransformedToDiv(6, 7)"
         );
         assert_eq!(
             deep[0].described_hints(),
             vec![
-                "HTML only supports <h1> to <h6>, not <h7>",
-                "you may want to restructure your document so that it doesn't contain deep headings",
+                "HtmlOnlySupportsH1ToH6(7)",
+                "RestructureDeepHeadings",
             ]
         );
     }

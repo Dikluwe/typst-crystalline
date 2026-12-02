@@ -1,5 +1,5 @@
 # L0 — Public HTML frame integration tests
-Hash do Código: c50c4ab4
+Hash do Código: 7e34fa21
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/html_frame.rs`
@@ -29,3 +29,7 @@ Coverage is limited to public html.frame behavior, not authorship, manifests, ha
 Batch `batch5`: the `html.frame` diagnostics are read as `Key(args)` through a local `describe`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The test helpers that render a keyed message as `Key(args)` cover the new `MessageArg::QuotedAnd` argument, and the tests that asserted syntax errors as text (`External(duplicate argument: x)`, `no text within stars`) assert their keys (`DuplicateArgument(x)`, `NoTextWithinStars`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The tests read a message through `Message::debug_description` and assert keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

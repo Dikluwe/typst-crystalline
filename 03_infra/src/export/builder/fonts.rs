@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder/fonts.md
-//! @prompt-hash 54973449
+//! @prompt-hash 570ab4bf
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -1025,10 +1025,16 @@ impl PdfBuilder {
                     };
                     let applied = instance.is_some();
                     if !axis_vars.is_empty() && !applied {
-                        self.warn(format!(
-                            "Aviso: falha ao instanciar fonte variável para {:?}/{:?}; \
-                             a usar instância default.",
-                            font_list, font_variant,
+                        self.warn(typst_core::entities::source_result::Message::new(
+                            typst_core::entities::source_result::MessageKey::VariableFontInstancingFailed,
+                            vec![
+                                typst_core::entities::source_result::MessageArg::Repr(
+                                    format!("{font_list:?}"),
+                                ),
+                                typst_core::entities::source_result::MessageArg::Repr(
+                                    format!("{font_variant:?}"),
+                                ),
+                            ],
                         ));
                     }
                     (

@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/compile.md
-//! @prompt-hash 5ed5ac27
+//! @prompt-hash 4b5a3903
 //! @layer L4
 //! @updated 2026-10-08
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageKey};
 use super::{diagnostics, Published};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -174,7 +174,7 @@ pub(super) fn run_compile_observed_with_sessions(
     if make_deps_deprecated {
         cli_warnings.push(SourceDiagnostic::warning(
             typst_core::entities::span::Span::detached(),
-            Message::external("--make-deps is deprecated, use --deps and --deps-format instead"),
+            Message::plain(MessageKey::MakeDepsDeprecated),
         ));
     }
     let pages_imply_untagged = output_format == OutputFormat::Pdf
@@ -185,10 +185,10 @@ pub(super) fn run_compile_observed_with_sessions(
         cli_warnings.push(
             SourceDiagnostic::warning(
                 typst_core::entities::span::Span::detached(),
-                Message::external("using `--pages` implies `--pdf-tagged=false`"),
+                Message::plain(MessageKey::PagesImplyUntagged),
             )
-            .with_hint(Message::external("the resulting PDF will be inaccessible"))
-            .with_hint(Message::external("add `--pdf-tagged=false` to silence this warning")),
+            .with_hint(Message::plain(MessageKey::ResultingPdfInaccessible))
+            .with_hint(Message::plain(MessageKey::AddPdfTaggedFalseToSilence)),
         );
     }
 

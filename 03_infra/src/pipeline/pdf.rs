@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/pdf.md
-//! @prompt-hash 299a6e59
+//! @prompt-hash 9eeb1480
 //! @layer L3
 //! @updated 2026-11-07
 //!
 //! Possui todas as fachadas PDF, os resolvedores documentais e o dispatch font-aware. Conserva os wrappers de compatibilidade, DocumentID, StreamMode, tagged, pretty, pages, standard, diagnósticos UA-1, attachments e oráculo. Recebe o documento paginado pelo owner próprio.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 
 /// Pipeline completo `Source` → bytes PDF.
@@ -202,17 +202,17 @@ pub(super) fn resolve_pdf_pages_and_tags(
         (None, PdfTagged::Explicit(true)) => {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("cannot enable tagged PDF and export a page range"),
+                Message::plain(MessageKey::CannotEnableTaggedPdfWithPageRange),
             )]);
         }
         (None, PdfTagged::Auto) => (
             PdfTags::Disabled,
             vec![SourceDiagnostic::warning(
                 Span::detached(),
-                Message::external("exporting a page range disables PDF tagging"),
+                Message::plain(MessageKey::PageRangeDisablesPdfTagging),
             )
-            .with_hint(Message::external("the resulting PDF will be inaccessible"))
-            .with_hint(Message::external("set `pdf(tagged: false)` to silence this warning"))],
+            .with_hint(Message::plain(MessageKey::ResultingPdfInaccessible))
+            .with_hint(Message::plain(MessageKey::SetPdfTaggedFalseToSilence))],
         ),
     };
 
@@ -262,18 +262,19 @@ pub(super) fn resolve_pdf_pages_tags_and_standards(
             // A causa raiz de `Disabled` é distinguível pelo warning que
             // `resolve_pdf_pages_and_tags` já produziu no ramo `Auto` +
             // `pages` — reaproveitada aqui sem recalcular (contrato do L0).
-            let caused_by_pages = diagnostics.iter().any(|d| {
-                d.message.to_string().contains("exporting a page range disables PDF tagging")
-            });
+            let caused_by_pages = diagnostics
+                .iter()
+                .any(|d| d.message.key == MessageKey::PageRangeDisablesPdfTagging);
             let mut diag = SourceDiagnostic::error(
                 Span::detached(),
-                Message::external(format!(
-                    "cannot set `pdf(tagged: false)` when exporting a {name} document"
-                )),
+                Message::new(
+                    MessageKey::CannotDisableTaggingForStandard,
+                    vec![MessageArg::Name(name.to_string())],
+                ),
             );
             if caused_by_pages {
                 diag = diag
-                    .with_hint(Message::external("using `pdf(pages: ...)` implies `pdf(tagged: false)`"));
+                    .with_hint(Message::plain(MessageKey::PagesImplyTaggedFalse));
             }
             return Err(vec![diag]);
         }
@@ -300,9 +301,9 @@ fn require_ua1_document_title(
         Some(
             SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("PDF/UA-1 error: missing document title"),
+                Message::plain(MessageKey::PdfUa1MissingDocumentTitle),
             )
-            .with_hint(Message::external("set the title with `set document(title: [...])`")),
+            .with_hint(Message::plain(MessageKey::TrySetDocumentTitle)),
         )
     } else {
         None
@@ -338,8 +339,8 @@ pub(super) fn require_ua1_image_alt(
     }
     if doc.pages.iter().any(|page| missing(&page.items)) {
         Some(
-            SourceDiagnostic::error(Span::detached(), Message::external("PDF/UA-1 error: missing alt text"))
-                .with_hint(Message::external("make sure your images and equations have alt text")),
+            SourceDiagnostic::error(Span::detached(), Message::plain(MessageKey::PdfUa1MissingAltText))
+                .with_hint(Message::plain(MessageKey::AddAltTextHint)),
         )
     } else {
         None
@@ -363,7 +364,10 @@ pub(super) fn validate_pdf_document(
         if !attachment_paths.insert(attachment.path.clone()) {
             return Some(SourceDiagnostic::error(
                 Span::detached(),
-                Message::external(format!("attempted to attach file {} twice", attachment.path)),
+                Message::new(
+                    MessageKey::AttachedFileTwice,
+                    vec![MessageArg::Text(attachment.path.to_string())],
+                ),
             ));
         }
     }

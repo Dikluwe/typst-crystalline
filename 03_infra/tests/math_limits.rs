@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_limits.md
-//! @prompt-hash 2210a30f
+//! @prompt-hash 78198670
 //! @layer L3
 //!
 //! Testes A/B independentes da convergência pública `math.limits` P1425.
@@ -45,7 +45,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message.to_string())
+                .map(|error| error.message.debug_description())
                 .collect::<Vec<_>>()
                 .join("\n")
         })

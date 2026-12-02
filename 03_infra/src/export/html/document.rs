@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/html/document.md
-//! @prompt-hash ee1b82fc
+//! @prompt-hash 1f851504
 //! @layer L3
 //! @updated 2026-10-07
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::inline::{inline, inline_with_context};
 use super::pretty::pretty_html;
 use super::tags::should_group_into_paragraph;
@@ -250,10 +250,10 @@ fn explicit_document_root<'a>(
                 }
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    Message::external(format!(
-                        "`<{}>` element must be the only element in the document",
-                        elem.tag
-                    )),
+                    Message::new(
+                        MessageKey::HtmlElementMustBeOnly,
+                        vec![MessageArg::Name(format!("<{}>", elem.tag))],
+                    ),
                 ));
             }
         }
@@ -570,7 +570,7 @@ mod heading_flow_regressions {
         .unwrap_err();
         assert_eq!(
             error.described(),
-            "`<body>` element must be the only element in the document"
+            "HtmlElementMustBeOnly(<body>)"
         );
     }
 
@@ -831,7 +831,7 @@ mod batch_g_html_document_tests {
             }),
         }));
         let error = html(&located(unresolved, locator.next())).unwrap_err();
-        assert_eq!(error.described(), "HTML export does not yet support this content");
+        assert_eq!(error.described(), "HtmlExportUnsupportedContent");
     }
 }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_public_controls.md
-//! @prompt-hash c70e7dc1
+//! @prompt-hash cb7fb277
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.frac` P1427.
@@ -46,7 +46,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| error.message.to_string())
+                .map(|error| error.message.debug_description())
                 .collect::<Vec<_>>()
                 .join("\n")
         })

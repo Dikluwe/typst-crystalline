@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: d96a30db
+Hash do Código: 7bdc3ac7
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -86,8 +86,12 @@ Batch 7 adds the keys of the remaining eval owners: imports (`CyclicImport`, `Un
 
 Batch `batch8` adds the keys of layout, realize, introspection and the entities: the depth limits (`MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth`), the grid and cell placement errors, the reference errors, the font axis tag errors, the `quotes` and `text.costs` errors, the unexpected-keys plural and the Crystalline-only internal invariants. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-`MessageArg::QuotedAnd(Vec<String>)` is a list of words L2 quotes and joins with the locale's "and" (the vanilla `separated_list(..., "and")`). `Message::plain` builds a message without arguments, and `Display for Message` renders `Key(args)` for debug output. The syntax layer adds the keys of the lexer and parser messages (`UnexpectedEndOfBlockComment`, `UnclosedUnicodeEscape`, `UnclosedRawText`, `UnclosedString`, `CharNotValidInCode`, `InvalidNumberSuffix`, `InvalidBaseNumber`, `ExpectedThing`, `UnexpectedToken`, `KeywordNotIdentifier`, `UnclosedDelimiter`, `MaxParsingDepth`, `DuplicateKey`, `DuplicateParameter`, `DuplicateBinding`, `NoTextWithinStars` and their hints); the syntax errors that are `expected X, found Y` reuse `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+`MessageArg::QuotedAnd(Vec<String>)` is a list of words L2 quotes and joins with the locale's "and" (the vanilla `separated_list(..., "and")`). `Message::plain` builds a message without arguments, and `Message::debug_description` renders `Key(args)` for debug output. The syntax layer adds the keys of the lexer and parser messages (`UnexpectedEndOfBlockComment`, `UnclosedUnicodeEscape`, `UnclosedRawText`, `UnclosedString`, `CharNotValidInCode`, `InvalidNumberSuffix`, `InvalidBaseNumber`, `ExpectedThing`, `UnexpectedToken`, `KeywordNotIdentifier`, `UnclosedDelimiter`, `MaxParsingDepth`, `DuplicateKey`, `DuplicateParameter`, `DuplicateBinding`, `NoTextWithinStars` and their hints); the syntax errors that are `expected X, found Y` reuse `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 ## Diagnostic catalog final shape (ADR-0133)
 
 Batch `finalB` removed the legacy text channel. `SourceDiagnostic.message` is a `Message` and `SourceDiagnostic.hints` is a `Vec<Message>`; the `keyed` and `keyed_hints` fields and the text constructors are gone. The constructors `error`, `warning` and `with_hint` take `Message` (they replace `error_key`, `warning_key` and `with_hint_key`). `Message::external(text)` builds the `External` message for text that comes from outside the compiler's catalog (a plugin's error, a user's `panic` payload) and for the diagnostics that L3 and L4 still build as English text; L2 shows it verbatim. The `Sink` deduplicates by `(span, message)`. For tests of L1, `described()` and `described_hints()` render `Key(args)`; the single `described` function of this file serves every L1 test module. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC` added the keys for the diagnostics that L3 and L4 built from English text (export, pipeline, bundle, SVG, query, variable fonts, CLI warnings); `Message::external` remains only for text from outside the compiler. `Message` has no `Display` outside the tests of L1, so a `to_string()` on a message cannot compile in production and cannot leak a key's name; `Message::debug_description` is the named helper that renders `Key(args)` for debug output and tests. `PagedDocument::layout_warnings` and `PreparedSvg::warnings` are `Vec<Message>`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

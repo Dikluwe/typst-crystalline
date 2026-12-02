@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/images/scan.md
-//! @prompt-hash 6200212f
+//! @prompt-hash 0b6fa460
 //! @layer L3
 //! @updated 2026-11-05
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::jpeg::jpeg_is_rgb;
 use super::png::process_png_for_pdf;
 use super::{detect_image_format, ImageFormat, ImageRef, ImageXObject};
@@ -40,9 +40,9 @@ struct ImageScanCursor {
 /// sem descodificar — sem esta verificação um JPEG corrompido produzia um
 /// PDF inválido em silêncio). GIF/WebP (P833/#17) seguem o mesmo caminho de
 /// descodificação do PNG.
-pub(crate) fn validate_document_images(doc: &PagedDocument) -> Result<(), String> {
+pub(crate) fn validate_document_images(doc: &PagedDocument) -> Result<(), Message> {
     struct ImageValidator {
-        result: Result<(), String>,
+        result: Result<(), Message>,
         validated: HashSet<usize>,
     }
     impl FrameVisitor for ImageValidator {
@@ -52,10 +52,7 @@ pub(crate) fn validate_document_images(doc: &PagedDocument) -> Result<(), String
             }
             if let FrameItem::Image { data, format, .. } = item {
                 if format.is_some_and(|selected| selected != detect_image_format(data)) {
-                    self.result = Err(
-                        "failed to decode image (format does not match file extension)"
-                            .into(),
-                    );
+                    self.result = Err(Message::plain(MessageKey::ImageFormatMismatch));
                     return;
                 }
                 // The document keeps every Arc alive for this invocation.
@@ -83,9 +80,15 @@ pub(crate) fn validate_document_images(doc: &PagedDocument) -> Result<(), String
     Ok(())
 }
 
+/// The decoder's error as the language's `failed to decode image (...)`: the
+/// detail is the decoding library's own text, carried verbatim.
+fn decode_failure(error: &dyn std::fmt::Display) -> Message {
+    Message::new(MessageKey::FailedToDecodeImage, vec![MessageArg::External(error.to_string())])
+}
+
 /// Valida uma imagem por descodificação completa, com a mensagem no formato
 /// do vanilla (`failed to decode image ({detalhe})` — `format_image_error`).
-fn validate_image_data(data: &[u8]) -> Result<(), String> {
+fn validate_image_data(data: &[u8]) -> Result<(), Message> {
     #[cfg(test)]
     tests::record_validation_call();
     match detect_image_format(data) {
@@ -113,18 +116,18 @@ fn validate_image_data(data: &[u8]) -> Result<(), String> {
                     drop(pixels);
                     Ok(())
                 })
-                .map_err(|e| format!("failed to decode image ({e})"))
+                .map_err(|e| decode_failure(&e))
         }
         ImageFormat::Png | ImageFormat::Gif | ImageFormat::WebP => {
             process_png_for_pdf(data)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"))
+                .map_err(|e| decode_failure(&e))
         }
         // Unknown: a avaliação (`native_image`) já rejeita com
         // "unknown image format" antes de chegar aqui — nada a validar.
         ImageFormat::Svg => super::svg::prepare(data, 1)
             .map(|_| ())
-            .map_err(|e| format!("failed to decode image ({e})")),
+            .map_err(|e| decode_failure(&e)),
         ImageFormat::Unknown => Ok(()),
     }
 }
@@ -488,7 +491,10 @@ fn process_image_item(
             }
             Err(e) => warnings.push(SourceDiagnostic::warning(
                 Span::detached(),
-                Message::external(format!("failed to prepare SVG PDF ({e})")),
+                Message::new(
+                    MessageKey::FailedToPrepareSvgPdf,
+                    vec![MessageArg::External(e.to_string())],
+                ),
             )),
         },
         ImageFormat::Jpeg => {
@@ -537,7 +543,7 @@ fn process_image_item(
                     // omitida com aviso estruturado para o caller.
                     warnings.push(SourceDiagnostic::warning(
                         Span::detached(),
-                        Message::external(format!("failed to decode image ({e}) — imagem omitida")),
+                        decode_failure(&e),
                     ));
                     // Não inserir em ptr_to_idx — imagem ignorada nas páginas.
                 }
@@ -546,7 +552,7 @@ fn process_image_item(
         ImageFormat::Unknown => {
             warnings.push(SourceDiagnostic::warning(
                 Span::detached(),
-                Message::external("Formato de imagem desconhecido — imagem omitida"),
+                Message::plain(MessageKey::UnknownImageFormatOmitted),
             ));
         }
     }
@@ -697,7 +703,7 @@ mod tests {
                 let data = &valid[..end];
                 let previous = image::load_from_memory(data)
                     .map(|_| ())
-                    .map_err(|e| format!("failed to decode image ({e})"));
+                    .map_err(|e| decode_failure(&e));
                 assert_eq!(validate_image_data(data), previous, "truncated at {end}");
             }
             assert!(validate_image_data(&valid[..valid.len() / 2]).is_err());
@@ -706,7 +712,7 @@ mod tests {
             oversized[sof + 5..sof + 9].fill(0xff);
             let previous = image::load_from_memory(&oversized)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"));
+                .map_err(|e| decode_failure(&e));
             assert!(previous.is_err());
             assert_eq!(validate_image_data(&oversized), previous);
         }
@@ -794,7 +800,7 @@ mod tests {
             cut.extend_from_slice(&[0xff, 0xd9]);
             let legacy = image::load_from_memory(&cut)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"));
+                .map_err(|e| decode_failure(&e));
             assert_eq!(validate_image_data(&cut), legacy, "noise entropy cut {end}");
         }
     }
@@ -815,7 +821,7 @@ mod tests {
             data.extend_from_slice(&[0xff, 0xd9]);
             let legacy = image::load_from_memory(&data)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"));
+                .map_err(|e| decode_failure(&e));
             println!("Gradient entropy cut {end}/{}: legacy {legacy:?}", valid.len());
             assert_eq!(validate_image_data(&data), legacy);
         }
@@ -830,7 +836,7 @@ mod tests {
             data[sof + 11] = sampling;
             let legacy = image::load_from_memory(&data)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"));
+                .map_err(|e| decode_failure(&e));
             assert_eq!(validate_image_data(&data), legacy, "sampling {sampling:x}");
         }
     }
@@ -947,7 +953,7 @@ mod tests {
             {
                 let legacy = image::load_from_memory(data)
                     .map(|_| ())
-                    .map_err(|e| format!("failed to decode image ({e})"));
+                    .map_err(|e| decode_failure(&e));
                 assert_eq!(validate_image_data(data), legacy, "{width}x{height}");
             }
         }
@@ -1161,7 +1167,7 @@ mod tests {
         corrupt[2136] ^= 2;
         let expected = image::load_from_memory(&corrupt)
             .map(|_| ())
-            .map_err(|e| format!("failed to decode image ({e})"));
+            .map_err(|e| decode_failure(&e));
         assert!(expected.is_err());
         assert_eq!(validate_image_data(&corrupt), expected);
         let mut trailing_table = encoded_jpeg(32, 24, image::ColorType::Rgb8);
@@ -1169,7 +1175,7 @@ mod tests {
         trailing_table.extend_from_slice(&[0xff, 0xdb, 0, 3, 0xc0, 0xff, 0xd9]);
         let expected = image::load_from_memory(&trailing_table)
             .map(|_| ())
-            .map_err(|e| format!("failed to decode image ({e})"));
+            .map_err(|e| decode_failure(&e));
         assert!(expected.is_err());
         assert_eq!(validate_image_data(&trailing_table), expected);
     }
@@ -1213,7 +1219,7 @@ mod tests {
             }
             let previous = image::load_from_memory(&data)
                 .map(|_| ())
-                .map_err(|e| format!("failed to decode image ({e})"));
+                .map_err(|e| decode_failure(&e));
             assert_eq!(validate_image_data(&data), previous, "{}", path.display());
         }
         println!(
@@ -1301,9 +1307,10 @@ mod tests {
         let broken = document(vec![group(vec![image_item(Arc::new(
             b"\x89PNG\r\n\x1a\ninvalid".to_vec(),
         ))])]);
-        assert!(validate_document_images(&broken)
-            .unwrap_err()
-            .starts_with("failed to decode image ("));
+        assert_eq!(
+            validate_document_images(&broken).unwrap_err().key,
+            MessageKey::FailedToDecodeImage
+        );
     }
 
     #[test]
@@ -1314,8 +1321,8 @@ mod tests {
         assert!(unknown_export.output.starts_with(b"%PDF-1.7"));
         assert_eq!(unknown_export.warnings.len(), 1);
         assert_eq!(
-            unknown_export.warnings[0].described(),
-            "Formato de imagem desconhecido — imagem omitida",
+            unknown_export.warnings[0].message,
+            Message::plain(MessageKey::UnknownImageFormatOmitted),
         );
 
         let malformed =
@@ -1324,10 +1331,7 @@ mod tests {
             crate::export::export_pdf(&malformed, crate::export::StreamMode::Verbose);
         assert!(malformed_export.output.starts_with(b"%PDF-1.7"));
         assert_eq!(malformed_export.warnings.len(), 1);
-        assert!(malformed_export.warnings[0]
-            .described()
-            .starts_with("failed to decode image ("));
-        assert!(malformed_export.warnings[0].described().ends_with("— imagem omitida"));
+        assert_eq!(malformed_export.warnings[0].message.key, MessageKey::FailedToDecodeImage);
     }
 
     fn identity_png(width: u32, height: u32, rgba: [u8; 4]) -> Vec<u8> {
@@ -1412,8 +1416,7 @@ mod tests {
                 1,
                 "defensive public exporter must not serve an old valid payload"
             );
-            assert!(exported.warnings[0].described().starts_with("failed to decode image ("));
-            assert!(exported.warnings[0].described().ends_with("— imagem omitida"));
+            assert!(exported.warnings[0].described().starts_with("FailedToDecodeImage("));
             let mut warnings = Vec::new();
             let (refs, pointers, objects) =
                 scan_all_images(&doc, 20, None, &mut warnings);

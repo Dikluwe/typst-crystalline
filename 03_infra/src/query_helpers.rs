@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash 8c5662cf
+//! @prompt-hash 17bd2c31
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -9,7 +9,7 @@
 //! projections retain the bounded legacy policy specified by their L0 owner.
 //! Compiled CLI queries use the compiled index through their own pipeline.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::compiler::introspect::introspect;
 use typst_core::contracts::world::World;
 use typst_core::entities::content::Content;
@@ -71,8 +71,9 @@ pub enum QueryError {
     EvalFailed(String),
     /// Eval ok mas Module não tem content.
     NoContent,
-    /// Selector não parseável (sintaxe ou kind desconhecido).
-    InvalidSelector(String),
+    /// Selector não parseável (sintaxe ou kind desconhecido): a keyed message
+    /// that L2 renders (ADR-0133).
+    InvalidSelector(Message),
 }
 
 impl std::fmt::Display for QueryError {
@@ -80,7 +81,7 @@ impl std::fmt::Display for QueryError {
         match self {
             QueryError::EvalFailed(s) => write!(f, "eval failed: {}", s),
             QueryError::NoContent => write!(f, "module has no content"),
-            QueryError::InvalidSelector(s) => write!(f, "invalid selector: {}", s),
+            QueryError::InvalidSelector(_) => write!(f, "invalid selector"),
         }
     }
 }
@@ -100,12 +101,14 @@ impl std::error::Error for QueryError {}
 pub fn parse_selector(s: &str) -> Result<ParsedSelector, QueryError> {
     let trimmed = s.trim();
     if trimmed.is_empty() {
-        return Err(QueryError::InvalidSelector("empty".to_string()));
+        return Err(QueryError::InvalidSelector(Message::plain(MessageKey::InvalidSelectorEmpty)));
     }
     if trimmed.starts_with('<') && trimmed.ends_with('>') {
         let label = &trimmed[1..trimmed.len() - 1];
         if label.is_empty() {
-            return Err(QueryError::InvalidSelector("empty label".to_string()));
+            return Err(QueryError::InvalidSelector(Message::plain(
+                MessageKey::InvalidSelectorEmptyLabel,
+            )));
         }
         return Ok(ParsedSelector::Label(label.to_string()));
     }
@@ -115,7 +118,7 @@ pub fn parse_selector(s: &str) -> Result<ParsedSelector, QueryError> {
     if (trimmed.starts_with('"') && trimmed.ends_with('"'))
         || trimmed.starts_with("regex(")
     {
-        return Err(QueryError::InvalidSelector("text is not locatable".to_string()));
+        return Err(QueryError::InvalidSelector(Message::plain(MessageKey::TextNotLocatable)));
     }
     // P480 — alias vanilla: `math.equation` → ElementKind::Equation.
     // Vanilla rejeita `equation` standalone; aceita `math.equation`.
@@ -123,16 +126,16 @@ pub fn parse_selector(s: &str) -> Result<ParsedSelector, QueryError> {
         return Ok(ParsedSelector::Kind(ElementKind::Equation));
     }
     if trimmed.contains('.') || trimmed.contains('(') {
-        return Err(QueryError::InvalidSelector(format!(
-            "complex selectors (e.g. `kind.where(...)`) not supported in P206C; got `{}`",
-            trimmed
+        return Err(QueryError::InvalidSelector(Message::new(
+            MessageKey::InvalidSelectorComplex,
+            vec![MessageArg::Text(trimmed.to_string())],
         )));
     }
     match ElementKind::from_name(trimmed) {
         Some(kind) => Ok(ParsedSelector::Kind(kind)),
-        None       => Err(QueryError::InvalidSelector(format!(
-            "unknown kind name `{}`; expected one of: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote",
-            trimmed
+        None => Err(QueryError::InvalidSelector(Message::new(
+            MessageKey::InvalidSelectorUnknownKind,
+            vec![MessageArg::Text(trimmed.to_string())],
         ))),
     }
 }
@@ -841,15 +844,14 @@ pub fn query_elements(
         Ok(parsed) => parsed,
         Err(error) => {
             let message = match error {
-                QueryError::InvalidSelector(message)
-                    if message == "text is not locatable" =>
-                {
-                    message
+                QueryError::InvalidSelector(message) => message,
+                // Only `parse_selector` is called, and it fails with this variant.
+                QueryError::EvalFailed(_) | QueryError::NoContent => {
+                    unreachable!("parse_selector fails only with InvalidSelector")
                 }
-                other => other.to_string(),
             };
             return (
-                Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(message))]),
+                Err(vec![SourceDiagnostic::error(Span::detached(), message)]),
                 Vec::new(),
             );
         }
@@ -906,7 +908,7 @@ pub fn query_elements(
                 return (
                     Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        Message::external("query result has no locatable element"),
+                        Message::plain(MessageKey::QueryResultNotLocatable),
                     )]),
                     warnings,
                 )
@@ -988,7 +990,9 @@ mod tests {
     fn p206c_parse_selector_kind_desconhecido_rejeitado() {
         let err = parse_selector("unknown_kind").unwrap_err();
         match err {
-            QueryError::InvalidSelector(msg) => assert!(msg.contains("unknown kind")),
+            QueryError::InvalidSelector(msg) => {
+                assert_eq!(msg.key, MessageKey::InvalidSelectorUnknownKind)
+            }
             other => panic!("expected InvalidSelector, got {:?}", other),
         }
     }
@@ -1006,7 +1010,9 @@ mod tests {
     fn p206c_parse_selector_label_vazio_rejeitado() {
         let err = parse_selector("<>").unwrap_err();
         match err {
-            QueryError::InvalidSelector(msg) => assert!(msg.contains("empty")),
+            QueryError::InvalidSelector(msg) => {
+                assert_eq!(msg.key, MessageKey::InvalidSelectorEmptyLabel)
+            }
             other => panic!("expected InvalidSelector, got {:?}", other),
         }
     }

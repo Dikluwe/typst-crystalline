@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline.md
-//! @prompt-hash f85fcc64
+//! @prompt-hash 639308b0
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -13,7 +13,7 @@
 //! pelo 04_wiring (CLI) e por testes.
 
 #![allow(deprecated)] // P483 — FrameItem::Text fallback path legítimo
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageKey};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
@@ -368,9 +368,9 @@ fn eval_to_module_in_session(
                 if has_asset {
                     return Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        Message::external("assets are only supported in the bundle target"),
+                        Message::plain(MessageKey::AssetsOnlyInBundleTarget),
                     )
-                    .with_hint(Message::external("try enabling the bundle target"))]);
+                    .with_hint(Message::plain(MessageKey::TryEnablingBundleTarget))]);
                 }
             }
         }

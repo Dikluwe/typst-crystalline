@@ -1,5 +1,5 @@
 # L0 — builder
-Hash do Código: cb416ccd
+Hash do Código: cf8d02c7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -162,3 +162,7 @@ Compose the private SVG PDF importer through existing object-ID/resource coordin
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Apply the approved SVG extension while preserving original source and existing raster behavior.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `warn` takes a `Message`; the exporter's own warnings are keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

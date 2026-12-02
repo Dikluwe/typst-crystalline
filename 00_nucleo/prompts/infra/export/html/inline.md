@@ -1,5 +1,5 @@
 # L0 — html/inline
-Hash do Código: ba331574
+Hash do Código: 66c8f8e1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -203,3 +203,7 @@ Internal continuous ADR-0127 parity correction: no public field/trait/signature,
 new mode/default, phase or compatibility break. L0 precedes code and meaningful
 RED→GREEN; validate paths, valid owner/Nucleus graph, restricted hashes, tests,
 build, strict Clippy/rustdoc, reverse lineage and complete unsuppressed Tekt.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The HTML inline export errors are keyed: `HtmlVoidElementsNoChildren` (vanilla), `HtmlExportUnsupportedContent` and `HtmlFrameMustBeResolved` (Crystalline-only). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

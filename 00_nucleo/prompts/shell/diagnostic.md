@@ -188,3 +188,7 @@ Batch `batch8` (ADR-0133): the locale files carry the new keys of layout, realiz
 L2 renders `MessageArg::QuotedAnd` as the words in `"` joined with the locale's `conjunction_and` entry (`and` in `en.json`, `e` in `pt-BR.json`) and the locale's comma rule; the locale files carry the keys of the syntax layer and the `pt-BR` names of the syntax token kinds in the `types` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalB` (ADR-0133) removed the legacy text channel from `SourceDiagnostic`: L2 renders `message` and `hints` only, as keyed messages, and `message_text` and `hint_texts` no longer exist (callers use `render_message(&diag.message, Locale::En)`). A message of key `External` is shown verbatim, as text from outside the catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC` added the English templates and arities of the keys of the L3 and L4 diagnostics (export, pipeline, bundle, SVG, query, variable fonts, CLI warnings) to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

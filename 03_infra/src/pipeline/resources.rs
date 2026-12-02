@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/resources.md
-//! @prompt-hash 5b859608
+//! @prompt-hash c9c488dc
 //! @layer L3
 //! @updated 2026-11-09
 //!
 //! Possui coleta ordenada e resolução das fontes do documento, fallback por família, variações explícitas e instanciação de fontes variáveis. Recursa pelos containers e pelas camadas marginais existentes, preservando a chave completa e os diagnósticos vigentes.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 
 /// Match the dependency guard to the instancing owner's filtered axis requests.
@@ -41,13 +41,13 @@ pub(super) fn missing_font_instancer_diagnostic(
         .as_slice()
         .first()
         .and_then(|font| font.name.as_str())
-        .unwrap_or("fonte variável");
+        .unwrap_or("unnamed");
     Some(SourceDiagnostic::error(
         Span::detached(),
-        Message::external(format!(
-            "fonte variável '{}' requer instanciação, mas Python/fontTools não está disponível",
-            name
-        )),
+        Message::new(
+            MessageKey::VariableFontRequiresInstancing,
+            vec![MessageArg::Name(name.to_string())],
+        ),
     ))
 }
 
@@ -324,7 +324,7 @@ mod instancer_gate_tests {
         let matching = key(*b"wght");
         let diag = missing_font_instancer_diagnostic(&[matching], || false)
             .expect("matching axis requires the missing-tool diagnostic");
-        assert_eq!(diag.described(), "fonte variável 'ubuntu sans' requer instanciação, mas Python/fontTools não está disponível");
+        assert_eq!(diag.described(), "VariableFontRequiresInstancing(ubuntu sans)");
     }
 }
 

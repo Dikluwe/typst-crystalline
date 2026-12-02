@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 9e5f596b
+Hash do Código: 4dc196b7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -345,3 +345,7 @@ paint, a solid control and the absence of tiling on this route.
 `Length::mm`, `cm` and `inches` scale to raw units before dividing by 127 per point, as the language does.
 
 Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-dates-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `PagedDocument::layout_warnings` is a `Vec<Message>`; L3 builds the warning diagnostics from it, and L2 renders them. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

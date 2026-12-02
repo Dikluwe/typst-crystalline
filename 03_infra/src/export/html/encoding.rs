@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/html/encoding.md
-//! @prompt-hash 61dc96d8
+//! @prompt-hash 8ee58424
 //! @layer L3
 //! @updated 2026-10-06
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageKey};
 use super::HtmlSerializationMode;
 use typst_core::entities::content::Content;
 use typst_core::entities::source_result::SourceDiagnostic;
@@ -158,7 +158,7 @@ pub(super) fn raw_text(content: &Content) -> Result<String, SourceDiagnostic> {
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("HTML raw text element cannot have non-text children"),
+                Message::plain(MessageKey::HtmlRawTextNonTextChildren),
             ))
         }
     })
@@ -216,7 +216,7 @@ pub(super) fn title_text_with_context(
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("HTML raw text element cannot have non-text children"),
+                Message::plain(MessageKey::HtmlRawTextNonTextChildren),
             ))
         }
     })
@@ -359,7 +359,7 @@ mod batch_g_html_encoding_tests {
             ] {
                 assert_eq!(
                     raw_text(&wrapped).unwrap_err().described(),
-                    "HTML raw text element cannot have non-text children"
+                    "HtmlRawTextNonTextChildren"
                 );
                 assert_eq!(
                     title_text_with_context(
@@ -369,7 +369,7 @@ mod batch_g_html_encoding_tests {
                     )
                     .unwrap_err()
                     .described(),
-                    "HTML raw text element cannot have non-text children"
+                    "HtmlRawTextNonTextChildren"
                 );
             }
         }

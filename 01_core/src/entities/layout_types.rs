@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash 62ac7314
+//! @prompt-hash 9d696c70
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -1016,7 +1016,7 @@ pub struct PagedDocument {
     /// maior do que a página/coluna). L1 permanece puro; a conversão
     /// para `SourceDiagnostic` e injecção no `Sink` é responsabilidade
     /// da pipeline em L3.
-    pub layout_warnings: Vec<String>,
+    pub layout_warnings: Vec<crate::entities::source_result::Message>,
     /// **P644/P645** — erros produzidos durante o layout (ex: conversão de
     /// entrada bibliográfica para hayagriva). Guardados como
     /// `SourceDiagnostic` para preservar `span` e posição no ficheiro.

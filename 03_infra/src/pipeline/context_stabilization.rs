@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 34894bbe
+//! @prompt-hash 12a2b589
 //! @layer L3
 //! @updated 2026-10-09
 //!
 //! A compilation-local owner of contextual contributions and their lifetimes.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -198,7 +198,7 @@ fn terminal<T>(source: &Source, errors: Vec<SourceDiagnostic>) -> SourceResult<T
     Err(if errors.is_empty() {
         vec![SourceDiagnostic::error(
             source.root().span(),
-            Message::external("contextual stability could not be verified"),
+            Message::plain(MessageKey::ContextualStabilityUnverified),
         )]
     } else {
         errors
@@ -1455,7 +1455,7 @@ impl<'a> Session<'a> {
         let result = run(&execution.ctx, &mut engine);
         if self.certify_legacy_world && !world_guard.sealed() {
             return Err(vec![SourceDiagnostic::error(self.source.root().span(),
-                Message::external("legacy certificate replay used external World resources"))]);
+                Message::plain(MessageKey::LegacyCertificateUsedExternalWorld))]);
         }
         result
     }
@@ -1802,13 +1802,17 @@ impl<'a> Session<'a> {
                         warnings.push(
                             SourceDiagnostic::warning(
                                 Span::detached(),
-                                Message::external("document did not converge within five attempts"),
+                                Message::plain(MessageKey::DocumentDidNotConverge),
                             )
-                            .with_hint(Message::external(format!(
-                                "see {} additional warnings for more details",
-                                details.len()
-                            )))
-                            .with_hint(Message::external("see https://typst.app/help/convergence for help")),
+                            .with_hint(Message::new(
+                                if details.len() > 1 {
+                                    MessageKey::SeeAdditionalWarnings
+                                } else {
+                                    MessageKey::SeeAdditionalWarning
+                                },
+                                vec![MessageArg::Int(details.len() as i64)],
+                            ))
+                            .with_hint(Message::plain(MessageKey::SeeConvergenceHelp)),
                         );
                         warnings.extend(details);
                     }
@@ -2363,7 +2367,7 @@ fn strip_executed_html_markers(
                 }
                 return Err(vec![SourceDiagnostic::error(
                     source.root().span(),
-                    Message::external("HTML contextual expansion left unresolved content"),
+                    Message::plain(MessageKey::HtmlContextualExpansionUnresolved),
                 )]);
             }
             if strip_counter_updates && matches!(e.body, Content::CounterUpdate(_)) {
@@ -2376,7 +2380,7 @@ fn strip_executed_html_markers(
             }
             return Err(vec![SourceDiagnostic::error(
                 source.root().span(),
-                Message::external("HTML contextual expansion left unresolved content"),
+                Message::plain(MessageKey::HtmlContextualExpansionUnresolved),
             )]);
         }
         // Update já participou do snapshot validado; não possui render HTML.

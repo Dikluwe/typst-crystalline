@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/bundle
-Hash do Código: 25db7426
+Hash do Código: b35de9a7
 
 
 **Layer:** L3
@@ -556,3 +556,7 @@ In this owner's existing traversal/certificate use Complete visual cells, else
 authoritative Some(items), else legacy children/header/footer, and caption once.
 No parallel visitation, new allocation, context evaluation, phase or public API.
 Retain existing policies and negative certificates for all other carriers.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The bundle diagnostics are keyed messages; `bundle_error` takes a `Message`. Vanilla text: the feature-flag errors and hints, `NotAllowedAtBundleTopLevel`, `TryWrappingInDocument`, `PathOccursMultipleTimesInBundle`, the page-configuration, page-set-rule and heading warnings, `UnknownDocumentFormat` and `TrySpecifyingFormat`. Crystalline-only: the page-store and realized-page-number invariants and `ImageDocumentNeedsOnePage`. The English text of the bundle `--features` errors and of two hints changed to the vanilla text (backticks around `--features bundle`; `try wrapping the content in a `document` instead`; `try specifying the `format` explicitly`; the html error now reads `html export is only available when the `html` feature is enabled`, with the two vanilla hints). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — entities/syntax-node/representation
-Hash do Código: 3121b614
+Hash do Código: c759d417
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node/representation.rs`
@@ -131,3 +131,7 @@ does not claim the entire syntax representation panic-free.
 ## Diagnostic catalog migration (ADR-0133)
 
 `SyntaxNode::hint` and `convert_to_error` take a `Message`; `expected` builds `ExpectedFound` (the expected thing as `Types`, the found kind name as `Type`), `unexpected` builds `UnexpectedToken` and the keyword hint builds `KeywordNotIdentifier`. The debug output of an error node shows the message as `Key(args)` (`Display for Message`), which keeps the debug output of trees readable without a locale. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The `Debug` of an error node writes the message through `Message::debug_description`, because `Message` has no `Display` outside tests. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

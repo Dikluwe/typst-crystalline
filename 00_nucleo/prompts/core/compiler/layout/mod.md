@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 96087fff
+Hash do Código: 06b44807
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -921,3 +921,7 @@ Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`MathCallbacksNeedEntrypoint`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: `Layouter::layout_warnings` is a `Vec<Message>` (keyed warnings) instead of `Vec<String>`; L3 turns them into warnings without text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

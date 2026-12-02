@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/html/inline.md
-//! @prompt-hash bcc5faaa
+//! @prompt-hash c5835d99
 //! @layer L3
 //! @updated 2026-10-07
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageKey};
 use super::encoding::{escape_attribute, escape_text, raw_text, title_text_with_context};
 use super::table::html_table;
 use super::tags::{RAW_TEXT_TAGS, VOID_TAGS};
@@ -102,7 +102,7 @@ pub(super) fn inline_with_context(
                 let tokens = numeric_typc_tokens(&atom.text).ok_or_else(|| {
                     SourceDiagnostic::error(
                         Span::detached(),
-                        Message::external("HTML export does not yet support this content"),
+                        Message::plain(MessageKey::HtmlExportUnsupportedContent),
                     )
                 })?;
                 let mut code = String::from("<code data-lang=\"typc\">");
@@ -131,7 +131,7 @@ pub(super) fn inline_with_context(
             } else {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    Message::external("HTML export does not yet support this content"),
+                    Message::plain(MessageKey::HtmlExportUnsupportedContent),
                 ));
             }
         }
@@ -206,7 +206,7 @@ pub(super) fn inline_with_context(
             None => {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    Message::external("html.frame must be resolved by the HTML compilation pipeline"),
+                    Message::plain(MessageKey::HtmlFrameMustBeResolved),
                 ))
             }
         },
@@ -234,7 +234,7 @@ pub(super) fn inline_with_context(
                 if elem.body.content().is_some() {
                     return Err(SourceDiagnostic::error(
                         Span::detached(),
-                        Message::external("HTML void elements must not have children"),
+                        Message::plain(MessageKey::HtmlVoidElementsNoChildren),
                     ));
                 }
                 context.observe_object();
@@ -271,7 +271,7 @@ pub(super) fn inline_with_context(
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("HTML export does not yet support this content"),
+                Message::plain(MessageKey::HtmlExportUnsupportedContent),
             ))
         }
     })

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/cache.md
-//! @prompt-hash 96150716
+//! @prompt-hash d72ee7c4
 //! @layer L3
 //! @updated 2026-10-08
 
@@ -13,16 +13,13 @@ use typst_core::entities::source::Source;
 use typst_core::entities::source_result::SourceResult;
 use typst_core::entities::world_types::{Bytes, FileError, FileResult};
 
+/// `Source::new` numbers spans in `2..2^47`, so its only error
+/// (`SourceSpansNotNumberable`) needs a tree of more than 2^47 nodes, which no
+/// address space holds. The path cannot reach the user. The diagnostics are
+/// keyed (ADR-0133) and L3 cannot render them, so this returns a fixed,
+/// key-free `FileError` instead of formatting the message.
 pub(super) fn source_from_result(result: SourceResult<Source>) -> FileResult<Source> {
-    result.map_err(|errors| {
-        FileError::Other(
-            errors
-                .into_iter()
-                .map(|error| error.message.to_string())
-                .collect::<Vec<_>>()
-                .join("\n"),
-        )
-    })
+    result.map_err(|_| FileError::Other("source spans cannot be numbered".to_owned()))
 }
 
 fn poisoned(resource: &str) -> FileError {

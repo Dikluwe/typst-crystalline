@@ -1,5 +1,5 @@
 # L0 — builder/fonts
-Hash do Código: a095e899
+Hash do Código: 7e22b3e0
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/fonts.rs`
@@ -331,3 +331,7 @@ Evidence at baseline `0a15ccebf861e3cc0ea16d0397d55dc057664556`: `layout_types.r
 
 
 Only test fixture compatibility is authorized here: convert finished Vec fixtures with .into(), add explicit Vec collection types when necessary, and explicitly copy to Vec in test helpers. For the existing malformed-glyph negative test, thaw a private test copy, perform the same mutations, then replace the complete frozen payload. Preserve every assertion, input, tolerance and cfg.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The warning for a variable font that could not be instantiated is the keyed message `VariableFontInstancingFailed` (Crystalline-only), replacing a Portuguese text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

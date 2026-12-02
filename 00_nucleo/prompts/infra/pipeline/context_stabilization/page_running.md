@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization/page_running
-Hash do Código: fb474b63
+Hash do Código: 42e26512
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -606,3 +606,7 @@ this path. Single paged replay keeps its shared physical result through
 indexing and stabilization. Bundle discovery and replay use owned documents
 to count and partition pages. Preserve callbacks, warnings, Pending and
 the existing index and stabilization decisions.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The running-content errors are the Crystalline-only keys `SourcePlanUnexpectedDiagnostics` and `LayoutCallbacksDidNotConverge`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

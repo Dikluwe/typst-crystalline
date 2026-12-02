@@ -1,5 +1,5 @@
 # L0 — wiring/compile
-Hash do Código: 62373bb2
+Hash do Código: 77b78255
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -449,3 +449,7 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 ## Diagnostic catalog migration (ADR-0133)
 
 The `--pdf-standard` conflict diagnostic is rendered through `typst_shell::diagnostic::message_text` and `hint_texts`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The CLI warnings (`--make-deps` deprecated, `--pages` implies untagged and its hints) are keyed messages with the vanilla text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

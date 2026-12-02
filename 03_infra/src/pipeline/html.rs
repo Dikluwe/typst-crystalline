@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/html.md
-//! @prompt-hash cd3a4424
+//! @prompt-hash a00d8c46
 //! @layer L3
 //! @updated 2026-10-05
 //!
 //! Orquestra o target semântico HTML e suas ilhas html.frame. Conserva o gate de features, a precedência de pretty, o target causal e a preparação contextual. Fornece posições intrínsecas à sessão seletiva sem criar paginação global HTML.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 
 /// Pipeline semântico HTML, sem layout paginado.
@@ -80,11 +80,14 @@ pub fn compile_to_html_string_with_features_and_serialization_and_pretty_overrid
         return (
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                Message::external("html export is only available when `--features html` is passed"),
+                Message::plain(MessageKey::HtmlExportRequiresFeatureFlag),
             )
-            .with_hint(Message::external("html export is under active development and incomplete"))
+            .with_hint(Message::plain(MessageKey::HtmlExportUnderDevelopment))
             .with_hint(
-                Message::external("see https://github.com/typst/typst/issues/5512 for more information"),
+                Message::new(
+                    MessageKey::SeeIssueForMoreInformation,
+                    vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
+                ),
             )]),
             vec![],
         );
@@ -134,7 +137,7 @@ pub fn compile_to_html_string_with_features_and_serialization_and_pretty_overrid
             if contains_html {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    Message::external("html.frame body contains content unsupported by paged layout"),
+                    Message::plain(MessageKey::HtmlFrameUnsupportedContent),
                 ));
             }
             let page = typst_core::compiler::layout::layout_html_frame(
@@ -466,7 +469,7 @@ pub(super) fn html_frame_positions(
     let failure = || {
         vec![SourceDiagnostic::error(
             source.root().span(),
-            Message::external("contextual stability could not be verified"),
+            Message::plain(MessageKey::ContextualStabilityUnverified),
         )]
     };
     let mut positions = HashMap::new();

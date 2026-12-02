@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash f85f478e
+//! @prompt-hash 7fc7df23
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -788,7 +788,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// **P595** — avisos produzidos durante o layout. L1 puro: strings
     /// simples, sem construção de `SourceDiagnostic` nem acesso a Sink.
     /// Exportado no `PagedDocument` e convertido a diagnósticos em L3.
-    pub(super) layout_warnings: Vec<String>,
+    pub(super) layout_warnings: Vec<crate::entities::source_result::Message>,
     /// **P644/P645** — erros produzidos durante o layout (ex: conversão de
     /// entrada bibliográfica). Guardados como `SourceDiagnostic` para
     /// preservar `span` e posição no ficheiro.

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/pdf
-Hash do Código: 565a5350
+Hash do Código: d00d31e5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/format-option-precedence.toml sha256:9c4f3ce07c56762e4c588a0f223c3ea1e7e50d6c00f83ff457fad766b0cea3cf
@@ -243,3 +243,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The PDF diagnostics are keyed messages (vanilla text): `CannotEnableTaggedPdfWithPageRange`, `PageRangeDisablesPdfTagging` and its hints, `CannotDisableTaggingForStandard`, `PagesImplyTaggedFalse`, `PdfUa1MissingDocumentTitle`, `PdfUa1MissingAltText` and `AttachedFileTwice`. The check that the tagging warning came from the page range compares the key `PageRangeDisablesPdfTagging`, not the text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

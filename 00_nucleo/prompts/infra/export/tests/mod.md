@@ -1,5 +1,5 @@
 # L0 — infra/export/tests/mod
-Hash do Código: 86c3f968
+Hash do Código: c10ed981
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -252,3 +252,7 @@ Only test fixture compatibility is authorized here: convert finished Vec fixture
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The image-validation tests assert the key `FailedToDecodeImage` and the decoder text carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

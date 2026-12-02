@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization/page_running.md
-//! @prompt-hash d1644604
+//! @prompt-hash 15e27940
 //! @layer L3
 //! @updated 2026-10-21
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageKey};
 use super::*;
 use std::num::NonZeroUsize;
 use typst_core::compiler::introspect::page_running::{
@@ -1129,7 +1129,7 @@ impl Session<'_> {
         if !warnings.is_empty() {
             return Err(vec![SourceDiagnostic::error(
                 self.source.root().span(),
-                Message::external("source plan preparation unexpectedly produced diagnostics"),
+                Message::plain(MessageKey::SourcePlanUnexpectedDiagnostics),
             )]);
         }
         self.running.body = Some(body?);
@@ -1658,7 +1658,7 @@ impl Session<'_> {
             if callbacks.passes == 8 && !callbacks.closed {
                 return Err(vec![SourceDiagnostic::error(
                     self.source.root().span(),
-                    Message::external("layout callbacks did not converge"),
+                    Message::plain(MessageKey::LayoutCallbacksDidNotConverge),
                 )]);
             }
             let sealed = self.current_running_store()?;
@@ -1725,7 +1725,7 @@ impl Session<'_> {
                         if callbacks.passes == 8 {
                             return Err(vec![SourceDiagnostic::error(
                                 self.source.root().span(),
-                                Message::external("layout callbacks did not converge"),
+                                Message::plain(MessageKey::LayoutCallbacksDidNotConverge),
                             )]);
                         }
                         callbacks.passes += 1;

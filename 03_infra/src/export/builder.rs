@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder.md
-//! @prompt-hash a65a85c3
+//! @prompt-hash a460535e
 //! @layer L3
 //! @updated 2026-09-29
 //!
@@ -176,9 +176,8 @@ impl PdfBuilder {
         self
     }
 
-    pub(super) fn warn(&mut self, message: impl Into<String>) {
-        self.warnings
-            .push(SourceDiagnostic::warning(Span::detached(), Message::external(message)));
+    pub(super) fn warn(&mut self, message: Message) {
+        self.warnings.push(SourceDiagnostic::warning(Span::detached(), message));
     }
 
     pub(super) fn build(

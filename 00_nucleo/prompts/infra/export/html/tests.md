@@ -1,5 +1,5 @@
 # L0 — html/tests
-Hash do Código: 5f658253
+Hash do Código: cef0c73a
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/html/tests.rs`

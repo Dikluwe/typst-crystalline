@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 97a470c7
+//! @prompt-hash a09c7125
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1441,6 +1441,146 @@ message_keys! {
     MultipleStarsNoEffect,
     /// `using multiple consecutive underscores (e.g. __) has no additional effect`.
     MultipleUnderscoresNoEffect,
+    /// `assets are only supported in the bundle target`.
+    AssetsOnlyInBundleTarget,
+    /// ``html export is only available when `--features html` is passed``.
+    HtmlExportRequiresFeatureFlag,
+    /// Hint: `html export is under active development and incomplete`.
+    HtmlExportUnderDevelopment,
+    /// Hint: `see {0} for more information`.
+    SeeIssueForMoreInformation,
+    /// ``html export is only available when the `html` feature is enabled``.
+    HtmlExportRequiresFeatureEnabled,
+    /// Hint: `` to enable both bundle and html export, pass `--features bundle,html` ``.
+    EnableBundleAndHtmlFeatures,
+    /// ``bundle export is only available when `--features bundle` is passed``.
+    BundleExportRequiresFeatureFlag,
+    /// Hint: `bundle export is experimental`.
+    BundleExportExperimental,
+    /// `{0} is not allowed at the top-level in bundle export`.
+    NotAllowedAtBundleTopLevel,
+    /// Hint: ``try wrapping the content in a `document` instead``.
+    TryWrappingInDocument,
+    /// ``path `{0}` occurs multiple times in the bundle``.
+    PathOccursMultipleTimesInBundle,
+    /// `page set rule was ignored during HTML export`.
+    PageSetRuleIgnoredInHtml,
+    /// `heading of level {0} was transformed to <div role="heading" aria-level="{1}">, which is not supported by all assistive technology`.
+    HeadingTransformedToDiv,
+    /// Hint: `HTML only supports <h1> to <h6>, not <h{0}>`.
+    HtmlOnlySupportsH1ToH6,
+    /// Hint: `you may want to restructure your document so that it doesn't contain deep headings`.
+    RestructureDeepHeadings,
+    /// `unknown document format`.
+    UnknownDocumentFormat,
+    /// Hint: ``try specifying the `format` explicitly``.
+    TrySpecifyingFormat,
+    /// `cannot enable tagged PDF and export a page range`.
+    CannotEnableTaggedPdfWithPageRange,
+    /// `exporting a page range disables PDF tagging`.
+    PageRangeDisablesPdfTagging,
+    /// Hint: `the resulting PDF will be inaccessible`.
+    ResultingPdfInaccessible,
+    /// Hint: ``set `pdf(tagged: false)` to silence this warning``.
+    SetPdfTaggedFalseToSilence,
+    /// ``cannot set `pdf(tagged: false)` when exporting a {0} document``.
+    CannotDisableTaggingForStandard,
+    /// Hint: `` using `pdf(pages: ...)` implies `pdf(tagged: false)` ``.
+    PagesImplyTaggedFalse,
+    /// `PDF/UA-1 error: missing document title`.
+    PdfUa1MissingDocumentTitle,
+    /// `PDF/UA-1 error: missing alt text`.
+    PdfUa1MissingAltText,
+    /// Hint: `make sure your images and equations have alt text`.
+    AddAltTextHint,
+    /// `attempted to attach file {0} twice`.
+    AttachedFileTwice,
+    /// `` `{0}` element must be the only element in the document ``.
+    HtmlElementMustBeOnly,
+    /// `HTML void elements must not have children`.
+    HtmlVoidElementsNoChildren,
+    /// `HTML raw text element cannot have non-text children`.
+    HtmlRawTextNonTextChildren,
+    /// `document did not converge within five attempts`.
+    DocumentDidNotConverge,
+    /// Hint: `see {0} additional warning for more details`.
+    SeeAdditionalWarning,
+    /// Hint: `see {0} additional warnings for more details`.
+    SeeAdditionalWarnings,
+    /// Hint: `see https://typst.app/help/convergence for help`.
+    SeeConvergenceHelp,
+    /// `--make-deps is deprecated, use --deps and --deps-format instead`.
+    MakeDepsDeprecated,
+    /// `` using `--pages` implies `--pdf-tagged=false` ``.
+    PagesImplyUntagged,
+    /// Hint: ``add `--pdf-tagged=false` to silence this warning``.
+    AddPdfTaggedFalseToSilence,
+    /// `cannot export multiple images to stdout`.
+    CannotExportMultipleImagesToStdout,
+    /// `cannot export multiple images without a page number template ({0}) in the output path`.
+    CannotExportMultipleImagesWithoutTemplate,
+    /// Crystalline-only: `contextual stability could not be verified`.
+    ContextualStabilityUnverified,
+    /// Crystalline-only: `html.frame body contains content unsupported by paged layout`.
+    HtmlFrameUnsupportedContent,
+    /// Crystalline-only: `html.frame must be resolved by the HTML compilation pipeline`.
+    HtmlFrameMustBeResolved,
+    /// Crystalline-only: `HTML export does not yet support this content`.
+    HtmlExportUnsupportedContent,
+    /// Crystalline-only: `HTML contextual expansion left unresolved content`.
+    HtmlContextualExpansionUnresolved,
+    /// Crystalline-only: `legacy certificate replay used external World resources`.
+    LegacyCertificateUsedExternalWorld,
+    /// Crystalline-only: `source plan preparation unexpectedly produced diagnostics`.
+    SourcePlanUnexpectedDiagnostics,
+    /// Crystalline-only: `layout did not converge before callback realization`.
+    LayoutDidNotConvergeBeforeCallbacks,
+    /// Crystalline-only: `layout callbacks did not converge`.
+    LayoutCallbacksDidNotConverge,
+    /// Crystalline-only: `query result has no locatable element`.
+    QueryResultNotLocatable,
+    /// Crystalline-only: `invalid selector: empty`.
+    InvalidSelectorEmpty,
+    /// Crystalline-only: `invalid selector: empty label`.
+    InvalidSelectorEmptyLabel,
+    /// Crystalline-only: `` invalid selector: complex selectors (e.g. `kind.where(...)`) not supported in P206C; got `{0}` ``.
+    InvalidSelectorComplex,
+    /// Crystalline-only: ``invalid selector: unknown kind name `{0}`; expected one of: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote``.
+    InvalidSelectorUnknownKind,
+    /// Crystalline-only: `failed to prepare SVG PDF ({0})`.
+    FailedToPrepareSvgPdf,
+    /// Crystalline-only: `unknown image format; the image was omitted`.
+    UnknownImageFormatOmitted,
+    /// Crystalline-only: ``variable font `{0}` requires instancing, but Python/fontTools is not available``.
+    VariableFontRequiresInstancing,
+    /// Crystalline-only: `failed to instantiate variable font for {0}/{1}; using the default instance`.
+    VariableFontInstancingFailed,
+    /// Crystalline-only: `footnote body [{0}] exceeds available column/page height and may be truncated or overlap content`.
+    FootnoteBodyExceedsHeight,
+    /// Crystalline-only: `SVG foreignObject content may be unsupported`.
+    SvgForeignObjectUnsupported,
+    /// Crystalline-only: `realized page numbers exceed page store`.
+    BundleRealizedPagesExceedStore,
+    /// Crystalline-only: `realized page numbers do not match final document (rendered {0}, store {1})`.
+    BundleRealizedPagesMismatch,
+    /// Crystalline-only: `realized page numbers do not match final document (offset {0}, rendered {1}, store {2})`.
+    BundleRealizedPagesMismatchAtOffset,
+    /// Crystalline-only: `missing realized logical page number`.
+    MissingRealizedLogicalPageNumber,
+    /// Crystalline-only: `missing realized page numbering span`.
+    MissingRealizedPageNumberingSpan,
+    /// Crystalline-only: `missing realized page supplement`.
+    MissingRealizedPageSupplement,
+    /// Crystalline-only: `missing realized bundle page store`.
+    MissingRealizedBundlePageStore,
+    /// Crystalline-only: `page offset overflow`.
+    BundlePageOffsetOverflow,
+    /// Crystalline-only: `bundle page offset exceeds realized page store`.
+    BundlePageOffsetExceedsStore,
+    /// Crystalline-only: `bundle page store does not match rendered documents`.
+    BundlePageStoreMismatch,
+    /// Crystalline-only: `{0} document must have exactly one page`.
+    ImageDocumentNeedsOnePage,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -1473,14 +1613,25 @@ pub struct Message {
     pub args: Vec<MessageArg>,
 }
 
-/// The message as `Key(arg, ...)`, without a locale: the form the debug
-/// output of syntax trees and the tests of L1 show. Lists of types are joined
-/// with `|` and lists of quoted words with `&`. L2 renders the text.
+/// The message as `Key(arg, ...)` for the tests of L1; see
+/// [`Message::debug_description`].
+#[cfg(test)]
 impl std::fmt::Display for Message {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.key.name())?;
+        f.write_str(&self.debug_description())
+    }
+}
+
+impl Message {
+    /// The message as `Key(arg, ...)`, without a locale, for debug output
+    /// (the syntax tree's `Debug`) and tests. Lists of types are joined with
+    /// `|` and lists of quoted words with `&`. This is not the user's text: L2
+    /// renders it, so `Message` has no `Display` outside tests and a
+    /// `to_string()` cannot leak a key name into production output.
+    pub fn debug_description(&self) -> String {
+        let mut out = self.key.name().to_string();
         if self.args.is_empty() {
-            return Ok(());
+            return out;
         }
         let args: Vec<String> = self
             .args
@@ -1496,11 +1647,12 @@ impl std::fmt::Display for Message {
                 MessageArg::Int(number) => number.to_string(),
             })
             .collect();
-        write!(f, "({})", args.join(", "))
+        out.push('(');
+        out.push_str(&args.join(", "));
+        out.push(')');
+        out
     }
-}
 
-impl Message {
     /// A message of `key` with `args`.
     pub fn new(key: MessageKey, args: Vec<MessageArg>) -> Self {
         Self { key, args }
@@ -1513,7 +1665,8 @@ impl Message {
 
     /// A message of text from outside the compiler's catalog, shown verbatim
     /// (`External`): a plugin's error, a user's `panic` payload, or a
-    /// message that does not yet have a key of its own.
+    /// library's or the OS's own text. The compiler's own text needs a key
+    /// (the `check_message_keys.py` gate rejects a literal here in L3 and L4).
     pub fn external(text: impl Into<String>) -> Self {
         Self { key: MessageKey::External, args: vec![MessageArg::External(text.into())] }
     }

@@ -1,5 +1,5 @@
 # L0 — html/document
-Hash do Código: 4c548004
+Hash do Código: 1f005ef1
 
 
 **Layer:** L3
@@ -358,3 +358,7 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`. A shape with a body keeps failing as
 unsupported content; its text is never dropped, unlike the reference.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The `html`/`body` element error is the keyed message `HtmlElementMustBeOnly` (vanilla text; the argument is the tag written as `<html>`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

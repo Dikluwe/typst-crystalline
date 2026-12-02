@@ -1,5 +1,5 @@
 # L0 — 03_infra/src/svg_image.rs
-Hash do Código: d6e37ce8
+Hash do Código: f47e4881
 
 
 **Status:** Approved by owner 2026-11-01; approval at `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`.
@@ -69,3 +69,7 @@ assigns dpi and font_family. Initialize these two fields in the options literal
 with the remaining fields defaulted; preserve 96dpi, ordered effective family
 selection, subsequent injected resolvers and all resource/font behavior. This
 is an internal Clippy correction, with no schema, phase or output change.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The warning for SVG `foreignObject` content is the keyed message `SvgForeignObjectUnsupported` (Crystalline-only). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

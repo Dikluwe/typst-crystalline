@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/svg
-Hash do Código: 091ff83b
+Hash do Código: de1778b0
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/svg.rs`
@@ -188,3 +188,7 @@ allow/expect or change the Clippy policy.
 The page template rule (indexable tokens, destination substitution and the two multi-page errors) is shared through crate-private helpers so the PNG output collection applies it unchanged. SVG behavior does not change.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/png-pages-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalC`: The multiple-images errors are the keyed messages `CannotExportMultipleImagesToStdout` and `CannotExportMultipleImagesWithoutTemplate` (vanilla text; the template `{p}, {0p}` is a `Text` argument). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

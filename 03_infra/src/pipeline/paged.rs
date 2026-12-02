@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/paged.md
-//! @prompt-hash 0805e3fd
+//! @prompt-hash c7bc5f42
 //! @layer L3
 //! @updated 2026-10-09
 //!
 //! Orquestra a compilação paginada, introspecção runtime, realização de outlines, callbacks math/par.line, PageStore e binding dos números lógicos. Devolve somente candidatos completos, conserva os ciclos e os orçamentos vigentes e passa ao shaping a geração final validada.
 
-use typst_core::entities::source_result::Message;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 
 /// Positive proof for the narrow page-independent subset. Unknown carriers
@@ -1115,9 +1115,12 @@ pub(super) fn compile_paged_in_session(
         .unwrap_or(0);
     if realized_total != doc.pages.len() {
         return (
-            Err(bundle_error(format!(
-                "realized page numbers do not match final document (rendered {}, store {realized_total})",
-                doc.pages.len(),
+            Err(bundle_error(Message::new(
+                MessageKey::BundleRealizedPagesMismatch,
+                vec![
+                    MessageArg::Int(doc.pages.len() as i64),
+                    MessageArg::Int(realized_total as i64),
+                ],
             ))),
             warnings,
         );
@@ -1139,7 +1142,7 @@ pub(super) fn compile_paged_in_session(
         }
     };
     for warning in doc.layout_warnings.drain(..) {
-        warnings.push(SourceDiagnostic::warning(Span::detached(), Message::external(warning)));
+        warnings.push(SourceDiagnostic::warning(Span::detached(), warning));
     }
     if !doc.layout_errors.is_empty() {
         let errors: Vec<SourceDiagnostic> = doc.layout_errors.drain(..).collect();
@@ -1214,13 +1217,13 @@ pub(super) fn compile_paged_in_session(
     let t5 = Instant::now();
     timings.shape_ms = duration_ms(t5.duration_since(t4));
 
-    if let Err(msg) = crate::export::validate_document_images(&doc) {
+    if let Err(message) = crate::export::validate_document_images(&doc) {
         timings.total_ms = timings.eval_ms
             + timings.introspect_ms
             + timings.expand_context_ms
             + timings.layout_ms
             + timings.shape_ms;
-        return (Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(msg))]), warnings);
+        return (Err(vec![SourceDiagnostic::error(Span::detached(), message)]), warnings);
     }
 
     intr_for_positions.inject_positions(doc.extracted_positions.clone());
@@ -1298,7 +1301,7 @@ fn layout_with_realized_math_callbacks_from_with_metrics(
                 if requests.math.is_empty() && requests.par_line.is_empty() {
                     return Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        Message::external("layout did not converge before callback realization"),
+                        Message::plain(MessageKey::LayoutDidNotConvergeBeforeCallbacks),
                     )]);
                 }
                 if !requests.math.is_empty() {
@@ -1318,7 +1321,7 @@ fn layout_with_realized_math_callbacks_from_with_metrics(
     }
     Err(vec![SourceDiagnostic::error(
         Span::detached(),
-        Message::external("layout callbacks did not converge"),
+        Message::plain(MessageKey::LayoutCallbacksDidNotConverge),
     )])
 }
 
@@ -1443,7 +1446,13 @@ pub(super) fn realize_math_cancel_requests(
                 };
                 return Err(vec![SourceDiagnostic::error(
                     request.span,
-                    Message::external(format!("expected angle, found {found}")),
+                    Message::new(
+                        MessageKey::ExpectedFound,
+                        vec![
+                            MessageArg::Types(vec!["angle".to_string()]),
+                            MessageArg::Type(found.to_string()),
+                        ],
+                    ),
                 )]);
             };
             resolutions.push(MathCancelResolution { request, angle });
@@ -1460,11 +1469,15 @@ pub(super) fn bind_logical_page_numbers(
     let total = store.total_pages().map(|count| count.get()).unwrap_or(0);
     let end = offset
         .checked_add(doc.pages.len())
-        .ok_or_else(|| bundle_error("realized page numbers exceed page store"))?;
+        .ok_or_else(|| bundle_error(Message::plain(MessageKey::BundleRealizedPagesExceedStore)))?;
     if end > total {
-        return Err(bundle_error(format!(
-            "realized page numbers do not match final document (offset {offset}, rendered {}, store {total})",
-            doc.pages.len(),
+        return Err(bundle_error(Message::new(
+            MessageKey::BundleRealizedPagesMismatchAtOffset,
+            vec![
+                MessageArg::Int(offset as i64),
+                MessageArg::Int(doc.pages.len() as i64),
+                MessageArg::Int(total as i64),
+            ],
         )));
     }
     for (index, page) in doc.pages.iter_mut().enumerate() {
@@ -1472,7 +1485,7 @@ pub(super) fn bind_logical_page_numbers(
             .expect("page indices start at one");
         page.logical_number = store
             .logical_number_for_page(physical)
-            .ok_or_else(|| bundle_error("missing realized logical page number"))?;
+            .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber)))?;
     }
     Ok(())
 }

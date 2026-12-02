@@ -4771,7 +4771,7 @@ mod integration {
 
         assert!(
             errors.iter().any(|error| error.described().contains(
-                "html export is only available when `--features html` is passed"
+                "HtmlExportRequiresFeatureFlag"
             )),
             "diagnóstico público da feature ausente não foi preservado: {errors:?}"
         );
