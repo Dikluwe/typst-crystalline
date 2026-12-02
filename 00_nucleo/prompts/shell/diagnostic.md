@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 15311c13
+Hash do Código: b28de87b
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -184,3 +184,5 @@ Batch `batch6` (ADR-0133) added the matching English templates and arities of th
 `hint_texts` is public so L4 can render the hints of a diagnostic it builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the locale files carry the new keys of layout, realize, introspection and the entities, and the `positive integer` type name in the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+L2 renders `MessageArg::QuotedAnd` as the words in `"` joined with the locale's `conjunction_and` entry (`and` in `en.json`, `e` in `pt-BR.json`) and the locale's comma rule; the locale files carry the keys of the syntax layer and the `pt-BR` names of the syntax token kinds in the `types` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

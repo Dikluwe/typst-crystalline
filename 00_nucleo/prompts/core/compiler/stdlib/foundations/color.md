@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/color — color constructors
-Hash do Código: 2ab96faa
+Hash do Código: 81722211
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/foundations/color.rs`
@@ -43,3 +43,5 @@ V17 controls Relative 0/1/interior/NaN/Inf/nonzeroabs before structural rewrite;
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/color.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The test helper `described` renders the new `QuotedAnd` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

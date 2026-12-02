@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc.md
-//! @prompt-hash 4cdbf3a3
+//! @prompt-hash 1fe5c419
 //! @layer L1
 //! @updated 2026-05-20
 //!
@@ -243,6 +243,7 @@ pub(in crate::compiler::stdlib) fn described(d: &SourceDiagnostic) -> String {
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 9c873a74
+Hash do Código: 1e93df8e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -85,3 +85,5 @@ For tests of L1, `SourceDiagnostic::described()` and `SourceDiagnostic::describe
 Batch 7 adds the keys of the remaining eval owners: imports (`CyclicImport`, `UnresolvedImport`, ...), operators (`CannotSubtract`, `CannotCompare`, `CannotJoin`, ...), loops and flow, show and set rules, `format.pdf` standards, bibliography and the Crystalline-only limits of the set rules. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` adds the keys of layout, realize, introspection and the entities: the depth limits (`MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth`), the grid and cell placement errors, the reference errors, the font axis tag errors, the `quotes` and `text.costs` errors, the unexpected-keys plural and the Crystalline-only internal invariants. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+`MessageArg::QuotedAnd(Vec<String>)` is a list of words L2 quotes and joins with the locale's "and" (the vanilla `separated_list(..., "and")`). `Message::plain` builds a message without arguments, and `Display for Message` renders `Key(args)` for debug output. The syntax layer adds the keys of the lexer and parser messages (`UnexpectedEndOfBlockComment`, `UnclosedUnicodeEscape`, `UnclosedRawText`, `UnclosedString`, `CharNotValidInCode`, `InvalidNumberSuffix`, `InvalidBaseNumber`, `ExpectedThing`, `UnexpectedToken`, `KeywordNotIdentifier`, `UnclosedDelimiter`, `MaxParsingDepth`, `DuplicateKey`, `DuplicateParameter`, `DuplicateBinding`, `NoTextWithinStars` and their hints); the syntax errors that are `expected X, found Y` reuse `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

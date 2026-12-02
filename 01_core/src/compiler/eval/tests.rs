@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash ebcf8b15
+//! @prompt-hash 3f17a9d3
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -352,6 +352,7 @@ mod regressions {
                 | MessageArg::Text(text)
                 | MessageArg::External(text) => text.clone(),
                 MessageArg::Types(items) => items.join("|"),
+                MessageArg::QuotedAnd(items) => items.join("&"),
                 MessageArg::Int(number) => number.to_string(),
             })
             .collect();
@@ -11527,7 +11528,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            crate::entities::source_result::described(&diags[0]).contains("expected expression"),
+            crate::entities::source_result::described(&diags[0]).contains("ExpectedThing(expression)"),
             "mensagem real do parser, não genérica: {}",
             crate::entities::source_result::described(&diags[0])
         );
@@ -11561,7 +11562,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            crate::entities::source_result::described(&diags[0]).contains("expected expression"),
+            crate::entities::source_result::described(&diags[0]).contains("ExpectedThing(expression)"),
             "mensagem real do parser: {}",
             diags[0].described()
         );
@@ -21416,7 +21417,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.described().contains("invalid hexadecimal number: 0xZZ"));
+            .any(|d| d.described().contains("InvalidBaseNumber(hexadecimal, 0xZZ)"));
         assert!(found, "erro de hex ausente: {err:?}");
     }
 
@@ -21429,7 +21430,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
         assert!(
-            msg.contains("invalid Unicode codepoint: FFFFFFFF"),
+            msg.contains("InvalidUnicodeCodepoint(FFFFFFFF)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -21441,7 +21442,7 @@ mod regressions {
         let world = MockWorld::new("#let x = (");
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert!(msg.contains("unclosed delimiter"), "mensagem inesperada: {msg}");
+        assert!(msg.contains("UnclosedDelimiter"), "mensagem inesperada: {msg}");
     }
 
     // `*` sozinho (sem fecho) — vanilla: error unclosed delimiter, exit 1.
@@ -21450,7 +21451,7 @@ mod regressions {
         let world = MockWorld::new("*");
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert!(msg.contains("unclosed delimiter"), "mensagem inesperada: {msg}");
+        assert!(msg.contains("UnclosedDelimiter"), "mensagem inesperada: {msg}");
     }
 
     // `#` dentro de código é erro genuíno (vanilla 0.15.0: exit 1 + 2 hints;
@@ -21460,7 +21461,7 @@ mod regressions {
         let world = MockWorld::new("#let x = {\n  #set text(fill: red)\n  [body]\n}");
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert!(msg.contains("not valid in code"), "mensagem inesperada: {msg}");
+        assert!(msg.contains("CharNotValidInCode"), "mensagem inesperada: {msg}");
     }
 
     // `)` inesperado — erros "Expected(...)" também propagam.
@@ -21469,7 +21470,7 @@ mod regressions {
         let world = MockWorld::new("#let y = )");
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
-        assert!(msg.contains("expected expression"), "mensagem inesperada: {msg}");
+        assert!(msg.contains("ExpectedThing(expression)"), "mensagem inesperada: {msg}");
     }
 
     // Guarda de não-regressão (survey do passo): construções VÁLIDAS não
@@ -21528,8 +21529,8 @@ mod regressions {
         assert!(result.is_ok(), "warning não pode abortar: {result:?}");
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.described().contains("no text within stars")
-                && d.described_hints().iter().any(|h| h.contains("has no additional effect"))),
+            diags.iter().any(|d| d.described().contains("NoTextWithinStars")
+                && d.described_hints().iter().any(|h| h.contains("MultipleStarsNoEffect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -21555,8 +21556,8 @@ mod regressions {
         assert!(result.is_ok(), "warning não pode abortar: {result:?}");
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d.described().contains("no text within underscores")
-                && d.described_hints().iter().any(|h| h.contains("has no additional effect"))),
+            diags.iter().any(|d| d.described().contains("NoTextWithinUnderscores")
+                && d.described_hints().iter().any(|h| h.contains("MultipleUnderscoresNoEffect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -31629,7 +31630,7 @@ mod regressions {
             ("(runt:1,hyphenation:false)", "ExpectedFound(ratio, boolean)"),
             (
                 "(other:100%)",
-                "UnexpectedKeyValid(\"other\", \"hyphenation\", \"runt\", \"widow\", and \"orphan\")",
+                "UnexpectedKeyValid(other, hyphenation&runt&widow&orphan)",
             ),
         ] {
             let (result, _) = break_policy_eval(&format!("#set text(costs:{value})\nx"));
@@ -32099,13 +32100,13 @@ mod regressions {
                 .map(|w| {
                     assert_eq!(w.span.id(), Some(world.main()));
                     assert!(
-                        w.described() == "External(no text within stars)"
-                            || w.described() == "External(no text within underscores)"
+                        w.described() == "NoTextWithinStars"
+                            || w.described() == "NoTextWithinUnderscores"
                     );
                     assert!(w
                         .described_hints()
                         .iter()
-                        .any(|h| h.contains("has no additional effect")));
+                        .any(|h| h == "MultipleStarsNoEffect" || h == "MultipleUnderscoresNoEffect"));
                     world.source.span_byte_range(w.span).unwrap()
                 })
                 .collect::<Vec<_>>();

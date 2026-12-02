@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 21864e9c
+//! @prompt-hash a727a41f
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1355,6 +1355,92 @@ message_keys! {
     /// Crystalline-only: an internal invariant that no valid document reaches.
     /// `invalid internal reference producer`.
     ReferenceProducerInvalid,
+    /// `unexpected end of block comment`.
+    UnexpectedEndOfBlockComment,
+    /// ``consider escaping the `*` with a backslash or opening the block comment with `/*```.
+    EscapeStarOrOpenComment,
+    /// `unclosed Unicode escape sequence`.
+    UnclosedUnicodeEscape,
+    /// `unclosed raw text`.
+    UnclosedRawText,
+    /// ``automatic links cannot contain unbalanced brackets, use the `link` function instead``.
+    LinkUnbalancedBrackets,
+    /// `label cannot be empty`.
+    LabelEmpty,
+    /// `unclosed label`.
+    UnclosedLabel,
+    /// `unclosed string`.
+    UnclosedString,
+    /// ``the character `{0}` is not valid in code``.
+    CharNotValidInCode,
+    /// ```{0}` is not valid in code``.
+    StrNotValidInCode,
+    /// `the preceding hash is causing this to parse in code mode`.
+    PrecedingHashCodeMode,
+    /// ``try escaping the preceding hash: `\#```.
+    TryEscapingHash,
+    /// `you are already in code mode`.
+    AlreadyInCodeMode,
+    /// ``try removing the `#```.
+    TryRemovingHash,
+    /// ``in Typst, `and` is used for logical AND``.
+    AndForLogicalAnd,
+    /// ``in Typst, `or` is used for logical OR``.
+    OrForLogicalOr,
+    /// ``in Typst, `not` is used for negation``.
+    NotForNegation,
+    /// ``or did you mean to write `!=` for not-equal?``.
+    MeantNotEqual,
+    /// ``in Typst, `!=` is used for not-equal``.
+    NotEqualOperator,
+    /// ``invalid number suffix: `{0}```.
+    InvalidNumberSuffix,
+    /// ``invalid floating point number: `{0}```.
+    InvalidFloatingPointNumber,
+    /// `{0} numbers cannot have a suffix`.
+    NumberCannotHaveSuffix,
+    /// ``invalid {0} number: `{1}```.
+    InvalidBaseNumber,
+    /// ``try using a decimal number: `{0}```.
+    TryUsingDecimalNumber,
+    /// `expected {0}`.
+    ExpectedThing,
+    /// `unexpected {0}`.
+    UnexpectedToken,
+    /// ``keyword `{0}` is not allowed as an identifier; try `{0}_` instead``.
+    KeywordNotIdentifier,
+    /// `unclosed delimiter`.
+    UnclosedDelimiter,
+    /// `maximum parsing depth exceeded`.
+    MaxParsingDepth,
+    /// `duplicate key: {0}`.
+    DuplicateKey,
+    /// `duplicate parameter: {0}`.
+    DuplicateParameter,
+    /// `duplicate binding: {0}`.
+    DuplicateBinding,
+    /// `only one argument sink is allowed`.
+    OnlyOneArgumentSink,
+    /// `only one destructuring sink is allowed`.
+    OnlyOneDestructuringSink,
+    /// `try using a backslash escape: \]`.
+    BackslashEscapeRightBracket,
+    /// `labels can only be applied in markup mode`.
+    LabelsOnlyInMarkup,
+    /// ``try wrapping your code in a markup block (`[ ]`)``.
+    WrapInMarkupBlock,
+    /// `there may not be any spaces before the argument list`.
+    NoSpacesBeforeArguments,
+    /// `destructuring patterns must be wrapped in parentheses`.
+    DestructuringNeedsParens,
+    /// `no text within stars`.
+    NoTextWithinStars,
+    /// `no text within underscores`.
+    NoTextWithinUnderscores,
+    /// `using multiple consecutive stars (e.g. **) has no additional effect`.
+    MultipleStarsNoEffect,
+    /// `using multiple consecutive underscores (e.g. __) has no additional effect`.
+    MultipleUnderscoresNoEffect,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -1372,6 +1458,8 @@ pub enum MessageArg {
     Int(i64),
     /// Source text quoted verbatim.
     Text(String),
+    /// A list of words, each quoted with `"` and joined with the locale's "and".
+    QuotedAnd(Vec<String>),
     /// Text from outside the compiler, shown verbatim and never translated.
     External(String),
 }
@@ -1385,10 +1473,42 @@ pub struct Message {
     pub args: Vec<MessageArg>,
 }
 
+/// The message as `Key(arg, ...)`, without a locale: the form the debug
+/// output of syntax trees and the tests of L1 show. Lists of types are joined
+/// with `|` and lists of quoted words with `&`. L2 renders the text.
+impl std::fmt::Display for Message {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.key.name())?;
+        if self.args.is_empty() {
+            return Ok(());
+        }
+        let args: Vec<String> = self
+            .args
+            .iter()
+            .map(|arg| match arg {
+                MessageArg::Name(text)
+                | MessageArg::Type(text)
+                | MessageArg::Repr(text)
+                | MessageArg::Text(text)
+                | MessageArg::External(text) => text.clone(),
+                MessageArg::Types(items) => items.join("|"),
+                MessageArg::QuotedAnd(items) => items.join("&"),
+                MessageArg::Int(number) => number.to_string(),
+            })
+            .collect();
+        write!(f, "({})", args.join(", "))
+    }
+}
+
 impl Message {
     /// A message of `key` with `args`.
     pub fn new(key: MessageKey, args: Vec<MessageArg>) -> Self {
         Self { key, args }
+    }
+
+    /// A message of `key` without arguments.
+    pub fn plain(key: MessageKey) -> Self {
+        Self { key, args: Vec::new() }
     }
 }
 
@@ -1497,23 +1617,7 @@ impl SourceDiagnostic {
 /// A keyed message as `Key(arg, ...)`, for tests of L1.
 #[cfg(test)]
 pub(crate) fn described_message(message: &Message) -> String {
-    if message.args.is_empty() {
-        return message.key.name().to_string();
-    }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
+    message.to_string()
 }
 
 /// A message equals its `Key(arg, ...)` description, for tests of L1.

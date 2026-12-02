@@ -1,5 +1,5 @@
 # L0 — core/entities/syntax_node
-Hash do Código: 566c006f
+Hash do Código: 86774db8
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node.rs`
@@ -19,3 +19,7 @@ find/numbering, spanless equality and clone isolation. Children remain private.
 Verify the owned behavior through local tests and its existing integrations.
 Preserve public paths and observable results. Ownership, nucleus integrity and
 lineage checks must remain valid; no unrelated consumer is authorized by this prompt.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The tests of the syntax tree assert keyed messages instead of text; the error type is specified in `syntax_node/errors.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

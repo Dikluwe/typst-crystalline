@@ -1,5 +1,5 @@
 # L0 — entities/syntax-node/representation
-Hash do Código: e51d3ff0
+Hash do Código: 3121b614
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node/representation.rs`
@@ -127,3 +127,7 @@ replace invalid spans with detached values. Add direct RED controls without
 allocating enormous trees, retaining all valid/clone/edge tests. Leaf/inner kind
 and placeholder fallibility is a separate pending contract; this bounded change
 does not claim the entire syntax representation panic-free.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`SyntaxNode::hint` and `convert_to_error` take a `Message`; `expected` builds `ExpectedFound` (the expected thing as `Types`, the found kind name as `Type`), `unexpected` builds `UnexpectedToken` and the keyword hint builds `KeywordNotIdentifier`. The debug output of an error node shows the message as `Key(args)` (`Display for Message`), which keeps the debug output of trees readable without a locale. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

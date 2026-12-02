@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 3db3e5c7
+//! @prompt-hash 34894bbe
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2938,6 +2938,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

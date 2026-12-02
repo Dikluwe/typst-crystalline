@@ -1,19 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/syntax_diagnostics.md
-//! @prompt-hash 743b190b
+//! @prompt-hash 006f16ee
 //! @layer L1
 //! @updated 2026-10-17
 
-use crate::entities::source_result::{
-    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
-};
+use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::{LinkedNode, SyntaxErrorKind, SyntaxNode};
-
-/// Text that the syntax tree carries, shown verbatim.
-fn external(text: impl ToString) -> Message {
-    Message::new(MessageKey::External, vec![MessageArg::External(text.to_string())])
-}
 
 /// Validate an untyped tree before evaluation, preserving source diagnostics.
 pub(super) fn validate_syntax(
@@ -39,11 +32,11 @@ pub(super) fn validate_syntax(
                         .map(|parent| parent.span())
                 })
                 .unwrap_or(error.span);
-            SourceDiagnostic::warning_key(span, external(&error.message))
+            SourceDiagnostic::warning_key(span, error.message.clone())
         } else {
-            SourceDiagnostic::error_key(error.span, external(&error.message))
+            SourceDiagnostic::error_key(error.span, error.message.clone())
         };
-        diagnostic.keyed_hints = error.hints.iter().map(|hint| external(hint)).collect();
+        diagnostic.keyed_hints = error.hints.clone();
         if warning_parent.is_some() {
             emit_warning(diagnostic);
         } else {

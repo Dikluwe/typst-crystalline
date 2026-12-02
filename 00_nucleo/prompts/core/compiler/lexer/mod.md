@@ -1,5 +1,5 @@
 # L0 — lexer/mod
-Hash do Código: 68015269
+Hash do Código: 852e0783
 
 
 Núcleos Tekt:
@@ -75,3 +75,7 @@ with no new API, default or phase. L0 first and restricted resealing; measure
 lint RED and require GREEN with unfulfilled_lint_expectations as an error.
 Preserve bodies and existing functional tests without changing expectations.
 Validate workspace/build/Clippy/doc/fmt/lineage under 12 GiB, zero swap and one job.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The lexer's errors and hints are keyed messages (`Message`, with `MessageKey` and typed arguments) instead of hardcoded text: `error`, `error_with_kind` and `hint` take a `Message`. Their English text is the lexer text of the pinned vanilla (`crates/typst-syntax/src/lexer.rs`), kept in the L2 catalog; the invalid Unicode codepoint error reuses `InvalidUnicodeCodepoint`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

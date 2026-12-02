@@ -1,5 +1,5 @@
 # L0 — lexer/markup
-Hash do Código: ad9dd35a
+Hash do Código: 72b8256c
 
 
 Núcleos Tekt:
@@ -42,3 +42,7 @@ adjacent text. Preserve `unclosed Unicode escape sequence`,
 Acceptance covers text/trivia morphology, marker boundaries, raw node
 preservation, dedent, quotes and malformed special forms without changing
 Code or Math behavior.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The lexer's errors and hints are keyed messages (`Message`, with `MessageKey` and typed arguments) instead of hardcoded text: `error`, `error_with_kind` and `hint` take a `Message`. Their English text is the lexer text of the pinned vanilla (`crates/typst-syntax/src/lexer.rs`), kept in the L2 catalog; the invalid Unicode codepoint error reuses `InvalidUnicodeCodepoint`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

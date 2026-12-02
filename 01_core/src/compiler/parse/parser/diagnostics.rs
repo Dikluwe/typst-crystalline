@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/parser/diagnostics.md
-//! @prompt-hash 2ce3bfc6
+//! @prompt-hash 04d6d8ef
 //! @layer L1
 //! @updated 2026-09-26
 
 use super::*;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_node::SyntaxError;
 use crate::entities::syntax_set::SyntaxSet;
 use crate::syntax_set;
@@ -20,7 +21,7 @@ impl Parser<'_> {
     /// a new [error node](`SyntaxNode::error`) with the given message. This is
     /// an easy interface for creating a syntax error _after_ having parsed its
     /// children.
-    fn wrap_error(&mut self, from: Marker, message: impl Into<String>) {
+    fn wrap_error(&mut self, from: Marker, message: Message) {
         let to = self.before_trivia().0;
         let from = from.0.min(to);
         let mut s = String::new();
@@ -29,7 +30,7 @@ impl Parser<'_> {
         }
         self.nodes.insert(
             from,
-            SyntaxNode::error(SyntaxError::new(message.into()), s.as_str()),
+            SyntaxNode::error(SyntaxError::new(message), s.as_str()),
         );
     }
 
@@ -57,7 +58,7 @@ impl Parser<'_> {
         kind: SyntaxKind,
     ) {
         if !self.eat_if(kind) {
-            self.nodes[open.0].convert_to_error("unclosed delimiter");
+            self.nodes[open.0].convert_to_error(Message::plain(MessageKey::UnclosedDelimiter));
         }
     }
 
@@ -77,7 +78,13 @@ impl Parser<'_> {
     /// Produce an error that the given `thing` was expected at the position
     /// of the marker `m`.
     pub(in crate::compiler::parse) fn expected_at(&mut self, m: Marker, thing: &str) {
-        let error = SyntaxNode::error(SyntaxError::new(format!("expected {thing}")), "");
+        let error = SyntaxNode::error(
+            SyntaxError::new(Message::new(
+                MessageKey::ExpectedThing,
+                vec![MessageArg::Type(thing.to_string())],
+            )),
+            "",
+        );
         self.nodes.insert(m.0, error);
     }
 
@@ -94,7 +101,7 @@ impl Parser<'_> {
         &mut self,
         m: Marker,
         error: SyntaxError,
-        hint: &str,
+        hint: Message,
     ) {
         let mut node = SyntaxNode::error(error, "");
         node.hint(hint);
@@ -102,7 +109,7 @@ impl Parser<'_> {
     }
 
     /// Add a hint to a trailing error.
-    pub(in crate::compiler::parse) fn hint(&mut self, hint: &str) {
+    pub(in crate::compiler::parse) fn hint(&mut self, hint: Message) {
         let m = self.before_trivia();
         if let Some(error) = self.nodes.get_mut(m.0 - 1) {
             error.hint(hint);
@@ -188,7 +195,7 @@ impl Parser<'_> {
             }
         });
 
-        self.wrap_error(m, "maximum parsing depth exceeded");
+        self.wrap_error(m, Message::plain(MessageKey::MaxParsingDepth));
     }
 }
 

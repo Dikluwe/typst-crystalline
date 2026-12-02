@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_limits.md
-//! @prompt-hash a02b532a
+//! @prompt-hash 2210a30f
 //! @layer L3
 //!
 //! Testes A/B independentes da convergência pública `math.limits` P1425.
@@ -123,6 +123,7 @@ fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) 
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

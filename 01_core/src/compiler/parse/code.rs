@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/code.md
-//! @prompt-hash 327fd502
+//! @prompt-hash 7621d280
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -12,6 +12,7 @@
 use std::ops::Range;
 
 use crate::entities::operators::{Assoc, BinOp, UnOp};
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_mode::SyntaxMode;
 use crate::entities::syntax_node::SyntaxNode;
@@ -49,8 +50,8 @@ pub(super) fn code_exprs(p: &mut Parser, stop_set: SyntaxSet) {
             if !p.at_set(stop_set) && !p.eat_if(SyntaxKind::Semicolon) {
                 p.expected("semicolon or line break");
                 if p.at(SyntaxKind::Label) {
-                    p.hint("labels can only be applied in markup mode");
-                    p.hint("try wrapping your code in a markup block (`[ ]`)");
+                    p.hint(Message::plain(MessageKey::LabelsOnlyInMarkup));
+                    p.hint(Message::plain(MessageKey::WrapInMarkupBlock));
                 }
             }
         });

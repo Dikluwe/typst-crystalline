@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/frac
-Hash do Código: 8e0a7ffe
+Hash do Código: d300b9e5
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/frac.rs`
@@ -98,3 +98,5 @@ are required on final stable sources. Other math constructors remain separate.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`, `Expected`, `MissingArgument`, `UnexpectedArgument`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

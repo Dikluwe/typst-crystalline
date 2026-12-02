@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 562040b9
+//! @prompt-hash dd261141
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -663,7 +663,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.described().contains("External(duplicate argument: tagged)")),
+                .any(|e| e.described().contains("DuplicateArgument(tagged)")),
             "{errors:?}"
         );
     }
@@ -674,7 +674,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.described().contains("External(duplicate argument: pretty)")),
+                .any(|e| e.described().contains("DuplicateArgument(pretty)")),
             "{errors:?}"
         );
     }
@@ -843,7 +843,7 @@ mod tests {
     fn p1468_pages_duplicate_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: 1, pages: 2)\nHello");
         assert!(
-            errors.iter().any(|e| e.described().contains("External(duplicate argument: pages)")),
+            errors.iter().any(|e| e.described().contains("DuplicateArgument(pages)")),
             "{errors:?}"
         );
     }
@@ -864,7 +864,7 @@ mod tests {
         let errors = eval_err("#set format.pdf(pages: (from: 1, extra: 2))\nHello");
         assert!(
             errors.iter().any(|e| e.described().contains(
-                "UnexpectedKeyValid(\"extra\", \"from\" and \"to\")"
+                "UnexpectedKeyValid(extra, from&to)"
             )),
             "{errors:?}"
         );
@@ -1238,7 +1238,7 @@ mod tests {
         assert!(
             errors
                 .iter()
-                .any(|e| e.described().contains("External(duplicate argument: standard)")),
+                .any(|e| e.described().contains("DuplicateArgument(standard)")),
             "{errors:?}"
         );
     }

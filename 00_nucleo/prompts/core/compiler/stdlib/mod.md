@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: 48a67aa7
+Hash do Código: c09dbf3b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -200,3 +200,5 @@ Batch `batch5`: the shared helpers `unexpected_key_diag` (`UnexpectedKey`, `Unex
 The shared helper `message_diag` and `message_diags` turn an already keyed `Message` into diagnostics. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): `unexpected_keys_diag` renders the singular or plural unexpected-key error (`UnexpectedKeyValid`, `UnexpectedKeysValid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The valid and unexpected keys of `UnexpectedKey`, `UnexpectedKeyValid` and `UnexpectedKeysValid` are `MessageArg::QuotedAnd` lists, which L2 quotes and joins with the locale's "and" (`conjunction_and`), instead of a text joined in L1. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

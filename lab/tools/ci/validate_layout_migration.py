@@ -77,6 +77,7 @@ def main():
         ('layout', ['python3','lab/tools/ci/check_mature_layout.py'], {}),
         ('strict-lineage', [str(LINTER),'.','--checks','v1,v5,v15,v26','--fail-on','warning'], {}),
         ('reverse-lineage', ['python3','lab/tools/ci/check_reverse_lineage.py'], {}),
+        ('message-keys', ['python3','lab/tools/ci/check_message_keys.py'], {}),
         ('build', ['cargo','build','--offline','--locked','--workspace'], {}),
         ('tests-domain-infra', ['cargo','test','--offline','--locked','--workspace','--exclude','typst-wiring','--lib','--bins','--tests','--no-fail-fast','--','--test-threads=1'], {'CRYSTALLINE_PDF_FIXED_EPOCH':'1792281600'}),
         ('tests-wiring', ['cargo','test','--offline','--locked','-p','typst-wiring','--bins','--tests','--no-fail-fast','--','--test-threads=1'], {}),

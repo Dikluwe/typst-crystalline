@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 4fcfd0af
+//! @prompt-hash aa8dc6c8
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -401,16 +401,9 @@ pub(in crate::compiler) fn duplicate_arg_diag(span: Span, name: &str) -> SourceD
     key_diag(span, MessageKey::DuplicateArgument, vec![MessageArg::Name(name.to_string())])
 }
 
-/// A list of quoted words as the language joins them: `"a"`, `"a" and "b"`,
-/// `"a", "b", and "c"`.
-fn quoted_list<S: AsRef<str>>(words: &[S]) -> String {
-    let quoted: Vec<String> = words.iter().map(|word| format!("{:?}", word.as_ref())).collect();
-    match quoted.as_slice() {
-        [one] => one.clone(),
-        [first, second] => format!("{first} and {second}"),
-        [head @ .., last] => format!("{}, and {last}", head.join(", ")),
-        [] => String::new(),
-    }
+/// Words the catalog quotes and joins with the locale's "and".
+fn quoted_and<S: AsRef<str>>(words: &[S]) -> MessageArg {
+    MessageArg::QuotedAnd(words.iter().map(|word| word.as_ref().to_string()).collect())
 }
 
 /// `unexpected key {key}`, followed by `, valid keys are {valid}` when `valid`
@@ -420,14 +413,14 @@ pub(in crate::compiler) fn unexpected_key_diag(
     key: &str,
     valid: &[&str],
 ) -> SourceDiagnostic {
-    let key_arg = MessageArg::Repr(format!("{key:?}"));
+    let key_arg = MessageArg::QuotedAnd(vec![key.to_string()]);
     if valid.is_empty() {
         return key_diag(span, MessageKey::UnexpectedKey, vec![key_arg]);
     }
     key_diag(
         span,
         MessageKey::UnexpectedKeyValid,
-        vec![key_arg, MessageArg::Text(quoted_list(valid))],
+        vec![key_arg, quoted_and(valid)],
     )
 }
 
@@ -443,7 +436,7 @@ pub(in crate::compiler) fn unexpected_keys_diag(
         _ => key_diag(
             span,
             MessageKey::UnexpectedKeysValid,
-            vec![MessageArg::Text(quoted_list(keys)), MessageArg::Text(quoted_list(valid))],
+            vec![quoted_and(keys), quoted_and(valid)],
         ),
     }
 }

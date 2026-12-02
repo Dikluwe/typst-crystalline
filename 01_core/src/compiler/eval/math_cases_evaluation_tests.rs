@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_cases_evaluation_tests.md
-//! @prompt-hash 46c53e8b
+//! @prompt-hash 18b0cb6c
 //! @layer L1
 #![cfg(test)]
 
@@ -340,7 +340,7 @@ fn p1430_bare_rejeita_invalidos_sem_ignorar_ocorrencias() {
     for (source, fragment) in [
         ("$cases(#1)$", "ExpectedFound(content, integer)"),
         ("$cases(foo: #1, x)$", "UnexpectedNamedArgument(foo)"),
-        ("$cases(reverse: #false, reverse: #true, x)$", "duplicate argument: reverse"),
+        ("$cases(reverse: #false, reverse: #true, x)$", "DuplicateArgument(reverse)"),
         ("$cases(gap: #1, x)$", "ExpectedFound(relative length, integer)"),
     ] {
         let errors = evaluate(source).unwrap_err();

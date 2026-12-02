@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/rules.md
-//! @prompt-hash 9ae87924
+//! @prompt-hash b6d7eabd
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,6 +10,7 @@
 
 use rustc_hash::FxHashSet;
 
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_set as set;
 
@@ -130,7 +131,7 @@ pub(super) fn for_loop(p: &mut Parser) {
     if p.at(SyntaxKind::Comma) {
         let node = p.eat_and_get();
         node.unexpected();
-        node.hint("destructuring patterns must be wrapped in parentheses");
+        node.hint(Message::plain(MessageKey::DestructuringNeedsParens));
         if p.at_set(set::PATTERN) {
             pattern(p, false, &mut seen, None);
         }

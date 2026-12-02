@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/math.md
-//! @prompt-hash 388fbf0c
+//! @prompt-hash d870771c
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -12,6 +12,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::entities::math_class::default_math_class;
 use crate::entities::math_class::MathClass;
 use crate::entities::syntax_kind::SyntaxKind;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxNode};
 
 use super::scanner::Scanner;
@@ -184,7 +185,13 @@ impl Lexer<'_> {
                 let node = if self.s.from(start) != "_" {
                     SyntaxNode::leaf(SyntaxKind::Ident, self.s.from(start))
                 } else {
-                    let msg = SyntaxError::new("expected identifier, found underscore");
+                    let msg = SyntaxError::new(Message::new(
+                        MessageKey::ExpectedFound,
+                        vec![
+                            MessageArg::Types(vec!["identifier".to_string()]),
+                            MessageArg::Type("underscore".to_string()),
+                        ],
+                    ));
                     SyntaxNode::error(msg, self.s.from(start))
                 };
                 return Some(node);

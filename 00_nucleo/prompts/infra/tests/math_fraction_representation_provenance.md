@@ -1,5 +1,5 @@
 # L0 — Public fraction representation and provenance tests
-Hash do Código: 22108e01
+Hash do Código: 2670e303
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_representation_provenance.rs`
@@ -56,3 +56,5 @@ No unmeasured memory/performance/global-parity claims.
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133): the diagnostics of `math.frac` are keyed messages, so this test describes each diagnostic as `Key(args)` instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The test helpers that render a keyed message as `Key(args)` cover the new `MessageArg::QuotedAnd` argument, and the tests that asserted syntax errors as text (`External(duplicate argument: x)`, `no text within stars`) assert their keys (`DuplicateArgument(x)`, `NoTextWithinStars`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

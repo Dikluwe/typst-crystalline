@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_public_controls.md
-//! @prompt-hash 576b06cf
+//! @prompt-hash c70e7dc1
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.frac` P1427.
@@ -106,7 +106,7 @@ fn p1427_assinatura_publica_rejeita_dezasseis_negativos() {
         ("#math.frac(num: [a], [b])", "PositionalNamed(num)"),
         ("#math.frac([a], denom: [b])", "PositionalNamed(denom)"),
         ("#math.frac([a], [b], foo: 1)", "UnexpectedNamedArgument(foo)"),
-        ("#math.frac([a], [b], style: \"vertical\", style: \"skewed\")", "duplicate"),
+        ("#math.frac([a], [b], style: \"vertical\", style: \"skewed\")", "DuplicateArgument(style)"),
         ("#math.frac([a], [b], style: \"diagonal\")", "vertical"),
         ("#math.frac([a], [b], style: 1)", "integer"),
         ("#math.frac(1, [b])", "ExpectedFound(content, integer)"),
@@ -187,6 +187,7 @@ fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) 
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

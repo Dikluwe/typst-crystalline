@@ -1,5 +1,5 @@
 # L0 — lexer/code
-Hash do Código: 9eacffbe
+Hash do Código: c85a85bc
 
 
 Núcleos Tekt:
@@ -51,3 +51,7 @@ in Typst, `!=` is used for not-equal
 
 Code quotes produce Str, not SmartQuote. Acceptance checks compound precedence,
 valid/invalid numerics, token text and observable diagnostics.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The lexer's errors and hints are keyed messages (`Message`, with `MessageKey` and typed arguments) instead of hardcoded text: `error`, `error_with_kind` and `hint` take a `Message`. Their English text is the lexer text of the pinned vanilla (`crates/typst-syntax/src/lexer.rs`), kept in the L2 catalog; the invalid Unicode codepoint error reuses `InvalidUnicodeCodepoint`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

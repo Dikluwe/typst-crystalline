@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/syntax_node.md
-//! @prompt-hash df97d042
+//! @prompt-hash 9743e53e
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -14,7 +14,12 @@ pub use representation::{LinkedChildren, LinkedNode, Side, SyntaxNode};
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::source_result::{Message, MessageKey};
     use crate::entities::{file_id::FileId, span::Span, syntax_kind::SyntaxKind};
+
+    fn m(key: MessageKey) -> Message {
+        Message::new(key, vec![])
+    }
 
     fn text_leaf(s: &str) -> SyntaxNode {
         SyntaxNode::leaf(SyntaxKind::Text, s)
@@ -50,39 +55,39 @@ mod tests {
     #[test]
     fn inner_node_erroneous_propagates() {
         let good = text_leaf("ok");
-        let bad = SyntaxNode::error(SyntaxError::new("oops"), "x");
+        let bad = SyntaxNode::error(SyntaxError::new(m(MessageKey::UnclosedString)), "x");
         let parent = SyntaxNode::inner(SyntaxKind::Markup, vec![good, bad]);
         assert!(parent.erroneous());
         assert_eq!(parent.errors().len(), 1);
-        assert_eq!(parent.errors()[0].message.as_str(), "oops");
+        assert_eq!(parent.errors()[0].message, m(MessageKey::UnclosedString));
     }
 
     #[test]
     fn error_node() {
-        let err = SyntaxNode::error(SyntaxError::new("bad token"), "??");
+        let err = SyntaxNode::error(SyntaxError::new(m(MessageKey::UnclosedLabel)), "??");
         assert_eq!(err.kind(), SyntaxKind::Error);
         assert_eq!(err.text().as_str(), "??");
         assert_eq!(err.len(), 2);
         assert!(err.erroneous());
         let errors = err.errors();
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].message.as_str(), "bad token");
+        assert_eq!(errors[0].message, m(MessageKey::UnclosedLabel));
     }
 
     #[test]
     fn syntax_error_new() {
-        let e = SyntaxError::new("msg");
-        assert_eq!(e.message.as_str(), "msg");
+        let e = SyntaxError::new(m(MessageKey::LabelEmpty));
+        assert_eq!(e.message, m(MessageKey::LabelEmpty));
         assert!(e.hints.is_empty());
         assert!(e.span.is_detached());
     }
 
     #[test]
     fn hint_on_error_node() {
-        let mut node = SyntaxNode::error(SyntaxError::new("err"), "x");
-        node.hint("try this instead");
+        let mut node = SyntaxNode::error(SyntaxError::new(m(MessageKey::UnclosedString)), "x");
+        node.hint(m(MessageKey::TryRemovingHash));
         assert_eq!(node.errors()[0].hints.len(), 1);
-        assert_eq!(node.errors()[0].hints[0].as_str(), "try this instead");
+        assert_eq!(node.errors()[0].hints[0], m(MessageKey::TryRemovingHash));
     }
 
     #[test]
@@ -157,18 +162,18 @@ mod tests {
     fn error_category_and_clone_hints_stay_independent() {
         let mut original = SyntaxNode::error(
             SyntaxError::with_kind(
-                "bad escape",
+                m(MessageKey::UnclosedUnicodeEscape),
                 SyntaxErrorKind::InvalidUnicodeCodepoint,
             ),
             "é",
         );
         let mut clone = original.clone();
-        clone.hint("new hint");
+        clone.hint(m(MessageKey::TryRemovingHash));
         assert!(original.errors()[0].hints.is_empty());
         assert_eq!(clone.errors()[0].kind, SyntaxErrorKind::InvalidUnicodeCodepoint);
-        assert_eq!(clone.errors()[0].hints[0].as_str(), "new hint");
+        assert_eq!(clone.errors()[0].hints[0], m(MessageKey::TryRemovingHash));
         assert!(!original.spanless_eq(&clone));
-        original.hint("new hint");
+        original.hint(m(MessageKey::TryRemovingHash));
         assert!(original.spanless_eq(&clone));
     }
 

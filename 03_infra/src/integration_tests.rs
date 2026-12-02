@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 05efcc09
+//! @prompt-hash 55724bb9
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -47,6 +47,7 @@ mod integration {
                 | MessageArg::Text(text)
                 | MessageArg::External(text) => text.clone(),
                 MessageArg::Types(items) => items.join("|"),
+                MessageArg::QuotedAnd(items) => items.join("&"),
                 MessageArg::Int(number) => number.to_string(),
             })
             .collect();
@@ -4842,6 +4843,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

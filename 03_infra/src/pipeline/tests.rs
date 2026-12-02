@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash cca3997b
+//! @prompt-hash 3a6f3bba
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -29,6 +29,7 @@ fn describe_message(message: &typst_core::entities::source_result::Message) -> S
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();
@@ -169,7 +170,7 @@ fn p1462_set_rule_diagnostics_are_explicit() {
     for (source, expected) in [
         ("#set format.svg(true)", "UnexpectedArgument"),
         ("#set format.svg(unknown: true)", "UnexpectedNamedArgument(unknown)"),
-        ("#set format.svg(pretty: true, pretty: false)", "External(duplicate argument: pretty)"),
+        ("#set format.svg(pretty: true, pretty: false)", "DuplicateArgument(pretty)"),
         ("#set format.svg(pretty: 1)", "ExpectedFound(boolean, integer)"),
     ] {
         let world = mock_world(source);
@@ -202,6 +203,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();
@@ -3474,7 +3476,7 @@ fn expression_source_identity_context_errors_and_warnings_keep_their_sources() {
         .iter()
         .all(|e| e.span.id() == Some(expression.id())));
     assert!(warnings.iter().any(
-        |e| e.described() == "External(no text within stars)" && e.span.id() == Some(world.main())
+        |e| e.described() == "NoTextWithinStars" && e.span.id() == Some(world.main())
     ));
 }
 

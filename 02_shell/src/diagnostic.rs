@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash 1fed2dee
+//! @prompt-hash 908bf359
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -29,6 +29,7 @@ struct Catalog {
     messages: std::collections::HashMap<String, String>,
     types: std::collections::HashMap<String, String>,
     conjunction: String,
+    conjunction_and: String,
     oxford_comma: bool,
 }
 
@@ -55,6 +56,11 @@ impl Catalog {
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("or")
                 .to_string(),
+            conjunction_and: root
+                .get("conjunction_and")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("and")
+                .to_string(),
             oxford_comma: root
                 .get("oxford_comma")
                 .and_then(serde_json::Value::as_bool)
@@ -70,13 +76,24 @@ impl Catalog {
     /// locale's rule).
     fn list(&self, items: &[String]) -> String {
         let items: Vec<String> = items.iter().map(|item| self.type_name(item)).collect();
-        match items.as_slice() {
+        self.join(&items, &self.conjunction)
+    }
+
+    /// `"a"`; `"a" and "b"`; `"a", "b", and "c"`: quoted words joined with
+    /// the locale's "and".
+    fn quoted_and(&self, items: &[String]) -> String {
+        let items: Vec<String> = items.iter().map(|item| format!("\"{item}\"")).collect();
+        self.join(&items, &self.conjunction_and)
+    }
+
+    fn join(&self, items: &[String], conjunction: &str) -> String {
+        match items {
             [] => String::new(),
             [only] => only.clone(),
-            [first, second] => format!("{first} {} {second}", self.conjunction),
+            [first, second] => format!("{first} {conjunction} {second}"),
             [init @ .., last] => {
                 let comma = if self.oxford_comma { "," } else { "" };
-                format!("{}{comma} {} {last}", init.join(", "), self.conjunction)
+                format!("{}{comma} {conjunction} {last}", init.join(", "))
             }
         }
     }
@@ -102,6 +119,7 @@ fn render_arg(arg: &MessageArg, catalog: &Catalog) -> String {
         | MessageArg::External(text) => text.clone(),
         MessageArg::Type(name) => catalog.type_name(name),
         MessageArg::Types(items) => catalog.list(items),
+        MessageArg::QuotedAnd(items) => catalog.quoted_and(items),
         MessageArg::Int(number) => number.to_string(),
     }
 }
@@ -591,6 +609,33 @@ mod tests {
         assert_eq!(
             render(msg(MessageKey::NumberMustNotBeZero, vec![])),
             "o número não pode ser zero"
+        );
+    }
+
+    #[test]
+    fn adr0133_quoted_and_lists_follow_the_vanilla_and_the_locale() {
+        use MessageArg::*;
+        let keys = |items: &[&str]| {
+            QuotedAnd(items.iter().map(|item| item.to_string()).collect())
+        };
+        let message = |items: &[&str]| {
+            msg(MessageKey::UnexpectedKeyValid, vec![Repr("\"x\"".into()), keys(items)])
+        };
+        assert_eq!(
+            render_message(&message(&["a"]), Locale::En),
+            "unexpected key \"x\", valid keys are \"a\""
+        );
+        assert_eq!(
+            render_message(&message(&["a", "b"]), Locale::En),
+            "unexpected key \"x\", valid keys are \"a\" and \"b\""
+        );
+        assert_eq!(
+            render_message(&message(&["a", "b", "c"]), Locale::En),
+            "unexpected key \"x\", valid keys are \"a\", \"b\", and \"c\""
+        );
+        assert_eq!(
+            render_message(&message(&["a", "b", "c"]), Locale::PtBr),
+            "chave inesperada \"x\", as chaves válidas são \"a\", \"b\" e \"c\""
         );
     }
 

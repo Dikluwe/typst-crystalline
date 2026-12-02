@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/frac.md
-//! @prompt-hash ee1e3f52
+//! @prompt-hash 20392594
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -224,7 +224,7 @@ $frac(1,2,style:"horizontal")$"#;
         ] {
             let errors = run(text).expect_err("literal duplicate must reject");
             assert!(
-                errors.iter().any(|e| e.described().contains("duplicate argument: style")),
+                errors.iter().any(|e| e.described().contains("DuplicateArgument(style)")),
                 "{errors:?}"
             );
         }

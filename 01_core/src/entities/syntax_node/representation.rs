@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/syntax_node/representation.md
-//! @prompt-hash 532721ec
+//! @prompt-hash 882383a2
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -12,6 +12,7 @@ use super::{NumberingResult, SyntaxError, Unnumberable};
 use crate::entities::file_id::FileId;
 use crate::entities::span::Span;
 use crate::entities::syntax_kind::SyntaxKind;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_text::SyntaxText;
 
 #[path = "linked.rs"]
@@ -172,7 +173,7 @@ impl SyntaxNode {
     }
 
     /// Add a user-presentable hint if this is an error node.
-    pub fn hint(&mut self, hint: impl Into<SyntaxText>) {
+    pub fn hint(&mut self, hint: Message) {
         if let NodeKind::Error(node) = &mut self.0 {
             Arc::make_mut(node).hint(hint);
         }
@@ -218,7 +219,7 @@ impl SyntaxNode {
     }
 
     /// Convert the child to an error, if it isn't already one.
-    pub(crate) fn convert_to_error(&mut self, message: impl Into<SyntaxText>) {
+    pub(crate) fn convert_to_error(&mut self, message: Message) {
         if !self.kind().is_error() {
             let text = std::mem::take(self).into_text();
             *self = SyntaxNode::error(SyntaxError::new(message), text);
@@ -229,18 +230,28 @@ impl SyntaxNode {
     /// expected, but the current kind was found.
     pub(crate) fn expected(&mut self, expected: &str) {
         let kind = self.kind();
-        self.convert_to_error(format!("expected {expected}, found {}", kind.name()));
+        self.convert_to_error(Message::new(
+            MessageKey::ExpectedFound,
+            vec![
+                MessageArg::Types(vec![expected.to_string()]),
+                MessageArg::Type(kind.name().to_string()),
+            ],
+        ));
         if kind.is_keyword() && matches!(expected, "identifier" | "pattern") {
-            let text = self.text();
-            self.hint(format!(
-                "keyword `{text}` is not allowed as an identifier; try `{text}_` instead",
+            let text = self.text().to_string();
+            self.hint(Message::new(
+                MessageKey::KeywordNotIdentifier,
+                vec![MessageArg::Text(text)],
             ));
         }
     }
 
     /// Convert the child to an error stating it was unexpected.
     pub(crate) fn unexpected(&mut self) {
-        self.convert_to_error(format!("unexpected {}", self.kind().name()));
+        self.convert_to_error(Message::new(
+            MessageKey::UnexpectedToken,
+            vec![MessageArg::Type(self.kind().name().to_string())],
+        ));
     }
 
     /// Assign spans to each node.
@@ -601,8 +612,8 @@ impl ErrorNode {
         self.text.len()
     }
 
-    fn hint(&mut self, hint: impl Into<SyntaxText>) {
-        self.error.hints.push(hint.into());
+    fn hint(&mut self, hint: Message) {
+        self.error.hints.push(hint);
     }
 
     fn spanless_eq(&self, other: &Self) -> bool {
@@ -628,7 +639,7 @@ mod tests {
                 SyntaxKind::Markup,
                 vec![SyntaxNode::leaf(SyntaxKind::Text, "x")],
             ),
-            SyntaxNode::error(SyntaxError::new("invalid token"), "x"),
+            SyntaxNode::error(SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])), "x"),
         ];
         let expected = [[true, false, false], [false, true, false], [false, false, true]];
         for (i, left) in nodes.iter().enumerate() {
@@ -651,7 +662,7 @@ mod tests {
                 SyntaxKind::Markup,
                 vec![SyntaxNode::leaf(SyntaxKind::Text, "x")],
             ),
-            SyntaxNode::error(SyntaxError::new("invalid token"), "x"),
+            SyntaxNode::error(SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])), "x"),
         ];
         let id = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
         let first_span = Span::from_number(id, 7).unwrap();
@@ -706,14 +717,14 @@ mod tests {
     fn spanless_equality_retains_error_category_message_hints_and_text() {
         use crate::entities::syntax_node::SyntaxErrorKind;
 
-        let error = SyntaxError::new("invalid token");
+        let error = SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![]));
         let original = SyntaxNode::error(error.clone(), "x");
         let mut category = error.clone();
         category.kind = SyntaxErrorKind::InvalidHexNumber;
         let mut message = error.clone();
-        message.message = "different message".into();
+        message.message = Message::new(MessageKey::UnclosedLabel, vec![]);
         let mut hinted = error.clone();
-        hinted.hints.push("try a number".into());
+        hinted.hints.push(Message::new(MessageKey::TryUsingDecimalNumber, vec![]));
         for changed in [
             SyntaxNode::error(category, "x"),
             SyntaxNode::error(message, "x"),
@@ -733,7 +744,7 @@ mod tests {
             vec![SyntaxNode::leaf(SyntaxKind::Text, "a")],
         );
         let mut clone = original.clone();
-        clone.children_mut()[0].convert_to_error("invalid token");
+        clone.children_mut()[0].convert_to_error(Message::plain(MessageKey::UnclosedString));
         clone.update_parent(1, 1, 1, 1);
         let NodeKind::Inner(inner) = &clone.0 else { panic!("expected inner") };
         assert_eq!(inner.len, 1);

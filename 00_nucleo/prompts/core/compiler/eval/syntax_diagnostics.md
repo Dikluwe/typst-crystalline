@@ -1,5 +1,5 @@
 # L0 — compiler/eval/syntax_diagnostics
-Hash do Código: 6870dbfd
+Hash do Código: 2a5b911f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/source-validation.toml sha256:727a433beef7710d70729176c3b5a5f851b7e98be320c7594b86e5b269d8d49d
@@ -80,3 +80,5 @@ preserve exhaustive match and justification. Heavy commands sequentially under
 ## Diagnostic catalog migration (ADR-0133)
 
 Syntax errors and warnings of the tree are carried as `External`, text and hints verbatim. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The syntax errors and hints reach the diagnostics as the keyed messages the lexer and parser built; they are no longer wrapped as `MessageArg::External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

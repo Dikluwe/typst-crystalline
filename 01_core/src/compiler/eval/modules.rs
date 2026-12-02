@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash 6e6863a3
+//! @prompt-hash 59509e1b
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -663,11 +663,11 @@ mod import_syntax_tests {
         assert_eq!(errors.len(), expected.len(), "{text}/{bad}: {errors:?}");
         for (actual, expected) in errors.iter().zip(expected) {
             assert_eq!(actual.severity, Severity::Error);
-            assert_eq!(actual.described(), format!("External({})", expected.message));
+            assert_eq!(actual.described(), expected.message.to_string());
             assert_eq!(actual.span, expected.span);
             assert_eq!(
                 actual.described_hints(),
-                expected.hints.iter().map(|hint| format!("External({hint})")).collect::<Vec<_>>()
+                expected.hints.iter().map(|hint| hint.to_string()).collect::<Vec<_>>()
             );
             assert!(world.files["bad.typ"].span_byte_range(actual.span).is_some());
             assert_eq!(actual.trace.len(), trace.len(), "{text}: {:?}", actual.trace);

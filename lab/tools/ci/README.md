@@ -24,6 +24,7 @@ mkdir -p lab/results
 crystalline-lint . --format sarif > lab/results/lineage.sarif
 crystalline-lint . --checks v1,v5,v15,v26 --fail-on warning
 python3 lab/tools/ci/check_reverse_lineage.py
+python3 lab/tools/ci/check_message_keys.py
 ```
 
 `check_mature_layout.py` checks the root/lab directory layout, active local
@@ -42,6 +43,10 @@ helper checks the reverse seal for each consumer in all four layers, including
 when its direct seal still matches. This additional check is needed for the
 published linter version. It does not rewrite files or certify semantic
 conformance to L0.
+
+`check_message_keys.py` is the ADR-0133 gate: it fails when a non-test file of
+`01_core/src` passes a string literal or a `format!` template as a diagnostic
+message or hint, the lexer, parser and syntax-tree errors included.
 
 The full linter report is stored as `lab/results/lineage.sarif`. Warnings from other rules
 remain visible; the four lineage codes above block even when the linter reports

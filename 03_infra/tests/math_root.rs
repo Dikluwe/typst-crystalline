@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_root.md
-//! @prompt-hash 4f037903
+//! @prompt-hash 70dd5a95
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.root` P1426.
@@ -126,6 +126,7 @@ fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) 
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

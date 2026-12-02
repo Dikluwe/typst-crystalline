@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_matrix_evaluation_tests.md
-//! @prompt-hash 28c280e3
+//! @prompt-hash 47fd9b3d
 //! @layer L1
 #![cfg(test)]
 
@@ -242,17 +242,17 @@ fn p1431_bare_rows_arrays_padding_e_invalidos_usam_construtor_comum() {
         ("$mat(gap: #1)$", "relative length"),
         ("$mat(augment: #\"x\")$", "dictionary"),
         ("$mat(align: #top)$", "start"),
-        ("$mat(row-gap: #1em, row-gap: #2em)$", "duplicate argument: row-gap"),
+        ("$mat(row-gap: #1em, row-gap: #2em)$", "DuplicateArgument(row-gap)"),
         ("$mat(delim: #1)$", "symbol"),
         ("$mat(delim: #(\"[\",))$", "ExpectedDelimiterCount"),
         ("$mat(delim: #(\"[\", \"]\", none))$", "ExpectedDelimiterCount"),
         ("$mat(column-gap: #1)$", "relative length"),
         ("$mat(augment: #(hline: \"x\"))$", "integer"),
-        ("$mat(delim: #none, delim: #\"[\")$", "duplicate argument: delim"),
-        ("$mat(align: #left, align: #right)$", "duplicate argument: align"),
-        ("$mat(augment: #none, augment: #1)$", "duplicate argument: augment"),
-        ("$mat(gap: #1em, gap: #2em)$", "duplicate argument: gap"),
-        ("$mat(column-gap: #1em, column-gap: #2em)$", "duplicate argument: column-gap"),
+        ("$mat(delim: #none, delim: #\"[\")$", "DuplicateArgument(delim)"),
+        ("$mat(align: #left, align: #right)$", "DuplicateArgument(align)"),
+        ("$mat(augment: #none, augment: #1)$", "DuplicateArgument(augment)"),
+        ("$mat(gap: #1em, gap: #2em)$", "DuplicateArgument(gap)"),
+        ("$mat(column-gap: #1em, column-gap: #2em)$", "DuplicateArgument(column-gap)"),
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
@@ -372,7 +372,7 @@ fn p1431_set_rejeita_named_e_tipos_invalidos() {
         ),
         (
             "#set math.mat(column-gap: 1em, column-gap: 2em); $mat()$",
-            "duplicate argument: column-gap",
+            "DuplicateArgument(column-gap)",
         ),
     ] {
         let errors = evaluate(source).unwrap_err();

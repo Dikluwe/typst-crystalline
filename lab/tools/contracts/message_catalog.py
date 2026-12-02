@@ -13,7 +13,12 @@ string syntax, and classifies each message:
   invented    a literal or template found in neither
   dynamic     the message is not a literal or a format template (cannot be judged)
 
-Usage: message_catalog.py [--json OUT] [--sample N --seed S]
+Usage: message_catalog.py [--json OUT] [--sample N --seed S] [--gate]
+
+  --gate  exit 1 when any non-test L1 file passes a string literal or a
+          `format!` template as a diagnostic message or hint (ADR-0133 section 4),
+          the syntax layer included. CI runs it through
+          lab/tools/ci/check_message_keys.py.
 """
 
 import argparse
@@ -38,8 +43,23 @@ CALLS = {
     "warn_at": None,
     "err": None,
     "fail": None,
+    # The syntax layer (lexer, parser, syntax tree) builds its errors as
+    # `SyntaxError` values and hints; ADR-0133 keys them like any diagnostic.
+    # `expected(thing)` and `expected_at(m, thing)` are not listed: `thing` is a
+    # type-name argument of the key `ExpectedThing`, not a message.
+    "SyntaxError::new": [0],
+    "SyntaxError::with_kind": [0],
+    "convert_to_error": [0],
+    "wrap_error": [1],
+    "hint": [0],
+    "error": [0],
+    "error_with_kind": [0],
 }
-CALL_RE = re.compile(r"(SourceDiagnostic::(?:error|warning)|\.with_hint|\.warn_note2?|\.warn_at|\berr|\bfail)\s*\(")
+CALL_RE = re.compile(
+    r"(SourceDiagnostic::(?:error|warning)|SyntaxError::(?:new|with_kind)"
+    r"|\.with_hint|\.warn_note2?|\.warn_at|\.convert_to_error|\.wrap_error"
+    r"|\.hint|\.error_with_kind|\.error|\berr|\bfail)\s*\("
+)
 FORMAT_RE = re.compile(r"^(?:format|eco_format|ecow::eco_format)!\s*\(")
 TYPE_NAMES = {
     "none", "auto", "boolean", "integer", "float", "decimal", "length", "angle",
@@ -300,15 +320,16 @@ def cast_message(text):
     return all(ok(item) for item in items if item)
 
 
-def scan_l1():
+def scan_l1(base=L1):
     found = []
-    for root, dirs, files in os.walk(L1):
+    for root, dirs, files in os.walk(base):
         dirs[:] = [d for d in dirs if d != "tests"]
         for f in files:
             if not f.endswith(".rs") or f.endswith("tests.rs") or f == "tests.rs":
                 continue
             path = os.path.join(root, f)
-            src = strip_tests(open(path).read())
+            with open(path) as handle:
+                src = strip_tests(handle.read())
             for m in CALL_RE.finditer(src):
                 name = m.group(1).lstrip(".")
                 name = "err" if name == "err" else name
@@ -327,7 +348,7 @@ def scan_l1():
                     if kind != "dynamic" and not text.strip():
                         continue
                     found.append({
-                        "owner": os.path.relpath(path, L1),
+                        "owner": os.path.relpath(path, base),
                         "line": line,
                         "call": key,
                         "kind": kind,
@@ -356,13 +377,28 @@ def classify(found, known):
     return found
 
 
+def gate(base=L1, out=sys.stdout):
+    """ADR-0133 section 4: 0 when no L1 site passes text as a message, else 1."""
+    sites = [f for f in scan_l1(base) if f["kind"] in ("literal", "template")]
+    for f in sites:
+        print(f'{f["owner"]}:{f["line"]}\t{f["call"]}\t{f["kind"]}\t{f["text"]!r}', file=out)
+    if sites:
+        print(f"message gate: {len(sites)} site(s) pass text instead of a key", file=out)
+        return 1
+    print("message gate: ok (no literal or template message in L1)", file=out)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
     ap.add_argument("--sample", type=int, default=0)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--class", dest="cls", default="invented")
+    ap.add_argument("--gate", action="store_true")
     a = ap.parse_args()
+    if a.gate:
+        return gate()
     catalog = vanilla_catalog()
     found = classify(scan_l1(), matcher(catalog))
     if a.json:

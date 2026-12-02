@@ -1,14 +1,14 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/mod.md
-//! @prompt-hash 9262d06e
+//! @prompt-hash b9edb58f
 //! @layer L1
 //! @updated 2026-03-23
 
 use crate::compiler::lexer::scanner::Scanner;
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_mode::SyntaxMode;
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
-use crate::entities::syntax_text::SyntaxText;
 use unicode_ident::{is_xid_continue, is_xid_start};
 
 pub mod scanner;
@@ -95,14 +95,14 @@ impl<'s> Lexer<'s> {
 
 impl Lexer<'_> {
     /// Construct a full-positioned syntax error.
-    pub(super) fn error(&mut self, message: impl Into<SyntaxText>) -> SyntaxKind {
+    pub(super) fn error(&mut self, message: Message) -> SyntaxKind {
         self.error_with_kind(message, SyntaxErrorKind::Other)
     }
 
     /// Construct a full-positioned syntax error with a specific kind.
     pub(super) fn error_with_kind(
         &mut self,
-        message: impl Into<SyntaxText>,
+        message: Message,
         kind: SyntaxErrorKind,
     ) -> SyntaxKind {
         self.error = Some(SyntaxError::with_kind(message, kind));
@@ -110,9 +110,9 @@ impl Lexer<'_> {
     }
 
     /// If the current node is an error, adds a hint.
-    pub(super) fn hint(&mut self, message: impl Into<SyntaxText>) {
+    pub(super) fn hint(&mut self, message: Message) {
         if let Some(error) = &mut self.error {
-            error.hints.push(message.into());
+            error.hints.push(message);
         }
     }
 }
@@ -136,11 +136,8 @@ impl Lexer<'_> {
             Some('/') if self.s.eat_if('/') => self.line_comment(),
             Some('/') if self.s.eat_if('*') => self.block_comment(),
             Some('*') if self.s.eat_if('/') => {
-                let error = self.error("unexpected end of block comment");
-                self.hint(
-                    "consider escaping the `*` with a backslash or \
-                     opening the block comment with `/*`",
-                );
+                let error = self.error(Message::plain(MessageKey::UnexpectedEndOfBlockComment));
+                self.hint(Message::plain(MessageKey::EscapeStarOrOpenComment));
                 error
             }
             Some('`') if self.mode != SyntaxMode::Math => return self.raw(),

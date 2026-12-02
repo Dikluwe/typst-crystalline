@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: e8956979
+Hash do Código: 9bd221be
 
 
 **Layer:** L1
@@ -574,3 +574,5 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The shared cast helpers (`type_mismatch`, `expected_length_error`, `edge_cast_error`, `break_policy_error`) build `ExpectedFound` with `TryLengthUnit`; `show_return_error` is `ShowRuleMustReturnContent`.
+
+The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

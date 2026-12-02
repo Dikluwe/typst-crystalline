@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot/tests.md
-//! @prompt-hash 3f7ecf31
+//! @prompt-hash fbd42597
 //! @layer L1
 
 #![cfg(test)]
@@ -495,10 +495,10 @@ fn syntax_failure_and_nested_trace_preserve_the_original_source() {
     assert_eq!(errors.len(), expected.len());
     for (error, source_error) in errors.iter().zip(expected) {
         assert_eq!(error.severity, Severity::Error);
-        assert_eq!(error.described(), format!("External({})", source_error.message));
+        assert_eq!(error.described(), source_error.message.to_string());
         assert_eq!(
             error.described_hints(),
-            source_error.hints.iter().map(|hint| format!("External({hint})")).collect::<Vec<_>>()
+            source_error.hints.iter().map(|hint| hint.to_string()).collect::<Vec<_>>()
         );
         assert_eq!(error.span, source_error.span);
         assert_eq!(

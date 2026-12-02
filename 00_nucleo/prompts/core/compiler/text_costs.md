@@ -1,5 +1,5 @@
 # L0 — Shared text costs
-Hash do Código: 3e2cf0de
+Hash do Código: 198bfb10
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-costs.toml sha256:d6c54bdd10c4ee5884a9a46bbdabaad3ffdea3aa0e4ad905411f6b43d1b6286b
@@ -119,3 +119,5 @@ certification. Original chronology is preserved in
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the `text.costs` dictionary errors are `ExpectedFound`, `UnexpectedKeyValid` and `UnexpectedKeysValid`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The test of the unexpected `text.costs` keys asserts the `QuotedAnd` arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

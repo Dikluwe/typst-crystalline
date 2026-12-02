@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/markup.md
-//! @prompt-hash 7f02437e
+//! @prompt-hash 81f3e615
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -12,6 +12,7 @@ use std::ops::Range;
 
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_mode::SyntaxMode;
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 use crate::entities::syntax_set::SyntaxSet;
 use crate::syntax_set;
@@ -88,7 +89,7 @@ fn markup_expr(p: &mut Parser, at_start: bool, nesting: &mut usize) {
         }
         SyntaxKind::RightBracket => {
             p.unexpected();
-            p.hint("try using a backslash escape: \\]");
+            p.hint(Message::plain(MessageKey::BackslashEscapeRightBracket));
         }
 
         SyntaxKind::Shebang => p.eat(),
@@ -143,10 +144,10 @@ fn strong(p: &mut Parser) {
             p.warn_at(
                 m,
                 SyntaxError::with_kind(
-                    "no text within stars",
+                    Message::plain(MessageKey::NoTextWithinStars),
                     SyntaxErrorKind::NoTextWithinStars,
                 ),
-                "using multiple consecutive stars (e.g. **) has no additional effect",
+                Message::plain(MessageKey::MultipleStarsNoEffect),
             );
         }
         p.wrap(m, SyntaxKind::Strong);
@@ -168,10 +169,10 @@ pub(super) fn emph(p: &mut Parser) {
             p.warn_at(
                 m,
                 SyntaxError::with_kind(
-                    "no text within underscores",
+                    Message::plain(MessageKey::NoTextWithinUnderscores),
                     SyntaxErrorKind::NoTextWithinUnderscores,
                 ),
-                "using multiple consecutive underscores (e.g. __) has no additional effect",
+                Message::plain(MessageKey::MultipleUnderscoresNoEffect),
             );
         }
         p.wrap(m, SyntaxKind::Emph);

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/markup.md
-//! @prompt-hash faabc8d0
+//! @prompt-hash 2297df55
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -11,6 +11,7 @@ use unicode_script::{Script, UnicodeScript};
 
 use crate::compiler::lexer::scanner::Scanner;
 use crate::entities::syntax_kind::SyntaxKind;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 
 use super::{
@@ -65,7 +66,7 @@ impl Lexer<'_> {
         if self.s.eat_if("u{") {
             let hex = self.s.eat_while(char::is_ascii_alphanumeric);
             if !self.s.eat_if('}') {
-                return self.error("unclosed Unicode escape sequence");
+                return self.error(Message::plain(MessageKey::UnclosedUnicodeEscape));
             }
 
             if u32::from_str_radix(hex, 16)
@@ -74,7 +75,10 @@ impl Lexer<'_> {
                 .is_none()
             {
                 return self.error_with_kind(
-                    format!("invalid Unicode codepoint: {}", hex),
+                    Message::new(
+                        MessageKey::InvalidUnicodeCodepoint,
+                        vec![MessageArg::Text(hex.to_string())],
+                    ),
                     SyntaxErrorKind::InvalidUnicodeCodepoint,
                 );
             }
@@ -118,7 +122,7 @@ impl Lexer<'_> {
                 Some('`') => found += 1,
                 Some(_) => found = 0,
                 None => {
-                    let msg = SyntaxError::new("unclosed raw text");
+                    let msg = SyntaxError::new(Message::plain(MessageKey::UnclosedRawText));
                     let error = SyntaxNode::error(msg, self.s.from(start));
                     return (SyntaxKind::Error, error);
                 }
@@ -299,10 +303,7 @@ impl Lexer<'_> {
         self.s.advance(link.len());
 
         if !balanced {
-            return self.error(
-                "automatic links cannot contain unbalanced brackets, \
-                 use the `link` function instead",
-            );
+            return self.error(Message::plain(MessageKey::LinkUnbalancedBrackets));
         }
 
         SyntaxKind::Link
@@ -333,11 +334,11 @@ impl Lexer<'_> {
     pub(super) fn label(&mut self) -> SyntaxKind {
         let label = self.s.eat_while(is_valid_in_label_literal);
         if label.is_empty() {
-            return self.error("label cannot be empty");
+            return self.error(Message::plain(MessageKey::LabelEmpty));
         }
 
         if !self.s.eat_if('>') {
-            return self.error("unclosed label");
+            return self.error(Message::plain(MessageKey::UnclosedLabel));
         }
 
         SyntaxKind::Label

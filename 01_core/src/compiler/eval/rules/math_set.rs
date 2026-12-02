@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/math_set.md
-//! @prompt-hash cae17644
+//! @prompt-hash b2732b56
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -416,7 +416,7 @@ mod issue_8973_tests {
     #[test]
     fn issue_8973_lr_set_rejects_unknown_and_duplicate_names() {
         for (source, message) in [
-            ("#set math.lr(size:1em,size:2em)\nx", "External(duplicate argument: size)"),
+            ("#set math.lr(size:1em,size:2em)\nx", "DuplicateArgument(size)"),
             ("#set math.lr(size:1em,nope:2em)\nx", "UnexpectedNamedArgument(nope)"),
         ] {
             assert_eq!(evaluate(source).0.expect_err("invalid rule")[0].described(), message);

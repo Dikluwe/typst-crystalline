@@ -1,5 +1,5 @@
 # L0 — entities/syntax-node/errors
-Hash do Código: 03453213
+Hash do Código: cf500eaa
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node/errors.rs`
@@ -23,3 +23,7 @@ this owner. Local tests cover kinds, defaults, hints and numbering failure.
 Verify the owned behavior through local tests and its existing integrations.
 Preserve public paths and observable results. Ownership, nucleus integrity and
 lineage checks must remain valid; no unrelated consumer is authorized by this prompt.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`SyntaxError` carries its message and hints as keyed `Message` values (`message: Message`, `hints: Vec<Message>`) instead of text; the constructors take a `Message`. `SyntaxErrorKind` is unchanged. The text of each message is the pinned vanilla text, kept in the L2 catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

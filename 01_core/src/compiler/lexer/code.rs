@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/code.md
-//! @prompt-hash de1b5c29
+//! @prompt-hash be947592
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,6 +10,7 @@
 use std::num::IntErrorKind;
 
 use crate::entities::syntax_kind::SyntaxKind;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_node::SyntaxErrorKind;
 
 use super::{is_id_continue, is_id_start, keyword, Lexer};
@@ -62,8 +63,12 @@ impl Lexer<'_> {
     /// Error for an invalid character in code, but try to give good hints for
     /// commonly confusing operators.
     fn invalid_char_in_code(&mut self, c: char) -> SyntaxKind {
-        let invalid_char = || format!("the character `{c}` is not valid in code");
-        let invalid_str = |s: &str| format!("`{s}` is not valid in code");
+        let invalid_char = || {
+            Message::new(MessageKey::CharNotValidInCode, vec![MessageArg::Text(c.to_string())])
+        };
+        let invalid_str = |s: &str| {
+            Message::new(MessageKey::StrNotValidInCode, vec![MessageArg::Text(s.to_string())])
+        };
         match c {
             // Give a custom hint if we immediately follow a hash.
             _ if self.s.scout(-2) == Some('#') => {
@@ -71,31 +76,31 @@ impl Lexer<'_> {
                 // This is only an accurate hint if we just came from markup or
                 // math, but `#!` or `##` in code should be rare enough that
                 // it's fine (and the first hash will produce its own error).
-                self.hint("the preceding hash is causing this to parse in code mode");
-                self.hint("try escaping the preceding hash: `\\#`");
+                self.hint(Message::plain(MessageKey::PrecedingHashCodeMode));
+                self.hint(Message::plain(MessageKey::TryEscapingHash));
                 // The span for these hints isn't great, but it's hard to fix.
             }
             '#' => {
                 self.error(invalid_char());
-                self.hint("you are already in code mode");
-                self.hint("try removing the `#`");
+                self.hint(Message::plain(MessageKey::AlreadyInCodeMode));
+                self.hint(Message::plain(MessageKey::TryRemovingHash));
             }
             '&' if self.s.eat_if('&') => {
                 self.error(invalid_str("&&"));
-                self.hint("in Typst, `and` is used for logical AND");
+                self.hint(Message::plain(MessageKey::AndForLogicalAnd));
             }
             '|' if self.s.eat_if('|') => {
                 self.error(invalid_str("||"));
-                self.hint("in Typst, `or` is used for logical OR");
+                self.hint(Message::plain(MessageKey::OrForLogicalOr));
             }
             '!' => {
                 self.error(invalid_char());
-                self.hint("in Typst, `not` is used for negation");
-                self.hint("or did you mean to write `!=` for not-equal?");
+                self.hint(Message::plain(MessageKey::NotForNegation));
+                self.hint(Message::plain(MessageKey::MeantNotEqual));
             }
             '~' if self.s.eat_if('=') => {
                 self.error(invalid_str("~="));
-                self.hint("in Typst, `!=` is used for not-equal");
+                self.hint(Message::plain(MessageKey::NotEqualOperator));
             }
             _ => {
                 self.error(invalid_char());
@@ -180,13 +185,19 @@ impl Lexer<'_> {
         let mut suffix_result = match suffix {
             "" => Ok(None),
             "pt" | "mm" | "cm" | "in" | "deg" | "rad" | "em" | "fr" | "%" => Ok(Some(())),
-            _ => Err(format!("invalid number suffix: {suffix}")),
+            _ => Err(Message::new(
+                MessageKey::InvalidNumberSuffix,
+                vec![MessageArg::Text(suffix.to_string())],
+            )),
         };
 
         let number_result = if is_float && number.parse::<f64>().is_err() {
             // The only invalid case should be when a float lacks digits after
             // the exponent: e.g. `1.2e`, `2.3E-`, or `1EM`.
-            Err(format!("invalid floating point number: {number}"))
+            Err(Message::new(
+                MessageKey::InvalidFloatingPointNumber,
+                vec![MessageArg::Text(number.to_string())],
+            ))
         } else if base == 10 {
             Ok(())
         } else {
@@ -201,12 +212,23 @@ impl Lexer<'_> {
                 Ok(_) if suffix.is_empty() => Ok(()),
                 Ok(value) => {
                     if suffix_result.is_ok() {
-                        suffix_result =
-                            Err(format!("try using a decimal number: {value}{suffix}"));
+                        suffix_result = Err(Message::new(
+                            MessageKey::TryUsingDecimalNumber,
+                            vec![MessageArg::Text(format!("{value}{suffix}"))],
+                        ));
                     }
-                    Err(format!("{name} numbers cannot have a suffix"))
+                    Err(Message::new(
+                        MessageKey::NumberCannotHaveSuffix,
+                        vec![MessageArg::Type(name.to_string())],
+                    ))
                 }
-                Err(_) => Err(format!("invalid {name} number: {number}")),
+                Err(_) => Err(Message::new(
+                    MessageKey::InvalidBaseNumber,
+                    vec![
+                        MessageArg::Type(name.to_string()),
+                        MessageArg::Text(number.to_string()),
+                    ],
+                )),
             }
         };
 
@@ -243,7 +265,7 @@ impl Lexer<'_> {
         });
 
         if !self.s.eat_if('"') {
-            return self.error("unclosed string");
+            return self.error(Message::plain(MessageKey::UnclosedString));
         }
 
         SyntaxKind::Str

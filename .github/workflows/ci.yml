@@ -113,6 +113,9 @@ jobs:
       - name: Strict reverse lineage
         if: ${{ !cancelled() }}
         run: python3 lab/tools/ci/check_reverse_lineage.py
+      - name: Diagnostic messages are keys (ADR-0133)
+        if: ${{ !cancelled() }}
+        run: python3 lab/tools/ci/check_message_keys.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: ${{ !cancelled() }}
         with:

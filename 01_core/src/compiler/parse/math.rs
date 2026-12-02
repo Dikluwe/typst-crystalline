@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/math.md
-//! @prompt-hash dfd23061
+//! @prompt-hash a10f7a2b
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -12,6 +12,7 @@ use rustc_hash::FxHashSet;
 
 use crate::entities::math_class::{default_math_class, MathClass};
 use crate::entities::operators::Assoc;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_set as set;
 use crate::entities::syntax_set::SyntaxSet;
@@ -477,7 +478,10 @@ fn math_arg<'s>(p: &mut Parser<'s>, seen: &mut FxHashSet<&'s str>) -> bool {
             p.eat();
             p.convert_and_eat(SyntaxKind::Colon);
             if !seen.insert(text) {
-                p[m].convert_to_error(format!("duplicate argument: {text}"));
+                p[m].convert_to_error(Message::new(
+                    MessageKey::DuplicateArgument,
+                    vec![MessageArg::Name(text.to_string())],
+                ));
             }
         }
     }

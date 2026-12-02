@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/patterns.md
-//! @prompt-hash 8e8238e2
+//! @prompt-hash e2680f49
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -11,6 +11,7 @@
 use rustc_hash::FxHashSet;
 use std::mem;
 
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::SyntaxNode;
 use crate::entities::syntax_set as set;
@@ -183,7 +184,10 @@ fn array_or_dict_item(p: &mut Parser, state: &mut GroupState) {
 
         if let Some(key) = node_key(node) {
             if !state.seen.insert(key.clone()) {
-                node.convert_to_error(format!("duplicate key: {key}"));
+                node.convert_to_error(Message::new(
+                    MessageKey::DuplicateKey,
+                    vec![MessageArg::Name(key.to_string())],
+                ));
             }
         }
 
@@ -218,7 +222,7 @@ pub(super) fn args(p: &mut Parser) {
     if !p.directly_at(SyntaxKind::LeftParen) && !p.directly_at(SyntaxKind::LeftBracket) {
         p.expected("argument list");
         if p.at(SyntaxKind::LeftParen) || p.at(SyntaxKind::LeftBracket) {
-            p.hint("there may not be any spaces before the argument list");
+            p.hint(Message::plain(MessageKey::NoSpacesBeforeArguments));
         }
     }
 
@@ -276,7 +280,10 @@ fn arg<'s>(p: &mut Parser<'s>, seen: &mut FxHashSet<&'s str>) {
             if p[m].kind() != SyntaxKind::Ident {
                 p[m].expected("identifier");
             } else if !seen.insert(text) {
-                p[m].convert_to_error(format!("duplicate argument: {text}"));
+                p[m].convert_to_error(Message::new(
+                    MessageKey::DuplicateArgument,
+                    vec![MessageArg::Name(text.to_string())],
+                ));
             }
         }
 
@@ -323,7 +330,7 @@ fn param<'s>(p: &mut Parser<'s>, seen: &mut FxHashSet<&'s str>, sink: &mut bool)
         }
         p.wrap(m, SyntaxKind::Spread);
         if mem::replace(sink, true) {
-            p[m].convert_to_error("only one argument sink is allowed");
+            p[m].convert_to_error(Message::plain(MessageKey::OnlyOneArgumentSink));
         }
         return;
     }
@@ -415,7 +422,7 @@ fn destructuring_item<'s>(
         }
         p.wrap(m, SyntaxKind::Spread);
         if mem::replace(sink, true) {
-            p[m].convert_to_error("only one destructuring sink is allowed");
+            p[m].convert_to_error(Message::plain(MessageKey::OnlyOneDestructuringSink));
         }
         return;
     }
@@ -472,9 +479,13 @@ fn pattern_leaf<'s>(
         let node = &mut p[m];
         if node.kind() == SyntaxKind::Ident {
             if !seen.insert(text) {
-                node.convert_to_error(format!(
-                    "duplicate {}: {text}",
-                    dupe.unwrap_or("binding"),
+                let key = match dupe {
+                    Some(_) => MessageKey::DuplicateParameter,
+                    None => MessageKey::DuplicateBinding,
+                };
+                node.convert_to_error(Message::new(
+                    key,
+                    vec![MessageArg::Name(text.to_string())],
                 ));
             }
         } else {

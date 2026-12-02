@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/math_set — Mathematical set rules
-Hash do Código: 0de8e540
+Hash do Código: de53cb05
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -82,3 +82,5 @@ messages of unlisted names and the warning for properties without effect remain.
 ## Diagnostic catalog migration (ADR-0133)
 
 `#set math.*` reports `DuplicateArgument`, `UnexpectedNamedArgument`, `UnknownProperty`, `ExpectedFound`, and the warnings `SetMathElementUnrecognized` and `SetMathParameterNoEffect`; the unsupported-property and unsupported-target warnings are `SetPropertyUnsupported` and `SetTargetUnsupported`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

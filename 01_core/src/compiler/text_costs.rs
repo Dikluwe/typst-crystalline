@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/text_costs.md
-//! @prompt-hash ee2569d3
+//! @prompt-hash 4190ab5f
 //! @layer L1
 //! @updated 2026-09-28
 
@@ -133,6 +133,6 @@ mod tests {
     fn custom_costs_unknown_keys_keep_insertion_order_and_complete_list() {
         let v = dict(&[("a", Value::Ratio(Ratio(1.0))), ("b", Value::Ratio(Ratio(1.0)))]);
         assert_eq!(parse(&v,Span::detached()).unwrap_err()[0].described(),
-            "UnexpectedKeysValid(\"a\" and \"b\", \"hyphenation\", \"runt\", \"widow\", and \"orphan\")");
+            "UnexpectedKeysValid(a&b, hyphenation&runt&widow&orphan)");
     }
 }

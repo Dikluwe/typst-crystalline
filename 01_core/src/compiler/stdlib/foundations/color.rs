@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/color.md
-//! @prompt-hash ec8a2df4
+//! @prompt-hash 02d7d6c8
 //! @layer L1
 //! @updated 2026-09-12
 //!
@@ -87,6 +87,7 @@ fn described(d: &SourceDiagnostic) -> String {
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

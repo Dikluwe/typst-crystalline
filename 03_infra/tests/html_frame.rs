@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/html_frame.md
-//! @prompt-hash c1b5792d
+//! @prompt-hash 34a8b1a9
 //! @layer L3
 //!
 //! Testes A/B independentes da integração HTML P1424.
@@ -67,6 +67,7 @@ fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) 
             | MessageArg::Text(text)
             | MessageArg::External(text) => text.clone(),
             MessageArg::Types(items) => items.join("|"),
+            MessageArg::QuotedAnd(items) => items.join("&"),
             MessageArg::Int(number) => number.to_string(),
         })
         .collect();

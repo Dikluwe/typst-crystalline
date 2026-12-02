@@ -1,11 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/syntax_node/errors.md
-//! @prompt-hash 4e42dd8f
+//! @prompt-hash 0b9dece2
 //! @layer L1
 //! @updated 2026-09-26
 
+use crate::entities::source_result::Message;
 use crate::entities::span::Span;
-use crate::entities::syntax_text::SyntaxText;
 use std::fmt::{self, Display, Formatter};
 
 /// Categoria de um erro sintático.
@@ -36,29 +36,29 @@ pub struct SyntaxError {
     pub span: Span,
     /// Categoria do erro.
     pub kind: SyntaxErrorKind,
-    /// The error message.
-    pub message: SyntaxText,
-    /// Additional hints to the user.
-    pub hints: Vec<SyntaxText>,
+    /// The error message, as a key and its arguments (ADR-0133).
+    pub message: Message,
+    /// Additional hints to the user, as keyed messages.
+    pub hints: Vec<Message>,
 }
 
 impl SyntaxError {
     /// Create a new detached syntax error.
-    pub fn new(message: impl Into<SyntaxText>) -> Self {
+    pub fn new(message: Message) -> Self {
         Self {
             span: Span::detached(),
             kind: SyntaxErrorKind::Other,
-            message: message.into(),
+            message,
             hints: vec![],
         }
     }
 
     /// Create a new detached syntax error with a specific kind.
-    pub fn with_kind(message: impl Into<SyntaxText>, kind: SyntaxErrorKind) -> Self {
+    pub fn with_kind(message: Message, kind: SyntaxErrorKind) -> Self {
         Self {
             span: Span::detached(),
             kind,
-            message: message.into(),
+            message,
             hints: vec![],
         }
     }
@@ -88,10 +88,15 @@ impl std::error::Error for Unnumberable {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::source_result::MessageKey;
+
+    fn msg(key: MessageKey) -> Message {
+        Message::new(key, vec![])
+    }
 
     #[test]
     fn constructors_keep_all_categories_and_detached_defaults() {
-        assert_eq!(SyntaxError::new("error").kind, SyntaxErrorKind::Other);
+        assert_eq!(SyntaxError::new(msg(MessageKey::UnclosedString)).kind, SyntaxErrorKind::Other);
         for kind in [
             SyntaxErrorKind::Other,
             SyntaxErrorKind::InvalidHexNumber,
@@ -99,9 +104,9 @@ mod tests {
             SyntaxErrorKind::NoTextWithinStars,
             SyntaxErrorKind::NoTextWithinUnderscores,
         ] {
-            let error = SyntaxError::with_kind("error", kind);
+            let error = SyntaxError::with_kind(msg(MessageKey::UnclosedString), kind);
             assert_eq!(error.kind, kind);
-            assert_eq!(error.message.as_str(), "error");
+            assert_eq!(error.message, msg(MessageKey::UnclosedString));
             assert!(error.span.is_detached());
             assert!(error.hints.is_empty());
         }
@@ -109,14 +114,14 @@ mod tests {
 
     #[test]
     fn spanless_error_equality_keeps_hints_and_kind() {
-        let original = SyntaxError::new("error");
+        let original = SyntaxError::new(msg(MessageKey::UnclosedString));
         let mut other = original.clone();
         let id = crate::entities::file_id::FileId::from_raw(
             std::num::NonZeroU16::new(1).unwrap(),
         );
         other.span = Span::from_number(id, 10).unwrap();
         assert!(original.spanless_eq(&other));
-        other.hints.push("hint".into());
+        other.hints.push(msg(MessageKey::TryRemovingHash));
         assert!(!original.spanless_eq(&other));
         other.hints.clear();
         other.kind = SyntaxErrorKind::InvalidHexNumber;
