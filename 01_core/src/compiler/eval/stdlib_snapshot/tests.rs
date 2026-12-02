@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot/tests.md
-//! @prompt-hash 6c368582
+//! @prompt-hash ab30d671
 //! @layer L1
 
 #![cfg(test)]
@@ -388,9 +388,9 @@ fn registry_bindings_do_not_leak_into_imports_or_other_evaluations() {
     );
     let (result, _) =
         evaluate_registry(&imported, Features::empty(), EvalTarget::Paged, &registry);
-    assert!(result.unwrap_err()[0].message.contains("customprobe"));
+    assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("customprobe"));
     let (result, _) = evaluate(&root, Features::empty(), EvalTarget::Paged);
-    assert!(result.unwrap_err()[0].message.contains("customprobe"));
+    assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("customprobe"));
 }
 
 fn feature_case(
@@ -468,13 +468,13 @@ fn disabled_builtin_gates_precede_argument_effects_in_imports() {
             MockWorld::new("#import \"child.typ\" as child", &[("child.typ", &child)]);
         let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
         let errors = result.unwrap_err();
-        assert!(!errors[0].message.contains("ARGUMENT RAN"), "{access}");
+        assert!(!crate::entities::source_result::described(&errors[0]).contains("ARGUMENT RAN"), "{access}");
         assert!(
-            errors[0].message.contains("feature is not enabled"),
+            crate::entities::source_result::described(&errors[0]).contains("feature is not enabled"),
             "{access}: {errors:?}"
         );
         let (result, _) = evaluate(&world, flags(7), EvalTarget::Paged);
-        assert_eq!(result.unwrap_err()[0].message, "panicked with: ARGUMENT RAN");
+        assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "PanickedWith(ARGUMENT RAN)");
     }
 }
 
@@ -528,7 +528,7 @@ fn cyclic_import_remains_an_error_instead_of_becoming_a_cached_module() {
         &[("child.typ", "#import \"main.typ\" as parent")],
     );
     let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
-    assert_eq!(result.unwrap_err()[0].message, "cyclic import");
+    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "cyclic import");
     assert_eq!(world.input_calls.load(Ordering::SeqCst), 2);
 }
 
@@ -1301,7 +1301,7 @@ fn full_error_diagnostics_and_causal_trace_survive_repeated_fresh_roots() {
         let errors = result.unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].severity, Severity::Error);
-        assert_eq!(errors[0].message, "panicked with: causal");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(causal)");
         assert!(errors[0].hints.is_empty());
         assert_eq!(errors[0].span.id(), Some(world.files["leaf.typ"].id()));
         assert_eq!(

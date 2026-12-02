@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash 3c1f3a0b
+//! @prompt-hash e5419610
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -608,7 +608,7 @@ mod nested_supplement_tests {
                 let result=evaluate(&source);
                 if expected_error {
                     let errors=result.expect_err(name);
-                    assert!(errors.iter().any(|error|error.message.contains("INNER_PREPARATION")),"{name}: {errors:?}");
+                    assert!(errors.iter().any(|error|crate::entities::source_result::described(error).contains("INNER_PREPARATION")),"{name}: {errors:?}");
                 } else { assert!(result.is_ok(),"{name}: {result:?}"); }
             }
         }

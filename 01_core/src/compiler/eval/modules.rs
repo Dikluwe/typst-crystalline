@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash f3418beb
+//! @prompt-hash 2699b148
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -799,7 +799,7 @@ mod import_syntax_tests {
                         Some(Value::Module(_))
                     ));
                 } else {
-                    assert_eq!(result.unwrap_err()[0].message,format!("cannot access field `{field}` because the `{feature}` feature is not enabled"));
+                    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]),format!("cannot access field `{field}` because the `{feature}` feature is not enabled"));
                 }
             }
         }
@@ -834,7 +834,7 @@ mod import_syntax_tests {
         );
         let (result, _) = run(&world, Features::empty(), EvalTarget::Paged);
         let errors = result.unwrap_err();
-        assert_eq!(errors[0].message, "panicked with: runtime executed");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(runtime executed)");
         assert!(
             matches!(errors[0].trace.last().map(|t|&t.v),Some(Tracepoint::Import(path)) if path=="bad.typ")
         );
@@ -880,7 +880,7 @@ mod import_syntax_tests {
     fn first_error(text: &str) -> (String, String) {
         let (main, errors) = errors_of(text, Features::empty());
         let range = main.span_byte_range(errors[0].span).expect("error span in main");
-        (errors[0].message.to_string(), text[range].to_string())
+        (crate::entities::source_result::described(&errors[0]).to_string(), text[range].to_string())
     }
 
     #[test]
@@ -991,7 +991,7 @@ mod import_syntax_tests {
     #[test]
     fn import_sources_feature_gated_items_follow_field_access() {
         let (main, errors) = errors_of("#import std: html", Features::empty());
-        assert_eq!(errors[0].message, "cannot import `html` because the `html` feature is not enabled");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "cannot import `html` because the `html` feature is not enabled");
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "html");
         assert_eq!(
             errors[0].hints,
@@ -1014,7 +1014,7 @@ mod import_syntax_tests {
             ("expected path or module, found integer".into(), "1".into())
         );
         let (main, errors) = errors_of("#import \"m.typ\" as m\n#include m", Features::empty());
-        assert_eq!(errors[0].message, "cannot include a module value");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "cannot include a module value");
         assert_eq!(errors[0].hints, vec!["include the module's file path instead".to_string()]);
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "m");
     }
@@ -1093,7 +1093,7 @@ mod v16_c_structural_tests {
                 crate::compiler::eval::tests::eval_for_test(&world, &world.source)
                     .unwrap_err();
             assert_eq!(
-                errors[0].message,
+                crate::entities::source_result::described(&errors[0]),
                 format!("expected path or module, found {kind}")
             );
             assert_eq!(world.source.span_byte_range(errors[0].span), Some(9..text.len()));

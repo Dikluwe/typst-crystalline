@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/shift.md
-//! @prompt-hash 77f3b58a
+//! @prompt-hash 6933f2f5
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,11 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, missing_arg_diags, unexpected_arg_diags,
+    unexpected_named_diags,
+};
+use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
 // ── Passo 448 — `sub(body)` / `super(body)` ─────────────────────────────────
@@ -35,25 +39,13 @@ pub fn native_subscript(
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("sub() espera content ou string, recebeu {}", other.type_name()),
-            )])
+            return Err(found_diags(args.span, &["content"], other))
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "sub() exige body como argumento posicional".to_string(),
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "sub() recebeu {} argumentos posicionais (espera 1)",
-                    args.items.len()
-                ),
-            )])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
     let mut size: Option<Length> = None;
@@ -63,21 +55,12 @@ pub fn native_subscript(
                 size = match value {
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "sub(size:) espera length, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_length_diags(args.span, &["length", "auto"], other))
                     }
                 };
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("sub() argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
@@ -96,28 +79,13 @@ pub fn native_superscript(
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "super() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(args.span, &["content"], other))
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "super() exige body como argumento posicional".to_string(),
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "super() recebeu {} argumentos posicionais (espera 1)",
-                    args.items.len()
-                ),
-            )])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
     let mut size: Option<Length> = None;
@@ -127,21 +95,12 @@ pub fn native_superscript(
                 size = match value {
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "super(size:) espera length, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_length_diags(args.span, &["length", "auto"], other))
                     }
                 };
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("super() argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }

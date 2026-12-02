@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/assert.md
-//! @prompt-hash 3c9c2be3
+//! @prompt-hash 0b504fe4
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,7 +10,12 @@
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    arity_diags, found_diags, key_diag, unexpected_named_diags,
+};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -29,10 +34,7 @@ pub fn native_assert(
     // Validar named args: apenas "message" é aceite.
     for key in args.named.keys() {
         if key.as_str() != "message" {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("argumento nomeado inesperado: '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
@@ -47,22 +49,9 @@ pub fn native_assert(
                 .map(|item| item.value_span)
                 .filter(|span| !span.is_detached())
                 .unwrap_or(args.span);
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "expected boolean, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-            )]);
+            return Err(found_diags(span, &["boolean"], other));
         }
-        None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "assert() requer 1 argumento posicional (condição)".to_string(),
-            )])
-        }
+        None => return Err(arity_diags(args.span, 0, &["condition"])),
     };
 
     // Argumento nomeado: message (opcional).
@@ -78,10 +67,13 @@ pub fn native_assert(
 
     if !condition {
         let msg = match message {
-            Some(m) => format!("assertion failed: {}", m),
-            None => "assertion failed".to_string(),
+            Some(m) => Message::new(
+                MessageKey::AssertionFailedMessage,
+                vec![MessageArg::External(m)],
+            ),
+            None => Message::new(MessageKey::AssertionFailed, vec![]),
         };
-        return Err(vec![SourceDiagnostic::error(args.span, msg)]);
+        return Err(vec![SourceDiagnostic::error_key(args.span, msg)]);
     }
 
     Ok(Value::None)
@@ -104,22 +96,15 @@ fn values_equal(a: &Value, b: &Value) -> bool {
 /// Devolve `(left, right, message)`.
 fn assert_eq_ne_args<'a>(
     args: &'a Args,
-    fname: &str,
 ) -> SourceResult<(&'a Value, &'a Value, Option<String>)> {
     for key in args.named.keys() {
         if key.as_str() != "message" {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("argumento nomeado inesperado: '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 
     if args.items.len() != 2 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}() requer 2 argumentos posicionais", fname),
-        )]);
+        return Err(arity_diags(Span::detached(), args.items.len(), &["left", "right"]));
     }
 
     let message = args.named.get("message").map(|v| match v {
@@ -129,6 +114,28 @@ fn assert_eq_ne_args<'a>(
     });
 
     Ok((&args.items[0], &args.items[1], message))
+}
+
+/// The keyed error of a failed `assert.eq`/`assert.ne` (ADR-0133).
+fn assertion_diag(
+    span: Span,
+    message: Option<String>,
+    with_message: MessageKey,
+    with_values: MessageKey,
+    left: &Value,
+    right: &Value,
+) -> SourceDiagnostic {
+    match message {
+        Some(m) => key_diag(span, with_message, vec![MessageArg::External(m)]),
+        None => key_diag(
+            span,
+            with_values,
+            vec![
+                MessageArg::Repr(crate::compiler::eval::repr::repr_value(left)),
+                MessageArg::Repr(crate::compiler::eval::repr::repr_value(right)),
+            ],
+        ),
+    }
 }
 
 /// `assert.eq(left, right, message: ...)` → none; erro se `left != right`
@@ -143,18 +150,17 @@ pub fn native_assert_eq(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    let (left, right, message) = assert_eq_ne_args(args, "assert.eq")?;
+    let (left, right, message) = assert_eq_ne_args(args)?;
 
     if !values_equal(left, right) {
-        let msg = match message {
-            Some(m) => format!("equality assertion failed: {}", m),
-            None => format!(
-                "equality assertion failed: value {} was not equal to {}",
-                crate::compiler::eval::repr::repr_value(left),
-                crate::compiler::eval::repr::repr_value(right),
-            ),
-        };
-        return Err(vec![SourceDiagnostic::error(args.span, msg)]);
+        return Err(vec![assertion_diag(
+            args.span,
+            message,
+            MessageKey::EqualityAssertionFailedMessage,
+            MessageKey::EqualityAssertionFailed,
+            left,
+            right,
+        )]);
     }
 
     Ok(Value::None)
@@ -172,18 +178,17 @@ pub fn native_assert_ne(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    let (left, right, message) = assert_eq_ne_args(args, "assert.ne")?;
+    let (left, right, message) = assert_eq_ne_args(args)?;
 
     if values_equal(left, right) {
-        let msg = match message {
-            Some(m) => format!("inequality assertion failed: {}", m),
-            None => format!(
-                "inequality assertion failed: value {} was equal to {}",
-                crate::compiler::eval::repr::repr_value(left),
-                crate::compiler::eval::repr::repr_value(right),
-            ),
-        };
-        return Err(vec![SourceDiagnostic::error(args.span, msg)]);
+        return Err(vec![assertion_diag(
+            args.span,
+            message,
+            MessageKey::InequalityAssertionFailedMessage,
+            MessageKey::InequalityAssertionFailed,
+            left,
+            right,
+        )]);
     }
 
     Ok(Value::None)
@@ -193,6 +198,7 @@ pub fn native_assert_ne(
 mod a1_equality_tests {
     use super::*;
     use crate::contracts::world::World;
+    use crate::entities::source_result::described;
     use crate::entities::font_book::FontBook;
     use crate::entities::source::Source;
     use crate::entities::world_types::{
@@ -249,14 +255,14 @@ mod a1_equality_tests {
     #[test]
     fn assert_condition_errors_keep_native_type_and_actual_argument() {
         for (source, token, message) in [
-            ("#assert([BODY])", "[BODY]", "expected boolean, found content"),
-            ("#assert(1)", "1", "expected boolean, found integer"),
-            ("#assert(\"x\")", "\"x\"", "expected boolean, found string"),
+            ("#assert([BODY])", "[BODY]", "ExpectedFound(boolean, content)"),
+            ("#assert(1)", "1", "ExpectedFound(boolean, integer)"),
+            ("#assert(\"x\")", "\"x\"", "ExpectedFound(boolean, string)"),
         ] {
             let world = ConditionWorld::new(source);
             let errors = crate::compiler::eval::eval_for_test(&world, &world.source)
                 .expect_err("invalid assert condition must reject");
-            assert_eq!(errors[0].message, message);
+            assert_eq!(described(&errors[0]), message);
             let start = source.find(token).unwrap();
             assert_eq!(
                 world.source.span_byte_range(errors[0].span),
@@ -271,7 +277,7 @@ mod a1_equality_tests {
         let world = ConditionWorld::new(source);
         let errors =
             crate::compiler::eval::eval_for_test(&world, &world.source).unwrap_err();
-        assert_eq!(errors[0].message, "expected boolean, found content");
+        assert_eq!(described(&errors[0]), "ExpectedFound(boolean, content)");
         let start = source.rfind('x').unwrap();
         assert_eq!(world.source.span_byte_range(errors[0].span), Some(start..start + 1));
     }
@@ -284,7 +290,7 @@ mod a1_equality_tests {
         let world = ConditionWorld::new("#assert(false)");
         let errors =
             crate::compiler::eval::eval_for_test(&world, &world.source).unwrap_err();
-        assert_eq!(errors[0].message, "assertion failed");
+        assert_eq!(described(&errors[0]), "AssertionFailed");
     }
 
     #[test]

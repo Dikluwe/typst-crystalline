@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/format.md
-//! @prompt-hash 5a3c29b7
+//! @prompt-hash 3408d53d
 //! @layer L1
 //! @updated 2026-09-20
 
@@ -13,7 +13,8 @@ use crate::entities::file_id::FileId;
 use crate::entities::func::{FormatElementKind, Func, NativeFunc};
 use crate::entities::module::Module;
 use crate::entities::scope::Scope;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::key_diags;
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -23,7 +24,7 @@ fn native_format(
     _world: &dyn World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), "cannot be constructed manually")])
+    Err(key_diags(Span::detached(), MessageKey::CannotBeConstructedManually, vec![]))
 }
 
 fn projected_pdf_function(pdf_scope: &Scope, name: &str) -> Value {

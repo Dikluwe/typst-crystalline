@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/eval.md
-//! @prompt-hash 814a0b0b
+//! @prompt-hash 7a5344a9
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -11,7 +11,6 @@ use std::sync::Arc;
 
 use comemo::TrackedMut;
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::{eval_expr, eval_markup, EvalContext};
 use crate::compiler::parse::parse_anchored;
 use crate::compiler::scopes::Scopes;
@@ -20,10 +19,19 @@ use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, external_diag, found_diag, found_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceResult,
+};
 use crate::entities::syntax_mode::SyntaxMode;
 use crate::entities::syntax_node::SyntaxNode;
 use crate::entities::value::Value;
+
+/// The accepted values of `eval(mode:)`.
+const MODES: &[&str] = &["\"markup\"", "\"math\"", "\"code\""];
 
 /// `eval(source, mode:, scope:)` → re-parseia e re-avalia `source` como código
 /// Typst no contexto actual.
@@ -72,59 +80,35 @@ pub fn native_eval(
                         "math" => SyntaxMode::Math,
                         "code" => SyntaxMode::Code,
                         _ => {
-                            return Err(vec![SourceDiagnostic::error(
-                                args.span,
-                                "expected \"markup\", \"math\", or \"code\"",
-                            )])
+                            return Err(vec![expected_diag(args.span, MODES)])
                         }
                     },
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "expected \"markup\", \"math\", or \"code\", found {}",
-                                vanilla_type_name(other)
-                            ),
-                        )])
+                        return Err(vec![found_diag(args.span, MODES, other)])
                     }
                 };
             }
             "scope" => match value {
                 Value::Dict(d) => extra_scope = Some(d),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "expected dictionary, found {}",
-                            vanilla_type_name(other)
-                        ),
-                    )])
+                    return Err(vec![found_diag(args.span, &["dictionary"], other)])
                 }
             },
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unexpected argument: {other}"),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
 
     let source = match args.items.as_slice() {
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: source",
-            )])
+            return Err(missing_arg_diags(args.span, "source"))
         }
         [Value::Str(s)] => s.clone(),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected string, found {}", vanilla_type_name(other)),
-            )])
+            return Err(found_diags(args.span, &["string"], other))
         }
-        _ => return Err(vec![SourceDiagnostic::error(args.span, "unexpected argument")]),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
 
     // P814 — span sintético: todos os nós (e erros) da árvore parseada ficam
@@ -138,8 +122,13 @@ pub fn native_eval(
             .errors()
             .into_iter()
             .map(|e| {
-                let mut d = SourceDiagnostic::error(e.span, e.message.to_string());
-                d.hints = e.hints.iter().map(|h| h.to_string()).collect();
+                let mut d = external_diag(e.span, e.message.to_string());
+                for hint in &e.hints {
+                    d = d.with_hint_key(Message::new(
+                        MessageKey::External,
+                        vec![MessageArg::External(hint.to_string())],
+                    ));
+                }
                 d
             })
             .collect();

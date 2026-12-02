@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: a9230156
+Hash do Código: 6479d47e
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -174,3 +174,5 @@ The golden test of the untranslated-type fall-through uses `relative length`, be
 Batch `batch2` (ADR-0133) added the matching English templates and arities of the new `collections`, `loading`, `color` and `gradients` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133) added the matching English templates and arities of the new `structural` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4` (ADR-0133) added the locale entries of the root stdlib files and `stdlib/text` keys (for example `AssertionFailed`, `PanickedWith`, `TryLengthUnit`, `TileSizeAbsolute`, `FontFallbackEmpty`), and the `pt-BR` type names `none`, `auto`, `table` and `relative length`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 8c6dcf7a
+//! @prompt-hash 09a3d029
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -4788,6 +4788,30 @@ mod integration {
         );
     }
 
+/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
+fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    if args.is_empty() {
+        message.key.name().to_string()
+    } else {
+        format!("{}({})", message.key.name(), args.join(", "))
+    }
+}
+
     #[test]
     fn p1421_erro_contextual_impede_artefato_html() {
         let errors = p1421_compile_html(
@@ -4799,7 +4823,7 @@ mod integration {
         assert!(
             errors
                 .iter()
-                .any(|error| error.message.contains("p1421 erro contextual")),
+                .any(|error| diag_text(error).contains("p1421 erro contextual")),
             "o erro contextual original deve ser propagado: {errors:?}"
         );
     }

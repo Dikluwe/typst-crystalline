@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/text.md
-//! @prompt-hash 79092c98
+//! @prompt-hash 3486d7c9
 //! @layer L1
 //! @updated 2026-10-06
 
 use super::*;
+use crate::entities::source_result::described;
 
 #[test]
 fn p284_native_underline_envolve_body_sem_named() {
@@ -84,8 +85,8 @@ fn p284_native_decoration_scope_out_evade_e_background_erro_explicito() {
         native_underline(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
     let msg = format!("{:?}", err);
     assert!(
-        msg.contains("evade") && msg.contains("ADR-0054"),
-        "mensagem deve referir 'evade' e ADR-0054 graded: {msg}"
+        msg.contains("NamedArgumentUnsupported") && msg.contains("evade"),
+        "mensagem deve referir 'evade' como argumento não suportado: {msg}"
     );
     let mut args2 = p(vec![Value::Content(Content::text("x"))]);
     args2.named.insert("background".into(), Value::Bool(true));
@@ -529,7 +530,7 @@ fn break_policy_native_text_validates_and_transports_hyphenate() {
         test_file_id(),
     )
     .unwrap_err();
-    assert_eq!(err[0].message, "expected boolean or auto, found integer");
+    assert_eq!(described(&err[0]), "ExpectedFound(boolean|auto, integer)");
 }
 
 #[test]
@@ -559,7 +560,7 @@ fn hardcode_native_overhang_is_boolean_and_transported() {
         args.named.insert("overhang".into(), value);
         let err = text::native_text(&mut ctx, &args, &null_world(), test_file_id())
             .unwrap_err();
-        assert_eq!(err[0].message, format!("expected boolean, found {kind}"));
+        assert_eq!(described(&err[0]), format!("ExpectedFound(boolean, {kind})"));
     }
 }
 

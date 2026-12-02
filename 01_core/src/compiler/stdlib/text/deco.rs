@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/deco.md
-//! @prompt-hash 97ada080
+//! @prompt-hash 455dfd2c
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -15,7 +15,11 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Color, Length};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
 // ── Passo 284 — decoração textual (underline / strike / overline) ───────────
@@ -35,33 +39,18 @@ enum DecoKind {
     Overline,
 }
 
-fn build_decoration(kind: DecoKind, args: &Args, fn_name: &str) -> SourceResult<Value> {
+fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult<Value> {
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "{fn_name}() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(args.span, &["content"], other))
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("{fn_name}() exige body como argumento posicional"),
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "{fn_name}() recebeu {} argumentos posicionais (espera 1)",
-                    args.items.len()
-                ),
-            )])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
 
@@ -79,17 +68,19 @@ fn build_decoration(kind: DecoKind, args: &Args, fn_name: &str) -> SourceResult<
                     v => match parse_color(v) {
                         Some(c) => Some(c),
                         None => {
-                            let message = if matches!(v, Value::Str(_)) {
-                                "expected length, color, gradient, tiling, dictionary, stroke, or auto, found string".to_string()
-                            } else {
-                                format!(
-                                    "{fn_name}(stroke:) espera color ou none, recebeu {}",
-                                    v.type_name()
-                                )
-                            };
-                            return Err(vec![SourceDiagnostic::error(
-                                args.span, message,
-                            )]);
+                            return Err(found_length_diags(
+                                args.span,
+                                &[
+                                    "length",
+                                    "color",
+                                    "gradient",
+                                    "tiling",
+                                    "dictionary",
+                                    "stroke",
+                                    "auto",
+                                ],
+                                v,
+                            ));
                         }
                     },
                 };
@@ -101,13 +92,7 @@ fn build_decoration(kind: DecoKind, args: &Args, fn_name: &str) -> SourceResult<
                     Value::Int(i) => Some(Length::pt(*i as f64)),
                     Value::Float(f) => Some(Length::pt(*f)),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "{fn_name}(offset:) espera length, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_length_diags(args.span, &["length", "auto"], other))
                     }
                 };
             }
@@ -118,33 +103,17 @@ fn build_decoration(kind: DecoKind, args: &Args, fn_name: &str) -> SourceResult<
                     Value::Int(i) => Some(Length::pt(*i as f64)),
                     Value::Float(f) => Some(Length::pt(*f)),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "{fn_name}(extent:) espera length, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_length_diags(args.span, &["length"], other))
                     }
                 };
             }
             // P284 §A.1 scope-out: erros amigáveis para parâmetros vanilla
             // adiados, em vez de "argumento inesperado" genérico.
             "evade" | "background" => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "{fn_name}({}:) não suportado neste passo \
-                         (P284 §A.1 scope-out / ADR-0054 graded)",
-                        key,
-                    ),
-                )]);
+                return Err(key_diags(args.span, MessageKey::NamedArgumentUnsupported, vec![MessageArg::Name(key.to_string())]));
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("{fn_name}(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }
@@ -208,28 +177,13 @@ pub fn native_highlight(
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "highlight() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(args.span, &["content"], other))
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "highlight() exige body como argumento posicional".to_string(),
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "highlight() recebeu {} argumentos posicionais (espera 1)",
-                    args.items.len()
-                ),
-            )])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
 
@@ -244,18 +198,11 @@ pub fn native_highlight(
                     v => match parse_color(v) {
                         Some(c) => Some(c),
                         None => {
-                            let message = if matches!(v, Value::Str(_)) {
-                                "expected color, gradient, tiling, or none, found string"
-                                    .to_string()
-                            } else {
-                                format!(
-                                    "highlight(fill:) espera color ou none, recebeu {}",
-                                    v.type_name()
-                                )
-                            };
-                            return Err(vec![SourceDiagnostic::error(
-                                args.span, message,
-                            )]);
+                            return Err(found_diags(
+                                args.span,
+                                &["color", "gradient", "tiling", "none"],
+                                v,
+                            ));
                         }
                     },
                 };
@@ -265,13 +212,7 @@ pub fn native_highlight(
                     Value::None => None,
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "highlight(radius:) espera length ou none, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_diags(args.span, &["relative length", "dictionary"], other))
                     }
                 };
             }
@@ -280,21 +221,12 @@ pub fn native_highlight(
                     Value::None => None,
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
-                            args.span,
-                            format!(
-                                "highlight(extent:) espera length ou none, recebeu {}",
-                                other.type_name()
-                            ),
-                        )])
+                        return Err(found_length_diags(args.span, &["length"], other))
                     }
                 };
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("highlight() argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }

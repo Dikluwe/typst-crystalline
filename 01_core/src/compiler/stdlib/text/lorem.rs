@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/lorem.md
-//! @prompt-hash 6c2542d5
+//! @prompt-hash ca4f9d81
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -13,7 +13,8 @@ use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::expect_no_named;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::value::Value;
 
 // ── Passo 391 + P805 — `lorem(n)` ───────────────────────────────────────
@@ -41,24 +42,13 @@ pub fn native_lorem(
     let n = match args.items.as_slice() {
         [Value::Int(n)] => *n,
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("lorem() espera um inteiro, recebeu {}", other.type_name()),
-            )])
+            return Err(found_diags(args.span, &["integer"], other))
         }
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "lorem() requer 1 argumento inteiro",
-            )])
-        }
+        items => return Err(arity_diags(args.span, items.len(), &["words"])),
     };
 
     if n < 0 {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "lorem() não aceita números negativos",
-        )]);
+        return Err(key_diags(args.span, MessageKey::NumberMustBeAtLeastZero, vec![]));
     }
 
     Ok(Value::Str(lorem_impl(n as usize, &mut ctx.lorem_chain).into()))

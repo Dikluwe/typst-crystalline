@@ -1,5 +1,5 @@
 # L0 — stdlib/context
-Hash do Código: aee79a87
+Hash do Código: 8913c7ec
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/context/block-semantics.toml sha256:22f48ae879819be41fc5490d426bd4611fe7ffecbdd9bad20cb0d9ddcea00717
@@ -22,3 +22,7 @@ Preserve the constructor ABI, function identity, arity/type diagnostics and Cont
 ## Acceptance
 
 Preserve the specified language semantics, syntax, morphology, diagnostics, spans, defaults and public identities. Do not change signatures, compatibility, feature defaults or phase ownership through this documentary revision. Shared pinned claims remain authoritative; this prompt owns only its exclusive consumer. Architectural decisions follow ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the argument errors of `context()` reuse `ExpectedFound`, `MissingArgument` and `UnexpectedArgument`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

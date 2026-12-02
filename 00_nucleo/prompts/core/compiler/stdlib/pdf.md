@@ -1,5 +1,5 @@
 # L0 — stdlib/pdf — PDF-specific functions
-Hash do Código: 010bcb38
+Hash do Código: a8b77887
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -57,3 +57,5 @@ or broadening/loss of existing diagnostics or negative controls.
 ## Diagnostic catalog migration (ADR-0133)
 
 The tests of this owner read keyed diagnostics through the test helper `described`; no message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the errors of `pdf.attach`, `pdf.artifact`, `pdf.table-summary`, `pdf.header-cell` and `pdf.data-cell` are keyed (`ExpectedFound`, `Expected`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `NumberMustBePositive`, `InvalidMimeType`, `CannotBeConstructedManually`); a file error from the world is `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

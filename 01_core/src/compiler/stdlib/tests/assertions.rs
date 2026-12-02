@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/assertions.md
-//! @prompt-hash 6f3616f9
+//! @prompt-hash 1d2039f1
 //! @layer L1
 //! @updated 2026-09-26
 
 use super::*;
+use crate::entities::source_result::described;
 
 #[test]
 fn native_assert_true_nao_gera_erro() {
@@ -24,7 +25,7 @@ fn native_assert_false_gera_erro_com_mensagem_padrao() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     // P843 (F7) — paridade vanilla: "assertion failed".
-    assert_eq!(err[0].message, "assertion failed");
+    assert_eq!(described(&err[0]), "AssertionFailed");
 }
 
 #[test]
@@ -35,7 +36,7 @@ fn native_assert_false_gera_erro_com_mensagem_personalizada() {
         pn(vec![Value::Bool(false)], "message", Value::Str("Matematica falhou".into()));
     let result = native_assert(&mut ctx, &args, &null_world(), test_file_id());
     assert!(result.is_err());
-    assert!(result.unwrap_err()[0].message.contains("Matematica falhou"));
+    assert!(described(&result.unwrap_err()[0]).contains("Matematica falhou"));
 }
 
 #[test]
@@ -46,9 +47,9 @@ fn native_assert_rejeita_named_arg_invalido() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     assert!(
-        err[0].message.contains("inesperado") && err[0].message.contains("bla"),
+        described(&err[0]).contains("UnexpectedNamedArgument") && described(&err[0]).contains("bla"),
         "named arg desconhecido deve gerar erro: {:?}",
-        err[0].message
+        described(&err[0])
     );
 }
 
@@ -70,7 +71,7 @@ fn p723_assert_eq_diferentes_erro_com_repr_vanilla() {
         .expect_err("assert.eq(1, 2) deve falhar");
     // Mensagem default do vanilla (foundations/mod.rs:215-219) — a
     // mecânica é o observável.
-    assert_eq!(err[0].message, "equality assertion failed: value 1 was not equal to 2");
+    assert_eq!(described(&err[0]), "EqualityAssertionFailed(1, 2)");
 }
 
 #[test]
@@ -79,7 +80,7 @@ fn p723_assert_eq_com_message_customizada() {
     let args = pn(vec![Value::Int(1), Value::Int(2)], "message", Value::Str("x".into()));
     let err = native_assert_eq(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("assert.eq com message deve falhar com a mensagem");
-    assert_eq!(err[0].message, "equality assertion failed: x");
+    assert_eq!(described(&err[0]), "EqualityAssertionFailedMessage(x)");
 }
 
 #[test]
@@ -110,7 +111,7 @@ fn p723_assert_ne_iguais_erro_com_repr_vanilla() {
     let args = p(vec![Value::Int(1), Value::Int(1)]);
     let err = native_assert_ne(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("assert.ne(1, 1) deve falhar");
-    assert_eq!(err[0].message, "inequality assertion failed: value 1 was equal to 1");
+    assert_eq!(described(&err[0]), "InequalityAssertionFailed(1, 1)");
 }
 
 #[test]
@@ -119,7 +120,7 @@ fn p723_assert_ne_com_message_customizada() {
     let args = pn(vec![Value::Int(1), Value::Int(1)], "message", Value::Str("x".into()));
     let err = native_assert_ne(&mut ctx, &args, &null_world(), test_file_id())
         .expect_err("assert.ne com message deve falhar com a mensagem");
-    assert_eq!(err[0].message, "inequality assertion failed: x");
+    assert_eq!(described(&err[0]), "InequalityAssertionFailedMessage(x)");
 }
 
 #[test]
@@ -144,7 +145,7 @@ fn native_panic_aborta_com_mensagem() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     // P843 (F6) — paridade vanilla: prefixo "panicked with: ".
-    assert_eq!(err[0].message, "panicked with: fail");
+    assert_eq!(described(&err[0]), "PanickedWith(fail)");
 }
 
 #[test]
@@ -158,7 +159,7 @@ fn native_panic_aceita_mensagem_vazia() {
     );
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert_eq!(err[0].message, "panicked with: ");
+    assert_eq!(described(&err[0]), "PanickedWith()");
 }
 
 #[test]

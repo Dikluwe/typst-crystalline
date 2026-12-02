@@ -1,5 +1,5 @@
 # L0 — stdlib/text/shift
-Hash do Código: 2b4f560d
+Hash do Código: 965d9afc
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/shift.rs`
@@ -17,3 +17,7 @@ Preserve the paired validation/surface/transport; configurable offset remains un
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `sub` and `super` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

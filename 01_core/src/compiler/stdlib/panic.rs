@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/panic.md
-//! @prompt-hash 306d3607
+//! @prompt-hash fd39dfda
 //! @layer L1
 //! @updated 2026-06-22
 //!
@@ -9,7 +9,8 @@
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::key_diags;
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
 /// `panic(..)` → aborta a avaliação com erro.
@@ -26,20 +27,18 @@ pub fn native_panic(
 ) -> SourceResult<Value> {
     super::expect_no_named(&args.named)?;
 
-    let mut msg = String::from("panicked");
-    if !args.items.is_empty() {
-        msg.push_str(" with: ");
-        for (i, value) in args.items.iter().enumerate() {
-            if i > 0 {
-                msg.push_str(", ");
-            }
-            match value {
-                Value::Str(s) => msg.push_str(s.as_str()),
-                other => {
-                    msg.push_str(&crate::compiler::eval::repr::repr_value(other));
-                }
-            }
+    if args.items.is_empty() {
+        return Err(key_diags(args.span, MessageKey::Panicked, vec![]));
+    }
+    let mut msg = String::new();
+    for (i, value) in args.items.iter().enumerate() {
+        if i > 0 {
+            msg.push_str(", ");
+        }
+        match value {
+            Value::Str(s) => msg.push_str(s.as_str()),
+            other => msg.push_str(&crate::compiler::eval::repr::repr_value(other)),
         }
     }
-    Err(vec![SourceDiagnostic::error(args.span, msg)])
+    Err(key_diags(args.span, MessageKey::PanickedWith, vec![MessageArg::External(msg)]))
 }

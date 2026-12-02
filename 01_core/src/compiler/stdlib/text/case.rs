@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/case.md
-//! @prompt-hash d85f0ad9
+//! @prompt-hash 06098486
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -10,11 +10,12 @@
 //! forma B: a lógica vive no ficheiro da unidade, o hub é só fronteira.
 
 use crate::compiler::eval::EvalContext;
-use crate::compiler::stdlib::err;
 use crate::compiler::stdlib::expect_no_named;
+use crate::compiler::stdlib::{arity_diags, found_diags, key_diags, unexpected_named_diags};
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::SourceResult;
+use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::entities::span::Span;
 use crate::entities::value::Value;
 
 // ── `upper()` / `lower()` / `replace()` — motor map_text (Passo 67) ─────────
@@ -33,11 +34,8 @@ pub fn native_upper(
             let mut f = |text: &str| text.to_uppercase();
             Ok(Value::Content(c.map_text(&mut f)))
         }
-        [other] => err(format!(
-            "upper() espera string ou content, recebeu {}",
-            other.type_name()
-        )),
-        _ => err("upper() requer 1 argumento".to_string()),
+        [other] => Err(found_diags(Span::detached(), &["string", "content"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["text"])),
     }
 }
 
@@ -55,11 +53,8 @@ pub fn native_lower(
             let mut f = |text: &str| text.to_lowercase();
             Ok(Value::Content(c.map_text(&mut f)))
         }
-        [other] => err(format!(
-            "lower() espera string ou content, recebeu {}",
-            other.type_name()
-        )),
-        _ => err("lower() requer 1 argumento".to_string()),
+        [other] => Err(found_diags(Span::detached(), &["string", "content"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["text"])),
     }
 }
 
@@ -75,38 +70,34 @@ pub fn native_replace(
     // Validar named args: apenas "count" é aceite.
     for key in args.named.keys() {
         if key.as_str() != "count" {
-            return err(format!("argumento nomeado inesperado: '{}'", key));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
 
     if args.items.len() < 3 {
-        return err(
-            "replace() requer 3 argumentos: fonte, padrão, substituição".to_string()
-        );
+        return Err(arity_diags(
+            Span::detached(),
+            args.items.len(),
+            &["text", "pattern", "replacement"],
+        ));
     }
 
     let pattern = match &args.items[1] {
         Value::Str(s) => s.to_string(),
         other => {
-            return err(format!(
-                "replace(): padrão deve ser string, recebeu {}",
-                other.type_name()
-            ))
+            return Err(found_diags(Span::detached(), &["string"], other))
         }
     };
     let replacement = match &args.items[2] {
         Value::Str(s) => s.to_string(),
         other => {
-            return err(format!(
-                "replace(): substituição deve ser string, recebeu {}",
-                other.type_name()
-            ))
+            return Err(found_diags(Span::detached(), &["string"], other))
         }
     };
 
     // Bloquear padrão vazio: replacen("", ...) entra em ciclo infinito.
     if pattern.is_empty() {
-        return err("replace(): o padrão de busca não pode estar vazio".to_string());
+        return Err(key_diags(Span::detached(), MessageKey::ReplacePatternEmpty, vec![]));
     }
 
     let mut remaining_count: Option<i64> =
@@ -135,9 +126,6 @@ pub fn native_replace(
     match &args.items[0] {
         Value::Str(s) => Ok(Value::Str(do_replace(s.as_str()).into())),
         Value::Content(c) => Ok(Value::Content(c.map_text(&mut do_replace))),
-        other => err(format!(
-            "replace(): 1º argumento deve ser string ou content, recebeu {}",
-            other.type_name()
-        )),
+        other => Err(found_diags(Span::detached(), &["string", "content"], other)),
     }
 }

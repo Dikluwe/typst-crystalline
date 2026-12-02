@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 3e448ba5
+Hash do Código: 70ad0a38
 
 
 
@@ -835,3 +835,5 @@ The test module asserts the keyed identity and arguments of the migrated diagnos
 Tests whose messages moved to keys in `collections`, `loading`, `color` and `gradients` read them through `described`, which renders `Key(args)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

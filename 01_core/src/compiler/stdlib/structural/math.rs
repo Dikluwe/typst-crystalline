@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math.md
-//! @prompt-hash 7930c830
+//! @prompt-hash ce4b5922
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -642,11 +642,11 @@ mod p1291_tests {
         assert_eq!(
             actual,
             vec![
-                ("bb", "unexpected argument".to_string()),
-                ("frak", "unexpected argument".to_string()),
-                ("inline", "unexpected argument".to_string()),
+                ("bb", "UnexpectedArgument".to_string()),
+                ("frak", "UnexpectedArgument".to_string()),
+                ("inline", "UnexpectedArgument".to_string()),
                 ("scripts", "UnexpectedArgument".to_string()),
-                ("serif", "unexpected argument".to_string()),
+                ("serif", "UnexpectedArgument".to_string()),
             ]
         );
     }
@@ -664,11 +664,11 @@ mod p1291_tests {
         assert_eq!(
             actual,
             vec![
-                ("bb", "unexpected argument: nope".to_string()),
-                ("frak", "unexpected argument: nope".to_string()),
-                ("inline", "unexpected argument: nope".to_string()),
+                ("bb", "UnexpectedNamedArgument(nope)".to_string()),
+                ("frak", "UnexpectedNamedArgument(nope)".to_string()),
+                ("inline", "UnexpectedNamedArgument(nope)".to_string()),
                 ("scripts", "UnexpectedNamedArgument(nope)".to_string()),
-                ("serif", "unexpected argument: nope".to_string()),
+                ("serif", "UnexpectedNamedArgument(nope)".to_string()),
             ]
         );
     }
@@ -684,11 +684,11 @@ mod p1291_tests {
         assert_eq!(
             actual,
             vec![
-                ("bb", "expected content, found integer".to_string()),
-                ("frak", "expected content, found integer".to_string()),
-                ("inline", "expected content, found integer".to_string()),
+                ("bb", "ExpectedFound(content, integer)".to_string()),
+                ("frak", "ExpectedFound(content, integer)".to_string()),
+                ("inline", "ExpectedFound(content, integer)".to_string()),
                 ("scripts", "ExpectedFound(content, integer)".to_string()),
-                ("serif", "expected content, found integer".to_string()),
+                ("serif", "ExpectedFound(content, integer)".to_string()),
             ]
         );
     }
@@ -697,7 +697,7 @@ mod p1291_tests {
     fn p1291_red_errors_inline_cramped_integer_e_boolean_verbatim() {
         let mut args = Args::positional(vec![body()]);
         args.named.insert("cramped".into(), Value::Int(1));
-        assert_eq!(diagnostic_message("inline", args), "expected boolean, found integer");
+        assert_eq!(diagnostic_message("inline", args), "ExpectedFound(boolean, integer)");
     }
 
     #[test]
@@ -1021,28 +1021,28 @@ mod p1291_tests {
         assert_diag("binom", upper_named, "PositionalNamed(upper)");
 
         for name in ["mono", "script"] {
-            assert_diag(name, Args::positional(vec![]), "missing argument: body");
+            assert_diag(name, Args::positional(vec![]), "MissingArgument(body)");
             assert_diag(
                 name,
                 Args::positional(vec![Value::Int(1)]),
-                "expected content, found integer",
+                "ExpectedFound(content, integer)",
             );
             assert_diag(
                 name,
                 Args::positional(vec![body(), body()]),
-                "unexpected argument",
+                "UnexpectedArgument",
             );
             let mut body_named = Args::positional(vec![]);
             body_named.named.insert("body".into(), body());
-            assert_diag(name, body_named, "the argument `body` is positional");
+            assert_diag(name, body_named, "PositionalNamed(body)");
         }
 
         let mut wrong_cramped = Args::positional(vec![body()]);
         wrong_cramped.named.insert("cramped".into(), Value::Int(1));
-        assert_diag("script", wrong_cramped, "expected boolean, found integer");
+        assert_diag("script", wrong_cramped, "ExpectedFound(boolean, integer)");
         let mut script_unknown = Args::positional(vec![body()]);
         script_unknown.named.insert("unknown".into(), Value::Bool(true));
-        assert_diag("script", script_unknown, "unexpected argument: unknown");
+        assert_diag("script", script_unknown, "UnexpectedNamedArgument(unknown)");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 # L0 — stdlib/plugin — WASM plugin language builtins
-Hash do Código: f5c0e3ef
+Hash do Código: 16205c70
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/plugin.rs`
@@ -37,3 +37,5 @@ Known cross-owner gaps: named source/func positional hints versus module helper 
 ## Diagnostic catalog migration (ADR-0133)
 
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the errors of `plugin()` and `plugin.transition` are keyed (`ExpectedFound`, `MissingArgument`, `ExpectedPluginFunction`, and the crystalline-only `PluginsUnsupported`); text returned by the plugin host is `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

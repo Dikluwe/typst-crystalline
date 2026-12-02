@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/stdlib_snapshot/tests
-Hash do Código: 5e07c363
+Hash do Código: 2856f620
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -95,3 +95,7 @@ No lint suppression or productive algorithm change is permitted by this cleanup.
 The cyclic import test expects `cyclic import`.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

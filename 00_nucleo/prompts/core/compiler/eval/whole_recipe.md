@@ -1,5 +1,5 @@
 # L0 — compiler/eval/whole_recipe — Selectorless lexical transformations
-Hash do Código: e6f78b07
+Hash do Código: d3498cd4
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/whole_recipe.rs`
@@ -84,3 +84,7 @@ this lexical transform; markup and CodeBlock owners fold their own boundaries.
 Nuclei remain declarative and never code @prompt targets. After focused GREEN,
 seal valid1:1 graph and run unchanged final stable-batch gates under12GiB/High8GiB,
 zero swap and one job. No general readiness or performance closure until measured.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

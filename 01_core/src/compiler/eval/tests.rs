@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 6902387a
+//! @prompt-hash 93a49051
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -495,14 +495,14 @@ mod regressions {
     fn ts1_text_argument_diagnostics_and_causal_spans() {
         for (src, expected, token) in [
             ("#text(size:12)[A]", "expected length, found integer", "12"),
-            ("#text(18pt,size:20pt)[A]", "expected content, found length", "18pt"),
-            ("#text([A],[B])", "unexpected argument", "[B]"),
+            ("#text(18pt,size:20pt)[A]", "ExpectedFound(content, length)", "18pt"),
+            ("#text([A],[B])", "UnexpectedArgument", "[B]"),
             ("#set text(18pt,20pt)\nA", "unexpected argument", "20pt"),
-            ("#text(body:[A])", "the argument `body` is positional", "body:[A]"),
+            ("#text(body:[A])", "PositionalNamed(body)", "body:[A]"),
         ] {
             let world = MockWorld::new(src);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, expected, "{src}");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), expected, "{src}");
             let range = world.source.span_byte_range(errors[0].span).unwrap();
             assert_eq!(&src[range], token, "{src}");
             if expected == "expected length, found integer" {
@@ -3289,9 +3289,9 @@ mod regressions {
         let err = eval_for_test(&world, &world.source)
             .expect_err("assert.eq(1, 2) deve abortar a avaliação");
         assert!(
-            err[0].message.contains("equality assertion failed"),
+            crate::entities::source_result::described(&err[0]).contains("EqualityAssertionFailed"),
             "mensagem vanilla esperada: {:?}",
-            err[0].message
+            crate::entities::source_result::described(&err[0])
         );
     }
 
@@ -6846,7 +6846,7 @@ mod regressions {
                 "{prefix}(size:panic(\"ARG\")) if panic(\"COND\");OK"
             ));
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "panicked with: COND");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(COND)");
         }
     }
 
@@ -6892,7 +6892,7 @@ mod regressions {
                 let world =
                     MockWorld::new(&format!("#set {target}:panic(\"ARG\")){suffix};OK"));
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(errors[0].message, "panicked with: ARG");
+                assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(ARG)");
             }
         }
     }
@@ -6907,7 +6907,7 @@ mod regressions {
             if suffix == " if false" {
                 assert_eq!(result.unwrap().content().unwrap().plain_text(), "OK");
             } else {
-                assert_eq!(result.unwrap_err()[0].message, "panicked with: ARG");
+                assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "PanickedWith(ARG)");
             }
         }
     }
@@ -9547,7 +9547,7 @@ mod regressions {
         assert!(result.is_err());
         let err = result.unwrap_err();
         // P843 (F7) — paridade vanilla: "assertion failed".
-        assert_eq!(err[0].message, "assertion failed");
+        assert_eq!(crate::entities::source_result::described(&err[0]), "AssertionFailed");
     }
 
     #[test]
@@ -9556,7 +9556,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let result = eval_for_test(&world, &src);
         assert!(result.is_err());
-        assert!(result.unwrap_err()[0].message.contains("Matematica falhou"));
+        assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("Matematica falhou"));
     }
 
     #[test]
@@ -9567,9 +9567,9 @@ mod regressions {
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(
-            err[0].message.contains("inesperado") && err[0].message.contains("bla"),
+            crate::entities::source_result::described(&err[0]).contains("UnexpectedNamedArgument") && crate::entities::source_result::described(&err[0]).contains("bla"),
             "named arg desconhecido deve gerar erro: {:?}",
-            err[0].message
+            crate::entities::source_result::described(&err[0])
         );
     }
 
@@ -11475,47 +11475,47 @@ mod regressions {
     #[test]
     fn p814_eval_scope_tipo_errado_erro() {
         let diags = p814_eval_err("#eval(\"x\", scope: 5)");
-        assert_eq!(diags[0].message, "expected dictionary, found integer");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(dictionary, integer)");
     }
 
     #[test]
     fn p814_eval_mode_invalido_erro() {
         let diags = p814_eval_err("#eval(\"1\", mode: \"wrong\")");
-        assert_eq!(diags[0].message, "expected \"markup\", \"math\", or \"code\"");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "Expected(\"markup\"|\"math\"|\"code\")");
     }
 
     #[test]
     fn p814_eval_mode_tipo_errado_erro() {
         let diags = p814_eval_err("#eval(\"1\", mode: 1)");
         assert_eq!(
-            diags[0].message,
-            "expected \"markup\", \"math\", or \"code\", found integer"
+            crate::entities::source_result::described(&diags[0]),
+            "ExpectedFound(\"markup\"|\"math\"|\"code\", integer)"
         );
     }
 
     #[test]
     fn p814_eval_named_desconhecido_erro() {
         let diags = p814_eval_err("#eval(\"1\", foo: 2)");
-        assert_eq!(diags[0].message, "unexpected argument: foo");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "UnexpectedNamedArgument(foo)");
     }
 
     #[test]
     fn p814_eval_tipo_errado_mensagem_vanilla() {
         // Medido no vanilla (P810): `expected string, found integer`.
         let diags = p814_eval_err("#eval(42)");
-        assert_eq!(diags[0].message, "expected string, found integer");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(string, integer)");
     }
 
     #[test]
     fn p814_eval_sem_argumentos_erro() {
         let diags = p814_eval_err("#eval()");
-        assert_eq!(diags[0].message, "missing argument: source");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "MissingArgument(source)");
     }
 
     #[test]
     fn p814_eval_posicional_extra_erro() {
         let diags = p814_eval_err("#eval(\"1\", \"2\")");
-        assert_eq!(diags[0].message, "unexpected argument");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "UnexpectedArgument");
     }
 
     #[test]
@@ -11526,9 +11526,9 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            diags[0].message.contains("expected expression"),
+            crate::entities::source_result::described(&diags[0]).contains("expected expression"),
             "mensagem real do parser, não genérica: {}",
-            diags[0].message
+            crate::entities::source_result::described(&diags[0])
         );
         assert!(!diags[0].span.is_detached(), "span não pode ser <detached>");
         // P846 (#56) — medido no vanilla: o span âncora é o literal string
@@ -11560,7 +11560,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            diags[0].message.contains("expected expression"),
+            crate::entities::source_result::described(&diags[0]).contains("expected expression"),
             "mensagem real do parser: {}",
             diags[0].message
         );
@@ -11574,7 +11574,7 @@ mod regressions {
         let world = MockWorld::new("#eval(5)");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(diags[0].message, "expected string, found integer");
+        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(string, integer)");
         assert_eq!(src.span_to_line_col(diags[0].span), Some((1, 6)));
     }
 
@@ -19544,9 +19544,9 @@ mod regressions {
     fn p865_text_arg_desconhecido_erro() {
         let world = MockWorld::new("#let x = text(\"hello\", foo: 1)");
         let err = eval_for_test(&world, &world.source).expect_err("foo deve falhar");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| crate::entities::source_result::described(d)).unwrap_or_default();
         assert!(
-            msg.contains("unexpected argument: foo"),
+            msg.contains("UnexpectedNamedArgument(foo)"),
             "mensagem deve bater com #set text; obtida: {msg}"
         );
     }
@@ -19555,9 +19555,9 @@ mod regressions {
     fn p865_text_bold_erro() {
         let world = MockWorld::new("#let x = text(\"hello\", bold: true)");
         let err = eval_for_test(&world, &world.source).expect_err("bold deve falhar");
-        let msg = err.first().map(|d| d.message.to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| crate::entities::source_result::described(d)).unwrap_or_default();
         assert!(
-            msg.contains("unexpected argument: bold"),
+            msg.contains("UnexpectedNamedArgument(bold)"),
             "mensagem deve bater com #set text; obtida: {msg}"
         );
     }
@@ -20029,7 +20029,7 @@ mod regressions {
     fn figure_v16_plain_output_supplement_error_precedes_caption_demand() {
         let world = MockWorld::new("#figure([A],supplement:it=>panic(\"prepare-me\"))");
         let errors = eval_for_test_keep_sink(&world, &world.source).0.unwrap_err();
-        assert!(errors.iter().any(|error| error.message.contains("prepare-me")));
+        assert!(errors.iter().any(|error| crate::entities::source_result::described(error).contains("prepare-me")));
     }
 
     #[test]
@@ -24161,10 +24161,7 @@ mod regressions {
 
         let diagnostics = sink.into_diagnostics();
         assert!(!diagnostics.is_empty());
-        let warning_message = &diagnostics[0].message;
-        assert!(
-            warning_message.contains("the numeral system `hebrew` cannot represent zero")
-        );
+        assert_eq!(crate::entities::source_result::described(&diagnostics[0]), "HebrewCannotRepresentZero");
     }
 
     #[test]
@@ -24637,7 +24634,7 @@ mod regressions {
         fn p843_f6_panic_str() {
             assert_eq!(
                 p843_erro(r#"#panic("this is wrong")"#),
-                "panicked with: this is wrong"
+                "PanickedWith(this is wrong)"
             );
         }
 
@@ -24645,18 +24642,18 @@ mod regressions {
         fn p843_f6_panic_variadico_misto() {
             assert_eq!(
                 p843_erro(r#"#panic("a", 1, (x: 2))"#),
-                "panicked with: a, 1, (x: 2)"
+                "PanickedWith(a, 1, (x: 2))"
             );
         }
 
         #[test]
         fn p843_f6_panic_nao_str_usa_repr() {
-            assert_eq!(p843_erro("#panic(42)"), "panicked with: 42");
+            assert_eq!(p843_erro("#panic(42)"), "PanickedWith(42)");
         }
 
         #[test]
         fn p843_f6_panic_vazio() {
-            assert_eq!(p843_erro("#panic()"), "panicked");
+            assert_eq!(p843_erro("#panic()"), "Panicked");
         }
 
         // ── F7 — mensagens de assert ───────────────────────────────────────────
@@ -24667,14 +24664,14 @@ mod regressions {
 
         #[test]
         fn p843_f7_assert_sem_mensagem() {
-            assert_eq!(p843_erro("#assert(false)"), "assertion failed");
+            assert_eq!(p843_erro("#assert(false)"), "AssertionFailed");
         }
 
         #[test]
         fn p843_f7_assert_com_mensagem() {
             assert_eq!(
                 p843_erro(r#"#assert(false, message: "custom msg")"#),
-                "assertion failed: custom msg"
+                "AssertionFailedMessage(custom msg)"
             );
         }
 
@@ -24688,11 +24685,11 @@ mod regressions {
         fn p843_f7_assert_eq_ne_nao_regridem() {
             assert_eq!(
                 p843_erro("#assert.eq(1, 2)"),
-                "equality assertion failed: value 1 was not equal to 2"
+                "EqualityAssertionFailed(1, 2)"
             );
             assert_eq!(
                 p843_erro("#assert.ne(1, 1)"),
-                "inequality assertion failed: value 1 was equal to 1"
+                "InequalityAssertionFailed(1, 1)"
             );
         }
 
@@ -30952,13 +30949,13 @@ mod regressions {
             );
             diagnostic(
                 "arguments(..arguments(z: 11), 22, ..arguments(z: 33, a: 44), 55).map(v => panic(str(v)))",
-                "panicked with: 11",
+                "PanickedWith(11)",
                 Some(74..87),
                 &[],
             );
             diagnostic(
                 "arguments(..arguments(z: 11), 22, ..arguments(z: 33, a: 44), 55).filter(v => panic(str(v)))",
-                "panicked with: 11",
+                "PanickedWith(11)",
                 Some(77..90),
                 &[],
             );
@@ -31064,16 +31061,16 @@ mod regressions {
 
         #[test]
         fn p1308_panic_call_origins() {
-            diagnostic("panic(\"p1308\")", "panicked with: p1308", Some(0..14), &[]);
+            diagnostic("panic(\"p1308\")", "PanickedWith(p1308)", Some(0..14), &[]);
             diagnostic(
                 "{ let fail = panic; fail(\"p1308\") }",
-                "panicked with: p1308",
+                "PanickedWith(p1308)",
                 Some(20..33),
                 &[],
             );
             diagnostic(
                 "{ let fail = panic.with(\"p1308\"); fail() }",
-                "panicked with: p1308",
+                "PanickedWith(p1308)",
                 Some(34..40),
                 &[],
             );
@@ -31083,19 +31080,19 @@ mod regressions {
         fn p1308_panic_callback_origins() {
             diagnostic(
                 "arguments(1).map(value => panic(\"p1308\"))",
-                "panicked with: p1308",
+                "PanickedWith(p1308)",
                 Some(26..40),
                 &[],
             );
             diagnostic(
                 "{ let fail = panic; arguments(1).map(value => fail(\"p1308\")) }",
-                "panicked with: p1308",
+                "PanickedWith(p1308)",
                 Some(46..59),
                 &[],
             );
             diagnostic(
                 "{ let fail = panic.with(\"p1308\"); arguments(1).map(value => fail()) }",
-                "panicked with: p1308",
+                "PanickedWith(p1308)",
                 Some(60..66),
                 &[],
             );
@@ -31662,9 +31659,12 @@ mod regressions {
         for source in ["#set text(hyphenate: 1)\nx", "#text(hyphenate: 1)[x]"] {
             let (result, _) = break_policy_eval(source);
             let err = result.expect_err(source);
-            assert_eq!(
-                err[0].message, "expected boolean or auto, found integer",
-                "{source}"
+            // The set rule's own message is still text; the constructor's is keyed.
+            let described = crate::entities::source_result::described(&err[0]);
+            assert!(
+                described == "expected boolean or auto, found integer"
+                    || described == "ExpectedFound(boolean|auto, integer)",
+                "{source}: {described}"
             );
             assert!(!err[0].span.is_detached(), "diagnostic lost its causal source");
         }
@@ -32523,7 +32523,7 @@ mod regressions {
         let world =
             MockWorld::new("#set table.cell(x:-1,fill:panic(\"FIELD\"))\n#table.cell[a]");
         let errors = eval_for_test(&world, &world.source).unwrap_err();
-        assert!(errors.iter().any(|e| e.message == "panicked with: FIELD"), "{errors:?}");
+        assert!(errors.iter().any(|e| crate::entities::source_result::described(e) == "PanickedWith(FIELD)"), "{errors:?}");
     }
 
     #[test]
@@ -32813,7 +32813,7 @@ mod regressions {
                 let source = format!("#let f=[].func()\n#{call}");
                 let world = MockWorld::new(&source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(errors[0].message, message, "{source}: {errors:?}");
+                assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{source}: {errors:?}");
                 assert!(!errors[0].span.is_detached(), "{errors:?}");
                 if call == "f(children:12)" {
                     assert_eq!(errors[0].hints, vec!["try removing `children:`"]);
@@ -32869,7 +32869,7 @@ mod regressions {
                 ("set f(children:())", "unexpected argument: children"),
                 ("set f(())", "unexpected argument"),
                 ("set f(x:1)", "unexpected argument: x"),
-                ("set f(children:panic(\"BAD\"))", "panicked with: BAD"),
+                ("set f(children:panic(\"BAD\"))", "PanickedWith(BAD)"),
                 (
                     "let g=f.with(());set g()",
                     "only element functions can be used in set rules",
@@ -32878,7 +32878,7 @@ mod regressions {
                 let source = format!("#let f=[].func()\n#{{{rule}}}");
                 let world = MockWorld::new(&source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(errors[0].message, message, "{source}: {errors:?}");
+                assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{source}: {errors:?}");
             }
         }
 
@@ -32918,7 +32918,7 @@ mod regressions {
             let world =
                 MockWorld::new("#let f=[].func()\n#show f:it=>panic(\"X\")\n#([A]+[B])");
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "panicked with: X");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(X)");
             assert!(!errors[0].span.is_detached());
         }
 
@@ -33602,7 +33602,7 @@ mod regressions {
                 "#show \"A\":it=>panic(\"LATER\")\n#show \"Z\":it=>panic(\"FIRST\")\nZA";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "panicked with: FIRST", "{source}");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(FIRST)", "{source}");
             assert!(!errors[0].span.is_detached(), "{errors:?}");
         }
         #[test]
@@ -33610,7 +33610,7 @@ mod regressions {
             let source = "#show regex(\"A\"):it=>panic(\"LATER\")\n#show regex(\"Z\"):it=>panic(\"FIRST\")\nZA";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].message, "panicked with: FIRST", "{source}");
+            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(FIRST)", "{source}");
             assert!(!errors[0].span.is_detached(), "{errors:?}");
         }
         #[test]

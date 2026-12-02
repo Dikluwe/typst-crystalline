@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash 323ea806
+//! @prompt-hash f783f09d
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -2267,7 +2267,7 @@ mod declarative_alignment_tests {
             .expect("no table, no call");
         let errors = run("#set table(align:(x,y)=>panic(\"CALLED\"))\n#table[A]")
             .expect_err("the function runs for the cell");
-        assert!(errors.iter().any(|e| e.message.contains("CALLED")), "{errors:?}");
+        assert!(errors.iter().any(|e| crate::entities::source_result::described(e).contains("CALLED")), "{errors:?}");
     }
     #[test]
     fn table_declarative_set_evaluates_argument_once() {

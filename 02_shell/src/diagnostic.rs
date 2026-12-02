@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash c9f1b9e8
+//! @prompt-hash a5d5b089
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -575,7 +575,7 @@ mod tests {
                     Type("relative length".into())
                 ]
             )),
-            "esperado inteiro, booleano ou texto, encontrado relative length"
+            "esperado inteiro, booleano ou texto, encontrado comprimento relativo"
         );
         assert_eq!(
             render(msg(

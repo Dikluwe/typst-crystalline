@@ -1,5 +1,5 @@
 # L0 — stdlib/transforms — geometric transformation constructors
-Hash do Código: 7655d1cb
+Hash do Código: e1cadab7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/transform-semantics.toml sha256:6345ad9c825988872fb53b94c574f61e85a7c21074597400c33bd13ae6a3f68d
@@ -24,3 +24,7 @@ Effective style/layout defaults: Move 0/0,Rotate 0,Scale 100%/100%,Skew 0/0,Orig
 ## Acceptance and limits
 
 Reproduce complete query/binding corpus and spans/order/duplicates/aliases/With/set/contextual controls. Fields/func/repr/equality/show/where/encoders agree presence/identity, native errors preserve type/nonfinite/unit distinctions. Layout/strict semantic HTML gates remain separate, no body drop or premature eval layout. Follow ratified L0-first/functional RED→GREEN/valid pins-1:1/restricted reseal/full suites/build/lint; no Rust mechanics/macro/pass-count parity or publication claim.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of the transform constructors are keyed (`ExpectedFound`, `MissingArgument`, `PositionalNamed`, `UnexpectedArgument`, `UnexpectedNamedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

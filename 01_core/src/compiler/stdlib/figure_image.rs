@@ -1,13 +1,17 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash f2611316
+//! @prompt-hash 57980160
 //! @layer L1
 //! @updated 2026-04-23
 //!
 //! Funções nativas de composição visual (figure, image).
 //! Extraído de `stdlib.rs` no Passo 96.5 conforme ADR-0037.
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::compiler::stdlib::{
+    expected_diag, found_diags, key_diags, missing_arg_diags, positional_named_diag,
+    unexpected_arg_diag, unexpected_arg_diags, unexpected_named_diag,
+    unexpected_named_diags,
+};
 use crate::compiler::eval::repr::repr_value;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
@@ -17,7 +21,7 @@ use crate::entities::file_id::FileId;
 use crate::entities::image_format::{detect_image_format, ImageFormat};
 use crate::entities::layout_types::{Align2D, VAlign};
 use crate::entities::ptr_eq_arc::PtrEqArc;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -33,6 +37,11 @@ fn figure_argument_value_span(args: &Args, name: Option<&str>) -> Span {
     occurrence.map_or(args.span, |arg| arg.value_span.or(arg.span).or(args.span))
 }
 
+/// The error of a type that does not have a constructor.
+fn no_constructor(name: &str) -> Message {
+    Message::new(MessageKey::TypeHasNoConstructor, vec![MessageArg::Type(name.to_string())])
+}
+
 fn caption_content_value(value: &Value, span: Span) -> SourceResult<Content> {
     match value {
         Value::Content(body) => Ok(body.clone()),
@@ -45,10 +54,7 @@ fn caption_content_value(value: &Value, span: Span) -> SourceResult<Content> {
         Value::Str(text) => Ok(Content::text(text.as_str())),
         Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value.clone())),
         Value::None => Ok(Content::Empty),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected content, found {}", vanilla_type_name(other)),
-        )]),
+        other => Err(found_diags(span, &["content"], other)),
     }
 }
 
@@ -68,16 +74,10 @@ pub fn native_figure(
         Some(Value::Symbol(s)) => Content::Symbol(s.value.clone()),
         Some(Value::None) => Content::Empty,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                value_span(None),
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(found_diags(value_span(None), &["content"], other));
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: body",
-            )]);
+            return Err(missing_arg_diags(Span::detached(), "body"));
         }
     };
 
@@ -103,10 +103,7 @@ pub fn native_figure(
         Some(Value::Str(s)) => Some(Content::text(s.as_str())),
         Some(Value::Symbol(s)) => Some(Content::Symbol(s.value.clone())),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                value_span(Some("caption")),
-                format!("expected content or none, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(found_diags(value_span(Some("caption")), &["content", "none"], other));
         }
     };
 
@@ -121,10 +118,11 @@ pub fn native_figure(
                 || crate::compiler::eval::bindings::native_element_fields(function)
                     .is_some();
             if !is_element {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(key_diags(
                     value_span(Some("kind")),
-                    "expected element",
-                )]);
+                    MessageKey::ExpectedElement,
+                    vec![],
+                ));
             }
             Some(Some(crate::entities::elements::figure::FigureKind::Element(
                 function.clone(),
@@ -154,13 +152,11 @@ pub fn native_figure(
                 | crate::entities::value::Type::Path
                 | crate::entities::value::Type::Type
                 | crate::entities::value::Type::SpotColorant => {
-                    "expected element".to_string()
+                    Message::new(MessageKey::ExpectedElement, vec![])
                 }
-                crate::entities::value::Type::Bool => {
-                    "type boolean does not have a constructor".to_string()
-                }
+                crate::entities::value::Type::Bool => no_constructor("boolean"),
                 crate::entities::value::Type::Relative => {
-                    "type relative length does not have a constructor".to_string()
+                    no_constructor("relative length")
                 }
                 crate::entities::value::Type::None
                 | crate::entities::value::Type::Auto
@@ -176,10 +172,10 @@ pub fn native_figure(
                 | crate::entities::value::Type::Gradient
                 | crate::entities::value::Type::Direction
                 | crate::entities::value::Type::Location => {
-                    format!("type {} does not have a constructor", ty.name())
+                    no_constructor(ty.name())
                 }
             };
-            return Err(vec![SourceDiagnostic::error(value_span(Some("kind")), message)]);
+            return Err(vec![SourceDiagnostic::error_key(value_span(Some("kind")), message)]);
         }
         Some(Value::Symbol(symbol)) => {
             let value = symbol.value.as_str();
@@ -187,11 +183,14 @@ pub fn native_figure(
                 crate::compiler::stdlib::structural::is_known_math_accent(value)
                     || crate::compiler::stdlib::structural::is_callable_lr_symbol(value);
             let message = if callable {
-                "expected element".to_string()
+                Message::new(MessageKey::ExpectedElement, vec![])
             } else {
-                format!("symbol {value} is not callable")
+                Message::new(
+                    MessageKey::SymbolNotCallable,
+                    vec![MessageArg::Text(value.to_string())],
+                )
             };
-            return Err(vec![SourceDiagnostic::error(value_span(Some("kind")), message)]);
+            return Err(vec![SourceDiagnostic::error_key(value_span(Some("kind")), message)]);
         }
         Some(
             other @ (Value::None
@@ -229,13 +228,7 @@ pub fn native_figure(
             | Value::Path(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(vec![SourceDiagnostic::error(
-                value_span(Some("kind")),
-                format!(
-                    "expected function, string, or auto, found {}",
-                    vanilla_type_name(other)
-                ),
-            )]);
+            return Err(found_diags(value_span(Some("kind")), &["function", "string", "auto"], other));
         }
     };
 
@@ -291,13 +284,7 @@ pub fn native_figure(
             | Value::Type(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(vec![SourceDiagnostic::error(
-                value_span(Some("supplement")),
-                format!(
-                    "expected content, function, none, or auto, found {}",
-                    vanilla_type_name(value)
-                ),
-            )]);
+            return Err(found_diags(value_span(Some("supplement")), &["content", "function", "none", "auto"], value));
         }
     };
     let numbering = match args.named.get("numbering") {
@@ -343,13 +330,7 @@ pub fn native_figure(
             | Value::Type(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(vec![SourceDiagnostic::error(
-                value_span(Some("numbering")),
-                format!(
-                    "expected string, function, or none, found {}",
-                    vanilla_type_name(value)
-                ),
-            )]);
+            return Err(found_diags(value_span(Some("numbering")), &["string", "function", "none"], value));
         }
     };
     let placement = args
@@ -371,26 +352,16 @@ pub fn native_figure(
                     | "outlined"
             ) {
                 let diagnostic = if name.as_str() == "body" {
-                    SourceDiagnostic::error(
-                        occurrence.span.or(args.span),
-                        "the argument `body` is positional",
-                    )
-                    .with_hint("try removing `body:`")
+                    positional_named_diag(occurrence.span.or(args.span), "body")
                 } else {
-                    SourceDiagnostic::error(
-                        occurrence.span.or(args.span),
-                        "unexpected argument",
-                    )
+                    unexpected_arg_diag(occurrence.span.or(args.span))
                 };
                 return Err(vec![diagnostic]);
             }
         } else {
             positional += 1;
             if positional > 1 {
-                return Err(vec![SourceDiagnostic::error(
-                    occurrence.span.or(args.span),
-                    "unexpected argument",
-                )]);
+                return Err(unexpected_arg_diags(occurrence.span.or(args.span)));
             }
         }
     }
@@ -418,14 +389,11 @@ pub fn native_figure(
                 _ => matches!(value, Value::Bool(_)),
             };
             if !valid {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(found_diags(
                     value_span(Some(name)),
-                    format!(
-                        "expected {}, found {}",
-                        if name == "gap" { "length" } else { "boolean" },
-                        vanilla_type_name(value)
-                    ),
-                )]);
+                    if name == "gap" { &["length"] } else { &["boolean"] },
+                    value,
+                ));
             }
             styles = styles.push_custom(format!("figure.{name}"), value.clone());
             own = true;
@@ -455,35 +423,22 @@ pub fn native_figure_caption(
     for key in args.named.keys() {
         if !matches!(key.as_str(), "position" | "separator") {
             let diagnostic = if key.as_str() == "body" {
-                SourceDiagnostic::error(
-                    Span::detached(),
-                    "the argument `body` is positional",
-                )
-                .with_hint("try removing `body:`")
+                positional_named_diag(Span::detached(), "body")
             } else {
-                SourceDiagnostic::error(
-                    Span::detached(),
-                    format!("unexpected argument: {key}"),
-                )
+                unexpected_named_diag(Span::detached(), key)
             };
             return Err(vec![diagnostic]);
         }
     }
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "unexpected argument".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let body = match args.items.first() {
         Some(value) => {
             caption_content_value(value, figure_argument_value_span(args, None))?
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "missing argument: body",
-            )]);
+            return Err(missing_arg_diags(Span::detached(), "body"));
         }
     };
     let position = match args.named.get("position") {
@@ -495,16 +450,14 @@ pub fn native_figure_caption(
             Some(CaptionPosition::Bottom)
         }
         Some(other @ Value::Align(_)) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(key_diags(
                 Span::detached(),
-                format!("expected `top` or `bottom`, found {}", repr_value(other)),
-            )]);
+                MessageKey::ExpectedTopBottomFound,
+                vec![MessageArg::Repr(repr_value(other))],
+            ));
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("expected alignment, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(found_diags(Span::detached(), &["alignment"], other));
         }
     };
     let separator = match args.named.get("separator") {
@@ -534,10 +487,7 @@ pub fn native_image(
     // P1481: aceita também alt como descrição semântica.
     for key in args.named.keys() {
         if !matches!(key.as_str(), "width" | "height" | "fit" | "page" | "alt") {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("argumento nomeado inesperado em image(): '{}'", key),
-            )]);
+            return Err(unexpected_named_diags(args.span, key));
         }
     }
 
@@ -551,21 +501,10 @@ pub fn native_image(
         match v {
             Value::Int(i) if *i > 0 => {} // aceite, sem efeito até DEBT-68 reabrir
             Value::Int(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    "number must be positive".to_string(),
-                )]);
+                return Err(key_diags(args.span, MessageKey::NumberMustBePositive, vec![]));
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                    "expected integer, found {}",
-                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                        other
-                    )
-                ),
-                )]);
+                return Err(found_diags(args.span, &["integer"], other));
             }
         }
     }
@@ -573,19 +512,10 @@ pub fn native_image(
     let source_value = match args.items.first() {
         Some(value @ (Value::Str(_) | Value::Path(_) | Value::Bytes(_))) => value,
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "expected path, string, or bytes, found {}",
-                    vanilla_type_name(other)
-                ),
-            )]);
+            return Err(found_diags(args.span, &["path", "string", "bytes"], other));
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "image() requer 1 argumento posicional (caminho do ficheiro)".to_string(),
-            )]);
+            return Err(missing_arg_diags(args.span, "source"));
         }
     };
 
@@ -601,10 +531,7 @@ pub fn native_image(
                 crate::entities::svg_image::SvgOrigin::Inline(current_file),
             ),
             ImageFormat::Unknown => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    "unknown image format",
-                )]);
+                return Err(key_diags(args.span, MessageKey::UnknownImageFormat, vec![]));
             }
         }
     } else {
@@ -647,10 +574,7 @@ pub fn native_image(
         _ => detect_image_format(&data),
     };
     if format != ImageFormat::Svg && detect_image_format(&data) == ImageFormat::Svg {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "failed to decode image (format does not match file extension)",
-        )]);
+        return Err(key_diags(args.span, MessageKey::ImageFormatMismatch, vec![]));
     }
     let svg = (format == ImageFormat::Svg)
         .then_some(crate::entities::svg_image::SvgSource { origin, span: args.span });
@@ -664,19 +588,13 @@ pub fn native_image(
     // dedicada, mesmo padrão de SVG — antes seria "unknown image format"
     // (menos específico, mas já era um erro claro, não omissão silenciosa).
     if lower_path.as_ref().is_some_and(|path| path.ends_with(".pdf")) {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "PDF images are not supported yet".to_string(),
-        )]);
+        return Err(key_diags(args.span, MessageKey::PdfImagesUnsupported, vec![]));
     }
     if format == ImageFormat::Unknown
         || (format != ImageFormat::Svg
             && detect_image_format(&data) == ImageFormat::Unknown)
     {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "unknown image format".to_string(),
-        )]);
+        return Err(key_diags(args.span, MessageKey::UnknownImageFormat, vec![]));
     }
 
     let width = args.named.get("width").cloned().map(Box::new);
@@ -692,22 +610,13 @@ pub fn native_image(
         .unwrap_or_else(|| EcoString::from("cover"));
 
     if !matches!(fit.as_str(), "contain" | "cover" | "stretch") {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "image(fit:): valor '{}' inválido; esperado 'contain', 'cover' ou 'stretch'",
-                fit
-            ),
-        )]);
+        return Err(vec![expected_diag(args.span, &["\"cover\"", "\"contain\"", "\"stretch\""])]);
     }
 
     let alt = match args.named.get("alt") {
         Some(Value::Str(value)) => Some(value.clone()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!("expected string, found {}", vanilla_type_name(other)),
-            )]);
+            return Err(found_diags(args.span, &["string"], other));
         }
         None => None,
     };
@@ -811,7 +720,7 @@ mod p1473_tests {
                     1,
                     "{src}: esperava exactamente 1 diagnóstico, obteve {errors:?}"
                 );
-                errors[0].message.clone()
+                crate::entities::source_result::described(&errors[0])
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
@@ -889,14 +798,14 @@ mod p1473_tests {
 
     #[test]
     fn p1473_figure_caption_missing_body() {
-        assert_eq!(expect_err_message("figure.caption()"), "missing argument: body");
+        assert_eq!(expect_err_message("figure.caption()"), "MissingArgument(body)");
     }
 
     #[test]
     fn p1473_figure_caption_wrong_type() {
         assert_eq!(
             expect_err_message("figure.caption(1)"),
-            "expected content, found integer"
+            "ExpectedFound(content, integer)"
         );
     }
 
@@ -904,7 +813,7 @@ mod p1473_tests {
     fn p1473_figure_caption_invalid_position() {
         assert_eq!(
             expect_err_message("figure.caption([x], position: left)"),
-            "expected `top` or `bottom`, found left"
+            "ExpectedTopBottomFound(left)"
         );
     }
 
@@ -912,7 +821,7 @@ mod p1473_tests {
     fn p1473_figure_caption_position_wrong_type() {
         assert_eq!(
             expect_err_message(r#"figure.caption([x], position: "top")"#),
-            "expected alignment, found string"
+            "ExpectedFound(alignment, string)"
         );
     }
 
@@ -930,10 +839,10 @@ mod p1473_tests {
         {
             assert_eq!(
                 expect_err_message(&format!("figure({expr})")),
-                format!("expected content, found {kind}")
+                format!("ExpectedFound(content, {kind})")
             );
         }
-        assert_eq!(expect_err_message("figure()"), "missing argument: body");
+        assert_eq!(expect_err_message("figure()"), "MissingArgument(body)");
     }
 
     #[test]
@@ -941,7 +850,7 @@ mod p1473_tests {
         for (expr, kind) in [("1", "integer"), ("true", "boolean"), ("auto", "auto")] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],caption:{expr})")),
-                format!("expected content or none, found {kind}")
+                format!("ExpectedFound(content|none, {kind})")
             );
         }
     }
@@ -957,13 +866,13 @@ mod p1473_tests {
         ] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],kind:{expr})")),
-                format!("expected function, string, or auto, found {kind}")
+                format!("ExpectedFound(function|string|auto, {kind})")
             );
         }
         for expr in ["assert", "x=>x", "int", "table.with(columns:1)"] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],kind:{expr})")),
-                "expected element"
+                "ExpectedElement"
             );
         }
         for (expr, name) in [
@@ -973,7 +882,7 @@ mod p1473_tests {
         ] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],kind:{expr})")),
-                format!("type {name} does not have a constructor")
+                format!("TypeHasNoConstructor({name})")
             );
         }
         let world = NullWorld::default();
@@ -993,7 +902,7 @@ mod p1473_tests {
         )
         .unwrap_err();
         assert_eq!(
-            errors[0].message, "expected element",
+            crate::entities::source_result::described(&errors[0]), "ExpectedElement",
             "names must not impersonate element identity"
         );
     }
@@ -1030,17 +939,17 @@ mod p1473_tests {
             )
         };
         for (body, caption, message, anchor) in [
-            (Value::Int(1), Value::Int(1), "expected content, found integer", span(3)),
+            (Value::Int(1), Value::Int(1), "ExpectedFound(content, integer)", span(3)),
             (
                 Value::Content(Content::text("A")),
                 Value::Int(1),
-                "expected content or none, found integer",
+                "ExpectedFound(content|none, integer)",
                 span(7),
             ),
             (
                 Value::Content(Content::text("A")),
                 Value::None,
-                "expected function, string, or auto, found integer",
+                "ExpectedFound(function|string|auto, integer)",
                 span(5),
             ),
         ] {
@@ -1052,7 +961,7 @@ mod p1473_tests {
             )
             .unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(crate::entities::source_result::described(&errors[0]), message);
             assert_eq!(errors[0].span, anchor);
         }
     }
@@ -1114,13 +1023,13 @@ mod p1473_tests {
         for value in ["α", ")"] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],kind:symbol(\"{value}\"))")),
-                format!("symbol {value} is not callable")
+                format!("SymbolNotCallable({value})")
             );
         }
         for value in ["^", "(", "[", "⌈", "|", "↔\u{fe0e}", "\u{0302}"] {
             assert_eq!(
                 expect_err_message(&format!("figure([A],kind:symbol(\"{value}\"))")),
-                "expected element"
+                "ExpectedElement"
             );
         }
     }
@@ -1180,7 +1089,7 @@ mod p1473_tests {
         );
         let errors = native_figure_caption(&mut EvalContext::new(), &args, &world, file)
             .unwrap_err();
-        assert_eq!(errors[0].message, "expected content, found integer");
+        assert_eq!(crate::entities::source_result::described(&errors[0]), "ExpectedFound(content, integer)");
         assert_eq!(errors[0].span, anchor);
     }
 
@@ -1192,16 +1101,16 @@ mod p1473_tests {
         ] {
             assert_eq!(
                 expect_err_message(expression),
-                "expected content, function, none, or auto, found integer"
+                "ExpectedFound(content|function|none|auto, integer)"
             );
         }
         assert_eq!(
             expect_err_message("figure([A], numbering: true, supplement: none)"),
-            "expected string, function, or none, found boolean"
+            "ExpectedFound(string|function|none, boolean)"
         );
         assert_eq!(
             expect_err_message("figure([A], numbering: none, surprise: 9)"),
-            "unexpected argument"
+            "UnexpectedArgument"
         );
     }
 
@@ -1211,8 +1120,8 @@ mod p1473_tests {
         let world = NullWorld::default();
         let file = crate::contracts::world::World::main(&world);
         for (name, message) in [
-            ("supplement", "expected content, function, none, or auto, found integer"),
-            ("numbering", "expected string, function, or none, found integer"),
+            ("supplement", "ExpectedFound(content|function|none|auto, integer)"),
+            ("numbering", "ExpectedFound(string|function|none, integer)"),
         ] {
             let anchor = Span::from_range(file, 31..32);
             let args = Args::from_occurrences(
@@ -1241,7 +1150,7 @@ mod p1473_tests {
             let errors =
                 native_figure(&mut EvalContext::new(), &args, &world, file).unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(crate::entities::source_result::described(&errors[0]), message);
             assert_eq!(errors[0].span, anchor);
             let mut fallback = args.clone();
             fallback.occurrences.as_mut().unwrap().last_mut().unwrap().value_span =

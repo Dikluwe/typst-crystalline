@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: 74087e46
+Hash do Código: 328e5e8b
 
 
 
@@ -221,3 +221,5 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`GridHlineAsTableLine`, `GridVlineAsTableLine`, `GridHeaderAsTableHeader`, `GridFooterAsTableFooter`, `TableHeaderLevelDuplicate`, `MoreThanOneFooter`, `FooterMustEndAtLastRow`, `NumberMustBeAtLeastZero`, `NumberMustBePositive`, `UniformLengthExpected`, `GridHeaderInGroup`, `TableHeaderInGroup`, `GridFooterInGroup`, `TableFooterInGroup`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: a test reads a diagnostic through `described` because `panic` is keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

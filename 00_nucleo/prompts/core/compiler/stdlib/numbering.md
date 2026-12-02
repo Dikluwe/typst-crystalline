@@ -1,5 +1,5 @@
 # L0 — stdlib/numbering
-Hash do Código: 7e7daed3
+Hash do Código: 8d46d3da
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/numbering.rs`
@@ -51,3 +51,7 @@ prefix and the suffix. A number outside the numeral system, or a pattern without
 counting symbol, reads as decimal.
 
 Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `numbering()` are keyed (`MissingArgument`, `NumberMustBeAtLeastZero`, `ExpectedFound`, and the crystalline-only `NumberingPatternNoSymbol`); the warnings for zero in the Hebrew system and for a circled number above 50 are keyed (`HebrewCannotRepresentZero`, `NumeralTooLargeCircled`) and carry the vanilla hint `WillBecomeHardError`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

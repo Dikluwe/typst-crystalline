@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: 4b3cd32c
+Hash do Código: b4e8c324
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -892,3 +892,7 @@ bundles and isolated discovery or overlay realizations keep the fresh lookup.
 Every producer continues to execute and validate its reads against its
 current input. The cache is private to the batch, with no public contract,
 environment switch, persistent state, or fixture-specific admission.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the migrated diagnostics (`panic`, the Hebrew-zero warning, `format.svg()`) through a local `diag_text` helper that renders a keyed message as `Key(args)`, instead of reading the empty `message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash d3879e61
+//! @prompt-hash 82a0ed88
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -144,6 +144,30 @@ fn p1462_set_rule_diagnostics_are_explicit() {
     }
 }
 
+/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
+fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    if args.is_empty() {
+        message.key.name().to_string()
+    } else {
+        format!("{}({})", message.key.name(), args.join(", "))
+    }
+}
+
 #[test]
 fn p1462_format_svg_cannot_be_constructed_manually() {
     let world = mock_world("#format.svg()");
@@ -154,7 +178,7 @@ fn p1462_format_svg_cannot_be_constructed_manually() {
     assert!(result
         .unwrap_err()
         .iter()
-        .any(|error| error.message.contains("cannot be constructed manually")));
+        .any(|error| diag_text(error) == "CannotBeConstructedManually"));
 }
 
 #[test]
@@ -210,7 +234,7 @@ fn p1339_filtered_context_does_not_discard_independent_error() {
     assert!(result
         .unwrap_err()
         .iter()
-        .any(|error| error.message.contains("independent")));
+        .any(|error| diag_text(error).contains("independent")));
 }
 
 #[test]
@@ -4089,7 +4113,7 @@ BODYTWO"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     result.expect("repeated show header must compile");
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(warnings[0].message, "the numeral system `hebrew` cannot represent zero");
+    assert_eq!(diag_text(&warnings[0]), "HebrewCannotRepresentZero");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 
@@ -4106,11 +4130,11 @@ BODY"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     let errors = result.expect_err("actual requested header must preserve its panic");
     assert!(
-        errors.iter().any(|error| error.message.contains("RUNNING_FAILURE")),
+        errors.iter().any(|error| diag_text(error).contains("RUNNING_FAILURE")),
         "{errors:?}"
     );
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(warnings[0].message, "the numeral system `hebrew` cannot represent zero");
+    assert_eq!(diag_text(&warnings[0]), "HebrewCannotRepresentZero");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 

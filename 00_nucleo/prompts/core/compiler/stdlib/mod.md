@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: 20ed6e20
+Hash do Código: b4230e06
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -192,3 +192,5 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 The shared helpers `err` and `expect_no_named` no longer build Portuguese text: `err` carries its text as an `External` keyed message and `expect_no_named` reports `UnexpectedNamedArgument`. New keyed helpers (`key_diag`, `found_diag`, `unexpected_named_diag`, `missing_arg_diag`, `arity_diags`, `external_diag` and their list forms) let every owner report `ExpectedFound`, `MissingArgument` and `UnexpectedArgument` without text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133) added the shared diagnostic helpers `positional_named_diag` (`PositionalNamed` with the `TryRemovingName` hint), `duplicate_arg_diag` (`DuplicateArgument`), `found_text_diag` (`ExpectedFound` with the offending value as written) and `context_required_diags` (`ContextRequired` with its two hints), used by the structural stdlib. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4` removed the helper `err` (no stdlib owner builds text any more) and added `found_length_diags`, which is `found_diag` plus the vanilla hint `a length needs a unit - did you mean {i}pt?` (`TryLengthUnit`) for an integer where a length is accepted. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

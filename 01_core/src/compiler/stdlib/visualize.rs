@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/visualize.md
-//! @prompt-hash 8bda80c9
+//! @prompt-hash 866a791a
 //! @layer L1
 //! @updated 2026-06-22
 //!
@@ -22,10 +22,19 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Angle, Length, Pt, Size};
 use crate::entities::ptr_eq_arc::PtrEqArc;
 use crate::entities::rel::Rel;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, external_diags, found_diags, found_length_diags, key_diag, key_diags,
+    missing_arg_diags,
+};
+use crate::entities::source_result::{
+    Message, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::tiling::{Tiling, TilingBody, TilingRelative};
 use crate::entities::value::Value;
+
+/// The accepted values of `tiling(relative:)`.
+const RELATIVES: &[&str] = &["\"self\"", "\"parent\"", "auto"];
 
 /// `tiling(body, size:?, relative:?, spacing:?)` → `Value::Tiling`.
 ///
@@ -40,19 +49,16 @@ pub fn native_tiling(
     let body = match args.items.first() {
         Some(v) => v,
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "tiling() requer 1 argumento posicional (body)".to_string(),
-            )]);
+            return Err(missing_arg_diags(Span::detached(), "body"));
         }
     };
 
-    let size = extract_size(args.named.get("size"), "tiling", "size")?;
-    let spacing = extract_size(args.named.get("spacing"), "tiling", "spacing")?;
+    let size = extract_size(args.named.get("size"), "size")?;
+    let spacing = extract_size(args.named.get("spacing"), "spacing")?;
     let offset = extract_offset(args.named.get("offset"))?;
     let angle = extract_angle(args.named.get("angle"))?;
     let relative = match args.named.get("relative") {
-        Some(v) => Some(parse_relative(v, "tiling")?),
+        Some(v) => Some(parse_relative(v)?),
         None => None,
     };
 
@@ -64,10 +70,7 @@ pub fn native_tiling(
             let data = match world.read_bytes(current_file, path.as_str()) {
                 Ok(arc) => arc,
                 Err(msg) => {
-                    return Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        msg,
-                    )]);
+                    return Err(external_diags(Span::detached(), msg));
                 }
             };
             TilingBody::Image(Box::new(crate::entities::elements::image::ImageElem {
@@ -86,22 +89,13 @@ pub fn native_tiling(
             return Ok(Value::Tiling(Arc::clone(t)))
         }
         other => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "tiling(): body deve ser conteúdo, cor, imagem ou caminho, recebeu {}",
-                    other.type_name()
-                ),
-            )]);
+            return Err(found_diags(Span::detached(), &["content"], other));
         }
     };
 
     // Guarda contra Gradient placeholder (não deveria chegar aqui, mas explícito).
     if matches!(body, TilingBody::Gradient(_)) {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "gradient em tiling não suportado — scope-out ADR-0054".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::TilingGradientUnsupported, vec![]));
     }
 
     let mut tiling = Tiling::new(body);
@@ -126,12 +120,8 @@ fn extract_offset(value: Option<&Value>) -> SourceResult<Axes<Rel<Length>>> {
     };
     let pair = match value {
         Value::Array(values) if values.len() == 2 => values,
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "tiling(): offset deve ser array de 2 comprimentos relativos".to_string(),
-            )]);
-        }
+        Value::Array(_) => return Err(array_two_items()),
+        other => return Err(found_diags(Span::detached(), &["array"], other)),
     };
     Ok(Axes::new(
         relative_length(&pair[0], "offset")?,
@@ -139,27 +129,25 @@ fn extract_offset(value: Option<&Value>) -> SourceResult<Axes<Rel<Length>>> {
     ))
 }
 
+/// ``array must contain exactly two items`` with the vanilla's axes hint.
+fn array_two_items() -> Vec<SourceDiagnostic> {
+    vec![key_diag(Span::detached(), MessageKey::ArrayTwoItems, vec![])
+        .with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![]))]
+}
+
 fn relative_length(value: &Value, field: &str) -> SourceResult<Rel<Length>> {
     let rel = match value {
         Value::Relative(value) => *value,
         Value::Length(value) => Rel { rel: 0.0, abs: *value },
         Value::Ratio(value) => Rel { rel: value.get(), abs: Length::ZERO },
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("tiling(): {field} deve conter length, ratio ou relative"),
-            )]);
-        }
+        other => return Err(length_found(other, &["relative length"])),
     };
     if !rel.rel.is_finite()
         || !rel.abs.abs.0.is_finite()
         || !rel.abs.em.is_finite()
         || rel.abs.em != 0.0
     {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("tiling(): {field} deve ser finito e não font-relative"),
-        )]);
+        return Err(key_diags(Span::detached(), absolute_key(field), vec![]));
     }
     Ok(rel)
 }
@@ -168,18 +156,10 @@ fn extract_angle(value: Option<&Value>) -> SourceResult<Angle> {
     let angle = match value {
         None => Angle::rad(0.0),
         Some(Value::Angle(angle)) => *angle,
-        Some(_) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "tiling(): angle deve ser angle".to_string(),
-            )]);
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["angle"], other)),
     };
     if !angle.to_rad().is_finite() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "tiling(): angle deve ser finito".to_string(),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::AngleMustBeFinite, vec![]));
     }
     Ok(angle)
 }
@@ -187,7 +167,6 @@ fn extract_angle(value: Option<&Value>) -> SourceResult<Angle> {
 /// Extrai `Size` a partir de `Length` ou array `[Length, Length]`.
 fn extract_size(
     value: Option<&Value>,
-    fn_name: &str,
     field: &str,
 ) -> SourceResult<Option<Size>> {
     let value = match value {
@@ -198,80 +177,74 @@ fn extract_size(
     let size = match value {
         Value::None | Value::Auto => return Ok(None),
         Value::Length(l) => {
-            let length = validated_absolute_length(*l, fn_name, field)?;
+            let length = validated_absolute_length(*l, field)?;
             Size {
                 width: Pt(length.abs.to_pt()),
                 height: Pt(length.abs.to_pt()),
             }
         }
         Value::Array(arr) if arr.len() == 2 => {
-            let w = length_from_value(&arr[0], fn_name, field)?;
-            let h = length_from_value(&arr[1], fn_name, field)?;
+            let w = length_from_value(&arr[0], field)?;
+            let h = length_from_value(&arr[1], field)?;
             Size {
                 width: Pt(w.abs.to_pt()),
                 height: Pt(h.abs.to_pt()),
             }
         }
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "{}(): {} deve ser length, array de 2 lengths, none ou auto",
-                    fn_name, field
-                ),
-            )]);
+        Value::Array(_) => return Err(array_two_items()),
+        other => {
+            let accepted: &[&str] =
+                if field == "size" { &["array", "auto"] } else { &["array"] };
+            return Err(found_diags(Span::detached(), accepted, other));
         }
     };
 
     if field == "size" && (size.width.0 <= 0.0 || size.height.0 <= 0.0) {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}(): size deve ser estritamente positivo", fn_name),
-        )]);
+        return Err(key_diags(Span::detached(), MessageKey::TileSizeNonZero, vec![]));
     }
     Ok(Some(size))
 }
 
-fn length_from_value(value: &Value, fn_name: &str, field: &str) -> SourceResult<Length> {
+fn length_from_value(value: &Value, field: &str) -> SourceResult<Length> {
     match value {
-        Value::Length(l) => validated_absolute_length(*l, fn_name, field),
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}(): {} deve ser length", fn_name, field),
-        )]),
+        Value::Length(l) => validated_absolute_length(*l, field),
+        other => Err(length_found(other, &["length"])),
+    }
+}
+
+fn length_found(value: &Value, accepted: &[&str]) -> Vec<SourceDiagnostic> {
+    found_length_diags(Span::detached(), accepted, value)
+}
+
+/// The key of "must be absolute" for a tiling field.
+fn absolute_key(field: &str) -> MessageKey {
+    match field {
+        "spacing" => MessageKey::TileSpacingAbsolute,
+        "offset" => MessageKey::TileOffsetNotFontRelative,
+        _ => MessageKey::TileSizeAbsolute,
     }
 }
 
 fn validated_absolute_length(
     length: Length,
-    fn_name: &str,
     field: &str,
 ) -> SourceResult<Length> {
     if length.em != 0.0 || !length.abs.0.is_finite() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}(): {} deve ser finito e não font-relative", fn_name, field),
-        )]);
+        return Err(key_diags(Span::detached(), absolute_key(field), vec![]));
     }
     Ok(length)
 }
 
 /// Parse do argumento `relative`.
-fn parse_relative(value: &Value, fn_name: &str) -> SourceResult<TilingRelative> {
+fn parse_relative(value: &Value) -> SourceResult<TilingRelative> {
     match value {
         Value::Str(s) => match s.as_str() {
             "auto" => Ok(TilingRelative::Auto),
             "self" => Ok(TilingRelative::Itself),
             "parent" => Ok(TilingRelative::Parent),
-            _ => Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("{}(): relative deve ser 'auto', 'self' ou 'parent'", fn_name),
-            )]),
+            _ => Err(vec![expected_diag(Span::detached(), RELATIVES)]),
         },
-        _ => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("{}(): relative deve ser string", fn_name),
-        )]),
+        other => Err(found_diags(Span::detached(), RELATIVES, other)),
     }
 }
 

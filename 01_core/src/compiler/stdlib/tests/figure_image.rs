@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/figure_image.md
-//! @prompt-hash d4b8fef0
+//! @prompt-hash 9feda5ca
 //! @layer L1
 //! @updated 2026-09-26
 
 use super::*;
+use crate::entities::source_result::described;
 
 fn assert_omitted_figure_kind_previews_as(
     figure: &std::sync::Arc<crate::entities::elements::figure::FigureElem>,
@@ -297,7 +298,7 @@ fn native_image_formato_desconhecido_gera_erro() {
     let mut ctx = EvalContext::new();
     let args = p(vec![Value::Str("bogus.png".into())]);
     let err = native_image(&mut ctx, &args, &world, test_file_id()).unwrap_err();
-    assert_eq!(err[0].message, "unknown image format");
+    assert_eq!(described(&err[0]), "UnknownImageFormat");
 }
 
 #[test]
@@ -338,7 +339,7 @@ fn p835_image_page_zero_erro_vanilla() {
     let mut ctx = EvalContext::new();
     let args = pn(vec![Value::Str("ok.png".into())], "page", Value::Int(0));
     let err = native_image(&mut ctx, &args, &world, test_file_id()).unwrap_err();
-    assert_eq!(err[0].message, "number must be positive");
+    assert_eq!(described(&err[0]), "NumberMustBePositive");
 }
 
 #[test]
@@ -348,7 +349,7 @@ fn p835_image_page_tipo_errado_erro_vanilla() {
     let mut ctx = EvalContext::new();
     let args = pn(vec![Value::Str("ok.png".into())], "page", Value::Str("2".into()));
     let err = native_image(&mut ctx, &args, &world, test_file_id()).unwrap_err();
-    assert_eq!(err[0].message, "expected integer, found string");
+    assert_eq!(described(&err[0]), "ExpectedFound(integer, string)");
 }
 
 #[test]
@@ -360,7 +361,7 @@ fn native_image_pdf_gera_erro_nao_suportado() {
     let mut ctx = EvalContext::new();
     let args = p(vec![Value::Str("test.pdf".into())]);
     let err = native_image(&mut ctx, &args, &world, test_file_id()).unwrap_err();
-    assert_eq!(err[0].message, "PDF images are not supported yet");
+    assert_eq!(described(&err[0]), "PdfImagesUnsupported");
 }
 
 #[test]
@@ -448,7 +449,7 @@ fn issue_8890_figure_placement_retains_lexical_presence_and_cast_errors() {
         let args = pn(vec![Value::Content(Content::text("X"))], "placement", value);
         let errors =
             native_figure(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
-        assert_eq!(errors[0].message, message);
+        assert_eq!(described(&errors[0]), message);
     }
     null_ctx!(ctx);
     let args = p(vec![Value::Content(Content::text("X"))]);
@@ -464,6 +465,7 @@ fn issue_8890_figure_placement_retains_lexical_presence_and_cast_errors() {
 #[cfg(test)]
 mod png_bytes_source_tests {
     use super::*;
+use crate::entities::source_result::described;
     use crate::contracts::world::World;
     use crate::entities::bytes::Bytes as ValueBytes;
 
@@ -601,7 +603,7 @@ mod png_bytes_source_tests {
                 test_file_id(),
             )
             .unwrap_err();
-            assert_eq!(errors[0].message, "unknown image format");
+            assert_eq!(described(&errors[0]), "UnknownImageFormat");
         }
     }
 
@@ -646,5 +648,5 @@ fn png_bytes_invalid_source_diagnostic_includes_bytes() {
         test_file_id(),
     )
     .unwrap_err();
-    assert_eq!(errors[0].message, "expected path, string, or bytes, found integer");
+    assert_eq!(described(&errors[0]), "ExpectedFound(path|string|bytes, integer)");
 }

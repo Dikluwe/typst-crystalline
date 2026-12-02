@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/text
-Hash do Código: 698fdf53
+Hash do Código: 3d4f9511
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-costs.toml sha256:d6c54bdd10c4ee5884a9a46bbdabaad3ffdea3aa0e4ad905411f6b43d1b6286b
@@ -37,3 +37,7 @@ Add meaningful RED→GREEN for same words 2+2 not 3+1, whole three, orphan off i
 ## Acceptance and limits
 
 Only measured property/whitelist/regional scope supersedes earlier atomization discard restrictions. No new public fields/signatures/trait/default mode/phase, no universal variable-width/RTL/regional/performance claim. Preserve existing local/integration/public-path observables/1:1 pins, L0 before functional tests/code, full suites/build/lint/strict lineage/restricted reseal. Do not infer implementation/test completion from this specification or hide fallback limits.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

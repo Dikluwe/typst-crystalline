@@ -1,5 +1,5 @@
 # L0 — stdlib/calc
-Hash do Código: 5c49be51
+Hash do Código: 5e72640e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/calc.rs`
@@ -53,3 +53,5 @@ or broadening/loss of existing diagnostics or negative controls.
 ## Diagnostic catalog migration (ADR-0133)
 
 The `calc` hub owns the keyed-diagnostic helpers (`keyed`, `arity_err`, `expected_found`) used by the `calc` functions and the test helper `described`; its error messages are keys, with the English text in the L2 catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

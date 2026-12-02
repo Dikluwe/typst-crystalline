@@ -1,5 +1,5 @@
 # L0 — stdlib/ref
-Hash do Código: d05ab73d
+Hash do Código: cd8adaa6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/ref.rs`
@@ -17,3 +17,7 @@ Contract/code discrepancy: the current native also accepts Value::Label names an
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `ref()` are keyed (`ExpectedFound`, `Expected`, `MissingArgument`, with the vanilla hint `TryLabelFunction` for an empty string). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 26e777af
+//! @prompt-hash baa49f27
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -233,12 +233,6 @@ pub use crate::compiler::stdlib::math_style::{
 
 // ── Helpers partilhados ─────────────────────────────────────────────────────
 
-/// An error whose text comes from outside the compiler (ADR-0133): the text is
-/// carried as an [`MessageKey::External`] message, shown verbatim.
-pub(super) fn err(msg: impl Into<String>) -> SourceResult<Value> {
-    Err(external_diags(Span::detached(), msg))
-}
-
 /// A keyed error (ADR-0133) of `key` with `args` at `span`.
 pub(in crate::compiler) fn key_diag(
     span: Span,
@@ -310,6 +304,21 @@ pub(in crate::compiler) fn found_diags(
     found: &Value,
 ) -> Vec<SourceDiagnostic> {
     vec![found_diag(span, accepted, found)]
+}
+
+/// [`found_diag`] with the vanilla's hint for an integer where a length is
+/// accepted: ``a length needs a unit - did you mean {i}pt?``.
+pub(in crate::compiler) fn found_length_diags(
+    span: Span,
+    accepted: &[&str],
+    found: &Value,
+) -> Vec<SourceDiagnostic> {
+    let diagnostic = found_diag(span, accepted, found);
+    vec![match found {
+        Value::Int(i) if accepted.contains(&"length") => diagnostic
+            .with_hint_key(Message::new(MessageKey::TryLengthUnit, vec![MessageArg::Int(*i)])),
+        _ => diagnostic,
+    }]
 }
 
 /// `expected {accepted}, found {found}` where `found` is the offending value as written.

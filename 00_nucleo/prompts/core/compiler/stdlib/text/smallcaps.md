@@ -1,5 +1,5 @@
 # L0 — stdlib/text/smallcaps
-Hash do Código: afc07ca0
+Hash do Código: 9f4e6fec
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/smallcaps.rs`
@@ -17,3 +17,7 @@ Rendering, nested inheritance and scaling/shaping belong to `00_nucleo/prompts/c
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `smallcaps()` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

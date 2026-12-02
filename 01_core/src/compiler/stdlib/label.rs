@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/label.md
-//! @prompt-hash 62ed8ae0
+//! @prompt-hash fec89556
 //! @layer L1
 //! @updated 2026-06-25
 //!
@@ -11,7 +11,8 @@ use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::label::Label;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -26,29 +27,12 @@ pub fn native_label(
     let name = match args.items.as_slice() {
         [Value::Str(s)] if !s.is_empty() => s.to_string(),
         [Value::Str(_)] => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "label() nome não pode ser vazio".to_string(),
-            )])
+            return Err(key_diags(Span::detached(), MessageKey::LabelNameEmpty, vec![]))
         }
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("label() espera nome como string, recebeu {}", other.type_name()),
-            )])
+            return Err(found_diags(Span::detached(), &["string"], other))
         }
-        [] => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "label() exige nome como argumento posicional".to_string(),
-            )])
-        }
-        _ => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "unexpected argument".to_string(),
-            )])
-        }
+        items => return Err(arity_diags(Span::detached(), items.len(), &["name"])),
     };
 
     Ok(Value::Label(Label(name)))

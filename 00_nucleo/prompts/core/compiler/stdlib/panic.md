@@ -1,5 +1,5 @@
 # L0 — stdlib/panic
-Hash do Código: 229f0197
+Hash do Código: 639156f2
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/panic.rs`
@@ -17,3 +17,7 @@ The final abort uses the aggregate whole-call Args.span supplied by call_dispatc
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: `panic` reports `Panicked` without arguments and `PanickedWith` with the values joined into an `External` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

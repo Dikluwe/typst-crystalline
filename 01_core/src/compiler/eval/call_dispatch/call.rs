@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash de3c46a3
+//! @prompt-hash de1f13cd
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -663,7 +663,7 @@ mod call_once_tests {
             for value in values {
                 let callable = matches!(value, Value::Func(_) | Value::Type(_));
                 let expected = if callable {
-                    "panicked with: argument executed".to_owned()
+                    "PanickedWith(argument executed)".to_owned()
                 } else {
                     format!("expected function, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(&value))
                 };
@@ -937,7 +937,7 @@ mod borrowed_len_tests {
             } else {
                 "len-spread"
             };
-            error(&world, expression, &format!("panicked with: {marker}"));
+            error(&world, expression, &format!("PanickedWith({marker})"));
         }
     }
 
@@ -1008,7 +1008,7 @@ mod borrowed_len_tests {
         error(
             &world,
             "{let a=(1,2);a.len(panic(\"control\"))}",
-            "panicked with: control",
+            "PanickedWith(control)",
         );
         assert_eq!(evaluate(&world, "{let d=(:);d.len()}"), Value::Int(0));
     }

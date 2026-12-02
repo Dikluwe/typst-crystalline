@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 80e11539
+//! @prompt-hash 69c21b07
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2923,7 +2923,31 @@ mod figure_pipeline_transaction_tests {
     }
     const UPDATE: &str = r#"#counter(figure.where(kind:table)).update(n=>{let ignored=numbering("א",0);n})
 "#;
-    const WARNING: &str = "the numeral system `hebrew` cannot represent zero";
+/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
+fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
+    use typst_core::entities::source_result::MessageArg;
+    let Some(message) = &d.keyed else { return d.message.clone() };
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MessageArg::Name(text)
+            | MessageArg::Type(text)
+            | MessageArg::Repr(text)
+            | MessageArg::Text(text)
+            | MessageArg::External(text) => text.clone(),
+            MessageArg::Types(items) => items.join("|"),
+            MessageArg::Int(number) => number.to_string(),
+        })
+        .collect();
+    if args.is_empty() {
+        message.key.name().to_string()
+    } else {
+        format!("{}({})", message.key.name(), args.join(", "))
+    }
+}
+
+    const WARNING: &str = "HebrewCannotRepresentZero";
 
     #[test]
     fn figure_pipeline_retains_only_accepted_implicit_warning_generation() {
@@ -2933,7 +2957,7 @@ mod figure_pipeline_transaction_tests {
             assert_eq!(
                 warnings
                     .iter()
-                    .map(|warning| warning.message.as_str())
+                    .map(diag_text)
                     .collect::<Vec<_>>(),
                 vec![WARNING]
             );
@@ -2951,7 +2975,7 @@ mod figure_pipeline_transaction_tests {
         assert_eq!(
             warnings
                 .iter()
-                .map(|warning| warning.message.as_str())
+                .map(diag_text)
                 .collect::<Vec<_>>(),
             vec![WARNING]
         );
@@ -2967,7 +2991,7 @@ mod figure_pipeline_transaction_tests {
         assert_eq!(
             warnings
                 .iter()
-                .map(|warning| warning.message.as_str())
+                .map(diag_text)
                 .collect::<Vec<_>>(),
             vec![WARNING, WARNING]
         );
@@ -2994,14 +3018,14 @@ mod figure_pipeline_transaction_tests {
                 );
             let errors = result.expect_err("the original demanded panic must propagate");
             assert!(
-                errors.iter().any(|error| error.message.contains("AFTER_WARNING")),
+                errors.iter().any(|error| diag_text(error).contains("AFTER_WARNING")),
                 "{errors:?}"
             );
             assert!(errors.iter().all(|error| !error.span.is_detached()));
             assert_eq!(
                 warnings
                     .iter()
-                    .map(|warning| warning.message.as_str())
+                    .map(diag_text)
                     .collect::<Vec<_>>(),
                 vec![WARNING],
                 "{tail}"
@@ -3022,7 +3046,7 @@ mod figure_pipeline_transaction_tests {
             "an actually emitted reference must prepare its selected nested Figure",
         );
         assert!(
-            errors.iter().any(|error| error.message.contains("INNER_PREPARATION")),
+            errors.iter().any(|error| diag_text(error).contains("INNER_PREPARATION")),
             "{errors:?}"
         );
         assert!(errors.iter().all(|error| !error.span.is_detached()));
@@ -3373,7 +3397,7 @@ mod figure_pipeline_transaction_tests {
             assert!(
                 errors
                     .iter()
-                    .all(|error| !error.message.contains("INNER_PREPARATION")),
+                    .all(|error| !diag_text(error).contains("INNER_PREPARATION")),
                 "{errors:?}"
             );
         }

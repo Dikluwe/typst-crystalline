@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/state.md
-//! @prompt-hash 32e9499f
+//! @prompt-hash 4ca8ffb0
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -16,13 +16,13 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
 use crate::entities::span::Span;
 use crate::entities::state::State;
 use crate::entities::state_update::StateUpdate;
 use crate::entities::value::Value;
 
-use super::err;
+use super::{arity_diags, context_required_diags, found_diags, unexpected_arg_diags};
 
 mod resolve;
 
@@ -41,14 +41,8 @@ pub fn native_state(
         [Value::Str(key), init] => {
             Ok(Value::State(State { key: key.clone(), init: Box::new(init.clone()) }))
         }
-        [other] | [other, _] => err(format!(
-            "state() requer string como primeiro argumento (key), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state() requer 1 ou 2 argumentos (key, init), recebeu {}",
-            args.items.len()
-        )),
+        [other] | [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key"])),
     }
 }
 
@@ -102,16 +96,10 @@ pub fn state_get(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "state.get() can only be used when context is known".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     }
     let Some(location) = ctx.current_location else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "state.get() requer uma localização de contexto".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     };
     let value = read_state(state, Some(location), ctx, engine);
     ctx.observe_context_read(Read::StateGet { state: state.clone() }, span, value)
@@ -127,16 +115,10 @@ pub fn state_display(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "state.display() can only be used inside context".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     }
     let Some(location) = ctx.current_location else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "state.display() requer uma localização de contexto".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     };
 
     let value = read_state(state, Some(location), ctx, engine);
@@ -159,17 +141,8 @@ pub fn state_display(
             )?;
             Ok(Value::Content(value_to_content(&result)))
         }
-        [other] => Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "state.display() requer função como argumento, recebeu {}",
-                other.type_name()
-            ),
-        )]),
-        _ => Err(vec![SourceDiagnostic::error(
-            span,
-            "state.display() requer 0 ou 1 argumentos".to_string(),
-        )]),
+        [other] => Err(found_diags(span, &["function"], other)),
+        _ => Err(unexpected_arg_diags(span)),
     }
 }
 
@@ -189,10 +162,7 @@ pub fn state_at_location(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "can only be used when context is known".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     }
     let value = read_state(state, Some(location), ctx, engine);
     ctx.observe_context_read(
@@ -214,10 +184,7 @@ pub fn state_final(
     span: Span,
 ) -> SourceResult<Value> {
     if !ctx.in_context {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "can only be used when context is known".to_string(),
-        )]);
+        return Err(context_required_diags(span));
     }
     let value = read_state(state, None, ctx, engine);
     ctx.observe_context_read(Read::StateFinal { state: state.clone() }, span, value)
@@ -320,14 +287,8 @@ pub fn native_state_update(
                 crate::entities::state_update::StateUpdate::Set(Box::new(value.clone())),
             )))
         }
-        [other, _] => err(format!(
-            "state_update() requer string como primeiro argumento (key), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state_update() requer 2 argumentos (key, value), recebeu {}",
-            args.items.len()
-        )),
+        [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key", "value"])),
     }
 }
 
@@ -346,14 +307,8 @@ pub fn native_state_update_with(
                 crate::entities::state_update::StateUpdate::Func(func.clone()),
             )))
         }
-        [_, other] => err(format!(
-            "state_update_with() requer função como segundo argumento, recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state_update_with() requer 2 argumentos (key, fn), recebeu {}",
-            args.items.len()
-        )),
+        [_, other] => Err(found_diags(Span::detached(), &["function"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key", "func"])),
     }
 }
 
@@ -375,18 +330,9 @@ pub fn native_state_display(
                 Some(callback.clone()),
             )))
         }
-        [Value::Str(_), other] => err(format!(
-            "state_display() requer função como segundo argumento (callback), recebeu {}",
-            other.type_name()
-        )),
-        [other, ..] => err(format!(
-            "state_display() requer string como primeiro argumento (key), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state_display() requer 1-2 argumentos (key, [callback]), recebeu {}",
-            args.items.len()
-        )),
+        [Value::Str(_), other] => Err(found_diags(Span::detached(), &["function"], other)),
+        [other, ..] => Err(found_diags(Span::detached(), &["string"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key"])),
     }
 }
 
@@ -411,14 +357,8 @@ pub fn native_state_final(
                 value,
             )
         }
-        [other] => err(format!(
-            "state_final() requer string como argumento (key), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state_final() requer 1 argumento (key), recebeu {}",
-            args.items.len()
-        )),
+        [other] => Err(found_diags(Span::detached(), &["string"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key"])),
     }
 }
 
@@ -456,14 +396,8 @@ pub fn native_state_at(
                 value,
             )
         }
-        [_, other] => err(format!(
-            "state_at() requer string como segundo argumento (label), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!(
-            "state_at() requer 2 argumentos (key, label), recebeu {}",
-            args.items.len()
-        )),
+        [_, other] => Err(found_diags(Span::detached(), &["string"], other)),
+        items => Err(arity_diags(Span::detached(), items.len(), &["key", "label"])),
     }
 }
 
@@ -481,17 +415,11 @@ pub(crate) fn replay_context_read(
         Read::StateFinal { state } => state_final(state, ctx, engine, span),
         Read::StateDisplay { state } => {
             if !ctx.in_context {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "state.display() can only be used inside context",
-                )]);
+                return Err(context_required_diags(span));
             }
-            let location = ctx.current_location.ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    "state.display() requer uma localização de contexto",
-                )]
-            })?;
+            let location = ctx
+                .current_location
+                .ok_or_else(|| context_required_diags(span))?;
             read_state(state, Some(location), ctx, engine)
         }
         Read::StateResolveLabel { label } => {

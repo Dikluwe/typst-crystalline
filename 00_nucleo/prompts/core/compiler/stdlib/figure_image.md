@@ -1,5 +1,5 @@
 # Prompt L0 — `stdlib/figure_image` — imagens
-Hash do Código: 93a6ef4d
+Hash do Código: 9fb14b7e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -196,3 +196,5 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 ## Diagnostic catalog migration (ADR-0133)
 
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the errors of `figure`, `figure.caption` and `image` are keyed (`ExpectedFound`, `ExpectedElement`, `TypeHasNoConstructor`, `SymbolNotCallable`, `ExpectedTopBottomFound`, `UnknownImageFormat`, `ImageFormatMismatch`, `PdfImagesUnsupported`, `PositionalNamed`, `MissingArgument`, `UnexpectedNamedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

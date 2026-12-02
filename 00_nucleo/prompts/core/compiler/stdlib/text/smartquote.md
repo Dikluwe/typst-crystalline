@@ -1,5 +1,5 @@
 # L0 — stdlib/text/smartquote
-Hash do Código: b0bd08f3
+Hash do Código: ea11a724
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/smartquote.rs`
@@ -26,3 +26,7 @@ Semantic identity/fields remain in eval; paged and HTML resolve in their own ren
 ## Acceptance and limits
 
 Require ratified RED→GREEN for explicit/omitted/disabled identity/fields/types/errors/spans/inheritance/localized/custom quotes, target boundaries and contextual glyphs, preserving prior correct outputs. Build/suites/lineage/pins and canonical ownership remain valid. This documentation operation changes no Rust or unrelated public contract; general bidi/locale/region parity and unrelated proposals remain unapproved by this ratification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `smartquote()` are keyed (`ExpectedFound`, `UnexpectedArgument`, `UnexpectedNamedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

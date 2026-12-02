@@ -1,13 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/transforms.md
-//! @prompt-hash e3984eb6
+//! @prompt-hash b503d374
 //! @layer L1
 //! @updated 2026-04-23
 
 use std::sync::Arc;
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diags, missing_arg_diags, positional_named_diag, unexpected_arg_diags,
+    unexpected_named_diags,
+};
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::content::Content;
 use crate::entities::elements::transform::{
@@ -20,11 +23,8 @@ use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
-fn type_error(arg: &ArgOccurrence, expected: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
-        arg.value_span,
-        format!("expected {expected}, found {}", vanilla_type_name(&arg.value)),
-    )]
+fn type_error(arg: &ArgOccurrence, expected: &[&str]) -> Vec<SourceDiagnostic> {
+    found_diags(arg.value_span, expected, &arg.value)
 }
 
 fn named(args: &mut Vec<ArgOccurrence>, name: &str) -> Option<ArgOccurrence> {
@@ -36,7 +36,7 @@ fn named(args: &mut Vec<ArgOccurrence>, name: &str) -> Option<ArgOccurrence> {
 fn angle(arg: ArgOccurrence) -> SourceResult<Angle> {
     match arg.value {
         Value::Angle(a) => Ok(a),
-        _ => Err(type_error(&arg, "angle")),
+        _ => Err(type_error(&arg, &["angle"])),
     }
 }
 
@@ -44,7 +44,7 @@ fn origin(args: &mut Vec<ArgOccurrence>) -> SourceResult<Option<Align2D>> {
     named(args, "origin")
         .map(|a| match a.value {
             Value::Align(v) => Ok(v),
-            _ => Err(type_error(&a, "alignment")),
+            _ => Err(type_error(&a, &["alignment"])),
         })
         .transpose()
 }
@@ -53,7 +53,7 @@ fn reflow(args: &mut Vec<ArgOccurrence>) -> SourceResult<Option<bool>> {
     named(args, "reflow")
         .map(|a| match a.value {
             Value::Bool(v) => Ok(v),
-            _ => Err(type_error(&a, "boolean")),
+            _ => Err(type_error(&a, &["boolean"])),
         })
         .transpose()
 }
@@ -63,7 +63,7 @@ fn relative(arg: ArgOccurrence) -> SourceResult<Rel<Length>> {
         Value::Relative(r) => Ok(r),
         Value::Length(l) => Ok(Rel { rel: 0.0, abs: l }),
         Value::Ratio(r) => Ok(Rel { rel: r.0, abs: Length::ZERO }),
-        _ => Err(type_error(&arg, "relative length")),
+        _ => Err(type_error(&arg, &["relative length"])),
     }
 }
 
@@ -72,7 +72,7 @@ fn scale(arg: ArgOccurrence) -> SourceResult<TransformScale> {
         Value::Auto => Ok(TransformScale::Auto),
         Value::Ratio(r) => Ok(TransformScale::Ratio(r)),
         Value::Length(l) => Ok(TransformScale::Length(l)),
-        _ => Err(type_error(&arg, "ratio, length, or auto")),
+        _ => Err(type_error(&arg, &["ratio", "length", "auto"])),
     }
 }
 
@@ -88,24 +88,20 @@ fn finish(
             Value::LocatedContent(c, _) => c.content().clone(),
             Value::Str(s) => Content::text(s),
             Value::None => Content::Empty,
-            _ => return Err(type_error(&a, "content")),
+            _ => return Err(type_error(&a, &["content"])),
         }
     } else {
-        let message = if args.iter().any(|a| a.name.as_deref() == Some("body")) {
-            "the argument `body` is positional"
+        return Err(if args.iter().any(|a| a.name.as_deref() == Some("body")) {
+            vec![positional_named_diag(span, "body")]
         } else {
-            "missing argument: body"
-        };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+            missing_arg_diags(span, "body")
+        });
     };
     if let Some(a) = args.first() {
-        return Err(vec![SourceDiagnostic::error(
-            a.span,
-            match &a.name {
-                Some(n) => format!("unexpected argument: {n}"),
-                None => "unexpected argument".into(),
-            },
-        )]);
+        return Err(match &a.name {
+            Some(n) => unexpected_named_diags(a.span, n),
+            None => unexpected_arg_diags(a.span),
+        });
     }
     Ok(Value::Content(Content::Transform(Arc::new(TransformElem { operation, body }))))
 }

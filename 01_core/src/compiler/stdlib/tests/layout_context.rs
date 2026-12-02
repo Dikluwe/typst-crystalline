@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_context.md
-//! @prompt-hash e92295d2
+//! @prompt-hash e98078c6
 //! @layer L1
 //! @updated 2026-09-26
 
 use super::*;
+use crate::entities::source_result::described;
 
 #[test]
 fn p218_native_columns_count_valido_sem_gutter() {
@@ -509,7 +510,7 @@ fn ts1_text_none_is_empty_and_body_is_required() {
     assert!(c.plain_text().is_empty());
     let errors =
         native_text(&mut ctx, &p(vec![]), &null_world(), test_file_id()).unwrap_err();
-    assert_eq!(errors[0].message.as_str(), "missing argument: body");
+    assert_eq!(described(&errors[0]), "MissingArgument(body)");
 }
 
 #[test]
@@ -520,5 +521,5 @@ fn ts1_named_size_does_not_consume_positional_length() {
         p(vec![Value::Length(Length::pt(18.0)), Value::Content(Content::text("A"))]);
     args.named.insert("size".into(), Value::Length(Length::pt(20.0)));
     let errors = native_text(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
-    assert_eq!(errors[0].message.as_str(), "expected content, found length");
+    assert_eq!(described(&errors[0]), "ExpectedFound(content, length)");
 }

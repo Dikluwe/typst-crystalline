@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/figure_image
-Hash do Código: ce70c1ea
+Hash do Código: 6a899bd2
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/figure_image.rs`
@@ -91,3 +91,7 @@ Before implementation, add module RED assertions for file/bytes SVG/SVGZ admissi
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Apply the approved SVG extension while preserving original source and existing raster behavior.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

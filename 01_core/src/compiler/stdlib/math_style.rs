@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/math_style.md
-//! @prompt-hash ba3554ad
+//! @prompt-hash d5ef7d71
 //! @layer L1
 //! @updated 2026-08-31
 //!
@@ -11,13 +11,16 @@
 //! específicos. Composição (inner-wins no mesmo eixo; eixos ortogonais
 //! preservados) resolvida em `MathLayouter` (P311b.4/P1291).
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::compiler::stdlib::{
+    found_diags, missing_arg_diags, positional_named_diag, unexpected_arg_diags,
+    unexpected_named_diag,
+};
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::math_style::MathStyleKind;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -48,16 +51,9 @@ fn wrap_math_style(
             if key.as_str() != "cramped" {
                 let diagnostic =
                     if matches!(name, "mono" | "script") && key.as_str() == "body" {
-                        SourceDiagnostic::error(
-                            diagnostic_span,
-                            "the argument `body` is positional",
-                        )
-                        .with_hint("try removing `body:`")
+                        positional_named_diag(diagnostic_span, "body")
                     } else {
-                        SourceDiagnostic::error(
-                            diagnostic_span,
-                            format!("unexpected argument: {key}"),
-                        )
+                        unexpected_named_diag(diagnostic_span, key)
                     };
                 return Err(vec![diagnostic]);
             }
@@ -65,10 +61,7 @@ fn wrap_math_style(
         match args.named.get("cramped") {
             Some(Value::Bool(b)) => Some(*b),
             Some(other) => {
-                return Err(vec![SourceDiagnostic::error(
-                    diagnostic_span,
-                    format!("expected boolean, found {}", vanilla_type_name(other)),
-                )]);
+                return Err(found_diags(diagnostic_span, &["boolean"], other));
             }
             None => Some(default),
         }
@@ -76,16 +69,9 @@ fn wrap_math_style(
         if let Some(key) = args.named.keys().next() {
             let diagnostic =
                 if matches!(name, "mono" | "script") && key.as_str() == "body" {
-                    SourceDiagnostic::error(
-                        diagnostic_span,
-                        "the argument `body` is positional",
-                    )
-                    .with_hint("try removing `body:`")
+                    positional_named_diag(diagnostic_span, "body")
                 } else {
-                    SourceDiagnostic::error(
-                        diagnostic_span,
-                        format!("unexpected argument: {key}"),
-                    )
+                    unexpected_named_diag(diagnostic_span, key)
                 };
             return Err(vec![diagnostic]);
         }
@@ -93,10 +79,7 @@ fn wrap_math_style(
     };
 
     if args.items.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            diagnostic_span,
-            "unexpected argument".to_string(),
-        )]);
+        return Err(unexpected_arg_diags(diagnostic_span));
     }
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
@@ -107,20 +90,14 @@ fn wrap_math_style(
         // `00_nucleo/prompts/core/compiler/stdlib/math_style.md`.
         Some(Value::Str(s)) => Content::MathText(s.as_str().into()),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                diagnostic_span,
-                format!("expected content, found {}", vanilla_type_name(other)),
-            )])
+            return Err(found_diags(diagnostic_span, &["content"], other))
         }
         // **P811** — paridade vanilla medida (`$ frak() $` →
         // `error: missing argument: body`). Antes: `Content::Empty`
         // silencioso — uma equação vazia chegava ao export e produzia um
         // PDF inválido (kid inexistente no /Pages).
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                diagnostic_span,
-                "missing argument: body".to_string(),
-            )])
+            return Err(missing_arg_diags(diagnostic_span, "body"))
         }
     };
     Ok(Value::Content(Content::math_styled(kind, bold, italic, body, cramped)))

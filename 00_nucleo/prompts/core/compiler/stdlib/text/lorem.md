@@ -1,5 +1,5 @@
 # L0 — stdlib/text/lorem
-Hash do Código: 3e5b12a4
+Hash do Código: 6da27686
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/lorem-chain.toml sha256:99b63160c9d2306e1be6dac120c3b856572140f907af893724409093422bd6ee
@@ -55,3 +55,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `lorem()` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `NumberMustBeAtLeastZero`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

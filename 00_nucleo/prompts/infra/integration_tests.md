@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 77b324d1
+Hash do Código: b1ae5c8a
 
 
 
@@ -377,3 +377,5 @@ the failed validation and its source state unchanged.
 ## Diagnostic catalog migration (ADR-0133)
 
 The pipeline tests that check the `target()` context error and the non-element `query` function error assert the keys (`ContextRequired` with its hint, `OnlyElementFunctionsAsSelectors`) instead of the text, because those diagnostics are keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch4`: the tests of this owner read the migrated diagnostics (`panic`, the Hebrew-zero warning, `format.svg()`) through a local `diag_text` helper that renders a keyed message as `Key(args)`, instead of reading the empty `message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

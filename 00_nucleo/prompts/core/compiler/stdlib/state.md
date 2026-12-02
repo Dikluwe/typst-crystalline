@@ -1,5 +1,5 @@
 # L0 — state object and methods
-Hash do Código: 0fba487c
+Hash do Código: 65dc2991
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/state/language-semantics.toml sha256:58a1e343cd346a842c0e0a2760c8b7438e89054b228d00a1b4972019320996e5
@@ -31,3 +31,7 @@ Record only actually executed reads in approved EvalContext-local observation st
 R1–R12 functional RED before code: unread callback, distinct same-key reader init 1/10 after+1, Func/Set/Func, reused occurrence, future-key callback error, lexical capture/context restore even error; controls for legacy no-actions/None/init/label and display coercions/once/error. State before/after Element, moved/absent labels and callback nested reads preserve selected-replay behavior without new selection. Basic constructor/update/get/context/display/distinct keys remain. No incidental universal State/closure/show-scope repair, no extra approved public surface.
 
 Valid 1:1/pins before owner-restricted reseal; build/workspace/doctests/strict Clippy/Rustdoc/fmt/strict-reverse V1/V5/V15/V26/V16 no increase, sequential 12GiB/High8GiB/swap0/jobs1. debug 0/incremental0 is validation-only, measured resources not inferred representation gain. Preserve all unrelated renderer/phase/callback boundaries.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `state` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`); a read outside `context` reports `ContextRequired` with its two hints. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

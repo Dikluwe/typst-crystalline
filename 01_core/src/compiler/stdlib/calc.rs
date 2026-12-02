@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc.md
-//! @prompt-hash b7f3ada3
+//! @prompt-hash 4cdbf3a3
 //! @layer L1
 //! @updated 2026-05-20
 //!
@@ -2741,7 +2741,7 @@ mod p1333_tests {
                 assert!(warnings.is_empty());
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1);
-                assert_eq!(errors[0].message, "panicked with: p1333-eager");
+                assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(p1333-eager)");
                 assert_eq!(errors[0].severity, Severity::Error);
                 assert!(errors[0].hints.is_empty());
             }

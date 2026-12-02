@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/transforms
-Hash do Código: 5c7dccf2
+Hash do Código: 13c96ef5
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/transforms.rs`
@@ -59,3 +59,7 @@ zero, false, auto, partial axes, units, leftovers, causal spans, string/none bod
 and maps preserving operation. X3–X5 remain in the approved contract and are
 still to be completed within that same materialization scope; they are not
 silently closed by X1/X2 approval or this documentary consolidation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

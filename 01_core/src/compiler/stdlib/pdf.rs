@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/pdf.md
-//! @prompt-hash 4dcce226
+//! @prompt-hash 6d300cb8
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -19,7 +19,6 @@
 
 #[cfg(test)]
 use crate::entities::source_result::described;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::compiler_features::{Feature, Features};
@@ -29,7 +28,11 @@ use crate::entities::elements::pdf_attach::{AttachedFileRelationship, PdfAttachE
 use crate::entities::elements::table_cell::{TableCellKind, TableHeaderScope};
 use crate::entities::file_id::FileId;
 use crate::entities::func::{FormatElementKind, Func, NativeFunc};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, external_diags, found_diags, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -78,7 +81,7 @@ fn native_pdf_root(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), "cannot be constructed manually")])
+    Err(key_diags(Span::detached(), MessageKey::CannotBeConstructedManually, vec![]))
 }
 
 pub(crate) fn native_pdf_table_summary(
@@ -89,27 +92,24 @@ pub(crate) fn native_pdf_table_summary(
 ) -> SourceResult<Value> {
     for key in args.named.keys() {
         if key.as_str() != "summary" {
-            return super::err(format!("unexpected argument: {key}"));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     let summary = match args.named.get("summary") {
         None => None,
         Some(Value::Str(value)) => Some(value.clone()),
         Some(other) => {
-            return super::err(format!(
-                "expected string, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["string"], other))
         }
     };
     let Some(table) = args.items.first() else {
-        return super::err("missing argument: table");
+        return Err(missing_arg_diags(Span::detached(), "table"));
     };
     let Value::Content(Content::Table(table)) = table else {
-        return super::err("expected table");
+        return Err(vec![expected_diag(Span::detached(), &["table"])]);
     };
     if args.items.len() != 1 {
-        return super::err("unexpected argument");
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let mut table = (**table).clone();
     table.summary = summary;
@@ -124,7 +124,7 @@ pub(crate) fn native_pdf_header_cell(
 ) -> SourceResult<Value> {
     for key in args.named.keys() {
         if !matches!(key.as_str(), "level" | "scope") {
-            return super::err(format!("unexpected argument: {key}"));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     let level = match args.named.get("level") {
@@ -133,14 +133,11 @@ pub(crate) fn native_pdf_header_cell(
             if *value > 0 && *value <= u32::MAX as i64 {
                 *value as u32
             } else {
-                return super::err("number must be positive");
+                return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
             }
         }
         Some(other) => {
-            return super::err(format!(
-                "expected integer, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["integer"], other))
         }
     };
     let scope = match args.named.get("scope") {
@@ -149,20 +146,17 @@ pub(crate) fn native_pdf_header_cell(
         Some(Value::Str(value)) if value.as_str() == "column" => TableHeaderScope::Column,
         Some(Value::Str(value)) if value.as_str() == "row" => TableHeaderScope::Row,
         Some(Value::Str(_)) => {
-            return super::err("expected \"both\", \"column\", or \"row\"")
+            return Err(vec![expected_diag(Span::detached(), SCOPES)])
         }
         Some(other) => {
-            return super::err(format!(
-                "expected \"both\", \"column\", or \"row\", found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), SCOPES, other))
         }
     };
     let Some(value) = args.items.first() else {
-        return super::err("missing argument: cell");
+        return Err(missing_arg_diags(Span::detached(), "cell"));
     };
     if args.items.len() != 1 {
-        return super::err("unexpected argument");
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let mut cell = crate::compiler::eval::table::normalize_table_cell(value)?;
     cell.kind = TableCellKind::Header { level, scope };
@@ -176,16 +170,16 @@ pub(crate) fn native_pdf_data_cell(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if args.named.contains_key("cell") {
-        return super::err("the argument `cell` is positional");
+        return Err(vec![positional_named_diag(Span::detached(), "cell")]);
     }
     if let Some(key) = args.named.keys().next() {
-        return super::err(format!("unexpected argument: {key}"));
+        return Err(unexpected_named_diags(Span::detached(), key));
     }
     let Some(value) = args.items.first() else {
-        return super::err("missing argument: cell");
+        return Err(missing_arg_diags(Span::detached(), "cell"));
     };
     if args.items.len() != 1 {
-        return super::err("unexpected argument");
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let mut cell = crate::compiler::eval::table::normalize_table_cell(value)?;
     cell.kind = TableCellKind::Data;
@@ -202,71 +196,53 @@ pub(crate) fn native_pdf_attach(
 ) -> SourceResult<Value> {
     for key in args.named.keys() {
         if !matches!(key.as_str(), "relationship" | "mime-type" | "description") {
-            return super::err(format!("unexpected argument: {key}"));
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     let Some(path_value) = args.items.first() else {
-        return super::err("missing argument: path");
+        return Err(missing_arg_diags(Span::detached(), "path"));
     };
     let Value::Str(path) = path_value else {
-        return super::err(format!(
-            "expected path or string, found {}",
-            vanilla_type_name(path_value)
-        ));
+        return Err(found_diags(Span::detached(), &["path", "string"], path_value));
     };
     if args.items.len() > 2 {
-        return super::err(format!(
-            "unexpected argument: {}",
-            vanilla_type_name(&args.items[2])
-        ));
+        return Err(unexpected_arg_diags(Span::detached()));
     }
     let data = match args.items.get(1) {
         Some(Value::Bytes(bytes)) => std::sync::Arc::new(bytes.as_slice().to_vec()),
         Some(other) => {
-            return super::err(format!(
-                "expected bytes, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["bytes"], other))
         }
         None => world
             .read_bytes(current_file, path.as_str())
-            .map_err(|message| vec![SourceDiagnostic::error(args.span, message)])?,
+            .map_err(|message| external_diags(args.span, message))?,
     };
     let relationship = match args.named.get("relationship") {
         None | Some(Value::None) => None,
         Some(Value::Str(value)) => Some(
             AttachedFileRelationship::parse(value).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    args.span,
-                    "expected \"source\", \"data\", \"alternative\", \"supplement\", or none",
-                )]
+                vec![expected_diag(args.span, RELATIONSHIPS)]
             })?,
         ),
-        Some(_) => {
-            return super::err(
-                "expected \"source\", \"data\", \"alternative\", \"supplement\", or none",
-            )
+        Some(other) => {
+            return Err(found_diags(Span::detached(), RELATIONSHIPS, other))
         }
     };
     let mime_type = match args.named.get("mime-type") {
         None | Some(Value::None) => None,
         Some(Value::Str(value)) if valid_mime_type(value) => Some(value.clone()),
-        Some(Value::Str(_)) => return super::err("invalid mime type"),
+        Some(Value::Str(_)) => {
+            return Err(key_diags(Span::detached(), MessageKey::InvalidMimeType, vec![]))
+        }
         Some(other) => {
-            return super::err(format!(
-                "expected string or none, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["string", "none"], other))
         }
     };
     let description = match args.named.get("description") {
         None | Some(Value::None) => None,
         Some(Value::Str(value)) => Some(value.clone()),
         Some(other) => {
-            return super::err(format!(
-                "expected string or none, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), &["string", "none"], other))
         }
     };
 
@@ -315,9 +291,27 @@ const ARTIFACT_KINDS: &[&str] = &[
 /// Mensagem de cast do vanilla para valor fora do domínio de `ArtifactKind`
 /// (medida em P826: string inválida sem sufixo "found"; outro tipo com
 /// sufixo `, found {tipo}` — mesma convenção de `encoding:` em P824).
-const ARTIFACT_KIND_EXPECTED: &str = "expected \"header\", \"footer\", \"watermark\", \
-     \"page-number\", \"line-number\", \"redaction\", \"bates\", \"page\", \
-     \"pagination-other\", \"layout\", \"background\", or \"other\"";
+const ARTIFACT_KIND_EXPECTED: &[&str] = &[
+    "\"header\"",
+    "\"footer\"",
+    "\"watermark\"",
+    "\"page-number\"",
+    "\"line-number\"",
+    "\"redaction\"",
+    "\"bates\"",
+    "\"page\"",
+    "\"pagination-other\"",
+    "\"layout\"",
+    "\"background\"",
+    "\"other\"",
+];
+
+/// Accepted values of `pdf.header-cell(scope:)`.
+const SCOPES: &[&str] = &["\"both\"", "\"column\"", "\"row\""];
+
+/// Accepted values of `pdf.attach(relationship:)`.
+const RELATIONSHIPS: &[&str] =
+    &["\"source\"", "\"data\"", "\"alternative\"", "\"supplement\"", "none"];
 
 /// Constrói o carrier semântico de `pdf.artifact(body, kind:)`.
 ///
@@ -335,20 +329,16 @@ pub(crate) fn native_pdf_artifact(
         Some(Value::Str(s)) if ARTIFACT_KINDS.contains(&s.as_str()) => {
             ArtifactKind::parse(s).unwrap_or(ArtifactKind::Other)
         }
-        Some(Value::Str(_)) => return super::err(ARTIFACT_KIND_EXPECTED.to_string()),
+        Some(Value::Str(_)) => {
+            return Err(vec![expected_diag(Span::detached(), ARTIFACT_KIND_EXPECTED)])
+        }
         Some(other) => {
-            return super::err(format!(
-                "{ARTIFACT_KIND_EXPECTED}, found {}",
-                vanilla_type_name(other)
-            ))
+            return Err(found_diags(Span::detached(), ARTIFACT_KIND_EXPECTED, other))
         }
     };
     for key in args.named.keys() {
         if key.as_str() != "kind" {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("argumento nomeado inesperado: '{key}'"),
-            )]);
+            return Err(unexpected_named_diags(Span::detached(), key));
         }
     }
     match args.items.as_slice() {
@@ -358,11 +348,9 @@ pub(crate) fn native_pdf_artifact(
                 body: body.clone(),
             })))
         }
-        [other] => {
-            super::err(format!("expected content, found {}", vanilla_type_name(other)))
-        }
-        [] => super::err("missing argument: body"),
-        _ => super::err("unexpected argument"),
+        [other] => Err(found_diags(Span::detached(), &["content"], other)),
+        [] => Err(missing_arg_diags(Span::detached(), "body")),
+        _ => Err(unexpected_arg_diags(Span::detached())),
     }
 }
 
@@ -495,9 +483,9 @@ mod tests_p826 {
         .unwrap_err();
         assert_eq!(
             described(&e[0]).to_string(),
-            "External(expected \"header\", \"footer\", \"watermark\", \"page-number\", \
-             \"line-number\", \"redaction\", \"bates\", \"page\", \
-             \"pagination-other\", \"layout\", \"background\", or \"other\")"
+            "Expected(\"header\"|\"footer\"|\"watermark\"|\"page-number\"|\"line-number\"|\
+             \"redaction\"|\"bates\"|\"page\"|\"pagination-other\"|\"layout\"|\
+             \"background\"|\"other\")"
         );
     }
 
@@ -511,7 +499,7 @@ mod tests_p826 {
             test_file_id(),
         )
         .unwrap_err();
-        assert!(described(&e[0]).ends_with(", found integer)"), "msg: {}", described(&e[0]));
+        assert!(described(&e[0]).ends_with(", integer)"), "msg: {}", described(&e[0]));
     }
 
     /// P826 — named arg desconhecido continua rejeitado.
@@ -697,7 +685,7 @@ mod p1471_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "pdf() em {features:?}: {errors:?}");
             assert_eq!(
-                described(&errors[0]), "cannot be constructed manually",
+                described(&errors[0]), "CannotBeConstructedManually",
                 "pdf() em {features:?}"
             );
         }

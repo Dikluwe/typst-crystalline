@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 1a0559e8
+//! @prompt-hash 8f1f2be8
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -518,6 +518,96 @@ message_keys! {
     /// Crystalline-only: the heading level is limited to 1 through 6.
     /// `heading level must be at most 6`.
     HeadingLevelTooLarge,
+    /// `assertion failed`.
+    AssertionFailed,
+    /// `assertion failed: {0}`.
+    AssertionFailedMessage,
+    /// `equality assertion failed: value {0} was not equal to {1}`.
+    EqualityAssertionFailed,
+    /// `equality assertion failed: {0}`.
+    EqualityAssertionFailedMessage,
+    /// `inequality assertion failed: value {0} was equal to {1}`.
+    InequalityAssertionFailed,
+    /// `inequality assertion failed: {0}`.
+    InequalityAssertionFailedMessage,
+    /// `panicked`.
+    Panicked,
+    /// `panicked with: {0}`.
+    PanickedWith,
+    /// `label name must not be empty`.
+    LabelNameEmpty,
+    /// ``use `label({0})` to create a label``.
+    TryLabelFunction,
+    /// ``the numeral system `hebrew` cannot represent zero``.
+    HebrewCannotRepresentZero,
+    /// ``the number {0} is too large to be represented with the `arabic.o` numeral system``.
+    NumeralTooLargeCircled,
+    /// `this will become a hard error in the future`.
+    WillBecomeHardError,
+    /// Crystalline-only: the language accepts a pattern without a counting symbol.
+    /// `numbering pattern must contain a counting symbol such as '1', 'a', or 'i'`.
+    NumberingPatternNoSymbol,
+    /// Crystalline-only: the world has no plugin host.
+    /// `plugins are not supported by this world`.
+    PluginsUnsupported,
+    /// `expected plugin function`.
+    ExpectedPluginFunction,
+    /// `array must contain exactly two items`.
+    ArrayTwoItems,
+    /// `the first item determines the value for the X axis and the second item the value for the Y axis`.
+    ArrayAxesHint,
+    /// `a length needs a unit - did you mean {0}pt?`.
+    TryLengthUnit,
+    /// Crystalline-only: ADR-0054 leaves a gradient body of a tiling out of scope.
+    /// `a gradient is not supported as the body of a tiling`.
+    TilingGradientUnsupported,
+    /// Crystalline-only: the language does not reject a non-finite angle.
+    /// `angle must be finite`.
+    AngleMustBeFinite,
+    /// `tile size must be non-zero and non-infinite`.
+    TileSizeNonZero,
+    /// `tile size must be absolute`.
+    TileSizeAbsolute,
+    /// `tile spacing must be absolute`.
+    TileSpacingAbsolute,
+    /// `tile offset must not be font-relative`.
+    TileOffsetNotFontRelative,
+    /// Crystalline-only: a named argument the language has but this implementation leaves out of scope.
+    /// ``the argument `{0}` is not supported``.
+    NamedArgumentUnsupported,
+    /// Crystalline-only: the global `replace` has no vanilla counterpart.
+    /// `pattern must not be empty`.
+    ReplacePatternEmpty,
+    /// `invalid mime type`.
+    InvalidMimeType,
+    /// `symbol {0} is not callable`.
+    SymbolNotCallable,
+    /// ``expected `top` or `bottom`, found {0}``.
+    ExpectedTopBottomFound,
+    /// `unknown image format`.
+    UnknownImageFormat,
+    /// `failed to decode image (format does not match file extension)`.
+    ImageFormatMismatch,
+    /// Crystalline-only: the language embeds a PDF page as an image.
+    /// `PDF images are not supported yet`.
+    PdfImagesUnsupported,
+    /// Crystalline-only: the language accepts a tiling as text fill.
+    /// `a tiling is not supported as a text fill`.
+    TilingTextFillUnsupported,
+    /// `text direction must be horizontal`.
+    TextDirectionHorizontal,
+    /// `gradients and tilings on text must be relative to the parent`.
+    TextPaintRelativeParent,
+    /// ``make sure to set `relative: auto` on your text fill``.
+    TrySetRelativeAuto,
+    /// Crystalline-only: the language clamps the weight instead of rejecting it.
+    /// `font weight must be between 100 and 900`.
+    FontWeightOutOfRange,
+    /// `font fallback list must not be empty`.
+    FontFallbackEmpty,
+    /// Crystalline-only: the language names this field `name`, not `family`.
+    /// `font dictionary must contain a family`.
+    FontDictFamilyMissing,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).

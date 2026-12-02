@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/transforms.md
-//! @prompt-hash e9c5470e
+//! @prompt-hash 8495d634
 //! @layer L1
 //! @updated 2026-09-26
 
 use super::*;
+use crate::entities::source_result::described;
 use crate::entities::layout_types::{Angle, Length, Ratio};
 
 #[test]
@@ -174,7 +175,7 @@ fn typed_transform_type_errors_keep_the_value_span() {
         ],
     );
     let errors = native_move(&mut ctx, &args, &null_world(), file).unwrap_err();
-    assert_eq!(errors[0].message, "expected relative length, found integer");
+    assert_eq!(described(&errors[0]), "ExpectedFound(relative length, integer)");
     assert_eq!(errors[0].span, value_span);
 }
 

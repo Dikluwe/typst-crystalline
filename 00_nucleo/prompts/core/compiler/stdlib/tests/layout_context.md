@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/layout_context
-Hash do Código: a2fd1a1d
+Hash do Código: 9ae6d2aa
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/layout_context.rs`
@@ -52,3 +52,7 @@ Change only test fixtures/adapters from Style::Size(Pt) to Size(absolute Length)
 and StyleDelta.size expectations to Option<Length>. Preserve language observations
 and existing functional contracts; never replace correct geometry with snapshots
 of the new representation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

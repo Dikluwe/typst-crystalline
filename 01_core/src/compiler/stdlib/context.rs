@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/context.md
-//! @prompt-hash d6cbba20
+//! @prompt-hash d7dfbac9
 //! @layer L1
 //! @updated 2026-06-30
 //!
@@ -17,7 +17,7 @@ use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
-use super::err;
+use super::{arity_diags, found_diags};
 
 /// `context(body)` → `Content::ContextBlock`.
 pub fn native_context(
@@ -35,11 +35,8 @@ pub fn native_context(
                 closure: func.clone(),
             }))))
         }
-        [other] => err(format!(
-            "context() requer função (corpo em bloco), recebeu {}",
-            other.type_name()
-        )),
-        _ => err(format!("context() requer 1 argumento, recebeu {}", args.items.len())),
+        [other] => Err(found_diags(args.span, &["function"], other)),
+        items => Err(arity_diags(args.span, items.len(), &["body"])),
     }
 }
 

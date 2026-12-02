@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/ref.md
-//! @prompt-hash a263555c
+//! @prompt-hash 62707e19
 //! @layer L1
 //! @updated 2026-06-25
 //!
@@ -11,7 +11,10 @@ use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, found_diags,
+};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -29,23 +32,22 @@ pub fn native_ref(
     let name = match args.items.first() {
         Some(Value::Str(s)) if !s.is_empty() => s.clone(),
         Some(Value::Str(_)) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(vec![found_diag(
                 Span::detached(),
-                "ref() nome não pode ser vazio".to_string(),
-            )])
+                &["label"],
+                &Value::Str(String::new().into()),
+            )
+            .with_hint_key(Message::new(
+                MessageKey::TryLabelFunction,
+                vec![MessageArg::Repr("\"\"".to_string())],
+            ))])
         }
         Some(Value::Label(label)) => label.0.as_str().into(),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("ref() espera label ou string, recebeu {}", other.type_name()),
-            )])
+            return Err(found_diags(Span::detached(), &["label"], other))
         }
         None => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "ref() exige nome como argumento posicional".to_string(),
-            )])
+            return Err(arity_diags(Span::detached(), 0, &["target"]))
         }
     };
 
@@ -54,13 +56,11 @@ pub fn native_ref(
         Some(Value::Str(s)) => Some(Content::text(s.clone())),
         Some(Value::None) => Some(Content::Empty),
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
+            return Err(found_diags(
                 Span::detached(),
-                format!(
-                    "ref() espera supplement como content, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+                &["content", "function", "none", "auto"],
+                other,
+            ))
         }
         None => None,
     };
@@ -74,13 +74,11 @@ pub fn native_ref(
             crate::entities::elements::r#ref::RefForm::Page
         }
         Some(other) => {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "ref() espera form como \"normal\" ou \"page\", recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            let accepted: &[&str] = &["\"normal\"", "\"page\""];
+            return Err(match other {
+                Value::Str(_) => vec![expected_diag(Span::detached(), accepted)],
+                other => vec![found_diag(Span::detached(), accepted, other)],
+            })
         }
     };
 

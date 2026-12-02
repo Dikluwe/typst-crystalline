@@ -1,5 +1,5 @@
 # L0 — stdlib/math_style — mathematical style constructors
-Hash do Código: 4bc93843
+Hash do Código: 62f6a799
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/math_style.rs`
@@ -46,3 +46,7 @@ Composition is MathLayouter's responsibility: inner same-axis setter wins, ortho
 ## Acceptance and limits
 
 Test direct Content/Str MathText wrapping, nested axis precedence/orthogonal flags, absent/extra/unknown/wrong-type body, four cramped defaults/overrides/types, global-qualified pointer identities and exact span/hint restrictions. Preserve public signatures/pipeline/1:1 ownership/hash lineage/build/full suite/lint. No declared historical completion count substitutes current scope, and unmeasured qualified routes/full math rendering remain excluded.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of the math style functions are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` with its hint). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

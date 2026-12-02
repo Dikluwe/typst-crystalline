@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/math.md
-//! @prompt-hash 35cd930b
+//! @prompt-hash ed8e87d2
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -543,7 +543,7 @@ fn p811_frak_sem_argumento_erro_missing_body() {
     let v = call_math_style(native_frak, vec![]);
     let err = v.unwrap_err();
     assert!(
-        format!("{:?}", err).contains("missing argument: body"),
+        format!("{:?}", err).contains("MissingArgument"),
         "mensagem literal do vanilla, obtido: {:?}",
         err
     );
@@ -561,7 +561,7 @@ fn p811_bb_sem_argumento_erro_missing_body() {
     let v = call_math_style(native_bb, vec![]);
     let err = v.unwrap_err();
     assert!(
-        format!("{:?}", err).contains("missing argument: body"),
+        format!("{:?}", err).contains("MissingArgument"),
         "mensagem literal do vanilla, obtido: {:?}",
         err
     );

@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 417f17ce
+Hash do Código: 08d5709d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -93,3 +93,7 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Named fill accepts Color and Gradient; positional fill selects the first Color or Gradient. A gradient with explicit relative self is rejected at its argument with `gradients and tilings on text must be relative to the parent` and hint `make sure to set `relative: auto` on your text fill`. Tiling keeps the previous error. Other values keep the paint cast error.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `text()` are keyed (`ExpectedFound`, `Expected` with the quoted weight and style names, `PositionalNamed`, `MissingArgument`, `UnexpectedNamedArgument`, `TextDirectionHorizontal`, `TextPaintRelativeParent` with `TrySetRelativeAuto`, `FontFallbackEmpty`, and the crystalline-only `TilingTextFillUnsupported`, `FontWeightOutOfRange`, `FontDictFamilyMissing`); the language-code error of `Lang` is `External`. The length and edge errors still come from `compiler/eval/rules.rs`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

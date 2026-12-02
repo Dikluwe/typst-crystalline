@@ -1,5 +1,5 @@
 # L0 — stdlib/visualize — tiling constructor
-Hash do Código: c98f5ef2
+Hash do Código: 1934a0bb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -78,3 +78,7 @@ representation is exclusively owned by core/entities/tiling.md.
 Tiling file access errors are reported as the world gives them, without a `tiling()` prefix.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `tiling()` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `ArrayTwoItems` with `ArrayAxesHint`, `TileSizeNonZero`, `TileSizeAbsolute`, `TileSpacingAbsolute`, `TileOffsetNotFontRelative`, and the crystalline-only `TilingGradientUnsupported` and `AngleMustBeFinite`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

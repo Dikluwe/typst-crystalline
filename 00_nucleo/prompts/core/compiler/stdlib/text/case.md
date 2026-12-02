@@ -1,5 +1,5 @@
 # L0 — stdlib/text/case
-Hash do Código: 67c053d7
+Hash do Código: 980fcca7
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/case.rs`
@@ -17,3 +17,7 @@ replace requires source: Str|Content, pattern: Str, replacement: Str as three po
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, with no productive-code change. Preserve pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `upper`, `lower` and `replace` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, and the crystalline-only `ReplacePatternEmpty`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

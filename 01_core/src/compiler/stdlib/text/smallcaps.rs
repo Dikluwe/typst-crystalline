@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/smallcaps.md
-//! @prompt-hash 7e1666f1
+//! @prompt-hash 3b0d10f9
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -14,7 +14,8 @@ use crate::compiler::stdlib::expect_no_named;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{found_diags, missing_arg_diags, unexpected_arg_diags};
+use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
 // ── Passo 408 — `smallcaps(body)` ───────────────────────────────────────────
@@ -41,28 +42,13 @@ pub fn native_smallcaps(
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
         [other] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "smallcaps() espera content ou string, recebeu {}",
-                    other.type_name()
-                ),
-            )])
+            return Err(found_diags(args.span, &["content"], other))
         }
         [] => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "smallcaps() exige body como argumento posicional".to_string(),
-            )])
+            return Err(missing_arg_diags(args.span, "body"))
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                format!(
-                    "smallcaps() recebeu {} argumentos posicionais (espera 1)",
-                    args.items.len()
-                ),
-            )])
+            return Err(unexpected_arg_diags(args.span))
         }
     };
 

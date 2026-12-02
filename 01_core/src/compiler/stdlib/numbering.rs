@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/numbering.md
-//! @prompt-hash a2e0e334
+//! @prompt-hash b486e90f
 //! @layer L1
 //! @updated 2026-07-23
 //!
@@ -14,7 +14,10 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{found_diags, key_diags};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -61,10 +64,7 @@ pub fn native_numbering(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            "numbering() exige pelo menos 1 argumento (o padrão)".to_string(),
-        )]);
+        return Err(crate::compiler::stdlib::missing_arg_diags(args.span, "numbering"));
     }
 
     let pattern_val = &args.items[0];
@@ -77,23 +77,15 @@ pub fn native_numbering(
                 if *n >= 0 {
                     numbers.push(*n as u32);
                 } else {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(key_diags(
                         args.span,
-                        format!(
-                            "numbering(): números devem ser não-negativos, recebeu {}",
-                            n
-                        ),
-                    )]);
+                        MessageKey::NumberMustBeAtLeastZero,
+                        vec![],
+                    ));
                 }
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!(
-                        "numbering(): esperado inteiros como números, recebeu {}",
-                        other.type_name()
-                    ),
-                )]);
+                return Err(found_diags(args.span, &["integer"], other));
             }
         }
     }
@@ -117,13 +109,7 @@ pub fn native_numbering(
             let formatted = format_pattern(engine, args.span, pat.as_str(), &numbers)?;
             Ok(Value::Str(formatted.into()))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "numbering(): esperado padrão (string ou função), recebeu {}",
-                other.type_name()
-            ),
-        )]),
+        other => Err(found_diags(args.span, &["string", "function"], other)),
     }
 }
 
@@ -156,10 +142,7 @@ pub(crate) fn format_pattern(
     let suffix = &pat[handled..];
 
     if pieces.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "padrão de numeração inválido (deve conter pelo menos um símbolo de contagem como '1', 'a', 'i', etc.)".to_string(),
-        )]);
+        return Err(key_diags(span, MessageKey::NumberingPatternNoSymbol, vec![]));
     }
 
     let mut result = String::new();
@@ -258,10 +241,12 @@ fn format_numeral(
         'I' => Ok(to_roman_numeral(n, true)),
         'א' => {
             if n == 0 {
-                engine.sink.warn_note(
-                    span,
-                    "the numeral system `hebrew` cannot represent zero",
-                    "",
+                engine.sink.warn_diagnostic(
+                    SourceDiagnostic::warning_key(
+                        span,
+                        Message::new(MessageKey::HebrewCannotRepresentZero, vec![]),
+                    )
+                    .with_hint_key(Message::new(MessageKey::WillBecomeHardError, vec![])),
                 );
                 Ok("0".to_string())
             } else {
@@ -274,10 +259,16 @@ fn format_numeral(
         // `arabic.o` numeral system" + fallback decimal.
         '①' => {
             if n > 50 {
-                let msg = format!(
-                    "the number {n} is too large to be represented with the `arabic.o` numeral system"
+                engine.sink.warn_diagnostic(
+                    SourceDiagnostic::warning_key(
+                        span,
+                        Message::new(
+                            MessageKey::NumeralTooLargeCircled,
+                            vec![MessageArg::Int(i64::from(n))],
+                        ),
+                    )
+                    .with_hint_key(Message::new(MessageKey::WillBecomeHardError, vec![])),
                 );
-                engine.sink.warn_note(span, &msg, "");
                 Ok(n.to_string())
             } else {
                 Ok(to_circled_number(n))

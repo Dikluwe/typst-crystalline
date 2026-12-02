@@ -1,5 +1,5 @@
 # L0 — stdlib/eval
-Hash do Código: a357932d
+Hash do Código: 3c0aa185
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/eval.rs`
@@ -21,3 +21,7 @@ Preserve the fresh-scope contract even when archived probes used caller-visible 
 ## Acceptance
 
 Preserve the specified language semantics, syntax, morphology, diagnostics, spans, defaults and public identities. Do not change signatures, compatibility, feature defaults or phase ownership through this documentary revision. Shared pinned claims remain authoritative; this prompt owns only its exclusive consumer. Architectural decisions follow ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `eval` are keyed (`Expected`/`ExpectedFound` with the quoted modes, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`); the parser's own message and hints of an evaluated string are carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

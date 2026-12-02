@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/smartquote.md
-//! @prompt-hash 8ec38a87
+//! @prompt-hash c39db407
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -14,7 +14,8 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::smartquote::SmartQuoteElem;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{found_diags, unexpected_arg_diags, unexpected_named_diags};
+use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
 // Preserve explicit fields, including disabled, until the target renders them.
@@ -26,13 +27,7 @@ pub fn native_smartquote(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
-            format!(
-                "smartquote() não aceita argumentos posicionais (recebeu {})",
-                args.items.len()
-            ),
-        )]);
+        return Err(unexpected_arg_diags(args.span));
     }
 
     let mut double = None;
@@ -45,37 +40,19 @@ pub fn native_smartquote(
             "double" => match value {
                 Value::Bool(b) => double = Some(*b),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "smartquote(double:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             "enabled" => match value {
                 Value::Bool(b) => enabled = Some(*b),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "smartquote(enabled:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             "alternative" => match value {
                 Value::Bool(value) => alternative = Some(*value),
                 other => {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "smartquote(alternative:) espera bool, recebeu {}",
-                            other.type_name()
-                        ),
-                    )])
+                    return Err(found_diags(args.span, &["boolean"], other))
                 }
             },
             "quotes" => {
@@ -84,10 +61,7 @@ pub fn native_smartquote(
                 )?);
             }
             other => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("smartquote(): argumento nomeado inesperado '{}'", other),
-                )])
+                return Err(unexpected_named_diags(args.span, other))
             }
         }
     }

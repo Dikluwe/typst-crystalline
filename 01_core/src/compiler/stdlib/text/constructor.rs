@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash 9b748599
+//! @prompt-hash 4157ab70
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -12,7 +12,7 @@
 use std::str::FromStr;
 
 use crate::compiler::eval::rules::{
-    edge_cast_error, expected_length_error, type_mismatch, VANILLA_TEXT_SET_PROPS,
+    edge_cast_error, expected_length_error, VANILLA_TEXT_SET_PROPS,
 };
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
@@ -22,10 +22,31 @@ use crate::entities::font_book::FontWeight;
 use crate::entities::font_list::{FontFamily, FontList};
 use crate::entities::lang::Lang;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{
+    expected_diag, external_diags, found_diags, key_diag, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
+};
+use crate::entities::source_result::{Message, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::style::{Style, Styles};
 use crate::entities::value::Value;
+
+/// Accepted values of `text(weight:)`.
+const WEIGHT_NAMES: &[&str] = &[
+    "integer",
+    "\"thin\"",
+    "\"extralight\"",
+    "\"light\"",
+    "\"regular\"",
+    "\"medium\"",
+    "\"semibold\"",
+    "\"bold\"",
+    "\"extrabold\"",
+    "\"black\"",
+];
+
+/// Accepted values of `text(style:)`.
+const STYLE_NAMES: &[&str] = &["\"normal\"", "\"italic\"", "\"oblique\""];
 
 // ── P492 — constructor `text(...)` ──────────────────────────────────────────
 
@@ -76,10 +97,20 @@ pub fn native_text(
                     reject_self_relative(gradient, argument_span(arg.value_span, args.span))?;
                     styles.push(Style::Fill(gradient.clone().into()));
                 }
-                Value::Tiling(_) => return Err(vec![SourceDiagnostic::error(args.span,
-                    format!("text(fill:) espera color, recebeu {}", arg.value.type_name()))]),
-                other => return Err(vec![SourceDiagnostic::error(argument_span(arg.value_span, args.span),
-                    format!("expected color, gradient, or tiling, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)))]),
+                Value::Tiling(_) => {
+                    return Err(key_diags(
+                        args.span,
+                        MessageKey::TilingTextFillUnsupported,
+                        vec![],
+                    ))
+                }
+                other => {
+                    return Err(found_diags(
+                        argument_span(arg.value_span, args.span),
+                        &["color", "gradient", "tiling"],
+                        other,
+                    ))
+                }
             }
         }
         remaining.remove_named("fill");
@@ -115,8 +146,13 @@ pub fn native_text(
                 Value::Content(content) => content,
                 Value::Str(text) => Content::text(text.as_str()),
                 Value::None => Content::empty(),
-                other => return Err(vec![SourceDiagnostic::error(argument_span(arg.value_span, args.span),
-                    format!("expected content, found {}", crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)))]),
+                other => {
+                    return Err(found_diags(
+                        argument_span(arg.value_span, args.span),
+                        &["content"],
+                        &other,
+                    ))
+                }
             }
         }
         None => {
@@ -125,25 +161,18 @@ pub fn native_text(
                 .iter()
                 .find(|arg| arg.name.as_deref() == Some("body"))
             {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![positional_named_diag(
                     argument_span(arg.span, args.span),
-                    "the argument `body` is positional",
-                )
-                .with_hint("try removing `body:`")]);
+                    "body",
+                )]);
             }
-            return Err(vec![SourceDiagnostic::error(
-                args.span,
-                "missing argument: body",
-            )]);
+            return Err(missing_arg_diags(args.span, "body"));
         }
     };
     if let Some(arg) =
         remaining.occurrence_sequence().iter().find(|arg| arg.name.is_none())
     {
-        return Err(vec![SourceDiagnostic::error(
-            argument_span(arg.span, args.span),
-            "unexpected argument",
-        )]);
+        return Err(unexpected_arg_diags(argument_span(arg.span, args.span)));
     }
 
     // P865 — argumentos nomeados válidos em `#set text(...)` também são
@@ -182,15 +211,7 @@ pub fn native_text(
             }
             "fallback" => {
                 if !matches!(value, Value::Bool(_)) {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!(
-                            "expected boolean, found {}",
-                            crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                                value
-                            )
-                        ),
-                    )]);
+                    return Err(found_diags(args.span, &["boolean"], value));
                 }
                 styles = styles.push_custom("text.fallback", value.clone());
             }
@@ -237,11 +258,7 @@ pub fn native_text(
                         styles = styles.push_custom("text.overhang", value.clone())
                     }
                     other => {
-                        return Err(vec![break_policy_error(
-                            "expected boolean",
-                            other,
-                            span,
-                        )])
+                        return Err(found_diags(span, &["boolean"], other))
                     }
                 }
             }
@@ -261,21 +278,18 @@ pub fn native_text(
                         styles = styles.push_custom("text.hyphenate", value.clone())
                     }
                     other => {
-                        return Err(vec![break_policy_error(
-                            "expected boolean or auto",
-                            other,
-                            span,
-                        )])
+                        return Err(found_diags(span, &["boolean", "auto"], other))
                     }
                 }
             }
             "dir" => {
                 if let Value::Dir(dir) = value {
                     if dir.is_vertical() {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(key_diags(
                             args.span,
-                            "text direction must be horizontal".to_string(),
-                        )]);
+                            MessageKey::TextDirectionHorizontal,
+                            vec![],
+                        ));
                     }
                     styles = styles.push_custom("text.dir", Value::Dir(*dir));
                 } else if matches!(value, Value::Auto) {
@@ -283,20 +297,14 @@ pub fn native_text(
                 }
             }
             "bold" | "italic" => {
-                return Err(vec![SourceDiagnostic::error(
-                    args.span,
-                    format!("unexpected argument: {}", key_str),
-                )]);
+                return Err(unexpected_named_diags(args.span, key_str));
             }
             _ => {
                 // P816: nome fora da lista de propriedades settable do
                 // `TextElem` vanilla → erro hard. Nomes dentro da lista mas
                 // ainda não capturados são aceites (scope-out) sem efeito.
                 if !VANILLA_TEXT_SET_PROPS.contains(&key_str) {
-                    return Err(vec![SourceDiagnostic::error(
-                        args.span,
-                        format!("unexpected argument: {}", key_str),
-                    )]);
+                    return Err(unexpected_named_diags(args.span, key_str));
                 }
             }
         }
@@ -319,11 +327,8 @@ pub(in crate::compiler) fn reject_self_relative(
         Gradient::Conic(g) => g.relative,
     };
     if relative == Some(RelativeTo::Self_) {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "gradients and tilings on text must be relative to the parent",
-        )
-        .with_hint("make sure to set `relative: auto` on your text fill")]);
+        return Err(vec![key_diag(span, MessageKey::TextPaintRelativeParent, vec![])
+            .with_hint_key(Message::new(MessageKey::TrySetRelativeAuto, vec![]))]);
     }
     Ok(())
 }
@@ -351,20 +356,14 @@ fn parse_text_weight(value: &Value, span: Span) -> SourceResult<u16> {
             if let Ok(w) = u16::try_from(*n) {
                 Ok(w)
             } else {
-                Err(vec![SourceDiagnostic::error(
-                    span,
-                    "font weight must be between 100 and 900".to_string(),
-                )])
+                Err(key_diags(span, MessageKey::FontWeightOutOfRange, vec![]))
             }
         }
         Value::Str(s) => match FontWeight::from_name(s.as_str()) {
             Some(fw) => Ok(fw.to_number()),
-            None => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unknown font weight name: {s}"),
-            )]),
+            None => Err(vec![expected_diag(span, WEIGHT_NAMES)]),
         },
-        other => Err(vec![type_mismatch("int or string", other, span)]),
+        other => Err(found_diags(span, WEIGHT_NAMES, other)),
     }
 }
 
@@ -373,13 +372,10 @@ fn parse_text_style(value: &Value, span: Span) -> SourceResult<ecow::EcoString> 
     if let Value::Str(s) = value {
         match s.as_str() {
             "normal" | "italic" | "oblique" => Ok(s.clone()),
-            _ => Err(vec![SourceDiagnostic::error(
-                span,
-                format!("unknown font style name: {s}"),
-            )]),
+            _ => Err(vec![expected_diag(span, STYLE_NAMES)]),
         }
     } else {
-        Err(vec![type_mismatch("string", value, span)])
+        Err(found_diags(span, STYLE_NAMES, value))
     }
 }
 
@@ -388,10 +384,10 @@ fn parse_text_lang(value: &Value, span: Span) -> SourceResult<Lang> {
     if let Value::Str(s) = value {
         match Lang::from_str(s.as_str()) {
             Ok(lang) => Ok(lang),
-            Err(msg) => Err(vec![SourceDiagnostic::error(span, msg.to_string())]),
+            Err(msg) => Err(external_diags(span, msg.to_string())),
         }
     } else {
-        Err(vec![type_mismatch("string", value, span)])
+        Err(found_diags(span, &["string"], value))
     }
 }
 
@@ -402,28 +398,18 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
         Value::Str(s) => Ok(FontList::single(s.clone())),
         Value::Array(arr) => {
             if arr.is_empty() {
-                return Err(vec![SourceDiagnostic::error(
-                    span,
-                    "font fallback list must not be empty".to_string(),
-                )]);
+                return Err(key_diags(span, MessageKey::FontFallbackEmpty, vec![]));
             }
             let mut families = Vec::with_capacity(arr.len());
             for item in arr {
                 if let Value::Str(s) = item {
                     families.push(FontFamily::new(s.clone()));
                 } else {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "font array must contain only strings".to_string(),
-                    )]);
+                    return Err(found_diags(span, &["string", "dictionary"], item));
                 }
             }
-            FontList::new(families).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    span,
-                    "font fallback list must not be empty".to_string(),
-                )]
-            })
+            FontList::new(families)
+                .ok_or_else(|| key_diags(span, MessageKey::FontFallbackEmpty, vec![]))
         }
         Value::Dict(d) => {
             const NAMED_FIELDS: &[&str] = &["family", "variant", "weight", "style"];
@@ -431,32 +417,19 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
             if is_named {
                 let family = d
                     .get("family")
-                    .ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            "font dict must contain a family".to_string(),
-                        )]
-                    })?
+                    .ok_or_else(|| key_diags(span, MessageKey::FontDictFamilyMissing, vec![]))?
                     .clone();
                 let name_pattern = match family {
                     Value::Str(s) => {
                         crate::entities::font_list::FontNamePattern::Literal(s)
                     }
-                    _ => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            "font family must be a string".to_string(),
-                        )])
+                    other => {
+                        return Err(found_diags(span, &["string"], &other))
                     }
                 };
                 let variant = match d.get("variant") {
                     Some(Value::Str(s)) => Some(s.clone()),
-                    Some(_) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            "font dict field 'variant' expects string".to_string(),
-                        )])
-                    }
+                    Some(other) => return Err(found_diags(span, &["string"], other)),
                     None => None,
                 };
                 let weight = d
@@ -464,20 +437,12 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
                     .map(|v| match v {
                         Value::Int(i) => Ok(ecow::EcoString::from(i.to_string())),
                         Value::Str(s) => Ok(s.clone()),
-                        _ => Err(vec![SourceDiagnostic::error(
-                            span,
-                            "font weight must be an integer or string".to_string(),
-                        )]),
+                        other => Err(found_diags(span, &["integer", "string"], other)),
                     })
                     .transpose()?;
                 let style = match d.get("style") {
                     Some(Value::Str(s)) => Some(s.clone()),
-                    Some(_) => {
-                        return Err(vec![SourceDiagnostic::error(
-                            span,
-                            "font dict field 'style' expects string".to_string(),
-                        )])
-                    }
+                    Some(other) => return Err(found_diags(span, &["string"], other)),
                     None => None,
                 };
                 let family = FontFamily::new_named(
@@ -501,36 +466,24 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
                                 if let Value::Str(s) = item {
                                     out.push(s.clone());
                                 } else {
-                                    return Err(vec![SourceDiagnostic::error(
-                                        span,
-                                        "font variants must be strings".to_string(),
-                                    )]);
+                                    return Err(found_diags(span, &["string"], item));
                                 }
                             }
                             out
                         }
-                        _ => {
-                            return Err(vec![SourceDiagnostic::error(
-                                span,
-                                "font variants must be a string or array".to_string(),
-                            )])
+                        other => {
+                            return Err(found_diags(span, &["string", "array"], other))
                         }
                     };
                     families.push(FontFamily::new_literal(name.clone(), variants));
                 }
                 if families.is_empty() {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        "font fallback list must not be empty".to_string(),
-                    )]);
+                    return Err(key_diags(span, MessageKey::FontFallbackEmpty, vec![]));
                 }
                 Ok(FontList::new(families).expect("lista non-empty"))
             }
         }
-        _ => Err(vec![SourceDiagnostic::error(
-            span,
-            "font expects a string, array of strings, or dict".to_string(),
-        )]),
+        other => Err(found_diags(span, &["string", "dictionary", "array"], other)),
     }
 }
 
@@ -552,15 +505,4 @@ fn parse_text_edge(value: &Value, span: Span, is_top: bool) -> SourceResult<Valu
         Value::Length(l) => Ok(Value::Length(*l)),
         _ => Err(vec![edge_cast_error(is_top, value, span)]),
     }
-}
-
-/// Diagnostic vocabulary differs from the public short names of types.
-fn break_policy_error(expected: &str, found: &Value, span: Span) -> SourceDiagnostic {
-    let name = match found.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    SourceDiagnostic::error(span, format!("{expected}, found {name}"))
 }

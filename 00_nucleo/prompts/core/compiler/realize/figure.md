@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: 20ec1bc8
+Hash do Código: 0a7b30a0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -268,3 +268,7 @@ rejecting Horizon remains within the approved four-alternative carrier.
 Final declaration-order review: keep the new placement/admission helper definitions
 before this owner's cfg(test) modules. Move their identical bodies within the
 same file/module only; no interface, branch, callback or geometry changes.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

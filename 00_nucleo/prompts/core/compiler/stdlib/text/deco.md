@@ -1,5 +1,5 @@
 # L0 — stdlib/text/deco
-Hash do Código: 11635b66
+Hash do Código: 9c63be05
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/deco.rs`
@@ -19,3 +19,7 @@ Only Value::Color is a color value here: a string such as "red" is not a color a
 ## Acceptance
 
 Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaults and public identities, for documentation-only maintenance. Preserve the pinned shared claims and the exclusive owner boundary under ADR-0107, ADR-0109, ADR-0127, ADR-0129 and ADR-0132. Historical evidence does not establish parity against a newer snapshot.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch4`: the errors of `underline`, `strike`, `overline` and `highlight` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, and the crystalline-only `NamedArgumentUnsupported` for `evade` and `background`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

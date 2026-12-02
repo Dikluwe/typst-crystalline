@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/plugin.md
-//! @prompt-hash a860f1ca
+//! @prompt-hash 6f732af2
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -15,28 +15,29 @@
 use crate::entities::source_result::described;
 use std::sync::Arc;
 
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    arity_diags, external_diags, found_diags, key_diags, missing_arg_diags,
+    unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::func::{Func, FuncRepr};
 use crate::entities::module::Module;
 use crate::entities::plugin_func::PluginFunc;
 use crate::entities::scope::Scope;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
+/// An error whose text comes from the plugin host (ADR-0133): shown verbatim.
 fn err(span: Span, msg: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(span, msg.into())]
+    external_diags(span, msg)
 }
 
-fn reject_named(fname: &str, args: &Args) -> SourceResult<()> {
+fn reject_named(args: &Args) -> SourceResult<()> {
     if let Some(k) = args.named.keys().next() {
-        return Err(err(
-            args.span,
-            format!("argumento nomeado inesperado em {fname}(): '{k}'"),
-        ));
+        return Err(unexpected_named_diags(args.span, k));
     }
     Ok(())
 }
@@ -57,7 +58,7 @@ pub fn native_plugin(
     world: &dyn crate::contracts::world::World,
     current_file: FileId,
 ) -> SourceResult<Value> {
-    reject_named("plugin", args)?;
+    reject_named(args)?;
     let span = args.span;
 
     let bytes: Vec<u8> = match args.items.as_slice() {
@@ -76,20 +77,9 @@ pub fn native_plugin(
         }
         [Value::Bytes(b)] => b.as_slice().to_vec(),
         [other] => {
-            return Err(err(
-                span,
-                format!(
-                    "expected path, string, or bytes, found {}",
-                    vanilla_type_name(other)
-                ),
-            ));
+            return Err(found_diags(span, &["path", "string", "bytes"], other));
         }
-        _ => {
-            return Err(err(
-                span,
-                format!("plugin() requer 1 argumento, recebeu {}", args.items.len()),
-            ));
-        }
+        items => return Err(arity_diags(span, items.len(), &["source"])),
     };
 
     // P699 — resolve o host injectado, carrega o módulo, enumera os exports
@@ -97,7 +87,7 @@ pub fn native_plugin(
     // por export. `described(&PluginError)` propaga verbatim (observável — ADR-0107).
     let host = world
         .plugin_host()
-        .ok_or_else(|| err(span, "plugins não suportados neste World"))?;
+        .ok_or_else(|| key_diags(span, MessageKey::PluginsUnsupported, vec![]))?;
 
     let id = host.load(&bytes).map_err(|e| err(span, e.message.to_string()))?;
     let names = host.exports(id).map_err(|e| err(span, e.message.to_string()))?;
@@ -127,23 +117,20 @@ pub fn native_plugin_transition(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    reject_named("plugin.transition", args)?;
+    reject_named(args)?;
     let span = args.span;
 
     let mut items = args.items.iter();
-    let func_value = items.next().ok_or_else(|| err(span, "missing argument: func"))?;
+    let func_value = items.next().ok_or_else(|| missing_arg_diags(span, "func"))?;
     let func = match func_value {
         Value::Func(f) => f,
         other => {
-            return Err(err(
-                span,
-                format!("expected function, found {}", vanilla_type_name(other)),
-            ));
+            return Err(found_diags(span, &["function"], other));
         }
     };
     let pf = match func.repr() {
         FuncRepr::Plugin(p) => p,
-        _ => return Err(err(span, "expected plugin function")),
+        _ => return Err(key_diags(span, MessageKey::ExpectedPluginFunction, vec![])),
     };
 
     let mut bufs: Vec<crate::entities::bytes::Bytes> = Vec::with_capacity(items.len());
@@ -151,10 +138,7 @@ pub fn native_plugin_transition(
         match v {
             Value::Bytes(b) => bufs.push(b.clone()),
             other => {
-                return Err(err(
-                    span,
-                    format!("expected bytes, found {}", vanilla_type_name(other)),
-                ));
+                return Err(found_diags(span, &["bytes"], other));
             }
         }
     }
@@ -388,7 +372,7 @@ mod tests {
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2, 3]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
         assert!(
-            described(&e[0]).contains("plugins não suportados neste World"),
+            described(&e[0]) == "PluginsUnsupported",
             "msg: {}",
             described(&e[0]),
         );
@@ -426,7 +410,7 @@ mod tests {
         let world = WorldWithHost::new(Arc::clone(&host));
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "plugin does not export its memory");
+        assert_eq!(described(&e[0]).as_str(), "External(plugin does not export its memory)");
     }
 
     #[test]
@@ -452,14 +436,14 @@ mod tests {
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
         assert_eq!(
             described(&e[0]).as_str(),
-            "expected path, string, or bytes, found integer",
+            "ExpectedFound(path|string|bytes, integer)",
             "msg: {}",
             described(&e[0])
         );
         // aridade errada (texto PT de P697 — routing de aridade fora de P819)
         let args = Args::positional(vec![]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert!(described(&e[0]).contains("requer 1 argumento"), "msg: {}", described(&e[0]));
+        assert_eq!(described(&e[0]), "MissingArgument(source)");
     }
 
     // ----- P819 — plugin.transition / spans --------------------------------
@@ -530,25 +514,25 @@ mod tests {
         let args = Args::positional(vec![]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "missing argument: func");
+        assert_eq!(described(&e[0]).as_str(), "MissingArgument(func)");
         // expected function, found integer
         let args = Args::positional(vec![Value::Int(42)]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "expected function, found integer");
+        assert_eq!(described(&e[0]).as_str(), "ExpectedFound(function, integer)");
         // expected plugin function (função nativa)
         let args =
             Args::positional(vec![Value::Func(Func::native("plugin", native_plugin))]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "expected plugin function");
+        assert_eq!(described(&e[0]).as_str(), "ExpectedPluginFunction");
         // expected bytes, found integer
         let (_host, world, m) = module_com_exports(&["p819_std_args"]);
         let func = m.scope().get("p819_std_args").cloned().unwrap();
         let args = Args::positional(vec![func, Value::Int(1)]);
         let e = native_plugin_transition(&mut EvalContext::new(), &args, &world, fid())
             .unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "expected bytes, found integer");
+        assert_eq!(described(&e[0]).as_str(), "ExpectedFound(bytes, integer)");
     }
 
     #[test]
