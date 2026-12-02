@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/page — Page settings and geometry transport
-Hash do Código: 51a195ca
+Hash do Código: 8cd37015
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/set/page.rs`
@@ -156,3 +156,5 @@ or broadening/loss of existing diagnostics or negative controls.
 ## Diagnostic catalog migration (ADR-0133)
 
 `#set page` reports `ExpectedFound`, `Expected` (paper names), `UnexpectedKeyValid`, `InsideOutsideExclusive`, `NumberMustBePositive` and `ExpectedTopBottomFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+An `auto` bleed reports the two accepted types `relative length` and `dictionary` as a list, so the English text is `expected relative length or dictionary, found auto`, as in the language (upstream test `page-bleed-outer-auto`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

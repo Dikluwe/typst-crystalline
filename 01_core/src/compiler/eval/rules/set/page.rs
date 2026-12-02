@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/page.md
-//! @prompt-hash f4b7d64f
+//! @prompt-hash c47dddd9
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -420,7 +420,7 @@ pub(super) fn eval_set_page(
                         }
                         Value::Auto => {
                             return Err(vec![type_mismatch(
-                                "relative length|dictionary",
+                                "relative length or dictionary",
                                 &val,
                                 span,
                             )]);
