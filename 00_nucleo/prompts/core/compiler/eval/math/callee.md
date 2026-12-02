@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/callee
-Hash do Código: c22768c9
+Hash do Código: b9841861
 
 ## Ownership and evidence
 
@@ -16,3 +16,5 @@ The L1 suite and math tests must pass; `crystalline-lint .` must validate owners
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The deprecation warning of a symbol is the message returned by `sym_deprecation` (see `stdlib/sym.md`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

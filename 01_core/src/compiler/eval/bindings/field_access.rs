@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access.md
-//! @prompt-hash a0c845bf
+//! @prompt-hash bf5b4308
 //! @layer L1
 //! @updated 2026-09-20
 //!
@@ -16,8 +16,8 @@ use rustc_hash::FxBuildHasher;
 
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
-    context_required_diags, external_diags, found_diags, key_diag, key_diags,
-    missing_arg_diags, native_str_from_unicode, positional_named_diag,
+    context_required_diags, found_diags, key_diag, key_diags,
+    message_diags, missing_arg_diags, native_str_from_unicode, positional_named_diag,
     unexpected_arg_diag, unexpected_named_diag,
 };
 use crate::entities::args::Args;

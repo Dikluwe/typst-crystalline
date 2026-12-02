@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/callee.md
-//! @prompt-hash 7dd9e625
+//! @prompt-hash db9ee50c
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -74,13 +74,10 @@ pub(super) fn eval_math_callee(
                 // P820 — símbolo depreciado (ex.: `join`): resolve, mas com
                 // warning verbatim do vanilla (span na raiz — medido
                 // `$join.r$` → warning @1:1).
-                if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(name) {
+                if let Some(message) = crate::compiler::stdlib::sym::sym_deprecation(name) {
                     engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         ident.span(),
-                        Message::new(
-                            MessageKey::External,
-                            vec![MessageArg::External(msg.to_string())],
-                        ),
+                        message,
                     ));
                 }
                 Ok(Value::Symbol(sym))

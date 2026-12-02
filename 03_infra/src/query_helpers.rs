@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash dee650df
+//! @prompt-hash a02dbaab
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -75,18 +75,6 @@ pub enum QueryError {
     /// that L2 renders (ADR-0133).
     InvalidSelector(Message),
 }
-
-impl std::fmt::Display for QueryError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            QueryError::EvalFailed(s) => write!(f, "eval failed: {}", s),
-            QueryError::NoContent => write!(f, "module has no content"),
-            QueryError::InvalidSelector(_) => write!(f, "invalid selector"),
-        }
-    }
-}
-
-impl std::error::Error for QueryError {}
 
 /// Parsing minimal de selector input.
 ///

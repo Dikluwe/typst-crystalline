@@ -1,5 +1,5 @@
 # L0 — 03_infra/src/svg_image.rs
-Hash do Código: 82bce5e7
+Hash do Código: 56b586dd
 
 
 **Status:** Approved by owner 2026-11-01; approval at `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`.
@@ -73,3 +73,5 @@ is an internal Clippy correction, with no schema, phase or output change.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The warning for SVG `foreignObject` content is the keyed message `SvgForeignObjectUnsupported` (Crystalline-only). SVG preparation errors are keyed `Message`s (`SvgTooLarge`, `SvgInvalidXml`, `SvgCyclicResource`, ..., joined with `ErrorsJoined`); a file error of an SVG resource is the world's `Message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The reason of an invalid linked resource path is the language's own keyed path error (`PathEscapesRoot` or `PathBackslash`) nested in `SvgInvalidResourcePath`, instead of the `Debug` name of the error. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — 03_infra/src/export/images/svg.rs
-Hash do Código: 28e9eb22
+Hash do Código: d0e1b74e
 
 
 **Status:** Approved by owner 2026-11-01; approval at `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`.
@@ -31,3 +31,7 @@ Import svg2pdf normalized form chunks using its exact compatible pdf-writer vers
 ## Nested WebP backend capability
 
 Inspected svg2pdf 0.13.0 Cargo.toml and render/image.rs:50 select image 0.25 WebP decoding, but the default image feature list includes only JPEG/PNG/GIF. Enable WebP on that private image version (L3 alias image-svg-codecs = image 0.25.10), leaving the existing raster image 0.24 path and bounded image-webp 0.2.4 route unchanged. Verify a self-contained SVG with embedded WebP converts to a real Form; do not claim source admission alone verifies this resource.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `prepare` returns a `Message`: the text of usvg, svg2pdf and the standard library as `External`, and the Crystalline-only keys `SvgPdfObjectIdLimit`, `SvgPdfNoRootObject`, `SvgPdfUnresolvedResource`, `SvgPdfXrefMissing`, `SvgPdfXrefOffsetMissing`, `SvgPdfXrefOutOfRange`, `SvgBackendXrefUnsupported`, `SvgBackendXrefSubsectionInvalid`, `SvgBackendXrefTruncated`, `SvgBackendXrefEntryInvalid`, `SvgBackendObjectBoundaryInvalid`, `SvgBackendObjectHeaderInvalid`, `SvgBackendObjectEndInvalid` and `SvgPdfResourceCountMismatch` for the backend output the compiler finds inconsistent. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

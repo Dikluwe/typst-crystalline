@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/images/scan.md
-//! @prompt-hash 0b6fa460
+//! @prompt-hash d3c69545
 //! @layer L3
 //! @updated 2026-11-05
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
+use typst_core::entities::source_result::{Message, MessageKey};
 use super::jpeg::jpeg_is_rgb;
 use super::png::process_png_for_pdf;
 use super::{detect_image_format, ImageFormat, ImageRef, ImageXObject};
@@ -83,7 +83,13 @@ pub(crate) fn validate_document_images(doc: &PagedDocument) -> Result<(), Messag
 /// The decoder's error as the language's `failed to decode image (...)`: the
 /// detail is the decoding library's own text, carried verbatim.
 fn decode_failure(error: &dyn std::fmt::Display) -> Message {
-    Message::new(MessageKey::FailedToDecodeImage, vec![MessageArg::External(error.to_string())])
+    decode_failure_with(Message::external(error.to_string()))
+}
+
+/// `failed to decode image (...)` around an already built `detail`: a
+/// library's text (`External`) or the compiler's own keyed message.
+fn decode_failure_with(detail: Message) -> Message {
+    Message::new(MessageKey::FailedToDecodeImage, vec![detail.into_arg()])
 }
 
 /// Valida uma imagem por descodificação completa, com a mensagem no formato
@@ -119,15 +125,13 @@ fn validate_image_data(data: &[u8]) -> Result<(), Message> {
                 .map_err(|e| decode_failure(&e))
         }
         ImageFormat::Png | ImageFormat::Gif | ImageFormat::WebP => {
-            process_png_for_pdf(data)
-                .map(|_| ())
-                .map_err(|e| decode_failure(&e))
+            process_png_for_pdf(data).map(|_| ()).map_err(decode_failure_with)
         }
         // Unknown: a avaliação (`native_image`) já rejeita com
         // "unknown image format" antes de chegar aqui — nada a validar.
         ImageFormat::Svg => super::svg::prepare(data, 1)
             .map(|_| ())
-            .map_err(|e| decode_failure(&e)),
+            .map_err(decode_failure_with),
         ImageFormat::Unknown => Ok(()),
     }
 }
@@ -493,7 +497,7 @@ fn process_image_item(
                 Span::detached(),
                 Message::new(
                     MessageKey::FailedToPrepareSvgPdf,
-                    vec![MessageArg::External(e.to_string())],
+                    vec![e.into_arg()],
                 ),
             )),
         },
@@ -543,7 +547,7 @@ fn process_image_item(
                     // omitida com aviso estruturado para o caller.
                     warnings.push(SourceDiagnostic::warning(
                         Span::detached(),
-                        decode_failure(&e),
+                        decode_failure_with(e),
                     ));
                     // Não inserir em ptr_to_idx — imagem ignorada nas páginas.
                 }

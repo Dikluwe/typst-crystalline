@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash aa8dc6c8
+//! @prompt-hash f9af11f1
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -252,14 +252,6 @@ pub(in crate::compiler) fn key_diags(
     vec![key_diag(span, key, args)]
 }
 
-/// An error whose text comes from outside the compiler, shown verbatim.
-pub(in crate::compiler) fn external_diag(
-    span: Span,
-    text: impl Into<String>,
-) -> SourceDiagnostic {
-    key_diag(span, MessageKey::External, vec![MessageArg::External(text.into())])
-}
-
 /// An error of an already keyed `message`.
 pub(in crate::compiler) fn message_diag(span: Span, message: Message) -> SourceDiagnostic {
     SourceDiagnostic::error(span, message)
@@ -268,14 +260,6 @@ pub(in crate::compiler) fn message_diag(span: Span, message: Message) -> SourceD
 /// [`message_diag`] as the diagnostics list of a result.
 pub(in crate::compiler) fn message_diags(span: Span, message: Message) -> Vec<SourceDiagnostic> {
     vec![message_diag(span, message)]
-}
-
-/// [`external_diag`] as the diagnostics list of a result.
-pub(in crate::compiler) fn external_diags(
-    span: Span,
-    text: impl Into<String>,
-) -> Vec<SourceDiagnostic> {
-    vec![external_diag(span, text)]
 }
 
 fn types_arg(accepted: &[&str]) -> MessageArg {

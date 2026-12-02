@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 1bfd2915
+Hash do Código: 3ddeafd5
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -95,3 +95,5 @@ Batch `finalB` removed the legacy text channel. `SourceDiagnostic.message` is a 
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC` added the keys for the diagnostics that L3 and L4 built from English text (export, pipeline, bundle, SVG, query, variable fonts, CLI warnings); `Message::external` remains only for text from outside the compiler. `Message` has no `Display` outside the tests of L1, so a `to_string()` on a message cannot compile in production and cannot leak a key's name; `Message::debug_description` is the named helper that renders `Key(args)` for debug output and tests. `PagedDocument::layout_warnings` and `PreparedSvg::warnings` are `Vec<Message>`. New keys, with their English templates and `pt-BR` translations in L2: the file and package family (`FileNotFound`, `FileAccessDenied`, `FileIsDirectory`, `FileNotSource`, `FileInvalidUtf8`, `FailedToLoadFile`, `FailedToLoadFileWith`, `CannotAccessFileSystem`, `PathEscapesRoot`, `PathBackslash`, `PackageNotFound`, `PackageVersionNotFound`, `FailedToDownloadPackage`, `PackageManifestMalformed`, `MissingField` and the Crystalline-only path, sandbox and world keys), the plugin family, the SVG preparation family, the command-line family (`InputFileNotFound`, `FailedToReadStdin`, `FailedToWrite...`, `Watch...`, the project-init keys, the page-range keys) and `MessageArg::Nested`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: Batch `finalE` adds `MessageArg::Joined` (messages joined with `, `), `Message::into_arg`, and the keys `PackageSpec*`, `PackageVersion*`, `VersionComponentOutOfBounds`, `CannotOutline`, `SymbolDeprecated`, `Bibtex*`, `ImageWebp*`, `SvgPdf*`, `SvgBackend*`, `CsvUnequalLengths`, `DetailAtPosition`, `DetailInFile`, `DetailInFileAt` and `JoinedMessages`. `External` remains only for text from outside the compiler: a user's `panic` or `assert` payload, a plugin's error, a third-party library's error and the operating system's error text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

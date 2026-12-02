@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression
-Hash do Código: 4d723dfd
+Hash do Código: e0bc1431
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -29,3 +29,5 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The deprecation warning of a symbol is the message returned by `sym_deprecation` (see `stdlib/sym.md`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

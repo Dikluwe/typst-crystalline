@@ -315,7 +315,7 @@ mod tests {
                         } else {
                             let errors = result.unwrap_err();
                             assert_eq!(errors.len(), 1);
-                            assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, {cause} in {expected_path}:{position})"));
+                            assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, {})", csv_in_desc(cause, &expected_path, position)));
                             assert_eq!(errors[0].span, origin);
                             assert_eq!(
                                 errors[0].severity,
@@ -369,7 +369,7 @@ mod tests {
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         assert_eq!(
             described(&errors[0]),
-            "FailedToParse(CSV, file is not valid UTF-8 in dir/data.csv:2:1)"
+            "FailedToParse(CSV, DetailInFileAt(FileInvalidUtf8, dir/data.csv, 2, 1))"
         );
         assert!(errors[0].span.is_detached());
         assert_eq!(
@@ -452,7 +452,7 @@ mod tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
                     described(&errors[0]),
-                    format!("FailedToParse(CSV, {cause} at {position})"),
+                    format!("FailedToParse(CSV, {})", csv_at_desc(cause, position)),
                     "data {data:?}"
                 );
                 assert!(errors[0].span.is_detached());
@@ -476,7 +476,7 @@ mod tests {
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
                 described(&errors[0]),
-                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 1:5)"
+                "FailedToParse(CSV, DetailAtPosition(CsvUnequalLengths(1, 2, 2), 1, 5))"
             );
             assert_eq!(errors[0].span, value_span);
         }
@@ -498,7 +498,7 @@ mod tests {
                 } else {
                     "found 1 instead of 2 fields in line 2"
                 };
-                assert_eq!(described(&pure[0]), format!("FailedToParse(CSV, {cause})"));
+                assert_eq!(described(&pure[0]), format!("FailedToParse(CSV, {})", csv_cause_desc(cause)));
                 assert!(pure[0].span.is_detached());
                 for source in [
                     Value::Str("data.csv".into()),
@@ -514,7 +514,7 @@ mod tests {
                             .unwrap_err();
                     // P1319: invalid file gains its own suffix, never Bytes `at`.
                     let expected = if data.ends_with(&[255]) {
-                        "FailedToParse(CSV, file is not valid UTF-8 in data.csv:1:1)".to_string()
+                        "FailedToParse(CSV, DetailInFileAt(FileInvalidUtf8, data.csv, 1, 1))".to_string()
                     } else {
                         described(&pure[0])
                     };
@@ -539,7 +539,7 @@ mod tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
                     described(&errors[0]),
-                    "FailedToParse(CSV, file is not valid UTF-8)"
+                    "FailedToParse(CSV, FileInvalidUtf8)"
                 );
                 assert!(errors[0].span.is_detached());
                 assert!(errors[0].hints.is_empty());
@@ -574,9 +574,7 @@ mod tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
                     described(&errors[0]),
-                    format!(
-                        "FailedToParse(CSV, file is not valid UTF-8 at {position})"
-                    )
+                    format!("FailedToParse(CSV, {})", csv_at_desc("file is not valid UTF-8", position))
                 );
                 assert_eq!(errors[0].span, expected_span);
                 assert!(errors[0].hints.is_empty());
@@ -610,7 +608,7 @@ mod tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
                     described(&errors[0]),
-                    "FailedToParse(CSV, file is not valid UTF-8 in data.csv:2:1)"
+                    "FailedToParse(CSV, DetailInFileAt(FileInvalidUtf8, data.csv, 2, 1))"
                 );
                 assert!(errors[0].span.is_detached());
             }
@@ -623,7 +621,7 @@ mod tests {
             for data in [b"a,b\n\xff".as_slice(), b"a,b\n1,2,\xff".as_slice()] {
                 let errors = decode_csv(data, b',', mode).unwrap_err();
                 let found = if data == b"a,b\n\xff" { 1 } else { 3 };
-                assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, found {found} instead of 2 fields in line 2)"));
+                assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, CsvUnequalLengths({found}, 2, 2))"));
             }
         }
         let data = "café,字\né,λ".as_bytes();
@@ -688,10 +686,17 @@ mod tests {
                 assert_eq!(actual.len(), before.len());
                 assert_eq!(
                     described(&actual[0]),
-                    format!(
-                        "{} at {position})",
-                        described(&before[0]).strip_suffix(')').unwrap()
-                    )
+                    {
+                        let before = described(&before[0]);
+                        let cause = before
+                            .strip_prefix("FailedToParse(CSV, ")
+                            .and_then(|text| text.strip_suffix(')'))
+                            .unwrap();
+                        let (line, column) = position.split_once(':').unwrap();
+                        format!(
+                            "FailedToParse(CSV, DetailAtPosition({cause}, {line}, {column}))"
+                        )
+                    }
                 );
                 assert_eq!(actual[0].span, origin);
                 assert!(before[0].span.is_detached());
@@ -735,7 +740,7 @@ mod tests {
             assert!(actual[0].span.is_detached());
             assert_eq!(
                 described(&actual[0]),
-                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 2:1)"
+                "FailedToParse(CSV, DetailAtPosition(CsvUnequalLengths(1, 2, 2), 2, 1))"
             );
         }
     }
@@ -759,7 +764,7 @@ mod tests {
         assert!(actual[0].span.is_detached());
         assert_eq!(
             described(&actual[0]),
-            "FailedToParse(CSV, found 1 instead of 2 fields in line 2)"
+            "FailedToParse(CSV, CsvUnequalLengths(1, 2, 2))"
         );
     }
 
@@ -778,7 +783,7 @@ mod tests {
                 let errors = decode_csv(data.as_bytes(), delimiter, mode).unwrap_err();
                 assert_eq!(errors.len(), 1);
                 assert_eq!(described(&errors[0]), format!(
-                    "FailedToParse(CSV, found {found} instead of 2 fields in line {ordinal})"
+                    "FailedToParse(CSV, CsvUnequalLengths({found}, 2, {ordinal}))"
                 ), "input: {data:?}");
                 assert!(errors[0].span.is_detached());
             }
@@ -800,7 +805,7 @@ mod tests {
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
                 described(&errors[0]),
-                "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 3:1)"
+                "FailedToParse(CSV, DetailAtPosition(CsvUnequalLengths(1, 2, 2), 3, 1))"
             );
             assert!(errors[0].span.is_detached());
         }
@@ -1170,10 +1175,10 @@ mod tests {
         let actual =
             native_csv(&mut EvalContext::new(), &utf8_args, &world, tfid()).unwrap_err();
         assert_eq!(actual.len(), legacy.len());
-        assert_eq!(described(&legacy[0]), "FailedToParse(CSV, file is not valid UTF-8)");
+        assert_eq!(described(&legacy[0]), "FailedToParse(CSV, FileInvalidUtf8)");
         assert_eq!(
             described(&actual[0]),
-            "FailedToParse(CSV, file is not valid UTF-8 at 1:1)"
+            "FailedToParse(CSV, DetailAtPosition(FileInvalidUtf8, 1, 1))"
         );
         assert_eq!(actual[0].span, legacy[0].span);
         assert!(actual[0].span.is_detached());
@@ -1182,7 +1187,7 @@ mod tests {
             native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
         assert_eq!(
             described(&errors[0]),
-            "FailedToParse(CSV, found 1 instead of 2 fields in line 2 at 2:1)"
+            "FailedToParse(CSV, DetailAtPosition(CsvUnequalLengths(1, 2, 2), 2, 1))"
         );
         assert!(errors[0].span.is_detached());
     }
@@ -1582,11 +1587,11 @@ mod tests {
     #[test]
     fn p787_csv_linha_malformada_rejeitada() {
         // Antes: `flexible(true)` aceitava em silêncio (P786 B1). Vanilla:
-        // `FailedToParse(CSV, found 3 instead of 2 fields in line 2)`.
+        // `FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))`.
         let e = decode_csv(b"a,b\n1,2,3\n", b',', RowType::Array).unwrap_err();
         let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)"),
+            msg.contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -1597,7 +1602,7 @@ mod tests {
         let e = decode_csv(b"a;b\n1;2;3\n", b';', RowType::Dictionary).unwrap_err();
         let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
         assert!(
-            msg.contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)"),
+            msg.contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -1955,11 +1960,32 @@ mod tests {
         .unwrap_err();
         assert_eq!(
             described(&e[0]).to_string(),
-            "FailedToParse(CBOR, invalid type: break, expected non-break in invalid.cbor)"
+            "FailedToParse(CBOR, DetailInFile(invalid type: break, expected non-break, invalid.cbor))"
         );
     }
 
     // ── P701 — cbor.encode (Value → CBOR) e path|bytes nos 5 loaders ─────────
+
+    /// The description of a CSV cause given as its English reading.
+    fn csv_cause_desc(cause: &str) -> String {
+        if cause == "file is not valid UTF-8" {
+            return "FileInvalidUtf8".to_string();
+        }
+        let words: Vec<&str> = cause.split(' ').collect();
+        format!("CsvUnequalLengths({}, {}, {})", words[1], words[4], words[8])
+    }
+
+    /// `cause` with the position of a bytes source (`l:c`).
+    fn csv_at_desc(cause: &str, position: &str) -> String {
+        let (line, column) = position.split_once(':').unwrap();
+        format!("DetailAtPosition({}, {line}, {column})", csv_cause_desc(cause))
+    }
+
+    /// `cause` with the file and position of a path source.
+    fn csv_in_desc(cause: &str, path: &str, position: &str) -> String {
+        let (line, column) = position.split_once(':').unwrap();
+        format!("DetailInFileAt({}, {path}, {line}, {column})", csv_cause_desc(cause))
+    }
 
     fn tfid() -> FileId {
         FileId::from_raw(NonZeroU16::new(1).unwrap())

@@ -1,5 +1,5 @@
 # L0 — stdlib/primitives-constructors/version
-Hash do Código: e055efab
+Hash do Código: 0a8fa4a6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stdlib/primitive-calls.toml sha256:b7a180bc63908fdeadc405b120c0db8b1c2587f2217d815980b9db35f0e282c4
@@ -28,3 +28,5 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `primitives_constructors/version.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: `version.at` out of bounds reports the keyed `VersionComponentOutOfBounds` (`component index out of bounds (index: {0}, len: {1})`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

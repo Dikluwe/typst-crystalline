@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/cbor.md
-//! @prompt-hash cb7746ad
+//! @prompt-hash 58798f33
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -26,7 +26,13 @@ fn decode_cbor_with_source(bytes: &[u8], path: Option<&str>) -> SourceResult<Val
                 MessageKey::FailedToParse,
                 vec![
                     MessageArg::Name("CBOR".into()),
-                    MessageArg::External(format!("{} in {p}", cbor_error_reason(&e))),
+                    MessageArg::Nested(Box::new(Message::new(
+                        MessageKey::DetailInFile,
+                        vec![
+                            MessageArg::External(cbor_error_reason(&e)),
+                            MessageArg::Text(p.to_string()),
+                        ],
+                    ))),
                 ],
             ),
             None => key_diags(

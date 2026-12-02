@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/version.md
-//! @prompt-hash 0f1ef4f1
+//! @prompt-hash 82a9a4b9
 //! @layer L1
 //! @updated 2026-08-23
 
@@ -97,12 +97,10 @@ fn native_version_at(
             message,
         )]);
     }
-    version.at(index).map(Value::Int).map_err(|message| {
-        vec![SourceDiagnostic::error(
-            args.span,
-            Message::new(MessageKey::External, vec![MessageArg::External(message)]),
-        )]
-    })
+    version
+        .at(index)
+        .map(Value::Int)
+        .map_err(|message| vec![SourceDiagnostic::error(args.span, message)])
 }
 
 pub(crate) fn version_type_field(field: &str) -> Option<Value> {
@@ -248,7 +246,7 @@ mod tests {
             ("version.at(version())", "MissingArgument(index)"),
             (
                 "version.at(version(),-1)",
-                "External(component index out of bounds (index: -1, len: 0))",
+                "VersionComponentOutOfBounds(-1, 0)",
             ),
             ("version.at(version(1),index:0)", "PositionalNamed(index)"),
             ("version(1).at(0,other:1)", "UnexpectedNamedArgument(other)"),

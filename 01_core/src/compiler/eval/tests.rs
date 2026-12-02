@@ -4063,7 +4063,7 @@ mod regressions {
         // observável em mensagens de erro; vanilla `version.rs:124-127`).
         assert!(
             err.iter().any(
-                |d| described(d) == "External(component index out of bounds (index: -10, len: 3))"
+                |d| described(d) == "VersionComponentOutOfBounds(-10, 3)"
             ),
             "recebido: {:?}",
             err.iter().map(|d| d.described()).collect::<Vec<_>>()
@@ -7354,7 +7354,7 @@ mod regressions {
         assert!(
             diags.iter().any(|d| d
                 .described()
-                .contains("`join` is deprecated, use `bowtie.big` instead")),
+                .contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7372,7 +7372,7 @@ mod regressions {
         assert!(
             diags.iter().any(|d| d
                 .described()
-                .contains("`join` is deprecated, use `bowtie.big` instead")),
+                .contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7391,7 +7391,7 @@ mod regressions {
         assert!(
             diags.iter().any(|d| d
                 .described()
-                .contains("`join` is deprecated, use `bowtie.big` instead")),
+                .contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7424,7 +7424,7 @@ mod regressions {
 
     #[test]
     fn p1496_join_preserva_politica_historica_por_rota() {
-        const MESSAGE: &str = "`join` is deprecated, use `bowtie.big` instead";
+        const MESSAGE: &str = "SymbolDeprecated(join, bowtie.big)";
         for (source, expected) in [
             ("#sym.join", 1),
             ("#std.sym.join", 1),
@@ -7440,7 +7440,7 @@ mod regressions {
             assert!(result.is_ok(), "{source}: alias legado deve resolver: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
+                diags.iter().filter(|d| d.described() == MESSAGE).count(),
                 expected,
                 "{source}: politica historica de warning: {diags:?}"
             );
@@ -18531,7 +18531,7 @@ mod regressions {
         assert!(result.is_err(), "XML malformado deve produzir erro");
         let err = result.unwrap_err();
         assert!(
-            err[0].described().contains("failed to parse CSL style"),
+            err[0].described().starts_with("FailedToLoadCslStyle("),
             "{}",
             err[0].described()
         );
@@ -21548,7 +21548,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err.iter().any(|d| {
             described(&d)
-                .contains("FailedToParse(CSV, found 3 instead of 2 fields in line 2)")
+                .contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))")
         });
         assert!(found, "erro de linha malformada ausente: {err:?}");
     }

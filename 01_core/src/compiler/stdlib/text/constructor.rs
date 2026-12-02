@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash 4157ab70
+//! @prompt-hash e4a2c334
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -23,7 +23,7 @@ use crate::entities::font_list::{FontFamily, FontList};
 use crate::entities::lang::Lang;
 use crate::entities::layout_types::Length;
 use crate::compiler::stdlib::{
-    expected_diag, external_diags, found_diags, key_diag, key_diags, missing_arg_diags,
+    expected_diag, found_diags, key_diag, key_diags, message_diags, missing_arg_diags,
     positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
 };
 use crate::entities::source_result::{Message, MessageKey, SourceResult};
@@ -384,7 +384,7 @@ fn parse_text_lang(value: &Value, span: Span) -> SourceResult<Lang> {
     if let Value::Str(s) = value {
         match Lang::from_str(s.as_str()) {
             Ok(lang) => Ok(lang),
-            Err(msg) => Err(external_diags(span, msg.to_string())),
+            Err(message) => Err(message_diags(span, message)),
         }
     } else {
         Err(found_diags(span, &["string"], value))

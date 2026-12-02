@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/project_init.md
-//! @prompt-hash 3a504408
+//! @prompt-hash eca5f1cb
 //! @layer L3
 
 use std::fs;
@@ -100,16 +100,16 @@ fn resolve_package(
 ) -> Result<(PackageSpec, PathBuf), Message> {
     let spec = match raw.parse::<PackageSpec>() {
         Ok(spec) => spec,
-        Err(error) if error.to_string() == "package specification is missing version" => {
+        Err(error) if error.0.key == MessageKey::PackageSpecMissingVersion => {
             let parsed = format!("{raw}:0.0.0")
                 .parse::<PackageSpec>()
-                .map_err(|error| Message::external(error.to_string()))?;
+                .map_err(|error| error.0)?;
             let versionless =
                 VersionlessPackageSpec { namespace: parsed.namespace, name: parsed.name };
             let version = latest_version(&versionless, custom_ca.clone())?;
             versionless.at(version)
         }
-        Err(error) => return Err(Message::external(error.to_string())),
+        Err(error) => return Err(error.0),
     };
 
     for base in package_roots(true) {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/query.md
-//! @prompt-hash 1c2bb603
+//! @prompt-hash d50ffa1f
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -116,15 +116,23 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
         }
         // ADR-0133: the diagnostics' text comes from the L2 catalog.
         Err(CompiledQueryError::Selector(errors)) => {
-            let message = joined_messages(&errors);
             write_error(
-                &Message::new(MessageKey::FailedToEvaluateSelector, vec![MessageArg::External(message)]),
+                &Message::new(
+                    MessageKey::FailedToEvaluateSelector,
+                    vec![MessageArg::Joined(messages_of(&errors))],
+                ),
                 &[],
             )?;
             return Ok(ExitCode::from(1));
         }
         Err(CompiledQueryError::Evaluation(errors)) => {
-            write_error(&Message::external(joined_messages(&errors)), &[])?;
+            write_error(
+                &Message::new(
+                    MessageKey::JoinedMessages,
+                    vec![MessageArg::Joined(messages_of(&errors))],
+                ),
+                &[],
+            )?;
             return Ok(ExitCode::from(1));
         }
     };
@@ -189,15 +197,7 @@ pub(super) fn write_diagnostic_metadata_error(
 }
 
 /// The messages of several diagnostics on one line, rendered by L2.
-fn joined_messages(errors: &[typst_core::entities::source_result::SourceDiagnostic]) -> String {
-    errors
-        .iter()
-        .map(|error| {
-            typst_shell::diagnostic::render_message(
-                &error.message,
-                typst_shell::diagnostic::Locale::En,
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+/// The messages of `errors`, for L2 to render joined with `, `.
+fn messages_of(errors: &[typst_core::entities::source_result::SourceDiagnostic]) -> Vec<Message> {
+    errors.iter().map(|error| error.message.clone()).collect()
 }

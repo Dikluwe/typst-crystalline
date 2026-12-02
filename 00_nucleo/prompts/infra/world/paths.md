@@ -1,5 +1,5 @@
 # L0 — infra/system-world/paths
-Hash do Código: 16949f0e
+Hash do Código: e513a792
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/paths.rs`
@@ -83,3 +83,5 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 ## Diagnostic catalog migration (ADR-0133)
 
 Path and file errors are keyed `Message`s (`CannotAccessFileSystem`, `PathEscapesRoot`, `PathBackslash`, the sandbox keys, and `FileError::message()` for a file that cannot be read) instead of text; the `failed to load file (...)` and `file not found (searched at ...)` wording comes from L2. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: A failed `.bib` parse nests the keyed `BibTeXError` message in `FailedToParse` instead of its text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

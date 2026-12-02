@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash f7766390
+//! @prompt-hash f275b799
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1121,7 +1121,7 @@ pub(crate) fn eval_outline_entry_body_method(
     entry
         .body()
         .map(Value::Content)
-        .map_err(|message| external_diags(span, message))
+        .map_err(|message| message_diags(span, message))
 }
 
 /// **P829** — mirror dos métodos do `#[scope]` de `Content` do vanilla

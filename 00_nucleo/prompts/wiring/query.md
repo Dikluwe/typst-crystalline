@@ -1,5 +1,5 @@
 # L0 — wiring/query
-Hash do Código: d4cbc9a1
+Hash do Código: b26d7e7f
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/query.rs`
@@ -153,3 +153,5 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 ## Diagnostic catalog migration (ADR-0133)
 
 `query` reports keyed errors (`FailedToDetermineCwd`, `FailedToEvaluateSelector`, `FailedToWriteQueryOutput`, the retrieval keys) and the deprecation warning `QueryDeprecated` with the `UseCommandInstead` hint. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: `typst query` passes the selector and evaluation errors as `MessageArg::Joined` messages (key `FailedToEvaluateSelector` or `JoinedMessages`) rendered by L2, instead of English text rendered in the wiring and wrapped as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

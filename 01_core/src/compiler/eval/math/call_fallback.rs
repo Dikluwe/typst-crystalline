@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash cc884d41
+//! @prompt-hash 74dbe6a0
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -82,10 +82,10 @@ pub(super) fn eval_math_call_fallback(
     } else if let Some(sym) = crate::compiler::stdlib::sym::sym_lookup(&name) {
         // **P958** — idem via módulo `sym` (símbolos bare de
         // P795), com warning de depreciação verbatim (P820).
-        if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(&name) {
+        if let Some(message) = crate::compiler::stdlib::sym::sym_deprecation(&name) {
             engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                 call.callee().span(),
-                Message::new(MessageKey::External, vec![MessageArg::External(msg.to_string())]),
+                message,
             ));
         }
         let func =

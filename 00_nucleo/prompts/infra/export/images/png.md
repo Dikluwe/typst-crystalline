@@ -1,5 +1,5 @@
 # L0 — images/png
-Hash do Código: 971214ad
+Hash do Código: 09d026bd
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/images/png.rs`
@@ -38,3 +38,7 @@ flow covers raster admission and the measured internal WebP color correction.
 PNG behavior and source invariants remain; SVG/PDF and format/raw pixels stay out.
 
 The direct decoder probe before this decision shows image 0.24.9 gives lossy WebP RGBA [169,101,88,255] where the verified reference gives [255,1,5,255]. Keep process_png_for_pdf signature and payload shape. Add only a private export-visible decode_raster_image helper: PNG/GIF/JPEG retain image::load_from_memory; WebP uses L3-only image-webp pinned =0.2.4, with checked output buffer, existing image Limits allocation bound and decoder memory limit. Preserve straight RGB/RGBA, first frame, errors as strings. PDF validation uses this preparation as before. No IO, source or phase changes. Before implementation add a lossy WebP pixel/alpha RED through the current public payload function.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `process_png_for_pdf` and `decode_raster_image` return a `Message`: the decoder's or compressor's text as `External`, and the keyed `ImageWebpBufferTooLarge`, `ImageInvalidWebpRgbaBuffer` and `ImageInvalidWebpRgbBuffer` for the compiler's own checks. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

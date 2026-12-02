@@ -1,5 +1,5 @@
 # L0 — bib csl
-Hash do Código: 6450cf9c
+Hash do Código: eb0eb95a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -37,3 +37,5 @@ Require functional column RED with relative gutter/interentry margin before impl
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): an unknown style is `UnknownStyle`, an empty key is `BibliographyEmptyKey`, a failed YAML conversion is `FailedToParse` with the parser text as `External`, and the missing entry after conversion is the Crystalline-only `BibliographyEntryMissing`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: `parse_csl_style` returns the CSL library's own error text (`Display`), without a wrapper of this repository; the caller shows it as `External` inside `failed to load CSL style ({0})`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

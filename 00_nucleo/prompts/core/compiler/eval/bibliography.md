@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bibliography
-Hash do Código: 6cf13568
+Hash do Código: b0abc4d9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bibliography.rs`
@@ -55,3 +55,5 @@ remove expectations to pass the gate.
 ## Diagnostic catalog migration (ADR-0133)
 
 The bibliography loader reports parse failures as `FailedToParse` (BibLaTeX, YAML), an unknown extension as `UnknownBibliographyFormat`, a CSL failure as `FailedToLoadCslStyle`, an empty key as `BibliographyEmptyKey`, and invalid UTF-8 as `FileNotValidUtf8`; text from the parsers or the world is carried as `External`. The errors of the `World` path and package methods arrive as keyed `Message`s and become the diagnostic's message unchanged (`message_diags`), instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: Parse failures of a bibliography carry their detail as an argument: a `.bib` error is the keyed `BibTeXError` message (`MessageArg::Nested`), and the YAML and CSL texts of the parsing libraries stay `External`. The CSL style error is the library's own text, without the former `failed to parse CSL style:` prefix and `Debug` output, so the English line is the language's `failed to load CSL style (...)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

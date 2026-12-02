@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/csv
-Hash do Código: fbdcbfb5
+Hash do Código: deace2a1
 
 ## Ownership and evidence
 
@@ -44,3 +44,5 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 ## Diagnostic catalog migration (ADR-0133)
 
 The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The cause of a CSV parse error is a keyed message: `FileInvalidUtf8`, `CsvUnequalLengths` (`found {0} instead of {1} fields in line {2}`) or the CSV library's `External` text, followed by `DetailAtPosition` for a bytes source or `DetailInFile` and `DetailInFileAt` for a path source. The English text is unchanged. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

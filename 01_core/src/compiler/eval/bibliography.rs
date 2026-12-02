@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bibliography.md
-//! @prompt-hash e206fc4e
+//! @prompt-hash f3dfe8b9
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -26,12 +26,13 @@ use crate::compiler::stdlib::{key_diags, message_diags};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 
-/// `failed to parse {format} ({detail})`, the detail being the parser's own text.
-fn failed_to_parse(format: &str, detail: String) -> Vec<crate::entities::source_result::SourceDiagnostic> {
+/// `failed to parse {format} ({detail})`; the detail is a parsing library's own
+/// text (`External`) or this repository's keyed parser error (`Nested`).
+fn failed_to_parse(format: &str, detail: MessageArg) -> Vec<crate::entities::source_result::SourceDiagnostic> {
     key_diags(
         Span::detached(),
         MessageKey::FailedToParse,
-        vec![MessageArg::Text(format.to_string()), MessageArg::External(detail)],
+        vec![MessageArg::Text(format.to_string()), detail],
     )
 }
 
@@ -70,10 +71,10 @@ pub fn parse_bibliography(content: &str, path: &str) -> SourceResult<Vec<BibEntr
         "bib" => {
             // **P450** — parser BibTeX custom minimal.
             return crate::compiler::eval::bibtex::parse_bibtex(content)
-                .map_err(|e| failed_to_parse("BibLaTeX", e.to_string()));
+                .map_err(|e| failed_to_parse("BibLaTeX", MessageArg::Nested(Box::new(e.message))));
         }
         "yaml" | "yml" => hayagriva::io::from_yaml_str(content)
-            .map_err(|e| failed_to_parse("YAML", e.to_string()))?,
+            .map_err(|e| failed_to_parse("YAML", MessageArg::External(e.to_string())))?,
         _ => {
             return Err(key_diags(
                 Span::detached(),

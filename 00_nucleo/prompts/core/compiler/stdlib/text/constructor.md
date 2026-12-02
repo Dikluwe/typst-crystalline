@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 3d26eb5a
+Hash do Código: d2dacc0f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -97,3 +97,5 @@ paint, a solid control and the absence of tiling on this route.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `text()` are keyed (`ExpectedFound`, `Expected` with the quoted weight and style names, `PositionalNamed`, `MissingArgument`, `UnexpectedNamedArgument`, `TextDirectionHorizontal`, `TextPaintRelativeParent` with `TrySetRelativeAuto`, `FontFallbackEmpty`, and the crystalline-only `TilingTextFillUnsupported`, `FontWeightOutOfRange`, `FontDictFamilyMissing`); the language-code error of `Lang` is `External`. The length and edge errors still come from `compiler/eval/rules.rs`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: An invalid `lang` of the `text` constructor reports the keyed `ExpectedLanguageCode` returned by `Lang::from_str`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

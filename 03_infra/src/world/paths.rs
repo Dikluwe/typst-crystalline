@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/paths.md
-//! @prompt-hash 67e11b05
+//! @prompt-hash 5b879ec0
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -94,7 +94,7 @@ impl SystemWorld {
                 MessageKey::FailedToParse,
                 vec![
                     MessageArg::Name("BibTeX".into()),
-                    MessageArg::External(e.to_string()),
+                    MessageArg::Nested(Box::new(e.message)),
                 ],
             )
         })

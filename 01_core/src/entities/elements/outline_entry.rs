@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/outline_entry.md
-//! @prompt-hash 1254414b
+//! @prompt-hash ee8243fc
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -10,7 +10,7 @@ use super::Element;
 use crate::entities::content::Content;
 use crate::entities::element_kind::ElementKind;
 use crate::entities::location::Location;
-use crate::entities::source_result::SourceResult;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
 /// Entrada realizada por um `outline`.
@@ -59,14 +59,17 @@ impl OutlineEntryElem {
         }
     }
 
-    pub fn body(&self) -> Result<Content, String> {
+    pub fn body(&self) -> Result<Content, Message> {
         let mut element = self.element.source_body();
         while let Content::Located(located) = element {
             element = located.body.source_body();
         }
         match element {
             Content::Heading(heading) => Ok(heading.body.clone()),
-            other => Err(format!("cannot outline {}", other.elem_name())),
+            other => Err(Message::new(
+                MessageKey::CannotOutline,
+                vec![MessageArg::Text(other.elem_name().to_string())],
+            )),
         }
     }
 
@@ -169,7 +172,10 @@ mod tests {
     fn rejeita_elemento_nao_outlinable() {
         let entry =
             OutlineEntryElem::new(1, Content::strong(Content::text("H")), None, false);
-        assert_eq!(entry.body().unwrap_err(), "cannot outline strong");
+        assert_eq!(
+            entry.body().unwrap_err(),
+            Message::new(MessageKey::CannotOutline, vec![MessageArg::Text("strong".into())])
+        );
     }
 
     #[test]
@@ -221,7 +227,10 @@ mod tests {
             None,
             false,
         );
-        assert_eq!(entry.body().unwrap_err(), "cannot outline strong");
+        assert_eq!(
+            entry.body().unwrap_err(),
+            Message::new(MessageKey::CannotOutline, vec![MessageArg::Text("strong".into())])
+        );
     }
     #[test]
     fn v16_walk_entry_body_preserves_located_source_heading() {

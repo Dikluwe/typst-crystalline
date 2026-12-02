@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/package_spec.md
-//! @prompt-hash 522b52bf
+//! @prompt-hash 0de2994d
 //! @layer L1
 //! @updated 2026-03-22
 
@@ -9,6 +9,7 @@ use std::str::FromStr;
 
 use crate::compiler::lexer::is_ident;
 use crate::compiler::lexer::scanner::Scanner;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Identifica um pacote Typst pelo seu namespace, nome e versão.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -72,17 +73,10 @@ impl fmt::Display for PackageVersion {
     }
 }
 
-/// Erro ao fazer parse de um `PackageSpec` ou `PackageVersion`.
+/// Erro ao fazer parse de um `PackageSpec` ou `PackageVersion`: a mensagem
+/// com chave (ADR-0133), que L2 renderiza.
 #[derive(Debug)]
-pub struct PackageSpecError(pub String);
-
-impl fmt::Display for PackageSpecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for PackageSpecError {}
+pub struct PackageSpecError(pub Message);
 
 impl FromStr for PackageSpec {
     type Err = PackageSpecError;
@@ -92,19 +86,18 @@ impl FromStr for PackageSpec {
 
         // namespace: @name/
         if !sc.eat_if('@') {
-            return Err(PackageSpecError(
-                "package specification must start with '@'".into(),
-            ));
+            return Err(PackageSpecError(Message::plain(MessageKey::PackageSpecMissingAt)));
         }
         let namespace = sc.eat_until('/');
         if namespace.is_empty() {
-            return Err(PackageSpecError(
-                "package specification is missing namespace".into(),
-            ));
+            return Err(PackageSpecError(Message::plain(
+                MessageKey::PackageSpecMissingNamespace,
+            )));
         }
         if !is_ident(namespace) {
-            return Err(PackageSpecError(format!(
-                "`{namespace}` is not a valid package namespace"
+            return Err(PackageSpecError(Message::new(
+                MessageKey::PackageSpecInvalidNamespace,
+                vec![MessageArg::Text(namespace.to_string())],
             )));
         }
 
@@ -112,11 +105,12 @@ impl FromStr for PackageSpec {
         sc.eat_if('/');
         let name = sc.eat_until(':');
         if name.is_empty() {
-            return Err(PackageSpecError("package specification is missing name".into()));
+            return Err(PackageSpecError(Message::plain(MessageKey::PackageSpecMissingName)));
         }
         if !is_ident(name) {
-            return Err(PackageSpecError(format!(
-                "`{name}` is not a valid package name"
+            return Err(PackageSpecError(Message::new(
+                MessageKey::PackageSpecInvalidName,
+                vec![MessageArg::Text(name.to_string())],
             )));
         }
 
@@ -124,9 +118,9 @@ impl FromStr for PackageSpec {
         sc.eat_if(':');
         let version_str = sc.after();
         if version_str.is_empty() {
-            return Err(PackageSpecError(
-                "package specification is missing version".into(),
-            ));
+            return Err(PackageSpecError(Message::plain(
+                MessageKey::PackageSpecMissingVersion,
+            )));
         }
         let version = version_str
             .parse::<PackageVersion>()
@@ -140,17 +134,9 @@ impl FromStr for PackageSpec {
     }
 }
 
-/// Erro ao fazer parse de uma `PackageVersion`.
+/// Erro ao fazer parse de uma `PackageVersion`: a mensagem com chave (ADR-0133).
 #[derive(Debug)]
-pub struct PackageVersionError(pub String);
-
-impl fmt::Display for PackageVersionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for PackageVersionError {}
+pub struct PackageVersionError(pub Message);
 
 impl FromStr for PackageVersion {
     type Err = PackageVersionError;
@@ -159,18 +145,28 @@ impl FromStr for PackageVersion {
         let mut parts = s.split('.');
         let mut next = |kind: &str| -> Result<u32, PackageVersionError> {
             let part = parts.next().filter(|s| !s.is_empty()).ok_or_else(|| {
-                PackageVersionError(format!("version number is missing {kind} version"))
+                PackageVersionError(Message::new(
+                    MessageKey::PackageVersionMissingComponent,
+                    vec![MessageArg::Name(kind.to_string())],
+                ))
             })?;
             part.parse::<u32>().map_err(|_| {
-                PackageVersionError(format!("`{part}` is not a valid {kind} version"))
+                PackageVersionError(Message::new(
+                    MessageKey::PackageVersionInvalidComponent,
+                    vec![
+                        MessageArg::Text(part.to_string()),
+                        MessageArg::Name(kind.to_string()),
+                    ],
+                ))
             })
         };
         let major = next("major")?;
         let minor = next("minor")?;
         let patch = next("patch")?;
         if let Some(rest) = parts.next() {
-            return Err(PackageVersionError(format!(
-                "version number has unexpected fourth component: `{rest}`"
+            return Err(PackageVersionError(Message::new(
+                MessageKey::PackageVersionUnexpectedComponent,
+                vec![MessageArg::Text(rest.to_string())],
             )));
         }
         Ok(Self { major, minor, patch })
@@ -241,37 +237,37 @@ mod tests {
     #[test]
     fn package_spec_from_str_err_sem_arroba() {
         let err = "preview/cetz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "package specification must start with '@'");
+        assert_eq!(err.0, Message::plain(MessageKey::PackageSpecMissingAt));
     }
 
     #[test]
     fn package_spec_from_str_err_namespace_vazio() {
         let err = "@/cetz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "package specification is missing namespace");
+        assert_eq!(err.0, Message::plain(MessageKey::PackageSpecMissingNamespace));
     }
 
     #[test]
     fn package_spec_from_str_err_nome_vazio() {
         let err = "@preview/:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "package specification is missing name");
+        assert_eq!(err.0, Message::plain(MessageKey::PackageSpecMissingName));
     }
 
     #[test]
     fn package_spec_from_str_err_namespace_invalido() {
         let err = "@pre view/cetz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "`pre view` is not a valid package namespace");
+        assert_eq!(err.0, Message::new(MessageKey::PackageSpecInvalidNamespace, vec![MessageArg::Text("pre view".into())]));
     }
 
     #[test]
     fn package_spec_from_str_err_nome_invalido() {
         let err = "@preview/ce tz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "`ce tz` is not a valid package name");
+        assert_eq!(err.0, Message::new(MessageKey::PackageSpecInvalidName, vec![MessageArg::Text("ce tz".into())]));
     }
 
     #[test]
     fn package_spec_from_str_err_sem_versao() {
         let err = "@preview/cetz".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, "package specification is missing version");
+        assert_eq!(err.0, Message::plain(MessageKey::PackageSpecMissingVersion));
     }
 
     #[test]
@@ -291,19 +287,19 @@ mod tests {
     #[test]
     fn package_version_from_str_err_non_numeric() {
         let err = "1.x.3".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, "`x` is not a valid minor version");
+        assert_eq!(err.0, Message::new(MessageKey::PackageVersionInvalidComponent, vec![MessageArg::Text("x".into()), MessageArg::Name("minor".into())]));
     }
 
     #[test]
     fn package_version_from_str_err_too_few_parts() {
         let err = "1.2".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, "version number is missing patch version");
+        assert_eq!(err.0, Message::new(MessageKey::PackageVersionMissingComponent, vec![MessageArg::Name("patch".into())]));
     }
 
     #[test]
     fn package_version_from_str_err_too_many_parts() {
         let err = "1.2.3.4".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, "version number has unexpected fourth component: `4`");
+        assert_eq!(err.0, Message::new(MessageKey::PackageVersionUnexpectedComponent, vec![MessageArg::Text("4".into())]));
     }
 
     #[test]

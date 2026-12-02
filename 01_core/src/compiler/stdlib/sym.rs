@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/sym.md
-//! @prompt-hash 6f364cee
+//! @prompt-hash e31c20cb
 //! @layer L1
 //! @updated 2026-08-30
 //!
@@ -16,6 +16,7 @@
 //! **P731** — o módulo passou de `Value::Dict` a `Value::Module`
 //! (paridade vanilla — medido: `type(sym)` → `module`).
 
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::symbol::{Symbol, SymbolVariant};
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -511,17 +512,24 @@ fn inter_variants() -> Vec<SymbolVariant> {
 /// novo mas preservado na extensão cristalina. Depreciações de
 /// bindings ainda presentes, como `spacebar`, vêm da metadata pinada
 /// de `codex::SYM`; avisos de variantes são dívida P1283.
-static SYM_DEPRECATED: &[(&str, &str)] =
-    &[("join", "`join` is deprecated, use `bowtie.big` instead")];
+static SYM_DEPRECATED: &[(&str, &str)] = &[("join", "bowtie.big")];
 
 /// Mensagem de depreciação de um símbolo de topo, se depreciado.
 /// Os call sites (eval math, field access) emitem o warning com o span
 /// apropriado (ident em math; campo em `#sym.join`).
-pub fn sym_deprecation(name: &str) -> Option<&'static str> {
-    codex::SYM
-        .get(name)
-        .and_then(|binding| binding.deprecation)
-        .or_else(|| SYM_DEPRECATED.iter().find(|(n, _)| *n == name).map(|(_, msg)| *msg))
+///
+/// The text of a codex binding's deprecation is the library's own, carried
+/// verbatim as `External`; the local table gives the keyed message.
+pub fn sym_deprecation(name: &str) -> Option<Message> {
+    if let Some(text) = codex::SYM.get(name).and_then(|binding| binding.deprecation) {
+        return Some(Message::external(text));
+    }
+    SYM_DEPRECATED.iter().find(|(n, _)| *n == name).map(|(n, instead)| {
+        Message::new(
+            MessageKey::SymbolDeprecated,
+            vec![MessageArg::Name((*n).to_string()), MessageArg::Name((*instead).to_string())],
+        )
+    })
 }
 
 /// Lista de grupos com variantes: (nome, caractere base, função de variantes).
@@ -895,7 +903,10 @@ mod tests {
     fn p820_sym_deprecation_join() {
         assert_eq!(
             sym_deprecation("join"),
-            Some("`join` is deprecated, use `bowtie.big` instead")
+            Some(Message::new(
+                MessageKey::SymbolDeprecated,
+                vec![MessageArg::Name("join".into()), MessageArg::Name("bowtie.big".into())],
+            ))
         );
     }
 
@@ -1189,11 +1200,18 @@ mod p1496_tests {
     fn p1496_spacebar_deprecation_and_legacy_warning_policy() {
         assert_eq!(sym_lookup("spacebar").unwrap().value.as_str(), "␣");
         assert_eq!(sym_lookup("keyboard.space").unwrap().value.as_str(), "␣");
-        assert_eq!(sym_deprecation("spacebar"),
-            Some("\u{60}spacebar\u{60} is deprecated, use \u{60}keyboard.space\u{60} instead"));
+        assert_eq!(
+            sym_deprecation("spacebar"),
+            Some(Message::external(
+                "\u{60}spacebar\u{60} is deprecated, use \u{60}keyboard.space\u{60} instead"
+            ))
+        );
         assert_eq!(
             sym_deprecation("join"),
-            Some("\u{60}join\u{60} is deprecated, use \u{60}bowtie.big\u{60} instead")
+            Some(Message::new(
+                MessageKey::SymbolDeprecated,
+                vec![MessageArg::Name("join".into()), MessageArg::Name("bowtie.big".into())],
+            ))
         );
         assert_eq!(sym_deprecation("tack"), None);
     }

@@ -1,5 +1,5 @@
 # L0 — Pure BibTeX parser
-Hash do Código: 088ce7f3
+Hash do Código: f032301b
 
 **Layer:** L1 (the owner remains here; filesystem loading belongs to L3)
 **Exclusive consumer:** `01_core/src/compiler/eval/bibtex.rs`
@@ -73,3 +73,7 @@ JPEG gates. Locale, automatic title and corporate/structured names remain open.
 Internal parity correction follows continuous ADR-0127, L0 first; no public
 field/trait/signature/default mode or phase change. This supersedes only the
 historical comma-free family-only parsing clause, not other parser contracts.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `BibTeXError` carries a keyed `Message` instead of a `String`, and its `Display` impl is removed. The error texts of this repository's own BibTeX parser are Crystalline-only keys: `BibtexUnexpectedContent`, `BibtexExpectedEntryType`, `BibtexUnsupportedEntryType`, `BibtexExpectedFieldSeparator`, `BibtexExpectedKey`, `BibtexExpectedFieldName`, `BibtexValueEndedEarly`, `BibtexInvalidValue`, `BibtexUnclosedBrace`, `BibtexUnclosedQuote`, `BibtexMissingField`, `BibtexInvalidYear`, `BibtexExpectedCharEnd` and `BibtexExpectedCharFound`. Their English replaces the former Portuguese text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

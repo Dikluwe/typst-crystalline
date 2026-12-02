@@ -1,5 +1,5 @@
 # L0 — sym — Unicode symbol module
-Hash do Código: d3474409
+Hash do Código: e44ba7f7
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/sym.rs`
@@ -35,3 +35,7 @@ No changed data/factories/catalog/visibility/selection. Nominal exception only t
 RED→GREEN 43paths per namespace,12families full values/modifiers/repr,5tack/not.inv/spacebar,12legacy alias permutations across three access modes and registered/sqrt/emoji controls; no parity credit for compatibility extensions. Check join/root field warning spans/exit 0, bowtie default⋈/big⨝/stroked⋈/filled⧓ no warning, unknown foo.bar→`unknown variable: foo` plus 2hints, never replace exact diagnostics with Portuguese. Future public alias removal requires new L0/human ADR-0127 confirmation.
 
 Structural selected type-complexity gate RED→GREEN/unfulfilled expectations as error, existing functional values unchanged. Revalidate build/all-target Clippy/workspace/fmt/Rustdoc/strict-reverse lineage/restricted reseal; no tests mirroring aliases/field names and no memory/performance gain inferred. Historical counts/pins are provenance, current complete catalog duty follows exact codex pin above; future upstream resync is separately authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `sym_deprecation` returns a `Message`: the deprecation text of a codex binding is the library's own and travels as `External`, while the local table (`join`) gives the keyed `SymbolDeprecated` (`` `{0}` is deprecated, use `{1}` instead ``). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

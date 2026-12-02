@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression.md
-//! @prompt-hash 5034204a
+//! @prompt-hash ce0e0a53
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -41,13 +41,10 @@ pub(super) fn eval_math_expr(
             if let Some(sym) = crate::compiler::stdlib::sym::sym_lookup(name) {
                 // P820 — símbolo depreciado (ex.: `join`): resolve com
                 // warning verbatim do vanilla (`$join$` medido @1:1).
-                if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(name) {
+                if let Some(message) = crate::compiler::stdlib::sym::sym_deprecation(name) {
                     engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         ident.span(),
-                        Message::new(
-                            MessageKey::External,
-                            vec![MessageArg::External(msg.to_string())],
-                        ),
+                        message,
                     ));
                 }
                 return Ok(Content::Symbol(sym.value));

@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 144b23ce
+Hash do Código: 2748259c
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -192,3 +192,5 @@ Batch `finalB` (ADR-0133) removed the legacy text channel from `SourceDiagnostic
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC` added the English templates and arities of the keys of the L3 and L4 diagnostics (export, pipeline, bundle, SVG, query, variable fonts, CLI warnings) to `en.json`, with their `pt-BR` translations. `render_message` renders `MessageArg::Nested` in the same locale, and `format_cli_report` prints the bare `error:`/`warning:` line and ` = hint:` lines of the command line itself from keyed messages. `en.json` and `pt-BR.json` carry the new keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: Batch `finalE` adds the rendering of `MessageArg::Joined` (each message rendered in the locale and joined with `, `) and the catalog entries of the new keys listed in `core/entities/source_result.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

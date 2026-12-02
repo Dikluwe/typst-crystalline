@@ -1,5 +1,5 @@
 # L0 — Version integer components
-Hash do Código: a871fde3
+Hash do Código: b4235cb9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/version.rs`
@@ -221,3 +221,7 @@ only their originally measured scope.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/version.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `Version::at` fails with the keyed message `VersionComponentOutOfBounds` instead of a `String`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

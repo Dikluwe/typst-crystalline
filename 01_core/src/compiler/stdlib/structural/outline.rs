@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/outline.md
-//! @prompt-hash 85a6ba61
+//! @prompt-hash 2454e30f
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -20,7 +20,7 @@ use crate::entities::introspector::Introspector;
 use crate::entities::numbering::Numbering;
 use crate::entities::sides::Sides;
 use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{context_required_diags, external_diags, found_diag, key_diag, missing_arg_diag, unexpected_arg_diag};
+use crate::compiler::stdlib::{context_required_diags, found_diag, key_diag, message_diags, missing_arg_diag, unexpected_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::style::Styles;
 use crate::entities::value::Value;
@@ -113,7 +113,7 @@ pub fn native_outline_entry_body(
     entry
         .body()
         .map(Value::Content)
-        .map_err(|message| external_diags(args.span, message))
+        .map_err(|message| message_diags(args.span, message))
 }
 
 fn outline_entry_receiver(
@@ -213,7 +213,7 @@ pub fn native_outline_entry_inner(
     let entry = outline_entry_receiver(args)?;
     let body = entry
         .body()
-        .map_err(|message| external_diags(args.span, message))?;
+        .map_err(|message| message_diags(args.span, message))?;
     let page = match native_outline_entry_page(
         ctx,
         args,

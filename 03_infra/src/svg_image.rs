@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/svg_image.md
-//! @prompt-hash 0cb23ba9
+//! @prompt-hash a50a756e
 //! @layer L3
 //! @updated 2026-11-01
 
@@ -14,7 +14,7 @@ use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::{
     font_list::FontList,
     image_sizer::ImageSizer,
-    path::RootedPath,
+    path::{PathError, RootedPath, VirtualRoot},
     svg_image::{PreparedSvg, SvgOrigin, SvgSource},
 };
 
@@ -372,7 +372,30 @@ fn prepare_tree(
                         .parent()
                         .ok_or_else(|| Message::plain(MessageKey::SvgResourceNoParent))?
                         .join(href)
-                        .map_err(|e| Message::new(MessageKey::SvgInvalidResourcePath, vec![MessageArg::External(format!("{e:?}"))]))?,
+                        .map_err(|e| {
+                            // The reasons are the language's own path errors.
+                            let reason = match e {
+                                PathError::Escapes => Message::new(
+                                    MessageKey::PathEscapesRoot,
+                                    vec![
+                                        MessageArg::Repr(format!("\"{href}\"")),
+                                        MessageArg::Name(
+                                            if matches!(path.root(), VirtualRoot::Package(_)) {
+                                                "package"
+                                            } else {
+                                                "project"
+                                            }
+                                            .into(),
+                                        ),
+                                    ],
+                                ),
+                                PathError::Backslash => Message::plain(MessageKey::PathBackslash),
+                            };
+                            Message::new(
+                                MessageKey::SvgInvalidResourcePath,
+                                vec![MessageArg::Nested(Box::new(reason))],
+                            )
+                        })?,
                 ),
                 SvgOrigin::Inline(id) => adapter.world.resolve_path(*id, href)?,
             };

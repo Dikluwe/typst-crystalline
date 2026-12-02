@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/identity
-Hash do Código: 220b27f7
+Hash do Código: ef7010c3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -168,3 +168,5 @@ or broadening/loss of existing diagnostics or negative controls.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The deprecation warning of a `sym` binding is the message returned by `sym_deprecation` (a codex library text as `External`, or the keyed `SymbolDeprecated`), not an `External` built here. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

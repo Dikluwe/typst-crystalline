@@ -1,5 +1,5 @@
 # L0 — Project template materialization
-Hash do Código: 9fff6357
+Hash do Código: bd0ff790
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/project_init.rs`
@@ -83,3 +83,5 @@ No filesystem logic enters L1 or L2. CLI changes, downloader implementation and 
 ## Diagnostic catalog migration (ADR-0133)
 
 `initialize` returns `Result<InitResult, Message>`: the project-init keys (`DestinationAlreadyExists`, `Template...`, `FailedToCreateStaging`, `FailedToFinalizeProject`, `PackageCacheUnavailable`, `PackageDataUnavailable`, `ManifestNoPackageSection`, ...) and `PackageNotFound`; OS text stays `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: `typst init` decides that a package specification lacks its version from the key of `PackageSpecError` (`PackageSpecMissingVersion`), not from its text, and reports the other specification errors by key. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

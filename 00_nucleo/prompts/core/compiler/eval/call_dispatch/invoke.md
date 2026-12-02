@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 2a87d7e8
+Hash do Código: b47227d4
 
 
 Núcleos Tekt:
@@ -392,3 +392,5 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The match over `MessageArg` covers the new `QuotedAnd` argument. The unexpected-argument reader also matches `MessageArg::Nested`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: The match over `MessageArg` covers the new `Joined` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -91,6 +91,14 @@ The count reached zero and the legacy fields were removed in batch `finalB` (202
 
 Batch `finalD` (2026-12-02) moved the user-facing text that travelled outside the `Message` channel to keys as well: `FileError` carries keyed variants (`NotFound(path)`, `AccessDenied`, `IsDirectory`, `Other(Option<Message>)`, and the Crystalline-only `Keyed(Message)`) and no `thiserror` text; the `World` path and package methods, the plugin host, the package downloader, `typst init`, the CLI's own error, warning and hint lines and the `--pages` value errors return or print keyed messages that L2 renders (`format_cli_report`). The gate also rejects `FileError::Other(<text>)`, `exit_argument_error(<text>)`, `write_stderr("error: ...")` and `#[error("...")]`.
 
+**External audit (batch `finalE`, 2026-12-02).** Every production use of `MessageArg::External`, `Message::external` and `PluginError::external` in L1, L2, L3 and L4 was traced to the origin of its text. The compiler's own text that had travelled through `External` became keys: the package specification and version errors (`PackageSpec*`, `PackageVersion*`), `Version::at` (`VersionComponentOutOfBounds`), the outline entry body (`CannotOutline`), the `lang` code (`ExpectedLanguageCode`), the local symbol deprecation (`SymbolDeprecated`), the errors of this repository's BibTeX parser (`Bibtex*`), the internal checks of the SVG and WebP image paths (`SvgPdf*`, `SvgBackend*`, `ImageWebp*`), the CSV and CBOR location suffixes (`DetailAtPosition`, `DetailInFile`, `DetailInFileAt`, `CsvUnequalLengths`), and the joined errors of `typst query` (`MessageArg::Joined`, `JoinedMessages`). `typst init` now decides from the key of the specification error, not from its text. The `Display` and `Error` impls that only produced user text (`PackageSpecError`, `PackageVersionError`, `BibTeXError`, `QueryError`) are removed. What remains `External` is text the compiler does not write, by category:
+- **A user's payload:** the `panic` message and the `message:` of `assert`, `assert.eq` and `assert.ne` (3 sites).
+- **A WebAssembly plugin:** the runtime's instantiation, load and trap texts and the message a plugin returns (5 sites).
+- **A third-party library:** the YAML, TOML, JSON, XML, CSV, CBOR, regex, `time` (datetime format and format description), hayagriva, CSL, `toml` manifest, image decoder, usvg, svg2pdf, flate, HTTP and codex (symbol deprecation) texts, each inside the keyed wrapper the language puts around it, such as `failed to parse {0} ({1})` (32 sites).
+- **The operating system:** the `std::io::Error` text of reading, writing, creating and renaming files and directories (8 sites).
+
+A new `External` of the compiler's own text is rejected in review; one of these four categories is the only reason to add it. Counts come from `grep` of the non-test code at the commit of the batch.
+
 ## Consequences
 
 **Positive**

@@ -1,5 +1,5 @@
 # L0 — images/scan
-Hash do Código: e56de46e
+Hash do Código: 927c224f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -647,3 +647,5 @@ require the stale-image regression to reject it. All received edits stay intact.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: `validate_document_images` returns a `Message` (`ImageFormatMismatch`, or `FailedToDecodeImage` whose argument is the decoder's own text as `External`) instead of a `String`. The omission warnings are keyed: `FailedToDecodeImage`, `FailedToPrepareSvgPdf` (library text as `External`) and `UnknownImageFormatOmitted` (Crystalline-only); the Portuguese suffix `— imagem omitida` is gone. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: `failed to decode image ({0})` and `failed to prepare SVG PDF ({0})` take the detail returned by the PNG and SVG helpers (`Message::into_arg`): a library text stays `External`, the compiler's own inconsistency is a keyed `Nested` message. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

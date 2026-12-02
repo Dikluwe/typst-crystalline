@@ -1,10 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/images/png.md
-//! @prompt-hash 1c9dda55
+//! @prompt-hash 8f50226b
 //! @layer L3
 //! @updated 2026-09-26
 
 use super::{compress_zlib, PdfImagePayload};
+use typst_core::entities::source_result::{Message, MessageKey};
+
+/// The text of a decoding or compression library, carried verbatim.
+fn library(error: impl std::fmt::Display) -> Message {
+    Message::external(error.to_string())
+}
 
 /// Descodifica uma imagem raster (PNG, GIF, WebP) e prepara os dados para
 /// emissão como XObject(s) num PDF.
@@ -19,9 +25,11 @@ use super::{compress_zlib, PdfImagePayload};
 /// features `gif`/`webp` da crate `image` foram activadas. GIF fica estático
 /// no primeiro frame (paridade vanilla).
 ///
-/// Erro: devolve o detalhe cru do decoder — o caller embrulha no formato do
+/// Erro: devolve o detalhe do decoder (texto da biblioteca como `External`, ou
+/// uma mensagem com chave quando o próprio compilador deteta a inconsistência)
+/// — o caller embrulha no formato do
 /// vanilla (`failed to decode image ({detalhe})`, P833/#18).
-pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, String> {
+pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, Message> {
     let img = decode_raster_image(raw_data)?;
 
     let width = img.width();
@@ -32,7 +40,7 @@ pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, String> {
             width,
             height,
             color_space: "/DeviceRGB",
-            rgb_data_compressed: compress_zlib(img.to_rgb8().as_raw())?,
+            rgb_data_compressed: compress_zlib(img.to_rgb8().as_raw()).map_err(library)?,
             alpha_data_compressed: None,
         });
     }
@@ -51,14 +59,14 @@ pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, String> {
     let alpha_compressed = if alpha_buf.iter().all(|&a| a == 255) {
         None // totalmente opaco — /SMask redundante
     } else {
-        Some(compress_zlib(&alpha_buf)?)
+        Some(compress_zlib(&alpha_buf).map_err(library)?)
     };
 
     Ok(PdfImagePayload {
         width,
         height,
         color_space: "/DeviceRGB",
-        rgb_data_compressed: compress_zlib(&rgb_buf)?,
+        rgb_data_compressed: compress_zlib(&rgb_buf).map_err(library)?,
         alpha_data_compressed: alpha_compressed,
     })
 }
@@ -67,12 +75,12 @@ pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, String> {
 // payloads. Keep the other codecs and share one corrected WebP route with PNG.
 pub(in crate::export) fn decode_raster_image(
     raw_data: &[u8],
-) -> Result<image::DynamicImage, String> {
+) -> Result<image::DynamicImage, Message> {
     if super::detect_image_format(raw_data) != super::ImageFormat::WebP {
-        return image::load_from_memory(raw_data).map_err(|error| error.to_string());
+        return image::load_from_memory(raw_data).map_err(library);
     }
     let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(raw_data))
-        .map_err(|error| error.to_string())?;
+        .map_err(library)?;
     let mut limits = image::io::Limits::default();
     if let Some(maximum) = limits.max_alloc {
         decoder.set_memory_limit(usize::try_from(maximum).unwrap_or(usize::MAX));
@@ -80,22 +88,22 @@ pub(in crate::export) fn decode_raster_image(
     let (width, height) = decoder.dimensions();
     let alpha = decoder.has_alpha();
     let required =
-        decoder.output_buffer_size().ok_or("WebP image buffer is too large")?;
-    limits.reserve(required as u64).map_err(|error| error.to_string())?;
+        decoder.output_buffer_size().ok_or_else(|| Message::plain(MessageKey::ImageWebpBufferTooLarge))?;
+    limits.reserve(required as u64).map_err(library)?;
     let mut pixels = Vec::new();
     pixels
         .try_reserve_exact(required)
-        .map_err(|error| error.to_string())?;
+        .map_err(library)?;
     pixels.resize(required, 0);
-    decoder.read_image(&mut pixels).map_err(|error| error.to_string())?;
+    decoder.read_image(&mut pixels).map_err(library)?;
     if alpha {
         image::RgbaImage::from_raw(width, height, pixels)
             .map(image::DynamicImage::ImageRgba8)
-            .ok_or_else(|| "invalid WebP RGBA buffer".to_string())
+            .ok_or_else(|| Message::plain(MessageKey::ImageInvalidWebpRgbaBuffer))
     } else {
         image::RgbImage::from_raw(width, height, pixels)
             .map(image::DynamicImage::ImageRgb8)
-            .ok_or_else(|| "invalid WebP RGB buffer".to_string())
+            .ok_or_else(|| Message::plain(MessageKey::ImageInvalidWebpRgbBuffer))
     }
 }
 

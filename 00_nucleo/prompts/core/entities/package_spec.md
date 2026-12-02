@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/package_spec`
-Hash do Código: 4a31c1ed
+Hash do Código: a63ef300
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/package_spec.rs`
@@ -122,3 +122,7 @@ disposition in `00_nucleo/diagnostics/retired-nonowners-2026-10-18.md`.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/package_spec.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `PackageSpecError` and `PackageVersionError` carry a keyed `Message` and no longer implement `Display` or `Error`. New keys, with the language's English text: `PackageSpecMissingAt`, `PackageSpecMissingNamespace`, `PackageSpecInvalidNamespace`, `PackageSpecMissingName`, `PackageSpecInvalidName`, `PackageSpecMissingVersion`, `PackageVersionMissingComponent`, `PackageVersionInvalidComponent` and `PackageVersionUnexpectedComponent`. Callers compare keys, not text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

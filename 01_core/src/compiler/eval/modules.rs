@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash da842560
+//! @prompt-hash 7ba88a91
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -23,7 +23,7 @@ use crate::entities::module::Module;
 use crate::entities::package_spec::PackageSpec;
 use crate::entities::show::{RuleId, ShowRule};
 use crate::entities::source::Source;
-use crate::compiler::stdlib::{external_diags, found_diags, key_diag, key_diags, message_diags};
+use crate::compiler::stdlib::{found_diags, key_diag, key_diags, message_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult, Tracepoint,
 };
@@ -124,7 +124,7 @@ fn import_str(
 ) -> SourceResult<Module> {
     let (source, name) = if path.starts_with('@') {
         let spec = PackageSpec::from_str(path)
-            .map_err(|e| external_diags(source_span, e.to_string()))?;
+            .map_err(|e| message_diags(source_span, e.0))?;
         let source = engine
             .world
             .resolve_package(&spec)

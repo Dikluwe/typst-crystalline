@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bibtex.md
-//! @prompt-hash 12149439
+//! @prompt-hash 1afbe89f
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -17,29 +17,20 @@
 //! Scope-out: LaTeX macros arbitrários, `@string`, `@comment` com conteúdo
 //! processável, ficheiros ISO-8859-1.
 
-use std::fmt;
-
 use crate::entities::bib_entry::BibEntry;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
-/// Erro de parsing BibTeX com mensagem legível.
+/// Erro de parsing BibTeX: a mensagem com chave (ADR-0133), que L2 renderiza.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BibTeXError {
-    pub message: String,
+    pub message: Message,
 }
 
 impl BibTeXError {
-    fn new(msg: impl Into<String>) -> Self {
-        Self { message: msg.into() }
+    fn new(key: MessageKey, args: Vec<MessageArg>) -> Self {
+        Self { message: Message::new(key, args) }
     }
 }
-
-impl fmt::Display for BibTeXError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl std::error::Error for BibTeXError {}
 
 /// Representação intermédia de um autor.
 struct Author {
@@ -70,10 +61,10 @@ pub fn parse_bibtex(src: &str) -> Result<Vec<BibEntry>, BibTeXError> {
             pos = next;
         } else {
             // Texto arbitrário fora de comentários/whitespace é sintaxe inválida.
-            return Err(BibTeXError::new(format!(
-                "conteúdo inesperado fora de entrada BibTeX em posição {}",
-                pos
-            )));
+            return Err(BibTeXError::new(
+                MessageKey::BibtexUnexpectedContent,
+                vec![MessageArg::Int(pos as i64)],
+            ));
         }
         pos = skip_noise(src, pos);
     }
@@ -91,15 +82,15 @@ fn parse_entry(src: &str, start: usize) -> Result<(BibEntry, usize), BibTeXError
         pos += 1;
     }
     if pos == kind_start {
-        return Err(BibTeXError::new("esperado tipo de entrada após '@'"));
+        return Err(BibTeXError::new(MessageKey::BibtexExpectedEntryType, vec![]));
     }
     let kind = src[kind_start..pos].to_lowercase();
 
     if !is_supported_type(&kind) {
-        return Err(BibTeXError::new(format!(
-            "tipo de entrada BibTeX não suportado: '@{}'",
-            kind
-        )));
+        return Err(BibTeXError::new(
+            MessageKey::BibtexUnsupportedEntryType,
+            vec![MessageArg::Text(kind)],
+        ));
     }
 
     skip_noise_inline(src, &mut pos);
@@ -129,10 +120,10 @@ fn parse_entry(src: &str, start: usize) -> Result<(BibEntry, usize), BibTeXError
         if peek(src, pos) == Some(',') {
             pos += 1;
         } else if peek(src, pos) != Some('}') {
-            return Err(BibTeXError::new(format!(
-                "esperado ',' ou '}}' após campo em '{}'",
-                key
-            )));
+            return Err(BibTeXError::new(
+                MessageKey::BibtexExpectedFieldSeparator,
+                vec![MessageArg::Text(key.to_string())],
+            ));
         }
     }
 
@@ -151,7 +142,7 @@ fn parse_key(src: &str, pos: &mut usize) -> Result<String, BibTeXError> {
         *pos += 1;
     }
     if *pos == start {
-        return Err(BibTeXError::new("esperado key da entrada"));
+        return Err(BibTeXError::new(MessageKey::BibtexExpectedKey, vec![]));
     }
     let key = String::from_utf8_lossy(&src.as_bytes()[start..*pos]).into_owned();
     skip_noise_inline(src, pos);
@@ -171,7 +162,7 @@ fn parse_field(src: &str, start: usize) -> Result<(String, String, usize), BibTe
         pos += 1;
     }
     if pos == name_start {
-        return Err(BibTeXError::new("esperado nome de campo"));
+        return Err(BibTeXError::new(MessageKey::BibtexExpectedFieldName, vec![]));
     }
     let name = String::from_utf8_lossy(&src.as_bytes()[name_start..pos]).into_owned();
 
@@ -188,7 +179,7 @@ fn parse_value(src: &str, start: usize) -> Result<(String, usize), BibTeXError> 
     skip_noise_inline(src, &mut pos);
 
     if pos >= src.len() {
-        return Err(BibTeXError::new("valor de campo inesperadamente terminado"));
+        return Err(BibTeXError::new(MessageKey::BibtexValueEndedEarly, vec![]));
     }
 
     match src.as_bytes()[pos] {
@@ -196,7 +187,7 @@ fn parse_value(src: &str, start: usize) -> Result<(String, usize), BibTeXError> 
         b'"' => parse_quoted(src, pos),
         byte if byte.is_ascii_digit() => parse_number(src, pos),
         b'-' => parse_number(src, pos),
-        _ => Err(BibTeXError::new(format!("valor de campo inválido em posição {}", pos))),
+        _ => Err(BibTeXError::new(MessageKey::BibtexInvalidValue, vec![MessageArg::Int(pos as i64)])),
     }
 }
 
@@ -223,7 +214,7 @@ fn parse_braced(src: &str, start: usize) -> Result<(String, usize), BibTeXError>
         }
     }
 
-    Err(BibTeXError::new("chaveta não fechada no valor do campo"))
+    Err(BibTeXError::new(MessageKey::BibtexUnclosedBrace, vec![]))
 }
 
 fn parse_quoted(src: &str, start: usize) -> Result<(String, usize), BibTeXError> {
@@ -238,7 +229,7 @@ fn parse_quoted(src: &str, start: usize) -> Result<(String, usize), BibTeXError>
         content.push(c);
     }
 
-    Err(BibTeXError::new("aspas não fechadas no valor do campo"))
+    Err(BibTeXError::new(MessageKey::BibtexUnclosedQuote, vec![]))
 }
 
 fn parse_number(src: &str, start: usize) -> Result<(String, usize), BibTeXError> {
@@ -257,14 +248,23 @@ fn build_entry(
     let get = |name: &str| fields.get(name).cloned();
 
     let title = get("title")
-        .ok_or_else(|| BibTeXError::new(format!("entrada '{}' em falta: title", key)))?;
+        .ok_or_else(|| BibTeXError::new(
+            MessageKey::BibtexMissingField,
+            vec![MessageArg::Text(key.to_string()), MessageArg::Name("title".into())],
+        ))?;
     let author_raw = get("author")
-        .ok_or_else(|| BibTeXError::new(format!("entrada '{}' em falta: author", key)))?;
+        .ok_or_else(|| BibTeXError::new(
+            MessageKey::BibtexMissingField,
+            vec![MessageArg::Text(key.to_string()), MessageArg::Name("author".into())],
+        ))?;
     let year_str = get("year")
-        .ok_or_else(|| BibTeXError::new(format!("entrada '{}' em falta: year", key)))?;
+        .ok_or_else(|| BibTeXError::new(
+            MessageKey::BibtexMissingField,
+            vec![MessageArg::Text(key.to_string()), MessageArg::Name("year".into())],
+        ))?;
     let year = year_str
         .parse::<u32>()
-        .map_err(|_| BibTeXError::new(format!("entrada '{}': year inválido", key)))?;
+        .map_err(|_| BibTeXError::new(MessageKey::BibtexInvalidYear, vec![MessageArg::Text(key.to_string())]))?;
 
     let author = parse_authors(&author_raw);
 
@@ -347,17 +347,21 @@ fn is_supported_type(kind: &str) -> bool {
 fn expect_char(src: &str, pos: &mut usize, expected: char) -> Result<(), BibTeXError> {
     skip_noise_inline(src, pos);
     if *pos >= src.len() {
-        return Err(BibTeXError::new(format!(
-            "esperado '{}' mas o ficheiro terminou",
-            expected
-        )));
+        return Err(BibTeXError::new(
+            MessageKey::BibtexExpectedCharEnd,
+            vec![MessageArg::Text(expected.to_string())],
+        ));
     }
     let c = src.as_bytes()[*pos] as char;
     if c != expected {
-        return Err(BibTeXError::new(format!(
-            "esperado '{}' mas encontrado '{}' em posição {}",
-            expected, c, *pos
-        )));
+        return Err(BibTeXError::new(
+            MessageKey::BibtexExpectedCharFound,
+            vec![
+                MessageArg::Text(expected.to_string()),
+                MessageArg::Text(c.to_string()),
+                MessageArg::Int(*pos as i64),
+            ],
+        ));
     }
     *pos += 1;
     Ok(())
@@ -470,7 +474,7 @@ mod tests {
     fn p450_bibtex_tipo_desconhecido_erro() {
         let src = r#"@online{x, author={A}, title={T}, year={2020}}"#;
         let err = parse_bibtex(src).unwrap_err();
-        assert!(err.message.contains("não suportado"), "{}", err.message);
+        assert_eq!(err.message.key, MessageKey::BibtexUnsupportedEntryType);
     }
 
     #[test]
@@ -523,7 +527,7 @@ mod tests {
         // C1=F, C2=T: valor iniciando com '-' (entra em parse_number, consome 0 dígitos e deixa '-' no stream)
         let src = r#"@article{a, author={A}, title={T}, year=-5}"#;
         let err = parse_bibtex(src).unwrap_err();
-        assert!(err.message.contains("esperado ',' ou '}'"), "{}", err.message);
+        assert_eq!(err.message.key, MessageKey::BibtexExpectedFieldSeparator);
     }
 
     #[test]
@@ -531,7 +535,7 @@ mod tests {
         // C1=F, C2=F: valor não-delimitado iniciando com letra (rejeitado em parse_value)
         let src = r#"@article{a, author={A}, title={T}, year=abc}"#;
         let err = parse_bibtex(src).unwrap_err();
-        assert!(err.message.contains("valor de campo inválido"), "{}", err.message);
+        assert_eq!(err.message.key, MessageKey::BibtexInvalidValue);
     }
 }
 

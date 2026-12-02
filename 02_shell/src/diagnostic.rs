@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash 0898143b
+//! @prompt-hash 76fadf3a
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -114,6 +114,11 @@ fn catalog(locale: Locale) -> &'static Catalog {
 fn render_arg(arg: &MessageArg, catalog: &Catalog, locale: Locale) -> String {
     match arg {
         MessageArg::Nested(message) => render_message(message, locale),
+        MessageArg::Joined(messages) => messages
+            .iter()
+            .map(|message| render_message(message, locale))
+            .collect::<Vec<_>>()
+            .join(", "),
         MessageArg::Name(text)
         | MessageArg::Repr(text)
         | MessageArg::Text(text)

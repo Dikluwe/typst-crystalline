@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/csv.md
-//! @prompt-hash fed3980a
+//! @prompt-hash e2745d03
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -46,11 +46,16 @@ fn decode_csv_impl(
     // incluindo o cabeçalho, não a linha física do Position do parser.
     let map_csv_err = |e: ::csv::Error, line: usize| {
         let mut cause = match e.kind() {
-            ::csv::ErrorKind::Utf8 { .. } => "file is not valid UTF-8".to_string(),
-            ::csv::ErrorKind::UnequalLengths { expected_len, len, .. } => {
-                format!("found {len} instead of {expected_len} fields in line {line}")
-            }
-            _ => e.to_string(),
+            ::csv::ErrorKind::Utf8 { .. } => Message::plain(MessageKey::FileInvalidUtf8),
+            ::csv::ErrorKind::UnequalLengths { expected_len, len, .. } => Message::new(
+                MessageKey::CsvUnequalLengths,
+                vec![
+                    MessageArg::Int(*len as i64),
+                    MessageArg::Int(*expected_len as i64),
+                    MessageArg::Int(line as i64),
+                ],
+            ),
+            _ => Message::external(e.to_string()),
         };
         let position = || match e.kind().position() {
             Some(position) => csv_error_position(bytes, position.byte()),
@@ -60,7 +65,14 @@ fn decode_csv_impl(
         match context {
             CsvErrorContext::Bytes => {
                 if let Some((line, column)) = position() {
-                    cause.push_str(&format!(" at {line}:{column}"));
+                    cause = Message::new(
+                        MessageKey::DetailAtPosition,
+                        vec![
+                            cause.into_arg(),
+                            MessageArg::Int(line as i64),
+                            MessageArg::Int(column as i64),
+                        ],
+                    );
                 }
             }
             // P1319: validade integral seleciona apresentação, depois da falha.
@@ -69,21 +81,31 @@ fn decode_csv_impl(
             {
                 use crate::entities::path::VirtualRoot;
                 span = origin;
-                cause.push_str(" in ");
-                match path.root() {
-                    VirtualRoot::Project => {
-                        cause.push_str(
-                            path.vpath().get_with_slash().trim_start_matches('/'),
-                        );
-                    }
+                let shown = match path.root() {
+                    VirtualRoot::Project => path
+                        .vpath()
+                        .get_with_slash()
+                        .trim_start_matches('/')
+                        .to_string(),
                     VirtualRoot::Package(package) => {
-                        cause.push_str(&package.to_string());
-                        cause.push_str(path.vpath().get_with_slash());
+                        format!("{package}{}", path.vpath().get_with_slash())
                     }
-                }
-                if let Some((line, column)) = position() {
-                    cause.push_str(&format!(":{line}:{column}"));
-                }
+                };
+                cause = match position() {
+                    Some((line, column)) => Message::new(
+                        MessageKey::DetailInFileAt,
+                        vec![
+                            cause.into_arg(),
+                            MessageArg::Text(shown),
+                            MessageArg::Int(line as i64),
+                            MessageArg::Int(column as i64),
+                        ],
+                    ),
+                    None => Message::new(
+                        MessageKey::DetailInFile,
+                        vec![cause.into_arg(), MessageArg::Text(shown)],
+                    ),
+                };
             }
             #[cfg(test)]
             CsvErrorContext::Pure => {}
@@ -92,7 +114,7 @@ fn decode_csv_impl(
         key_diags(
             span,
             MessageKey::FailedToParse,
-            vec![MessageArg::Name("CSV".into()), MessageArg::External(cause)],
+            vec![MessageArg::Name("CSV".into()), cause.into_arg()],
         )
     };
 

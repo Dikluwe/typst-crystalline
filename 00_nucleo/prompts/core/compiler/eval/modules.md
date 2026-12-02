@@ -1,5 +1,5 @@
 # L0 — compiler/eval/modules
-Hash do Código: a34cfefc
+Hash do Código: 193235a2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -395,3 +395,5 @@ Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Ke
 Imports and includes report `CyclicImport`, `CannotImportFromUserFunctions`, `ExpectedFound`, `UnresolvedImport`, `DynamicImportNeedsName`, `InvalidModuleName`, `ImportFeatureNotEnabled`, `UnnecessaryImportRename`, `ImportHasNoEffect` and the Crystalline-only `CannotIncludeModule`; world errors are carried as `External`.
 
 The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. The errors of the `World` path and package methods arrive as keyed `Message`s and become the diagnostic's message unchanged (`message_diags`), instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalE` (2026-12-02), External audit: An invalid package specification in an import reports the keyed message of `PackageSpecError` (`PackageSpecMissingAt`, `PackageSpecInvalidNamespace`, and the other `PackageSpec*` and `PackageVersion*` keys) instead of its text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

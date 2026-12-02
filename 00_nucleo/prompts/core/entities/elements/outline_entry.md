@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/outline_entry` — `OutlineEntryElem`
-Hash do Código: 44be7b9b
+Hash do Código: e368f80f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -95,3 +95,7 @@ no publication.
 ## Historical record
 
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/outline_entry.md` preserves the original evidence and chronology.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `OutlineEntryElem::body` returns a keyed `Message` (`CannotOutline`) instead of a `String`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

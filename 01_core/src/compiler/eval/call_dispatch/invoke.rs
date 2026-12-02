@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash 387fe1e0
+//! @prompt-hash 98dfac42
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -25,6 +25,7 @@ fn unexpected_argument_name(error: &SourceDiagnostic) -> Option<&str> {
         | Some(MessageArg::Int(_))
         | Some(MessageArg::External(_))
         | Some(MessageArg::Nested(_))
+        | Some(MessageArg::Joined(_))
         | None => None,
     }
 }

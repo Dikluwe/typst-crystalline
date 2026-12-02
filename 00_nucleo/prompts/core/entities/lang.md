@@ -1,5 +1,5 @@
 # Prompt L0 — entities/lang
-Hash do Código: 0f56ef44
+Hash do Código: e8b9efd5
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/lang.rs`
@@ -53,3 +53,7 @@ are historical and do not certify completion or authorize a new API here.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/lang.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `finalE` (2026-12-02), External audit: `Lang::from_str` fails with the keyed message `ExpectedLanguageCode` instead of a text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

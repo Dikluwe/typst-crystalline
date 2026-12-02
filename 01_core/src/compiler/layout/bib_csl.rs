@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl.md
-//! @prompt-hash 5241cd77
+//! @prompt-hash cf77e047
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -215,8 +215,7 @@ pub fn resolve_style_name(name: &str) -> Option<IndependentStyle> {
 /// `World::read_bytes`); este helper expõe apenas o parsing para os consumers
 /// de layout e para tests unitários sem I/O.
 pub fn parse_csl_style(content: &str) -> Result<IndependentStyle, String> {
-    IndependentStyle::from_xml(content)
-        .map_err(|e| format!("failed to parse CSL style: {:?}", e))
+    IndependentStyle::from_xml(content).map_err(|e| e.to_string())
 }
 
 /// Devolve `true` se o style CSL declarar formato de citação numérico.
@@ -798,7 +797,7 @@ mod tests {
     #[test]
     fn p420_parse_csl_style_xml_malformado() {
         let err = parse_csl_style("<style>").unwrap_err();
-        assert!(err.contains("failed to parse CSL style"), "{err}");
+        assert!(!err.is_empty(), "the library's own error text");
     }
 
     #[test]

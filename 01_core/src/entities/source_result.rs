@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 9008e46d
+//! @prompt-hash 1e0b4a44
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1972,6 +1972,134 @@ message_keys! {
     /// Crystalline-only: c
     /// `{0}; {1}`.
     ErrorsJoined,
+    /// `package specification must start with '@'`.
+    PackageSpecMissingAt,
+    /// `package specification is missing namespace`.
+    PackageSpecMissingNamespace,
+    /// ``{0}` is not a valid package namespace`.
+    PackageSpecInvalidNamespace,
+    /// `package specification is missing name`.
+    PackageSpecMissingName,
+    /// ``{0}` is not a valid package name`.
+    PackageSpecInvalidName,
+    /// `package specification is missing version`.
+    PackageSpecMissingVersion,
+    /// `version number is missing {0} version`.
+    PackageVersionMissingComponent,
+    /// ``{0}` is not a valid {1} version`.
+    PackageVersionInvalidComponent,
+    /// `version number has unexpected fourth component: `{0}``.
+    PackageVersionUnexpectedComponent,
+    /// `component index out of bounds (index: {0}, len: {1})`.
+    VersionComponentOutOfBounds,
+    /// `cannot outline {0}`.
+    CannotOutline,
+    /// ``{0}` is deprecated, use `{1}` instead`.
+    SymbolDeprecated,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `unexpected content outside a BibTeX entry at position {0}`.
+    BibtexUnexpectedContent,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected an entry type after '@'`.
+    BibtexExpectedEntryType,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `unsupported BibTeX entry type: '@{0}'`.
+    BibtexUnsupportedEntryType,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected a comma or a closing brace after a field in '{0}'`.
+    BibtexExpectedFieldSeparator,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected an entry key`.
+    BibtexExpectedKey,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected a field name`.
+    BibtexExpectedFieldName,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `field value ended unexpectedly`.
+    BibtexValueEndedEarly,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid field value at position {0}`.
+    BibtexInvalidValue,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `unclosed brace in field value`.
+    BibtexUnclosedBrace,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `unclosed quote in field value`.
+    BibtexUnclosedQuote,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `entry '{0}' is missing: {1}`.
+    BibtexMissingField,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `entry '{0}': invalid year`.
+    BibtexInvalidYear,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected '{0}' but the file ended`.
+    BibtexExpectedCharEnd,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `expected '{0}' but found '{1}' at position {2}`.
+    BibtexExpectedCharFound,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `WebP image buffer is too large`.
+    ImageWebpBufferTooLarge,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid WebP RGBA buffer`.
+    ImageInvalidWebpRgbaBuffer,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid WebP RGB buffer`.
+    ImageInvalidWebpRgbBuffer,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF object ID limit exceeded`.
+    SvgPdfObjectIdLimit,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF form has no root object`.
+    SvgPdfNoRootObject,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF form contains an unresolved resource`.
+    SvgPdfUnresolvedResource,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF xref missing`.
+    SvgPdfXrefMissing,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF xref offset missing`.
+    SvgPdfXrefOffsetMissing,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF xref out of range`.
+    SvgPdfXrefOutOfRange,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `unsupported SVG backend xref representation`.
+    SvgBackendXrefUnsupported,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid SVG backend xref subsection`.
+    SvgBackendXrefSubsectionInvalid,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `truncated SVG backend xref`.
+    SvgBackendXrefTruncated,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid SVG backend xref entry`.
+    SvgBackendXrefEntryInvalid,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid SVG backend object boundary`.
+    SvgBackendObjectBoundaryInvalid,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid SVG backend object header`.
+    SvgBackendObjectHeaderInvalid,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `invalid SVG backend object end`.
+    SvgBackendObjectEndInvalid,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `SVG PDF resource count mismatch`.
+    SvgPdfResourceCountMismatch,
+    /// `found {0} instead of {1} fields in line {2}`.
+    CsvUnequalLengths,
+    /// `{0} at {1}:{2}`.
+    DetailAtPosition,
+    /// `{0} in {1}`.
+    DetailInFile,
+    /// `{0} in {1}:{2}:{3}`.
+    DetailInFileAt,
+    /// Crystalline-only: this repository's own text, with no vanilla counterpart.
+    /// `{0}`.
+    JoinedMessages,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -1996,6 +2124,9 @@ pub enum MessageArg {
     /// Another message, rendered in the same locale inside this one (for
     /// example the reason a file failed to load).
     Nested(Box<Message>),
+    /// Several messages, each rendered in the same locale and joined with
+    /// `, ` (for example the errors of a failed selector).
+    Joined(Vec<Message>),
 }
 
 /// A diagnostic message as a key and its arguments; L2 renders the text.
@@ -2037,6 +2168,11 @@ impl Message {
                 | MessageArg::Text(text)
                 | MessageArg::External(text) => text.clone(),
                 MessageArg::Nested(message) => message.debug_description(),
+                MessageArg::Joined(messages) => messages
+                    .iter()
+                    .map(Message::debug_description)
+                    .collect::<Vec<_>>()
+                    .join(", "),
                 MessageArg::Types(items) => items.join("|"),
                 MessageArg::QuotedAnd(items) => items.join("&"),
                 MessageArg::Int(number) => number.to_string(),
@@ -2051,6 +2187,17 @@ impl Message {
     /// A message of `key` with `args`.
     pub fn new(key: MessageKey, args: Vec<MessageArg>) -> Self {
         Self { key, args }
+    }
+
+    /// This message as the argument of another one: a message made only of
+    /// external text stays `External` (verbatim), any other is `Nested`.
+    pub fn into_arg(self) -> MessageArg {
+        if self.key == MessageKey::External {
+            if let [MessageArg::External(text)] = self.args.as_slice() {
+                return MessageArg::External(text.clone());
+            }
+        }
+        MessageArg::Nested(Box::new(self))
     }
 
     /// A message of `key` without arguments.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/lang.md
-//! @prompt-hash 59db0569
+//! @prompt-hash bae4a08f
 //! @layer L1
 //! @updated 2026-04-24
 //!
@@ -15,6 +15,8 @@
 //! `lab/results/construction/diagnostics/diagnostico-lang-passo-131a.md`.
 
 use std::str::FromStr;
+
+use crate::entities::source_result::{Message, MessageKey};
 
 /// Identificador de língua natural (código ISO 639-1/2/3).
 ///
@@ -37,7 +39,7 @@ impl Lang {
 }
 
 impl FromStr for Lang {
-    type Err = &'static str;
+    type Err = Message;
 
     /// Parser fiel ao vanilla: aceita 2 ou 3 letras ASCII,
     /// normaliza para lowercase. Rejeita tudo o resto com
@@ -50,7 +52,7 @@ impl FromStr for Lang {
             bytes.make_ascii_lowercase();
             Ok(Self(bytes, len as u8))
         } else {
-            Err("expected two or three letter language code (ISO 639-1/2/3)")
+            Err(Message::plain(MessageKey::ExpectedLanguageCode))
         }
     }
 }
@@ -81,7 +83,7 @@ mod tests {
     #[test]
     fn lang_from_str_vazio_devolve_erro_passo_131b() {
         let err = Lang::from_str("").unwrap_err();
-        assert!(err.contains("two or three letter"));
+        assert_eq!(err.key, MessageKey::ExpectedLanguageCode);
     }
 
     #[test]

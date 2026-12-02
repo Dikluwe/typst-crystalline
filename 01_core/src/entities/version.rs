@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/version.md
-//! @prompt-hash 009b4079
+//! @prompt-hash c3811589
 //! @layer L1
 //! @updated 2026-07-10
 //!
@@ -14,6 +14,8 @@
 
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
+
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Versão de paridade com a linguagem Typst (não a versão do crate/binário
 /// cristalino, que fica em `Cargo.toml`). Fonte única consumida por
@@ -104,14 +106,15 @@ impl Version {
     /// igual a `component`). Índice negativo fora de limites é erro — a
     /// mensagem replica o vanilla ao carácter (ADR-0108, excepção: mecânica
     /// é o observável em mensagens de erro).
-    pub fn at(&self, index: i64) -> Result<i64, String> {
+    pub fn at(&self, index: i64) -> Result<i64, Message> {
         let len = self.components.len() as i64;
         let resolved = if index < 0 {
             match len.checked_add(index) {
                 Some(pos) if pos >= 0 => pos,
                 _ => {
-                    return Err(format!(
-                        "component index out of bounds (index: {index}, len: {len})"
+                    return Err(Message::new(
+                        MessageKey::VersionComponentOutOfBounds,
+                        vec![MessageArg::Int(index), MessageArg::Int(len)],
                     ))
                 }
             }
