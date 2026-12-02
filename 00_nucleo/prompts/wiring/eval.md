@@ -1,5 +1,5 @@
 # L0 — wiring/eval
-Hash do Código: eb298d84
+Hash do Código: 8f5bdc16
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/eval.rs`
@@ -134,3 +134,7 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 `--in` with a missing input reports `input file not found (searched at <input as given>)` and the world's root errors, exiting 1.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`eval` reports keyed errors (`EvalInSupportsOnlyPaged`, `FailedToAcquireCwd`, `FailedToAcquireExpressionSource`, `FailedToWriteEvalOutput`, the shared input and stdin keys); `--format=raw` names the language's type (`integer`) and its hint is the vanilla's bare `hint:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

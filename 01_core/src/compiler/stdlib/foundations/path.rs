@@ -1,12 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/path.md
-//! @prompt-hash df98eb52
+//! @prompt-hash 2bc614ac
 //! @layer L1
 //! @updated 2026-08-24
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
-use crate::compiler::stdlib::{expect_no_named, external_diags, found_diags};
+use crate::compiler::stdlib::{expect_no_named, found_diags, message_diags};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
@@ -27,7 +27,7 @@ pub fn resolve_path_value(
         Value::Path(path) => Ok(path.clone()),
         Value::Str(path) => world
             .resolve_path(current_file, path)
-            .map_err(|message| external_diags(Span::detached(), message)),
+            .map_err(|message| message_diags(Span::detached(), message)),
         other => Err(found_diags(Span::detached(), &["path", "string"], other)),
     }
 }
@@ -41,7 +41,7 @@ pub fn read_path_value(
     let path = resolve_path_value(value, world, current_file)?;
     let bytes = world
         .read_path(&path)
-        .map_err(|message| external_diags(Span::detached(), message))?;
+        .map_err(|message| message_diags(Span::detached(), message))?;
     Ok((path, bytes))
 }
 
@@ -70,12 +70,7 @@ pub fn native_path(
     match value {
         Value::Path(path) => Ok(Value::Path(path.clone())),
         Value::Str(path) => world.resolve_path(current_file, path).map(Value::Path).map_err(
-            |message| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    Message::new(MessageKey::External, vec![MessageArg::External(message)]),
-                )]
-            },
+            |message| vec![SourceDiagnostic::error(Span::detached(), message)],
         ),
         other => Err(vec![SourceDiagnostic::error(
             Span::detached(),

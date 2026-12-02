@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/shaping.md
-//! @prompt-hash 1edecf5f
+//! @prompt-hash 588ab776
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -741,10 +741,10 @@ mod r8_script_cache_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, i: usize) -> Option<Font> {
             self.fonts.get(i).cloned()

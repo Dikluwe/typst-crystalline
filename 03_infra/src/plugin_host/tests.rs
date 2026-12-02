@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/plugin_host/tests.md
-//! @prompt-hash 5c8715a7
+//! @prompt-hash 90474f5d
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -237,14 +237,14 @@ fn msg_01_modulo_sem_memory() {
     let f = w.func(t_f, i32const(0));
     w.export("f", 0x00, f);
     let e = host().load(&w.build()).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin does not export its memory");
+    assert_eq!(e.message.debug_description(), "PluginMissingMemory");
 }
 
 #[test]
 fn msg_02_wasm_invalido() {
     let garbage = b"\x00asm\x01\x00\x00\x00\xff\xff";
     let e = host().load(garbage).unwrap_err();
-    assert!(e.message.starts_with("failed to load WebAssembly module ("), "msg: {e}",);
+    assert_eq!(e.message.key, typst_core::entities::source_result::MessageKey::FailedToLoadWasmModule);
 }
 
 #[test]
@@ -257,8 +257,8 @@ fn msg_03_param_nao_i32() {
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
     assert_eq!(
-        e.message.as_str(),
-        "plugin function `f` has a parameter that is not a 32-bit integer"
+        e.message.debug_description(),
+        "PluginParamNotI32(f)"
     );
 }
 
@@ -272,8 +272,8 @@ fn msg_04_resultado_nao_um_i32() {
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
     assert_eq!(
-        e.message.as_str(),
-        "plugin function `f` does not return exactly one 32-bit integer"
+        e.message.debug_description(),
+        "PluginResultNotOneI32(f)"
     );
 }
 
@@ -286,7 +286,7 @@ fn msg_05_arg_count_singular() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err(); // 0 given
-    assert_eq!(e.message.as_str(), "plugin function takes 1 argument, but 0 were given");
+    assert_eq!(e.message.debug_description(), "PluginTakesOneArgumentManyGiven(1, 0)");
 }
 
 #[test]
@@ -298,7 +298,7 @@ fn msg_05_arg_count_plural() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[Bytes::new(vec![1])]).unwrap_err(); // 1 given
-    assert_eq!(e.message.as_str(), "plugin function takes 2 arguments, but 1 was given");
+    assert_eq!(e.message.debug_description(), "PluginTakesManyArgumentsOneGiven(2, 1)");
 }
 
 #[test]
@@ -311,7 +311,7 @@ fn msg_06_trap() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert!(e.message.starts_with("plugin panicked:"), "msg: {e}");
+    assert_eq!(e.message.key, typst_core::entities::source_result::MessageKey::PluginPanicked);
 }
 
 #[test]
@@ -326,8 +326,8 @@ fn msg_07_out_of_bounds_write() {
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[Bytes::new(b"abcde".to_vec())]).unwrap_err();
     assert_eq!(
-        e.message.as_str(),
-        "plugin tried to write out of bounds: pointer 0x100000 is out of bounds for write of length 5"
+        e.message.debug_description(),
+        "PluginOutOfBounds(write, 0x100000, write, 5)"
     );
 }
 
@@ -343,8 +343,8 @@ fn msg_07_out_of_bounds_read() {
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
     assert_eq!(
-        e.message.as_str(),
-        "plugin tried to read out of bounds: pointer 0x100000 is out of bounds for read of length 5"
+        e.message.debug_description(),
+        "PluginOutOfBounds(read, 0x100000, read, 5)"
     );
 }
 
@@ -360,7 +360,7 @@ fn msg_08_erro_utf8() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin errored with: boom");
+    assert_eq!(e.message.debug_description(), "PluginErroredWith(boom)");
 }
 
 #[test]
@@ -376,8 +376,8 @@ fn msg_09_erro_nao_utf8() {
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
     assert_eq!(
-        e.message.as_str(),
-        "plugin errored, but did not return a valid error message"
+        e.message.debug_description(),
+        "PluginErroredNoMessage"
     );
 }
 
@@ -390,7 +390,7 @@ fn msg_10_codigo_retorno_invalido() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin did not respect the protocol");
+    assert_eq!(e.message.debug_description(), "PluginProtocolViolated");
 }
 
 // ----- P699 — exports / Send+Sync ------------------------------------
@@ -415,7 +415,7 @@ fn exports_devolve_so_funcoes_exportadas() {
 fn exports_modulo_inexistente_erro_defensivo() {
     let h = host();
     let e = h.exports(PluginModuleId(9999)).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin module not found");
+    assert_eq!(e.message.debug_description(), "PluginModuleNotFound");
 }
 
 #[test]
@@ -506,12 +506,12 @@ fn transition_erro_da_chamada_aborta_sem_derivado() {
     let id = h.load(&mut_module()).unwrap();
     // `add` toma 1 argumento; 0 dados ⇒ erro de aridade (catálogo).
     let e = h.transition(id, "add", &[]).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin function takes 1 argument, but 0 were given",);
+    assert_eq!(e.message.debug_description(), "PluginTakesOneArgumentManyGiven(1, 0)",);
 }
 
 #[test]
 fn transition_modulo_inexistente_erro_defensivo() {
     let h = host();
     let e = h.transition(PluginModuleId(9999), "add", &[]).unwrap_err();
-    assert_eq!(e.message.as_str(), "plugin module not found");
+    assert_eq!(e.message.debug_description(), "PluginModuleNotFound");
 }

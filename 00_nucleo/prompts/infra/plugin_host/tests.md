@@ -1,5 +1,5 @@
 # L0 — infra/plugin_host/tests
-Hash do Código: 207daaf4
+Hash do Código: e2c6aebb
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/plugin_host/tests.rs`
@@ -47,3 +47,7 @@ no new warnings, Clippy RED→GREEN/unfulfilled_lint_expectations as error, work
 suite/build/fmt/Rustdoc/lineage under 12 GiB, zero swap, one job. No derive/Entry/
 module-placement mirror tests. The historical bbox requirement still needs real
 observation in its own scope; other controls retain fixtures/expectations.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

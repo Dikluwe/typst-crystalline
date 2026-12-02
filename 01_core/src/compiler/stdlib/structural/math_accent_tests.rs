@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_accent_tests.md
-//! @prompt-hash 561f3741
+//! @prompt-hash de0ffaf5
 //! @layer L1
 #![cfg(test)]
 //!
@@ -42,10 +42,10 @@ impl World for NullWorld {
         file_id()
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None
@@ -317,7 +317,7 @@ impl World for EvalWorld {
         Ok(self.source.clone())
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None

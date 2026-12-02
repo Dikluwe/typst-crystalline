@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/foundations/regex_constructor
-Hash do Código: 8a32a622
+Hash do Código: e9eb9b47
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/regex_constructor.rs`
@@ -18,4 +18,4 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 
 ## Diagnostic catalog migration (ADR-0133)
 
-The error and hint messages built in `foundations/regex_constructor.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+The error and hint messages built in `foundations/regex_constructor.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. The regex engine's text is shown verbatim as an `External` argument, without the invented Portuguese prefix, as the vanilla does. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

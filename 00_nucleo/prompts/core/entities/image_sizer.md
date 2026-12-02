@@ -1,5 +1,5 @@
 # Prompt L0 — entities/image_sizer
-Hash do Código: 6c1cdc72
+Hash do Código: ca997155
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/image_sizer.rs`
@@ -62,3 +62,7 @@ Apply the approved SVG extension while preserving original source and existing r
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Transport the approved selected image format and SVG provenance through existing constructors/clones without changing raster behavior or inventing source. Legacy literals use explicit absence; reconstruction preserves the existing format.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`ImageSizer::prepare_svg` returns `Result<PreparedSvg, Message>`; the default uses the key `SvgPreparationUnavailable`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

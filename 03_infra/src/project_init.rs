@@ -1,12 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/project_init.md
-//! @prompt-hash 161f51f6
+//! @prompt-hash 3a504408
 //! @layer L3
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use typst_core::contracts::package_downloader::PackageDownloader;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::package_spec::{
     PackageSpec, PackageVersion, VersionlessPackageSpec,
 };
@@ -23,43 +24,43 @@ pub fn initialize(
     template: &str,
     destination: Option<PathBuf>,
     custom_ca: Option<PathBuf>,
-) -> Result<InitResult, String> {
+) -> Result<InitResult, Message> {
     let (spec, package_dir) = resolve_package(template, custom_ca)?;
     let destination = destination.unwrap_or_else(|| PathBuf::from(&spec.name));
     if destination.exists() {
-        return Err(format!("destination already exists: {}", destination.display()));
+        return Err(Message::new(MessageKey::DestinationAlreadyExists, vec![MessageArg::Text(destination.display().to_string())]));
     }
 
     let manifest_path = package_dir.join("typst.toml");
     let manifest_text = fs::read_to_string(&manifest_path)
-        .map_err(|_| "template package has no readable typst.toml".to_string())?;
+        .map_err(|_| Message::plain(MessageKey::TemplateManifestUnreadable))?;
     let manifest: toml::Value = manifest_text
         .parse()
-        .map_err(|_| "template package has an invalid typst.toml".to_string())?;
+        .map_err(|_| Message::plain(MessageKey::TemplateManifestInvalid))?;
     validate_identity(&manifest, &spec)?;
     let template_table = manifest
         .get("template")
         .and_then(toml::Value::as_table)
-        .ok_or_else(|| "package does not contain a [template] section".to_string())?;
+        .ok_or_else(|| Message::plain(MessageKey::TemplateSectionMissing))?;
     let template_path = relative_path(template_table, "path")?;
     let entrypoint = relative_path(template_table, "entrypoint")?;
 
     let package_root = package_dir
         .canonicalize()
-        .map_err(|_| "template package directory is not accessible".to_string())?;
+        .map_err(|_| Message::plain(MessageKey::TemplatePackageInaccessible))?;
     let source = package_root.join(&template_path);
     let source = source
         .canonicalize()
-        .map_err(|_| "template path does not exist".to_string())?;
+        .map_err(|_| Message::plain(MessageKey::TemplatePathMissing))?;
     if !source.starts_with(&package_root) || !source.is_dir() {
-        return Err("template path escapes the package root".to_string());
+        return Err(Message::plain(MessageKey::TemplatePathEscapes));
     }
     let source_entrypoint = source.join(&entrypoint);
     let source_entrypoint = source_entrypoint
         .canonicalize()
-        .map_err(|_| "template entrypoint does not exist".to_string())?;
+        .map_err(|_| Message::plain(MessageKey::TemplateEntrypointMissing))?;
     if !source_entrypoint.starts_with(&source) || !source_entrypoint.is_file() {
-        return Err("template entrypoint escapes the template directory".to_string());
+        return Err(Message::plain(MessageKey::TemplateEntrypointEscapes));
     }
 
     let parent = destination
@@ -67,11 +68,11 @@ pub fn initialize(
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if !parent.is_dir() {
-        return Err(format!("destination parent does not exist: {}", parent.display()));
+        return Err(Message::new(MessageKey::DestinationParentMissing, vec![MessageArg::Text(parent.display().to_string())]));
     }
     let leaf = destination
         .file_name()
-        .ok_or_else(|| "destination must have a directory name".to_string())?;
+        .ok_or_else(|| Message::plain(MessageKey::DestinationNeedsName))?;
     let staging = parent.join(format!(
         ".{}.typst-init-{}-{:08x}",
         leaf.to_string_lossy(),
@@ -80,10 +81,10 @@ pub fn initialize(
     ));
     let guard = StagingGuard(staging.clone());
     fs::create_dir(&staging)
-        .map_err(|error| format!("failed to create staging directory: {error}"))?;
+        .map_err(|error| Message::new(MessageKey::FailedToCreateStaging, vec![MessageArg::External(error.to_string())]))?;
     copy_tree(&source, &staging)?;
     fs::rename(&staging, &destination)
-        .map_err(|error| format!("failed to finalize project: {error}"))?;
+        .map_err(|error| Message::new(MessageKey::FailedToFinalizeProject, vec![MessageArg::External(error.to_string())]))?;
     std::mem::forget(guard);
 
     Ok(InitResult {
@@ -96,19 +97,19 @@ pub fn initialize(
 fn resolve_package(
     raw: &str,
     custom_ca: Option<PathBuf>,
-) -> Result<(PackageSpec, PathBuf), String> {
+) -> Result<(PackageSpec, PathBuf), Message> {
     let spec = match raw.parse::<PackageSpec>() {
         Ok(spec) => spec,
         Err(error) if error.to_string() == "package specification is missing version" => {
             let parsed = format!("{raw}:0.0.0")
                 .parse::<PackageSpec>()
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| Message::external(error.to_string()))?;
             let versionless =
                 VersionlessPackageSpec { namespace: parsed.namespace, name: parsed.name };
             let version = latest_version(&versionless, custom_ca.clone())?;
             versionless.at(version)
         }
-        Err(error) => return Err(error.to_string()),
+        Err(error) => return Err(Message::external(error.to_string())),
     };
 
     for base in package_roots(true) {
@@ -122,28 +123,28 @@ fn resolve_package(
     }
     if spec.namespace == "preview" {
         let cache = package_cache_root()
-            .ok_or_else(|| "package cache directory is unavailable".to_string())?;
+            .ok_or_else(|| Message::plain(MessageKey::PackageCacheUnavailable))?;
         let downloader = HttpPackageDownloader::new(cache).with_custom_ca(custom_ca);
-        let directory = downloader.download(&spec).map_err(|error| error.to_string())?;
+        let directory = downloader.download(&spec).map_err(|error| error.message())?;
         return Ok((spec, directory));
     }
-    Err(format!("package not found (searched for {spec})"))
+    Err(Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]))
 }
 
 fn latest_version(
     spec: &VersionlessPackageSpec,
     custom_ca: Option<PathBuf>,
-) -> Result<PackageVersion, String> {
+) -> Result<PackageVersion, Message> {
     if spec.namespace == "preview" {
         let cache = package_cache_root()
-            .ok_or_else(|| "package cache directory is unavailable".to_string())?;
+            .ok_or_else(|| Message::plain(MessageKey::PackageCacheUnavailable))?;
         return HttpPackageDownloader::new(cache)
             .with_custom_ca(custom_ca)
             .latest_version(&spec.name)?
-            .ok_or_else(|| format!("package not found (searched for {spec})"));
+            .ok_or_else(|| Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]));
     }
     let data = package_data_root()
-        .ok_or_else(|| "package data directory is unavailable".to_string())?;
+        .ok_or_else(|| Message::plain(MessageKey::PackageDataUnavailable))?;
     let versions = data.join(&spec.namespace).join(&spec.name);
     let mut latest = None;
     if let Ok(entries) = fs::read_dir(versions) {
@@ -158,22 +159,20 @@ fn latest_version(
             }
         }
     }
-    latest.ok_or_else(|| format!("package not found (searched for {spec})"))
+    latest.ok_or_else(|| Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]))
 }
 
-fn validate_identity(manifest: &toml::Value, spec: &PackageSpec) -> Result<(), String> {
+fn validate_identity(manifest: &toml::Value, spec: &PackageSpec) -> Result<(), Message> {
     let package = manifest
         .get("package")
         .and_then(toml::Value::as_table)
-        .ok_or_else(|| "typst.toml has no [package] section".to_string())?;
+        .ok_or_else(|| Message::plain(MessageKey::ManifestNoPackageSection))?;
     let name = package.get("name").and_then(toml::Value::as_str);
     let version = package.get("version").and_then(toml::Value::as_str);
     if name != Some(spec.name.as_str())
         || version != Some(spec.version.to_string().as_str())
     {
-        return Err(
-            "template manifest identity does not match the requested package".to_string()
-        );
+        return Err(Message::plain(MessageKey::TemplateIdentityMismatch));
     }
     Ok(())
 }
@@ -181,11 +180,11 @@ fn validate_identity(manifest: &toml::Value, spec: &PackageSpec) -> Result<(), S
 fn relative_path(
     table: &toml::map::Map<String, toml::Value>,
     key: &str,
-) -> Result<PathBuf, String> {
+) -> Result<PathBuf, Message> {
     let value = table
         .get(key)
         .and_then(toml::Value::as_str)
-        .ok_or_else(|| format!("[template].{key} is missing"))?;
+        .ok_or_else(|| Message::new(MessageKey::TemplateFieldMissing, vec![MessageArg::Name(key.to_string())]))?;
     let path = PathBuf::from(value);
     if path.as_os_str().is_empty()
         || path.is_absolute()
@@ -196,35 +195,33 @@ fn relative_path(
             )
         })
     {
-        return Err(format!(
-            "[template].{key} must be a relative path inside the package"
-        ));
+        return Err(Message::new(MessageKey::TemplateFieldNotRelative, vec![MessageArg::Name(key.to_string())]));
     }
     Ok(path)
 }
 
-fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
+fn copy_tree(source: &Path, destination: &Path) -> Result<(), Message> {
+    let external = |error: std::io::Error, key: MessageKey| {
+        Message::new(key, vec![MessageArg::External(error.to_string())])
+    };
     for entry in fs::read_dir(source)
-        .map_err(|error| format!("failed to read template: {error}"))?
+        .map_err(|error| external(error, MessageKey::FailedToReadTemplate))?
     {
-        let entry = entry.map_err(|error| format!("failed to read template: {error}"))?;
+        let entry =
+            entry.map_err(|error| external(error, MessageKey::FailedToReadTemplate))?;
         let kind = entry
             .file_type()
-            .map_err(|error| format!("failed to inspect template: {error}"))?;
+            .map_err(|error| external(error, MessageKey::FailedToInspectTemplate))?;
         let target = destination.join(entry.file_name());
         if kind.is_symlink() {
-            return Err(
-                "template contains a symbolic link; refusing unsafe materialization"
-                    .to_string(),
-            );
+            return Err(Message::plain(MessageKey::TemplateHasSymlink));
         } else if kind.is_dir() {
-            fs::create_dir(&target).map_err(|error| {
-                format!("failed to create template directory: {error}")
-            })?;
+            fs::create_dir(&target)
+                .map_err(|error| external(error, MessageKey::FailedToCreateTemplateDirectory))?;
             copy_tree(&entry.path(), &target)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), target)
-                .map_err(|error| format!("failed to copy template file: {error}"))?;
+                .map_err(|error| external(error, MessageKey::FailedToCopyTemplateFile))?;
         }
     }
     Ok(())

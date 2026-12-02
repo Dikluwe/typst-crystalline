@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/compile.md
-//! @prompt-hash 4b5a3903
+//! @prompt-hash de9af37b
 //! @layer L4
 //! @updated 2026-10-08
 
-use typst_core::entities::source_result::{Message, MessageKey};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::{diagnostics, Published};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -25,18 +25,10 @@ use typst_infra::pipeline::{
 use typst_infra::world::SystemWorld;
 use typst_shell::cli::{CompileIntent, OutputFormat};
 
-const BUNDLE_EXPERIMENTAL_WARNING: &str = concat!(
-    "warning: bundle export is experimental\n",
-    " = hint: its behaviour may change at any time\n",
-    " = hint: do not rely on this feature for production use cases\n\n",
-);
-
-pub(super) const HTML_EXPERIMENTAL_WARNING: &str = concat!(
-    "warning: html export is under active development and incomplete\n",
-    " = hint: its behaviour may change at any time\n",
-    " = hint: do not rely on this feature for production use cases\n",
-    " = hint: see https://github.com/typst/typst/issues/5512 for more information\n\n",
-);
+/// `failed to acquire compilation metadata: <reason>` for a file error.
+pub(super) fn metadata_error(error: &FileError) -> Message {
+    Message::new(MessageKey::FailedToAcquireMetadata, vec![diagnostics::file_error(error)])
+}
 
 fn report_in_order(
     status: impl FnOnce() -> std::io::Result<()>,
@@ -194,11 +186,14 @@ pub(super) fn run_compile_observed_with_sessions(
 
     if output_format == OutputFormat::Bundle {
         if output == Path::new("-") {
-            diagnostics::write_stderr("error: cannot write bundle to standard output\n")?;
+            diagnostics::write_error(&Message::plain(MessageKey::CannotWriteBundleToStdout), &[])?;
             return Ok((ExitCode::from(2), Ok(vec![input]), None));
         }
         if !features.contains(typst_core::entities::compiler_features::Feature::Bundle) {
-            diagnostics::write_stderr("error: bundle export is only available when `--features bundle` is passed\n = hint: bundle export is experimental\n")?;
+            diagnostics::write_error(
+                &Message::plain(MessageKey::BundleExportRequiresFeatureFlag),
+                &[Message::plain(MessageKey::BundleExportExperimental)],
+            )?;
             return Ok((ExitCode::from(1), Ok(vec![input]), None));
         }
     }
@@ -219,8 +214,9 @@ pub(super) fn run_compile_observed_with_sessions(
         report_in_order(
             || report_status(ExitCode::from(1), false),
             || {
-                diagnostics::write_stderr(
-                    "error: cannot enable PDF tags when exporting a page range\n",
+                diagnostics::write_error(
+                    &Message::plain(MessageKey::CannotEnablePdfTagsWithPageRange),
+                    &[],
                 )
             },
         )?;
@@ -266,14 +262,17 @@ pub(super) fn run_compile_observed_with_sessions(
                 report_in_order(
                     || report_status(ExitCode::from(1), false),
                     || {
+                        let message = Message::new(
+                            MessageKey::CannotDisablePdfTagsForStandard,
+                            vec![MessageArg::Text(name.to_string())],
+                        );
                         if with_hint {
-                            diagnostics::write_stderr(&format!(
-                                "error: cannot disable PDF tags when exporting a {name} document\n = hint: using --pages implies --pdf-tagged=false\n"
-                            ))?;
+                            diagnostics::write_error(
+                                &message,
+                                &[Message::plain(MessageKey::PagesImplyPdfTaggedFalse)],
+                            )?;
                         } else {
-                            diagnostics::write_stderr(&format!(
-                                "error: cannot disable PDF tags when exporting a {name} document\n"
-                            ))?;
+                            diagnostics::write_error(&message, &[])?;
                         }
 
                         Ok(())
@@ -297,18 +296,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     report_in_order(
                         || report_status(ExitCode::from(1), false),
                         || {
-                            use typst_shell::diagnostic::{render_message, Locale};
-                            let mut message = format!(
-                                "error: {}",
-                                render_message(&diag.message, Locale::En)
-                            );
-                            for hint in &diag.hints {
-                                message.push_str(&format!(
-                                    "\n = hint: {}",
-                                    render_message(hint, Locale::En)
-                                ));
-                            }
-                            diagnostics::write_stderr(&format!("{message}\n"))?;
+                            diagnostics::write_error(&diag.message, &diag.hints)?;
 
                             Ok(())
                         },
@@ -330,12 +318,18 @@ pub(super) fn run_compile_observed_with_sessions(
                     || report_status(ExitCode::from(1), false),
                     || {
                         if error.kind() == std::io::ErrorKind::NotFound {
-                            diagnostics::write_stderr(&format!(
-                                "error: root directory not found (searched at {})\n",
-                                root.display()
-                            ))?;
+                            diagnostics::write_error(
+                                &Message::new(
+                                    MessageKey::RootDirectoryNotFound,
+                                    vec![MessageArg::Text(root.display().to_string())],
+                                ),
+                                &[],
+                            )?;
                         } else {
-                            diagnostics::write_stderr(&format!("error: {error}\n"))?;
+                            diagnostics::write_error(
+                                &Message::external(error.to_string()),
+                                &[],
+                            )?;
                         }
 
                         Ok(())
@@ -350,9 +344,13 @@ pub(super) fn run_compile_observed_with_sessions(
                 report_in_order(
                     || report_status(ExitCode::from(2), false),
                     || {
-                        diagnostics::write_stderr(&format!(
-                            "error: failed to read source from stdin: {error}\n"
-                        ))
+                        diagnostics::write_error(
+                            &Message::new(
+                                MessageKey::FailedToReadStdin,
+                                vec![diagnostics::os_error(&error)],
+                            ),
+                            &[],
+                        )
                     },
                 )?;
                 return Ok((ExitCode::from(2), Ok(vec![]), None));
@@ -364,7 +362,11 @@ pub(super) fn run_compile_observed_with_sessions(
                 report_in_order(
                     || report_status(ExitCode::from(1), false),
                     || {
-                        diagnostics::write_stderr("error: file is not valid UTF-8\n = hint: a file without an extension is not usually a Typst file\n\n")?;
+                        diagnostics::write_error(
+                            &Message::plain(MessageKey::FileInvalidUtf8),
+                            &[Message::plain(MessageKey::FileWithoutExtensionHint)],
+                        )?;
+                        diagnostics::write_stderr("\n")?;
 
                         Ok(())
                     },
@@ -385,10 +387,13 @@ pub(super) fn run_compile_observed_with_sessions(
                 report_in_order(
                     || report_status(ExitCode::from(2), false),
                     || {
-                        diagnostics::write_stderr(&format!(
-                            "error: input path must have a file name: {}\n",
-                            input.display()
-                        ))?;
+                        diagnostics::write_error(
+                            &Message::new(
+                                MessageKey::InputPathNeedsFileName,
+                                vec![MessageArg::Text(input.display().to_string())],
+                            ),
+                            &[],
+                        )?;
 
                         Ok(())
                     },
@@ -409,15 +414,18 @@ pub(super) fn run_compile_observed_with_sessions(
                 let (code, message) = match &error {
                     typst_infra::world::SystemWorldError::MainNotFound(_) => (
                         1,
-                        format!("input file not found (searched at {})", input.display()),
+                        Message::new(
+                            MessageKey::InputFileNotFound,
+                            vec![MessageArg::Text(input.display().to_string())],
+                        ),
                     ),
                     typst_infra::world::SystemWorldError::RootNotFound(_)
-                    | typst_infra::world::SystemWorldError::OutsideRoot => (1, error.to_string()),
-                    typst_infra::world::SystemWorldError::Io(_) => (2, error.to_string()),
+                    | typst_infra::world::SystemWorldError::OutsideRoot => (1, error.message()),
+                    typst_infra::world::SystemWorldError::Io(_) => (2, error.message()),
                 };
                 report_in_order(
                     || report_status(ExitCode::from(code), false),
-                    || diagnostics::write_stderr(&format!("error: {message}\n")),
+                    || diagnostics::write_error(&message, &[]),
                 )?;
                 return Ok((ExitCode::from(code), Ok(vec![input]), None));
             }
@@ -443,17 +451,12 @@ pub(super) fn run_compile_observed_with_sessions(
             report_in_order(
                 || report_status(ExitCode::from(2), false),
                 || {
-                    diagnostics::write_stderr(&format!(
-                        "error: failed to load source: {:?}\n",
-                        e
-                    ))
+                    diagnostics::write_error(&e.message(), &[])
                 },
             )?;
             let dependencies = world.dependencies();
             if let Err(error) = &dependencies {
-                diagnostics::write_stderr(&format!(
-                    "error: failed to acquire compilation metadata: {error}\n"
-                ))?;
+                diagnostics::write_error(&metadata_error(error), &[])?;
             }
             return Ok((ExitCode::from(2), dependencies, None));
         }
@@ -687,17 +690,27 @@ pub(super) fn run_compile_observed_with_sessions(
                     std::fs::write(&output, &output_bytes)
                 };
                 if let Err(e) = write_result {
-                    operational_error = Some(format!(
-                        "error: failed to write {}: {}",
-                        output.display(),
-                        e
+                    operational_error = Some(diagnostics::error_report(
+                        &Message::new(
+                            MessageKey::FailedToWriteOutput,
+                            vec![
+                                MessageArg::Text(output.display().to_string()),
+                                diagnostics::os_error(&e),
+                            ],
+                        ),
+                        &[],
                     ));
                 } else if let Some(path) = timings_json.as_ref() {
                     if let Err(e) = std::fs::write(path, timings.to_json()) {
-                        operational_error = Some(format!(
-                            "error: failed to write timings {}: {}",
-                            path.display(),
-                            e
+                        operational_error = Some(diagnostics::error_report(
+                            &Message::new(
+                                MessageKey::FailedToWriteTimings,
+                                vec![
+                                    MessageArg::Text(path.display().to_string()),
+                                    diagnostics::os_error(&e),
+                                ],
+                            ),
+                            &[],
                         ));
                     }
                 }
@@ -717,10 +730,15 @@ pub(super) fn run_compile_observed_with_sessions(
             Err(_) => {
                 if let Some(path) = timings_json.as_ref() {
                     if let Err(e) = std::fs::write(path, timings.to_json()) {
-                        operational_error = Some(format!(
-                            "error: failed to write timings {}: {}",
-                            path.display(),
-                            e
+                        operational_error = Some(diagnostics::error_report(
+                            &Message::new(
+                                MessageKey::FailedToWriteTimings,
+                                vec![
+                                    MessageArg::Text(path.display().to_string()),
+                                    diagnostics::os_error(&e),
+                                ],
+                            ),
+                            &[],
                         ));
                     }
                 }
@@ -737,11 +755,8 @@ pub(super) fn run_compile_observed_with_sessions(
             operational_error = Some(
                 errors
                     .iter()
-                    .map(|error| {
-                        format!("error: failed to acquire compilation metadata: {error}")
-                    })
-                    .collect::<Vec<_>>()
-                    .join("\n"),
+                    .map(|error| diagnostics::error_report(&metadata_error(error), &[]))
+                    .collect::<String>(),
             );
             ExitCode::from(2)
         }
@@ -752,14 +767,14 @@ pub(super) fn run_compile_observed_with_sessions(
         || {
             diagnostics::write_stderr(&error_text)?;
             if emit_html_experimental_warning {
-                diagnostics::write_stderr(HTML_EXPERIMENTAL_WARNING)?;
+                diagnostics::write_stderr(&diagnostics::html_experimental_warning())?;
             }
             if output_format == OutputFormat::Bundle {
-                diagnostics::write_stderr(BUNDLE_EXPERIMENTAL_WARNING)?;
+                diagnostics::write_stderr(&diagnostics::bundle_experimental_warning())?;
             }
             diagnostics::write_stderr(&warning_text)?;
             if let Some(error) = operational_error {
-                diagnostics::write_stderr(&format!("{error}\n"))?;
+                diagnostics::write_stderr(&error)?;
             }
 
             Ok(())
@@ -794,10 +809,16 @@ pub(super) fn run_compile_observed_with_sessions(
     if let (Some((path, format)), Ok(inputs)) = (&deps, &dependencies) {
         let outputs = (exit_code == ExitCode::SUCCESS).then_some(written_outputs.as_slice());
         if let Err(error) = write_deps(path, *format, &root, inputs, outputs) {
-            diagnostics::write_stderr(&format!(
-                "error: failed to write dependencies {}: {error}\n",
-                path.display()
-            ))?;
+            diagnostics::write_error(
+                &Message::new(
+                    MessageKey::FailedToWriteDependencies,
+                    vec![
+                        MessageArg::Text(path.display().to_string()),
+                        diagnostics::os_error(&error),
+                    ],
+                ),
+                &[],
+            )?;
         }
     }
 
@@ -941,7 +962,10 @@ mod tests {
             " = hint: see https://github.com/typst/typst/issues/5512 for more information\n",
             "\n",
         );
-        assert_eq!(super::HTML_EXPERIMENTAL_WARNING.as_bytes(), expected.as_bytes());
+        assert_eq!(
+            super::diagnostics::html_experimental_warning().as_bytes(),
+            expected.as_bytes()
+        );
     }
 
     #[test]
@@ -984,8 +1008,8 @@ mod metadata_tests {
         std::fs::write(&path, b"previous valid artifact").expect("destination fixture");
         let called = Cell::new(false);
         let dependency_error =
-            FileError::Other("file identity registry lock is poisoned".into());
-        let source_error = FileError::Other("source slots lock is poisoned".into());
+            FileError::Other(None);
+        let source_error = FileError::Other(None);
         for (deps, errors, expected) in [
             (Err(dependency_error.clone()), vec![], vec![dependency_error.clone()]),
             (Ok(vec![]), vec![source_error.clone()], vec![source_error.clone()]),
@@ -1016,10 +1040,10 @@ mod metadata_tests {
         let order = RefCell::new(Vec::new());
         let status_calls = Cell::new(0);
         let outcome: Result<(), Vec<FileError>> =
-            after_metadata(&Err(FileError::Other("poison".into())), &[], || {
+            after_metadata(&Err(FileError::Other(None)), &[], || {
                 panic!("must not publish")
             });
-        assert_eq!(outcome, Err(vec![FileError::Other("poison".into())]));
+        assert_eq!(outcome, Err(vec![FileError::Other(None)]));
         report_in_order(
             || {
                 status_calls.set(status_calls.get() + 1);

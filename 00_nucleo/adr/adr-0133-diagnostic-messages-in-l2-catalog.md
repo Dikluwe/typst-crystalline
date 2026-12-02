@@ -89,6 +89,8 @@ Owners whose messages change observable text follow ADR-0127 per package. The le
 
 The count reached zero and the legacy fields were removed in batch `finalB` (2026-12-02): `SourceDiagnostic` now has one `message: Message` and `hints: Vec<Message>`, the text constructors are gone, `error_key`, `warning_key` and `with_hint_key` became `error`, `warning` and `with_hint`, and L2 has no legacy fallback. Text that L3 and L4 still build in English (export, pipeline and CLI diagnostics) travels as `External` messages (`Message::external`), shown verbatim and not translated; giving those their own keys remains open work.
 
+Batch `finalD` (2026-12-02) moved the user-facing text that travelled outside the `Message` channel to keys as well: `FileError` carries keyed variants (`NotFound(path)`, `AccessDenied`, `IsDirectory`, `Other(Option<Message>)`, and the Crystalline-only `Keyed(Message)`) and no `thiserror` text; the `World` path and package methods, the plugin host, the package downloader, `typst init`, the CLI's own error, warning and hint lines and the `--pages` value errors return or print keyed messages that L2 renders (`format_cli_report`). The gate also rejects `FileError::Other(<text>)`, `exit_argument_error(<text>)`, `write_stderr("error: ...")` and `#[error("...")]`.
+
 ## Consequences
 
 **Positive**

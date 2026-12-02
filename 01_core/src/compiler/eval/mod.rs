@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash 02700276
+//! @prompt-hash 6172b2af
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -140,10 +140,10 @@ mod p1339_observer_local_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -568,22 +568,22 @@ impl World for ExpressionWorld<'_> {
     fn file(&self, id: FileId) -> FileResult<Bytes> {
         self.inner.file(id)
     }
-    fn resolve_path(&self, file: FileId, path: &str) -> Result<RootedPath, String> {
+    fn resolve_path(&self, file: FileId, path: &str) -> Result<RootedPath, crate::entities::source_result::Message> {
         self.inner.resolve_path(file, path)
     }
-    fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, String> {
+    fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         self.inner.read_path(path)
     }
-    fn include_path(&self, path: &RootedPath) -> Result<Source, String> {
+    fn include_path(&self, path: &RootedPath) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.include_path(path)
     }
-    fn read_bytes(&self, file: FileId, path: &str) -> Result<Arc<Vec<u8>>, String> {
+    fn read_bytes(&self, file: FileId, path: &str) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         self.inner.read_bytes(file, path)
     }
-    fn include_source(&self, file: FileId, path: &str) -> Result<Source, String> {
+    fn include_source(&self, file: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.include_source(file, path)
     }
-    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, String> {
+    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.resolve_package(spec)
     }
     fn inputs(&self) -> SysInputs {

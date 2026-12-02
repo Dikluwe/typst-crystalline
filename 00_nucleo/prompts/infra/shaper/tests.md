@@ -1,5 +1,5 @@
 # L0 — infra/shaper/tests
-Hash do Código: bac77610
+Hash do Código: 18dc1568
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/raw-shaping-cache.toml sha256:ba89868d23ef2304111b39efef27f781b39b74141f68b4abdc048c0088e0ae61
@@ -300,3 +300,7 @@ Internal correction authorized by the owner; ADR-0127 continuous flow, no public
 Register the exclusively owned raw_reuse test child. Preserve existing assertions and fixtures.
 
 Keep regression tests first and preserve source/frame/glyph/position/font/fallback semantics. Directed missing-key and bypass-reuse mutants must fail; compare allocation traffic, peak and CPU in the real pipeline including retention/key costs, without an arbitrary target. Compile only in own /dev/shm and preserve all existing checkout changes. Outline's semantic divergence and prior identity debts remain explicit. The retained eval/font-session prototype is a lab measurement base, not integrated by this correction.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

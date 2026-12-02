@@ -1,5 +1,5 @@
 # L0 — stdlib/calc
-Hash do Código: a97cf077
+Hash do Código: 886e12fb
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/calc.rs`
@@ -56,4 +56,4 @@ The `calc` hub owns the keyed-diagnostic helpers (`keyed`, `arity_err`, `expecte
 
 Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-The test helper `described` renders the new `QuotedAnd` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+The test helper `described` renders the new `QuotedAnd` argument. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

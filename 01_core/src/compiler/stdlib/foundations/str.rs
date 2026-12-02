@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/str.md
-//! @prompt-hash db9bcd0a
+//! @prompt-hash e412a554
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -222,10 +222,10 @@ mod tests_p699b_str_bytes {
             test_file_id()
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<crate::entities::world_types::Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -240,8 +240,8 @@ mod tests_p699b_str_bytes {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
-            Err(format!("ficheiro não encontrado: {}", path))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 

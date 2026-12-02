@@ -1,5 +1,5 @@
 # L0 — state object and methods
-Hash do Código: 65dc2991
+Hash do Código: 629b9be5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/state/language-semantics.toml sha256:58a1e343cd346a842c0e0a2760c8b7438e89054b228d00a1b4972019320996e5
@@ -34,4 +34,4 @@ Valid 1:1/pins before owner-restricted reseal; build/workspace/doctests/strict C
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the errors of `state` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`); a read outside `context` reports `ContextRequired` with its two hints. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the errors of `state` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`); a read outside `context` reports `ContextRequired` with its two hints. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

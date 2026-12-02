@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression_call
-Hash do Código: f42aac27
+Hash do Código: 9532c630
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -106,4 +106,4 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

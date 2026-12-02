@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html.md
-//! @prompt-hash a7214ede
+//! @prompt-hash f30bd92a
 //! @layer L1
 
 use std::sync::Arc;
@@ -1024,7 +1024,7 @@ mod p1471_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

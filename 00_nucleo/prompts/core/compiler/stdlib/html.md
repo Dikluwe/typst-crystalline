@@ -1,5 +1,5 @@
 # L0 — public html module and feature gate
-Hash do Código: 93e78981
+Hash do Código: 58d07182
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/format-native-identity.toml sha256:a933254df6e90a505910759d443fe8b06f2646e2d4a9949bc179326fc9c5c329
@@ -131,4 +131,4 @@ or broadening/loss of existing diagnostics or negative controls.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: the `html` namespace reports keyed messages (`ExpectedFound`, `Expected`, `UnexpectedKey`, `UnexpectedKeyValid`, `ArrayItemContainsComma`, `TagNameEmpty`, `CharInvalidInTagName` and the shared argument keys); the text is the pinned vanilla's. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: the `html` namespace reports keyed messages (`ExpectedFound`, `Expected`, `UnexpectedKey`, `UnexpectedKeyValid`, `ArrayItemContainsComma`, `TagNameEmpty`, `CharInvalidInTagName` and the shared argument keys); the text is the pinned vanilla's. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

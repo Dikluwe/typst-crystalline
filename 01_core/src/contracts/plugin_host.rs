@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/contracts/plugin_host.md
-//! @prompt-hash 8c260e1e
+//! @prompt-hash 0802dda1
 //! @layer L1
 //! @updated 2026-07-10
 //!
@@ -9,11 +9,10 @@
 //! `PluginError`); o runtime `wasmi` vive em L3 e **nunca** atravessa aqui
 //! (sem `use wasmi`, sem I/O — V3/V4/V14 limpos).
 
-use std::fmt;
-
 use ecow::EcoString;
 
 use crate::entities::bytes::Bytes;
+use crate::entities::source_result::Message;
 
 /// Handle opaco para um módulo WASM já carregado por um [`PluginHost`].
 /// `Copy` para passar por valor em [`PluginHost::call`]; o conteúdo do módulo
@@ -28,25 +27,25 @@ pub struct PluginModuleId(pub u64);
 ///
 /// Só `EcoString` (ADR-0024, em `[l1_allowed_external]`) — nenhum tipo externo
 /// de runtime atravessa a fronteira (V14).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PluginError {
-    pub message: EcoString,
+    /// The error as a keyed message (ADR-0133); text the plugin itself
+    /// produced travels as an `External` argument.
+    pub message: Message,
 }
 
 impl PluginError {
-    /// Cria um erro com a mensagem exacta (verbatim) a propagar.
-    pub fn new(msg: impl Into<EcoString>) -> Self {
-        Self { message: msg.into() }
+    /// An error with the keyed `message`.
+    pub fn new(message: Message) -> Self {
+        Self { message }
+    }
+
+    /// An error whose text comes from outside the compiler (a plugin's own
+    /// message or the runtime's), shown verbatim.
+    pub fn external(text: impl Into<String>) -> Self {
+        Self { message: Message::external(text) }
     }
 }
-
-impl fmt::Display for PluginError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.message.as_str())
-    }
-}
-
-impl std::error::Error for PluginError {}
 
 /// Host de plugins WebAssembly — fronteira entre o núcleo (L1) e o runtime
 /// (L3, `WasmiPluginHost`). Injectado como `Arc<dyn PluginHost>` no eval via
@@ -99,12 +98,14 @@ pub trait PluginHost: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::source_result::MessageKey;
 
     #[test]
     fn plugin_error_preserva_mensagem_verbatim() {
-        let e = PluginError::new("plugin does not export its memory");
-        assert_eq!(e.message.as_str(), "plugin does not export its memory");
-        assert_eq!(format!("{e}"), "plugin does not export its memory");
+        let e = PluginError::new(Message::plain(MessageKey::PluginMissingMemory));
+        assert_eq!(e.message.key, MessageKey::PluginMissingMemory);
+        let external = PluginError::external("from the plugin");
+        assert_eq!(external.message, Message::external("from the plugin"));
     }
 
     #[test]

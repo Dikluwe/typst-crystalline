@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash d6e3c990
+//! @prompt-hash 0ea16ef6
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1084,7 +1084,7 @@ mod builtin_module_identity_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

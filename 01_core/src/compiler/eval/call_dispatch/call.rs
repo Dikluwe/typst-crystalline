@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/call.md
-//! @prompt-hash 77b47b0e
+//! @prompt-hash fe42cf35
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -372,11 +372,11 @@ mod call_once_tests {
                     .values()
                     .find(|s| s.id() == id)
                     .cloned()
-                    .ok_or(FileError::NotFound)
+                    .ok_or(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -391,11 +391,11 @@ mod call_once_tests {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             self.files
                 .get(path)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 
@@ -752,11 +752,11 @@ mod borrowed_len_tests {
             } else if id == self.module.id() {
                 Ok(self.module.clone())
             } else {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -767,11 +767,11 @@ mod borrowed_len_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, path: &str) -> Result<Source, String> {
+        fn include_source(&self, _: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
             if path == "rows.typ" {
                 Ok(self.module.clone())
             } else {
-                Err(format!("missing fixture: {path}"))
+                Err(crate::entities::source_result::Message::external(format!("missing fixture: {path}")))
             }
         }
     }

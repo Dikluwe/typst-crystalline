@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch.md
-//! @prompt-hash b5c6870c
+//! @prompt-hash 9697c363
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -55,7 +55,7 @@ use crate::entities::engine::Engine;
 use crate::entities::func::{Func, FuncRepr};
 use crate::entities::plugin_func::PluginFunc;
 use crate::compiler::stdlib::{
-    context_required_diags, external_diags, found_diags, key_diag, key_diags,
+    context_required_diags, found_diags, key_diag, key_diags,
     missing_arg_diags, positional_named_diag, unexpected_arg_diag, unexpected_arg_diags,
     unexpected_named_diag,
 };

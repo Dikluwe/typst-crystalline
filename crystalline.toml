@@ -81,9 +81,6 @@ V26 = { level = "error" }
 # módulos) explicitamente autorizados. Itens não listados de crates listadas
 # disparam V14.
 
-[l1_allowed_external.thiserror]
-types = ["Error"]  # derive em tipos de erro de domínio L1
-
 [l1_allowed_external.comemo]
 types = ["memoize", "track", "Track", "Tracked", "TrackedMut", "Validate", "analyze"]  # ADR-0001 / ADR-0074 / P699 (memoize em PluginFunc::call)
 

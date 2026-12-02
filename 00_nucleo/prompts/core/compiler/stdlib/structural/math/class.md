@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/class
-Hash do Código: 766cae39
+Hash do Código: ae265c20
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/class.rs`
@@ -91,4 +91,4 @@ validation/historical/JPEG criteria remain binding; no global class parity claim
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

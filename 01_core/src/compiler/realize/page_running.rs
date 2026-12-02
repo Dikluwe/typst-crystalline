@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/page_running.md
-//! @prompt-hash 8f0e88d6
+//! @prompt-hash f29d7c6b
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -1144,7 +1144,7 @@ mod tests {
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None

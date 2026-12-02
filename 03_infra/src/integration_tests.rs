@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 55724bb9
+//! @prompt-hash 5052393c
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -6343,32 +6343,32 @@ mod integration {
             &self,
             id: typst_core::entities::file_id::FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, String> {
+        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
             self.inner.resolve_path(id, path)
         }
         fn read_path(
             &self,
             path: &typst_core::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             self.inner.read_path(path)
         }
         fn include_path(
             &self,
             path: &typst_core::entities::path::RootedPath,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, typst_core::entities::source_result::Message> {
             self.inner.include_path(path)
         }
         fn read_bytes(
             &self,
             id: typst_core::entities::file_id::FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             self.inner.read_bytes(id, path)
         }
         fn resolve_package(
             &self,
             spec: &typst_core::entities::package_spec::PackageSpec,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, typst_core::entities::source_result::Message> {
             self.inner.resolve_package(spec)
         }
         fn inputs(&self) -> typst_core::contracts::world::SysInputs {

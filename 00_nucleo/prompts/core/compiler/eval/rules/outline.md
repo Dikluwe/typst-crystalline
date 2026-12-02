@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/outline — Synthesized outlines
-Hash do Código: a7029459
+Hash do Código: f4030baf
 
 
 Layer: L1
@@ -308,3 +308,7 @@ Retain existing policies and negative certificates for all other carriers.
 A heading outline applies `set outline(title:, depth:)` declared where it was inserted, for what its call left out.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

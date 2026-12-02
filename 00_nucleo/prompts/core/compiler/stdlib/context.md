@@ -1,5 +1,5 @@
 # L0 — stdlib/context
-Hash do Código: 8913c7ec
+Hash do Código: ea7f182c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/context/block-semantics.toml sha256:22f48ae879819be41fc5490d426bd4611fe7ffecbdd9bad20cb0d9ddcea00717
@@ -25,4 +25,4 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the argument errors of `context()` reuse `ExpectedFound`, `MissingArgument` and `UnexpectedArgument`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the argument errors of `context()` reuse `ExpectedFound`, `MissingArgument` and `UnexpectedArgument`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/fixpoint.md
-//! @prompt-hash 2d80e942
+//! @prompt-hash 162adfd5
 //! @layer L1
 //! @updated 2026-04-29
 //!
@@ -256,10 +256,10 @@ mod tests {
             self.main_id
         }
         fn source(&self, _: FileId) -> FileResult<crate::entities::source::Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

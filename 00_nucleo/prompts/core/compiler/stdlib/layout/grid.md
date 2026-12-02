@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: f59c94e1
+Hash do Código: d7c54c60
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -114,4 +114,4 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: `grid` reports `ExpectedFound`, `UnexpectedNamedArgument`, `NumberMustBePositive`, `TableHlineAsGridLine`, `TableVlineAsGridLine`, `TableHeaderAsGridHeader`, `TableFooterAsGridFooter`, `MoreThanOneFooter`, `FooterMustEndAtLastRow` and the Crystalline-only `OrderedHeadersWithLines` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: `grid` reports `ExpectedFound`, `UnexpectedNamedArgument`, `NumberMustBePositive`, `TableHlineAsGridLine`, `TableVlineAsGridLine`, `TableHeaderAsGridHeader`, `TableFooterAsGridFooter`, `MoreThanOneFooter`, `FooterMustEndAtLastRow` and the Crystalline-only `OrderedHeadersWithLines` as keyed messages. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

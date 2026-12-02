@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/equation.md
-//! @prompt-hash 53262e7b
+//! @prompt-hash 815134bb
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -197,10 +197,10 @@ mod v16_e_equation_producer_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

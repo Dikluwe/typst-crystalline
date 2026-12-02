@@ -72,6 +72,33 @@ class MessageKeyGateTests(unittest.TestCase):
         )
         self.assertEqual(code, 0, out)
 
+    def test_text_outside_the_message_channel_fails(self):
+        for site in (
+            'fn f() { FileError::Other("file gone".into()); }',
+            'fn f() { FileError::Other(format!("lock {x}")); }',
+            'fn f() { exit_argument_error("error: bad\n"); }',
+            'fn f() { write_stderr("error: bad\n")?; }',
+            'fn f() { write_stderr(&format!("warning: {x}\n"))?; }',
+            '#[derive(Error)]\nenum E { #[error("file not found")] A }',
+        ):
+            with self.subTest(site=site):
+                code, out = self.run_outer(site)
+                self.assertEqual(code, 1, out)
+
+    def test_keyed_and_non_message_output_passes(self):
+        code, out = self.run_outer(
+            'fn f(m: &Message) { FileError::Other(Some(m.clone()));'
+            ' write_stderr("\n")?; write_stderr(&text)?;'
+            ' write_stderr("watching at http://x/\n")?; exit_argument_error(&m); }'
+        )
+        self.assertEqual(code, 0, out)
+
+    def test_text_outside_the_message_channel_in_test_code_is_ignored(self):
+        code, out = self.run_outer(
+            '#[cfg(test)]\nmod tests { fn f() { FileError::Other("x".into()); write_stderr("error: x\n"); } }\n'
+        )
+        self.assertEqual(code, 0, out)
+
     def test_the_repository_passes(self):
         out = io.StringIO()
         self.assertEqual(message_catalog.gate(out=out), 0, out.getvalue())

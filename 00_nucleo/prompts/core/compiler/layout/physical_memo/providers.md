@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/physical_memo/providers
-Hash do Código: 7d4b8703
+Hash do Código: 3d61e44c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -108,3 +108,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`prepare_svg` forwards the keyed `Message` error of the `ImageSizer` contract. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

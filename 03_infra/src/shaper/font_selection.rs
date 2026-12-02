@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/font_selection.md
-//! @prompt-hash 9a5793ac
+//! @prompt-hash 381b3b5f
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -595,10 +595,10 @@ mod primary_chain_reuse_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, id: usize) -> Option<Font> {
             if self.blocked_slot.load(Ordering::Relaxed) == id {

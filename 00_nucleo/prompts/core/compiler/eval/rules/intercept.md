@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/intercept — Content interception
-Hash do Código: 1f7d5a5c
+Hash do Código: cd03f3dc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -119,4 +119,4 @@ or broadening/loss of existing diagnostics or negative controls.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-A string transformation on a label selector is `ShowRuleLabelSelectorNeedsFunction`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+A string transformation on a label selector is `ShowRuleLabelSelectorNeedsFunction`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

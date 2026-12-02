@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/stroke.md
-//! @prompt-hash ecb54fd5
+//! @prompt-hash 08d78b63
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -528,10 +528,10 @@ mod batch_f_dash_tests {
             FileId::from_raw(std::num::NonZeroU16::new(74).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

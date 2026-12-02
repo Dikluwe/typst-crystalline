@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/repeat — repeat
-Hash do Código: 3cd53fc3
+Hash do Código: b3c33a1d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/repeat.rs`
@@ -54,4 +54,4 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: `repeat` reports `ExpectedFound`, `MissingArgument`, `UnexpectedNamedArgument` and `NumberMustBePositive` as keyed messages; the helper `extract_count` reports `ExpectedFound`, `MissingArgument` and `NumberMustBePositive`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: `repeat` reports `ExpectedFound`, `MissingArgument`, `UnexpectedNamedArgument` and `NumberMustBePositive` as keyed messages; the helper `extract_count` reports `ExpectedFound`, `MissingArgument` and `NumberMustBePositive`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

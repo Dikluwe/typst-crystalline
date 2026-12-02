@@ -1,5 +1,5 @@
 # world_types — World domain interfaces
-Hash do Código: 6e743194
+Hash do Código: 5fc91f02
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/world_types.rs`
@@ -96,4 +96,4 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 
 `Datetime::since` returns `None` when the kinds differ; the caller reports `CannotSubtract`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch8` (ADR-0133): the depth checks emit keyed messages (`MaxShowRuleDepth`, `MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth` with their hints), and `Sink::warn_note` and `Sink::warn_note2`, which took text, were removed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the depth checks emit keyed messages (`MaxShowRuleDepth`, `MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth` with their hints), and `Sink::warn_note` and `Sink::warn_note2`, which took text, were removed. `FileError` no longer carries text or derives `thiserror`. It follows the language's variants (`NotFound(path)`, `AccessDenied`, `IsDirectory`, `NotSource`, `InvalidUtf8`, `Other(Option<Message>)`) plus the Crystalline-only `Keyed(Message)` for failures of the compiler's own (a poisoned lock, an exhausted `FileId` counter). `FileError::message()` gives the keyed `Message` (`FileNotFound`, `FileAccessDenied`, `FileIsDirectory`, `FileNotSource`, `FileInvalidUtf8`, `FailedToLoadFile`, `FailedToLoadFileWith`); L2 renders it with the vanilla `typst-library` wording. `MessageArg::Nested` carries a message inside another. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

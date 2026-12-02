@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/html_frame_tests.md
-//! @prompt-hash 50006a4b
+//! @prompt-hash ff68354d
 //! @layer L1
 #![cfg(test)]
 //!
@@ -35,14 +35,14 @@ impl crate::contracts::world::World for P1424World {
         &self,
         _: FileId,
     ) -> crate::entities::world_types::FileResult<crate::entities::source::Source> {
-        Err(crate::entities::world_types::FileError::NotFound)
+        Err(crate::entities::world_types::FileError::NotFound(Default::default()))
     }
     fn file(
         &self,
         _: FileId,
     ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
     {
-        Err(crate::entities::world_types::FileError::NotFound)
+        Err(crate::entities::world_types::FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
         None

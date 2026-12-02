@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/content_methods
-Hash do Código: 8939c688
+Hash do Código: d6b8fe4f
 
 
 Núcleos Tekt:
@@ -183,3 +183,7 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

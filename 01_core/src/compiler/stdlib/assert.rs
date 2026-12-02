@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/assert.md
-//! @prompt-hash 0b504fe4
+//! @prompt-hash 7c2aa5b8
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -239,7 +239,7 @@ mod a1_equality_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

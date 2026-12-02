@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/image_sizer.md
-//! @prompt-hash 5bdf3a60
+//! @prompt-hash 12137157
 //! @layer L1
 //! @updated 2026-04-19
 
@@ -16,8 +16,10 @@ pub trait ImageSizer {
         _source: &crate::entities::svg_image::SvgSource,
         _families: Option<&crate::entities::font_list::FontList>,
         _fallback: bool,
-    ) -> Result<crate::entities::svg_image::PreparedSvg, String> {
-        Err("SVG preparation is unavailable in this image provider".into())
+    ) -> Result<crate::entities::svg_image::PreparedSvg, crate::entities::source_result::Message> {
+        Err(crate::entities::source_result::Message::plain(
+            crate::entities::source_result::MessageKey::SvgPreparationUnavailable,
+        ))
     }
 
     /// Retorna (largura_px, altura_px) ou None se os bytes forem inválidos.

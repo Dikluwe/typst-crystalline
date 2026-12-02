@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/pdf.md
-//! @prompt-hash 6d300cb8
+//! @prompt-hash 0d063107
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -29,7 +29,7 @@ use crate::entities::elements::table_cell::{TableCellKind, TableHeaderScope};
 use crate::entities::file_id::FileId;
 use crate::entities::func::{FormatElementKind, Func, NativeFunc};
 use crate::compiler::stdlib::{
-    expected_diag, external_diags, found_diags, key_diags, missing_arg_diags,
+    expected_diag, message_diags, found_diags, key_diags, missing_arg_diags,
     positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
 };
 use crate::entities::source_result::{MessageKey, SourceResult};
@@ -215,7 +215,7 @@ pub(crate) fn native_pdf_attach(
         }
         None => world
             .read_bytes(current_file, path.as_str())
-            .map_err(|message| external_diags(args.span, message))?,
+            .map_err(|message| message_diags(args.span, message))?,
     };
     let relationship = match args.named.get("relationship") {
         None | Some(Value::None) => None,
@@ -383,10 +383,10 @@ mod tests_p826 {
             test_file_id()
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<crate::entities::world_types::Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -401,8 +401,8 @@ mod tests_p826 {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
-            Err(format!("ficheiro não encontrado: {}", path))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 
@@ -564,7 +564,7 @@ mod p1471_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

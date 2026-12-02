@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/whole_recipe.md
-//! @prompt-hash 63c4af53
+//! @prompt-hash 04d82b2e
 //! @layer L1
 //! @updated 2026-10-29
 
@@ -171,7 +171,7 @@ mod tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

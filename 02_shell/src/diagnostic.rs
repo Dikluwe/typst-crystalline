@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash 7639d293
+//! @prompt-hash 0898143b
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -111,8 +111,9 @@ fn catalog(locale: Locale) -> &'static Catalog {
     }
 }
 
-fn render_arg(arg: &MessageArg, catalog: &Catalog) -> String {
+fn render_arg(arg: &MessageArg, catalog: &Catalog, locale: Locale) -> String {
     match arg {
+        MessageArg::Nested(message) => render_message(message, locale),
         MessageArg::Name(text)
         | MessageArg::Repr(text)
         | MessageArg::Text(text)
@@ -164,8 +165,23 @@ pub fn render_message(message: &Message, locale: Locale) -> String {
         .or_else(|| catalog(Locale::En).messages.get(name));
     let Some(template) = template else { return name.to_string() };
     let args: Vec<String> =
-        message.args.iter().map(|arg| render_arg(arg, catalog_for_locale)).collect();
+        message.args.iter().map(|arg| render_arg(arg, catalog_for_locale, locale)).collect();
     fill(template, &args)
+}
+
+/// A bare report line of the command line itself, without a source:
+/// `error: <message>` or `warning: <message>`, then one ` = hint: <hint>`
+/// line per hint, all in English and each ending in a newline (ADR-0133).
+pub fn format_cli_report(severity: Severity, message: &Message, hints: &[Message]) -> String {
+    let label = match severity {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+    };
+    let mut out = format!("{label}: {}\n", render_message(message, Locale::En));
+    for hint in hints {
+        out.push_str(&format!(" = hint: {}\n", render_message(hint, Locale::En)));
+    }
+    out
 }
 
 /// A diagnostic's hints rendered in order, for the English output.

@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: a0c65acd
+Hash do Código: 1f42e305
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -720,4 +720,4 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageRunningPlanUnverified`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageRunningPlanUnverified`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

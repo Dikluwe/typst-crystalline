@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/lists — list constructors
-Hash do Código: 382386e8
+Hash do Código: 0c857cb9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/lists.rs`
@@ -34,4 +34,4 @@ measurements are in commit `f2c737125`.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MarkerArrayEmpty`, `NumberMustBeAtLeastZero`, `NumberTooLarge`, `ArrayTwoEntries`, `ExpectedTermItemOrArray`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`MarkerArrayEmpty`, `NumberMustBeAtLeastZero`, `NumberTooLarge`, `ArrayTwoEntries`, `ExpectedTermItemOrArray`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `TryRemovingName`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

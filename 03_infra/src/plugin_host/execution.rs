@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/plugin_host/execution.md
-//! @prompt-hash 420065b4
+//! @prompt-hash 0a009ea8
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -8,6 +8,7 @@ use super::snapshot::{restore_memory, snapshot_memory};
 use super::typst_env::{CallData, MemoryError};
 use super::{PluginEntry, WasmiPluginHost};
 use std::sync::{atomic::Ordering, Arc};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::contracts::plugin_host::{PluginError, PluginModuleId};
 use typst_core::entities::bytes::Bytes;
 
@@ -25,7 +26,7 @@ pub(super) fn call(
         .base
         .linker
         .instantiate_and_start(&mut store, &entry.base.module)
-        .map_err(|err| PluginError::new(format!("{err}")))?;
+        .map_err(|err| PluginError::external(err.to_string()))?;
 
     // P819 — derivados de `transition` restauram o snapshot antes da
     // chamada (`plugin.rs:440-443`); módulos do `load` têm `None`.
@@ -54,7 +55,7 @@ pub(super) fn transition(
         .base
         .linker
         .instantiate_and_start(&mut store, &entry.base.module)
-        .map_err(|err| PluginError::new(format!("{err}")))?;
+        .map_err(|err| PluginError::external(err.to_string()))?;
     if let Some(snapshot) = &entry.snapshot {
         restore_memory(&instance, &mut store, snapshot);
     }
@@ -92,19 +93,24 @@ fn run_call(
         .get_export(&*store, func_name)
         .and_then(|ext| ext.into_func())
         .ok_or_else(|| {
-            PluginError::new(format!("plugin function `{func_name}` not found"))
+            PluginError::new(Message::new(
+                MessageKey::PluginFunctionNotFound,
+                vec![MessageArg::Name(func_name.to_string())],
+            ))
         })?;
     let ty = func.ty(&*store);
 
     // Validação de assinatura (lazy) — `plugin.rs:459-466`
     if ty.params().iter().any(|&v| v != wasmi::ValType::I32) {
-        return Err(PluginError::new(format!(
-            "plugin function `{func_name}` has a parameter that is not a 32-bit integer",
+        return Err(PluginError::new(Message::new(
+            MessageKey::PluginParamNotI32,
+            vec![MessageArg::Name(func_name.to_string())],
         )));
     }
     if ty.results() != [wasmi::ValType::I32] {
-        return Err(PluginError::new(format!(
-            "plugin function `{func_name}` does not return exactly one 32-bit integer",
+        return Err(PluginError::new(Message::new(
+            MessageKey::PluginResultNotOneI32,
+            vec![MessageArg::Name(func_name.to_string())],
         )));
     }
 
@@ -112,10 +118,15 @@ fn run_call(
     let expected = ty.params().len();
     let given = args.len();
     if expected != given {
-        return Err(PluginError::new(format!(
-            "plugin function takes {expected} argument{}, but {given} {} given",
-            if expected == 1 { "" } else { "s" },
-            if given == 1 { "was" } else { "were" },
+        let key = match (expected == 1, given == 1) {
+            (true, true) => MessageKey::PluginTakesOneArgumentOneGiven,
+            (true, false) => MessageKey::PluginTakesOneArgumentManyGiven,
+            (false, true) => MessageKey::PluginTakesManyArgumentsOneGiven,
+            (false, false) => MessageKey::PluginTakesManyArgumentsManyGiven,
+        };
+        return Err(PluginError::new(Message::new(
+            key,
+            vec![MessageArg::Int(expected as i64), MessageArg::Int(given as i64)],
         )));
     }
 
@@ -127,16 +138,26 @@ fn run_call(
     // Chamada — `plugin.rs:489-492` (trap → "plugin panicked: {err}")
     let mut code = wasmi::Val::I32(-1);
     func.call(&mut *store, &lengths, std::slice::from_mut(&mut code))
-        .map_err(|err| PluginError::new(format!("plugin panicked: {err}")))?;
+        .map_err(|err| {
+            PluginError::new(Message::new(
+                MessageKey::PluginPanicked,
+                vec![MessageArg::External(err.to_string())],
+            ))
+        })?;
 
     // Out-of-bounds — `plugin.rs:494-502`
     if let Some(MemoryError { offset, length, write }) =
         store.data_mut().memory_error.take()
     {
         let kind = if write { "write" } else { "read" };
-        return Err(PluginError::new(format!(
-            "plugin tried to {kind} out of bounds: \
-             pointer {offset:#x} is out of bounds for {kind} of length {length}",
+        return Err(PluginError::new(Message::new(
+            MessageKey::PluginOutOfBounds,
+            vec![
+                MessageArg::Name(kind.to_string()),
+                MessageArg::Text(format!("{offset:#x}")),
+                MessageArg::Name(kind.to_string()),
+                MessageArg::Int(length as i64),
+            ],
         )));
     }
 
@@ -146,12 +167,13 @@ fn run_call(
         wasmi::Val::I32(0) => Ok(Bytes::new(output)),
         wasmi::Val::I32(1) => match std::str::from_utf8(&output) {
             Ok(message) => {
-                Err(PluginError::new(format!("plugin errored with: {message}")))
+                Err(PluginError::new(Message::new(
+                    MessageKey::PluginErroredWith,
+                    vec![MessageArg::External(message.to_string())],
+                )))
             }
-            Err(_) => Err(PluginError::new(
-                "plugin errored, but did not return a valid error message",
-            )),
+            Err(_) => Err(PluginError::new(Message::plain(MessageKey::PluginErroredNoMessage))),
         },
-        _ => Err(PluginError::new("plugin did not respect the protocol")),
+        _ => Err(PluginError::new(Message::plain(MessageKey::PluginProtocolViolated))),
     }
 }

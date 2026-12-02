@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/diagnostics.md
-//! @prompt-hash a70fe393
+//! @prompt-hash b7ce16a7
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -8,11 +8,13 @@ use std::path::Path;
 use typst_core::contracts::world::World;
 use typst_core::entities::file_id::FileId;
 use typst_core::entities::source::Source;
-use typst_core::entities::source_result::SourceDiagnostic;
+use typst_core::entities::source_result::{
+    Message, MessageArg, MessageKey, Severity, SourceDiagnostic,
+};
 use typst_core::entities::world_types::{FileError, FileResult};
 use typst_infra::world::SystemWorld;
 use typst_shell::diagnostic::{
-    format_diagnostic, format_diagnostic_short, format_diagnostic_with_unresolved_traces,
+    format_cli_report, format_diagnostic, format_diagnostic_short, format_diagnostic_with_unresolved_traces,
     DiagnosticSource,
 };
 
@@ -43,7 +45,7 @@ pub(super) fn prepare_with_primary(
             let registered_path = world.path_of(id)?;
             let source = match world.source(id) {
                 Ok(source) => source,
-                Err(FileError::NotFound) if registered_path.is_none() => return Ok(None),
+                Err(FileError::NotFound(_)) if registered_path.is_none() => return Ok(None),
                 Err(error) => return Err(error),
             };
             let path = registered_path.unwrap_or_else(|| input.to_path_buf());
@@ -104,6 +106,61 @@ fn format_with_sources(
     (text, errors)
 }
 
+/// The English report of an error the command line writes itself: `error:
+/// <message>` and one ` = hint:` line per hint (ADR-0133).
+pub(super) fn error_report(message: &Message, hints: &[Message]) -> String {
+    format_cli_report(Severity::Error, message, hints)
+}
+
+/// Write [`error_report`] to stderr.
+pub(super) fn write_error(message: &Message, hints: &[Message]) -> std::io::Result<()> {
+    write_stderr(&error_report(message, hints))
+}
+
+/// The message of an OS error (external text, shown verbatim).
+pub(super) fn os_error(error: &std::io::Error) -> MessageArg {
+    MessageArg::External(error.to_string())
+}
+
+/// A file error as a nested message argument.
+pub(super) fn file_error(error: &FileError) -> MessageArg {
+    MessageArg::Nested(Box::new(error.message()))
+}
+
+/// The warning that HTML export is experimental, with its hints and the blank
+/// line that ends it.
+pub(super) fn html_experimental_warning() -> String {
+    let mut text = format_cli_report(
+        Severity::Warning,
+        &Message::plain(MessageKey::HtmlExportUnderDevelopment),
+        &[
+            Message::plain(MessageKey::HtmlBehaviourMayChange),
+            Message::plain(MessageKey::DoNotRelyOnProduction),
+            Message::new(
+                MessageKey::SeeIssueForMoreInformation,
+                vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
+            ),
+        ],
+    );
+    text.push('\n');
+    text
+}
+
+/// The warning that bundle export is experimental, with its hints and the
+/// blank line that ends it.
+pub(super) fn bundle_experimental_warning() -> String {
+    let mut text = format_cli_report(
+        Severity::Warning,
+        &Message::plain(MessageKey::BundleExportExperimental),
+        &[
+            Message::plain(MessageKey::HtmlBehaviourMayChange),
+            Message::plain(MessageKey::DoNotRelyOnProduction),
+        ],
+    );
+    text.push('\n');
+    text
+}
+
 /// Emit already formatted diagnostic bytes through a checked process sink.
 pub(super) fn write_stderr(text: &str) -> std::io::Result<()> {
     if text.is_empty() {
@@ -145,13 +202,13 @@ mod tests {
         let (text, errors) =
             format_with_sources(source.id(), &diagnostics, false, false, |_| {
                 calls.set(calls.get() + 1);
-                Err(FileError::Other("source slots lock is poisoned".into()))
+                Err(FileError::Other(None))
             });
         assert_eq!(diagnostics, before);
         assert_eq!(calls.get(), 2);
         assert_eq!(
             errors,
-            vec![FileError::Other("source slots lock is poisoned".into()); 2]
+            vec![FileError::Other(None); 2]
         );
         for original in
             ["original error", "original hint", "original_call", "original warning"]
@@ -211,7 +268,7 @@ mod tests {
         )];
         let (text, errors) =
             prepare(&world, &diagnostics, Path::new("unrelated.typ"), false, false);
-        assert_eq!(errors, vec![FileError::NotFound]);
+        assert_eq!(errors, vec![FileError::NotFound(root.join("missing.typ"))]);
         assert!(text.contains("original missing-source cause"));
         assert!(!text.contains("unrelated.typ"));
         std::fs::remove_dir(root).unwrap();
@@ -228,12 +285,12 @@ mod tests {
                 let call = calls.get();
                 calls.set(call + 1);
                 if call == 0 {
-                    Err(FileError::NotFound)
+                    Err(FileError::NotFound(Default::default()))
                 } else {
                     Ok(None)
                 }
             });
-        assert_eq!(errors, vec![FileError::NotFound]);
+        assert_eq!(errors, vec![FileError::NotFound(Default::default())]);
         assert_eq!(
             text,
             format!(

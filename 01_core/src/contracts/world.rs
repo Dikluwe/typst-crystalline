@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/contracts/world.md
-//! @prompt-hash a70a1b08
+//! @prompt-hash a50238dd
 //! @layer L1
 //! @updated 2026-07-10
 
@@ -15,6 +15,7 @@ use crate::entities::font_list::FontNamePattern;
 use crate::entities::package_spec::PackageSpec;
 use crate::entities::path::RootedPath;
 use crate::entities::source::Source;
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::world_types::{Bytes, Datetime, FileResult, Font, Library};
 
 /// Pares `chave → valor` passados à CLI via `--input chave=valor` e expostos à
@@ -80,18 +81,18 @@ pub trait World: Send + Sync {
         &self,
         _current_file: FileId,
         _path: &str,
-    ) -> Result<RootedPath, String> {
-        Err("cannot access file system from here".into())
+    ) -> Result<RootedPath, Message> {
+        Err(Message::plain(MessageKey::CannotAccessFileSystem))
     }
 
     /// Lê um path cuja raiz/base já foi capturada.
-    fn read_path(&self, _path: &RootedPath) -> Result<std::sync::Arc<Vec<u8>>, String> {
-        Err("leitura de path não suportada neste World".into())
+    fn read_path(&self, _path: &RootedPath) -> Result<std::sync::Arc<Vec<u8>>, Message> {
+        Err(Message::plain(MessageKey::WorldReadUnsupported))
     }
 
     /// Inclui um source cuja raiz/base já foi capturada.
-    fn include_path(&self, _path: &RootedPath) -> Result<Source, String> {
-        Err("include de path não suportado neste World".into())
+    fn include_path(&self, _path: &RootedPath) -> Result<Source, Message> {
+        Err(Message::plain(MessageKey::WorldIncludeUnsupported))
     }
 
     /// Ler ficheiro binário por caminho relativo ao ficheiro actual (Passo 75, DEBT-25).
@@ -103,17 +104,17 @@ pub trait World: Send + Sync {
         &self,
         current_file: FileId,
         path: &str,
-    ) -> Result<std::sync::Arc<Vec<u8>>, String> {
-        let _ = current_file;
-        Err(format!("leitura de ficheiro por caminho não suportada: {}", path))
+    ) -> Result<std::sync::Arc<Vec<u8>>, Message> {
+        let _ = (current_file, path);
+        Err(Message::plain(MessageKey::WorldReadUnsupported))
     }
 
     /// Carregar um ficheiro Typst incluído via `#include` (Passo 75, DEBT-25).
     /// Resolve `path` relativamente ao directório do ficheiro `current_file`.
     /// Implementação por omissão: retorna Err — MockWorlds sem filesystem.
-    fn include_source(&self, current_file: FileId, path: &str) -> Result<Source, String> {
-        let _ = current_file;
-        Err(format!("include não suportado nesta implementação de World: {}", path))
+    fn include_source(&self, current_file: FileId, path: &str) -> Result<Source, Message> {
+        let _ = (current_file, path);
+        Err(Message::plain(MessageKey::WorldIncludeUnsupported))
     }
 
     /// Resolver um `PackageSpec` (`@preview/nome:versao`) para o `Source` do
@@ -122,9 +123,9 @@ pub trait World: Send + Sync {
     /// `entrypoint`) é I/O e vive em L3 (`SystemWorld`); L1 só declara o
     /// contrato. Implementação por omissão: retorna Err — MockWorlds e worlds
     /// sem filesystem não resolvem pacotes.
-    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, String> {
+    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, Message> {
         let _ = spec;
-        Err("resolução de pacotes não suportada nesta implementação de World".into())
+        Err(Message::plain(MessageKey::WorldPackagesUnsupported))
     }
 
     /// Pares `--input chave=valor` da CLI para expor em `sys.inputs` (P694).
@@ -200,10 +201,10 @@ mod tests {
             self.main_id
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -235,14 +236,14 @@ mod tests {
     fn world_source_not_found() {
         let w = mock();
         let id = FileId::from_raw(NonZeroU16::new(2).unwrap());
-        assert!(matches!(World::source(&w, id), Err(FileError::NotFound)));
+        assert!(matches!(World::source(&w, id), Err(FileError::NotFound(_))));
     }
 
     #[test]
     fn world_file_not_found() {
         let w = mock();
         let id = FileId::from_raw(NonZeroU16::new(2).unwrap());
-        assert!(matches!(World::file(&w, id), Err(FileError::NotFound)));
+        assert!(matches!(World::file(&w, id), Err(FileError::NotFound(_))));
     }
 
     #[test]

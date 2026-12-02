@@ -1,5 +1,5 @@
 # L0 — compiler/realize/page_running
-Hash do Código: aa95ac56
+Hash do Código: 976878a5
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/page_running.rs`.
@@ -362,4 +362,4 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageOperatorMarkerNotCallable`, `PageContextTokenNotCallable`, `PreparedPageContextTokenNotCallable`, `PageRunningFrameRequired`, `PageRunningNoAllocationOwner`, `PageRunningFrameOtherArena`, `PageRunningRequestOwnershipInvalid`, `PageRunningTemplateOwnershipInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageOperatorMarkerNotCallable`, `PageContextTokenNotCallable`, `PreparedPageContextTokenNotCallable`, `PageRunningFrameRequired`, `PageRunningNoAllocationOwner`, `PageRunningFrameOtherArena`, `PageRunningRequestOwnershipInvalid`, `PageRunningTemplateOwnershipInvalid`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

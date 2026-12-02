@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/fallback.md
-//! @prompt-hash 47069abd
+//! @prompt-hash ff837469
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -973,10 +973,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 self.fonts.get(idx).cloned().flatten()
@@ -1112,10 +1112,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 self.fonts.get(idx).cloned().flatten()
@@ -1259,10 +1259,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 self.fonts.get(idx).cloned().flatten()
@@ -1377,10 +1377,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 self.fonts.get(idx).cloned().flatten()
@@ -1640,10 +1640,10 @@ mod remaining_underline_tests {
             FileId::from_raw(NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, index: usize) -> Option<Font> {
             self.fonts.get(index).cloned()
@@ -1947,10 +1947,10 @@ mod paragraph_owner_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, index: usize) -> Option<Font> {
             (index == 0).then(|| {

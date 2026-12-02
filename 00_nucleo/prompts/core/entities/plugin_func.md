@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/plugin_func` — callable PluginFunc and memoization
-Hash do Código: ddfc1a0b
+Hash do Código: f73051ae
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/plugin_func.rs`
@@ -118,3 +118,7 @@ is archived, not a new requirement to pause this editorial change.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/plugin_func.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test hosts build `PluginError::external` messages; the contract's error is a keyed `Message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

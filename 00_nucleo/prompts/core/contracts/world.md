@@ -1,5 +1,5 @@
 # L0 — Compilation environment contract
-Hash do Código: f3dcbaa9
+Hash do Código: 016c905b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -351,3 +351,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The `World` path and package methods (`resolve_path`, `read_path`, `include_path`, `read_bytes`, `include_source`, `resolve_package`) return `Result<_, Message>` instead of `Result<_, String>`. The defaults use the keys `CannotAccessFileSystem`, `WorldReadUnsupported`, `WorldIncludeUnsupported` and `WorldPackagesUnsupported`; library and OS text stays an `External` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

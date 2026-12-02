@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash 74176fdf
+//! @prompt-hash 32994c7c
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -504,7 +504,7 @@ mod nested_supplement_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: crate::entities::file_id::FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/selector_matching
-Hash do Código: 0f0a60d1
+Hash do Código: 767a0856
 
 
 
@@ -559,4 +559,4 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Unsupported selectors in a show rule are `UnsupportedShowSelectorKind`, `UnsupportedShowWhereBase` and `UnsupportedShowSelector`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Unsupported selectors in a show rule are `UnsupportedShowSelectorKind`, `UnsupportedShowWhereBase` and `UnsupportedShowSelector`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

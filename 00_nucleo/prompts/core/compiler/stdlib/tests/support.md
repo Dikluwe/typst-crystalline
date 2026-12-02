@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/support
-Hash do Código: 024fecdf
+Hash do Código: 693b5f01
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/support.rs`
@@ -30,3 +30,7 @@ Only these nominal lint/items override generic suppression bans. Never annotate 
 ## Acceptance and limits
 
 Internal continuous-flow lint metadata only, no executable/cfg/public/default/phase/dependency/architecture change. Measure structural RED then all-target inventory: exactly 46 arity+5 test warnings satisfied by 49 expectations globally, no new warning, unfulfilled as error,11 correction arities remain visible. Do not attribute global totals to these two functions alone. Removing new attributes/lineage header must recover prior rustfmt-normalized source. Preserve language fixtures/tolerances/calls/functional controls and private no-I/O support. Revalidate build/fmt/strict-reverse lineage/Tekt no new errors/warnings/Counter and coverage tests under 12GiB/swap 0/jobs 1. Earlier complete suite remains evidence of unchanged executable code, no attribute-mirroring tests/performance comparison required. Ownership/nuclei/lineage stay valid; no unrelated consumer authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

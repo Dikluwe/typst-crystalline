@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/lists.md
-//! @prompt-hash 39afb158
+//! @prompt-hash a6dd6302
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -414,10 +414,10 @@ mod p1473_tests {
             FileId::from_raw(NonZeroU16::new(1473).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<crate::entities::source::Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

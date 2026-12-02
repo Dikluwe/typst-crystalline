@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/html/html_constructor_surface_tests.md
-//! @prompt-hash cee187ba
+//! @prompt-hash f340a50f
 //! @layer L1
 #![cfg(test)]
 //!
@@ -195,7 +195,7 @@ impl crate::contracts::world::World for P1423World {
         &self,
         _: FileId,
     ) -> crate::entities::world_types::FileResult<crate::entities::source::Source> {
-        Err(crate::entities::world_types::FileError::NotFound)
+        Err(crate::entities::world_types::FileError::NotFound(Default::default()))
     }
 
     fn file(
@@ -203,7 +203,7 @@ impl crate::contracts::world::World for P1423World {
         _: FileId,
     ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
     {
-        Err(crate::entities::world_types::FileError::NotFound)
+        Err(crate::entities::world_types::FileError::NotFound(Default::default()))
     }
 
     fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {

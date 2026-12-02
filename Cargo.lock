@@ -2611,7 +2611,6 @@ dependencies = [
  "serde",
  "serde_json",
  "syntect",
- "thiserror",
  "time",
  "toml",
  "two-face",

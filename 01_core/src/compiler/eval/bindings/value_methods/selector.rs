@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/selector.md
-//! @prompt-hash ccf40d90
+//! @prompt-hash fa207a28
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -436,7 +436,7 @@ mod batch_c_selector_tests {
             _: crate::entities::file_id::FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None

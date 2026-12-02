@@ -1,5 +1,5 @@
 # L0 — infra/system-world/cache
-Hash do Código: 4ec49741
+Hash do Código: 21f5fe54
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb
@@ -177,4 +177,4 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `finalC`: `source_from_result` no longer formats the keyed diagnostics of `Source::new`: its only error, `SourceSpansNotNumberable`, needs more than 2^47 syntax nodes (span numbers use `2..2^47`), which no address space holds, so the path cannot reach the user. It returns the fixed, key-free `FileError::Other("source spans cannot be numbered")`, because L3 cannot render keys (L2 does) and `Message` has no `Display` in production. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `finalC`: `source_from_result` no longer formats the keyed diagnostics of `Source::new`: its only error, `SourceSpansNotNumberable`, needs more than 2^47 syntax nodes (span numbers use `2..2^47`), which no address space holds, so the path cannot reach the user. It returns the fixed, key-free `FileError::Other("source spans cannot be numbered")`, because L3 cannot render keys (L2 does) and `Message` has no `Display` in production. File errors map the OS error like the language's `FileError::from_io` (`NotFound(path)`, `IsDirectory`, `AccessDenied`, `InvalidUtf8`, `Other(Some(External))`); the compiler's own failures are `FileError::Keyed` (`FileLockPoisoned`, `FileIdCounterExhausted`, `SourceSpansNotNumbered`). A permission error now reads `failed to load file (access denied)`, as the vanilla does. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

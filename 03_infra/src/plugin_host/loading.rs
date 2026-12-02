@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/plugin_host/loading.md
-//! @prompt-hash ba71df03
+//! @prompt-hash 4a40404e
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -9,6 +9,7 @@ use super::{PluginEntry, WasmiPluginHost};
 use ecow::EcoString;
 use std::sync::{atomic::Ordering, Arc};
 use typst_core::contracts::plugin_host::{PluginError, PluginModuleId};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 pub(super) struct PluginBase {
     pub(super) module: wasmi::Module,
@@ -21,12 +22,15 @@ pub(super) fn load(
 ) -> Result<PluginModuleId, PluginError> {
     // `plugin.rs:275-276`
     let module = wasmi::Module::new(&host.engine, bytes).map_err(|err| {
-        PluginError::new(format!("failed to load WebAssembly module ({err})"))
+        PluginError::new(Message::new(
+            MessageKey::FailedToLoadWasmModule,
+            vec![MessageArg::External(err.to_string())],
+        ))
     })?;
 
     // Memória obrigatória — `plugin.rs:279-281`
     if !matches!(module.get_export("memory"), Some(wasmi::ExternType::Memory(_))) {
-        return Err(PluginError::new("plugin does not export its memory"));
+        return Err(PluginError::new(Message::plain(MessageKey::PluginMissingMemory)));
     }
 
     let linker = super::typst_env::linker(&host.engine);

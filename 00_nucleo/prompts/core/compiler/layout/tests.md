@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: a8fbafc5
+Hash do Código: 55341d54
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -679,4 +679,4 @@ Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `finalC`: The footnote-warning test asserts the key `FootnoteBodyExceedsHeight` instead of the warning's text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `finalC`: The footnote-warning test asserts the key `FootnoteBodyExceedsHeight` instead of the warning's text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

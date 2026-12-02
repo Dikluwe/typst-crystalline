@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_groups
-Hash do Código: 4e95abcc
+Hash do Código: d4aa674e
 
 
 Núcleos Tekt:
@@ -131,4 +131,4 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): ordered group errors are keyed (`MoreThanOneFooter`, `FooterMustEndAtLastRow`, `OrderedHeadersWithLines`, and the Crystalline-only `HeaderAfterFooter`, `HeaderLevelNotPositive`, `GridProjectionInvalid`); the earlier Portuguese footer text became the vanilla `cannot have more than one footer`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): ordered group errors are keyed (`MoreThanOneFooter`, `FooterMustEndAtLastRow`, `OrderedHeadersWithLines`, and the Crystalline-only `HeaderAfterFooter`, `HeaderLevelNotPositive`, `GridProjectionInvalid`); the earlier Portuguese footer text became the vanilla `cannot have more than one footer`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

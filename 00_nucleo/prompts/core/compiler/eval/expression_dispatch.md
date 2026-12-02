@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: 791ea753
+Hash do Código: a4265739
 
 
 
@@ -664,4 +664,4 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Binary and unary operators report the keyed messages of the operators; spreading reports `CannotSpreadIntoArray` and `CannotSpreadIntoDictionary` with `TryAddColonForDictionary`; the bare `asset` and `html` gates report `VariableFeatureNotEnabled` with `TryEnablingFeature` and `SeeCompilerFeatures`; the discarded-return warning is `ReturnDiscardsContent` with `TryOmitReturn` and `StateCounterUpdatesNeedDocument`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Binary and unary operators report the keyed messages of the operators; spreading reports `CannotSpreadIntoArray` and `CannotSpreadIntoDictionary` with `TryAddColonForDictionary`; the bare `asset` and `html` gates report `VariableFeatureNotEnabled` with `TryEnablingFeature` and `SeeCompilerFeatures`; the discarded-return warning is `ReturnDiscardsContent` with `TryOmitReturn` and `StateCounterUpdatesNeedDocument`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

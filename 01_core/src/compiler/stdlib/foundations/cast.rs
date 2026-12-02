@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 9388289f
+//! @prompt-hash cce74f39
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -592,14 +592,14 @@ mod tests_p704_range_step {
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(
             &self,
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None
@@ -614,8 +614,8 @@ mod tests_p704_range_step {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
-            Err(format!("ficheiro não encontrado: {}", path))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 

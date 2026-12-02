@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/path
-Hash do Código: 3af38cad
+Hash do Código: 50d34f65
 
 **Vanilla ratificado:** `a51e02804`
 
@@ -22,4 +22,4 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 
 The error and hint messages built in `foundations/path.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-`resolve_path_value` and `read_path_value` now return keyed diagnostics (`ExpectedFound` for a value that is not a path or string, `External` for the world's own error text) instead of `String`; their callers in loading, plugin, image and bibliography adapt. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+`resolve_path_value` and `read_path_value` now return keyed diagnostics (`ExpectedFound` for a value that is not a path or string, `External` for the world's own error text) instead of `String`; their callers in loading, plugin, image and bibliography adapt. The errors of the `World` path and package methods arrive as keyed `Message`s and become the diagnostic's message unchanged (`message_diags`), instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

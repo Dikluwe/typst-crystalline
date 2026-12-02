@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/place — place and flush
-Hash do Código: 598275d0
+Hash do Código: 8e2c38d0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/place-coordinate-origin.toml sha256:b9012d07e2d22b7c3984963a6d4e90eedbb9b925280f4136f8db8aaa9459bbc8
@@ -89,4 +89,4 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: `place` and `place.flush` report `ExpectedFound`, `Expected`, `UnexpectedNamedArgument`, `UnexpectedArgument`, `MissingArgument`, `NegativeUnsupported` and `PlaceParentNeedsFloat` with its `TryPlaceFloat` hint as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: `place` and `place.flush` report `ExpectedFound`, `Expected`, `UnexpectedNamedArgument`, `UnexpectedArgument`, `MissingArgument`, `NegativeUnsupported` and `PlaceParentNeedsFloat` with its `TryPlaceFloat` hint as keyed messages. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

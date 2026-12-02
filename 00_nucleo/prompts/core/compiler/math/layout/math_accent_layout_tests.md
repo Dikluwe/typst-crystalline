@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/math_accent_layout_tests
-Hash do Código: fbd7c308
+Hash do Código: fc47a15f
 
 
 **Layer:** L1 (tests)
@@ -94,3 +94,7 @@ strict/reverse V1/V5/V15/V26 lineage, SARIF and diff --check. Freeze sources/L0/
 configuration during heavy sequential commands under MemoryMax 12 GiB,
 MemorySwapMax0/CARGO_BUILD_JOBS1. Structural sanitation proves neither global
 parity nor RAM/AI-reading benefit.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

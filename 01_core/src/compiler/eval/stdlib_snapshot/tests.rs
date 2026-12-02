@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot/tests.md
-//! @prompt-hash fbd42597
+//! @prompt-hash 058d8799
 //! @layer L1
 
 #![cfg(test)]
@@ -143,7 +143,7 @@ impl World for MockWorld {
     fn today(&self, _: Option<crate::entities::duration::Duration>) -> Option<Datetime> {
         panic!("unexpected date request")
     }
-    fn include_source(&self, current: FileId, path: &str) -> Result<Source, String> {
+    fn include_source(&self, current: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
         if self.record_observations {
             self.resolutions.lock().unwrap().push((current, path.to_owned()));
         }
@@ -156,22 +156,22 @@ impl World for MockWorld {
             .unwrap_or_else(|| panic!("unexpected include: {path}"))
             .clone())
     }
-    fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, String> {
+    fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, crate::entities::source_result::Message> {
         Ok(RootedPath::new(
             VirtualRoot::Project,
-            VirtualPath::new(path).map_err(|e| format!("{e:?}"))?,
+            VirtualPath::new(path).map_err(|e| crate::entities::source_result::Message::external(format!("{e:?}")))?,
         ))
     }
-    fn include_path(&self, path: &RootedPath) -> Result<Source, String> {
+    fn include_path(&self, path: &RootedPath) -> Result<Source, crate::entities::source_result::Message> {
         self.include_source(
             self.main.id(),
             path.vpath().get_with_slash().trim_start_matches('/'),
         )
     }
-    fn read_path(&self, _: &RootedPath) -> Result<Arc<Vec<u8>>, String> {
+    fn read_path(&self, _: &RootedPath) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         panic!("unexpected read_path request")
     }
-    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, String> {
+    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, crate::entities::source_result::Message> {
         self.packages.lock().unwrap().push(spec.to_string());
         self.files
             .get("package.typ")

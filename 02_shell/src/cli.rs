@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli.md
-//! @prompt-hash c38fb6f9
+//! @prompt-hash 875ffb4c
 //! @layer L2
 //! @updated 2026-11-10
 //!
@@ -29,6 +29,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 use typst_core::compiler::lang::heading_supplement_for_lang;
 use typst_core::entities::document_format_options::{PageRange, PageRanges, PdfStandard};
 use typst_core::entities::elements::math_attach::MathAttachSlot;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey, Severity};
 use typst_core::entities::value::Value;
 
 /// Separador de paths em env vars estilo `PATH` (Passo 123).
@@ -343,17 +344,33 @@ struct Args {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct PageRangeArg(PageRange);
 
+/// An argument value the command line rejects: a keyed message that clap shows
+/// through `Display`, in English (ADR-0133).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArgumentError(MessageKey);
+
+impl std::fmt::Display for ArgumentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&crate::diagnostic::render_message(
+            &Message::plain(self.0),
+            crate::diagnostic::Locale::En,
+        ))
+    }
+}
+
+impl std::error::Error for ArgumentError {}
+
 impl FromStr for PageRangeArg {
-    type Err = &'static str;
+    type Err = ArgumentError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.split('-').map(str::trim).collect::<Vec<_>>().as_slice() {
-            [] | [""] => Err("page range must not be empty"),
+            [] | [""] => Err(ArgumentError(MessageKey::PageRangeEmpty)),
             [single_page] => {
                 let page_number = pages_arg_parse_page_number(single_page)?;
                 Ok(PageRangeArg(PageRange::at(page_number)))
             }
-            ["", ""] => Err("page range must have start or end"),
+            ["", ""] => Err(ArgumentError(MessageKey::PageRangeNeedsBound)),
             [start, ""] => Ok(PageRangeArg(PageRange {
                 start: Some(pages_arg_parse_page_number(start)?),
                 end: None,
@@ -366,22 +383,23 @@ impl FromStr for PageRangeArg {
                 let start = pages_arg_parse_page_number(start)?;
                 let end = pages_arg_parse_page_number(end)?;
                 if start > end {
-                    Err("page range must end at a page after the start")
+                    Err(ArgumentError(MessageKey::PageRangeEndBeforeStart))
                 } else {
                     Ok(PageRangeArg(PageRange { start: Some(start), end: Some(end) }))
                 }
             }
-            [_, _, _, ..] => Err("page range must have a single hyphen"),
+            [_, _, _, ..] => Err(ArgumentError(MessageKey::PageRangeSingleHyphen)),
         }
     }
 }
 
 /// Espelha `parse_page_number` do vanilla (`typst-cli/src/args.rs:806-813`).
-fn pages_arg_parse_page_number(value: &str) -> Result<NonZeroUsize, &'static str> {
+fn pages_arg_parse_page_number(value: &str) -> Result<NonZeroUsize, ArgumentError> {
     if value == "0" {
-        Err("page numbers start at one")
+        Err(ArgumentError(MessageKey::PageNumbersStartAtOne))
     } else {
-        NonZeroUsize::from_str(value).map_err(|_| "not a valid page number")
+        NonZeroUsize::from_str(value)
+            .map_err(|_| ArgumentError(MessageKey::InvalidPageNumber))
     }
 }
 
@@ -876,7 +894,7 @@ pub struct QueryIntent {
 }
 
 /// Specific, pure migration hint for the deprecated query command.
-pub fn query_deprecation_hint(intent: &QueryIntent) -> String {
+pub fn query_deprecation_hint(intent: &QueryIntent) -> Message {
     let mut expression = format!("query({})", intent.selector);
     let access = intent.field.as_deref().map(|field| {
         if typst_core::compiler::lexer::is_ident(field) {
@@ -905,7 +923,10 @@ pub fn query_deprecation_hint(intent: &QueryIntent) -> String {
     } else {
         format!(" --in {}", intent.input.display())
     };
-    format!("use `typst eval {escaped}{input}` instead")
+    Message::new(
+        MessageKey::UseCommandInstead,
+        vec![MessageArg::Text(format!("typst eval {escaped}{input}"))],
+    )
 }
 
 #[derive(Debug)]
@@ -1051,10 +1072,11 @@ fn write_argument_error_to(
     out.flush()
 }
 
-fn exit_argument_error(message: &str) -> ! {
+fn exit_argument_error(message: &Message) -> ! {
+    let report = crate::diagnostic::format_cli_report(Severity::Error, message, &[]);
     let stderr = std::io::stderr();
     let mut out = stderr.lock();
-    if let Err(_error) = write_argument_error_to(&mut out, message) {
+    if let Err(_error) = write_argument_error_to(&mut out, &report) {
         std::process::exit(2);
     }
     std::process::exit(2);
@@ -1107,7 +1129,7 @@ fn compile_intent(
     // P617 — validar UUID antes de converter para bytes; erro claro em L2.
     let document_id = args.document_id.as_deref().and_then(parse_uuid_bytes);
     if args.document_id.is_some() && document_id.is_none() {
-        exit_argument_error("error: invalid document ID: expected a UUID (e.g., f81d4fae-7dec-11d0-a765-00a0c91e6bf6)\n");
+        exit_argument_error(&Message::plain(MessageKey::InvalidDocumentId));
     }
 
     // P694 — validar `--input chave=valor` (split no primeiro `=`; chave não
@@ -1162,8 +1184,9 @@ fn parse_inputs(raw: &[String]) -> Vec<(String, String)> {
         match parse_input_entry(entry) {
             Some(pair) => inputs.push(pair),
             None => {
-                exit_argument_error(&format!(
-                    "error: invalid input '{entry}': expected the form key=value\n"
+                exit_argument_error(&Message::new(
+                    MessageKey::InvalidInputEntry,
+                    vec![MessageArg::Text(entry.clone())],
                 ));
             }
         }
@@ -1208,20 +1231,58 @@ fn normalize_legacy_args(args: impl IntoIterator<Item = OsString>) -> Vec<OsStri
     args
 }
 
+/// An error the command line reports itself: a keyed message and its hints
+/// (ADR-0133). L4 prints it with [`CliError::report`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CliError {
+    /// The error line.
+    pub message: Message,
+    /// The hints, in display order.
+    pub hints: Vec<Message>,
+    /// Whether the hints print as bare `hint:` lines, as the vanilla does for
+    /// `--format=raw`, instead of ` = hint:` notes.
+    pub bare_hints: bool,
+}
+
+impl CliError {
+    fn new(message: Message) -> Self {
+        Self { message, hints: Vec::new(), bare_hints: false }
+    }
+
+    /// The error as the English lines L4 writes to stderr.
+    pub fn report(&self) -> String {
+        if !self.bare_hints {
+            return crate::diagnostic::format_cli_report(Severity::Error, &self.message, &self.hints);
+        }
+        let mut out = crate::diagnostic::format_cli_report(Severity::Error, &self.message, &[]);
+        for hint in &self.hints {
+            out.push_str(&format!(
+                "hint: {}\n",
+                crate::diagnostic::render_message(hint, crate::diagnostic::Locale::En)
+            ));
+        }
+        out
+    }
+}
+
 /// Serializa o resultado público de `typst eval`.
 pub fn serialize_eval(
     value: &Value,
     format: EvalFormat,
     pretty: bool,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, CliError> {
     match format {
         EvalFormat::Raw => match value {
             Value::Str(s) => Ok(s.as_bytes().to_vec()),
             Value::Bytes(b) => Ok(b.as_slice().to_vec()),
-            other => Err(format!(
-                "cannot print {} in raw format\nhint: `--format=raw` only supports strings and bytes",
-                eval_type_name(other)
-            )),
+            other => Err(CliError {
+                message: Message::new(
+                    MessageKey::CannotPrintInRawFormat,
+                    vec![MessageArg::Type(eval_type_name(other).to_string())],
+                ),
+                hints: vec![Message::plain(MessageKey::RawFormatOnlyStringsAndBytes)],
+                bare_hints: true,
+            }),
         },
         EvalFormat::Json => serialize_semantic(&value_to_semantic(value), true, pretty),
         EvalFormat::Yaml => serialize_semantic(&value_to_semantic(value), false, false),
@@ -1234,7 +1295,7 @@ pub fn serialize_query(
     field: Option<&str>,
     one: bool,
     pretty: bool,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, CliError> {
     serialize_query_with_format(elements, field, one, pretty, QueryFormat::Json)
 }
 
@@ -1245,17 +1306,20 @@ pub fn serialize_query_with_format(
     one: bool,
     pretty: bool,
     format: QueryFormat,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, CliError> {
     let mut values = elements.iter().map(value_to_semantic).collect::<Vec<_>>();
     let output = if one {
         if values.len() != 1 {
-            return Err(format!("expected exactly one element, found {}", values.len()));
+            return Err(CliError::new(Message::new(
+                MessageKey::ExpectedExactlyOneElement,
+                vec![MessageArg::Int(values.len() as i64)],
+            )));
         }
         let value = values.remove(0);
         match field {
             Some(field) => semantic_field(&value, field)
                 .cloned()
-                .ok_or_else(|| "no such field found for element".to_string())?,
+                .ok_or_else(|| CliError::new(Message::plain(MessageKey::NoSuchFieldForElement)))?,
             None => value,
         }
     } else {
@@ -2171,15 +2235,22 @@ fn value_to_semantic(value: &Value) -> SemanticValue {
     }
 }
 
+/// The type name as the language shows it: the short names `int`, `str` and
+/// `bool` are `integer`, `string` and `boolean` in the vanilla's messages.
 fn eval_type_name(value: &Value) -> &'static str {
-    value.type_name()
+    match value.type_name() {
+        "int" => "integer",
+        "str" => "string",
+        "bool" => "boolean",
+        other => other,
+    }
 }
 
 fn serialize_semantic(
     value: &SemanticValue,
     json: bool,
     pretty: bool,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, CliError> {
     if json {
         let json = SemanticJson(value);
         let mut bytes = if pretty {
@@ -2187,7 +2258,12 @@ fn serialize_semantic(
         } else {
             serde_json::to_vec(&json)
         }
-        .map_err(|e| format!("failed to serialize result: {e}"))?;
+        .map_err(|e| {
+            CliError::new(Message::new(
+                MessageKey::FailedToSerializeResult,
+                vec![MessageArg::External(e.to_string())],
+            ))
+        })?;
         bytes.push(b'\n');
         Ok(bytes)
     } else {
@@ -2836,7 +2912,7 @@ mod tests {
     #[test]
     fn p1137_eval_raw_inteiro_falha() {
         let error = serialize_eval(&Value::Int(3), EvalFormat::Raw, false).unwrap_err();
-        assert!(error.contains("only supports strings and bytes"));
+        assert_eq!(error.hints, vec![Message::plain(MessageKey::RawFormatOnlyStringsAndBytes)]);
     }
 
     #[test]
@@ -2864,8 +2940,8 @@ mod tests {
         let value = Value::Symbol(Symbol::new("❤️", "heart"));
         let error = serialize_eval(&value, EvalFormat::Raw, false).unwrap_err();
         assert_eq!(
-            error,
-            "cannot print symbol in raw format\nhint: `--format=raw` only supports strings and bytes"
+            error.report(),
+            "error: cannot print symbol in raw format\nhint: `--format=raw` only supports strings and bytes\n"
         );
     }
 
@@ -3020,8 +3096,8 @@ mod tests {
         assert_eq!(serialize_eval(&value, EvalFormat::Yaml, false).unwrap(), yaml);
         assert_eq!(serialize_eval(&value, EvalFormat::Yaml, true).unwrap(), yaml);
         assert_eq!(
-            serialize_eval(&value, EvalFormat::Raw, false).unwrap_err(),
-            "cannot print content in raw format\nhint: `--format=raw` only supports strings and bytes"
+            serialize_eval(&value, EvalFormat::Raw, false).unwrap_err().report(),
+            "error: cannot print content in raw format\nhint: `--format=raw` only supports strings and bytes\n"
         );
         assert_eq!(
             serialize_query(&[Value::Content(heading)], Some("supplement"), true, false)
@@ -3389,12 +3465,12 @@ mod tests {
                 true,
                 false
             )
-            .unwrap_err(),
-            "no such field found for element"
+            .unwrap_err().report(),
+            "error: no such field found for element\n"
         );
         assert_eq!(
-            serialize_query(&[], None, true, false).unwrap_err(),
-            "expected exactly one element, found 0"
+            serialize_query(&[], None, true, false).unwrap_err().report(),
+            "error: expected exactly one element, found 0\n"
         );
     }
 
@@ -3685,37 +3761,44 @@ mod warnings_cli_hint_tests {
             cert_path: None,
         }
     }
+    fn hint_text(query: &QueryIntent) -> String {
+        crate::diagnostic::render_message(
+            &query_deprecation_hint(query),
+            crate::diagnostic::Locale::En,
+        )
+    }
+
     #[test]
     fn specific_hint_covers_cardinality_field_repr_and_shell_quotes() {
         let mut query = intent();
         assert_eq!(
-            query_deprecation_hint(&query),
+            hint_text(&query),
             "use `typst eval 'query(heading)'` instead"
         );
         query.one = true;
         assert_eq!(
-            query_deprecation_hint(&query),
+            hint_text(&query),
             "use `typst eval 'query(heading).first()'` instead"
         );
         query.field = Some("body".into());
         assert_eq!(
-            query_deprecation_hint(&query),
+            hint_text(&query),
             "use `typst eval 'query(heading).first().body'` instead"
         );
         query.one = false;
         assert_eq!(
-            query_deprecation_hint(&query),
+            hint_text(&query),
             "use `typst eval 'query(heading).map(it => it.body)'` instead"
         );
         query.field = Some("a b".into());
         assert_eq!(
-            query_deprecation_hint(&query),
+            hint_text(&query),
             "use `typst eval 'query(heading).map(it => it.at(\"a b\"))'` instead"
         );
         query.selector = "heading.where(body: [it's Ω])".into();
         query.field = None;
         query.input = PathBuf::from("pasta Ω/a b.typ");
-        assert_eq!(query_deprecation_hint(&query), "use `typst eval 'query(heading.where(body: [it'\\''s Ω]))' --in pasta Ω/a b.typ` instead");
+        assert_eq!(hint_text(&query), "use `typst eval 'query(heading.where(body: [it'\\''s Ω]))' --in pasta Ω/a b.typ` instead");
     }
 }
 
@@ -4176,8 +4259,8 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err(),
-                "no such field found for element"
+                .unwrap_err().report(),
+                "error: no such field found for element\n"
             );
             let result = serialize_query_with_format(
                 std::slice::from_ref(&known),
@@ -4333,13 +4416,13 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err(),
-                "expected exactly one element, found 2"
+                .unwrap_err().report(),
+                "error: expected exactly one element, found 2\n"
             );
             assert_eq!(
                 serialize_query_with_format(&[], Some("missing"), true, false, format)
-                    .unwrap_err(),
-                "expected exactly one element, found 0"
+                    .unwrap_err().report(),
+                "error: expected exactly one element, found 0\n"
             );
             assert_eq!(
                 serialize_query_with_format(
@@ -4349,8 +4432,8 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err(),
-                "no such field found for element"
+                .unwrap_err().report(),
+                "error: no such field found for element\n"
             );
         }
     }

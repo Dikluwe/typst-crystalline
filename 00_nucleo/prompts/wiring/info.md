@@ -1,5 +1,5 @@
 # L0 — wiring/info
-Hash do Código: 32acff47
+Hash do Código: c7d6ebff
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/info.rs`
@@ -82,3 +82,7 @@ only, without public signature/flag/default mode or eval/layout phase change
 (ADR-0127). Retain healthy message bytes/order and all existing alerts/contracts.
 Require measured RED→GREEN, healthy parity, tests, hashes and direct/reverse lineage;
 no suppression or weakened assertion is authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`info` reports `UnknownRuntimeFeature`, `FailedToSerializeInfo` and `FailedToWriteInfo` as keyed errors. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

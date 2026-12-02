@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/validation.md
-//! @prompt-hash adec4156
+//! @prompt-hash e3d91e35
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -239,14 +239,14 @@ mod batch_f_tests {
             _: crate::entities::file_id::FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(
             &self,
             _: crate::entities::file_id::FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None

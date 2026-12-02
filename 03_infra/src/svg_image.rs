@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/svg_image.md
-//! @prompt-hash f017a1fb
+//! @prompt-hash 0cb23ba9
 //! @layer L3
 //! @updated 2026-11-01
 
@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use svg2pdf::usvg;
 use typst_core::contracts::world::World;
-use typst_core::entities::source_result::{Message, MessageKey};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::{
     font_list::FontList,
     image_sizer::ImageSizer,
@@ -95,7 +95,7 @@ impl ImageSizer for SvgImageSizer<'_> {
         source: &SvgSource,
         families: Option<&FontList>,
         fallback: bool,
-    ) -> Result<PreparedSvg, String> {
+    ) -> Result<PreparedSvg, Message> {
         let names: Vec<String> = families
             .map(|f| {
                 f.as_slice()
@@ -126,13 +126,20 @@ impl ImageSizer for SvgImageSizer<'_> {
         let tree = prepare_tree(&ctx, data, &source.origin, &[], 0)?;
         let errors = errors
             .into_inner()
-            .map_err(|_| "SVG resource diagnostics unavailable")?;
-        if !errors.is_empty() {
-            return Err(errors.join("; "));
+            .map_err(|_| Message::plain(MessageKey::SvgResourceDiagnosticsUnavailable))?;
+        // Several resource errors are shown on one line, joined with `; `.
+        let mut errors = errors.into_iter();
+        if let Some(first) = errors.next() {
+            return Err(errors.fold(first, |joined, next| {
+                Message::new(
+                    MessageKey::ErrorsJoined,
+                    vec![MessageArg::Nested(Box::new(joined)), MessageArg::Nested(Box::new(next))],
+                )
+            }));
         }
         let data = tree.to_string(&usvg::WriteOptions::default()).into_bytes();
         if data.len() > MAX_DATA {
-            return Err("prepared SVG exceeds size limit".into());
+            return Err(Message::plain(MessageKey::SvgPreparedTooLarge));
         }
         Ok(PreparedSvg {
             data: Arc::new(data),
@@ -143,22 +150,22 @@ impl ImageSizer for SvgImageSizer<'_> {
     }
 }
 
-fn bounded_xml(data: &[u8]) -> Result<Vec<u8>, String> {
+fn bounded_xml(data: &[u8]) -> Result<Vec<u8>, Message> {
     if data.len() > MAX_DATA {
-        return Err("SVG exceeds size limit".into());
+        return Err(Message::plain(MessageKey::SvgTooLarge));
     }
     let xml = if data.starts_with(&[0x1f, 0x8b]) {
         let mut bytes = Vec::new();
         flate2::read::MultiGzDecoder::new(data)
             .take((MAX_DATA + 1) as u64)
             .read_to_end(&mut bytes)
-            .map_err(|e| format!("invalid SVGZ: {e}"))?;
+            .map_err(|e| Message::new(MessageKey::SvgInvalidSvgz, vec![MessageArg::External(e.to_string())]))?;
         bytes
     } else {
         data.to_vec()
     };
     if xml.len() > MAX_DATA {
-        return Err("decompressed SVG exceeds size limit".into());
+        return Err(Message::plain(MessageKey::SvgDecompressedTooLarge));
     }
     Ok(xml)
 }
@@ -176,7 +183,7 @@ struct Preparation<'a> {
     names: &'a Arc<Vec<String>>,
     fallback: bool,
     total: &'a AtomicUsize,
-    errors: &'a Mutex<Vec<String>>,
+    errors: &'a Mutex<Vec<Message>>,
     warnings: &'a Mutex<Vec<Message>>,
 }
 fn prepare_tree(
@@ -185,10 +192,10 @@ fn prepare_tree(
     origin: &SvgOrigin,
     stack: &[RootedPath],
     depth: usize,
-) -> Result<usvg::Tree, String> {
+) -> Result<usvg::Tree, Message> {
     let Preparation { adapter, names, fallback, total, errors, warnings } = *ctx;
     if depth >= MAX_DEPTH {
-        return Err("SVG resource recursion limit exceeded".into());
+        return Err(Message::plain(MessageKey::SvgRecursionLimit));
     }
     let xml = bounded_xml(data)?;
     if total
@@ -196,20 +203,20 @@ fn prepare_tree(
         .saturating_add(xml.len())
         > MAX_TOTAL
     {
-        return Err("SVG aggregate resource size limit exceeded".into());
+        return Err(Message::plain(MessageKey::SvgAggregateLimit));
     }
     let text =
-        std::str::from_utf8(&xml).map_err(|e| format!("invalid SVG UTF-8: {e}"))?;
+        std::str::from_utf8(&xml).map_err(|e| Message::new(MessageKey::SvgInvalidUtf8, vec![MessageArg::External(e.to_string())]))?;
     let parsed = usvg::roxmltree::Document::parse_with_options(
         text,
         usvg::roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() },
     )
-    .map_err(|e| format!("invalid SVG XML: {e}"))?;
+    .map_err(|e| Message::new(MessageKey::SvgInvalidXml, vec![MessageArg::External(e.to_string())]))?;
     if parsed.root_element().tag_name().name() != "svg"
         || parsed.root_element().tag_name().namespace()
             != Some("http://www.w3.org/2000/svg")
     {
-        return Err("document root is not an SVG element".into());
+        return Err(Message::plain(MessageKey::SvgRootNotSvg));
     }
     if parsed.descendants().any(|n| n.has_tag_name("foreignObject")) {
         warnings
@@ -356,21 +363,21 @@ fn prepare_tree(
     opts.image_href_resolver.resolve_string = Box::new(|href, _| {
         let result = (|| {
             if href.contains("://") || href.starts_with("file:") {
-                return Err("external SVG URL is not supported".into());
+                return Err(Message::plain(MessageKey::SvgExternalUrlUnsupported));
             }
             let path = match origin {
                 SvgOrigin::File(path) => RootedPath::new(
                     path.root().clone(),
                     path.vpath()
                         .parent()
-                        .ok_or("SVG resource has no parent")?
+                        .ok_or_else(|| Message::plain(MessageKey::SvgResourceNoParent))?
                         .join(href)
-                        .map_err(|e| format!("invalid SVG resource path: {e:?}"))?,
+                        .map_err(|e| Message::new(MessageKey::SvgInvalidResourcePath, vec![MessageArg::External(format!("{e:?}"))]))?,
                 ),
                 SvgOrigin::Inline(id) => adapter.world.resolve_path(*id, href)?,
             };
             if parents.contains(&path) {
-                return Err("cyclic SVG resource".into());
+                return Err(Message::plain(MessageKey::SvgCyclicResource));
             }
             let data = adapter.world.read_path(&path)?;
             resource_kind(ctx, &data, &SvgOrigin::File(path), &parents, depth + 1)
@@ -392,7 +399,7 @@ fn prepare_tree(
             }
         }
     });
-    usvg::Tree::from_xmltree(&parsed, &opts).map_err(|e| format!("invalid SVG: {e}"))
+    usvg::Tree::from_xmltree(&parsed, &opts).map_err(|e| Message::new(MessageKey::SvgInvalid, vec![MessageArg::External(e.to_string())]))
 }
 
 fn resource_kind(
@@ -401,7 +408,7 @@ fn resource_kind(
     origin: &SvgOrigin,
     parents: &[RootedPath],
     depth: usize,
-) -> Result<usvg::ImageKind, String> {
+) -> Result<usvg::ImageKind, Message> {
     let total = ctx.total;
     use typst_core::entities::image_format::{detect_image_format, ImageFormat};
     if data.len() > MAX_DATA
@@ -410,7 +417,7 @@ fn resource_kind(
             .saturating_add(data.len())
             > MAX_TOTAL
     {
-        return Err("SVG resource size limit exceeded".into());
+        return Err(Message::plain(MessageKey::SvgResourceTooLarge));
     }
     Ok(match detect_image_format(data) {
         ImageFormat::Jpeg => usvg::ImageKind::JPEG(Arc::clone(data)),
@@ -420,7 +427,7 @@ fn resource_kind(
         ImageFormat::Svg => {
             usvg::ImageKind::SVG(prepare_tree(ctx, data, origin, parents, depth)?)
         }
-        ImageFormat::Unknown => return Err("unsupported SVG image resource".into()),
+        ImageFormat::Unknown => return Err(Message::plain(MessageKey::SvgUnsupportedImageResource)),
     })
 }
 
@@ -478,24 +485,24 @@ mod tests {
             if id == self.main() {
                 Ok(self.source.clone())
             } else {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
             panic!("byte SVG preparation must not read source files")
         }
-        fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, String> {
+        fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, typst_core::entities::source_result::Message> {
             Ok(RootedPath::new(
                 VirtualRoot::Project,
-                VirtualPath::new(path).map_err(|e| format!("{e:?}"))?,
+                VirtualPath::new(path).map_err(|e| typst_core::entities::source_result::Message::external(format!("{e:?}")))?,
             ))
         }
-        fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, String> {
+        fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             self.reads.fetch_add(1, Ordering::Relaxed);
             self.files
                 .get(path.vpath().get_with_slash())
                 .cloned()
-                .ok_or_else(|| "missing resource".into())
+                .ok_or_else(|| typst_core::entities::source_result::Message::external("missing resource"))
         }
         fn font(&self, index: usize) -> Option<Font> {
             self.fonts.get(index)?.get()
@@ -592,7 +599,8 @@ mod tests {
         assert!(adapter
             .prepare_svg(cyclic, &file, None, true)
             .unwrap_err()
-            .contains("cyclic"));
+            .debug_description()
+            .contains("Cyclic"));
         let escape=b"<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='5' height='5'><image xlink:href='../../tile.png' width='5' height='5'/></svg>";
         assert!(adapter.prepare_svg(escape, &file, None, true).is_err());
     }

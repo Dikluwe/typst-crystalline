@@ -1,5 +1,5 @@
 # L0 — WASM plugin host boundary
-Hash do Código: 30f8956b
+Hash do Código: 9e53dc9d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/contracts/plugin_host.rs`
@@ -60,3 +60,7 @@ Message parity is observable behavior (ADR-0107); the opaque `u64` handle and
 trait/runtime representation are mechanics, not upstream structure to copy.
 Verify object safety, handle copy/equality/hash, verbatim error formatting,
 signatures and the absence of runtime types/direct I/O in L1.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`PluginError.message` is a keyed `Message`, not text; `PluginError::external` carries text from the plugin or the runtime. L3 uses the keys `FailedToLoadWasmModule`, `PluginMissingMemory`, `PluginFunctionNotFound`, `PluginParamNotI32`, `PluginResultNotOneI32`, the four `PluginTakes...Given` keys, `PluginPanicked`, `PluginOutOfBounds`, `PluginErroredWith`, `PluginErroredNoMessage`, `PluginProtocolViolated` and `PluginModuleNotFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

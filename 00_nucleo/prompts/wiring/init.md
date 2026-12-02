@@ -1,5 +1,5 @@
 # L0 — wiring/init
-Hash do Código: 182bc360
+Hash do Código: b0f457b7
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/init.rs`
@@ -77,3 +77,7 @@ After successful L3 initialization, acquire one stdout lock and write the existi
 Supersede only the earlier exclusion of successful stdout println panic candidates. The existing CLI-observables Nucleus and main boundary remain unchanged. Require semantic process RED→GREEN on full stdout and closed stdout, both failed channels and retained project files; healthy output and error controls; deterministic writer tests for partial/zero writes, first/second-line failure, BrokenPipe and flush-only failure. A healthy unused failed stderr does not turn successful stdout notification into failure.
 
 This is an expressly requested internal robustness correction under continuous-flow ADR-0127. No public entity field, trait/signature, product mode/flag/default/channel, compatibility break or pipeline phase change. L0 precedes code and resealing; retain RED failures and all existing warnings/contracts. Complete required suites/builds/Clippy/rustdoc/fmt/path/forward/reverse/Nucleus validation.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`init` prints the keyed `Message` that the project initializer returns. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

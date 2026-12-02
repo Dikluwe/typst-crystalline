@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes — geometric primitive façade
-Hash do Código: 093273b8
+Hash do Código: e815bf97
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/shapes.rs`
@@ -62,4 +62,4 @@ Circle reflection/default/selector/body support or other Shape identities.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: the shape constructors share the keyed helpers imported here from the stdlib hub. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: the shape constructors share the keyed helpers imported here from the stdlib hub. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

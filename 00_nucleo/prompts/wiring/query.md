@@ -1,5 +1,5 @@
 # L0 — wiring/query
-Hash do Código: ebd4ed80
+Hash do Código: d4cbc9a1
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/query.rs`
@@ -149,3 +149,7 @@ no suppression or weakened assertion is authorized.
 `CompiledQueryError::Selector` prints `error: failed to evaluate selector: ` followed by the diagnostics' messages joined with `, `, and `CompiledQueryError::Evaluation` prints the joined messages, each message rendered by `typst_shell::diagnostic::message_text`.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`query` reports keyed errors (`FailedToDetermineCwd`, `FailedToEvaluateSelector`, `FailedToWriteQueryOutput`, the retrieval keys) and the deprecation warning `QueryDeprecated` with the `UseCommandInstead` hint. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/frac.md
-//! @prompt-hash 20392594
+//! @prompt-hash e7012f36
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -148,7 +148,7 @@ mod readiness_argument_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

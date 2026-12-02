@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/outline — outline constructors and Entry surface
-Hash do Código: df3b5f38
+Hash do Código: 218f6174
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/outline.rs`
@@ -140,4 +140,4 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `ExpectedOutlineEntry`, `ElementMustHaveLocation`, `TryShowRuleOutlineEntry`, `MustBeInOutline`, `TextNotLocatable`, `OutlineTargetUnsupported`, `MissingArgument`, `UnexpectedArgument`, `ExpectedFound`, `ContextRequired`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `ExpectedOutlineEntry`, `ElementMustHaveLocation`, `TryShowRuleOutlineEntry`, `MustBeInOutline`, `TextNotLocatable`, `OutlineTargetUnsupported`, `MissingArgument`, `UnexpectedArgument`, `ExpectedFound`, `ContextRequired`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

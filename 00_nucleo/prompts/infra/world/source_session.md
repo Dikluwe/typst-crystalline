@@ -1,5 +1,5 @@
 # L0 — infra/system-world/source_session
-Hash do Código: 9fc466ee
+Hash do Código: 7a0a1278
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/watch-source-generation.toml sha256:c7f9b3d18b112b1d725e082b7da75b886bf7120346ffbca911c236ea65c52986
@@ -131,3 +131,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+A poisoned session lock is the keyed `FileError::Keyed(FileLockPoisoned)`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

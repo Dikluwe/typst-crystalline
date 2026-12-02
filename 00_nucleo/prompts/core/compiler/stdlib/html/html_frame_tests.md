@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/html/html_frame_tests
-Hash do Código: 9510f700
+Hash do Código: dea7fa24
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/html/html_frame_tests.rs`
@@ -18,4 +18,4 @@ Preserve existing public observations and metadata. This documentary revision do
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: the `html.frame` diagnostics are read as `Key(args)` through `described`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: the `html.frame` diagnostics are read as `Key(args)` through `described`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

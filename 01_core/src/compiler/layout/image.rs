@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/image.md
-//! @prompt-hash 3e5c7cc7
+//! @prompt-hash cd9ae35d
 //! @layer L1
 //! @updated 2026-09-27
 
@@ -263,8 +263,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                         source.span,
                         crate::entities::source_result::Message::new(
                             crate::entities::source_result::MessageKey::FailedToDecodeImage,
-                            vec![crate::entities::source_result::MessageArg::External(
-                                error.to_string(),
+                            vec![crate::entities::source_result::MessageArg::Nested(
+                                Box::new(error),
                             )],
                         ),
                     ),

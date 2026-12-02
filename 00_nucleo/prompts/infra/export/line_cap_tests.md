@@ -1,5 +1,5 @@
 # L0 — infra/export/line_cap_tests
-Hash do Código: 1217fb1a
+Hash do Código: 4a6c00e8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -143,3 +143,7 @@ original exact point value, preserving all other arguments, existing source
 and expected rendered behavior. Prepared FrameStroke fixtures remain scalar.
 This is the mechanical consumer migration of the approved entity change;
 all substantive assertions and previous approvals remain unchanged.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/plugin.md
-//! @prompt-hash 6f732af2
+//! @prompt-hash e3087b99
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
-    arity_diags, external_diags, found_diags, key_diags, missing_arg_diags,
+    arity_diags, found_diags, key_diags, message_diags, missing_arg_diags,
     unexpected_named_diags,
 };
 use crate::entities::args::Args;
@@ -26,14 +26,8 @@ use crate::entities::func::{Func, FuncRepr};
 use crate::entities::module::Module;
 use crate::entities::plugin_func::PluginFunc;
 use crate::entities::scope::Scope;
-use crate::entities::source_result::{MessageKey, SourceDiagnostic, SourceResult};
-use crate::entities::span::Span;
+use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::value::Value;
-
-/// An error whose text comes from the plugin host (ADR-0133): shown verbatim.
-fn err(span: Span, msg: impl Into<String>) -> Vec<SourceDiagnostic> {
-    external_diags(span, msg)
-}
 
 fn reject_named(args: &Args) -> SourceResult<()> {
     if let Some(k) = args.named.keys().next() {
@@ -89,8 +83,8 @@ pub fn native_plugin(
         .plugin_host()
         .ok_or_else(|| key_diags(span, MessageKey::PluginsUnsupported, vec![]))?;
 
-    let id = host.load(&bytes).map_err(|e| err(span, e.message.to_string()))?;
-    let names = host.exports(id).map_err(|e| err(span, e.message.to_string()))?;
+    let id = host.load(&bytes).map_err(|e| message_diags(span, e.message))?;
+    let names = host.exports(id).map_err(|e| message_diags(span, e.message))?;
 
     let mut scope = Scope::new();
     for name in names {
@@ -147,13 +141,14 @@ pub fn native_plugin_transition(
     // por chave `(module, name, args)`; a mensagem propaga verbatim.
     match pf.transition(bufs) {
         Ok(module) => Ok(Value::Module(module)),
-        Err(e) => Err(err(span, e.message.to_string())),
+        Err(e) => Err(message_diags(span, e.message)),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::span::Span;
     use crate::contracts::plugin_host::{PluginError, PluginHost, PluginModuleId};
     use crate::entities::bytes::Bytes;
     use ecow::EcoString;
@@ -184,14 +179,14 @@ mod tests {
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(
             &self,
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None
@@ -206,20 +201,20 @@ mod tests {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.files.get(path).cloned().ok_or_else(|| {
                 // P819 — o contrato de `read_bytes` mudou: a mensagem é o
                 // `Display` do `FileError` do vanilla (propagada verbatim).
-                format!("file not found (searched at {})", path)
+                crate::entities::source_result::Message::external(format!("file not found (searched at {})", path))
             })
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| format!("path inválido: {e:?}"))?;
+                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -228,12 +223,12 @@ mod tests {
         fn read_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             let key = path.vpath().get_with_slash().trim_start_matches('/');
             self.files
                 .get(key)
                 .cloned()
-                .ok_or_else(|| format!("file not found (searched at {key})"))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("file not found (searched at {key})")))
         }
     }
 
@@ -268,7 +263,7 @@ mod tests {
     impl PluginHost for StubHost {
         fn load(&self, _bytes: &[u8]) -> Result<PluginModuleId, PluginError> {
             if let Some(msg) = self.fail_load.lock().unwrap().clone() {
-                return Err(PluginError::new(msg));
+                return Err(PluginError::external(msg));
             }
             Ok(PluginModuleId(self.next.fetch_add(1, Ordering::Relaxed)))
         }
@@ -339,14 +334,14 @@ mod tests {
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(
             &self,
             _: FileId,
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None

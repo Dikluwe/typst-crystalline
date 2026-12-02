@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math_cases_tests.md
-//! @prompt-hash a46ada21
+//! @prompt-hash d7e1cb77
 //! @layer L1
 #![cfg(test)]
 //!
@@ -45,10 +45,10 @@ impl World for NullWorld {
         file_id()
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None
@@ -301,7 +301,7 @@ impl World for EvalWorld {
         Ok(self.source.clone())
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/source_session.md
-//! @prompt-hash 83628311
+//! @prompt-hash b32a07d7
 //! @layer L3
 //! @updated 2026-10-08
 
@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use typst_core::entities::{
     file_id::FileId,
     source::Source,
-    world_types::{FileError, FileResult},
+    world_types::FileResult,
 };
 
 const MAX_ENTRIES: usize = 8;
@@ -43,7 +43,7 @@ impl SourceSession {
         let mut entries = self
             .entries
             .lock()
-            .map_err(|_| FileError::Other("source session lock is poisoned".into()))?;
+            .map_err(|_| super::cache::poisoned("source session"))?;
         let mut previous = None;
         if let Some(index) =
             entries.iter().position(|e| e.path == path && e.source.id() == id)
@@ -407,7 +407,7 @@ mod tests {
         let error = session
             .get_or_parse(PathBuf::from("/poison.typ"), id(1), "valid".into())
             .unwrap_err();
-        assert_eq!(error, FileError::Other("source session lock is poisoned".into()));
+        assert_eq!(error, crate::world::cache::poisoned("source session"));
         assert!(session.entries.is_poisoned());
     }
 

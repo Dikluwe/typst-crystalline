@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: 84267741
+Hash do Código: 29e67399
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`
@@ -49,4 +49,4 @@ this decision. ADR-0127 continuous flow applies to nominal coverage only.
 
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `StringMustNotBeEmpty`, `UnknownStyle`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `StringMustNotBeEmpty`, `UnknownStyle`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

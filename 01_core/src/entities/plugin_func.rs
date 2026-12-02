@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/plugin_func.md
-//! @prompt-hash 7090312c
+//! @prompt-hash 2bbe29c7
 //! @layer L1
 //! @updated 2026-11-05
 //!
@@ -129,6 +129,7 @@ impl fmt::Debug for PluginFunc {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::source_result::Message;
     use std::collections::HashMap;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -349,7 +350,7 @@ mod tests {
                 _func_name: &str,
                 _args: &[Bytes],
             ) -> Result<PluginModuleId, PluginError> {
-                Err(PluginError::new(
+                Err(PluginError::external(
                     "plugin panicked: wasm `unreachable` instruction executed",
                 ))
             }
@@ -361,8 +362,8 @@ mod tests {
         };
         let e = pf.transition(vec![Bytes::new(b"y".to_vec())]).unwrap_err();
         assert_eq!(
-            e.message.as_str(),
-            "plugin panicked: wasm `unreachable` instruction executed",
+            e.message,
+            Message::external("plugin panicked: wasm `unreachable` instruction executed"),
         );
     }
 
@@ -398,7 +399,7 @@ mod tests {
         }
         fn exports(&self, _: PluginModuleId) -> Result<Vec<EcoString>, PluginError> {
             if self.failure == IdentityFailure::Exports {
-                return Err(PluginError::new(self.tag));
+                return Err(PluginError::external(self.tag));
             }
             Ok(vec!["identity_read".into()])
         }
@@ -410,10 +411,10 @@ mod tests {
         ) -> Result<Bytes, PluginError> {
             self.calls.fetch_add(1, Ordering::SeqCst);
             if self.failure == IdentityFailure::Call {
-                return Err(PluginError::new(self.tag));
+                return Err(PluginError::external(self.tag));
             }
             if name == "identity_missing" {
-                return Err(PluginError::new(format!("{} missing export", self.tag)));
+                return Err(PluginError::external(format!("{} missing export", self.tag)));
             }
             let mut out = format!("{}:{}:", self.tag, module.0).into_bytes();
             for arg in args {
@@ -430,10 +431,10 @@ mod tests {
         ) -> Result<PluginModuleId, PluginError> {
             self.transitions.fetch_add(1, Ordering::SeqCst);
             if self.failure == IdentityFailure::Transition {
-                return Err(PluginError::new(self.tag));
+                return Err(PluginError::external(self.tag));
             }
             if name == "identity_missing" {
-                return Err(PluginError::new(format!("{} missing export", self.tag)));
+                return Err(PluginError::external(format!("{} missing export", self.tag)));
             }
             Ok(PluginModuleId(module.0 + 100))
         }
@@ -550,9 +551,8 @@ mod tests {
                         identity_func(&hosts[index], name)
                             .call(identity_args())
                             .unwrap_err()
-                            .message
-                            .as_str(),
-                        expected
+                            .message,
+                        Message::external(expected)
                     );
                 }
                 for host in &hosts {
@@ -583,9 +583,8 @@ mod tests {
                         identity_func(&hosts[index], name)
                             .transition(identity_args())
                             .unwrap_err()
-                            .message
-                            .as_str(),
-                        hosts[index].tag
+                            .message,
+                        Message::external(hosts[index].tag)
                     );
                 }
                 for host in &hosts {
@@ -608,9 +607,8 @@ mod tests {
                     identity_func(&hosts[index], "identity_missing")
                         .transition(identity_args())
                         .unwrap_err()
-                        .message
-                        .as_str(),
-                    expected
+                        .message,
+                    Message::external(expected)
                 );
             }
             for host in &hosts {

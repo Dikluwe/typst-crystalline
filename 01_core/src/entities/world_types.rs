@@ -1,16 +1,17 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/world_types.md
-//! @prompt-hash 69b0aa44
+//! @prompt-hash 240492e6
 //! @layer L1
 //! @updated 2026-10-05
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use comemo::{Track, Tracked, Validate};
 
 use super::file_id::FileId;
-use super::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
+use super::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use super::span::Span;
 
 /// Conteúdo binário de um ficheiro carregado.
@@ -288,15 +289,50 @@ fn civil_from_days(days: i64) -> (i64, u8, u8) {
     (year, month, day)
 }
 
-/// Erro de acesso a ficheiro.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, thiserror::Error)]
+/// A file could not be read, following the language's `FileError` (ADR-0133).
+/// It carries keys and typed arguments, never text: [`FileError::message`]
+/// gives the [`Message`] that L2 renders.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum FileError {
-    #[error("file not found")]
-    NotFound,
-    #[error("access denied")]
+    /// A file was not found at this path.
+    NotFound(PathBuf),
+    /// A file could not be accessed.
     AccessDenied,
-    #[error("{0}")]
-    Other(String),
+    /// A directory was found, but a file was expected.
+    IsDirectory,
+    /// The file is not a Typst source file, but should have been.
+    NotSource,
+    /// The file was not valid UTF-8, but should have been.
+    InvalidUtf8,
+    /// Another error; the optional message gives the reason, if known. Text
+    /// from the operating system is carried as an `External` argument.
+    Other(Option<Message>),
+    /// Crystalline-only: a failure of the compiler's own, shown as its own
+    /// message without the `failed to load file` wrapper (for example a
+    /// poisoned lock).
+    Keyed(Message),
+}
+
+impl FileError {
+    /// The error as a keyed message, for L2 to render.
+    pub fn message(&self) -> Message {
+        match self {
+            Self::NotFound(path) => Message::new(
+                MessageKey::FileNotFound,
+                vec![MessageArg::Text(path.display().to_string())],
+            ),
+            Self::AccessDenied => Message::plain(MessageKey::FileAccessDenied),
+            Self::IsDirectory => Message::plain(MessageKey::FileIsDirectory),
+            Self::NotSource => Message::plain(MessageKey::FileNotSource),
+            Self::InvalidUtf8 => Message::plain(MessageKey::FileInvalidUtf8),
+            Self::Other(None) => Message::plain(MessageKey::FailedToLoadFile),
+            Self::Other(Some(reason)) => Message::new(
+                MessageKey::FailedToLoadFileWith,
+                vec![MessageArg::Nested(Box::new(reason.clone()))],
+            ),
+            Self::Keyed(message) => message.clone(),
+        }
+    }
 }
 
 /// Resultado de uma operação de ficheiro.
@@ -644,18 +680,29 @@ mod tests {
     }
 
     #[test]
-    fn file_error_not_found_display() {
-        assert_eq!(FileError::NotFound.to_string(), "file not found");
+    fn file_error_not_found_is_keyed_with_the_path() {
+        let message = FileError::NotFound(PathBuf::from("a/b.typ")).message();
+        assert_eq!(message.key, MessageKey::FileNotFound);
+        assert_eq!(message.args, vec![MessageArg::Text("a/b.typ".into())]);
     }
 
     #[test]
-    fn file_error_access_denied_display() {
-        assert_eq!(FileError::AccessDenied.to_string(), "access denied");
+    fn file_error_variants_map_to_their_keys() {
+        let key = |error: FileError| error.message().key;
+        assert_eq!(key(FileError::AccessDenied), MessageKey::FileAccessDenied);
+        assert_eq!(key(FileError::IsDirectory), MessageKey::FileIsDirectory);
+        assert_eq!(key(FileError::NotSource), MessageKey::FileNotSource);
+        assert_eq!(key(FileError::InvalidUtf8), MessageKey::FileInvalidUtf8);
+        assert_eq!(key(FileError::Other(None)), MessageKey::FailedToLoadFile);
     }
 
     #[test]
-    fn file_error_other_display() {
-        assert_eq!(FileError::Other("custom".to_string()).to_string(), "custom");
+    fn file_error_other_nests_its_reason_and_keyed_stands_alone() {
+        let reason = Message::external("custom");
+        let other = FileError::Other(Some(reason.clone())).message();
+        assert_eq!(other.key, MessageKey::FailedToLoadFileWith);
+        assert_eq!(other.args, vec![MessageArg::Nested(Box::new(reason.clone()))]);
+        assert_eq!(FileError::Keyed(reason.clone()).message(), reason);
     }
 
     // ── Datetime ──────────────────────────────────────────────────────────────

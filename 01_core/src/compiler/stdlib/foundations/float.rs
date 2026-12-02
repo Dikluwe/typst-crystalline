@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/float.md
-//! @prompt-hash 5460e0c4
+//! @prompt-hash 487805d3
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -390,11 +390,11 @@ mod tests_p1293_is_nan {
         }
 
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
 
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
 
         fn font(&self, _: usize) -> Option<Font> {

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: a6ae1264
+Hash do Código: d70556a6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -275,4 +275,4 @@ Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert
 
 The figure join error is carried as the keyed `CannotJoin` message of the operators. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch8` (ADR-0133): the figure supplement and placement errors are keyed (`FigureSupplementRequired`, `FigureFloatPlacementVertical`, `ExpectedTopHorizonBottomFound`, `ExpectedFound`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the figure supplement and placement errors are keyed (`FigureSupplementRequired`, `FigureFloatPlacementVertical`, `ExpectedTopHorizonBottomFound`, `ExpectedFound`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

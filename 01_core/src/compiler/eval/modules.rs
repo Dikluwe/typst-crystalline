@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash 59509e1b
+//! @prompt-hash da842560
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -23,7 +23,7 @@ use crate::entities::module::Module;
 use crate::entities::package_spec::PackageSpec;
 use crate::entities::show::{RuleId, ShowRule};
 use crate::entities::source::Source;
-use crate::compiler::stdlib::{external_diags, found_diags, key_diag, key_diags};
+use crate::compiler::stdlib::{external_diags, found_diags, key_diag, key_diags, message_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult, Tracepoint,
 };
@@ -128,13 +128,13 @@ fn import_str(
         let source = engine
             .world
             .resolve_package(&spec)
-            .map_err(|msg| external_diags(source_span, msg))?;
+            .map_err(|msg| message_diags(source_span, msg))?;
         (source, spec.name.to_string())
     } else {
         let source = engine
             .world
             .include_source(engine.current_file, path)
-            .map_err(|msg| external_diags(source_span, msg))?;
+            .map_err(|msg| message_diags(source_span, msg))?;
         (source, path_stem(path))
     };
     import_loaded(&source, &name, path.to_string(), source_span, import_span, ctx, engine)
@@ -151,7 +151,7 @@ fn import_path(
     let source = engine
         .world
         .include_path(path)
-        .map_err(|msg| external_diags(source_span, msg))?;
+        .map_err(|msg| message_diags(source_span, msg))?;
     let trace = path.vpath().get_with_slash().to_string();
     let name = path_stem(&trace);
     import_loaded(&source, &name, trace, source_span, import_span, ctx, engine)
@@ -417,11 +417,11 @@ pub(super) fn eval_module_include(
         Value::Str(s) => engine
             .world
             .include_source(engine.current_file, &s)
-            .map_err(|msg| external_diags(path_span, msg))?,
+            .map_err(|msg| message_diags(path_span, msg))?,
         Value::Path(path) => engine
             .world
             .include_path(&path)
-            .map_err(|msg| external_diags(path_span, msg))?,
+            .map_err(|msg| message_diags(path_span, msg))?,
         // Módulos importados não guardam o seu conteúdo (são avaliados sem
         // show rules e o conteúdo é descartado), então incluir um módulo
         // diferiria de incluir o seu ficheiro.
@@ -542,11 +542,11 @@ mod import_syntax_tests {
                     .values()
                     .find(|s| s.id() == id)
                     .cloned()
-                    .ok_or(FileError::NotFound)
+                    .ok_or(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -561,28 +561,28 @@ mod import_syntax_tests {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             self.files
                 .get(path)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
 
         fn resolve_path(
             &self,
             _: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 crate::entities::path::VirtualPath::new(path)
-                    .map_err(|e| format!("{e:?}"))?,
+                    .map_err(|e| crate::entities::source_result::Message::external(format!("{e:?}")))?,
             ))
         }
         fn include_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             self.include_source(
                 self.main(),
                 path.vpath().get_with_slash().trim_start_matches('/'),
@@ -591,7 +591,7 @@ mod import_syntax_tests {
         fn resolve_package(
             &self,
             _: &crate::entities::package_spec::PackageSpec,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             self.include_source(self.main(), "bad.typ")
         }
     }
@@ -1052,7 +1052,7 @@ mod v16_c_structural_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -1063,13 +1063,13 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, String> {
+        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(
             &self,
             _: &crate::entities::path::RootedPath,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
     }

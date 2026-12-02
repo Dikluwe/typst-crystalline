@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/world_impl.md
-//! @prompt-hash 81361bfe
+//! @prompt-hash 9eb765bf
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -14,6 +14,7 @@ use typst_core::entities::font_list::FontNamePattern;
 use typst_core::entities::package_spec::PackageSpec;
 use typst_core::entities::path::RootedPath;
 use typst_core::entities::source::Source;
+use typst_core::entities::source_result::Message;
 use typst_core::entities::world_types::{Bytes, Datetime, FileResult, Font, Library};
 
 impl World for SystemWorld {
@@ -75,15 +76,15 @@ impl World for SystemWorld {
         &self,
         current_file: FileId,
         path: &str,
-    ) -> Result<RootedPath, String> {
+    ) -> Result<RootedPath, Message> {
         self.world_resolve_path(current_file, path)
     }
 
-    fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, String> {
+    fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, Message> {
         self.world_read_path(path)
     }
 
-    fn include_path(&self, path: &RootedPath) -> Result<Source, String> {
+    fn include_path(&self, path: &RootedPath) -> Result<Source, Message> {
         self.world_include_path(path)
     }
 
@@ -91,7 +92,7 @@ impl World for SystemWorld {
         &self,
         current_file: FileId,
         path: &str,
-    ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+    ) -> Result<std::sync::Arc<Vec<u8>>, Message> {
         self.world_read_bytes(current_file, path)
     }
 
@@ -99,14 +100,14 @@ impl World for SystemWorld {
         &self,
         current_file: FileId,
         path: &str,
-    ) -> Result<typst_core::entities::source::Source, String> {
+    ) -> Result<typst_core::entities::source::Source, Message> {
         self.world_include_source(current_file, path)
     }
 
     fn resolve_package(
         &self,
         spec: &PackageSpec,
-    ) -> Result<typst_core::entities::source::Source, String> {
+    ) -> Result<typst_core::entities::source::Source, Message> {
         self.world_resolve_package(spec)
     }
 

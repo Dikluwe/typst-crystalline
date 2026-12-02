@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: dcdfb7ba
+Hash do Código: bb7bcc83
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -230,4 +230,4 @@ paint, a solid control and the absence of tiling on this route.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-`#set text` reports `FontWeightOutOfRange`, `ExpectedLanguageCode`, `FontFallbackEmpty`, `TextDirectionHorizontal` and the warnings `UnknownFontFamily`, `TextFallbackSvgOnly` and `TextCostsPartial`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+`#set text` reports `FontWeightOutOfRange`, `ExpectedLanguageCode`, `FontFallbackEmpty`, `TextDirectionHorizontal` and the warnings `UnknownFontFamily`, `TextFallbackSvgOnly` and `TextCostsPartial`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

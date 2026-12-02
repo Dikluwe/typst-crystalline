@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/resolution.md
-//! @prompt-hash 59b8221c
+//! @prompt-hash 6f3dcb2e
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -467,10 +467,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 assert!(
@@ -589,10 +589,10 @@ mod tests {
                 FileId::from_raw(NonZeroU16::new(1).unwrap())
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, idx: usize) -> Option<Font> {
                 self.fonts.get(idx).cloned().flatten()
@@ -767,10 +767,10 @@ mod primary_reuse_tests {
             FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, id: usize) -> Option<Font> {
             if self.blocked_slot.load(Ordering::Relaxed) == id {

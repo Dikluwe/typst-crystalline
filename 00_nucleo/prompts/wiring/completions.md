@@ -1,5 +1,5 @@
 # L0 — wiring/completions
-Hash do Código: 5fa529cc
+Hash do Código: bdcca660
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/completions.rs`
@@ -58,3 +58,7 @@ only, without public signature/flag/default mode or eval/layout phase change
 (ADR-0127). Retain healthy message bytes/order and all existing alerts/contracts.
 Require measured RED→GREEN, healthy parity, tests, hashes and direct/reverse lineage;
 no suppression or weakened assertion is authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`completions` reports `FailedToWriteCompletions` as a keyed error. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

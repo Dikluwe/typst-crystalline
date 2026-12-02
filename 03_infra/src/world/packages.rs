@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/packages.md
-//! @prompt-hash f6d5bbb7
+//! @prompt-hash 5cab81ae
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -11,6 +11,7 @@ use typst_core::contracts::world::World;
 use typst_core::entities::package_spec::PackageSpec;
 use typst_core::entities::path::VirtualRoot;
 use typst_core::entities::source::Source;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Bases de procura de pacotes, em ordem de prioridade (P678, P681): data dir
 /// primeiro, depois cache dir. Lê variáveis de ambiente em L3 (I/O permitido;
@@ -92,7 +93,7 @@ impl SystemWorld {
         None
     }
 
-    pub(super) fn physical_root(&self, root: &VirtualRoot) -> Result<PathBuf, String> {
+    pub(super) fn physical_root(&self, root: &VirtualRoot) -> Result<PathBuf, Message> {
         match root {
             VirtualRoot::Project => Ok(self.root.clone()),
             VirtualRoot::Package(spec) => package_candidate_dirs()
@@ -103,7 +104,12 @@ impl SystemWorld {
                         .join(spec.version.to_string())
                 })
                 .find(|candidate| candidate.is_dir())
-                .ok_or_else(|| format!("package root not found for {spec}")),
+                .ok_or_else(|| {
+                    Message::new(
+                        MessageKey::PackageRootNotFound,
+                        vec![MessageArg::Text(spec.to_string())],
+                    )
+                }),
         }
     }
 
@@ -113,42 +119,42 @@ impl SystemWorld {
     /// `current_file` (entrypoint), cujo `directory_of` é o directório do
     /// entrypoint dentro da cache — logo `#import "..."` internos funcionam
     /// sem tratamento especial.
-    fn load_package_entrypoint(
-        &self,
-        dir: &Path,
-        spec: &PackageSpec,
-    ) -> Result<Source, String> {
+    ///
+    /// The errors follow the language's: an unreadable manifest is a
+    /// `FileError`, a malformed one is `package manifest is malformed (..)`.
+    fn load_package_entrypoint(&self, dir: &Path) -> Result<Source, Message> {
         let manifest_path = dir.join("typst.toml");
-        let text = std::fs::read_to_string(&manifest_path).map_err(|e| {
-            format!("pacote '{}': falha a ler '{}': {}", spec, manifest_path.display(), e)
-        })?;
+        let text = std::fs::read_to_string(&manifest_path)
+            .map_err(|e| super::cache::file_error_from_io(&e, &manifest_path).message())?;
+        let malformed = |reason: Message| {
+            Message::new(
+                MessageKey::PackageManifestMalformed,
+                vec![MessageArg::Nested(Box::new(reason))],
+            )
+        };
         let manifest: toml::Value = toml::from_str(&text)
-            .map_err(|e| format!("pacote '{}': typst.toml inválido: {}", spec, e))?;
+            .map_err(|e| malformed(Message::external(e.message())))?;
         let entrypoint = manifest
             .get("package")
             .and_then(|p| p.get("entrypoint"))
             .and_then(|e| e.as_str())
             .ok_or_else(|| {
-                format!("pacote '{}': typst.toml sem [package].entrypoint", spec)
+                malformed(Message::new(
+                    MessageKey::MissingField,
+                    vec![MessageArg::Name("entrypoint".into())],
+                ))
             })?;
         let entry_path = dir.join(entrypoint);
         let id = self
-            .register_file(entry_path.clone())
-            .map_err(|error| error.to_string())?;
-        self.source(id).map_err(|error| match error {
-            typst_core::entities::world_types::FileError::NotFound => format!(
-                "pacote '{}': entrypoint '{}' não encontrado",
-                spec,
-                entry_path.display()
-            ),
-            other => other.to_string(),
-        })
+            .register_file(entry_path)
+            .map_err(|error| error.message())?;
+        self.source(id).map_err(|error| error.message())
     }
 
     pub(super) fn world_resolve_package(
         &self,
         spec: &PackageSpec,
-    ) -> Result<typst_core::entities::source::Source, String> {
+    ) -> Result<typst_core::entities::source::Source, Message> {
         let version = spec.version.to_string();
         for base in package_candidate_dirs() {
             let cand = base
@@ -156,7 +162,7 @@ impl SystemWorld {
                 .join(spec.name.as_str())
                 .join(&version);
             if cand.is_dir() {
-                return self.load_package_entrypoint(&cand, spec);
+                return self.load_package_entrypoint(&cand);
             }
         }
 
@@ -164,14 +170,17 @@ impl SystemWorld {
         if spec.namespace == "preview" {
             if let Some(downloader) = &self.package_downloader {
                 match downloader.download(spec) {
-                    Ok(dir) => return self.load_package_entrypoint(&dir, spec),
-                    Err(err) => return Err(err.to_string()),
+                    Ok(dir) => return self.load_package_entrypoint(&dir),
+                    Err(err) => return Err(err.message()),
                 }
             }
         }
 
         // P827 — mensagem em paridade com o vanilla (`PackageError::NotFound`,
         // `typst-library/src/diag.rs`): inglês, sem sufixo PT desactualizado.
-        Err(format!("package not found (searched for {spec})"))
+        Err(Message::new(
+            MessageKey::PackageNotFound,
+            vec![MessageArg::Text(spec.to_string())],
+        ))
     }
 }

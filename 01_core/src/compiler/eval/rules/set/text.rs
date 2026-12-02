@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash 9e97542d
+//! @prompt-hash 9f510b8b
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -624,7 +624,7 @@ mod v16_c_structural_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -635,13 +635,13 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, String> {
+        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(
             &self,
             _: &crate::entities::path::RootedPath,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
     }

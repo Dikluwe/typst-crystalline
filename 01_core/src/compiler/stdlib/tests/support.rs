@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/support.md
-//! @prompt-hash 7f84815d
+//! @prompt-hash b51c2a1e
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -39,10 +39,10 @@ impl World for NullWorld {
         FileId::from_raw(NonZeroU16::new(1).unwrap())
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None
@@ -54,19 +54,19 @@ impl World for NullWorld {
         &self,
         _current_file: FileId,
         path: &str,
-    ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+    ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
         self.files
             .get(path)
             .map(std::sync::Arc::clone)
-            .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+            .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
     }
     fn resolve_path(
         &self,
         _current_file: FileId,
         path: &str,
-    ) -> Result<crate::entities::path::RootedPath, String> {
+    ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
         let vpath = crate::entities::path::VirtualPath::new(path)
-            .map_err(|e| format!("path inválido: {e:?}"))?;
+            .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
         Ok(crate::entities::path::RootedPath::new(
             crate::entities::path::VirtualRoot::Project,
             vpath,
@@ -75,12 +75,12 @@ impl World for NullWorld {
     fn read_path(
         &self,
         path: &crate::entities::path::RootedPath,
-    ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+    ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
         let key = path.vpath().get_with_slash().trim_start_matches('/');
         self.files
             .get(key)
             .map(std::sync::Arc::clone)
-            .ok_or_else(|| format!("ficheiro não encontrado: {key}"))
+            .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
     }
 }
 

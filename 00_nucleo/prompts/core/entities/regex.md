@@ -1,5 +1,5 @@
 # Prompt L0 — `Regex` — L1 wrapper around `regex::Regex`
-Hash do Código: 2dc79fe4
+Hash do Código: ce1e7154
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/regex.rs`
@@ -68,3 +68,7 @@ This entity neither reopens completed external work nor claims its closure.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/regex.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`RegexError` no longer derives `thiserror`; its payload is the regex engine's own text (`text()`), shown verbatim as an `External` argument. The invented Portuguese prefix `regex inválida:` is gone, so the message equals the vanilla's. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

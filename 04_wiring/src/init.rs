@@ -1,10 +1,10 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/init.md
-//! @prompt-hash a50cd53b
+//! @prompt-hash 5a6ecbbd
 //! @layer L4
 //! @updated 2026-09-26
 
-use super::diagnostics::write_stderr;
+use super::diagnostics::write_error;
 use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
@@ -23,7 +23,7 @@ pub(super) fn run_init(intent: InitIntent) -> std::io::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Err(error) => {
-            write_stderr(&format!("error: {error}\n"))?;
+            write_error(&error, &[])?;
             Ok(ExitCode::from(1))
         }
     }

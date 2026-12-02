@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash a09c7125
+//! @prompt-hash 9008e46d
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1581,6 +1581,397 @@ message_keys! {
     BundlePageStoreMismatch,
     /// Crystalline-only: `{0} document must have exactly one page`.
     ImageDocumentNeedsOnePage,
+    /// `file not found (searched at {0})`.
+    FileNotFound,
+    /// `failed to load file (access denied)`.
+    FileAccessDenied,
+    /// `failed to load file (is a directory)`.
+    FileIsDirectory,
+    /// `not a Typst source file`.
+    FileNotSource,
+    /// `file is not valid UTF-8`.
+    FileInvalidUtf8,
+    /// `failed to load file`.
+    FailedToLoadFile,
+    /// `failed to load file ({0})`.
+    FailedToLoadFileWith,
+    /// `cannot access file system from here`.
+    CannotAccessFileSystem,
+    /// ``path `{0}` would escape the {1} root``.
+    PathEscapesRoot,
+    /// `path must not contain a backslash`.
+    PathBackslash,
+    /// Crystalline-only: c
+    /// `path would escape its sandbox root`.
+    PathEscapesSandbox,
+    /// Crystalline-only: c
+    /// `current file is outside its sandbox root`.
+    CurrentFileOutsideSandbox,
+    /// Crystalline-only: c
+    /// `current file has an invalid virtual path`.
+    CurrentFileInvalidVirtualPath,
+    /// Crystalline-only: c
+    /// `invalid root virtual path`.
+    InvalidRootVirtualPath,
+    /// Crystalline-only: c
+    /// `package root not found for {0}`.
+    PackageRootNotFound,
+    /// Crystalline-only: c
+    /// `this world cannot read files by path`.
+    WorldReadUnsupported,
+    /// Crystalline-only: c
+    /// `this world cannot include sources by path`.
+    WorldIncludeUnsupported,
+    /// Crystalline-only: c
+    /// `this world cannot resolve packages`.
+    WorldPackagesUnsupported,
+    /// `package not found (searched for {0})`.
+    PackageNotFound,
+    /// `package found, but version {0} does not exist (latest is {1})`.
+    PackageVersionNotFound,
+    /// `failed to download package ({0})`.
+    FailedToDownloadPackage,
+    /// Crystalline-only: c
+    /// `failed to download package (I/O at {0}: {1})`.
+    FailedToDownloadPackageIo,
+    /// Crystalline-only: c
+    /// `failed to download package index`.
+    FailedToDownloadPackageIndex,
+    /// Crystalline-only: c
+    /// `failed to read package index`.
+    FailedToReadPackageIndex,
+    /// Crystalline-only: c
+    /// `package index is invalid`.
+    PackageIndexInvalid,
+    /// Crystalline-only: c
+    /// `failed to read custom CA certificate`.
+    CustomCaUnreadable,
+    /// Crystalline-only: c
+    /// `custom CA certificate is empty`.
+    CustomCaEmpty,
+    /// Crystalline-only: c
+    /// `custom CA certificate contains invalid PEM`.
+    CustomCaInvalidPem,
+    /// Crystalline-only: c
+    /// `custom CA certificate contains no certificates`.
+    CustomCaNoCertificates,
+    /// Crystalline-only: c
+    /// `custom CA certificate is invalid`.
+    CustomCaInvalid,
+    /// `package manifest is malformed ({0})`.
+    PackageManifestMalformed,
+    /// Crystalline-only: c
+    /// `` missing field `{0}` ``.
+    MissingField,
+    /// `failed to load WebAssembly module ({0})`.
+    FailedToLoadWasmModule,
+    /// `plugin does not export its memory`.
+    PluginMissingMemory,
+    /// Crystalline-only: c
+    /// ``plugin function `{0}` not found``.
+    PluginFunctionNotFound,
+    /// Crystalline-only: c
+    /// ``plugin function `{0}` has a parameter that is not a 32-bit integer``.
+    PluginParamNotI32,
+    /// Crystalline-only: c
+    /// ``plugin function `{0}` does not return exactly one 32-bit integer``.
+    PluginResultNotOneI32,
+    /// `plugin function takes {0} argument, but {1} was given`.
+    PluginTakesOneArgumentOneGiven,
+    /// `plugin function takes {0} argument, but {1} were given`.
+    PluginTakesOneArgumentManyGiven,
+    /// `plugin function takes {0} arguments, but {1} was given`.
+    PluginTakesManyArgumentsOneGiven,
+    /// `plugin function takes {0} arguments, but {1} were given`.
+    PluginTakesManyArgumentsManyGiven,
+    /// `plugin panicked: {0}`.
+    PluginPanicked,
+    /// `plugin tried to {0} out of bounds: pointer {1} is out of bounds for {2} of length {3}`.
+    PluginOutOfBounds,
+    /// `plugin errored with: {0}`.
+    PluginErroredWith,
+    /// `plugin errored, but did not return a valid error message`.
+    PluginErroredNoMessage,
+    /// `plugin did not respect the protocol`.
+    PluginProtocolViolated,
+    /// Crystalline-only: c
+    /// `plugin module not found`.
+    PluginModuleNotFound,
+    /// Crystalline-only: c
+    /// `destination already exists: {0}`.
+    DestinationAlreadyExists,
+    /// Crystalline-only: c
+    /// `template package has no readable typst.toml`.
+    TemplateManifestUnreadable,
+    /// Crystalline-only: c
+    /// `template package has an invalid typst.toml`.
+    TemplateManifestInvalid,
+    /// Crystalline-only: c
+    /// `package does not contain a [template] section`.
+    TemplateSectionMissing,
+    /// Crystalline-only: c
+    /// `template package directory is not accessible`.
+    TemplatePackageInaccessible,
+    /// Crystalline-only: c
+    /// `template path does not exist`.
+    TemplatePathMissing,
+    /// Crystalline-only: c
+    /// `template path escapes the package root`.
+    TemplatePathEscapes,
+    /// Crystalline-only: c
+    /// `template entrypoint does not exist`.
+    TemplateEntrypointMissing,
+    /// Crystalline-only: c
+    /// `template entrypoint escapes the template directory`.
+    TemplateEntrypointEscapes,
+    /// Crystalline-only: c
+    /// `destination parent does not exist: {0}`.
+    DestinationParentMissing,
+    /// Crystalline-only: c
+    /// `destination must have a directory name`.
+    DestinationNeedsName,
+    /// Crystalline-only: c
+    /// `failed to create staging directory: {0}`.
+    FailedToCreateStaging,
+    /// Crystalline-only: c
+    /// `failed to finalize project: {0}`.
+    FailedToFinalizeProject,
+    /// Crystalline-only: c
+    /// `package cache directory is unavailable`.
+    PackageCacheUnavailable,
+    /// Crystalline-only: c
+    /// `package data directory is unavailable`.
+    PackageDataUnavailable,
+    /// Crystalline-only: c
+    /// `typst.toml has no [package] section`.
+    ManifestNoPackageSection,
+    /// Crystalline-only: c
+    /// `template manifest identity does not match the requested package`.
+    TemplateIdentityMismatch,
+    /// Crystalline-only: c
+    /// `[template].{0} is missing`.
+    TemplateFieldMissing,
+    /// Crystalline-only: c
+    /// `[template].{0} must be a relative path inside the package`.
+    TemplateFieldNotRelative,
+    /// Crystalline-only: c
+    /// `failed to read template: {0}`.
+    FailedToReadTemplate,
+    /// Crystalline-only: c
+    /// `failed to inspect template: {0}`.
+    FailedToInspectTemplate,
+    /// Crystalline-only: c
+    /// `template contains a symbolic link; refusing unsafe materialization`.
+    TemplateHasSymlink,
+    /// Crystalline-only: c
+    /// `failed to create template directory: {0}`.
+    FailedToCreateTemplateDirectory,
+    /// Crystalline-only: c
+    /// `failed to copy template file: {0}`.
+    FailedToCopyTemplateFile,
+    /// Crystalline-only: c
+    /// `main file not found: {0}`.
+    MainFileNotFound,
+    /// `root directory not found (searched at {0})`.
+    RootDirectoryNotFound,
+    /// `source file must be contained in project root`.
+    SourceOutsideRoot,
+    /// Crystalline-only: c
+    /// `I/O error: {0}`.
+    IoError,
+    /// `input file not found (searched at {0})`.
+    InputFileNotFound,
+    /// Crystalline-only: c
+    /// `input path must have a file name: {0}`.
+    InputPathNeedsFileName,
+    /// `cannot write bundle to standard output`.
+    CannotWriteBundleToStdout,
+    /// `cannot enable PDF tags when exporting a page range`.
+    CannotEnablePdfTagsWithPageRange,
+    /// `cannot disable PDF tags when exporting a {0} document`.
+    CannotDisablePdfTagsForStandard,
+    /// `using --pages implies --pdf-tagged=false`.
+    PagesImplyPdfTaggedFalse,
+    /// `failed to read source from stdin: {0}`.
+    FailedToReadStdin,
+    /// `a file without an extension is not usually a Typst file`.
+    FileWithoutExtensionHint,
+    /// Crystalline-only: c
+    /// `failed to acquire compilation metadata: {0}`.
+    FailedToAcquireMetadata,
+    /// Crystalline-only: c
+    /// `failed to acquire diagnostic metadata: {0}`.
+    FailedToAcquireDiagnosticMetadata,
+    /// Crystalline-only: c
+    /// `failed to write {0}: {1}`.
+    FailedToWriteOutput,
+    /// Crystalline-only: c
+    /// `failed to write timings {0}: {1}`.
+    FailedToWriteTimings,
+    /// Crystalline-only: c
+    /// `failed to write dependencies {0}: {1}`.
+    FailedToWriteDependencies,
+    /// `its behaviour may change at any time`.
+    HtmlBehaviourMayChange,
+    /// `do not rely on this feature for production use cases`.
+    DoNotRelyOnProduction,
+    /// Crystalline-only: c
+    /// ``eval with `--in` supports only the paged target``.
+    EvalInSupportsOnlyPaged,
+    /// Crystalline-only: c
+    /// `failed to determine current directory: {0}`.
+    FailedToDetermineCwd,
+    /// Crystalline-only: c
+    /// `failed to acquire current directory: {0}`.
+    FailedToAcquireCwd,
+    /// Crystalline-only: c
+    /// `failed to acquire expression source: {0}`.
+    FailedToAcquireExpressionSource,
+    /// Crystalline-only: c
+    /// `failed to write eval output: {0}`.
+    FailedToWriteEvalOutput,
+    /// Crystalline-only: c
+    /// `failed to write query output: {0}`.
+    FailedToWriteQueryOutput,
+    /// Crystalline-only: c
+    /// `failed to write font list: {0}`.
+    FailedToWriteFontList,
+    /// Crystalline-only: c
+    /// `failed to write info: {0}`.
+    FailedToWriteInfo,
+    /// Crystalline-only: c
+    /// `failed to serialize info: {0}`.
+    FailedToSerializeInfo,
+    /// Crystalline-only: c
+    /// `failed to write completions: {0}`.
+    FailedToWriteCompletions,
+    /// Crystalline-only: c
+    /// `` unknown runtime feature: `{0}` ``.
+    UnknownRuntimeFeature,
+    /// ``the `typst query` subcommand is deprecated``.
+    QueryDeprecated,
+    /// ``use `{0}` instead``.
+    UseCommandInstead,
+    /// Crystalline-only: c
+    /// `failed to evaluate selector: {0}`.
+    FailedToEvaluateSelector,
+    /// Crystalline-only: c
+    /// `text is not locatable`.
+    QueryTextNotLocatable,
+    /// Crystalline-only: c
+    /// `query result is not an array`.
+    QueryResultNotArray,
+    /// Crystalline-only: c
+    /// `cannot print {0} in raw format`.
+    CannotPrintInRawFormat,
+    /// Crystalline-only: c
+    /// `` `--format=raw` only supports strings and bytes ``.
+    RawFormatOnlyStringsAndBytes,
+    /// `expected exactly one element, found {0}`.
+    ExpectedExactlyOneElement,
+    /// `no such field found for element`.
+    NoSuchFieldForElement,
+    /// Crystalline-only: c
+    /// `failed to serialize result: {0}`.
+    FailedToSerializeResult,
+    /// Crystalline-only: c
+    /// `watch requires a file output; stdout is not supported`.
+    WatchRequiresFileOutput,
+    /// Crystalline-only: c
+    /// `failed to start local server: {0}`.
+    FailedToStartLocalServer,
+    /// Crystalline-only: c
+    /// `failed to finalize watch dependencies: {0}`.
+    FailedToFinalizeWatchDependencies,
+    /// Crystalline-only: c
+    /// `failed to replace {0} atomically: {1}`.
+    FailedToReplaceAtomically,
+    /// Crystalline-only: c
+    /// `failed to discard watch staging: {0}`.
+    FailedToDiscardWatchStaging,
+    /// `page range must have start or end`.
+    PageRangeNeedsBound,
+    /// `page range must end at a page after the start`.
+    PageRangeEndBeforeStart,
+    /// `page range must have a single hyphen`.
+    PageRangeSingleHyphen,
+    /// `not a valid page number`.
+    InvalidPageNumber,
+    /// Crystalline-only: c
+    /// `invalid document ID: expected a UUID (e.g., f81d4fae-7dec-11d0-a765-00a0c91e6bf6)`.
+    InvalidDocumentId,
+    /// Crystalline-only: c
+    /// `invalid input '{0}': expected the form key=value`.
+    InvalidInputEntry,
+    /// Crystalline-only: c
+    /// `{0} lock is poisoned`.
+    FileLockPoisoned,
+    /// Crystalline-only: c
+    /// `source spans cannot be numbered`.
+    SourceSpansNotNumbered,
+    /// Crystalline-only: c
+    /// `FileId counter exhausted`.
+    FileIdCounterExhausted,
+    /// Crystalline-only: c
+    /// `graph acquisition failed`.
+    GraphAcquisitionFailed,
+    /// Crystalline-only: c
+    /// `SVG preparation is unavailable in this image provider`.
+    SvgPreparationUnavailable,
+    /// Crystalline-only: c
+    /// `SVG resource diagnostics unavailable`.
+    SvgResourceDiagnosticsUnavailable,
+    /// Crystalline-only: c
+    /// `prepared SVG exceeds size limit`.
+    SvgPreparedTooLarge,
+    /// Crystalline-only: c
+    /// `SVG exceeds size limit`.
+    SvgTooLarge,
+    /// Crystalline-only: c
+    /// `invalid SVGZ: {0}`.
+    SvgInvalidSvgz,
+    /// Crystalline-only: c
+    /// `decompressed SVG exceeds size limit`.
+    SvgDecompressedTooLarge,
+    /// Crystalline-only: c
+    /// `SVG resource recursion limit exceeded`.
+    SvgRecursionLimit,
+    /// Crystalline-only: c
+    /// `SVG aggregate resource size limit exceeded`.
+    SvgAggregateLimit,
+    /// Crystalline-only: c
+    /// `invalid SVG UTF-8: {0}`.
+    SvgInvalidUtf8,
+    /// Crystalline-only: c
+    /// `invalid SVG XML: {0}`.
+    SvgInvalidXml,
+    /// Crystalline-only: c
+    /// `document root is not an SVG element`.
+    SvgRootNotSvg,
+    /// Crystalline-only: c
+    /// `external SVG URL is not supported`.
+    SvgExternalUrlUnsupported,
+    /// Crystalline-only: c
+    /// `SVG resource has no parent`.
+    SvgResourceNoParent,
+    /// Crystalline-only: c
+    /// `invalid SVG resource path: {0}`.
+    SvgInvalidResourcePath,
+    /// Crystalline-only: c
+    /// `cyclic SVG resource`.
+    SvgCyclicResource,
+    /// Crystalline-only: c
+    /// `invalid SVG: {0}`.
+    SvgInvalid,
+    /// Crystalline-only: c
+    /// `SVG resource size limit exceeded`.
+    SvgResourceTooLarge,
+    /// Crystalline-only: c
+    /// `unsupported SVG image resource`.
+    SvgUnsupportedImageResource,
+    /// Crystalline-only: c
+    /// `{0}; {1}`.
+    ErrorsJoined,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).
@@ -1602,6 +1993,9 @@ pub enum MessageArg {
     QuotedAnd(Vec<String>),
     /// Text from outside the compiler, shown verbatim and never translated.
     External(String),
+    /// Another message, rendered in the same locale inside this one (for
+    /// example the reason a file failed to load).
+    Nested(Box<Message>),
 }
 
 /// A diagnostic message as a key and its arguments; L2 renders the text.
@@ -1642,6 +2036,7 @@ impl Message {
                 | MessageArg::Repr(text)
                 | MessageArg::Text(text)
                 | MessageArg::External(text) => text.clone(),
+                MessageArg::Nested(message) => message.debug_description(),
                 MessageArg::Types(items) => items.join("|"),
                 MessageArg::QuotedAnd(items) => items.join("&"),
                 MessageArg::Int(number) => number.to_string(),

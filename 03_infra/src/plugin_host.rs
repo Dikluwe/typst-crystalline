@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/plugin_host.md
-//! @prompt-hash 9ac6295e
+//! @prompt-hash c49e2e2c
 //! @layer L3
 //! @updated 2026-09-26
 //! Host WASM facade; runtime responsibilities live in private L3 descendants.
@@ -13,6 +13,7 @@ use ecow::EcoString;
 
 use typst_core::contracts::plugin_host::{PluginError, PluginHost, PluginModuleId};
 use typst_core::entities::bytes::Bytes;
+use typst_core::entities::source_result::{Message, MessageKey};
 
 /// Host concreto de plugins WASM (L3). `&self` no trait obriga mutabilidade
 /// interior aqui (`Mutex`); instância fresca por `call` (sem pool — ver L0).
@@ -98,6 +99,6 @@ impl WasmiPluginHost {
         let map = self.modules.lock().expect("modules lock");
         map.get(&module)
             .cloned()
-            .ok_or_else(|| PluginError::new("plugin module not found"))
+            .ok_or_else(|| PluginError::new(Message::plain(MessageKey::PluginModuleNotFound)))
     }
 }

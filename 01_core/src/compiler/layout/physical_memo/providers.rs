@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/physical_memo/providers.md
-//! @prompt-hash 4add2730
+//! @prompt-hash bf2492ce
 //! @layer L1
 //! @updated 2026-11-13
 
@@ -469,7 +469,7 @@ impl<S: ImageSizer> ImageSizer for RecordingSizer<S> {
         source: &crate::entities::svg_image::SvgSource,
         families: Option<&crate::entities::font_list::FontList>,
         fallback: bool,
-    ) -> Result<crate::entities::svg_image::PreparedSvg, String> {
+    ) -> Result<crate::entities::svg_image::PreparedSvg, crate::entities::source_result::Message> {
         self.journal.decline("image prepare_svg");
         self.inner.prepare_svg(data, source, families, fallback)
     }

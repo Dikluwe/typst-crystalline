@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 55de24ca
+Hash do Código: a5f01859
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -627,4 +627,4 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 
 ## Diagnostic catalog migration (ADR-0133)
 
-The loop limit is `LoopSeemsInfinite` and the empty-file warning is the Crystalline-only `EmptySourceFile`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+The loop limit is `LoopSeemsInfinite` and the empty-file warning is the Crystalline-only `EmptySourceFile`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

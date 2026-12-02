@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/trace_plugin.md
-//! @prompt-hash 2e8ef4dd
+//! @prompt-hash 338dd214
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -131,6 +131,6 @@ pub(super) fn call_plugin(p: &PluginFunc, args: &Args) -> SourceResult<Value> {
 
     match p.call(bufs) {
         Ok(bytes) => Ok(Value::Bytes(bytes)),
-        Err(e) => Err(external_diags(args.span, e.message.to_string())),
+        Err(e) => Err(vec![SourceDiagnostic::error(args.span, e.message)]),
     }
 }

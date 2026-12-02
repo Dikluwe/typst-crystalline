@@ -1,5 +1,5 @@
 # L0 — public format root
-Hash do Código: 8b3a85be
+Hash do Código: 69a72a97
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -63,4 +63,4 @@ or broadening/loss of existing diagnostics or negative controls.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the error of the `format` constructor is `CannotBeConstructedManually`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the error of the `format` constructor is `CannotBeConstructedManually`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

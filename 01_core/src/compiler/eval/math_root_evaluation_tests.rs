@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math_root_evaluation_tests.md
-//! @prompt-hash 7778f489
+//! @prompt-hash 45b40a07
 //! @layer L1
 #![cfg(test)]
 //!
@@ -44,7 +44,7 @@ impl World for TestWorld {
         Ok(self.source.clone())
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None

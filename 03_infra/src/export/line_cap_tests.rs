@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/line_cap_tests.md
-//! @prompt-hash de7230ce
+//! @prompt-hash 228588a2
 //! @layer L3
 
 use super::*;
@@ -40,10 +40,10 @@ impl World for NullWorld {
         id()
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None

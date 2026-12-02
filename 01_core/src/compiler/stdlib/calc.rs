@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc.md
-//! @prompt-hash 1fe5c419
+//! @prompt-hash 5eff4d3e
 //! @layer L1
 //! @updated 2026-05-20
 //!
@@ -198,10 +198,10 @@ mod calc_test_support {
             FileId::from_raw(NonZeroU16::new(1).unwrap())
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -287,7 +287,7 @@ mod p1328_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -676,7 +676,7 @@ mod p1329_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -1141,7 +1141,7 @@ mod p1330_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -1529,7 +1529,7 @@ mod p1331_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         // The fixture has one virtual file at the project root. Resolution
         // constructs a value in RAM; it never reads a file or host path.
@@ -1537,12 +1537,12 @@ mod p1331_tests {
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<RootedPath, String> {
+        ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err("unknown virtual file in P1331 fixture".into());
+                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
             }
             let vpath = VirtualPath::new(path)
-                .map_err(|error| format!("invalid virtual path: {error:?}"))?;
+                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 
@@ -2018,7 +2018,7 @@ mod p1332_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -2323,7 +2323,7 @@ mod p1333_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         // The fixture has one virtual file at the project root. Resolution
         // constructs a value in RAM; it never reads a file or host path.
@@ -2331,12 +2331,12 @@ mod p1333_tests {
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<RootedPath, String> {
+        ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err("unknown virtual file in P1331 fixture".into());
+                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
             }
             let vpath = VirtualPath::new(path)
-                .map_err(|error| format!("invalid virtual path: {error:?}"))?;
+                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 
@@ -2787,7 +2787,7 @@ mod p1334_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         // The fixture has one virtual file at the project root. Resolution
         // constructs a value in RAM; it never reads a file or host path.
@@ -2795,12 +2795,12 @@ mod p1334_tests {
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<RootedPath, String> {
+        ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err("unknown virtual file in P1331 fixture".into());
+                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
             }
             let vpath = VirtualPath::new(path)
-                .map_err(|error| format!("invalid virtual path: {error:?}"))?;
+                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 

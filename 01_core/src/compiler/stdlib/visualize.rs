@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/visualize.md
-//! @prompt-hash 866a791a
+//! @prompt-hash 9d8d2a69
 //! @layer L1
 //! @updated 2026-06-22
 //!
@@ -23,7 +23,7 @@ use crate::entities::layout_types::{Angle, Length, Pt, Size};
 use crate::entities::ptr_eq_arc::PtrEqArc;
 use crate::entities::rel::Rel;
 use crate::compiler::stdlib::{
-    expected_diag, external_diags, found_diags, found_length_diags, key_diag, key_diags,
+    expected_diag, message_diags, found_diags, found_length_diags, key_diag, key_diags,
     missing_arg_diags,
 };
 use crate::entities::source_result::{
@@ -70,7 +70,7 @@ pub fn native_tiling(
             let data = match world.read_bytes(current_file, path.as_str()) {
                 Ok(arc) => arc,
                 Err(msg) => {
-                    return Err(external_diags(Span::detached(), msg));
+                    return Err(message_diags(Span::detached(), msg));
                 }
             };
             TilingBody::Image(Box::new(crate::entities::elements::image::ImageElem {
@@ -308,8 +308,8 @@ mod tests {
         ) -> Option<crate::entities::world_types::Datetime> {
             None
         }
-        fn read_bytes(&self, _: FileId, _: &str) -> Result<Arc<Vec<u8>>, String> {
-            Err("NullWorld".to_string())
+        fn read_bytes(&self, _: FileId, _: &str) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
+            Err(crate::entities::source_result::Message::external("NullWorld"))
         }
     }
 

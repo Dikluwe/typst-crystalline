@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world.md
-//! @prompt-hash 457f889a
+//! @prompt-hash 3095462d
 //! @layer L3
 //! @updated 2026-10-08
 //!
@@ -17,6 +17,7 @@ use typst_core::contracts::plugin_host::PluginHost;
 use typst_core::contracts::world::SysInputs;
 use typst_core::entities::file_id::FileId;
 use typst_core::entities::font_book::{Coverage, FontBook};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::world_types::Library;
 
 mod cache;
@@ -47,20 +48,26 @@ pub enum SystemWorldError {
     Io(std::io::Error),
 }
 
-impl std::fmt::Display for SystemWorldError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl SystemWorldError {
+    /// The error as a keyed message, for L2 to render (ADR-0133).
+    pub fn message(&self) -> Message {
         match self {
-            Self::MainNotFound(p) => write!(f, "main file not found: {}", p.display()),
-            Self::RootNotFound(p) => {
-                write!(f, "root directory not found (searched at {})", p.display())
-            }
-            Self::OutsideRoot => write!(f, "source file must be contained in project root"),
-            Self::Io(e) => write!(f, "I/O error: {e}"),
+            Self::MainNotFound(path) => Message::new(
+                MessageKey::MainFileNotFound,
+                vec![MessageArg::Text(path.display().to_string())],
+            ),
+            Self::RootNotFound(path) => Message::new(
+                MessageKey::RootDirectoryNotFound,
+                vec![MessageArg::Text(path.display().to_string())],
+            ),
+            Self::OutsideRoot => Message::plain(MessageKey::SourceOutsideRoot),
+            Self::Io(error) => Message::new(
+                MessageKey::IoError,
+                vec![MessageArg::External(error.to_string())],
+            ),
         }
     }
 }
-
-impl std::error::Error for SystemWorldError {}
 
 /// Implementação concreta de `World` para o filesystem real.
 ///

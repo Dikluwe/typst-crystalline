@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 3f17a9d3
+//! @prompt-hash 0a63d20e
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -546,7 +546,7 @@ mod regressions {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -561,20 +561,20 @@ mod regressions {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             self.files
                 .get(path)
                 .map(std::sync::Arc::clone)
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| format!("path inválido: {e:?}"))?;
+                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -583,13 +583,13 @@ mod regressions {
         fn read_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let key = path.vpath().get_with_slash().trim_start_matches('/');
             self.files
                 .get(key)
                 .map(std::sync::Arc::clone)
-                .ok_or_else(|| format!("ficheiro não encontrado: {key}"))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
         }
     }
 
@@ -6159,11 +6159,11 @@ mod regressions {
             } else if id == self.other.id() {
                 Ok(self.other.clone())
             } else {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -6178,11 +6178,11 @@ mod regressions {
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             match (current_file == self.main.id(), path) {
                 (true, "other.typ") => Ok(self.other.clone()),
                 (false, "main.typ") => Ok(self.main.clone()),
-                _ => Err(format!("ficheiro não encontrado: {}", path)),
+                _ => Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path))),
             }
         }
     }
@@ -6240,11 +6240,11 @@ mod regressions {
                     .values()
                     .find(|s| s.id() == id)
                     .cloned()
-                    .ok_or(FileError::NotFound)
+                    .ok_or(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -6259,11 +6259,11 @@ mod regressions {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Source, String> {
+        ) -> Result<Source, crate::entities::source_result::Message> {
             self.files
                 .get(path)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 
@@ -30821,7 +30821,7 @@ mod regressions {
                 self.0.main()
             }
             fn source(&self, _: FileId) -> FileResult<Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, id: FileId) -> FileResult<Bytes> {
                 self.0.file(id)
@@ -30845,7 +30845,7 @@ mod regressions {
         ) {
             for (profile, features) in p1300_profiles() {
                 let world = MissingSourceWorld(MockWorld::new(""));
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound)));
+                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
                 let source = Source::new_with_parser(
                     world.main(),
                     expression.into(),
@@ -31177,7 +31177,7 @@ mod regressions {
             }
             fn source(&self, id: FileId) -> FileResult<Source> {
                 if id == self.main() {
-                    Err(FileError::NotFound)
+                    Err(FileError::NotFound(Default::default()))
                 } else {
                     self.0.source(id)
                 }
@@ -31194,7 +31194,7 @@ mod regressions {
             ) -> Option<Datetime> {
                 self.0.today(offset)
             }
-            fn include_source(&self, file: FileId, path: &str) -> Result<Source, String> {
+            fn include_source(&self, file: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
                 self.0.include_source(file, path)
             }
             fn inputs(&self) -> crate::contracts::world::SysInputs {
@@ -31242,7 +31242,7 @@ mod regressions {
                         Value::Str("preserved".into())
                     ])
                 );
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound)));
+                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
                 assert_eq!(
                     world.inputs().get("audit").map(|s| s.as_str()),
                     Some("preserved")
@@ -31286,7 +31286,7 @@ mod regressions {
                         "filter".into()
                     ))
                 );
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound)));
+                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
             }
         }
     }

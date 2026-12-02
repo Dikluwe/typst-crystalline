@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic_json_tests.md
-//! @prompt-hash 3bc09b9b
+//! @prompt-hash 49f5c991
 //! @layer L2
 //! @updated 2026-11-10
 
@@ -195,16 +195,16 @@ fn public_snapshots_field_one_yaml_and_raw_contracts() {
     );
     assert_eq!(
         serialize_query(&[empty.clone(), known.clone()], Some("missing"), true, false)
-            .unwrap_err(),
-        "expected exactly one element, found 2"
+            .unwrap_err().report(),
+        "error: expected exactly one element, found 2\n"
     );
     assert_eq!(
-        serialize_query(&[], Some("missing"), true, false).unwrap_err(),
-        "expected exactly one element, found 0"
+        serialize_query(&[], Some("missing"), true, false).unwrap_err().report(),
+        "error: expected exactly one element, found 0\n"
     );
     assert_eq!(
-        serialize_query(&[empty], Some("text"), true, false).unwrap_err(),
-        "no such field found for element"
+        serialize_query(&[empty], Some("text"), true, false).unwrap_err().report(),
+        "error: no such field found for element\n"
     );
     assert_eq!(
         serialize_query_with_format(
@@ -223,7 +223,7 @@ fn public_snapshots_field_one_yaml_and_raw_contracts() {
     );
     let bytes = Value::Bytes(typst_core::entities::bytes::Bytes::new(vec![0, 255, 10]));
     assert_eq!(serialize_eval(&bytes, EvalFormat::Raw, false).unwrap(), [0, 255, 10]);
-    assert_eq!(serialize_eval(&Value::Int(1), EvalFormat::Raw, false).unwrap_err(), "cannot print int in raw format\nhint: `--format=raw` only supports strings and bytes");
+    assert_eq!(serialize_eval(&Value::Int(1), EvalFormat::Raw, false).unwrap_err().report(), "error: cannot print integer in raw format\nhint: `--format=raw` only supports strings and bytes\n");
 }
 
 #[test]

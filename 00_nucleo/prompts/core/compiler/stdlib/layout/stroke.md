@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stroke — stroke
-Hash do Código: 36db10ca
+Hash do Código: bee55122
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stroke-paint-inputs.toml sha256:b92ae8f26e4ebe8d5b7d0f1ee0e346e97210a9afb4c00ed1c9c184f690a263a8
@@ -82,4 +82,4 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch5`: `stroke` reports `ExpectedFound`, `Expected`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `UnexpectedKeyValid`, `DictMissingKey`, `StrokeThicknessNotPositive` and the Crystalline-only `MiterLimitInvalid` as keyed messages, with the accepted values of the pinned vanilla. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: `stroke` reports `ExpectedFound`, `Expected`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `UnexpectedKeyValid`, `DictMissingKey`, `StrokeThicknessNotPositive` and the Crystalline-only `MiterLimitInvalid` as keyed messages, with the accepted values of the pinned vanilla. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

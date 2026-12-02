@@ -1,11 +1,12 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/eval.md
-//! @prompt-hash 50b60705
+//! @prompt-hash 0d8b929f
 //! @layer L4
 //! @updated 2026-10-06
 
 use super::diagnostics::prepare_with_primary;
-use super::diagnostics::write_stderr;
+use super::diagnostics::{self, write_error, write_stderr};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -19,13 +20,21 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     if html
         && !intent.features.contains(typst_core::entities::compiler_features::Feature::Html)
     {
-        write_stderr(
-            "error: html export is only available when `--features html` is passed\n = hint: html export is under active development and incomplete\n = hint: see https://github.com/typst/typst/issues/5512 for more information\n\n",
+        write_error(
+            &Message::plain(MessageKey::HtmlExportRequiresFeatureFlag),
+            &[
+                Message::plain(MessageKey::HtmlExportUnderDevelopment),
+                Message::new(
+                    MessageKey::SeeIssueForMoreInformation,
+                    vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
+                ),
+            ],
         )?;
+        write_stderr("\n")?;
         return Ok(ExitCode::from(1));
     }
     if html && intent.input.is_some() {
-        write_stderr("error: eval with `--in` supports only the paged target\n")?;
+        write_error(&Message::plain(MessageKey::EvalInSupportsOnlyPaged), &[])?;
         return Ok(ExitCode::from(2));
     }
     if let Some(timestamp) = intent.creation_timestamp {
@@ -52,17 +61,19 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
         Some(path) if path == Path::new("-") => {
             let mut text = String::new();
             if let Err(error) = std::io::stdin().lock().read_to_string(&mut text) {
-                write_stderr(&format!(
-                    "error: failed to read source from stdin: {error}\n"
-                ))?;
+                write_error(
+                    &Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]),
+                    &[],
+                )?;
                 return Ok(ExitCode::from(2));
             }
             let root = match intent.root.clone().map_or_else(std::env::current_dir, Ok) {
                 Ok(root) => root,
                 Err(error) => {
-                    write_stderr(&format!(
-                        "error: failed to acquire current directory: {error}\n"
-                    ))?;
+                    write_error(
+                        &Message::new(MessageKey::FailedToAcquireCwd, vec![diagnostics::os_error(&error)]),
+                        &[],
+                    )?;
                     return Ok(ExitCode::from(2));
                 }
             };
@@ -70,7 +81,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
             let source = match world.source(world.main()) {
                 Ok(source) => source,
                 Err(error) => {
-                    write_stderr(&format!("error: failed to load source: {error:?}\n"))?;
+                    write_error(&error.message(), &[])?;
                     return Ok(ExitCode::from(2));
                 }
             };
@@ -82,10 +93,13 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                 .filter(|parent| !parent.as_os_str().is_empty())
                 .unwrap_or(Path::new("."));
             let Some(name) = path.file_name() else {
-                write_stderr(&format!(
-                    "error: input path must have a file name: {}\n",
-                    path.display()
-                ))?;
+                write_error(
+                    &Message::new(
+                        MessageKey::InputPathNeedsFileName,
+                        vec![MessageArg::Text(path.display().to_string())],
+                    ),
+                    &[],
+                )?;
                 return Ok(ExitCode::from(2));
             };
             // With an explicit root the input keeps its own path inside it.
@@ -107,22 +121,25 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                     let (code, message) = match &error {
                         typst_infra::world::SystemWorldError::MainNotFound(_) => (
                             1,
-                            format!("input file not found (searched at {})", path.display()),
+                            Message::new(
+                                MessageKey::InputFileNotFound,
+                                vec![MessageArg::Text(path.display().to_string())],
+                            ),
                         ),
                         typst_infra::world::SystemWorldError::RootNotFound(_)
                         | typst_infra::world::SystemWorldError::OutsideRoot => {
-                            (1, error.to_string())
+                            (1, error.message())
                         }
-                        typst_infra::world::SystemWorldError::Io(_) => (2, error.to_string()),
+                        typst_infra::world::SystemWorldError::Io(_) => (2, error.message()),
                     };
-                    write_stderr(&format!("error: {message}\n"))?;
+                    write_error(&message, &[])?;
                     return Ok(ExitCode::from(code));
                 }
             };
             let source = match world.source(world.main()) {
                 Ok(source) => source,
                 Err(error) => {
-                    write_stderr(&format!("error: failed to load source: {error:?}\n"))?;
+                    write_error(&error.message(), &[])?;
                     return Ok(ExitCode::from(2));
                 }
             };
@@ -132,9 +149,13 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     let eval_source = match world.source_for_expression(intent.expression) {
         Ok(source) => source,
         Err(error) => {
-            write_stderr(&format!(
-                "error: failed to acquire expression source: {error}\n"
-            ))?;
+            write_error(
+                &Message::new(
+                    MessageKey::FailedToAcquireExpressionSource,
+                    vec![diagnostics::file_error(&error)],
+                ),
+                &[],
+            )?;
             return Ok(ExitCode::from(2));
         }
     };
@@ -174,13 +195,11 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     metadata_errors.extend(warning_errors);
     write_stderr(&format!("{error_text}{warning_text}"))?;
     if html {
-        write_stderr(super::compile::HTML_EXPERIMENTAL_WARNING)?;
+        write_stderr(&diagnostics::html_experimental_warning())?;
     }
     if !metadata_errors.is_empty() {
         for error in metadata_errors {
-            write_stderr(&format!(
-                "error: failed to acquire diagnostic metadata: {error}\n"
-            ))?;
+            super::query::write_diagnostic_metadata_error(&error)?;
         }
         return Ok(ExitCode::from(2));
     }
@@ -191,12 +210,15 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     let bytes = match cli::serialize_eval(&value, intent.format, intent.pretty) {
         Ok(bytes) => bytes,
         Err(error) => {
-            write_stderr(&format!("error: {error}\n"))?;
+            write_stderr(&error.report())?;
             return Ok(ExitCode::from(1));
         }
     };
     if let Err(error) = std::io::stdout().lock().write_all(&bytes) {
-        write_stderr(&format!("error: failed to write eval output: {error}\n"))?;
+        write_error(
+            &Message::new(MessageKey::FailedToWriteEvalOutput, vec![diagnostics::os_error(&error)]),
+            &[],
+        )?;
         return Ok(ExitCode::from(2));
     }
     Ok(ExitCode::SUCCESS)

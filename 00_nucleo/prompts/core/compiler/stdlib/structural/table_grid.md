@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: f01aa6fd
+Hash do Código: 45d8a7b0
 
 
 
@@ -224,4 +224,4 @@ Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`Gri
 
 Batch `batch4`: a test reads a diagnostic through `described` because `panic` is keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch5`: the table track tests assert the `ExpectedFound` and `NumberMustBePositive` keys now produced by the shared grid track casting. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch5`: the table track tests assert the `ExpectedFound` and `NumberMustBePositive` keys now produced by the shared grid track casting. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

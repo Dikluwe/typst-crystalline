@@ -1,5 +1,5 @@
 # L0 — wiring/watch
-Hash do Código: e9c3a39c
+Hash do Código: 585b7630
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-product-reuse.toml sha256:69dd4f797e17336227f56e038f9d833a0c6eff81bfc8e6beef4cf268fec27430
@@ -356,3 +356,7 @@ Unit tests cover the staged page name and publication of every page.
 Watch writes `--deps` after each published cycle with the published destinations as outputs, through the compile owner's writer.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`watch` reports keyed errors (`WatchRequiresFileOutput`, `FailedToStartLocalServer`, `FailedToFinalizeWatchDependencies`, `FailedToReplaceAtomically`, `FailedToDiscardWatchStaging`). The `watching at ...` status line is progress output, not a message. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 5dcedc06
+//! @prompt-hash 0d5b0158
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -2169,7 +2169,7 @@ fn pipeline_parse_eval_layout() {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -2897,7 +2897,7 @@ fn layout_test(src: &str) -> PagedDocument {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -6190,7 +6190,7 @@ mod tests_set_rule_integration {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -7736,7 +7736,7 @@ mod tests_show_rule_integration {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -16246,7 +16246,7 @@ mod p622_parbreak {
                 Ok(self.source.clone())
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, _: usize) -> Option<Font> {
                 None
@@ -17279,10 +17279,10 @@ mod p184e_figure_per_kind {
                 self.file
             }
             fn source(&self, _: FileId) -> FileResult<crate::entities::source::Source> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, _: usize) -> Option<Font> {
                 None

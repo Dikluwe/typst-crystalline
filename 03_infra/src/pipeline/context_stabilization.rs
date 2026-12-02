@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 12a2b589
+//! @prompt-hash c9c2f777
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2530,12 +2530,12 @@ impl World for LegacyWorldGuard<'_> {
         result
     }
     fn file(&self, id: typst_core::entities::file_id::FileId) -> typst_core::entities::world_types::FileResult<typst_core::entities::world_types::Bytes> { self.poison(); self.inner.file(id) }
-    fn resolve_path(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<typst_core::entities::path::RootedPath,String> { self.poison(); self.inner.resolve_path(id,path) }
-    fn read_path(&self, path: &typst_core::entities::path::RootedPath) -> Result<Arc<Vec<u8>>,String> { self.poison(); self.inner.read_path(path) }
-    fn include_path(&self, path: &typst_core::entities::path::RootedPath) -> Result<Source,String> { self.poison(); self.inner.include_path(path) }
-    fn read_bytes(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<Arc<Vec<u8>>,String> { self.poison(); self.inner.read_bytes(id,path) }
-    fn include_source(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<Source,String> { self.poison(); self.inner.include_source(id,path) }
-    fn resolve_package(&self, spec: &typst_core::entities::package_spec::PackageSpec) -> Result<Source,String> { self.poison(); self.inner.resolve_package(spec) }
+    fn resolve_path(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> { self.poison(); self.inner.resolve_path(id,path) }
+    fn read_path(&self, path: &typst_core::entities::path::RootedPath) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> { self.poison(); self.inner.read_path(path) }
+    fn include_path(&self, path: &typst_core::entities::path::RootedPath) -> Result<Source, typst_core::entities::source_result::Message> { self.poison(); self.inner.include_path(path) }
+    fn read_bytes(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> { self.poison(); self.inner.read_bytes(id,path) }
+    fn include_source(&self, id: typst_core::entities::file_id::FileId, path: &str) -> Result<Source, typst_core::entities::source_result::Message> { self.poison(); self.inner.include_source(id,path) }
+    fn resolve_package(&self, spec: &typst_core::entities::package_spec::PackageSpec) -> Result<Source, typst_core::entities::source_result::Message> { self.poison(); self.inner.resolve_package(spec) }
     fn inputs(&self) -> typst_core::contracts::world::SysInputs { self.poison(); self.inner.inputs() }
     fn plugin_host(&self) -> Option<Arc<dyn typst_core::contracts::plugin_host::PluginHost>> { self.poison(); self.inner.plugin_host() }
     fn font(&self, index: usize) -> Option<typst_core::entities::world_types::Font> { self.inner.font(index) }
@@ -2889,11 +2889,11 @@ mod figure_pipeline_transaction_tests {
             if id == self.source.id() {
                 Ok(self.source.clone())
             } else {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

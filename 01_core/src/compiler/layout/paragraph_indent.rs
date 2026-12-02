@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_indent.md
-//! @prompt-hash 1358a2e3
+//! @prompt-hash 096f18d8
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -528,7 +528,7 @@ mod tests {
                 Ok(self.source.clone())
             }
             fn file(&self, _: FileId) -> FileResult<Bytes> {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
             fn font(&self, _: usize) -> Option<Font> {
                 None

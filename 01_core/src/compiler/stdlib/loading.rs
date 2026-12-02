@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading.md
-//! @prompt-hash 263f78b3
+//! @prompt-hash 62c3323e
 //! @layer L1
 //! @updated 2026-06-21
 //!
@@ -1693,7 +1693,7 @@ mod tests {
         ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
         {
             assert!(!self.forbid_io && !self.forbid_sources, "unexpected World::source");
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn file(
             &self,
@@ -1701,7 +1701,7 @@ mod tests {
         ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
         {
             assert!(!self.forbid_io, "unexpected World::file");
-            Err(crate::entities::world_types::FileError::NotFound)
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
             None
@@ -1716,22 +1716,22 @@ mod tests {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             assert!(!self.forbid_io, "unexpected World::read_bytes");
             self.files
                 .get(path)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
         fn resolve_path(
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             assert!(!self.forbid_io, "unexpected World::resolve_path");
             self.resolved.lock().unwrap().push((current_file, path.to_string()));
             let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| format!("path inválido: {e:?}"))?;
+                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -1740,14 +1740,14 @@ mod tests {
         fn read_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             assert!(!self.forbid_io, "unexpected World::read_path");
             self.read_paths.lock().unwrap().push(path.clone());
             let key = path.vpath().get_with_slash().trim_start_matches('/');
             self.files
                 .get(key)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {key}"))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
         }
     }
 

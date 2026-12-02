@@ -1,5 +1,5 @@
 # L0 — stdlib/color
-Hash do Código: 698dcf4d
+Hash do Código: ee5f25e6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/color.rs`
@@ -32,4 +32,4 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 
 ## Diagnostic catalog migration (ADR-0133)
 
-The color operators report keyed messages: `ExpectedFound` (with the `rgb`, `luma`, ... space list), `MissingArgument`, `UnexpectedNamedArgument`, `CmykNoAlpha`, `SpotNoAlpha`, `CannotSaturateSpot`, `CannotDesaturateSpot`, `CannotSaturateGrayscale`, `CannotDesaturateGrayscale` (with the `TryUsingFallbackColor` and `TryConvertingToRgb` hints), `CannotConvertProcessToSpot`, `CannotConvertSpotToDifferentSpot`, `HueRotationUnsupported`, `MixWeightNeedsTwoColors`, `MixTooManyColorsHue`, `MixWeightsNotPositive`, `ExpectedColorOrPair`, `SpotTintNegative`, `SpotTintTooLarge` and `SpotWhereProcessRequired`. The invented Portuguese argument messages now carry the vanilla `expected ..., found ...` and `missing argument: ...` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+The color operators report keyed messages: `ExpectedFound` (with the `rgb`, `luma`, ... space list), `MissingArgument`, `UnexpectedNamedArgument`, `CmykNoAlpha`, `SpotNoAlpha`, `CannotSaturateSpot`, `CannotDesaturateSpot`, `CannotSaturateGrayscale`, `CannotDesaturateGrayscale` (with the `TryUsingFallbackColor` and `TryConvertingToRgb` hints), `CannotConvertProcessToSpot`, `CannotConvertSpotToDifferentSpot`, `HueRotationUnsupported`, `MixWeightNeedsTwoColors`, `MixTooManyColorsHue`, `MixWeightsNotPositive`, `ExpectedColorOrPair`, `SpotTintNegative`, `SpotTintTooLarge` and `SpotWhereProcessRequired`. The invented Portuguese argument messages now carry the vanilla `expected ..., found ...` and `missing argument: ...` text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

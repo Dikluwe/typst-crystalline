@@ -1,5 +1,5 @@
 # L0 — compiler/eval/whole_recipe — Selectorless lexical transformations
-Hash do Código: e26d4f3f
+Hash do Código: 8faabbcf
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/whole_recipe.rs`
@@ -87,4 +87,4 @@ zero swap and one job. No general readiness or performance closure until measure
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

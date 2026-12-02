@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/package_downloader.md
-//! @prompt-hash 12ee9997
+//! @prompt-hash 12623eb6
 //! @layer L3
 //! @updated 2026-07-15
 //!
@@ -25,6 +25,7 @@ use typst_core::contracts::package_downloader::{
     PackageDownloadError, PackageDownloader,
 };
 use typst_core::entities::package_spec::{PackageSpec, PackageVersion};
+use typst_core::entities::source_result::{Message, MessageKey};
 
 /// URL base do registo oficial Typst Universe.
 const DEFAULT_REGISTRY_URL: &str = "https://packages.typst.org";
@@ -66,11 +67,11 @@ impl HttpPackageDownloader {
     }
 
     /// Configura um agente HTTP respeitando `HTTPS_PROXY`/`https_proxy`.
-    fn build_agent(&self) -> Result<ureq::Agent, String> {
+    fn build_agent(&self) -> Result<ureq::Agent, Message> {
         self.build_agent_with_proxy(true)
     }
 
-    fn build_agent_with_proxy(&self, use_proxy: bool) -> Result<ureq::Agent, String> {
+    fn build_agent_with_proxy(&self, use_proxy: bool) -> Result<ureq::Agent, Message> {
         let mut builder = ureq::AgentBuilder::new();
         if use_proxy {
             if let Some(proxy_url) = proxy_from_env() {
@@ -81,22 +82,22 @@ impl HttpPackageDownloader {
         }
         if let Some(path) = &self.custom_ca_path {
             let pem = fs::read(path)
-                .map_err(|_| "failed to read custom CA certificate".to_string())?;
+                .map_err(|_| Message::plain(MessageKey::CustomCaUnreadable))?;
             if pem.is_empty() {
-                return Err("custom CA certificate is empty".to_string());
+                return Err(Message::plain(MessageKey::CustomCaEmpty));
             }
             let certificates = CertificateDer::pem_slice_iter(&pem)
                 .collect::<Result<Vec<_>, _>>()
-                .map_err(|_| "custom CA certificate contains invalid PEM".to_string())?;
+                .map_err(|_| Message::plain(MessageKey::CustomCaInvalidPem))?;
             if certificates.is_empty() {
-                return Err("custom CA certificate contains no certificates".to_string());
+                return Err(Message::plain(MessageKey::CustomCaNoCertificates));
             }
             let mut roots =
                 rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
             for certificate in certificates {
                 roots
                     .add(certificate)
-                    .map_err(|_| "custom CA certificate is invalid".to_string())?;
+                    .map_err(|_| Message::plain(MessageKey::CustomCaInvalid))?;
             }
             let tls = rustls::ClientConfig::builder()
                 .with_root_certificates(roots)
@@ -129,22 +130,22 @@ impl HttpPackageDownloader {
 
     /// Devolve a versão mais recente de um pacote no índice remoto, ou
     /// `None` se o pacote não existir ou o índice não for acessível.
-    pub fn latest_version(&self, name: &str) -> Result<Option<PackageVersion>, String> {
+    pub fn latest_version(&self, name: &str) -> Result<Option<PackageVersion>, Message> {
         let url = self.index_url();
         let data = match self.build_agent()?.get(&url).call() {
             Ok(response) => {
                 let mut data = Vec::new();
                 let mut reader = response.into_reader();
                 if reader.read_to_end(&mut data).is_err() {
-                    return Err("failed to read package index".into());
+                    return Err(Message::plain(MessageKey::FailedToReadPackageIndex));
                 }
                 data
             }
-            Err(_) => return Err("failed to download package index".into()),
+            Err(_) => return Err(Message::plain(MessageKey::FailedToDownloadPackageIndex)),
         };
 
         let latest = serde_json::from_slice::<Vec<serde_json::Value>>(&data)
-            .map_err(|_| "package index is invalid".to_string())?
+            .map_err(|_| Message::plain(MessageKey::PackageIndexInvalid))?
             .into_iter()
             .filter_map(|value| {
                 let obj = value.as_object()?;
@@ -210,7 +211,7 @@ impl PackageDownloader for HttpPackageDownloader {
                 reader.read_to_end(&mut data).map_err(|e| {
                     PackageDownloadError::NetworkError {
                         url: url.clone(),
-                        cause: e.to_string(),
+                        cause: Message::external(e.to_string()),
                     }
                 })?;
                 data
@@ -232,7 +233,7 @@ impl PackageDownloader for HttpPackageDownloader {
             Err(e) => {
                 return Err(PackageDownloadError::NetworkError {
                     url: url.clone(),
-                    cause: e.to_string(),
+                    cause: Message::external(e.to_string()),
                 });
             }
         };
@@ -292,6 +293,7 @@ mod tests {
     use std::net::{SocketAddr, TcpListener};
     use std::thread;
     use typst_core::entities::package_spec::{PackageSpec, PackageVersion};
+use typst_core::entities::source_result::{Message, MessageKey};
 
     #[test]
     fn package_url_format() {
@@ -327,8 +329,7 @@ mod tests {
         let dl = HttpPackageDownloader::new(PathBuf::from("/tmp/cache"))
             .with_custom_ca(Some(secret_path));
         let error = dl.build_agent().unwrap_err();
-        assert!(error.contains("failed to read custom CA certificate"));
-        assert!(!error.contains("SEGREDO"));
+        assert_eq!(error, Message::plain(MessageKey::CustomCaUnreadable));
     }
 
     #[test]
@@ -347,11 +348,11 @@ mod tests {
             .with_custom_ca(Some(invalid.clone()))
             .build_agent()
             .unwrap_err();
-        assert!(empty_error.contains("empty"));
-        assert!(
-            invalid_error.contains("no certificates")
-                || invalid_error.contains("invalid PEM")
-        );
+        assert_eq!(empty_error.key, MessageKey::CustomCaEmpty);
+        assert!(matches!(
+            invalid_error.key,
+            MessageKey::CustomCaNoCertificates | MessageKey::CustomCaInvalidPem
+        ));
 
         let _ = fs::remove_file(empty);
         let _ = fs::remove_file(invalid);

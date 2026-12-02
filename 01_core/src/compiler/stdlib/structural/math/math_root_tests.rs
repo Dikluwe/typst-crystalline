@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/math_root_tests.md
-//! @prompt-hash 4f189598
+//! @prompt-hash e44d459c
 //! @layer L1
 #![cfg(test)]
 //!
@@ -36,10 +36,10 @@ impl World for NullWorld {
         test_file_id()
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None

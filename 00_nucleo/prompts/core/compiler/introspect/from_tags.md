@@ -1,5 +1,5 @@
 # L0 — introspect/from_tags
-Hash do Código: ecb05cae
+Hash do Código: abb395bb
 
 ```text
 Núcleos Tekt:
@@ -315,3 +315,7 @@ ratification. No new public fields. Ordinary Styled/other callbacks keep their
 boundaries. Validate workspace/doctests/build/strict Clippy/Rustdoc/fmt/
 V1/V5/V15/V26/reverse and no V16 increase, under 12 GiB/High 8 GiB/swap0/jobs1 with
 heavy commands sequentially. RAM benefit requires measurement.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: b0f9e66d
+Hash do Código: 40c59eb3
 
 ## Evidence and classification
 
@@ -95,4 +95,4 @@ The complete original, measurements and partial supersessions are retained at `l
 
 The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-Batch `batch3` (ADR-0133) re-exports `not_valid_utf8_diags`, the `FileNotValidUtf8` diagnostic, so the bibliography loader reports an invalid UTF-8 file as `read` does. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch3` (ADR-0133) re-exports `not_valid_utf8_diags`, the `FileNotValidUtf8` diagnostic, so the bibliography loader reports an invalid UTF-8 file as `read` does. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

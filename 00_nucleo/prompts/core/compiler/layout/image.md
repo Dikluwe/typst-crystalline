@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: b436fe1d
+Hash do Código: 4687eab6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -193,4 +193,4 @@ Transport the approved selected image format and SVG provenance through existing
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): a decode failure is `FailedToDecodeImage`, with the decoder text as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): a decode failure is `FailedToDecodeImage`, with the decoder text as `External`. A failed SVG preparation is `FailedToDecodeImage` with the keyed preparation error as a `Nested` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

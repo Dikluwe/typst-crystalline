@@ -1,5 +1,5 @@
 # L0 — Bounded evaluation products across source revisions
-Hash do Código: bd549fd4
+Hash do Código: 6cf84495
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-root-retention.toml sha256:08e9f23ba773c1fd5ed43bf67a985c2593f0c002b0fb6084ef9f883a0ef020c7
@@ -277,3 +277,7 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 `00_nucleo/diagnostics/text-gradient-fill-package-2026-11-24.pt-BR.md`. Gradient text fill is outside the bounded style payload and stays cold.
 Verify a gradient case that asserts paint and a solid control.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

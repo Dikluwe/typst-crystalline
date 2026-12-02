@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/regex.md
-//! @prompt-hash c2f993e7
+//! @prompt-hash 009c9614
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -19,10 +19,22 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 /// Erro de construção de `Regex` — pattern inválida.
-#[derive(thiserror::Error, Debug)]
+///
+/// The payload is the regex engine's own text (external, ADR-0133): the
+/// language shows it verbatim.
+#[derive(Debug)]
 pub enum RegexError {
-    #[error("regex inválida: {0}")]
+    /// The pattern does not compile.
     Invalid(String),
+}
+
+impl RegexError {
+    /// The engine's text, shown verbatim.
+    pub fn text(&self) -> &str {
+        match self {
+            Self::Invalid(text) => text,
+        }
+    }
 }
 
 /// Wrapper L1 sobre `regex::Regex`. Hash/Eq/PartialEq via pattern.

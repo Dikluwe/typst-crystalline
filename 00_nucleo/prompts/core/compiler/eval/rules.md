@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 20cbfbac
+Hash do Código: 2c0727be
 
 
 **Layer:** L1
@@ -575,4 +575,4 @@ Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Ke
 
 The shared cast helpers (`type_mismatch`, `expected_length_error`, `edge_cast_error`, `break_policy_error`) build `ExpectedFound` with `TryLengthUnit`; `show_return_error` is `ShowRuleMustReturnContent`.
 
-The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

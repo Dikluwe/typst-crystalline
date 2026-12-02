@@ -1,5 +1,5 @@
 # L0 — infra/system-world/packages
-Hash do Código: b8719c73
+Hash do Código: 67b58b87
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/packages.rs`
@@ -55,3 +55,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Package errors are keyed: `PackageNotFound`, `PackageRootNotFound`, `PackageManifestMalformed` with `MissingField`, and the `FileError` of an unreadable manifest or entrypoint, so the text equals the vanilla's (it was Portuguese). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

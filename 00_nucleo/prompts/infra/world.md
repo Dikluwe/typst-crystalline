@@ -1,5 +1,5 @@
 # L0 — infra/world
-Hash do Código: 9df0a33c
+Hash do Código: 786566bd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb
@@ -202,3 +202,7 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 `SystemWorld::new` canonicalizes the root, so a relative or symlinked root and a relative input resolve the same files as absolute ones. A missing root reports `root directory not found (searched at <root as given>)`, and a main file outside the canonical root reports `source file must be contained in project root`. The transient eval and stdin worlds canonicalize their root when it exists.
 
 Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`SystemWorldError::message()` replaces its `Display` text (`MainFileNotFound`, `RootDirectoryNotFound`, `SourceOutsideRoot`, `IoError`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

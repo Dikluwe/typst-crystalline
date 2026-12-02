@@ -1,5 +1,5 @@
 # L0 — infra/plugin_host
-Hash do Código: e5695a34
+Hash do Código: 0f326c38
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/plugin_host.rs`
@@ -35,3 +35,7 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pl
 Verify this unit through its existing family/CLI tests when validating behavior.
 Ownership is strictly prompt-to-consumer 1:1 (ADR-0129); referenced owners do not share this prompt.
 Preserve existing public contracts, defaults and pipeline phases. Referenced child owners govern their own implementations; dependencies do not create shared ownership.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The plugin host's errors are keyed (see `contracts/plugin_host.md`); the instantiation and trap texts of the runtime stay `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

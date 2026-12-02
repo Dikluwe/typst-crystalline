@@ -1,5 +1,5 @@
 # L0 — paragraph
-Hash do Código: 6a7611ab
+Hash do Código: ba6e1909
 
 
 
@@ -203,3 +203,7 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 
 Forward the optional width witness to paragraph closure under the existing
 style chain. Restore the chain at the same boundary.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

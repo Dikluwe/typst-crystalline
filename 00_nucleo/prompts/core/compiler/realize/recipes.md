@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 8820fd35
+Hash do Código: 15709845
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -579,4 +579,4 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): the show depth limit is built by `show_rule_depth_exceeded_error` (`MaxShowRuleDepth` with its hints). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the show depth limit is built by `show_rule_depth_exceeded_error` (`MaxShowRuleDepth` with its hints). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

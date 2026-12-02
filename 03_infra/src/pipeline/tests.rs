@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 2153fdd2
+//! @prompt-hash cb4af765
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -83,11 +83,11 @@ impl World for MockWorld {
         if id == self.source.id() {
             Ok(self.source.clone())
         } else {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None
@@ -1357,10 +1357,10 @@ impl World for FontMockWorld {
         FileId::from_raw(NonZeroU16::new(1).unwrap())
     }
     fn source(&self, _: FileId) -> FileResult<Source> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, i: usize) -> Option<Font> {
         self.fonts.get(i).cloned().flatten()
@@ -3456,7 +3456,7 @@ fn expression_source_identity_document_program_runs_once() {
             self.inner.source(id)
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -3471,7 +3471,7 @@ fn expression_source_identity_document_program_runs_once() {
             &self,
             file: FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, String> {
+        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
             assert_eq!(file, self.main());
             Ok(typst_core::entities::path::RootedPath::new(
                 typst_core::entities::path::VirtualRoot::Project,
@@ -3481,7 +3481,7 @@ fn expression_source_identity_document_program_runs_once() {
         fn read_path(
             &self,
             _: &typst_core::entities::path::RootedPath,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             self.reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Ok(Arc::new(b"marker".to_vec()))
         }
@@ -6228,13 +6228,13 @@ fn lab_legacy_certificate_preserves_changing_world_reads() {
             &self,
             id: FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, String> {
+        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
             self.base.resolve_path(id, path)
         }
         fn read_path(
             &self,
             _path: &typst_core::entities::path::RootedPath,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             let value = self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
             Ok(Arc::new(value.to_string().into_bytes()))
         }

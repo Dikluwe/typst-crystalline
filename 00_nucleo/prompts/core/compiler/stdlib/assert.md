@@ -1,5 +1,5 @@
 # L0 — stdlib/assert
-Hash do Código: 6bdda717
+Hash do Código: cadbbdbf
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/assert.rs`
@@ -76,4 +76,4 @@ focused GREEN and unchanged final batch gates; ADR-0127 continuous parity flow.
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the errors of `assert`, `assert.eq` and `assert.ne` are keyed (`AssertionFailed`, `AssertionFailedMessage`, `EqualityAssertionFailed*`, `InequalityAssertionFailed*`, with the user's `message:` as an `External` argument), and the argument errors reuse `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the errors of `assert`, `assert.eq` and `assert.ne` are keyed (`AssertionFailed`, `AssertionFailedMessage`, `EqualityAssertionFailed*`, `InequalityAssertionFailed*`, with the user's `message:` as an `External` argument), and the argument errors reuse `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

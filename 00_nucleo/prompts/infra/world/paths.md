@@ -1,5 +1,5 @@
 # L0 — infra/system-world/paths
-Hash do Código: 568ea101
+Hash do Código: 16949f0e
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/paths.rs`
@@ -79,3 +79,7 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 An included or imported file that cannot be read for another reason reports `failed to load file (<reason>)`, like other file access.
 
 Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sources-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Path and file errors are keyed `Message`s (`CannotAccessFileSystem`, `PathEscapesRoot`, `PathBackslash`, the sandbox keys, and `FileError::message()` for a file that cannot be read) instead of text; the `failed to load file (...)` and `file not found (searched at ...)` wording comes from L2. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

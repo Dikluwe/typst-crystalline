@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bibliography.md
-//! @prompt-hash ed030526
+//! @prompt-hash e206fc4e
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -22,7 +22,7 @@ use hayagriva::citationberg::IndependentStyle;
 use crate::contracts::world::World;
 use crate::entities::bib_entry::BibEntry;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{external_diags, key_diags};
+use crate::compiler::stdlib::{key_diags, message_diags};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 
@@ -49,7 +49,7 @@ pub fn load_bib_entries_from_path(
 ) -> SourceResult<Vec<BibEntry>> {
     let bytes = world
         .read_bytes(current_file, path)
-        .map_err(|e| external_diags(Span::detached(), e))?;
+        .map_err(|e| message_diags(Span::detached(), e))?;
 
     let content = std::str::from_utf8(&bytes).map_err(|e| {
         crate::compiler::stdlib::not_valid_utf8_diags(&bytes, e.valid_up_to(), path)
@@ -117,7 +117,7 @@ fn load_csl_style_from_path(
 ) -> SourceResult<IndependentStyle> {
     let bytes = world
         .read_bytes(current_file, path)
-        .map_err(|e| external_diags(Span::detached(), e))?;
+        .map_err(|e| message_diags(Span::detached(), e))?;
 
     let content = std::str::from_utf8(&bytes).map_err(|e| {
         crate::compiler::stdlib::not_valid_utf8_diags(&bytes, e.valid_up_to(), path)
@@ -332,10 +332,10 @@ smith2024:
             self.main_id
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -351,18 +351,18 @@ smith2024:
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.files.get(path).cloned().ok_or_else(|| {
-                format!("failed to read CSL style file '{}': not found", path)
+                crate::entities::source_result::Message::external(format!("failed to read CSL style file '{}': not found", path))
             })
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| format!("path inválido: {e:?}"))?;
+                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -371,10 +371,10 @@ smith2024:
         fn read_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             let key = path.vpath().get_with_slash().trim_start_matches('/');
             self.files.get(key).cloned().ok_or_else(|| {
-                format!("failed to read CSL style file '{key}': not found")
+                crate::entities::source_result::Message::external(format!("failed to read CSL style file '{key}': not found"))
             })
         }
     }

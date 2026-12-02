@@ -1,5 +1,5 @@
 # L0 — core/entities/elements/math_accent_tests
-Hash do Código: 99382f90
+Hash do Código: 04843b00
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/entities/elements/math_accent_tests.rs`
@@ -30,3 +30,7 @@ credit.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/math_accent_tests.md`. Historical observations are not a new parity certification.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

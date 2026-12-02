@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/figure_image.md
-//! @prompt-hash 7daf2871
+//! @prompt-hash daad0a4c
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -498,20 +498,20 @@ use crate::entities::source_result::described;
             &self,
             _: crate::entities::file_id::FileId,
             _: &str,
-        ) -> Result<crate::entities::path::RootedPath, String> {
+        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
             panic!("Image bytes must not resolve a path")
         }
         fn read_path(
             &self,
             _: &crate::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
             panic!("Image bytes must not load a path")
         }
         fn read_bytes(
             &self,
             _: crate::entities::file_id::FileId,
             _: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, String> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
             panic!("Image bytes must not use a legacy path")
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {

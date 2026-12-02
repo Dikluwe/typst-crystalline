@@ -1,5 +1,5 @@
 # L0 — introspect
-Hash do Código: 1da3ba87
+Hash do Código: 3c62f8db
 
 ```text
 Núcleos Tekt:
@@ -330,4 +330,4 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): the test warning of `figure_warn` is built with `warn_diagnostic`, because the text-taking `Sink::warn_note` and `warn_note2` were removed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the test warning of `figure_warn` is built with `warn_diagnostic`, because the text-taking `Sink::warn_note` and `warn_note2` were removed. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

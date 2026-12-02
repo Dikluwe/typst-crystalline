@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/tests.md
-//! @prompt-hash e4d885d2
+//! @prompt-hash 48e106dd
 //! @layer L3
 //! @updated 2026-10-07
 
@@ -48,11 +48,11 @@ impl World for MockWorld {
         if id == self.main_id {
             Ok(self.source.clone())
         } else {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, _: usize) -> Option<Font> {
         None
@@ -78,7 +78,7 @@ fn mock_world_source_roundtrip() {
 fn mock_world_source_not_found_other_id() {
     let world = MockWorld::new("text");
     let other = FileId::from_raw(NonZeroU16::new(99).unwrap());
-    assert!(matches!(world.source(other), Err(FileError::NotFound)));
+    assert!(matches!(world.source(other), Err(FileError::NotFound(_))));
 }
 
 #[test]
@@ -134,7 +134,7 @@ fn system_world_source_not_found_unknown_id() {
     let dir = tempfile_write("main.typ", "text");
     let world = SystemWorld::new(dir.path(), "main.typ").unwrap();
     let unknown = FileId::from_raw(NonZeroU16::new(200).unwrap());
-    assert!(matches!(world.source(unknown), Err(FileError::NotFound)));
+    assert!(matches!(world.source(unknown), Err(FileError::NotFound(_))));
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn system_world_resolve_package_nao_preview_mensagem_vanilla() {
     let err = world.resolve_package(&spec).unwrap_err();
     // Vanilla `PackageError::NotFound` (typst-library/src/diag.rs):
     // `package not found (searched for @local/inexistente:1.0.0)`.
-    assert_eq!(err, "package not found (searched for @local/inexistente:1.0.0)");
+    assert_eq!(err.debug_description(), "PackageNotFound(@local/inexistente:1.0.0)");
 }
 
 #[test]
@@ -427,9 +427,9 @@ fn source_cache_preserves_first_read_and_first_error() {
     let id = world
         .register_file(missing.clone())
         .expect("valid registration test fixture");
-    assert!(matches!(world.source(id), Err(FileError::NotFound)));
+    assert!(matches!(world.source(id), Err(FileError::NotFound(_))));
     std::fs::write(missing, "appeared later").unwrap();
-    assert!(matches!(world.source(id), Err(FileError::NotFound)));
+    assert!(matches!(world.source(id), Err(FileError::NotFound(_))));
 }
 
 #[test]
@@ -490,8 +490,8 @@ fn rooted_paths_preserve_origin_and_reject_lexical_escape() {
     let path = world.resolve_path(other, "data.bin").unwrap();
     assert_eq!(world.read_path(&path).unwrap().as_slice(), b"local");
     assert_eq!(
-        world.resolve_path(world.main(), "../outside").unwrap_err(),
-        "path `\"../outside\"` would escape the project root"
+        world.resolve_path(world.main(), "../outside").unwrap_err().debug_description(),
+        "PathEscapesRoot(\"../outside\", project)"
     );
 }
 
@@ -663,11 +663,11 @@ fn expression_source_identity_exhaustion_never_overwrites_or_poisons() {
     let last = world.source_for_expression("42".into()).unwrap();
     assert_eq!(last.id().into_raw().get(), u16::MAX);
     assert!(
-        matches!(world.source_for_expression("0".into()), Err(FileError::Other(message)) if message == "FileId counter exhausted")
+        matches!(world.source_for_expression("0".into()), Err(FileError::Keyed(message)) if message.key == typst_core::entities::source_result::MessageKey::FileIdCounterExhausted)
     );
     let result = world.register_file(dir.path().join("new.typ"));
     assert!(
-        matches!(result, Err(FileError::Other(message)) if message == "FileId counter exhausted")
+        matches!(result, Err(FileError::Keyed(message)) if message.key == typst_core::entities::source_result::MessageKey::FileIdCounterExhausted)
     );
     assert_eq!(world.source(last.id()).unwrap().text(), "42");
     assert_eq!(world.file(last.id()).unwrap().as_slice(), b"42");
@@ -724,7 +724,7 @@ fn no_panic_source_registration_exhaustion_keeps_known_identity() {
     let slots_before = world.slots.lock().unwrap().len();
     assert_eq!(world.register_file(path), Ok(id));
     assert!(
-        matches!(world.register_file(dir.path().join("new.typ")), Err(FileError::Other(message)) if message == "FileId counter exhausted")
+        matches!(world.register_file(dir.path().join("new.typ")), Err(FileError::Keyed(message)) if message.key == typst_core::entities::source_result::MessageKey::FileIdCounterExhausted)
     );
     assert_eq!(world.slots.lock().unwrap().len(), slots_before);
     assert_eq!(world.path_to_id.lock().unwrap().len(), 1);
@@ -756,7 +756,7 @@ fn no_panic_source_registration_poison_does_not_publish_identity() {
         }
         let error = world.register_file(dir.path().join("new.typ")).unwrap_err();
         assert!(
-            matches!(error, FileError::Other(ref message) if message.ends_with("lock is poisoned"))
+            matches!(error, FileError::Keyed(ref message) if message.key == typst_core::entities::source_result::MessageKey::FileLockPoisoned)
         );
         if selected != "counter" {
             assert_eq!(*world.next_id.lock().unwrap(), 2);
@@ -776,10 +776,10 @@ fn no_panic_source_acquisition_and_expression_cache_poison_are_errors() {
     let world = SystemWorld::for_eval(dir.path());
     poison_source_lock(&world.slots);
     assert!(
-        matches!(world.source(world.main()), Err(FileError::Other(message)) if message == "source slots lock is poisoned")
+        matches!(world.source(world.main()), Err(error) if error == super::cache::poisoned("source slots"))
     );
     assert!(
-        matches!(world.source_for_expression("42".into()), Err(FileError::Other(message)) if message == "source slots lock is poisoned")
+        matches!(world.source_for_expression("42".into()), Err(error) if error == super::cache::poisoned("source slots"))
     );
     assert_eq!(*world.next_id.lock().unwrap(), 2);
     assert_eq!(world.read_cache.lock().unwrap().len(), 1);
@@ -787,10 +787,10 @@ fn no_panic_source_acquisition_and_expression_cache_poison_are_errors() {
     let world = SystemWorld::for_eval(dir.path());
     poison_source_lock(&world.read_cache);
     assert!(
-        matches!(world.file(world.main()), Err(FileError::Other(message)) if message == "source bytes cache lock is poisoned")
+        matches!(world.file(world.main()), Err(error) if error == super::cache::poisoned("source bytes cache"))
     );
     assert!(
-        matches!(world.source_for_expression("42".into()), Err(FileError::Other(message)) if message == "source bytes cache lock is poisoned")
+        matches!(world.source_for_expression("42".into()), Err(error) if error == super::cache::poisoned("source bytes cache"))
     );
     assert_eq!(*world.next_id.lock().unwrap(), 2);
     assert_eq!(world.slots.lock().unwrap().len(), 1);
@@ -803,7 +803,7 @@ fn metadata_dependencies_poison_is_an_error_without_recovery() {
     poison_source_lock(&world.path_to_id);
     assert_eq!(
         world.dependencies(),
-        Err(FileError::Other("file identity registry lock is poisoned".into()))
+        Err(super::cache::poisoned("file identity registry"))
     );
     assert!(world.path_to_id.is_poisoned());
     assert_eq!(*world.next_id.lock().unwrap(), 2);
@@ -817,7 +817,7 @@ fn metadata_path_poison_is_not_unknown_identity() {
     poison_source_lock(&world.slots);
     assert_eq!(
         world.path_of(world.main()),
-        Err(FileError::Other("source slots lock is poisoned".into()))
+        Err(super::cache::poisoned("source slots"))
     );
     assert!(world.slots.is_poisoned());
     assert!(world.path_to_id.lock().unwrap().is_empty());
@@ -831,7 +831,7 @@ fn metadata_relative_path_poison_cannot_fall_back_to_root() {
     poison_source_lock(&world.slots);
     assert_eq!(
         world.world_read_bytes(world.main(), "asset.txt"),
-        Err("source slots lock is poisoned".into())
+        Err(super::cache::poisoned("source slots").message())
     );
     assert!(world.path_to_id.lock().unwrap().is_empty());
 }
@@ -844,7 +844,7 @@ fn metadata_absolute_path_poison_cannot_fall_back_to_project() {
     poison_source_lock(&world.slots);
     assert_eq!(
         world.world_read_bytes(world.main(), "/asset.txt"),
-        Err("source slots lock is poisoned".into())
+        Err(super::cache::poisoned("source slots").message())
     );
     assert!(world.path_to_id.lock().unwrap().is_empty());
 }
@@ -856,7 +856,7 @@ fn metadata_rooted_resolution_reports_slot_poison() {
     poison_source_lock(&world.slots);
     assert_eq!(
         world.world_resolve_path(world.main(), "asset.txt"),
-        Err("source slots lock is poisoned".into())
+        Err(super::cache::poisoned("source slots").message())
     );
 }
 

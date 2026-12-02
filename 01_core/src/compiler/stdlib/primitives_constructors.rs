@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors.md
-//! @prompt-hash dc808d5b
+//! @prompt-hash 6a2730bf
 //! @layer L1
 //! @updated 2026-08-23
 //!
@@ -69,10 +69,10 @@ mod test_support {
             test_file_id()
         }
         fn source(&self, _: FileId) -> FileResult<Source> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None
@@ -87,11 +87,11 @@ mod test_support {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<Arc<Vec<u8>>, String> {
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.files
                 .get(path)
                 .cloned()
-                .ok_or_else(|| format!("ficheiro não encontrado: {}", path))
+                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
         }
     }
 

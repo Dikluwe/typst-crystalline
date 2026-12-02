@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/subtree_session.md
-//! @prompt-hash caf8da7d
+//! @prompt-hash fc5ec402
 //! @layer L1
 //! @updated 2026-11-12
 
@@ -605,11 +605,11 @@ mod tests {
             if self.available && id == self.source.id() {
                 Ok(self.source.clone())
             } else {
-                Err(FileError::NotFound)
+                Err(FileError::NotFound(Default::default()))
             }
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/tests.md
-//! @prompt-hash 9f19a001
+//! @prompt-hash ec6638fa
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -148,7 +148,7 @@ impl typst_core::contracts::world::World for FontWorld {
         unimplemented!()
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, idx: usize) -> Option<Font> {
         self.fonts.get(idx).cloned().flatten()
@@ -1214,7 +1214,7 @@ impl typst_core::contracts::world::World for CoverageWorld {
         unimplemented!()
     }
     fn file(&self, _: FileId) -> FileResult<Bytes> {
-        Err(FileError::NotFound)
+        Err(FileError::NotFound(Default::default()))
     }
     fn font(&self, idx: usize) -> Option<Font> {
         self.fonts.get(idx).cloned().flatten()

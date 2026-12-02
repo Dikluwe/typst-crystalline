@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/format.md
-//! @prompt-hash 3408d53d
+//! @prompt-hash eaf1d2af
 //! @layer L1
 //! @updated 2026-09-20
 
@@ -290,7 +290,7 @@ mod p1471_tests {
             Ok(self.source.clone())
         }
         fn file(&self, _: FileId) -> FileResult<Bytes> {
-            Err(FileError::NotFound)
+            Err(FileError::NotFound(Default::default()))
         }
         fn font(&self, _: usize) -> Option<Font> {
             None

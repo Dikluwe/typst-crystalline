@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/regex_constructor.md
-//! @prompt-hash 4ba0e203
+//! @prompt-hash cecb771b
 //! @layer L1
 //! @updated 2026-08-23
 
@@ -28,7 +28,7 @@ pub fn native_regex(
             Ok(re) => Ok(Value::Regex(re)),
             Err(e) => Err(vec![SourceDiagnostic::error(
                 args.span,
-                Message::new(MessageKey::External, vec![MessageArg::External(e.to_string())]),
+                Message::new(MessageKey::External, vec![MessageArg::External(e.text().to_string())]),
             )]),
         },
         [other] => Err(vec![SourceDiagnostic::error(

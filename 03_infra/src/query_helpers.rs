@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash 17bd2c31
+//! @prompt-hash dee650df
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -739,7 +739,8 @@ pub fn query_to_summary(
 #[derive(Debug)]
 pub enum CompiledQueryError {
     Compilation(Vec<SourceDiagnostic>),
-    Retrieval(String),
+    /// Reading the query result failed; the message is keyed (ADR-0133).
+    Retrieval(Message),
     /// The selector expression failed; its diagnostics are rendered in L2 (ADR-0133).
     Selector(Vec<SourceDiagnostic>),
     /// Reading the query result failed; its diagnostics are rendered in L2 (ADR-0133).
@@ -788,7 +789,7 @@ pub fn query_compiled_elements(
     };
     if matches!(&value, Value::Str(_) | Value::Regex(_)) {
         return (
-            Err(CompiledQueryError::Retrieval("text is not locatable".into())),
+            Err(CompiledQueryError::Retrieval(Message::plain(MessageKey::QueryTextNotLocatable))),
             warnings,
         );
     }
@@ -827,7 +828,7 @@ pub fn query_compiled_elements(
             Ok(values)
         }
         Ok(_) => {
-            Err(CompiledQueryError::Retrieval("query result is not an array".into()))
+            Err(CompiledQueryError::Retrieval(Message::plain(MessageKey::QueryResultNotArray)))
         }
         Err(errors) => Err(CompiledQueryError::Evaluation(errors)),
     };
@@ -1318,7 +1319,7 @@ mod compiled_query_tests {
         );
         let (result, _) = query_compiled_elements(&world, &source, "\"x\"");
         assert!(
-            matches!(result, Err(CompiledQueryError::Retrieval(message)) if message == "text is not locatable")
+            matches!(result, Err(CompiledQueryError::Retrieval(message)) if message.key == MessageKey::QueryTextNotLocatable)
         );
     }
 }

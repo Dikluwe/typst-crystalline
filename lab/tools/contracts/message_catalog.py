@@ -19,7 +19,10 @@ Usage: message_catalog.py [--json OUT] [--sample N --seed S] [--gate]
           `format!` template as a diagnostic message or hint (ADR-0133 section 4),
           the syntax layer included, or when non-test L3/L4 code passes one to
           `Message::external` (text of the compiler's own needs a key; `External`
-          is for text from outside the compiler). CI runs it through
+          is for text from outside the compiler), or when text travels outside
+          the `Message` channel (final batch D: `FileError::Other(<literal>)`,
+          `exit_argument_error(<literal>)`, `write_stderr("error: ...")` and
+          `#[error("...")]` in any non-test file of L1-L4). CI runs it through
           lab/tools/ci/check_message_keys.py.
 """
 
@@ -35,9 +38,26 @@ L1 = os.path.join(REPO, "01_core", "src")
 # L3 and L4 build diagnostics too (export, pipeline, CLI); their own text is
 # keyed like L1's (ADR-0133 section 5). `External` stays for text that comes
 # from outside the compiler.
-OUTER = [os.path.join(REPO, "03_infra", "src"), os.path.join(REPO, "04_wiring", "src")]
+OUTER = [
+    os.path.join(REPO, "02_shell", "src"),
+    os.path.join(REPO, "03_infra", "src"),
+    os.path.join(REPO, "04_wiring", "src"),
+]
 EXTERNAL_RE = re.compile(r"\bMessage::external\s*\(")
 VANILLA = os.path.join(REPO, "lab", "typst-original", "crates")
+
+# User-facing text that travels outside the `Message` channel (final batch D):
+# the text of an error, warning or hint passed to one of these as a literal or
+# a `format!` template needs a key. `write_stderr` only counts when the text
+# is an `error:`/`warning:` line (blank lines and progress lines are not
+# messages); `#[error("...")]` is a `thiserror` display text.
+SURFACE_CALLS = [
+    (re.compile(r"\bFileError::Other\s*\("), "FileError::Other", False),
+    (re.compile(r"\bexit_argument_error\s*\("), "exit_argument_error", False),
+    (re.compile(r"\bwrite_stderr\s*\("), "write_stderr", True),
+]
+THISERROR_RE = re.compile(r"#\[error\(\s*\"")
+REPORT_LINE_RE = re.compile(r"^\s*(error|warning):")
 
 # Calls that build diagnostics and which arguments carry message text.
 # `None` means: every argument that is a literal or a format template.
@@ -395,6 +415,51 @@ def scan_external(bases):
     return found
 
 
+def scan_surfaces(bases):
+    """Non-test sites outside the `Message` channel that carry the compiler's
+    own text: `FileError::Other(<literal>)`, `exit_argument_error(<literal>)`,
+    `write_stderr("error: ...")` and `#[error("...")]`."""
+    found = []
+    for base in bases:
+        for root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d != "tests"]
+            for f in files:
+                if not f.endswith(".rs") or f.endswith("tests.rs") or f.endswith("_tests.rs"):
+                    continue
+                path = os.path.join(root, f)
+                with open(path) as handle:
+                    src = strip_tests(handle.read())
+                for m in THISERROR_RE.finditer(src):
+                    found.append({
+                        "owner": os.path.relpath(path, REPO),
+                        "line": src.count("\n", 0, m.start()) + 1,
+                        "call": "#[error]",
+                        "kind": "literal",
+                        "text": "thiserror display text",
+                    })
+                for regex, name, only_report_lines in SURFACE_CALLS:
+                    for m in regex.finditer(src):
+                        args, _ = split_args(src, m.end() - 1)
+                        if not args:
+                            continue
+                        expr = args[0].strip()
+                        if expr.startswith("&"):
+                            expr = expr[1:].strip()
+                        kind, text = message_of(expr)
+                        if kind == "dynamic" or not text.strip():
+                            continue
+                        if only_report_lines and not REPORT_LINE_RE.match(text):
+                            continue
+                        found.append({
+                            "owner": os.path.relpath(path, REPO),
+                            "line": src.count("\n", 0, m.start()) + 1,
+                            "call": name,
+                            "kind": kind,
+                            "text": normalize(text),
+                        })
+    return found
+
+
 PORTUGUESE = re.compile(r"[ãõçáéíóúâêô]|\b(não|recebeu|espera|esperava|requer|exige|deve|inválid|suporta|argumento|nomeado|passo)\b", re.I)
 
 
@@ -417,13 +482,17 @@ def classify(found, known):
 
 def gate(base=L1, out=sys.stdout, outer=None):
     """ADR-0133 section 4: 0 when no L1 site passes text as a message and no
-    L3/L4 site passes the compiler's own text to `Message::external`, else 1.
+    L3/L4 site passes the compiler's own text to `Message::external`, and no
+    site outside the `Message` channel carries the compiler's own text
+    (`FileError::Other`, `exit_argument_error`, `write_stderr("error: ...")`,
+    `#[error("...")]`), else 1.
     `outer` lists the L3/L4 directories (the repository's by default, none when
     `base` is not the repository's L1)."""
     if outer is None:
         outer = OUTER if base == L1 else []
     sites = [f for f in scan_l1(base) if f["kind"] in ("literal", "template")]
     sites += scan_external(outer)
+    sites += scan_surfaces([base] + list(outer))
     for f in sites:
         print(f'{f["owner"]}:{f["line"]}\t{f["call"]}\t{f["kind"]}\t{f["text"]!r}', file=out)
     if sites:

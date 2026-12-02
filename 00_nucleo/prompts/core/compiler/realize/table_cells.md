@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: b798cc38
+Hash do Código: 52e36195
 
 
 
@@ -907,3 +907,7 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 D. The resolved table cell carries its own per-side specification and the per-cell table specification from arrays, functions and sides dictionaries. A table sides dictionary folds over the default stroke; array and function results do not.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

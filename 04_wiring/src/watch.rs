@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/watch.md
-//! @prompt-hash 0dfd023f
+//! @prompt-hash 18a378ec
 //! @layer L4
 //! @updated 2026-10-08
 
@@ -10,16 +10,15 @@ use super::{
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::world_types::{FileError, FileResult};
 use typst_shell::cli::{OutputFormat, WatchIntent};
 use typst_shell::duration::{format_watch_line, WatchStatus};
 
 pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Error>> {
     if intent.compile.output == Path::new("-") {
-        diagnostics::write_stderr(
-            "error: watch requires a file output; stdout is not supported\n",
-        )
-        .map_err(|error| vec![error])?;
+        diagnostics::write_error(&Message::plain(MessageKey::WatchRequiresFileOutput), &[])
+            .map_err(|error| vec![error])?;
         return Ok(ExitCode::from(2));
     }
 
@@ -42,9 +41,13 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                 Some(server)
             }
             Err(error) => {
-                diagnostics::write_stderr(&format!(
-                    "error: failed to start local server: {error}\n"
-                ))
+                diagnostics::write_error(
+                    &Message::new(
+                        MessageKey::FailedToStartLocalServer,
+                        vec![diagnostics::os_error(&error)],
+                    ),
+                    &[],
+                )
                 .map_err(|error| vec![error])?;
                 return Ok(ExitCode::from(2));
             }
@@ -111,9 +114,13 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                 Ok(armed) => armed,
                 Err(errors) => {
                     for error in errors {
-                        diagnostics::write_stderr(&format!(
-                            "error: failed to finalize watch dependencies: {error}\n"
-                        ))
+                        diagnostics::write_error(
+                            &Message::new(
+                                MessageKey::FailedToFinalizeWatchDependencies,
+                                vec![diagnostics::file_error(&error)],
+                            ),
+                            &[],
+                        )
                         .map_err(|error| vec![error])?;
                     }
                     return Ok(ExitCode::from(2));
@@ -177,10 +184,16 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                     inputs,
                     outputs,
                 ) {
-                    diagnostics::write_stderr(&format!(
-                        "error: failed to write dependencies {}: {error}\n",
-                        path.display()
-                    ))
+                    diagnostics::write_error(
+                        &Message::new(
+                            MessageKey::FailedToWriteDependencies,
+                            vec![
+                                MessageArg::Text(path.display().to_string()),
+                                diagnostics::os_error(&error),
+                            ],
+                        ),
+                        &[],
+                    )
                     .map_err(|error| vec![error])?;
                 }
             }
@@ -210,10 +223,15 @@ fn failed_publication(
     discard: impl FnOnce() -> Result<(), Vec<std::io::Error>>,
     mut report: impl FnMut(&str) -> std::io::Result<()>,
 ) -> Vec<std::io::Error> {
-    let primary_message = format!(
-        "error: failed to replace {} atomically: {}\n",
-        destination.display(),
-        publication_error
+    let primary_message = diagnostics::error_report(
+        &Message::new(
+            MessageKey::FailedToReplaceAtomically,
+            vec![
+                MessageArg::Text(destination.display().to_string()),
+                diagnostics::os_error(&publication_error),
+            ],
+        ),
+        &[],
     );
     let mut errors = vec![publication_error];
     if let Err(cleanup_errors) = discard() {
@@ -224,7 +242,14 @@ fn failed_publication(
         return errors;
     }
     let reporting_error = errors.iter().skip(1).find_map(|error| {
-        report(&format!("error: failed to discard watch staging: {error}\n")).err()
+        report(&diagnostics::error_report(
+            &Message::new(
+                MessageKey::FailedToDiscardWatchStaging,
+                vec![diagnostics::os_error(error)],
+            ),
+            &[],
+        ))
+        .err()
     });
     if let Some(error) = reporting_error {
         errors.push(error);
@@ -281,8 +306,9 @@ fn with_dependencies<T>(
         Err(error) => {
             let mut errors = vec![error];
             if let Err(error) = discard() {
-                errors.push(FileError::Other(format!(
-                    "failed to discard watch staging: {error}"
+                errors.push(FileError::Keyed(Message::new(
+                    MessageKey::FailedToDiscardWatchStaging,
+                    vec![diagnostics::os_error(&error)],
                 )));
             }
             Err(errors)
@@ -614,7 +640,7 @@ mod metadata_tests {
             server.publish_html("previous valid HTTP");
             let called = Cell::new(false);
             let error =
-                FileError::Other("file identity registry lock is poisoned".into());
+                FileError::Other(None);
             let outcome = with_dependencies(
                 Err(error.clone()),
                 &input,
@@ -666,7 +692,7 @@ mod metadata_tests {
         let root = std::env::temp_dir()
             .join(format!("tekt-metadata-discard-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let error = FileError::Other("graph acquisition failed".into());
+        let error = FileError::Other(None);
         let armed = Cell::new(false);
         let outcome = with_dependencies(
             Err(error.clone()),
@@ -680,7 +706,7 @@ mod metadata_tests {
         assert_eq!(errors.first(), Some(&error));
         assert_eq!(errors.len(), 2);
         assert!(
-            matches!(&errors[1], FileError::Other(message) if message.starts_with("failed to discard watch staging:"))
+            matches!(&errors[1], FileError::Keyed(message) if message.key == MessageKey::FailedToDiscardWatchStaging)
         );
         assert!(!armed.get());
         assert!(root.is_dir());

@@ -1,5 +1,5 @@
 # L0 — Project template materialization
-Hash do Código: 66ea9fcf
+Hash do Código: 9fff6357
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/project_init.rs`
@@ -79,3 +79,7 @@ Initialization failure prints `error: {error}` to stderr and exits 1; argument p
 Use local template fixtures for explicit/versionless selection, default destination, matching identity, template-only copying, existing destination refusal, missing template, unsafe paths/symlinks and cleanup after a mid-copy failure. Test preview latest-version selection independently of cache contents. Preserve established messages; machine-dependent paths are substituted, not frozen globally.
 
 No filesystem logic enters L1 or L2. CLI changes, downloader implementation and changes to public acceptance/defaults require their respective owners and ADR-0127 approval. This specification does not add a command or reopen an implementation gate.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`initialize` returns `Result<InitResult, Message>`: the project-init keys (`DestinationAlreadyExists`, `Template...`, `FailedToCreateStaging`, `FailedToFinalizeProject`, `PackageCacheUnavailable`, `PackageDataUnavailable`, `ManifestNoPackageSection`, ...) and `PackageNotFound`; OS text stays `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

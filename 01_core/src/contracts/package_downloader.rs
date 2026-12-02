@@ -1,16 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/contracts/package_downloader.md
-//! @prompt-hash 7a77880e
+//! @prompt-hash 5e38c090
 //! @layer L1
 //! @updated 2026-07-15
 //!
 //! Contrato puro para download de pacotes Typst. A rede e o filesystem
 //! ficam em L3; L1 só declara o trait e os tipos de erro de domínio.
 
-use std::fmt;
 use std::path::PathBuf;
 
 use crate::entities::package_spec::{PackageSpec, PackageVersion};
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Capacidade de descarregar um pacote para um directório local.
 ///
@@ -44,8 +44,8 @@ pub enum PackageDownloadError {
     NetworkError {
         /// URL que falhou.
         url: String,
-        /// Causa legível.
-        cause: String,
+        /// The cause as a keyed message (ADR-0133).
+        cause: Message,
     },
     /// Erro de I/O ao gravar ou mover o pacote localmente.
     IoError {
@@ -56,39 +56,41 @@ pub enum PackageDownloadError {
     },
 }
 
-impl fmt::Display for PackageDownloadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl PackageDownloadError {
+    /// The error as a keyed message, for L2 to render (ADR-0133).
+    pub fn message(&self) -> Message {
         match self {
-            Self::NotFound(spec) => {
-                write!(f, "package not found (searched for {spec})")
-            }
-            Self::VersionNotFound { spec, latest } => {
-                write!(
-                    f,
-                    "package found, but version {} does not exist (latest is {latest})",
-                    spec.version
-                )
-            }
-            Self::NetworkError { cause, .. } => {
-                write!(f, "failed to download package ({cause})")
-            }
-            Self::IoError { path, cause } => {
-                write!(
-                    f,
-                    "failed to download package (I/O at {}: {cause})",
-                    path.display()
-                )
-            }
+            Self::NotFound(spec) => Message::new(
+                MessageKey::PackageNotFound,
+                vec![MessageArg::Text(spec.to_string())],
+            ),
+            Self::VersionNotFound { spec, latest } => Message::new(
+                MessageKey::PackageVersionNotFound,
+                vec![
+                    MessageArg::Text(spec.version.to_string()),
+                    MessageArg::Text(latest.to_string()),
+                ],
+            ),
+            Self::NetworkError { cause, .. } => Message::new(
+                MessageKey::FailedToDownloadPackage,
+                vec![MessageArg::Nested(Box::new(cause.clone()))],
+            ),
+            Self::IoError { path, cause } => Message::new(
+                MessageKey::FailedToDownloadPackageIo,
+                vec![
+                    MessageArg::Text(path.display().to_string()),
+                    MessageArg::External(cause.clone()),
+                ],
+            ),
         }
     }
 }
-
-impl std::error::Error for PackageDownloadError {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::entities::package_spec::{PackageSpec, PackageVersion};
+use crate::entities::source_result::{MessageArg, MessageKey};
 
     #[test]
     fn package_download_error_display_not_found() {
@@ -98,7 +100,7 @@ mod tests {
             version: PackageVersion { major: 1, minor: 0, patch: 0 },
         };
         let err = PackageDownloadError::NotFound(spec);
-        assert!(err.to_string().contains("package not found"));
+        assert_eq!(err.message().key, MessageKey::PackageNotFound);
     }
 
     #[test]
@@ -112,8 +114,11 @@ mod tests {
             spec,
             latest: PackageVersion { major: 0, minor: 5, patch: 8 },
         };
-        let msg = err.to_string();
-        assert!(msg.contains("does not exist"));
-        assert!(msg.contains("latest is 0.5.8"));
+        let msg = err.message();
+        assert_eq!(msg.key, MessageKey::PackageVersionNotFound);
+        assert_eq!(
+            msg.args,
+            vec![MessageArg::Text("99.99.99".into()), MessageArg::Text("0.5.8".into())]
+        );
     }
 }

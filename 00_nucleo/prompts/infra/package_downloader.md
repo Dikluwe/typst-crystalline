@@ -1,5 +1,5 @@
 # L0 — HTTP preview package downloader
-Hash do Código: 22057f95
+Hash do Código: 55a664ad
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/package_downloader.rs`
@@ -36,3 +36,7 @@ Preserve PackageDownloadError distinctions and their existing L1 display contrac
 ## Verification boundary
 
 Existing tests check registry paths and custom-CA failures. The loopback TLS probe may report only PermissionDenied at bind as missing environmental capability; other bind errors fail. Once listening, handshake, trust-chain, hostname, timeout and HTTP assertions are mandatory. Do not substitute public network access for the local probe.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`build_agent` and `latest_version` return a keyed `Message` (`CustomCa...`, `FailedToReadPackageIndex`, `FailedToDownloadPackageIndex`, `PackageIndexInvalid`); download failures carry a `Message` cause. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

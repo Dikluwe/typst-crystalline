@@ -1,5 +1,5 @@
 # L0 — Shell CLI parsing and semantic serialization
-Hash do Código: 58940739
+Hash do Código: 573bd05f
 
 
 **Layer:** L2
@@ -852,3 +852,7 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 `compile`, `watch` and `eval` accept `--diagnostic-format human|short` (env `TYPST_DIAGNOSTIC_FORMAT`, default human), `--ignore-system-fonts` (env `TYPST_IGNORE_SYSTEM_FONTS`), `--ignore-embedded-fonts` (env `TYPST_IGNORE_EMBEDDED_FONTS`), `--creation-timestamp` (env `SOURCE_DATE_EPOCH`, Unix seconds) and `-j/--jobs` (positive integer, no observable effect). `--features` also reads `TYPST_FEATURES`. `compile` and `watch` accept `--deps FILE` with `--deps-format json|zero|make` (default json) and the hidden deprecated `--make-deps FILE`, which means make format and adds the warning `--make-deps is deprecated, use --deps and --deps-format instead`. `eval` accepts `--root`, `--input`, `--font-path` and `--target paged|html` (default paged). `fonts` accepts `--ignore-embedded-fonts`. The intents carry these raw choices to L4; L2 performs no I/O.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The command line's own errors are keyed: `--pages` value errors are an `ArgumentError` carrying `PageRangeEmpty`, `PageRangeNeedsBound`, `PageRangeEndBeforeStart`, `PageRangeSingleHyphen`, `PageNumbersStartAtOne` and `InvalidPageNumber`; `--document-id` and `--input` errors use `InvalidDocumentId` and `InvalidInputEntry`; `serialize_eval` and `serialize_query` return a `CliError` (keys `CannotPrintInRawFormat`, `RawFormatOnlyStringsAndBytes`, `ExpectedExactlyOneElement`, `NoSuchFieldForElement`, `FailedToSerializeResult`), and `query_deprecation_hint` returns a `Message` (`UseCommandInstead`). The type named in the raw-format error is the language's (`integer`, not `int`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — infra/system-world/tests
-Hash do Código: 30c7bde3
+Hash do Código: 43aefadf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb
@@ -101,3 +101,7 @@ or broadening/loss of existing diagnostics or negative controls.
 ## Approved World metadata integration controls
 
 The approved metadata proposal is pinned in `lab/results/world-metadata-errors-2026-10-22/approval.json`. Healthy dependency results and directory/path lookup fixtures must explicitly require successful Result acquisition while retaining all existing content, identity, source-session and dependency assertions. Test registry and slot poison without catching production panics or reusing poisoned state; assert exact existing FileError errors, unknown-id versus poison distinction, no mutation, and no silent root/empty-graph fallback. Record an actual runtime RED before changing implementations. No other public API, phase, flag or diagnostic policy change is authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — stdlib/ref
-Hash do Código: e29bf58c
+Hash do Código: 5d6999dc
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/ref.rs`
@@ -20,4 +20,4 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch4`: the errors of `ref()` are keyed (`ExpectedFound`, `Expected`, `MissingArgument`, with the vanilla hint `TryLabelFunction` for an empty string). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch4`: the errors of `ref()` are keyed (`ExpectedFound`, `Expected`, `MissingArgument`, with the vanilla hint `TryLabelFunction` for an empty string). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

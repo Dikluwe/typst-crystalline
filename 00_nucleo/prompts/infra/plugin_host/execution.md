@@ -1,5 +1,5 @@
 # L0 — infra/plugin_host/execution
-Hash do Código: 8cd6ac64
+Hash do Código: 64291f46
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/plugin_host/execution.rs`
@@ -28,3 +28,7 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pl
 Verify this unit through its existing family/CLI tests when validating behavior.
 Ownership is strictly prompt-to-consumer 1:1 (ADR-0129); referenced owners do not share this prompt.
 Preserve existing public contracts, defaults and pipeline phases. Referenced child owners govern their own implementations; dependencies do not create shared ownership.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`call` and `transition` report the keyed plugin errors (`PluginFunctionNotFound`, `PluginParamNotI32`, `PluginResultNotOneI32`, `PluginTakes...Given`, `PluginPanicked`, `PluginOutOfBounds`, `PluginErroredWith`, `PluginErroredNoMessage`, `PluginProtocolViolated`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

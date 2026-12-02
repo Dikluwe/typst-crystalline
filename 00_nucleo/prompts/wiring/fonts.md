@@ -1,5 +1,5 @@
 # L0 — wiring/fonts
-Hash do Código: 244dbe09
+Hash do Código: 23e974a2
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/fonts.rs`
@@ -64,3 +64,7 @@ no suppression or weakened assertion is authorized.
 `fonts --ignore-embedded-fonts` leaves out the embedded fonts.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`fonts` reports `FailedToWriteFontList` as a keyed error. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

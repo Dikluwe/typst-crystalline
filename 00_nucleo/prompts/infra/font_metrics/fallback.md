@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/fallback
-Hash do Código: 12eefa2f
+Hash do Código: a691dcbf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -494,3 +494,7 @@ legacy. Os hits da tabela certificada devem devolver a largura shaped já
 observada antes desse lock e dessa chave. Ausência/refusa mantém a
 medição anterior, inclusive tracking, fallback, estilo efetivo e tamanho
 explícito do argumento. O caminho genérico do fechamento continua vigente.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

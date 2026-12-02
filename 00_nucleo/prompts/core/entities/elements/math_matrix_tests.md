@@ -1,5 +1,5 @@
 # L0 — core/entities/elements/math_matrix_tests
-Hash do Código: db5f93ef
+Hash do Código: 38e8b274
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/entities/elements/math_matrix_tests.rs`
@@ -61,3 +61,7 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

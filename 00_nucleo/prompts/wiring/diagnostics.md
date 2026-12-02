@@ -1,5 +1,5 @@
 # L0 — wiring/diagnostics
-Hash do Código: c34e3dfb
+Hash do Código: 200eb7c4
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/diagnostics.rs`
@@ -131,3 +131,7 @@ Only the described private exceptional-I/O assumptions are superseded.
 `prepare` and `prepare_with_primary` take the diagnostic format; the short format uses `format_diagnostic_short` for every diagnostic.
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+`error_report`, `write_error`, `html_experimental_warning` and `bundle_experimental_warning` build the command line's own report lines from keyed messages through L2's `format_cli_report`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

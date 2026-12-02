@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/world/cache.md
-//! @prompt-hash d72ee7c4
+//! @prompt-hash a927f785
 //! @layer L3
 //! @updated 2026-10-08
 
@@ -10,20 +10,44 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use typst_core::entities::file_id::FileId;
 use typst_core::entities::source::Source;
-use typst_core::entities::source_result::SourceResult;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use typst_core::entities::world_types::{Bytes, FileError, FileResult};
 
 /// `Source::new` numbers spans in `2..2^47`, so its only error
 /// (`SourceSpansNotNumberable`) needs a tree of more than 2^47 nodes, which no
 /// address space holds. The path cannot reach the user. The diagnostics are
-/// keyed (ADR-0133) and L3 cannot render them, so this returns a fixed,
-/// key-free `FileError` instead of formatting the message.
+/// keyed (ADR-0133) and L3 cannot render them, so this returns a fixed
+/// `FileError` of its own key instead.
 pub(super) fn source_from_result(result: SourceResult<Source>) -> FileResult<Source> {
-    result.map_err(|_| FileError::Other("source spans cannot be numbered".to_owned()))
+    result.map_err(|_| FileError::Keyed(Message::plain(MessageKey::SourceSpansNotNumbered)))
 }
 
-fn poisoned(resource: &str) -> FileError {
-    FileError::Other(format!("{resource} lock is poisoned"))
+pub(super) fn poisoned(resource: &str) -> FileError {
+    FileError::Keyed(Message::new(
+        MessageKey::FileLockPoisoned,
+        vec![MessageArg::Name(resource.to_owned())],
+    ))
+}
+
+/// The error of the identity counter running out.
+fn counter_exhausted() -> FileError {
+    FileError::Keyed(Message::plain(MessageKey::FileIdCounterExhausted))
+}
+
+/// The language's `FileError::from_io`: the OS error mapped to its variant;
+/// the OS's own text stays external.
+pub(super) fn file_error_from_io(error: &std::io::Error, path: &Path) -> FileError {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => FileError::NotFound(path.to_path_buf()),
+        _ if path.is_dir() => FileError::IsDirectory,
+        std::io::ErrorKind::PermissionDenied => FileError::AccessDenied,
+        std::io::ErrorKind::InvalidData
+            if error.to_string().contains("stream did not contain valid UTF-8") =>
+        {
+            FileError::InvalidUtf8
+        }
+        _ => FileError::Other(Some(Message::external(error.to_string()))),
+    }
 }
 
 /// Slot de source com carregamento lazy e thread-safe.
@@ -75,16 +99,8 @@ impl SourceSlot {
     pub(super) fn get(&self) -> FileResult<Source> {
         self.source
             .get_or_init(|| {
-                let text = std::fs::read_to_string(&self.path).map_err(|e| {
-                    if e.kind() == std::io::ErrorKind::NotFound {
-                        FileError::NotFound
-                    } else if self.path.is_dir() {
-                        // The language reports `failed to load file (is a directory)`.
-                        FileError::Other("is a directory".to_owned())
-                    } else {
-                        FileError::Other(e.to_string())
-                    }
-                })?;
+                let text = std::fs::read_to_string(&self.path)
+                    .map_err(|e| file_error_from_io(&e, &self.path))?;
                 if let Some(session) = &self.session {
                     if let Ok(path) = self.path.canonicalize() {
                         return session.get_or_parse(path, self.id, text);
@@ -121,10 +137,10 @@ impl SystemWorld {
         let raw = u16::try_from(*next)
             .ok()
             .and_then(NonZeroU16::new)
-            .ok_or_else(|| FileError::Other("FileId counter exhausted".into()))?;
+            .ok_or_else(counter_exhausted)?;
         let advanced = next
             .checked_add(1)
-            .ok_or_else(|| FileError::Other("FileId counter exhausted".into()))?;
+            .ok_or_else(counter_exhausted)?;
         let id = FileId::from_raw(raw);
         let mut slots = self.slots.lock().map_err(|_| poisoned("source slots"))?;
         slots.insert(
@@ -147,11 +163,11 @@ impl SystemWorld {
         let raw = u16::try_from(*next)
             .ok()
             .and_then(NonZeroU16::new)
-            .ok_or_else(|| FileError::Other("FileId counter exhausted".into()))?;
+            .ok_or_else(counter_exhausted)?;
         let id = FileId::from_raw(raw);
         let advanced = next
             .checked_add(1)
-            .ok_or_else(|| FileError::Other("FileId counter exhausted".into()))?;
+            .ok_or_else(counter_exhausted)?;
         let bytes = Arc::new(text.as_bytes().to_vec());
         let source = source_from_result(Source::new_with_parser(
             id,
@@ -195,16 +211,7 @@ impl SystemWorld {
     /// **P876** — Lê bytes do disco e embrulha o erro no formato usado por
     /// `file()` (vanilla `FileError`).
     fn load_file_bytes(&self, path: &Path) -> FileResult<Arc<Vec<u8>>> {
-        let data = std::fs::read(path).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                FileError::NotFound
-            } else if path.is_dir() {
-                // The language reports `failed to load file (is a directory)`.
-                FileError::Other("is a directory".to_owned())
-            } else {
-                FileError::Other(e.to_string())
-            }
-        })?;
+        let data = std::fs::read(path).map_err(|e| file_error_from_io(&e, path))?;
         Ok(Arc::new(data))
     }
 
@@ -222,7 +229,7 @@ impl SystemWorld {
             .map_err(|_| poisoned("source slots"))?
             .get(&id)
             .map(|s| s.path.clone())
-            .ok_or(FileError::NotFound)?;
+            .ok_or_else(|| FileError::NotFound(PathBuf::new()))?;
         let arc = self.load_file_bytes(&path)?;
         cache.insert(id, Arc::clone(&arc));
         Ok(arc)
@@ -235,7 +242,7 @@ impl SystemWorld {
             .map_err(|_| poisoned("source slots"))?
             .get(&id)
             .cloned();
-        slot.ok_or(FileError::NotFound)?.get()
+        slot.ok_or_else(|| FileError::NotFound(PathBuf::new()))?.get()
     }
 
     pub(super) fn world_file(&self, id: FileId) -> FileResult<Bytes> {

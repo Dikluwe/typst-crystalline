@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 444927ea
+Hash do Código: adefcc49
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1247,4 +1247,4 @@ The test helpers that render a keyed message as `Key(args)` cover the new `Messa
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `finalC`: The text helper of the L3 tests describes a keyed message through `Message::debug_description`, because `Message` has no `Display` outside the tests of L1. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `finalC`: The text helper of the L3 tests describes a keyed message through `Message::debug_description`, because `Message` has no `Display` outside the tests of L1. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

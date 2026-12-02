@@ -1,5 +1,5 @@
 # L0 — Regression tests for borrowed semantic JSON emission
-Hash do Código: 4c401b7d
+Hash do Código: ac074798
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic_json_tests.rs`
@@ -31,3 +31,7 @@ Cover both compact and pretty. The output must remain independently owned after
 input destruction. Tests must reject silently wrong order, duplicates, precision,
 nonfinite handling or swallowed child errors. No wall-clock assertions, fault
 injection cfg, mutants or benchmark tooling belongs in this productive test file.
+
+## Diagnostic catalog migration (ADR-0133)
+
+The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
