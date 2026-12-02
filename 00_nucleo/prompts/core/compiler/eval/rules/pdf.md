@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/pdf — PDF option validation
-Hash do Código: e0424c71
+Hash do Código: af243b1c
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/pdf.rs`

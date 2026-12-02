@@ -216,7 +216,7 @@ pub(in crate::compiler) fn prepare(
                 .custom("figure.numbering")
                 .is_none_or(|value| !matches!(value, Value::None))
             {
-                return Err(vec![SourceDiagnostic::error_key(content.source_span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureSupplementRequired, vec![]))]);
+                return Err(vec![SourceDiagnostic::error(content.source_span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureSupplementRequired, vec![]))]);
             } else {
                 Some(Content::Empty)
             }
@@ -323,9 +323,9 @@ pub(in crate::compiler) fn placement_from_value(
             Ok(FigurePlacement::Bottom)
         }
         Value::Align(Align2D { h: None, v: Some(VAlign::Horizon) }) => {
-            Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureFloatPlacementVertical, vec![]))])
+            Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureFloatPlacementVertical, vec![]))])
         }
-        Value::Align(_) => Err(vec![SourceDiagnostic::error_key(
+        Value::Align(_) => Err(vec![SourceDiagnostic::error(
             span,
             crate::entities::source_result::Message::new(
                 crate::entities::source_result::MessageKey::ExpectedTopHorizonBottomFound,

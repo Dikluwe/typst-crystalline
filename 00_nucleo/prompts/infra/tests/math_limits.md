@@ -1,5 +1,5 @@
 # L0 — Public math limits integration tests
-Hash do Código: ecd2f79f
+Hash do Código: 9ba4c7ef
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_limits.rs`

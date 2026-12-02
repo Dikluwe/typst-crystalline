@@ -280,7 +280,7 @@ mod tests {
             );
             assert!(
                 errors[0]
-                    .keyed_hints
+                    .hints
                     .iter()
                     .any(|hint| hint.key == crate::entities::source_result::MessageKey::TryEnablingBundleTarget),
                 "{target:?}: {errors:?}"

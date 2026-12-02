@@ -55,13 +55,13 @@ pub fn native_path(
     let value = match args.items.as_slice() {
         [value] => value,
         [] => {
-            return Err(vec![SourceDiagnostic::error_key(
+            return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
                 Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("path".into())]),
             )])
         }
         _ => {
-            return Err(vec![SourceDiagnostic::error_key(
+            return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
                 Message::new(MessageKey::UnexpectedArgument, vec![]),
             )])
@@ -71,13 +71,13 @@ pub fn native_path(
         Value::Path(path) => Ok(Value::Path(path.clone())),
         Value::Str(path) => world.resolve_path(current_file, path).map(Value::Path).map_err(
             |message| {
-                vec![SourceDiagnostic::error_key(
+                vec![SourceDiagnostic::error(
                     Span::detached(),
                     Message::new(MessageKey::External, vec![MessageArg::External(message)]),
                 )]
             },
         ),
-        other => Err(vec![SourceDiagnostic::error_key(
+        other => Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(
                 MessageKey::ExpectedFound,

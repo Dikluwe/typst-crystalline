@@ -228,7 +228,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            error[0].keyed.as_ref().map(|message| message.key),
+            Some(error[0].message.key),
             Some(typst_core::entities::source_result::MessageKey::MustBeInOutline)
         );
     }
@@ -326,7 +326,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(
-            error[0].keyed,
+            Some(error[0].message.clone()),
             Some(typst_core::entities::source_result::Message::new(
                 typst_core::entities::source_result::MessageKey::ExpectedFound,
                 vec![

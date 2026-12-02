@@ -19,7 +19,7 @@ pub(super) const INT_ARG: &[&str] = &["integer"];
 
 /// A keyed error (ADR-0133) at `span`.
 pub(super) fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(span, Message::new(key, args))
+    SourceDiagnostic::error(span, Message::new(key, args))
 }
 
 /// A keyed error without arguments, as the diagnostics list of a result.
@@ -211,7 +211,7 @@ impl DecNum {
 
 pub(super) fn decimal_and_float(span: Span) -> Vec<SourceDiagnostic> {
     vec![keyed(span, MessageKey::CannotApplyDecimalFloat, vec![])
-        .with_hint_key(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]
+        .with_hint(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]
 }
 
 #[cfg(test)]

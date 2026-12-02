@@ -56,11 +56,11 @@ pub(crate) fn eval_show_rule(
         match ident.as_str() {
             "page" => {
                 engine.sink.warn_diagnostic(
-                    SourceDiagnostic::warning_key(
+                    SourceDiagnostic::warning(
                         rule_span,
                         Message::new(MessageKey::ShowPageUnsupported, vec![]),
                     )
-                    .with_hint_key(Message::new(MessageKey::TryCustomizePagesSet, vec![])),
+                    .with_hint(Message::new(MessageKey::TryCustomizePagesSet, vec![])),
                 );
                 return Ok(Value::None);
             }
@@ -80,12 +80,12 @@ pub(crate) fn eval_show_rule(
                 );
                 if is_set_block_spacing {
                     engine.sink.warn_diagnostic(
-                        SourceDiagnostic::warning_key(
+                        SourceDiagnostic::warning(
                             rule_span,
                             Message::new(MessageKey::ShowParSetBlockNoEffect, vec![]),
                         )
-                        .with_hint_key(Message::new(MessageKey::TryParSpacing, vec![]))
-                        .with_hint_key(Message::new(MessageKey::ParagraphsNotBlocks, vec![])),
+                        .with_hint(Message::new(MessageKey::TryParSpacing, vec![]))
+                        .with_hint(Message::new(MessageKey::ParagraphsNotBlocks, vec![])),
                     );
                     return Ok(Value::None);
                 }

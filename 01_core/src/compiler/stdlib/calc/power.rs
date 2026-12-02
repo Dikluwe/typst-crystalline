@@ -39,7 +39,7 @@ pub(crate) fn calc_pow(
                     MessageArg::Type("decimal".into()),
                 ],
             )
-            .with_hint_key(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryCastingDecimalToFloat, vec![]))]);
         }
     };
     let base_zero = match base {
@@ -257,7 +257,7 @@ mod v16_power_tests {
             "ExpectedFound(integer|float, decimal)"
         );
         assert_eq!(
-            diagnostics[0].keyed_hints,
+            diagnostics[0].hints,
             vec![Message::new(MessageKey::TryCastingDecimalToFloat, vec![])]
         );
     }
@@ -309,7 +309,7 @@ mod v16_power_tests {
             super::super::described(&diagnostics[0]),
             "CannotApplyDecimalFloat"
         );
-        assert_eq!(diagnostics[0].keyed_hints.len(), 1);
+        assert_eq!(diagnostics[0].hints.len(), 1);
     }
 
     #[test]

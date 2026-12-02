@@ -44,11 +44,11 @@ fn at(key: MessageKey, line_or_row: usize, column_or_row: usize) -> Message {
 
 /// `cell would conflict with header also spanning row {row}` with its hint.
 pub(super) fn header_conflict_diag(span: crate::entities::span::Span, row: usize) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(
+    SourceDiagnostic::error(
         span,
         Message::new(MessageKey::CellConflictsWithHeader, vec![MessageArg::Int(row as i64)]),
     )
-    .with_hint_key(plain(MessageKey::TryMovingCellOrHeader))
+    .with_hint(plain(MessageKey::TryMovingCellOrHeader))
 }
 use crate::entities::span::Span;
 
@@ -231,7 +231,7 @@ fn place_indexed(
     groups: &mut [super::grid::row_groups::OrderedGroup],
 ) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
     if num_cols == 0 {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             plain(MessageKey::GridNeedsColumn),
         )]);
@@ -395,7 +395,7 @@ fn place_indexed(
             group.start = usize::MAX;
             group.end = 0;
             cursor = row.checked_mul(num_cols).ok_or_else(|| {
-                vec![SourceDiagnostic::error_key(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
+                vec![SourceDiagnostic::error(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
             })?;
         }
         let group_index = groups
@@ -405,7 +405,7 @@ fn place_indexed(
         let (x, y, cs, rs, span) = fields(cell);
         let colspan = cs.unwrap_or(1).max(1);
         let rowspan = rs.unwrap_or(1).max(1);
-        let fail = |message: Message| vec![SourceDiagnostic::error_key(span, message)];
+        let fail = |message: Message| vec![SourceDiagnostic::error(span, message)];
         if group_index.is_none() {
             if let Some(row) = y {
                 let end = row
@@ -426,8 +426,8 @@ fn place_indexed(
             )));
         }
         let badspan = || {
-            vec![SourceDiagnostic::error_key(span, plain(MessageKey::CellColspanExceeds))
-                .with_hint_key(plain(MessageKey::TryPlacingCellElsewhere))]
+            vec![SourceDiagnostic::error(span, plain(MessageKey::CellColspanExceeds))
+                .with_hint(plain(MessageKey::TryPlacingCellElsewhere))]
         };
         if colspan > num_cols
             || x.is_some_and(|c| c.checked_add(colspan).is_none_or(|end| end > num_cols))
@@ -458,14 +458,14 @@ fn place_indexed(
                 };
                 let c = if table {
                     c.ok_or_else(|| {
-                        vec![SourceDiagnostic::error_key(
+                        vec![SourceDiagnostic::error(
                             span,
                             Message::new(
                                 MessageKey::CellRowFull,
                                 vec![MessageArg::Int(r as i64)],
                             ),
                         )
-                        .with_hint_key(plain(MessageKey::TrySpecifyingCellOrder))]
+                        .with_hint(plain(MessageKey::TrySpecifyingCellOrder))]
                     })?
                 } else {
                     c.unwrap_or(0)
@@ -540,11 +540,11 @@ fn place_indexed(
                 let c = col + col_offset;
                 if used {
                     let diag = if r == row && c == col {
-                        SourceDiagnostic::error_key(span, at(MessageKey::SecondCellAtPosition, c, r))
-                            .with_hint_key(plain(MessageKey::TrySpecifyingCellOrder))
+                        SourceDiagnostic::error(span, at(MessageKey::SecondCellAtPosition, c, r))
+                            .with_hint(plain(MessageKey::TrySpecifyingCellOrder))
                     } else {
-                        SourceDiagnostic::error_key(span, at(MessageKey::CellSpansPlacedCell, c, r))
-                            .with_hint_key(plain(MessageKey::TrySpecifyingOrderOrSpan))
+                        SourceDiagnostic::error(span, at(MessageKey::CellSpansPlacedCell, c, r))
+                            .with_hint(plain(MessageKey::TrySpecifyingOrderOrSpan))
                     };
                     return Err(vec![diag]);
                 }
@@ -617,7 +617,7 @@ fn place_indexed(
         occupied
             .try_reserve(minimum_rows.saturating_sub(occupied.len()))
             .map_err(|_| {
-                vec![SourceDiagnostic::error_key(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
+                vec![SourceDiagnostic::error(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
             })?;
         ensure_rows(&mut occupied, minimum_rows, num_cols);
         for (row, line) in occupied.iter().enumerate() {

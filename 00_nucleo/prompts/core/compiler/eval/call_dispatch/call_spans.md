@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/call_spans
-Hash do Código: 41e0679d
+Hash do Código: ecc0b401
 
 ## Ownership and evidence
 

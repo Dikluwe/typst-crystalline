@@ -60,7 +60,7 @@ pub(super) fn layout_mixed_source_parts<M: FontMetrics, S: ImageSizer>(
             pass.invalid = true;
         }
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteCountInvalid, vec![])),
+            crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteCountInvalid, vec![])),
         );
         return;
     }
@@ -543,7 +543,7 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
                         pass.invalid = true;
                     }
                     layouter.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteInvalid, vec![])),
+                        crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteInvalid, vec![])),
                     );
                     layouter.layout_content(part);
                 }

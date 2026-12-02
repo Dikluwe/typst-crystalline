@@ -1295,11 +1295,11 @@ fn apply_set_rule(
                                 engine.styles.push_custom("par.justify", Value::Bool(b));
                             if b {
                                 engine.sink.warn_diagnostic(
-                                    SourceDiagnostic::warning_key(
+                                    SourceDiagnostic::warning(
                                         arg.value_span,
                                         Message::new(MessageKey::ParGlobalSelectionPartial, vec![]),
                                     )
-                                    .with_hint_key(Message::new(
+                                    .with_hint(Message::new(
                                         MessageKey::ParGlobalSelectionHint,
                                         vec![],
                                     )),
@@ -1483,11 +1483,11 @@ fn warn_no_effect(
         .as_deref()
         .map_or_else(|| element.to_owned(), |name| format!("{element}.{name}"));
     engine.sink.warn_diagnostic(
-        SourceDiagnostic::warning_key(
+        SourceDiagnostic::warning(
             arg.span.or(span),
             Message::new(MessageKey::SetPropertyNoEffect, vec![MessageArg::Text(property)]),
         )
-        .with_hint_key(Message::new(MessageKey::SetDeclarationIgnored, vec![])),
+        .with_hint(Message::new(MessageKey::SetDeclarationIgnored, vec![])),
     );
 }
 

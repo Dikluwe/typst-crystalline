@@ -81,12 +81,12 @@ pub fn native_selector(
 
 /// A keyed error without arguments at `span`.
 fn plain(span: Span, key: MessageKey) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(span, Message::new(key, vec![]))]
+    vec![SourceDiagnostic::error(span, Message::new(key, vec![]))]
 }
 
 /// `expected {accepted}, found {type of found}`, at no particular span.
 fn expected_found(accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(
+    vec![SourceDiagnostic::error(
         Span::detached(),
         Message::new(
             MessageKey::ExpectedFound,
@@ -102,7 +102,7 @@ fn expected_found(accepted: &[&str], found: &Value) -> Vec<SourceDiagnostic> {
 /// first parameter not given when too few, otherwise an unexpected argument.
 fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
     match names.get(given) {
-        Some(name) => vec![SourceDiagnostic::error_key(
+        Some(name) => vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())]),
         )],
@@ -112,7 +112,7 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
 
 /// A string selector that names no element kind.
 fn unknown_kind(kind: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(
+    vec![SourceDiagnostic::error(
         Span::detached(),
         Message::new(MessageKey::UnknownSelectorKind, vec![MessageArg::Text(kind.to_string())]),
     )]
@@ -491,12 +491,12 @@ mod batch_f_tests {
             } else {
                 Message::new(MessageKey::UnexpectedArgument, vec![])
             };
-            assert_eq!(errors[0].keyed, Some(expected));
+            assert_eq!(Some(errors[0].message.clone()), Some(expected));
             assert!(errors[0].span.is_detached());
         }
         let errors = parse_selector_arg(&[Value::Int(7)]).unwrap_err();
         assert_eq!(
-            errors[0].keyed,
+            Some(errors[0].message.clone()),
             Some(Message::new(
                 MessageKey::ExpectedFound,
                 vec![
@@ -550,7 +550,7 @@ mod batch_f_tests {
         )
         .unwrap_err();
         assert_eq!(
-            errors[0].keyed.as_ref().map(|message| message.key),
+            Some(errors[0].message.key),
             Some(MessageKey::OnlyElementFunctionsAsSelectors)
         );
     }

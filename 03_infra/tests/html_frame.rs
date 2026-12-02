@@ -46,32 +46,8 @@ fn compile(source_text: &str, features: Features) -> Result<String, String> {
     compile_to_html_string_with_features(&world, &source, features)
         .0
         .map_err(|errors| {
-            errors.iter().map(describe).collect::<Vec<_>>().join("\n")
+            errors.iter().map(|error| error.message.to_string()).collect::<Vec<_>>().join("\n")
         })
-}
-
-/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
-fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
-    if message.args.is_empty() {
-        return message.key.name().to_string();
-    }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
 }
 
 fn html(source: &str) -> String {
@@ -202,7 +178,7 @@ fn p1424_html_literal_sem_frame_e_unresolved_fail_closed() {
     let error = typst_infra::export::export_html(&unresolved)
         .expect_err("exporter sem resolvedor não pode omitir HtmlFrame");
     assert!(
-        error.message.contains("frame") || error.message.contains("resolve"),
+        error.message.to_string().contains("frame") || error.message.to_string().contains("resolve"),
         "diagnóstico explícito ausente: {error:?}"
     );
 }

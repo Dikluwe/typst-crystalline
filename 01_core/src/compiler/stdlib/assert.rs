@@ -73,7 +73,7 @@ pub fn native_assert(
             ),
             None => Message::new(MessageKey::AssertionFailed, vec![]),
         };
-        return Err(vec![SourceDiagnostic::error_key(args.span, msg)]);
+        return Err(vec![SourceDiagnostic::error(args.span, msg)]);
     }
 
     Ok(Value::None)

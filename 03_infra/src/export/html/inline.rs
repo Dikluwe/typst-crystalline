@@ -4,6 +4,7 @@
 //! @layer L3
 //! @updated 2026-10-07
 
+use typst_core::entities::source_result::Message;
 use super::encoding::{escape_attribute, escape_text, raw_text, title_text_with_context};
 use super::table::html_table;
 use super::tags::{RAW_TEXT_TAGS, VOID_TAGS};
@@ -101,7 +102,7 @@ pub(super) fn inline_with_context(
                 let tokens = numeric_typc_tokens(&atom.text).ok_or_else(|| {
                     SourceDiagnostic::error(
                         Span::detached(),
-                        "HTML export does not yet support this content",
+                        Message::external("HTML export does not yet support this content"),
                     )
                 })?;
                 let mut code = String::from("<code data-lang=\"typc\">");
@@ -130,7 +131,7 @@ pub(super) fn inline_with_context(
             } else {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    "HTML export does not yet support this content",
+                    Message::external("HTML export does not yet support this content"),
                 ));
             }
         }
@@ -205,7 +206,7 @@ pub(super) fn inline_with_context(
             None => {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    "html.frame must be resolved by the HTML compilation pipeline",
+                    Message::external("html.frame must be resolved by the HTML compilation pipeline"),
                 ))
             }
         },
@@ -233,7 +234,7 @@ pub(super) fn inline_with_context(
                 if elem.body.content().is_some() {
                     return Err(SourceDiagnostic::error(
                         Span::detached(),
-                        "HTML void elements must not have children",
+                        Message::external("HTML void elements must not have children"),
                     ));
                 }
                 context.observe_object();
@@ -270,7 +271,7 @@ pub(super) fn inline_with_context(
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                "HTML export does not yet support this content",
+                Message::external("HTML export does not yet support this content"),
             ))
         }
     })

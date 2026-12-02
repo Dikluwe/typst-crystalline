@@ -1,5 +1,5 @@
 # L0 — Query parsing, summaries and located results
-Hash do Código: 39a4518b
+Hash do Código: 20b73429
 
 
 **Layer:** L3

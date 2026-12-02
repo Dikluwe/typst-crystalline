@@ -392,7 +392,7 @@ pub(super) fn collect_planned_root(
                     )
                 {
                     let location = location.ok_or_else(|| {
-                        vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
+                        vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
                     })?;
                     out.push(FigureCounterDemand {
                         key: super::figure_counters::figure_counter_key(kind),

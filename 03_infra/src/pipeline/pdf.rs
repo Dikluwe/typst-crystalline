@@ -6,6 +6,7 @@
 //!
 //! Possui todas as fachadas PDF, os resolvedores documentais e o dispatch font-aware. Conserva os wrappers de compatibilidade, DocumentID, StreamMode, tagged, pretty, pages, standard, diagnósticos UA-1, attachments e oráculo. Recebe o documento paginado pelo owner próprio.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 
 /// Pipeline completo `Source` → bytes PDF.
@@ -201,17 +202,17 @@ pub(super) fn resolve_pdf_pages_and_tags(
         (None, PdfTagged::Explicit(true)) => {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "cannot enable tagged PDF and export a page range",
+                Message::external("cannot enable tagged PDF and export a page range"),
             )]);
         }
         (None, PdfTagged::Auto) => (
             PdfTags::Disabled,
             vec![SourceDiagnostic::warning(
                 Span::detached(),
-                "exporting a page range disables PDF tagging",
+                Message::external("exporting a page range disables PDF tagging"),
             )
-            .with_hint("the resulting PDF will be inaccessible")
-            .with_hint("set `pdf(tagged: false)` to silence this warning")],
+            .with_hint(Message::external("the resulting PDF will be inaccessible"))
+            .with_hint(Message::external("set `pdf(tagged: false)` to silence this warning"))],
         ),
     };
 
@@ -262,17 +263,17 @@ pub(super) fn resolve_pdf_pages_tags_and_standards(
             // `resolve_pdf_pages_and_tags` já produziu no ramo `Auto` +
             // `pages` — reaproveitada aqui sem recalcular (contrato do L0).
             let caused_by_pages = diagnostics.iter().any(|d| {
-                d.message.contains("exporting a page range disables PDF tagging")
+                d.message.to_string().contains("exporting a page range disables PDF tagging")
             });
             let mut diag = SourceDiagnostic::error(
                 Span::detached(),
-                format!(
+                Message::external(format!(
                     "cannot set `pdf(tagged: false)` when exporting a {name} document"
-                ),
+                )),
             );
             if caused_by_pages {
                 diag = diag
-                    .with_hint("using `pdf(pages: ...)` implies `pdf(tagged: false)`");
+                    .with_hint(Message::external("using `pdf(pages: ...)` implies `pdf(tagged: false)`"));
             }
             return Err(vec![diag]);
         }
@@ -299,9 +300,9 @@ fn require_ua1_document_title(
         Some(
             SourceDiagnostic::error(
                 Span::detached(),
-                "PDF/UA-1 error: missing document title",
+                Message::external("PDF/UA-1 error: missing document title"),
             )
-            .with_hint("set the title with `set document(title: [...])`"),
+            .with_hint(Message::external("set the title with `set document(title: [...])`")),
         )
     } else {
         None
@@ -337,8 +338,8 @@ pub(super) fn require_ua1_image_alt(
     }
     if doc.pages.iter().any(|page| missing(&page.items)) {
         Some(
-            SourceDiagnostic::error(Span::detached(), "PDF/UA-1 error: missing alt text")
-                .with_hint("make sure your images and equations have alt text"),
+            SourceDiagnostic::error(Span::detached(), Message::external("PDF/UA-1 error: missing alt text"))
+                .with_hint(Message::external("make sure your images and equations have alt text")),
         )
     } else {
         None
@@ -362,7 +363,7 @@ pub(super) fn validate_pdf_document(
         if !attachment_paths.insert(attachment.path.clone()) {
             return Some(SourceDiagnostic::error(
                 Span::detached(),
-                format!("attempted to attach file {} twice", attachment.path),
+                Message::external(format!("attempted to attach file {} twice", attachment.path)),
             ));
         }
     }

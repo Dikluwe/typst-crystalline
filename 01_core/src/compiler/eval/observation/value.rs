@@ -394,18 +394,14 @@ impl ObservationEq for crate::entities::source_result::SourceDiagnostic {
             span: _,
             message: _,
             hints: _,
-            keyed: _,
-            keyed_hints: _,
             trace: _,
         } = self;
         ObservationRelation::Same
             .and(self.severity.observation_relation(&other.severity))
             .and(self.span.observation_relation(&other.span))
-            .and(self.message.observation_relation(&other.message))
-            .and(self.hints.observation_relation(&other.hints))
             // ADR-0133: keys and typed arguments hold only strings and integers.
-            .and(ObservationRelation::exact(self.keyed == other.keyed))
-            .and(ObservationRelation::exact(self.keyed_hints == other.keyed_hints))
+            .and(ObservationRelation::exact(self.message == other.message))
+            .and(ObservationRelation::exact(self.hints == other.hints))
             .and(self.trace.observation_relation(&other.trace))
     }
 }

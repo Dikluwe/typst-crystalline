@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/datetime
-Hash do Código: 787d6519
+Hash do Código: d1417b6d
 
 **Baseline**: vanilla ratificado `a51e02804`
 

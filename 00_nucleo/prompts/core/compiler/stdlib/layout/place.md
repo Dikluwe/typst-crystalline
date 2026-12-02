@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/place — place and flush
-Hash do Código: 2df5829c
+Hash do Código: 598275d0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/place-coordinate-origin.toml sha256:b9012d07e2d22b7c3984963a6d4e90eedbb9b925280f4136f8db8aaa9459bbc8

@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/radial
-Hash do Código: 0dce8208
+Hash do Código: 4e7f32fa
 
 ## Ownership and evidence
 

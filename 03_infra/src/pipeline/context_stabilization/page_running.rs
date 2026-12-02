@@ -4,6 +4,7 @@
 //! @layer L3
 //! @updated 2026-10-21
 
+use typst_core::entities::source_result::Message;
 use super::*;
 use std::num::NonZeroUsize;
 use typst_core::compiler::introspect::page_running::{
@@ -1128,7 +1129,7 @@ impl Session<'_> {
         if !warnings.is_empty() {
             return Err(vec![SourceDiagnostic::error(
                 self.source.root().span(),
-                "source plan preparation unexpectedly produced diagnostics",
+                Message::external("source plan preparation unexpectedly produced diagnostics"),
             )]);
         }
         self.running.body = Some(body?);
@@ -1657,7 +1658,7 @@ impl Session<'_> {
             if callbacks.passes == 8 && !callbacks.closed {
                 return Err(vec![SourceDiagnostic::error(
                     self.source.root().span(),
-                    "layout callbacks did not converge",
+                    Message::external("layout callbacks did not converge"),
                 )]);
             }
             let sealed = self.current_running_store()?;
@@ -1724,7 +1725,7 @@ impl Session<'_> {
                         if callbacks.passes == 8 {
                             return Err(vec![SourceDiagnostic::error(
                                 self.source.root().span(),
-                                "layout callbacks did not converge",
+                                Message::external("layout callbacks did not converge"),
                             )]);
                         }
                         callbacks.passes += 1;

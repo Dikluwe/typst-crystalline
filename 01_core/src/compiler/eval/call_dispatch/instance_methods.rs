@@ -470,7 +470,7 @@ mod v16_c_structural_tests {
                 let result = try_instance_method(call, scopes, ctx, engine, &mut cached);
                 if matches!(&before, Value::State(_) | Value::Counter(_)) {
                     let errors = result.unwrap_err();
-                    assert!(!errors[0].message.contains("argument executed"));
+                    assert!(!errors[0].described().contains("argument executed"));
                     assert!(errors[0].described().contains("__missing"));
                 } else {
                     assert!(result.unwrap().is_none());

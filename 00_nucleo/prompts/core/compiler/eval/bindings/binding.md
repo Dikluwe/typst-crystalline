@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/binding
-Hash do Código: 74749416
+Hash do Código: 6355b18a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/binding.rs`

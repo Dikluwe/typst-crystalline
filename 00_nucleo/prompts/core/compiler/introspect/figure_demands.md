@@ -1,5 +1,5 @@
 # L0 — Figure figure demands
-Hash do Código: cf9d9f9e
+Hash do Código: 4eb904f3
 
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/introspect/figure_demands.rs`.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/identity
-Hash do Código: 6618cfc6
+Hash do Código: 220b27f7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8

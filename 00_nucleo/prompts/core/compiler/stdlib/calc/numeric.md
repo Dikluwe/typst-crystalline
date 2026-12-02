@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/numeric
-Hash do Código: dbb5363f
+Hash do Código: 3d00f70d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/numeric.rs`

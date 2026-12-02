@@ -6,6 +6,7 @@
 
 use super::document::PREFIX;
 use super::*;
+use crate::pipeline::tests::Described;
 use std::sync::Arc;
 use typst_core::entities::html::{HtmlAttrs, HtmlElem};
 
@@ -94,7 +95,7 @@ fn p1171_1_void_nao_fecha_e_rejeita_body() {
         typst_core::entities::html::HtmlBody::Content(Box::new(Content::text("X"))),
     )));
     assert_eq!(
-        export_html(&with_body).unwrap_err().message,
+        export_html(&with_body).unwrap_err().described(),
         "HTML void elements must not have children"
     );
 }
@@ -299,12 +300,12 @@ fn p1178_1_rejeita_html_e_body_com_siblings() {
     };
     let html = Content::sequence(vec![Content::text("A"), empty("html")]);
     assert_eq!(
-        export_html(&html).unwrap_err().message,
+        export_html(&html).unwrap_err().described(),
         "`<html>` element must be the only element in the document"
     );
     let bodies = Content::sequence(vec![empty("body"), empty("body")]);
     assert_eq!(
-        export_html(&bodies).unwrap_err().message,
+        export_html(&bodies).unwrap_err().described(),
         "`<body>` element must be the only element in the document"
     );
 }
@@ -336,7 +337,7 @@ fn p1178_1_title_usa_texto_pre_escapable_raw() {
         ))),
     )));
     assert_eq!(
-        export_html(&invalid).unwrap_err().message,
+        export_html(&invalid).unwrap_err().described(),
         "HTML raw text element cannot have non-text children"
     );
 }
@@ -381,7 +382,7 @@ fn resolved_frame_is_inserted_once_without_text_escape() {
     let frame =
         Content::HtmlFrame(Arc::new(HtmlFrameElem { body: Content::text("frame") }));
     assert_eq!(
-        export_html(&frame).unwrap_err().message,
+        export_html(&frame).unwrap_err().described(),
         "html.frame must be resolved by the HTML compilation pipeline"
     );
     let calls = Cell::new(0);
@@ -564,7 +565,7 @@ fn smartquote_semantic_html_title_custom_escape_and_raw_guard() {
         HtmlBody::Content(Box::new(Content::smartquote(true))),
     )));
     assert_eq!(
-        export_html(&script).unwrap_err().message,
+        export_html(&script).unwrap_err().described(),
         "HTML raw text element cannot have non-text children"
     );
 }

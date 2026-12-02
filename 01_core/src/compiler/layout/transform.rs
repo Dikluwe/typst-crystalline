@@ -479,7 +479,7 @@ fn layout_native<M: FontMetrics, S: ImageSizer>(
                 (Some(x), None) => (x, x),
                 (None, Some(y)) => (y, y),
                 (None, None) => {
-                    l.layout_errors.push(SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TransformBothAuto, vec![])));
+                    l.layout_errors.push(SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TransformBothAuto, vec![])));
                     return;
                 }
             };

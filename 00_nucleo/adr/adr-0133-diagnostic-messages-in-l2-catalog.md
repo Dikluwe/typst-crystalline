@@ -87,6 +87,8 @@ Each migrated owner:
 
 Owners whose messages change observable text follow ADR-0127 per package. The legacy fields are removed when the count reaches zero.
 
+The count reached zero and the legacy fields were removed in batch `finalB` (2026-12-02): `SourceDiagnostic` now has one `message: Message` and `hints: Vec<Message>`, the text constructors are gone, `error_key`, `warning_key` and `with_hint_key` became `error`, `warning` and `with_hint`, and L2 has no legacy fallback. Text that L3 and L4 still build in English (export, pipeline and CLI diagnostics) travels as `External` messages (`Message::external`), shown verbatim and not translated; giving those their own keys remains open work.
+
 ## Consequences
 
 **Positive**

@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: a525d069
+Hash do Código: b436fe1d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7

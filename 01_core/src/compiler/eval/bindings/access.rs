@@ -39,7 +39,7 @@ pub(super) fn missing_key(span: Span, key: &str) -> Vec<SourceDiagnostic> {
         MessageKey::DictMissingKey,
         vec![MessageArg::Repr(format!("{key:?}"))],
     )
-    .with_hint_key(Message::new(MessageKey::UseInsertToAddValues, vec![]))]
+    .with_hint(Message::new(MessageKey::UseInsertToAddValues, vec![]))]
 }
 
 /// **P772r** — erro de variável desconhecida, paridade vanilla
@@ -66,7 +66,7 @@ pub(in crate::compiler::eval) fn unknown_variable(
         } else {
             MessageKey::TrySpacesAroundMinus
         };
-        diag.with_hint_key(Message::new(
+        diag.with_hint(Message::new(
             key,
             vec![MessageArg::Text(name.replace('-', " - "))],
         ))
@@ -198,7 +198,7 @@ pub(super) fn access_dict<'s>(
                     MessageKey::FieldsNotYetMutable,
                     vec![MessageArg::Type(ty.to_string())],
                 )
-                .with_hint_key(Message::new(
+                .with_hint(Message::new(
                     MessageKey::TryCreatingNewWithField,
                     vec![MessageArg::Type(ty.to_string())],
                 ))]),

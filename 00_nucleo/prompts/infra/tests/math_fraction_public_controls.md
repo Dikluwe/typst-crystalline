@@ -1,5 +1,5 @@
 # L0 — Public math fraction integration controls
-Hash do Código: bbc6a334
+Hash do Código: dbfec6a3
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_public_controls.rs`

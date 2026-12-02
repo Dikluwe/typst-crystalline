@@ -300,7 +300,7 @@ impl P1293HtmlCallSpans {
     }
 
     /// `unexpected` names the argument an "unexpected argument" error reports,
-    /// read from the diagnostic's key or, for legacy text, its message.
+    /// read from the diagnostic's key.
     pub(super) fn anchor(&self, args: &Args, unexpected: Option<&str>) -> Span {
         if self.has_spread {
             return args.span;

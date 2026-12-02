@@ -421,7 +421,7 @@ impl Str<'_> {
                     {
                         Some(c) => out.push(c),
                         Option::None => {
-                            return Err(vec![SourceDiagnostic::error_key(
+                            return Err(vec![SourceDiagnostic::error(
                                 span,
                                 Message::new(
                                     MessageKey::InvalidUnicodeCodepoint,

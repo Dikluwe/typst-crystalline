@@ -59,8 +59,8 @@ pub fn native_document(
     };
     if ctx.target != crate::compiler::eval::EvalTarget::Bundle {
         return Err(vec![key_diag(args.span, MessageKey::DocumentBundleOnly, vec![])
-            .with_hint_key(Message::new(MessageKey::TryEnablingBundleTarget, vec![]))
-            .with_hint_key(Message::new(MessageKey::TrySetDocumentRule, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryEnablingBundleTarget, vec![]))
+            .with_hint(Message::new(MessageKey::TrySetDocumentRule, vec![]))]);
     }
     let format = match args.named.get("format") {
         None => None,
@@ -190,7 +190,7 @@ fn diagnostic_type_name(value: &Value) -> &str {
 fn normalize_bundle_path(path: &str) -> SourceResult<EcoString> {
     if path.contains('\\') {
         return Err(vec![key_diag(Span::detached(), MessageKey::PathContainsBackslash, vec![])
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::UseForwardSlashes,
                 vec![MessageArg::Text(path.replace('\\', "/"))],
             ))]);

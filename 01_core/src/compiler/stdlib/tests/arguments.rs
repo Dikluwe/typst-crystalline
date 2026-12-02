@@ -13,7 +13,7 @@ fn expect_no_named_retorna_err_com_named_arg() {
     let result: SourceResult<()> = expect_no_named(&a.named);
     assert!(result.is_err());
     let diagnostic = &result.unwrap_err()[0];
-    let keyed = diagnostic.keyed.as_ref().expect("keyed diagnostic");
+    let keyed = &diagnostic.message;
     assert_eq!(keyed.key, MessageKey::UnexpectedNamedArgument);
     assert_eq!(keyed.args, vec![MessageArg::Name("foo".into())]);
 }

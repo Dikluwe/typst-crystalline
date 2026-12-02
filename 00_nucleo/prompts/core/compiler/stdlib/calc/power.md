@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/power
-Hash do Código: 49d2545d
+Hash do Código: e48a315d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/power.rs`

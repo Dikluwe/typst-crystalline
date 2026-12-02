@@ -41,7 +41,7 @@ impl FontVariations {
         let dict = match value {
             Value::Dict(d) => d,
             other => {
-                return Err(vec![SourceDiagnostic::error_key(
+                return Err(vec![SourceDiagnostic::error(
                     span,
                     expected_found("dictionary", other),
                 )]);
@@ -58,9 +58,9 @@ impl FontVariations {
                 Ok(t) => t,
                 Err((message, mut hints)) => {
                     hints.push(tag_hint);
-                    let mut diag = SourceDiagnostic::error_key(span, message);
+                    let mut diag = SourceDiagnostic::error(span, message);
                     for hint in hints {
-                        diag = diag.with_hint_key(hint);
+                        diag = diag.with_hint(hint);
                     }
                     return Err(vec![diag]);
                 }
@@ -69,8 +69,8 @@ impl FontVariations {
                 Value::Int(n) => *n as f32,
                 Value::Float(f) => *f as f32,
                 other => {
-                    let diag = SourceDiagnostic::error_key(span, expected_found("float", other))
-                        .with_hint_key(tag_hint);
+                    let diag = SourceDiagnostic::error(span, expected_found("float", other))
+                        .with_hint(tag_hint);
                     return Err(vec![diag]);
                 }
             };

@@ -6,6 +6,7 @@
 //!
 //! Possui coleta ordenada e resolução das fontes do documento, fallback por família, variações explícitas e instanciação de fontes variáveis. Recursa pelos containers e pelas camadas marginais existentes, preservando a chave completa e os diagnósticos vigentes.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 
 /// Match the dependency guard to the instancing owner's filtered axis requests.
@@ -43,10 +44,10 @@ pub(super) fn missing_font_instancer_diagnostic(
         .unwrap_or("fonte variável");
     Some(SourceDiagnostic::error(
         Span::detached(),
-        format!(
+        Message::external(format!(
             "fonte variável '{}' requer instanciação, mas Python/fontTools não está disponível",
             name
-        ),
+        )),
     ))
 }
 
@@ -297,6 +298,7 @@ pub(super) fn resolve_font(
 
 #[cfg(test)]
 mod instancer_gate_tests {
+    use crate::pipeline::tests::Described;
     use super::*;
 
     #[test]
@@ -322,7 +324,7 @@ mod instancer_gate_tests {
         let matching = key(*b"wght");
         let diag = missing_font_instancer_diagnostic(&[matching], || false)
             .expect("matching axis requires the missing-tool diagnostic");
-        assert_eq!(diag.message, "fonte variável 'ubuntu sans' requer instanciação, mas Python/fontTools não está disponível");
+        assert_eq!(diag.described(), "fonte variável 'ubuntu sans' requer instanciação, mas Python/fontTools não está disponível");
     }
 }
 

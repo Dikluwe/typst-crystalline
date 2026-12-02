@@ -201,7 +201,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let width = layouter.last_sub_frame_flow_width.min(fill);
     if !fill.is_finite() || !height.is_finite() {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::RepeatUnbounded, vec![])),
+            crate::entities::source_result::SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::RepeatUnbounded, vec![])),
         );
         return;
     }

@@ -1,5 +1,5 @@
 # L0 — repeat
-Hash do Código: 756d2f4d
+Hash do Código: 7c86fcd3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184

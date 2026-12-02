@@ -2404,7 +2404,7 @@ pub fn layout_with_introspector_and_metrics<
             doc,
         ) => Ok(doc),
         crate::compiler::math::layout::callbacks::MathLayoutPassOutcome::Pending(_) => {
-            Err(vec![SourceDiagnostic::error_key(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::MathCallbacksNeedEntrypoint, vec![]))])
+            Err(vec![SourceDiagnostic::error(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::MathCallbacksNeedEntrypoint, vec![]))])
         }
     }
 }

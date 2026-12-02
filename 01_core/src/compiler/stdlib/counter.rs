@@ -35,7 +35,7 @@ use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 
 /// One keyed error (ADR-0133) at `span`.
 fn fail<T>(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(span, Message::new(key, args))])
+    Err(vec![SourceDiagnostic::error(span, Message::new(key, args))])
 }
 
 /// `expected {accepted}, found {type of found}` at `span`.
@@ -63,12 +63,12 @@ fn arity_fail<T>(span: Span, given: usize, names: &[&str]) -> SourceResult<T> {
 
 /// The language's error for reading a counter outside `context`, with its hints.
 fn context_required(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(
+    vec![SourceDiagnostic::error(
         span,
         Message::new(MessageKey::ContextRequired, vec![]),
     )
-    .with_hint_key(Message::new(MessageKey::TryWrappingInContext, vec![]))
-    .with_hint_key(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
+    .with_hint(Message::new(MessageKey::TryWrappingInContext, vec![]))
+    .with_hint(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
 }
 
 /// The types a counter key accepts, in the language's order.
@@ -149,7 +149,7 @@ fn selector_to_key(selector: &Selector) -> SourceResult<CounterKey> {
         Selector::And(sels) | Selector::Or(sels) => {
             // Fallback: tenta extrair kind do primeiro selector.
             selector_to_key(sels.first().ok_or_else(|| {
-                vec![SourceDiagnostic::error_key(
+                vec![SourceDiagnostic::error(
                     Span::detached(),
                     Message::new(MessageKey::CounterSelectorEmpty, vec![]),
                 )]

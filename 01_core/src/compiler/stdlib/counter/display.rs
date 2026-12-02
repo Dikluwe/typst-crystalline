@@ -334,7 +334,7 @@ mod batch_f_tests {
             )
             .unwrap_err();
             assert_eq!(
-                errors[0].keyed.as_ref().map(|message| message.key),
+                Some(errors[0].message.key),
                 Some(MessageKey::ContextRequired)
             );
         });

@@ -1,5 +1,5 @@
 # L0 — introspect/from_tags
-Hash do Código: 948da922
+Hash do Código: ecb05cae
 
 ```text
 Núcleos Tekt:

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure_kind
-Hash do Código: 481ae74f
+Hash do Código: 033b7ac8
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/realize/figure_kind.rs`.
 

@@ -68,7 +68,7 @@ pub(crate) fn native_color_saturate(
                     MessageKey::CannotSaturateSpot,
                     vec![],
                 )
-                .with_hint_key(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
+                .with_hint(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
             }
             match c.saturate(a) {
                 Some(sat) => Ok(Value::Color(sat)),
@@ -78,7 +78,7 @@ pub(crate) fn native_color_saturate(
                     MessageKey::CannotSaturateGrayscale,
                     vec![],
                 )
-                .with_hint_key(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
+                .with_hint(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
         _ => Err(arity_diags(
@@ -110,7 +110,7 @@ pub(crate) fn native_color_desaturate(
                     MessageKey::CannotDesaturateSpot,
                     vec![],
                 )
-                .with_hint_key(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
+                .with_hint(Message::new(MessageKey::TryUsingFallbackColor, vec![]))]);
             }
             match c.desaturate(a) {
                 Some(desat) => Ok(Value::Color(desat)),
@@ -120,7 +120,7 @@ pub(crate) fn native_color_desaturate(
                     MessageKey::CannotDesaturateGrayscale,
                     vec![],
                 )
-                .with_hint_key(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
+                .with_hint(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
         _ => Err(arity_diags(

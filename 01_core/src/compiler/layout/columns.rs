@@ -307,7 +307,7 @@ fn source_segment_routes<M: FontMetrics, S: ImageSizer>(
                         }),
                         None => {
                             layouter.layout_errors.push(
-                                crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ColumnSourceIndexInvalid, vec![])),
+                                crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ColumnSourceIndexInvalid, vec![])),
                             );
                             if let Some(pass) = &mut layouter.page_running_pass {
                                 pass.invalid = true;

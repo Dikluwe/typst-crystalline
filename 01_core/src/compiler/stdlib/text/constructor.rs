@@ -328,7 +328,7 @@ pub(in crate::compiler) fn reject_self_relative(
     };
     if relative == Some(RelativeTo::Self_) {
         return Err(vec![key_diag(span, MessageKey::TextPaintRelativeParent, vec![])
-            .with_hint_key(Message::new(MessageKey::TrySetRelativeAuto, vec![]))]);
+            .with_hint(Message::new(MessageKey::TrySetRelativeAuto, vec![]))]);
     }
     Ok(())
 }

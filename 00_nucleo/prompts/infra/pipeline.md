@@ -1,5 +1,5 @@
 # L0 — infra/pipeline
-Hash do Código: c64d457b
+Hash do Código: 5efc6706
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1

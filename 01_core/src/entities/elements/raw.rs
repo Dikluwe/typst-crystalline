@@ -92,7 +92,7 @@ impl RawLineElem {
     pub fn construct(values: &[Value]) -> SourceResult<Content> {
         const PARAMETERS: [&str; 4] = ["number", "count", "text", "body"];
         let error = |key, args| {
-            Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+            Err(vec![SourceDiagnostic::error(Span::detached(), Message::new(key, args))])
         };
         let expected = |accepted: &str, found: &Value| {
             error(

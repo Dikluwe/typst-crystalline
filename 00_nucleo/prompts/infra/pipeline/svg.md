@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/svg
-Hash do Código: 682ff705
+Hash do Código: 091ff83b
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/svg.rs`

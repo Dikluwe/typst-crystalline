@@ -391,6 +391,6 @@ mod readiness_math_code_tests {
         }
         let errors = evaluate("#sym.beta(panic(\"ARG_EFFECT\"))").unwrap_err();
         assert!(errors.iter().any(|e| e.described() == "ExpectedFound(function, symbol)"));
-        assert!(!errors.iter().any(|e| e.message.contains("ARG_EFFECT")));
+        assert!(!errors.iter().any(|e| e.described().contains("ARG_EFFECT")));
     }
 }

@@ -340,7 +340,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             .is_some_and(|routes| routes.len() != combined_cells.len())
         {
             self.layout_errors.push(
-                crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionMismatch, vec![])),
+                crate::entities::source_result::SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionMismatch, vec![])),
             );
             self.cell_align = saved_cell_align;
             return;
@@ -479,7 +479,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 let route = if let Some(index) = source_index {
                     let Some(route) = routes.get(index) else {
                         self.layout_errors.push(
-                            crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridCellSourceIndexOutside, vec![])),
+                            crate::entities::source_result::SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridCellSourceIndexOutside, vec![])),
                         );
                         self.cell_align = saved_cell_align;
         self.grid_row_gaps = saved_row_gaps;

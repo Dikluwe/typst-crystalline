@@ -9,6 +9,7 @@
 //! projections retain the bounded legacy policy specified by their L0 owner.
 //! Compiled CLI queries use the compiled index through their own pipeline.
 
+use typst_core::entities::source_result::Message;
 use typst_core::compiler::introspect::introspect;
 use typst_core::contracts::world::World;
 use typst_core::entities::content::Content;
@@ -848,7 +849,7 @@ pub fn query_elements(
                 other => other.to_string(),
             };
             return (
-                Err(vec![SourceDiagnostic::error(Span::detached(), message)]),
+                Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(message))]),
                 Vec::new(),
             );
         }
@@ -905,7 +906,7 @@ pub fn query_elements(
                 return (
                     Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        "query result has no locatable element",
+                        Message::external("query result has no locatable element"),
                     )]),
                     warnings,
                 )
@@ -1304,10 +1305,10 @@ mod compiled_query_tests {
         assert!(matches!(&values[0], Value::LocatedContent(_, _)));
         let (result, _) = query_compiled_elements(&world, &source, "unknown_selector");
         assert!(
-            matches!(&result, Err(CompiledQueryError::Selector(errors)) if errors[0].keyed == Some(typst_core::entities::source_result::Message::new(
+            matches!(&result, Err(CompiledQueryError::Selector(errors)) if errors[0].message == typst_core::entities::source_result::Message::new(
                 typst_core::entities::source_result::MessageKey::UnknownVariable,
                 vec![typst_core::entities::source_result::MessageArg::Name("unknown_selector".into())],
-            )))
+            ))
         );
         let (result, _) = query_compiled_elements(&world, &source, "\"x\"");
         assert!(

@@ -26,7 +26,7 @@ use crate::compiler::stdlib::expect_no_named;
 
 /// One keyed error (ADR-0133) at the call's arguments.
 fn fail<T>(args: &Args, key: MessageKey, message_args: Vec<MessageArg>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(args.span, Message::new(key, message_args))])
+    Err(vec![SourceDiagnostic::error(args.span, Message::new(key, message_args))])
 }
 
 /// `expected {types}, found {type of value}`.
@@ -43,7 +43,7 @@ fn expected_found<T>(args: &Args, accepted: &[&str], found: &Value) -> SourceRes
 
 /// `expected {accepted}, found {type of found}` with no particular span.
 fn detached_expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(
+    Err(vec![SourceDiagnostic::error(
         Span::detached(),
         Message::new(
             MessageKey::ExpectedFound,
@@ -57,11 +57,11 @@ fn detached_expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<
 
 /// The error for a symbol variant value that is not one grapheme cluster.
 fn invalid_variant_value(value: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(
+    vec![SourceDiagnostic::error(
         Span::detached(),
         Message::new(MessageKey::InvalidVariantValue, vec![MessageArg::Repr(format!("{value:?}"))]),
     )
-    .with_hint_key(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))]
+    .with_hint(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))]
 }
 
 /// The types `int` accepts, in the language's order.
@@ -72,11 +72,11 @@ const FLOAT_TYPES: &[&str] = &["float", "boolean", "integer", "decimal", "ratio"
 /// A positional parameter given by name, as the language reports it.
 fn positional_named(args: &Args, names: &[&str]) -> SourceResult<()> {
     match names.iter().find(|name| args.named.contains_key(**name)) {
-        Some(name) => Err(vec![SourceDiagnostic::error_key(
+        Some(name) => Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.to_string())]),
         )
-        .with_hint_key(Message::new(
+        .with_hint(Message::new(
             MessageKey::TryRemovingName,
             vec![MessageArg::Name(name.to_string())],
         ))]),
@@ -198,9 +198,9 @@ fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> 
         magnitude = (magnitude * u128::from(radix) + u128::from(digit)).min(u128::from(u64::MAX) + 1);
     }
     let overflow = |key: MessageKey| {
-        Err(vec![SourceDiagnostic::error_key(args.span, Message::new(key, vec![]))
-            .with_hint_key(Message::new(MessageKey::ValueDoesNotFitI64, vec![]))
-            .with_hint_key(Message::new(MessageKey::TryUsingFloat, vec![]))])
+        Err(vec![SourceDiagnostic::error(args.span, Message::new(key, vec![]))
+            .with_hint(Message::new(MessageKey::ValueDoesNotFitI64, vec![]))
+            .with_hint(Message::new(MessageKey::TryUsingFloat, vec![]))])
     };
     if negative {
         if magnitude > u128::from(i64::MIN.unsigned_abs()) {
@@ -438,11 +438,11 @@ pub fn native_datetime(
             if s.is_none() {
                 missing.push("second");
             }
-            return Err(vec![SourceDiagnostic::error_key(
+            return Err(vec![SourceDiagnostic::error(
                 args.span,
                 Message::new(MessageKey::TimeIncomplete, vec![]),
             )
-            .with_hint_key(add_arguments_hint(false, &missing))]);
+            .with_hint(add_arguments_hint(false, &missing))]);
         }
     };
 
@@ -473,22 +473,22 @@ pub fn native_datetime(
             if d.is_none() {
                 missing.push("day");
             }
-            return Err(vec![SourceDiagnostic::error_key(
+            return Err(vec![SourceDiagnostic::error(
                 args.span,
                 Message::new(MessageKey::DateIncomplete, vec![]),
             )
-            .with_hint_key(add_arguments_hint(true, &missing))]);
+            .with_hint(add_arguments_hint(true, &missing))]);
         }
     };
 
     match Datetime::from_parts(date, time) {
         Some(dt) => Ok(Value::Datetime(dt)),
-        None => Err(vec![SourceDiagnostic::error_key(
+        None => Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::DateOrTimeMustBeComplete, vec![]),
         )
-        .with_hint_key(add_arguments_hint(false, &["hour", "minute", "second"]))
-        .with_hint_key(add_arguments_hint(true, &["year", "month", "day"]))]),
+        .with_hint(add_arguments_hint(false, &["hour", "minute", "second"]))
+        .with_hint(add_arguments_hint(true, &["year", "month", "day"]))]),
     }
 }
 
@@ -510,7 +510,7 @@ pub fn native_symbol(
 
     expect_no_named(&args.named)?;
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::ExpectedAtLeastOneVariant, vec![]),
         )]);
@@ -548,7 +548,7 @@ pub fn native_symbol(
                 variants.push((mods, value));
             }
             Value::Array(_) => {
-                return Err(vec![SourceDiagnostic::error_key(
+                return Err(vec![SourceDiagnostic::error(
                     Span::detached(),
                     Message::new(MessageKey::VariantArrayTwoEntries, vec![]),
                 )]);
@@ -733,7 +733,7 @@ mod tests_p704_range_step {
         let e =
             native_range(&mut ctx(), &args, &NullWorld::default(), tfid()).unwrap_err();
         assert_eq!(
-            e[0].keyed,
+            Some(e[0].message.clone()),
             Some(Message::new(MessageKey::NumberMustNotBeZero, vec![])),
             "{:?}",
             e[0]

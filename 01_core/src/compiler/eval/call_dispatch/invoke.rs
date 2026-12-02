@@ -7,28 +7,24 @@
 use super::*;
 use crate::entities::content::Content;
 
-/// The argument an "unexpected argument" error names, if it is one. A keyed
-/// diagnostic (ADR-0133) is read by its key; legacy text by its message.
+/// The argument an "unexpected argument" error names, if it is one (ADR-0133:
+/// read by its key).
 fn unexpected_argument_name(error: &SourceDiagnostic) -> Option<&str> {
     use crate::entities::source_result::{MessageArg, MessageKey};
-    match &error.keyed {
-        Some(message) => {
-            if message.key != MessageKey::UnexpectedNamedArgument {
-                return None;
-            }
-            match message.args.first() {
-                Some(MessageArg::Name(name)) => Some(name.as_str()),
-                Some(MessageArg::Text(name)) => Some(name.as_str()),
-                Some(MessageArg::Type(_))
-                | Some(MessageArg::Types(_))
-                | Some(MessageArg::QuotedAnd(_))
-                | Some(MessageArg::Repr(_))
-                | Some(MessageArg::Int(_))
-                | Some(MessageArg::External(_))
-                | None => None,
-            }
-        }
-        None => error.message.strip_prefix("unexpected argument: "),
+    let message = &error.message;
+    if message.key != MessageKey::UnexpectedNamedArgument {
+        return None;
+    }
+    match message.args.first() {
+        Some(MessageArg::Name(name)) => Some(name.as_str()),
+        Some(MessageArg::Text(name)) => Some(name.as_str()),
+        Some(MessageArg::Type(_))
+        | Some(MessageArg::Types(_))
+        | Some(MessageArg::QuotedAnd(_))
+        | Some(MessageArg::Repr(_))
+        | Some(MessageArg::Int(_))
+        | Some(MessageArg::External(_))
+        | None => None,
     }
 }
 

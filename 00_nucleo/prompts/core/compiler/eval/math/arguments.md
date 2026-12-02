@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: 3d0f72d8
+Hash do Código: f91530a2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc

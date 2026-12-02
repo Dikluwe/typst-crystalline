@@ -29,7 +29,7 @@ const PDF_STANDARD_KEY: &str = "format.pdf.standard";
 /// An internal-state failure: the stored option `key` does not hold the
 /// accepted `accepted` types (Crystalline-only; no valid document reaches it).
 fn internal_expected(accepted: &[&str], found: MessageArg, key: &str) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(
+    SourceDiagnostic::error(
         Span::detached(),
         Message::new(
             MessageKey::InternalOptionExpected,
@@ -44,7 +44,7 @@ fn internal_expected(accepted: &[&str], found: MessageArg, key: &str) -> SourceD
 
 /// An internal-state failure of `key` described by a message without arguments.
 fn internal_key(message: MessageKey, key: &str) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(
+    SourceDiagnostic::error(
         Span::detached(),
         Message::new(message, vec![MessageArg::Text(key.to_string())]),
     )
@@ -366,7 +366,7 @@ pub fn collect_document_format_options(
     collect_root_options(content, &mut options, &mut root_occurrences)?;
 
     if all_occurrences > root_occurrences {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::FormatRuleInContainer, vec![]),
         )]);
@@ -1118,7 +1118,7 @@ mod tests {
 
         assert!(errors[0].described().contains(PDF_STANDARD_KEY), "{errors:?}");
         assert!(
-            errors[0].described().contains("integer") || errors[0].message.contains("string"),
+            errors[0].described().contains("integer") || errors[0].described().contains("string"),
             "mensagem deve nomear o tipo interno inesperado: {errors:?}"
         );
     }

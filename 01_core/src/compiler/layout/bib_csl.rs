@@ -80,7 +80,7 @@ pub(super) fn prepare_cache(
 ) -> SourceResult<PreparedBibliography> {
     let style_name = style.unwrap_or(DEFAULT_STYLE);
     let independent = resolve_style_name(style_name).ok_or_else(|| {
-        vec![SourceDiagnostic::error_key(
+        vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(
                 MessageKey::UnknownStyle,
@@ -274,7 +274,7 @@ fn normalize_bibtex_page_range(pages: &str) -> String {
 fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
     // P644: chave vazia é erro antes de gerar YAML.
     if entry.key.is_empty() {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::BibliographyEmptyKey, vec![]),
         )]);
@@ -352,7 +352,7 @@ fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
     }
 
     let library = hayagriva::io::from_yaml_str(&yaml).map_err(|e| {
-        vec![SourceDiagnostic::error_key(
+        vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(
                 MessageKey::FailedToParse,
@@ -362,7 +362,7 @@ fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
     })?;
 
     library.get(&entry.key).cloned().ok_or_else(|| {
-        vec![SourceDiagnostic::error_key(
+        vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(
                 MessageKey::BibliographyEntryMissing,

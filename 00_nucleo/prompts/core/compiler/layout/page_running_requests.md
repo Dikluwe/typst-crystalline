@@ -1,5 +1,5 @@
 # L0 — Physical page running-content request protocol
-Hash do Código: 7acc433d
+Hash do Código: 2af7c0a4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9

@@ -4,6 +4,7 @@
 //! @layer L3
 //! @updated 2026-11-05
 
+use typst_core::entities::source_result::Message;
 use super::jpeg::jpeg_is_rgb;
 use super::png::process_png_for_pdf;
 use super::{detect_image_format, ImageFormat, ImageRef, ImageXObject};
@@ -487,7 +488,7 @@ fn process_image_item(
             }
             Err(e) => warnings.push(SourceDiagnostic::warning(
                 Span::detached(),
-                format!("failed to prepare SVG PDF ({e})"),
+                Message::external(format!("failed to prepare SVG PDF ({e})")),
             )),
         },
         ImageFormat::Jpeg => {
@@ -536,7 +537,7 @@ fn process_image_item(
                     // omitida com aviso estruturado para o caller.
                     warnings.push(SourceDiagnostic::warning(
                         Span::detached(),
-                        format!("failed to decode image ({e}) — imagem omitida"),
+                        Message::external(format!("failed to decode image ({e}) — imagem omitida")),
                     ));
                     // Não inserir em ptr_to_idx — imagem ignorada nas páginas.
                 }
@@ -545,7 +546,7 @@ fn process_image_item(
         ImageFormat::Unknown => {
             warnings.push(SourceDiagnostic::warning(
                 Span::detached(),
-                "Formato de imagem desconhecido — imagem omitida",
+                Message::external("Formato de imagem desconhecido — imagem omitida"),
             ));
         }
     }
@@ -602,6 +603,7 @@ pub(in crate::export) fn xobject_resources_for_page(
 
 #[cfg(test)]
 mod tests {
+    use crate::pipeline::tests::Described;
     use super::*;
     use crate::export::images::PdfImagePayload;
     use typst_core::entities::content::Content;
@@ -1312,7 +1314,7 @@ mod tests {
         assert!(unknown_export.output.starts_with(b"%PDF-1.7"));
         assert_eq!(unknown_export.warnings.len(), 1);
         assert_eq!(
-            unknown_export.warnings[0].message,
+            unknown_export.warnings[0].described(),
             "Formato de imagem desconhecido — imagem omitida",
         );
 
@@ -1323,9 +1325,9 @@ mod tests {
         assert!(malformed_export.output.starts_with(b"%PDF-1.7"));
         assert_eq!(malformed_export.warnings.len(), 1);
         assert!(malformed_export.warnings[0]
-            .message
+            .described()
             .starts_with("failed to decode image ("));
-        assert!(malformed_export.warnings[0].message.ends_with("— imagem omitida"));
+        assert!(malformed_export.warnings[0].described().ends_with("— imagem omitida"));
     }
 
     fn identity_png(width: u32, height: u32, rgba: [u8; 4]) -> Vec<u8> {
@@ -1410,8 +1412,8 @@ mod tests {
                 1,
                 "defensive public exporter must not serve an old valid payload"
             );
-            assert!(exported.warnings[0].message.starts_with("failed to decode image ("));
-            assert!(exported.warnings[0].message.ends_with("— imagem omitida"));
+            assert!(exported.warnings[0].described().starts_with("failed to decode image ("));
+            assert!(exported.warnings[0].described().ends_with("— imagem omitida"));
             let mut warnings = Vec::new();
             let (refs, pointers, objects) =
                 scan_all_images(&doc, 20, None, &mut warnings);

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/rules
-Hash do Código: 23d78924
+Hash do Código: 05346299
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff

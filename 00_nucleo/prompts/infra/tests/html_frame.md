@@ -1,5 +1,5 @@
 # L0 — Public HTML frame integration tests
-Hash do Código: 8f0dfba6
+Hash do Código: c50c4ab4
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/html_frame.rs`

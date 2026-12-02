@@ -6,6 +6,7 @@
 //!
 //! Orquestra o target bundle: entradas ordenadas, paths e colisões, snapshots globais, fronteiras Page por body e exportação por formato. Devolve a coleção completa ou erro; o write continua responsabilidade de L4. Reutiliza helpers de paged, html, pdf, svg e resources sem reconstruir snapshots isolados.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 use typst_core::entities::document_info::DocumentInfo;
 
@@ -85,7 +86,7 @@ pub struct BundleCompileOptions {
 }
 
 pub(super) fn bundle_error(message: impl Into<String>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(Span::detached(), message.into())]
+    vec![SourceDiagnostic::error(Span::detached(), Message::external(message.into()))]
 }
 
 /// Evaluate once in the bundle target, validate the full virtual tree, then export.
@@ -100,9 +101,9 @@ pub fn compile_to_bundle_files(
         return (
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "bundle export is only available when --features bundle is passed",
+                Message::external("bundle export is only available when --features bundle is passed"),
             )
-            .with_hint("bundle export is experimental")]),
+            .with_hint(Message::external("bundle export is experimental"))]),
             Vec::new(),
             timings,
         );
@@ -313,12 +314,12 @@ pub(super) fn collect_bundle_entries(
         }
         _ => Err(vec![SourceDiagnostic::error(
             Span::detached(),
-            format!(
+            Message::external(format!(
                 "{} is not allowed at the top-level in bundle export",
                 content.elem_name()
-            ),
+            )),
         )
-        .with_hint("try wrapping the content in a document instead")]),
+        .with_hint(Message::external("try wrapping the content in a document instead"))]),
     }
 }
 
@@ -424,12 +425,12 @@ fn bundle_html_visual_content(
                 if context.container {
                     errors.push(SourceDiagnostic::error(
                         context.origin,
-                        "page configuration is not allowed inside of containers",
+                        Message::external("page configuration is not allowed inside of containers"),
                     ));
                 } else if !context.validate_only {
                     let warning = SourceDiagnostic::warning(
                         context.origin,
-                        "page set rule was ignored during HTML export",
+                        Message::external("page set rule was ignored during HTML export"),
                     );
                     if !warnings.iter().any(|old| {
                         old.span == warning.span && old.message == warning.message
@@ -464,9 +465,9 @@ fn bundle_html_visual_content(
                 if emitted && !context.validate_only {
                     let warning = SourceDiagnostic::warning(
                         context.origin,
-                        format!("heading of level {} was transformed to <div role=\"heading\" aria-level=\"{}\">, which is not supported by all assistive technology", heading.level, level),
-                    ).with_hint(format!("HTML only supports <h1> to <h6>, not <h{}>", level))
-                     .with_hint("you may want to restructure your document so that it doesn't contain deep headings");
+                        Message::external(format!("heading of level {} was transformed to <div role=\"heading\" aria-level=\"{}\">, which is not supported by all assistive technology", heading.level, level)),
+                    ).with_hint(Message::external(format!("HTML only supports <h1> to <h6>, not <h{}>", level)))
+                     .with_hint(Message::external("you may want to restructure your document so that it doesn't contain deep headings"));
                     if !warnings.iter().any(|old| {
                         old.span == warning.span && old.message == warning.message
                     }) {
@@ -780,9 +781,9 @@ fn render_bundle_document(
         if !options.features.contains(Feature::Html) {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "html export is only available when --features html is passed",
+                Message::external("html export is only available when --features html is passed"),
             )
-            .with_hint("enable the html feature for HTML documents")]);
+            .with_hint(Message::external("enable the html feature for HTML documents"))]);
         }
         let prepared = body.clone();
         // Labels identify elements during global introspection, but have no
@@ -805,7 +806,7 @@ fn render_bundle_document(
             if contains_html {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    "html.frame body contains content unsupported by paged layout",
+                    Message::external("html.frame body contains content unsupported by paged layout"),
                 ));
             }
             let page = typst_core::compiler::layout::layout_html_frame(
@@ -829,9 +830,9 @@ fn render_bundle_document(
     if !matches!(format, "pdf" | "svg" | "png") {
         return Err(vec![SourceDiagnostic::error(
             Span::detached(),
-            "unknown document format",
+            Message::external("unknown document format"),
         )
-        .with_hint("set the format parameter explicitly")]);
+        .with_hint(Message::external("set the format parameter explicitly"))]);
     }
     let render_content = body.clone();
     let mut render_intr = bundle_intr.clone();
@@ -857,7 +858,7 @@ fn render_bundle_document(
         document
             .layout_warnings
             .drain(..)
-            .map(|message| SourceDiagnostic::warning(Span::detached(), message)),
+            .map(|message| SourceDiagnostic::warning(Span::detached(), Message::external(message))),
     );
     if !document.layout_errors.is_empty() {
         return Err(document.layout_errors.drain(..).collect());
@@ -1125,6 +1126,7 @@ mod carrier_tests {
 
 #[cfg(test)]
 mod batch_g_html_bundle_tests {
+    use crate::pipeline::tests::Described;
     use super::*;
     use typst_core::entities::{
         compiler_features::{Feature, Features},
@@ -1195,7 +1197,7 @@ mod batch_g_html_bundle_tests {
             matches!(&table.caption,Some(Content::Heading(h)) if h.body.plain_text()=="DORMANT-CAPTION")
         );
         assert_eq!(warnings.len(), 1, "only emitted deep header contributes warning");
-        assert!(warnings[0].message.contains("heading of level 6"));
+        assert!(warnings[0].described().contains("heading of level 6"));
     }
 
     #[test]
@@ -1355,11 +1357,11 @@ mod batch_g_html_bundle_tests {
         assert!(html.contains("EMITTED-FOOT"));
         assert_eq!(warnings.len(), 1);
         assert_eq!(
-            warnings[0].message,
+            warnings[0].described(),
             "heading of level 6 was transformed to <div role=\"heading\" aria-level=\"7\">, which is not supported by all assistive technology"
         );
         assert_eq!(
-            warnings[0].hints,
+            warnings[0].described_hints(),
             vec![
                 "HTML only supports <h1> to <h6>, not <h7>",
                 "you may want to restructure your document so that it doesn't contain deep headings",
@@ -1399,15 +1401,15 @@ mod batch_g_html_bundle_tests {
         assert!(html.contains("<tfoot><tr><td><div role=\"heading\" aria-level=\"7\">FOOT</div></td></tr></tfoot>"), "{html}");
         let deep = warnings
             .iter()
-            .filter(|w| w.message.contains("heading of level 6"))
+            .filter(|w| w.described().contains("heading of level 6"))
             .collect::<Vec<_>>();
         assert_eq!(deep.len(), 1);
         assert_eq!(
-            deep[0].message,
+            deep[0].described(),
             "heading of level 6 was transformed to <div role=\"heading\" aria-level=\"7\">, which is not supported by all assistive technology"
         );
         assert_eq!(
-            deep[0].hints,
+            deep[0].described_hints(),
             vec![
                 "HTML only supports <h1> to <h6>, not <h7>",
                 "you may want to restructure your document so that it doesn't contain deep headings",

@@ -394,9 +394,9 @@ mod tests {
     ) -> SourceResult<Value> {
         engine.sink.warn_diagnostic(SourceDiagnostic::warning(
             args.span,
-            "FORBIDDEN_FOLD_EFFECT",
+            Message::external("FORBIDDEN_FOLD_EFFECT"),
         ));
-        Err(vec![SourceDiagnostic::error(args.span, "FORBIDDEN_FOLD_EXECUTED")])
+        Err(vec![SourceDiagnostic::error(args.span, Message::external("FORBIDDEN_FOLD_EXECUTED"))])
     }
 
     fn owned_final(
@@ -466,13 +466,13 @@ mod tests {
         let error = &errors[0];
         assert_eq!(error.severity, Severity::Error);
         assert_eq!(
-            error.keyed.as_ref().map(|message| message.key),
+            Some(error.message.key),
             Some(MessageKey::ContextRequired)
         );
         assert_eq!(error.span, span);
         assert_eq!(source.span_byte_range(error.span), Some(0..source.text().len()));
         assert_eq!(
-            error.keyed_hints.iter().map(|hint| hint.key).collect::<Vec<_>>(),
+            error.hints.iter().map(|hint| hint.key).collect::<Vec<_>>(),
             vec![MessageKey::TryWrappingInContext, MessageKey::ContextShouldWrapDependents]
         );
         assert!(error.trace.is_empty());

@@ -438,7 +438,7 @@ pub(super) fn eval_set_text(
                             .collect()
                     };
                     for family in missing_families {
-                                                engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                                                engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                             span,
                             Message::new(
                                 MessageKey::UnknownFontFamily,
@@ -454,7 +454,7 @@ pub(super) fn eval_set_text(
                         return Err(found_diags(value_span, &["boolean"], &val));
                     }
                     *engine.styles = engine.styles.push_custom("text.fallback", val);
-                                        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                                        engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         name_span,
                         Message::new(MessageKey::TextFallbackSvgOnly, vec![]),
                     ));
@@ -507,11 +507,11 @@ pub(super) fn eval_set_text(
                     }
                     if pagination {
                                                 engine.sink.warn_diagnostic(
-                            SourceDiagnostic::warning_key(
+                            SourceDiagnostic::warning(
                                 value_span,
                                 Message::new(MessageKey::TextCostsPartial, vec![]),
                             )
-                            .with_hint_key(Message::new(
+                            .with_hint(Message::new(
                                 MessageKey::TextCostsPartialHint,
                                 vec![],
                             )),

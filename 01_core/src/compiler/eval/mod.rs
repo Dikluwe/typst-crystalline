@@ -234,7 +234,7 @@ mod p1339_observer_local_tests {
     #[test]
     fn context_read_records_before_selection_and_preserves_error() {
         let ctx = EvalContext::new();
-        let result = Err(vec![SourceDiagnostic::error(Span::detached(), "read failed")]);
+        let result = Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::external("read failed"))]);
         let returned = ctx.observe_context_read(
             ContextReadRequest::Here,
             Span::detached(),
@@ -837,7 +837,7 @@ fn eval_with_subtree_session(
     // quando o ficheiro fonte está vazio. Prova de vida do canal — o
     // caller lê `sink.into_diagnostics()` após este retorno.
     if source.text().is_empty() {
-        sink.warn_diagnostic(SourceDiagnostic::warning_key(
+        sink.warn_diagnostic(SourceDiagnostic::warning(
             crate::entities::span::Span::detached(),
             crate::entities::source_result::Message::new(
                 crate::entities::source_result::MessageKey::EmptySourceFile,

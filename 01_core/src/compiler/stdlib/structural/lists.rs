@@ -480,17 +480,7 @@ mod p1473_tests {
                 );
                 (
                     crate::entities::source_result::described(&errors[0]),
-                    errors[0]
-                        .hints
-                        .iter()
-                        .cloned()
-                        .chain(
-                            errors[0]
-                                .keyed_hints
-                                .iter()
-                                .map(crate::entities::source_result::described_message),
-                        )
-                        .collect(),
+                    errors[0].described_hints(),
                 )
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),

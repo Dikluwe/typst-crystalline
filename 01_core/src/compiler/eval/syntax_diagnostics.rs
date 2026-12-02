@@ -32,11 +32,11 @@ pub(super) fn validate_syntax(
                         .map(|parent| parent.span())
                 })
                 .unwrap_or(error.span);
-            SourceDiagnostic::warning_key(span, error.message.clone())
+            SourceDiagnostic::warning(span, error.message.clone())
         } else {
-            SourceDiagnostic::error_key(error.span, error.message.clone())
+            SourceDiagnostic::error(error.span, error.message.clone())
         };
-        diagnostic.keyed_hints = error.hints.clone();
+        diagnostic.hints = error.hints.clone();
         if warning_parent.is_some() {
             emit_warning(diagnostic);
         } else {

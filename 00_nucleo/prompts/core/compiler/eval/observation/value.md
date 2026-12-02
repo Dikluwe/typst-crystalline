@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/value
-Hash do Código: 03993690
+Hash do Código: 0d8f52a1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a

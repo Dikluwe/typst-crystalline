@@ -145,11 +145,11 @@ pub(super) fn cast_datetime(value: &Value, span: Span) -> SourceResult<EcoString
         (Some(date), None) => Ok(date.into()),
         (None, Some(time)) => Ok(time.into()),
         (None, None) => Err(vec![key_diag(span, MessageKey::DateOrTimeMustBeComplete, vec![])
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::AddTimeArguments3,
                 ["hour", "minute", "second"].map(|name| MessageArg::Name(name.into())).to_vec(),
             ))
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::AddDateArguments3,
                 ["year", "month", "day"].map(|name| MessageArg::Name(name.into())).to_vec(),
             ))]),
@@ -247,7 +247,7 @@ fn array_item_diag(span: Span, separator: &str) -> SourceDiagnostic {
     } else {
         (MessageKey::ArrayItemContainsSpace, MessageKey::ArrayAttrSpaceSeparated)
     };
-    key_diag(span, key, vec![]).with_hint_key(Message::new(hint, vec![]))
+    key_diag(span, key, vec![]).with_hint(Message::new(hint, vec![]))
 }
 
 pub(super) fn cast_complex_list(
@@ -275,7 +275,7 @@ pub(super) fn cast_icon_size(value: &Value, span: Span) -> SourceResult<String> 
     };
     let [Value::Int(width), Value::Int(height)] = items.as_slice() else {
         return Err(vec![key_diag(span, MessageKey::ArrayTwoItems, vec![])
-            .with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![]))]);
+            .with_hint(Message::new(MessageKey::ArrayAxesHint, vec![]))]);
     };
     if *width < 0 || *height < 0 {
         return Err(vec![key_diag(span, MessageKey::NumberMustBeAtLeastZero, vec![])]);
@@ -338,8 +338,8 @@ pub(super) fn cast_source_size(value: &Value, span: Span) -> SourceResult<String
                 .into_iter()
                 .map(|diagnostic| {
                     diagnostic
-                        .with_hint_key(Message::new(MessageKey::CssLengthsUnsupported, vec![]))
-                        .with_hint_key(Message::new(
+                        .with_hint(Message::new(MessageKey::CssLengthsUnsupported, vec![]))
+                        .with_hint(Message::new(
                             MessageKey::UseHtmlElemRawAttribute,
                             vec![],
                         ))

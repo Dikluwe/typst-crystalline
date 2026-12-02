@@ -167,7 +167,7 @@ pub fn native_outline_entry_page(
             MessageKey::ElementMustHaveLocation,
             vec![MessageArg::Name(entry.element.elem_name().to_string())],
         )
-        .with_hint_key(Message::new(MessageKey::TryShowRuleOutlineEntry, vec![]))]);
+        .with_hint(Message::new(MessageKey::TryShowRuleOutlineEntry, vec![]))]);
     };
     let result = realize_outline_entry_page(location, args.span, scopes, ctx, engine)?;
     ctx.observe_context_read(

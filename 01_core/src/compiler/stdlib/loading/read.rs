@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn invalid_utf8_position_uses_vanilla_line_and_column() {
         let errors = read_utf8(b"a\n\xff", "sample.typ").unwrap_err();
-        let keyed = errors[0].keyed.as_ref().unwrap();
+        let keyed = &errors[0].message;
         assert_eq!(keyed.key, MessageKey::FileNotValidUtf8);
         assert_eq!(
             keyed.args,

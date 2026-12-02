@@ -75,7 +75,7 @@ pub(super) fn eval_math_callee(
                 // warning verbatim do vanilla (span na raiz — medido
                 // `$join.r$` → warning @1:1).
                 if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(name) {
-                    engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                    engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         ident.span(),
                         Message::new(
                             MessageKey::External,

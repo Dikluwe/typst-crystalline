@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/pdf
-Hash do Código: 717e4e4d
+Hash do Código: 565a5350
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/format-option-precedence.toml sha256:9c4f3ce07c56762e4c588a0f223c3ea1e7e50d6c00f83ff457fad766b0cea3cf

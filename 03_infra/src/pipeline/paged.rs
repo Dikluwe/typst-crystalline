@@ -6,6 +6,7 @@
 //!
 //! Orquestra a compilação paginada, introspecção runtime, realização de outlines, callbacks math/par.line, PageStore e binding dos números lógicos. Devolve somente candidatos completos, conserva os ciclos e os orçamentos vigentes e passa ao shaping a geração final validada.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 
 /// Positive proof for the narrow page-independent subset. Unknown carriers
@@ -1138,7 +1139,7 @@ pub(super) fn compile_paged_in_session(
         }
     };
     for warning in doc.layout_warnings.drain(..) {
-        warnings.push(SourceDiagnostic::warning(Span::detached(), warning));
+        warnings.push(SourceDiagnostic::warning(Span::detached(), Message::external(warning)));
     }
     if !doc.layout_errors.is_empty() {
         let errors: Vec<SourceDiagnostic> = doc.layout_errors.drain(..).collect();
@@ -1219,7 +1220,7 @@ pub(super) fn compile_paged_in_session(
             + timings.expand_context_ms
             + timings.layout_ms
             + timings.shape_ms;
-        return (Err(vec![SourceDiagnostic::error(Span::detached(), msg)]), warnings);
+        return (Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(msg))]), warnings);
     }
 
     intr_for_positions.inject_positions(doc.extracted_positions.clone());
@@ -1297,7 +1298,7 @@ fn layout_with_realized_math_callbacks_from_with_metrics(
                 if requests.math.is_empty() && requests.par_line.is_empty() {
                     return Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        "layout did not converge before callback realization",
+                        Message::external("layout did not converge before callback realization"),
                     )]);
                 }
                 if !requests.math.is_empty() {
@@ -1317,7 +1318,7 @@ fn layout_with_realized_math_callbacks_from_with_metrics(
     }
     Err(vec![SourceDiagnostic::error(
         Span::detached(),
-        "layout callbacks did not converge",
+        Message::external("layout callbacks did not converge"),
     )])
 }
 
@@ -1442,7 +1443,7 @@ pub(super) fn realize_math_cancel_requests(
                 };
                 return Err(vec![SourceDiagnostic::error(
                     request.span,
-                    format!("expected angle, found {found}"),
+                    Message::external(format!("expected angle, found {found}")),
                 )]);
             };
             resolutions.push(MathCancelResolution { request, angle });

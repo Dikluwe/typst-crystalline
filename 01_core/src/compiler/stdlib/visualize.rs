@@ -132,7 +132,7 @@ fn extract_offset(value: Option<&Value>) -> SourceResult<Axes<Rel<Length>>> {
 /// ``array must contain exactly two items`` with the vanilla's axes hint.
 fn array_two_items() -> Vec<SourceDiagnostic> {
     vec![key_diag(Span::detached(), MessageKey::ArrayTwoItems, vec![])
-        .with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![]))]
+        .with_hint(Message::new(MessageKey::ArrayAxesHint, vec![]))]
 }
 
 fn relative_length(value: &Value, field: &str) -> SourceResult<Rel<Length>> {

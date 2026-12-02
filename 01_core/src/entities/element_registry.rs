@@ -75,7 +75,7 @@ impl ElementRegistry {
     pub fn construct(&self, name: &str, args: &[Value]) -> SourceResult<Content> {
         match self.ctors.get(name) {
             Some(ctor) => ctor(args),
-            None => Err(vec![SourceDiagnostic::error_key(
+            None => Err(vec![SourceDiagnostic::error(
                 Span::detached(),
                 Message::new(
                     MessageKey::DynamicElementUnknown,

@@ -355,7 +355,7 @@ mod tests {
             run_fixpoint(&mut engine, &mut ctx, |_eng, _ctx| {
                 Err(vec![SourceDiagnostic::error(
                     Span::detached(),
-                    "test error".to_string(),
+                    crate::entities::source_result::Message::external("test error".to_string()),
                 )])
             })
         });
@@ -384,7 +384,7 @@ mod tests {
         ) -> SourceResult<Value> {
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "state update callback error".to_string(),
+                crate::entities::source_result::Message::external("state update callback error".to_string()),
             )])
         }
 
@@ -408,7 +408,7 @@ mod tests {
         match result {
             Err(FixpointError::Eval(diags)) => {
                 assert_eq!(diags.len(), 1);
-                assert!(diags[0].message.contains("state update callback error"));
+                assert!(diags[0].described().contains("state update callback error"));
             }
             _ => panic!("esperado Err(Eval(_)), recebido {:?}", result),
         }

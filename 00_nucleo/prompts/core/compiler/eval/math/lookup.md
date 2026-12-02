@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/lookup
-Hash do Código: 900afeb0
+Hash do Código: dca3a192
 
 ## Ownership and evidence
 

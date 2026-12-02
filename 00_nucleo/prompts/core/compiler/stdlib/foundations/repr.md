@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/repr
-Hash do Código: 8c5833d1
+Hash do Código: d0643278
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/repr.rs`

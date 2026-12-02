@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_groups
-Hash do Código: 93a9e002
+Hash do Código: 4e95abcc
 
 
 Núcleos Tekt:

@@ -1,5 +1,5 @@
 # L0 — counter object and methods
-Hash do Código: 7c8a69ba
+Hash do Código: 2b401491
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde

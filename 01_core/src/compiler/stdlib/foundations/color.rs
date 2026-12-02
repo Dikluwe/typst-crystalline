@@ -22,7 +22,7 @@ use crate::compiler::stdlib::expect_no_named;
 
 /// One keyed error (ADR-0133) at `span`.
 fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(span, Message::new(key, args))
+    SourceDiagnostic::error(span, Message::new(key, args))
 }
 
 /// A keyed error without arguments, at `span`.
@@ -69,30 +69,8 @@ fn byte_out_of_range(span: Span) -> Vec<SourceDiagnostic> {
     )]
 }
 
-/// A diagnostic's keyed message as `Key(arg, ...)`, to assert its identity
-/// and arguments (ADR-0133); lists of types are joined with `|`.
 #[cfg(test)]
-fn described(d: &SourceDiagnostic) -> String {
-    let Some(message) = &d.keyed else { return d.message.clone() };
-    if message.args.is_empty() {
-        return message.key.name().to_string();
-    }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
-}
+use crate::entities::source_result::described;
 
 /// `rgb(r, g, b)` ou `rgb(r, g, b, a)` → Color.
 ///
@@ -199,7 +177,7 @@ pub fn native_luma(
             MessageKey::MissingArgument,
             vec![MessageArg::Name("lightness component".into())],
         )
-        .with_hint_key(Message::new(MessageKey::TryWritingWhiteOrLuma, vec![]))]),
+        .with_hint(Message::new(MessageKey::TryWritingWhiteOrLuma, vec![]))]),
         [Value::Color(color)] => {
             Ok(Value::Color(color.clone().to_space(ColorSpace::Luma).map_err(|_| {
                 plain(args.span, MessageKey::CannotConvertColor)
@@ -1092,7 +1070,7 @@ mod tests_p705_luma_ratio {
         let error = p1358_error(Args::positional(vec![]));
         assert_eq!(described(&error), "MissingArgument(lightness component)");
         assert_eq!(
-            error.keyed_hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
+            error.hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
             ["TryWritingWhiteOrLuma"]
         );
     }
@@ -1190,7 +1168,7 @@ mod tests_p705_luma_ratio {
         let error = p1358_error(Args::positional(vec![]));
         assert_eq!(described(&error), "MissingArgument(lightness component)");
         assert_eq!(
-            error.keyed_hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
+            error.hints.iter().map(|hint| hint.key.name()).collect::<Vec<_>>(),
             ["TryWritingWhiteOrLuma"]
         );
     }

@@ -22,7 +22,7 @@ pub(crate) fn native_array_bytes(
 ) -> SourceResult<Value> {
     let mut remaining = args.clone();
     let Some(Value::Bytes(bytes)) = remaining.remove_positional(0) else {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(
                 MessageKey::TypeHasNoConstructor,
@@ -39,7 +39,7 @@ pub(crate) fn native_array_bytes(
             None => Message::new(MessageKey::UnexpectedArgument, vec![]),
         };
         let span = if arg.span.is_detached() { args.span } else { arg.span };
-        return Err(vec![SourceDiagnostic::error_key(span, message)]);
+        return Err(vec![SourceDiagnostic::error(span, message)]);
     }
     Ok(Value::Array(
         bytes

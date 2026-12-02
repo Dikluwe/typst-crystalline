@@ -471,7 +471,7 @@ fn plan_owns_payload(content: &Content) -> bool {
 }
 
 fn invalid_plan(span: Span) -> Vec<crate::entities::source_result::SourceDiagnostic> {
-    vec![crate::entities::source_result::SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningPlanUnverified, vec![]))]
+    vec![crate::entities::source_result::SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningPlanUnverified, vec![]))]
 }
 
 /// Reserve explicit identities, including dormant operational templates, without

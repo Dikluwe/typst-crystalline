@@ -143,7 +143,7 @@ pub fn native_place(
     // vanilla `place` com `scope: "parent"` exige `float: true`.
     if matches!(scope, crate::entities::layout_types::PlaceScope::Parent) && !float {
         return Err(vec![key_diag(args.span, MessageKey::PlaceParentNeedsFloat, vec![])
-            .with_hint_key(Message::new(MessageKey::TryPlaceFloat, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryPlaceFloat, vec![]))]);
     }
 
     let body = args

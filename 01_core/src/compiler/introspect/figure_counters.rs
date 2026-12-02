@@ -93,7 +93,7 @@ pub(super) fn finish_demands(
     }
     for FigureCounterDemand { key, location, span } in demands {
         let failure = || {
-            vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
+            vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
         };
         let CounterKey::Selector(selector) = &key else {
             return Err(failure());

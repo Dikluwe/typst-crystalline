@@ -1,5 +1,5 @@
 # L0 — compiler/realize/page_running
-Hash do Código: bcd657da
+Hash do Código: aa95ac56
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/page_running.rs`.

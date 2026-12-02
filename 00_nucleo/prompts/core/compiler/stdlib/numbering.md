@@ -1,5 +1,5 @@
 # L0 — stdlib/numbering
-Hash do Código: 8d46d3da
+Hash do Código: dfa88d03
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/numbering.rs`

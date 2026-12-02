@@ -188,7 +188,7 @@ pub fn realize_page_counter_snapshot(
     use std::collections::{HashMap, HashSet};
     use std::num::NonZeroUsize;
     let failure = || {
-        vec![crate::entities::source_result::SourceDiagnostic::error_key(
+        vec![crate::entities::source_result::SourceDiagnostic::error(
             Span::detached(),
             crate::entities::source_result::Message::new(
                 crate::entities::source_result::MessageKey::PageCounterSnapshotUnverified,

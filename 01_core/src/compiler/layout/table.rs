@@ -105,7 +105,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // P1050 — passa e.align e e.inset (default 5pt) para layout_grid.
     if e.items.is_some() && e.resolved.is_none() {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error_key(e.source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::OrderedTableItemsNeedPreparation, vec![])),
+            crate::entities::source_result::SourceDiagnostic::error(e.source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::OrderedTableItemsNeedPreparation, vec![])),
         );
         return;
     }

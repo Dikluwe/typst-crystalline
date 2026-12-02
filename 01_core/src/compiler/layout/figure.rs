@@ -63,7 +63,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             });
             let Some(values) = values else {
                 layouter.layout_errors.push(
-                    crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![])),
+                    crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![])),
                 );
                 return;
             };

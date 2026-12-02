@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/access
-Hash do Código: a8658342
+Hash do Código: c7a4fc55
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/access.rs`

@@ -175,7 +175,7 @@ pub fn native_figure(
                     no_constructor(ty.name())
                 }
             };
-            return Err(vec![SourceDiagnostic::error_key(value_span(Some("kind")), message)]);
+            return Err(vec![SourceDiagnostic::error(value_span(Some("kind")), message)]);
         }
         Some(Value::Symbol(symbol)) => {
             let value = symbol.value.as_str();
@@ -190,7 +190,7 @@ pub fn native_figure(
                     vec![MessageArg::Text(value.to_string())],
                 )
             };
-            return Err(vec![SourceDiagnostic::error_key(value_span(Some("kind")), message)]);
+            return Err(vec![SourceDiagnostic::error(value_span(Some("kind")), message)]);
         }
         Some(
             other @ (Value::None

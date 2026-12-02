@@ -259,7 +259,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             }
             Err(error) => {
                 layouter.layout_errors.push(
-                    crate::entities::source_result::SourceDiagnostic::error_key(
+                    crate::entities::source_result::SourceDiagnostic::error(
                         source.span,
                         crate::entities::source_result::Message::new(
                             crate::entities::source_result::MessageKey::FailedToDecodeImage,

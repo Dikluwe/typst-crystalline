@@ -28,7 +28,7 @@ pub(in crate::compiler) fn kind_from_value(
         {
             return Ok(Some(FigureKind::Element(function.clone())));
         }
-        return Err(vec![SourceDiagnostic::error_key(span, Message::new(MessageKey::ExpectedElement, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(span, Message::new(MessageKey::ExpectedElement, vec![]))]);
     }
     if let Value::Type(ty) = value {
         let message = match ty {
@@ -75,7 +75,7 @@ pub(in crate::compiler) fn kind_from_value(
                 no_constructor(ty.name())
             }
         };
-        return Err(vec![SourceDiagnostic::error_key(span, message)]);
+        return Err(vec![SourceDiagnostic::error(span, message)]);
     }
     if let Value::Symbol(symbol) = value {
         let value = symbol.value.as_str();
@@ -86,7 +86,7 @@ pub(in crate::compiler) fn kind_from_value(
         } else {
             Message::new(MessageKey::SymbolNotCallable, vec![MessageArg::Text(value.to_string())])
         };
-        return Err(vec![SourceDiagnostic::error_key(span, message)]);
+        return Err(vec![SourceDiagnostic::error(span, message)]);
     }
     Err(vec![crate::compiler::stdlib::found_diag(
         span,
@@ -619,7 +619,7 @@ fn validate_grid(grid: &GridElem, span: Span) -> SourceResult<()> {
         .any(|seen| !seen);
     invalid |= header != grid.header.is_some() || footer != grid.footer.is_some();
     if invalid {
-        Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridSourceOrderInvalid, vec![]))])
+        Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridSourceOrderInvalid, vec![]))])
     } else {
         Ok(())
     }

@@ -69,7 +69,7 @@ impl Source {
             root = fresh;
             root.numberize(self.id(), self.0.numbering_interval.clone()).map_err(
                 |_| {
-                    vec![SourceDiagnostic::error_key(
+                    vec![SourceDiagnostic::error(
                         Span::from_range(self.id(), 0..text.len()),
                         Message::new(MessageKey::SourceSpansNotNumberable, vec![]),
                     )]
@@ -118,7 +118,7 @@ impl Source {
         };
         let mut root = parser(&text);
         root.numberize(id, within.clone()).map_err(|_| {
-            vec![SourceDiagnostic::error_key(
+            vec![SourceDiagnostic::error(
                 Span::from_range(id, 0..text.len()),
                 Message::new(MessageKey::SourceSpansNotNumberable, vec![]),
             )]

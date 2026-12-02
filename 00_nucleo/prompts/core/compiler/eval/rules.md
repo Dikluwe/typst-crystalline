@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 9bd221be
+Hash do Código: 20cbfbac
 
 
 **Layer:** L1

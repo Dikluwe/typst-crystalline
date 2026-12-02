@@ -1,5 +1,5 @@
 # L0 — Counter display
-Hash do Código: 4eceb81b
+Hash do Código: 9bf77775
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde

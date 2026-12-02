@@ -242,11 +242,11 @@ fn format_numeral(
         'א' => {
             if n == 0 {
                 engine.sink.warn_diagnostic(
-                    SourceDiagnostic::warning_key(
+                    SourceDiagnostic::warning(
                         span,
                         Message::new(MessageKey::HebrewCannotRepresentZero, vec![]),
                     )
-                    .with_hint_key(Message::new(MessageKey::WillBecomeHardError, vec![])),
+                    .with_hint(Message::new(MessageKey::WillBecomeHardError, vec![])),
                 );
                 Ok("0".to_string())
             } else {
@@ -260,14 +260,14 @@ fn format_numeral(
         '①' => {
             if n > 50 {
                 engine.sink.warn_diagnostic(
-                    SourceDiagnostic::warning_key(
+                    SourceDiagnostic::warning(
                         span,
                         Message::new(
                             MessageKey::NumeralTooLargeCircled,
                             vec![MessageArg::Int(i64::from(n))],
                         ),
                     )
-                    .with_hint_key(Message::new(MessageKey::WillBecomeHardError, vec![])),
+                    .with_hint(Message::new(MessageKey::WillBecomeHardError, vec![])),
                 );
                 Ok(n.to_string())
             } else {

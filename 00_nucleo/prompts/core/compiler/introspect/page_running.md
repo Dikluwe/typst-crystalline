@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: 2bf10f40
+Hash do Código: a0c65acd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9

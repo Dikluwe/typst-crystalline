@@ -6,6 +6,7 @@
 //!
 //! Possui as fachadas SVG, o contexto de destinos por página e a associação de fontes de glifos. Compila pelo caminho paginado comum, conserva pretty, primeira página, identidade de fontes e Unknown nos casos sem associação comprovada.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 
 /// Pipeline completo `Source` → string SVG (primeira página).
@@ -230,7 +231,7 @@ pub(super) fn page_template(
         } else {
             "cannot export multiple images without a page number template ({p}, {0p}) in the output path"
         };
-        return Err(vec![SourceDiagnostic::error(Span::detached(), message)]);
+        return Err(vec![SourceDiagnostic::error(Span::detached(), Message::external(message))]);
     }
     Ok(indexable)
 }
@@ -331,6 +332,7 @@ mod p1462_tests {
 
 #[cfg(test)]
 mod remaining_svg_output_tests {
+    use crate::pipeline::tests::Described;
     use super::*;
     use std::num::NonZeroUsize;
     use std::path::Path;
@@ -385,7 +387,7 @@ mod remaining_svg_output_tests {
         ] {
             let errors = outputs(path, None).expect_err("multiple outputs need a valid destination");
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(errors[0].described(), message);
         }
         assert!(outputs("out.svg", Some(999)).unwrap().is_empty());
     }

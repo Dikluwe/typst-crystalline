@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: 64285259
+Hash do Código: b0f9e66d
 
 ## Evidence and classification
 

@@ -465,7 +465,7 @@ mod batch_c_selector_tests {
     fn v16_c_selector_preserves_receiver_and_argument_once_and_refusal_precedence() {
         evaluate("#let n = 0\n#let s = { n += 1; selector(heading) }.or({ n += 10; heading })\n#assert(n == 11)").unwrap();
         let errors = evaluate("#let s = 1.or(panic(\"argument ran\"))").unwrap_err();
-        assert!(!errors.iter().any(|error| error.message.contains("argument ran")));
+        assert!(!errors.iter().any(|error| error.described().contains("argument ran")));
     }
 
     #[test]
@@ -485,6 +485,6 @@ mod batch_c_selector_tests {
         }
         let errors =
             evaluate("#let s = \"text\".or(panic(\"argument ran\"))").unwrap_err();
-        assert!(!errors.iter().any(|error| error.message.contains("argument ran")));
+        assert!(!errors.iter().any(|error| error.described().contains("argument ran")));
     }
 }

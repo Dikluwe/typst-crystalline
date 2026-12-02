@@ -42,7 +42,7 @@ pub(super) fn eval_math_expr(
                 // P820 — símbolo depreciado (ex.: `join`): resolve com
                 // warning verbatim do vanilla (`$join$` medido @1:1).
                 if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(name) {
-                    engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                    engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         ident.span(),
                         Message::new(
                             MessageKey::External,

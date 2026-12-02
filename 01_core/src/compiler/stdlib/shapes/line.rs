@@ -193,7 +193,7 @@ fn line_content(args: &Args) -> SourceResult<Value> {
                         MessageKey::ArrayTwoItems,
                         vec![],
                     )
-                    .with_hint_key(Message::new(MessageKey::ArrayAxesHint, vec![]))]);
+                    .with_hint(Message::new(MessageKey::ArrayAxesHint, vec![]))]);
                 }
                 return Ok([
                     extract_relative(&values[0], value_span(name))?,

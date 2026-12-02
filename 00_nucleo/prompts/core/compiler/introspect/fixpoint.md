@@ -1,5 +1,5 @@
 # L0 — introspect/fixpoint
-Hash do Código: 312d6fdc
+Hash do Código: 29f12696
 
 ## Ownership and evidence
 

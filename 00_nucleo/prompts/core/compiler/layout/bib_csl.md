@@ -1,5 +1,5 @@
 # L0 — bib csl
-Hash do Código: 59323a79
+Hash do Código: 6450cf9c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197

@@ -164,5 +164,14 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
 
 /// The messages of several diagnostics on one line, rendered by L2.
 fn joined_messages(errors: &[typst_core::entities::source_result::SourceDiagnostic]) -> String {
-    errors.iter().map(typst_shell::diagnostic::message_text).collect::<Vec<_>>().join(", ")
+    errors
+        .iter()
+        .map(|error| {
+            typst_shell::diagnostic::render_message(
+                &error.message,
+                typst_shell::diagnostic::Locale::En,
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }

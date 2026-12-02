@@ -8,48 +8,29 @@
 
 use super::*;
 
-/// `Key(arg, ...)` descriptions of keyed diagnostics, for tests of L3 (ADR-0133).
-trait Described {
+/// A diagnostic as text, for tests of L3, which cannot import the L2 catalog
+/// (ADR-0133): text carried verbatim as `External` is shown as is; a keyed
+/// message as `Key(arg, ...)`.
+pub(crate) trait Described {
     fn described(&self) -> String;
     fn described_hints(&self) -> Vec<String>;
 }
 
 fn describe_message(message: &typst_core::entities::source_result::Message) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    if message.args.is_empty() {
-        return message.key.name().to_string();
+    use typst_core::entities::source_result::{MessageArg, MessageKey};
+    match (message.key, message.args.as_slice()) {
+        (MessageKey::External, [MessageArg::External(text)]) => text.clone(),
+        _ => message.to_string(),
     }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
 }
 
 impl Described for typst_core::entities::source_result::SourceDiagnostic {
     fn described(&self) -> String {
-        match &self.keyed {
-            Some(message) => describe_message(message),
-            None => self.message.clone(),
-        }
+        describe_message(&self.message)
     }
 
     fn described_hints(&self) -> Vec<String> {
-        self.hints
-            .iter()
-            .cloned()
-            .chain(self.keyed_hints.iter().map(describe_message))
-            .collect()
+        self.hints.iter().map(describe_message).collect()
     }
 }
 use std::num::NonZeroU16;
@@ -189,31 +170,6 @@ fn p1462_set_rule_diagnostics_are_explicit() {
     }
 }
 
-/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
-fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &d.keyed else { return d.described().clone() };
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    if args.is_empty() {
-        message.key.name().to_string()
-    } else {
-        format!("{}({})", message.key.name(), args.join(", "))
-    }
-}
-
 #[test]
 fn p1462_format_svg_cannot_be_constructed_manually() {
     let world = mock_world("#format.svg()");
@@ -224,7 +180,7 @@ fn p1462_format_svg_cannot_be_constructed_manually() {
     assert!(result
         .unwrap_err()
         .iter()
-        .any(|error| diag_text(error) == "CannotBeConstructedManually"));
+        .any(|error| error.described() == "CannotBeConstructedManually"));
 }
 
 #[test]
@@ -280,7 +236,7 @@ fn p1339_filtered_context_does_not_discard_independent_error() {
     assert!(result
         .unwrap_err()
         .iter()
-        .any(|error| diag_text(error).contains("independent")));
+        .any(|error| error.described().contains("independent")));
 }
 
 #[test]
@@ -849,7 +805,7 @@ fn p1408_height_fracionaria_permanece_rejeitada() {
         compile_to_paged_document_full_error(&world, &world.source, false, &mut timings)
             .0;
     let errors = result.expect_err("height fracionária deve continuar fora do contrato");
-    let message = errors[0].keyed.as_ref().expect("the error is keyed");
+    let message = &errors[0].message;
     assert_eq!(message.key.name(), "ExpectedFound");
     assert_eq!(
         message.args,
@@ -3569,7 +3525,7 @@ fn query_compiled_context_reports_callback_and_retains_final_metadata_and_warnin
     let (result, warnings) = compile_query_context(&world, &world.source);
     assert!(warnings.is_empty());
     let errors = result.unwrap_err();
-    assert!(diag_text(&errors[0]).contains("UnknownVariable(unknown)"));
+    assert!(errors[0].described().contains("UnknownVariable(unknown)"));
     assert_eq!(errors[0].span.id(), Some(world.source.id()));
     assert!(!errors[0].trace.is_empty(), "callback trace must survive compilation");
 
@@ -4170,7 +4126,7 @@ BODYTWO"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     result.expect("repeated show header must compile");
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(diag_text(&warnings[0]), "HebrewCannotRepresentZero");
+    assert_eq!(warnings[0].described(), "HebrewCannotRepresentZero");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 
@@ -4187,11 +4143,11 @@ BODY"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     let errors = result.expect_err("actual requested header must preserve its panic");
     assert!(
-        errors.iter().any(|error| diag_text(error).contains("RUNNING_FAILURE")),
+        errors.iter().any(|error| error.described().contains("RUNNING_FAILURE")),
         "{errors:?}"
     );
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(diag_text(&warnings[0]), "HebrewCannotRepresentZero");
+    assert_eq!(warnings[0].described(), "HebrewCannotRepresentZero");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 

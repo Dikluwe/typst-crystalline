@@ -59,11 +59,11 @@ fn variable_feature_diag(span: Span, name: &str, feature: &str) -> SourceDiagnos
         MessageKey::VariableFeatureNotEnabled,
         vec![MessageArg::Name(name.to_string()), MessageArg::Name(feature.to_string())],
     )
-    .with_hint_key(Message::new(
+    .with_hint(Message::new(
         MessageKey::TryEnablingFeature,
         vec![MessageArg::Name(feature.to_string())],
     ))
-    .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
+    .with_hint(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
 }
 
 /// `cannot spread {type} into array|dictionary`.
@@ -78,13 +78,13 @@ fn key_diags_spread(span: Span, key: MessageKey, value: Value) -> Vec<SourceDiag
 fn warn_discarded_output(output: &Value, ctx: &EvalContext, engine: &mut Engine<'_>) {
     if let Some(FlowEvent::Return(span, Some(_), false)) = &ctx.flow {
         if let Value::Content(c) = output {
-            let mut warning = SourceDiagnostic::warning_key(
+            let mut warning = SourceDiagnostic::warning(
                 *span,
                 Message::new(MessageKey::ReturnDiscardsContent, vec![]),
             )
-            .with_hint_key(Message::new(MessageKey::TryOmitReturn, vec![]));
+            .with_hint(Message::new(MessageKey::TryOmitReturn, vec![]));
             if content_has_state_or_counter(c) {
-                warning = warning.with_hint_key(Message::new(
+                warning = warning.with_hint(Message::new(
                     MessageKey::StateCounterUpdatesNeedDocument,
                     vec![],
                 ));
@@ -670,7 +670,7 @@ fn eval_expr_inner(
                                     MessageKey::CannotSpreadIntoArray,
                                     vec![MessageArg::Type("dictionary".to_string())],
                                 )
-                                .with_hint_key(Message::new(
+                                .with_hint(Message::new(
                                     MessageKey::TryAddColonForDictionary,
                                     vec![MessageArg::Text(fixed)],
                                 ))]);

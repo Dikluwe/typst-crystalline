@@ -54,7 +54,7 @@ fn token(
     _world: &dyn World,
     _file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceTokenNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceTokenNotCallable, vec![]))])
 }
 
 fn passthrough_token(
@@ -63,7 +63,7 @@ fn passthrough_token(
     _world: &dyn World,
     _file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferencePassthroughTokenNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferencePassthroughTokenNotCallable, vec![]))])
 }
 
 fn token_matches(styles: &Styles, passthrough: bool) -> bool {
@@ -258,7 +258,7 @@ fn produce(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     let invalid = || {
-        vec![SourceDiagnostic::error_key(args.span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceProducerInvalid, vec![]))]
+        vec![SourceDiagnostic::error(args.span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceProducerInvalid, vec![]))]
     };
     let [Value::Content(captured)] = args.items.as_slice() else {
         return Err(invalid());
@@ -298,10 +298,10 @@ fn produce(
     let result = crate::compiler::stdlib::native_query(ctx, &query, world, file)?;
     let Value::Array(targets) = result else { unreachable!("query returns array") };
     if targets.len() > 1 {
-        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelOccursMultiple, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]);
+        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelOccursMultiple, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]);
     }
     let target = targets.into_iter().next().ok_or_else(|| {
-        vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]
+        vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]
     })?;
     let target = match target {
         Value::LocatedContent(content, _) => content.into_content(),
@@ -351,7 +351,7 @@ fn produce(
         return Ok(passthrough(reference));
     }
     if ctx.introspector.counter_key_for_label(&label).is_none() {
-        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceFigureWithoutNumbering, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceFigureWithoutNumbering, vec![]))]);
     }
     let selected = reference
         .supplement
@@ -519,11 +519,11 @@ mod tests {
         let errors = map_prepared_reference_supplement(&content, |_| {
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "original selected child error",
+                crate::entities::source_result::Message::external("original selected child error"),
             )])
         })
         .unwrap_err();
-        assert_eq!(errors[0].message, "original selected child error");
+        assert_eq!(errors[0].message, crate::entities::source_result::Message::external("original selected child error"));
     }
 
     #[test]

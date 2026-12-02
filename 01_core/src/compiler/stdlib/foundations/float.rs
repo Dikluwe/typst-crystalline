@@ -21,7 +21,7 @@ use crate::entities::value::Value;
 
 /// One keyed error (ADR-0133) at `span`.
 fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(span, Message::new(key, args))]
+    vec![SourceDiagnostic::error(span, Message::new(key, args))]
 }
 
 /// `expected {accepted}, found {type of found}` at `span`.
@@ -128,11 +128,11 @@ impl FloatCallArgs {
         if let Some(arg) =
             self.remaining.iter().find(|arg| arg.name.as_deref() == Some(name))
         {
-            return Err(vec![SourceDiagnostic::error_key(
+            return Err(vec![SourceDiagnostic::error(
                 self.anchor(arg.span),
                 Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
             )
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::TryRemovingName,
                 vec![MessageArg::Name(name.into())],
             ))]);
@@ -483,7 +483,7 @@ mod tests_p1293_is_nan {
             let errors = result.unwrap_err();
             assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), message, "{expression}");
             assert_eq!(
-                errors[0].keyed_hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
+                errors[0].hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
                 hint.into_iter().collect::<Vec<_>>()
             );
             let source = Source::new_with_parser(

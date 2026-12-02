@@ -439,7 +439,7 @@ fn normalize_singleton_route<M: FontMetrics, S: ImageSizer>(
                         pass.invalid = true;
                     }
                     layouter.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SingletonColumnChildMissing, vec![])),
+                        crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SingletonColumnChildMissing, vec![])),
                     );
                 }
                 child.map(|packet| super::super::page_running_requests::Cursor {

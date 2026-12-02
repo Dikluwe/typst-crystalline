@@ -33,14 +33,14 @@ pub(crate) fn warn_unsupported_property(
         ),
     };
     engine.sink.warn_diagnostic(
-        SourceDiagnostic::warning_key(
+        SourceDiagnostic::warning(
             span,
             Message::new(
                 MessageKey::SetPropertyUnsupported,
                 vec![MessageArg::Text(target.to_string()), MessageArg::Text(field.to_string())],
             ),
         )
-        .with_hint_key(hint),
+        .with_hint(hint),
     );
 }
 
@@ -48,14 +48,14 @@ pub(crate) fn warn_unsupported_property(
 /// Lista actualizada em Passo 133 para incluir `par` (activado).
 pub(crate) fn warn_unsupported_target(engine: &mut Engine<'_>, span: Span, target: &str) {
     engine.sink.warn_diagnostic(
-        SourceDiagnostic::warning_key(
+        SourceDiagnostic::warning(
             span,
             Message::new(
                 MessageKey::SetTargetUnsupported,
                 vec![MessageArg::Text(target.to_string())],
             ),
         )
-        .with_hint_key(Message::new(MessageKey::SetTargetsSupportedHint, vec![])),
+        .with_hint(Message::new(MessageKey::SetTargetsSupportedHint, vec![])),
     );
 }
 
@@ -115,14 +115,14 @@ pub(crate) fn eval_set_math_rule(
         // nome no scope do módulo — **fora da fatia 1**. Até lá avisa nomeando
         // o alvo, em vez de errar com uma mensagem que poderia ser falsa.
         engine.sink.warn_diagnostic(
-            SourceDiagnostic::warning_key(
+            SourceDiagnostic::warning(
                 target_span,
                 Message::new(
                     MessageKey::SetMathElementUnrecognized,
                     vec![MessageArg::Name(elem.to_string())],
                 ),
             )
-            .with_hint_key(Message::new(MessageKey::SetMathElementUnrecognizedHint, vec![])),
+            .with_hint(Message::new(MessageKey::SetMathElementUnrecognizedHint, vec![])),
         );
         return Ok(Value::None);
     };
@@ -236,7 +236,7 @@ pub(crate) fn eval_set_math_rule(
             }
         } else {
             engine.sink.warn_diagnostic(
-                SourceDiagnostic::warning_key(
+                SourceDiagnostic::warning(
                     named.name().to_untyped().span(),
                     Message::new(
                         MessageKey::SetMathParameterNoEffect,
@@ -246,7 +246,7 @@ pub(crate) fn eval_set_math_rule(
                         ],
                     ),
                 )
-                .with_hint_key(Message::new(
+                .with_hint(Message::new(
                     MessageKey::SetMathParameterNoEffectHint,
                     vec![],
                 )),

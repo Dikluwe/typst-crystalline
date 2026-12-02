@@ -1,5 +1,5 @@
 # L0 — compiler/realize/reference_supplements
-Hash do Código: 6ecfcf95
+Hash do Código: f45b3ea5
 
 Layer L1. Exclusive productive consumer:
 `01_core/src/compiler/realize/reference_supplements.rs`.

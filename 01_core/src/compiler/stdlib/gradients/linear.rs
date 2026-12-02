@@ -16,7 +16,7 @@ pub fn native_gradient_linear(
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
         return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
-            .with_hint_key(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let angle = match args.named.get("angle") {

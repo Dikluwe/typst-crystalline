@@ -334,30 +334,7 @@ pub(crate) fn eval_for_test_with_limits<W: World>(
 
 #[cfg(test)]
 mod regressions {
-    /// A diagnostic's keyed message as `Key(arg, ...)` (ADR-0133), or its
-    /// legacy text; lists of types are joined with `|`.
-    fn described(d: &crate::entities::source_result::SourceDiagnostic) -> String {
-        use crate::entities::source_result::MessageArg;
-        let Some(message) = &d.keyed else { return d.described().clone() };
-        if message.args.is_empty() {
-            return message.key.name().to_string();
-        }
-        let args: Vec<String> = message
-            .args
-            .iter()
-            .map(|arg| match arg {
-                MessageArg::Name(text)
-                | MessageArg::Type(text)
-                | MessageArg::Repr(text)
-                | MessageArg::Text(text)
-                | MessageArg::External(text) => text.clone(),
-                MessageArg::Types(items) => items.join("|"),
-                MessageArg::QuotedAnd(items) => items.join("&"),
-                MessageArg::Int(number) => number.to_string(),
-            })
-            .collect();
-        format!("{}({})", message.key.name(), args.join(", "))
-    }
+    use crate::entities::source_result::described;
 
     use super::*;
     use crate::compiler::scopes::Scopes;
@@ -5684,11 +5661,11 @@ mod regressions {
         let err = result.unwrap_err();
         assert_eq!(described(&err[0]), "CannotApplyDecimalFloat");
         assert!(
-            err[0].keyed_hints.iter().any(|h| {
+            err[0].hints.iter().any(|h| {
                 h.key == crate::entities::source_result::MessageKey::TryCastingDecimalToFloat
             }),
             "hint de cast explícito: {:?}",
-            err[0].keyed_hints
+            err[0].hints
         );
     }
 
@@ -11144,7 +11121,7 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert_eq!(described(&diags[0]), "ContextRequired");
-        let hints: Vec<&str> = diags[0].keyed_hints.iter().map(|m| m.key.name()).collect();
+        let hints: Vec<&str> = diags[0].hints.iter().map(|m| m.key.name()).collect();
         assert_eq!(hints, ["TryWrappingInContext", "ContextShouldWrapDependents"]);
     }
 
@@ -19039,7 +19016,7 @@ mod regressions {
             let diagnostic = diagnostics.first().expect("diagnóstico obrigatório");
             assert!(described(diagnostic).starts_with("InvalidVariantValue(\""));
             assert_eq!(
-                diagnostic.keyed_hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
+                diagnostic.hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
                 ["VariantValueOneGrapheme"]
             );
         }
@@ -23396,9 +23373,9 @@ mod regressions {
         let d = err.first().expect("diagnóstico");
         assert_eq!(described(&d), "CannotSaturateGrayscale", "msg: {}", described(&d));
         assert!(
-            d.keyed_hints.iter().any(|h| h.key.name() == "TryConvertingToRgb"),
+            d.hints.iter().any(|h| h.key.name() == "TryConvertingToRgb"),
             "hints: {:?}",
-            d.keyed_hints
+            d.hints
         );
     }
 
@@ -30395,15 +30372,14 @@ mod regressions {
                     error
                         .hints
                         .iter()
-                        .cloned()
-                        .chain(error.keyed_hints.iter().map(|hint| {
+                        .map(|hint| {
                             match hint.args.first() {
                                 Some(crate::entities::source_result::MessageArg::Name(
                                     name,
                                 )) => format!("{}({name})", hint.key.name()),
                                 _ => hint.key.name().to_string(),
                             }
-                        }))
+                        })
                         .collect::<Vec<_>>(),
                     hints
                 );
@@ -31356,15 +31332,7 @@ mod regressions {
             assert_eq!(errors.len(), 1, "{expression}: {errors:?}");
             assert_eq!(errors[0].message, message, "{expression}");
             assert_eq!(errors[0].span, Some(span), "{expression}");
-            // `std.asset` is keyed; the bare `asset` gate is still legacy text.
-            let expected_hints = if message.starts_with("FieldFeatureNotEnabled") {
-                ["TryEnablingFeature(bundle)", "SeeCompilerFeatures"]
-            } else {
-                [
-                    "TryEnablingFeature(bundle)",
-                    "SeeCompilerFeatures",
-                ]
-            };
+            let expected_hints = ["TryEnablingFeature(bundle)", "SeeCompilerFeatures"];
             assert_eq!(errors[0].hints, expected_hints, "{expression}");
         }
 
@@ -31682,13 +31650,8 @@ mod regressions {
     fn break_policy_rejects_invalid_justify_in_set_and_constructor() {
         for source in ["#set par(justify: 1)\nx", "#par(justify: 1)[x]"] {
             let (result, _) = break_policy_eval(source);
-            // The `set` rule still reports text; the constructor reports a key.
             let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
-            assert!(
-                message == "ExpectedFound(boolean, integer)"
-                    || message == "ExpectedFound(boolean, integer)",
-                "{source}: {message}"
-            );
+            assert_eq!(message, "ExpectedFound(boolean, integer)", "{source}");
         }
     }
 
@@ -33227,7 +33190,7 @@ mod regressions {
                             ctx.next_context_id += 1;
                             Err(vec![SourceDiagnostic::error(
                                 Span::detached(),
-                                "R3-FAIL",
+                                Message::external("R3-FAIL"),
                             )])
                         })
                     } else if generic {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/eval.md
-//! @prompt-hash 7a5344a9
+//! @prompt-hash 4b9dc667
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -20,12 +20,10 @@ use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
 use crate::compiler::stdlib::{
-    expected_diag, external_diag, found_diag, found_diags, missing_arg_diags,
+    expected_diag, found_diag, found_diags, missing_arg_diags,
     unexpected_arg_diags, unexpected_named_diags,
 };
-use crate::entities::source_result::{
-    Message, MessageArg, MessageKey, SourceResult,
-};
+use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::syntax_mode::SyntaxMode;
 use crate::entities::syntax_node::SyntaxNode;
 use crate::entities::value::Value;
@@ -122,12 +120,9 @@ pub fn native_eval(
             .errors()
             .into_iter()
             .map(|e| {
-                let mut d = external_diag(e.span, e.message.to_string());
+                let mut d = SourceDiagnostic::error(e.span, e.message.clone());
                 for hint in &e.hints {
-                    d = d.with_hint_key(Message::new(
-                        MessageKey::External,
-                        vec![MessageArg::External(hint.to_string())],
-                    ));
+                    d = d.with_hint(hint.clone());
                 }
                 d
             })

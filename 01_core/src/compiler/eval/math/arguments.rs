@@ -323,8 +323,8 @@ pub(super) fn unparse_math_args(
                 let fixed = named.to_untyped().clone().into_text().to_string().replacen(':', "\\:", 1);
                 errors.push(
                     key_diag(named.span(), MessageKey::NamedArgSyntaxFunctionsOnly, vec![])
-                        .with_hint_key(not_function())
-                        .with_hint_key(Message::new(
+                        .with_hint(not_function())
+                        .with_hint(Message::new(
                             MessageKey::TryEscapeColon,
                             vec![MessageArg::Text(fixed)],
                         )),
@@ -334,8 +334,8 @@ pub(super) fn unparse_math_args(
                 let fixed = spread.to_untyped().clone().into_text().to_string().replacen("..", ".. ", 1);
                 errors.push(
                     key_diag(spread.span(), MessageKey::SpreadArgSyntaxFunctionsOnly, vec![])
-                        .with_hint_key(not_function())
-                        .with_hint_key(Message::new(
+                        .with_hint(not_function())
+                        .with_hint(Message::new(
                             MessageKey::TryAddSpaceAfterDots,
                             vec![MessageArg::Text(fixed)],
                         )),

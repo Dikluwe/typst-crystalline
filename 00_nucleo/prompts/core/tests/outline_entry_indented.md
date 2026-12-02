@@ -1,5 +1,5 @@
 # L0 — core/tests/outline_entry_indented
-Hash do Código: db0ed9d3
+Hash do Código: 3ef36845
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/tests/outline_entry_indented.rs`

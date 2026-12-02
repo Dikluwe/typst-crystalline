@@ -1,5 +1,5 @@
 # L0 — stdlib/visualize — tiling constructor
-Hash do Código: 1934a0bb
+Hash do Código: 4c215e81
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896

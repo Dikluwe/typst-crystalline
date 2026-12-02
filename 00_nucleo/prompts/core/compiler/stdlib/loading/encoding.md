@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/encoding
-Hash do Código: bf363357
+Hash do Código: 3e02eddc
 
 
 Núcleos Tekt:

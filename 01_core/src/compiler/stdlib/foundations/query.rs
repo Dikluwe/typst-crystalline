@@ -29,14 +29,14 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
         }
         None => Message::new(MessageKey::UnexpectedArgument, vec![]),
     };
-    vec![SourceDiagnostic::error_key(Span::detached(), message)]
+    vec![SourceDiagnostic::error(Span::detached(), message)]
 }
 
 /// The language's error for a function that needs `context`, with its hints.
 fn context_required(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(span, Message::new(MessageKey::ContextRequired, vec![]))
-        .with_hint_key(Message::new(MessageKey::TryWrappingInContext, vec![]))
-        .with_hint_key(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
+    vec![SourceDiagnostic::error(span, Message::new(MessageKey::ContextRequired, vec![]))
+        .with_hint(Message::new(MessageKey::TryWrappingInContext, vec![]))
+        .with_hint(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
 }
 
 fn selector_value_span(args: &Args) -> Span {
@@ -166,7 +166,7 @@ pub fn native_target(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some((name, _)) = args.named.iter().next() {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(
                 MessageKey::UnexpectedNamedArgument,
@@ -175,7 +175,7 @@ pub fn native_target(
         )]);
     }
     if !args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::UnexpectedArgument, vec![]),
         )]);

@@ -241,7 +241,7 @@ pub(super) fn eval_module_import(
     let new_name = import.new_name();
     if let Some(new_name) = new_name {
         if matches!(source_expr, Expr::Ident(ident) if ident.get() == new_name.get()) {
-            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                 new_name.span(),
                 Message::new(MessageKey::UnnecessaryImportRename, vec![]),
             ));
@@ -258,7 +258,7 @@ pub(super) fn eval_module_import(
             match import.bare_name() {
                 Ok(name) if !dynamic => {
                     if matches!(source_expr, Expr::Ident(_)) {
-                        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                        engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                             source_span,
                             Message::new(MessageKey::ImportHasNoEffect, vec![]),
                         ));
@@ -271,11 +271,11 @@ pub(super) fn eval_module_import(
                         MessageKey::DynamicImportNeedsName,
                         vec![],
                     )
-                    .with_hint_key(Message::new(MessageKey::TryNameImportAs, vec![]))]);
+                    .with_hint(Message::new(MessageKey::TryNameImportAs, vec![]))]);
                 }
                 Err(BareImportError::PathInvalid | BareImportError::PackageInvalid) => {
                     return Err(vec![key_diag(source_span, MessageKey::InvalidModuleName, vec![])
-                        .with_hint_key(Message::new(MessageKey::TryRenameImportAs, vec![]))]);
+                        .with_hint(Message::new(MessageKey::TryRenameImportAs, vec![]))]);
                 }
             }
         }
@@ -308,11 +308,11 @@ pub(super) fn eval_module_import(
                                     MessageArg::Name(feature.to_string()),
                                 ],
                             )
-                            .with_hint_key(Message::new(
+                            .with_hint(Message::new(
                                 MessageKey::TryEnablingFeature,
                                 vec![MessageArg::Name(feature.to_string())],
                             ))
-                            .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![])),
+                            .with_hint(Message::new(MessageKey::SeeCompilerFeatures, vec![])),
                         );
                         break;
                     }
@@ -343,7 +343,7 @@ pub(super) fn eval_module_import(
                     } else {
                         if let ImportItem::Renamed(renamed) = item {
                             if renamed.original_name().get() == renamed.new_name().get() {
-                                engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+                                engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                                     renamed.new_name().span(),
                                     Message::new(MessageKey::UnnecessaryImportRename, vec![]),
                                 ));
@@ -427,7 +427,7 @@ pub(super) fn eval_module_include(
         // diferiria de incluir o seu ficheiro.
         Value::Module(_) => {
             return Err(vec![key_diag(path_span, MessageKey::CannotIncludeModule, vec![])
-                .with_hint_key(Message::new(MessageKey::TryIncludeModuleFile, vec![]))]);
+                .with_hint(Message::new(MessageKey::TryIncludeModuleFile, vec![]))]);
         }
         other => {
             return Err(found_diags(path_span, &["path", "module"], &other));
@@ -640,9 +640,8 @@ mod import_syntax_tests {
                 )
             })
             .map(|error| {
-                let mut d =
-                    SourceDiagnostic::error(error.span, error.message.to_string());
-                d.hints = error.hints.iter().map(ToString::to_string).collect();
+                let mut d = SourceDiagnostic::error(error.span, error.message.clone());
+                d.hints = error.hints.clone();
                 d
             })
             .collect()

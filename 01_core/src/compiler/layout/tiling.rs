@@ -196,8 +196,8 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
         return Err(cell_error(MessageKey::TileSizeNonZero));
     }
     if size.width.0 <= 0.0 || size.height.0 <= 0.0 {
-        return Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TileSizeZero, vec![]))
-        .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TrySettingTileSize, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TileSizeZero, vec![]))
+        .with_hint(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TrySettingTileSize, vec![]))]);
     }
     let offset = validate_placement(tiling, size, spacing)?;
     Ok(TilingFrame {
@@ -220,7 +220,7 @@ fn valid_size(size: Size) -> bool {
 }
 
 fn cell_error(key: MessageKey) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, vec![]))]
+    vec![SourceDiagnostic::error(Span::detached(), Message::new(key, vec![]))]
 }
 
 fn validate_placement(tiling: &Tiling, size: Size, spacing: Size) -> SourceResult<Point> {
@@ -440,7 +440,7 @@ mod preparation_regressions {
     #[test]
     fn tiling_preparation_body_diagnostic_is_returned_without_consuming_prior_errors() {
         with_layout(|layout| {
-            let prior = SourceDiagnostic::error(Span::detached(), "outer error");
+            let prior = SourceDiagnostic::error(Span::detached(), Message::external("outer error"));
             layout.layout_errors.push(prior.clone());
             let body =
                 Content::Ref(Arc::new(crate::entities::elements::r#ref::RefElem {

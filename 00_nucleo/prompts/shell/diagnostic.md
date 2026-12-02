@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: b28de87b
+Hash do Código: ae49474f
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -159,9 +159,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 
 ## Diagnostic catalog package (ADR-0133)
 
-Every formatting path renders `SourceDiagnostic::keyed` and `keyed_hints` (after the legacy `hints`) through `render_message(message, Locale)`. The catalog is data: `02_shell/locales/en.json` (canonical, equal to the pinned vanilla text) and `02_shell/locales/pt-BR.json` (translation), embedded with `include_str!` and parsed with `serde_json`. Shape: `messages` (template per key, arguments by position `{0}`, `{1}`, …), `types` (localized type names) and `arity` (the number of arguments of each key). A key missing in `pt-BR` falls back to `en`. `Types` renders as a language list (`a`, `a or b`, `a, b, or c`; pt-BR `ou`); `Type` and each `Types` item go through `types`; `Name`, `Text`, `Repr`, `Int` and `External` are inserted verbatim. The locale is `Locale::En` everywhere; no flag or environment variable selects another one yet. Tests prove that every `MessageKey` has an `en` template, that placeholders match the arity, and that `pt-BR` uses the same placeholders.
+Every formatting path renders `SourceDiagnostic::message` and `hints` through `render_message(message, Locale)`. The catalog is data: `02_shell/locales/en.json` (canonical, equal to the pinned vanilla text) and `02_shell/locales/pt-BR.json` (translation), embedded with `include_str!` and parsed with `serde_json`. Shape: `messages` (template per key, arguments by position `{0}`, `{1}`, …), `types` (localized type names) and `arity` (the number of arguments of each key). A key missing in `pt-BR` falls back to `en`. `Types` renders as a language list (`a`, `a or b`, `a, b, or c`; pt-BR `ou`); `Type` and each `Types` item go through `types`; `Name`, `Text`, `Repr`, `Int` and `External` are inserted verbatim. The locale is `Locale::En` everywhere; no flag or environment variable selects another one yet. Tests prove that every `MessageKey` has an `en` template, that placeholders match the arity, and that `pt-BR` uses the same placeholders.
 
-`message_text` is public: L4 uses it to report a diagnostic's message on one line.
+`render_message` is public: L4 uses it to report a diagnostic's message on one line.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
@@ -181,8 +181,10 @@ Batch `batch5` (ADR-0133) added the English and Brazilian Portuguese templates o
 
 Batch `batch6` (ADR-0133) added the matching English templates and arities of the new eval keys to `en.json`, with their `pt-BR` translations and the `state`, `arguments` and `regex` type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
-`hint_texts` is public so L4 can render the hints of a diagnostic it builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+`render_message` also renders the hints of a diagnostic that L4 builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the locale files carry the new keys of layout, realize, introspection and the entities, and the `positive integer` type name in the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 L2 renders `MessageArg::QuotedAnd` as the words in `"` joined with the locale's `conjunction_and` entry (`and` in `en.json`, `e` in `pt-BR.json`) and the locale's comma rule; the locale files carry the keys of the syntax layer and the `pt-BR` names of the syntax token kinds in the `types` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `finalB` (ADR-0133) removed the legacy text channel from `SourceDiagnostic`: L2 renders `message` and `hints` only, as keyed messages, and `message_text` and `hint_texts` no longer exist (callers use `render_message(&diag.message, Locale::En)`). A message of key `External` is shown verbatim, as text from outside the catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

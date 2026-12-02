@@ -86,14 +86,14 @@ pub(super) fn unknown_variable_math(
         Message::new(key, vec![MessageArg::Name(text.to_string())])
     };
     if matches!(name, "none" | "auto" | "false" | "true") {
-        diag.with_hint_key(hint(MessageKey::TryHashLiteral, name))
+        diag.with_hint(hint(MessageKey::TryHashLiteral, name))
     } else if in_global {
-        diag.with_hint_key(hint(MessageKey::NotAvailableInMath, name))
-            .with_hint_key(hint(MessageKey::TryHashCodeMode, name))
-            .with_hint_key(hint(MessageKey::TryStdModule, name))
+        diag.with_hint(hint(MessageKey::NotAvailableInMath, name))
+            .with_hint(hint(MessageKey::TryHashCodeMode, name))
+            .with_hint(hint(MessageKey::TryStdModule, name))
     } else {
         let spaced: String = name.chars().flat_map(|c| [' ', c]).skip(1).collect();
-        diag.with_hint_key(hint(MessageKey::TrySpacedLetters, &spaced))
-            .with_hint_key(hint(MessageKey::TryQuotedText, name))
+        diag.with_hint(hint(MessageKey::TrySpacedLetters, &spaced))
+            .with_hint(hint(MessageKey::TryQuotedText, name))
     }
 }

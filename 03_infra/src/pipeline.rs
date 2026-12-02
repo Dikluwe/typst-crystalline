@@ -13,6 +13,7 @@
 //! pelo 04_wiring (CLI) e por testes.
 
 #![allow(deprecated)] // P483 — FrameItem::Text fallback path legítimo
+use typst_core::entities::source_result::Message;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
@@ -155,7 +156,7 @@ use resources::{collect_fonts_from_doc, resolve_export_fonts, resolve_fonts};
 use resources::{first_font_from_doc, resolve_font};
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// Compiles query context once and returns its final introspector without export.
 pub fn compile_query_context(
@@ -367,9 +368,9 @@ fn eval_to_module_in_session(
                 if has_asset {
                     return Err(vec![SourceDiagnostic::error(
                         Span::detached(),
-                        "assets are only supported in the bundle target",
+                        Message::external("assets are only supported in the bundle target"),
                     )
-                    .with_hint("try enabling the bundle target")]);
+                    .with_hint(Message::external("try enabling the bundle target"))]);
                 }
             }
         }

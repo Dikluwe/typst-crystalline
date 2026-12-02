@@ -523,7 +523,7 @@ fn attach_label(
         let labelled = Content::label_auto(name, body);
         *target = rules::intercept_labelled(labelled, ctx, engine)?;
     } else {
-        engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+        engine.sink.warn_diagnostic(SourceDiagnostic::warning(
             span,
             crate::entities::source_result::Message::new(
                 crate::entities::source_result::MessageKey::LabelNotAttached,

@@ -27,7 +27,7 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
         }
         None => Message::new(MessageKey::UnexpectedArgument, vec![]),
     };
-    vec![SourceDiagnostic::error_key(Span::detached(), message)]
+    vec![SourceDiagnostic::error(Span::detached(), message)]
 }
 
 /// `type(v)` → valor-tipo do argumento (`Value::Type`). P685: paridade vanilla —

@@ -1,5 +1,5 @@
 # L0 — Explicit OpenType variation axes
-Hash do Código: 3a2d5730
+Hash do Código: 66049c27
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/font_variations.rs`

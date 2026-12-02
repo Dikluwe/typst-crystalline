@@ -189,7 +189,7 @@ pub(crate) fn pdf_standards_conflict_diagnostic(
     ) -> SourceDiagnostic {
         for validator in validators {
             let (min, max) = pdf_validator_range(*validator);
-            diag = diag.with_hint_key(pdf_standard_version_hint(
+            diag = diag.with_hint(pdf_standard_version_hint(
                 pdf_validator_label(*validator),
                 min,
                 max,

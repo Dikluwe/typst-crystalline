@@ -1,5 +1,5 @@
 # L0 — columns
-Hash do Código: c9b8c8b9
+Hash do Código: a97c79e8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/column-note-regions.toml sha256:ce40781bf12cee5ae49390769448b1ca10968af4eaa5a109399374beab99e619

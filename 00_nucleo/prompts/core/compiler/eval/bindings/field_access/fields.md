@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 7ea022e3
+Hash do Código: ba7beacc
 
 
 

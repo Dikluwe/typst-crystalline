@@ -24,7 +24,7 @@ use crate::compiler::stdlib::expect_no_named;
 
 /// One keyed error (ADR-0133), at no particular span.
 fn fail<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), Message::new(key, args))])
 }
 
 /// `expected {accepted}, found {type of found}`, at no particular span.
@@ -82,7 +82,7 @@ pub fn native_str(
                         other => return expected_found(&["integer"], other),
                     };
                     if !(2..=36).contains(&base) {
-                        let diagnostic = SourceDiagnostic::error_key(
+                        let diagnostic = SourceDiagnostic::error(
                             Span::detached(),
                             Message::new(
                                 MessageKey::BaseOutOfRange,
@@ -90,7 +90,7 @@ pub fn native_str(
                             ),
                         );
                         return Err(vec![if base == 1 && *i > 0 {
-                            diagnostic.with_hint_key(Message::new(
+                            diagnostic.with_hint(Message::new(
                                 MessageKey::TryUnaryRepresentation,
                                 vec![MessageArg::Int(*i)],
                             ))

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/line
-Hash do Código: 2d124062
+Hash do Código: ec7b1045
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/relative-line.toml sha256:4d97941169e8f16d10287bb1cb938752181434dab2c76b72cf90f355073c59b9

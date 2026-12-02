@@ -102,7 +102,7 @@ fn mismatch_diag(accepted: &[String], found: &Value, span: Span) -> SourceDiagno
     let names: Vec<&str> = accepted.iter().map(String::as_str).collect();
     let diagnostic = crate::compiler::stdlib::found_diag(span, &names, found);
     match found {
-        Value::Int(i) if names.contains(&"length") => diagnostic.with_hint_key(Message::new(
+        Value::Int(i) if names.contains(&"length") => diagnostic.with_hint(Message::new(
             MessageKey::TryLengthUnit,
             vec![MessageArg::Int(*i)],
         )),

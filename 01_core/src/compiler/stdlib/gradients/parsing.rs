@@ -147,7 +147,7 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
                 MessageKey::GradientOffsetAllOrNone,
                 vec![],
             )
-            .with_hint_key(Message::new(MessageKey::TryAddingOffsetToAllStops, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryAddingOffsetToAllStops, vec![]))]);
         }
         let offsets: Vec<_> = stops.iter().map(|stop| stop.offset.unwrap().0).collect();
         if offsets.windows(2).any(|pair| pair[1] < pair[0]) {
@@ -159,7 +159,7 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
                 MessageKey::GradientFirstStopZero,
                 vec![],
             )
-            .with_hint_key(Message::new(MessageKey::TrySettingStopZero, vec![]))]);
+            .with_hint(Message::new(MessageKey::TrySettingStopZero, vec![]))]);
         }
         if offsets.last().copied() != Some(1.0) {
             return Err(vec![key_diag(
@@ -167,7 +167,7 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
                 MessageKey::GradientLastStopFull,
                 vec![],
             )
-            .with_hint_key(Message::new(MessageKey::TrySettingStopFull, vec![]))]);
+            .with_hint(Message::new(MessageKey::TrySettingStopFull, vec![]))]);
         }
     }
     Ok(stops)

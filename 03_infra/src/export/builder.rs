@@ -14,6 +14,7 @@
 //! Depende de `super::` para os submódulos extraídos
 //! (fonts, gradients, images, stream).
 
+use typst_core::entities::source_result::Message;
 use super::build_icc_profile_stream;
 use super::build_page_stream;
 use super::pattern_resources_for_page;
@@ -177,7 +178,7 @@ impl PdfBuilder {
 
     pub(super) fn warn(&mut self, message: impl Into<String>) {
         self.warnings
-            .push(SourceDiagnostic::warning(Span::detached(), message));
+            .push(SourceDiagnostic::warning(Span::detached(), Message::external(message)));
     }
 
     pub(super) fn build(

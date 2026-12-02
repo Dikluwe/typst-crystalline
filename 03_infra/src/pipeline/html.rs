@@ -6,6 +6,7 @@
 //!
 //! Orquestra o target semântico HTML e suas ilhas html.frame. Conserva o gate de features, a precedência de pretty, o target causal e a preparação contextual. Fornece posições intrínsecas à sessão seletiva sem criar paginação global HTML.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 
 /// Pipeline semântico HTML, sem layout paginado.
@@ -79,11 +80,11 @@ pub fn compile_to_html_string_with_features_and_serialization_and_pretty_overrid
         return (
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                "html export is only available when `--features html` is passed",
+                Message::external("html export is only available when `--features html` is passed"),
             )
-            .with_hint("html export is under active development and incomplete")
+            .with_hint(Message::external("html export is under active development and incomplete"))
             .with_hint(
-                "see https://github.com/typst/typst/issues/5512 for more information",
+                Message::external("see https://github.com/typst/typst/issues/5512 for more information"),
             )]),
             vec![],
         );
@@ -133,7 +134,7 @@ pub fn compile_to_html_string_with_features_and_serialization_and_pretty_overrid
             if contains_html {
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    "html.frame body contains content unsupported by paged layout",
+                    Message::external("html.frame body contains content unsupported by paged layout"),
                 ));
             }
             let page = typst_core::compiler::layout::layout_html_frame(
@@ -465,7 +466,7 @@ pub(super) fn html_frame_positions(
     let failure = || {
         vec![SourceDiagnostic::error(
             source.root().span(),
-            "contextual stability could not be verified",
+            Message::external("contextual stability could not be verified"),
         )]
     };
     let mut positions = HashMap::new();

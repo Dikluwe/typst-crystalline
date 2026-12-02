@@ -1,5 +1,5 @@
 # L0 — compiler/eval/syntax_diagnostics
-Hash do Código: 2a5b911f
+Hash do Código: 9deb1c7e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/source-validation.toml sha256:727a433beef7710d70729176c3b5a5f851b7e98be320c7594b86e5b269d8d49d

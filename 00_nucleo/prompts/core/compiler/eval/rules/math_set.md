@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/math_set — Mathematical set rules
-Hash do Código: de53cb05
+Hash do Código: 10acfccd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db

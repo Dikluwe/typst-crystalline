@@ -1052,34 +1052,14 @@ mod p1291_tests {
             args.span = span;
             let diagnostics = call_math(name, args).unwrap_err();
             assert_eq!(diagnostics.len(), 1, "math.{name}");
-            // The attach and binom helpers are keyed; the style functions still
-            // carry their text.
-            let keyed = diagnostics[0].keyed.is_some();
             assert_eq!(
-                crate::entities::source_result::described(&diagnostics[0]),
-                if keyed {
-                    format!("PositionalNamed({parameter})")
-                } else {
-                    format!("the argument `{parameter}` is positional")
-                },
+                diagnostics[0].described(),
+                format!("PositionalNamed({parameter})"),
                 "math.{name}"
             );
-            let hints = if keyed {
-                diagnostics[0]
-                    .keyed_hints
-                    .iter()
-                    .map(|hint| crate::entities::source_result::described_message(hint))
-                    .collect::<Vec<_>>()
-            } else {
-                diagnostics[0].hints.clone()
-            };
             assert_eq!(
-                hints,
-                vec![if keyed {
-                    format!("TryRemovingName({parameter})")
-                } else {
-                    format!("try removing `{parameter}:`")
-                }],
+                diagnostics[0].described_hints(),
+                vec![format!("TryRemovingName({parameter})")],
                 "math.{name}"
             );
             assert_eq!(diagnostics[0].span, span, "math.{name} selected span");

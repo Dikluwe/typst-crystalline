@@ -443,7 +443,7 @@ pub(super) fn textual_encoder_args(
             .find(|argument| argument.name.as_deref() == Some("value"))
         {
             return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("value".into())])
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::TryRemovingName,
                 vec![MessageArg::Name("value".into())],
             ))]);
@@ -786,7 +786,7 @@ mod batch_f_fields_tests {
         else {
             panic!("keyed diagnostics expected")
         };
-        assert_eq!(diagnostics[0].keyed.as_ref().unwrap().key, MessageKey::ExpectedFound);
+        assert_eq!(diagnostics[0].message.key, MessageKey::ExpectedFound);
     }
     #[test]
     fn batch_f_fields_snapshot_overrides_normalized_raw_without_fallback() {

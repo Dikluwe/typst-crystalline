@@ -1,5 +1,5 @@
 # L0 — Public math root integration tests
-Hash do Código: eacc7c69
+Hash do Código: d85c596f
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_root.rs`

@@ -1,5 +1,5 @@
 # L0 — stdlib/eval
-Hash do Código: 3c0aa185
+Hash do Código: 228fc2a1
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/eval.rs`
@@ -25,3 +25,5 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `eval` are keyed (`Expected`/`ExpectedFound` with the quoted modes, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`); the parser's own message and hints of an evaluated string are carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Syntax errors of the evaluated string keep their keyed message and hints, so they render with the language text instead of the key name. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

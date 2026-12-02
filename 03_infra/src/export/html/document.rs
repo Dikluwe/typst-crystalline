@@ -4,6 +4,7 @@
 //! @layer L3
 //! @updated 2026-10-07
 
+use typst_core::entities::source_result::Message;
 use super::inline::{inline, inline_with_context};
 use super::pretty::pretty_html;
 use super::tags::should_group_into_paragraph;
@@ -249,10 +250,10 @@ fn explicit_document_root<'a>(
                 }
                 return Err(SourceDiagnostic::error(
                     Span::detached(),
-                    format!(
+                    Message::external(format!(
                         "`<{}>` element must be the only element in the document",
                         elem.tag
-                    ),
+                    )),
                 ));
             }
         }
@@ -467,6 +468,7 @@ fn block_sequence(
 
 #[cfg(test)]
 mod heading_flow_regressions {
+    use crate::pipeline::tests::Described;
     use super::*;
     use typst_core::entities::style::Styles;
 
@@ -567,7 +569,7 @@ mod heading_flow_regressions {
         )
         .unwrap_err();
         assert_eq!(
-            error.message,
+            error.described(),
             "`<body>` element must be the only element in the document"
         );
     }
@@ -738,6 +740,7 @@ mod figure_product_morphology {
 
 #[cfg(test)]
 mod batch_g_html_document_tests {
+    use crate::pipeline::tests::Described;
     use super::*;
     use std::sync::Arc;
     use typst_core::entities::{
@@ -828,7 +831,7 @@ mod batch_g_html_document_tests {
             }),
         }));
         let error = html(&located(unresolved, locator.next())).unwrap_err();
-        assert_eq!(error.message, "HTML export does not yet support this content");
+        assert_eq!(error.described(), "HTML export does not yet support this content");
     }
 }
 

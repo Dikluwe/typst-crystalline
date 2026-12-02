@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash a727a41f
+//! @prompt-hash 97a470c7
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1510,6 +1510,13 @@ impl Message {
     pub fn plain(key: MessageKey) -> Self {
         Self { key, args: Vec::new() }
     }
+
+    /// A message of text from outside the compiler's catalog, shown verbatim
+    /// (`External`): a plugin's error, a user's `panic` payload, or a
+    /// message that does not yet have a key of its own.
+    pub fn external(text: impl Into<String>) -> Self {
+        Self { key: MessageKey::External, args: vec![MessageArg::External(text.into())] }
+    }
 }
 
 /// Diagnóstico emitido pelo compilador Typst.
@@ -1517,114 +1524,65 @@ impl Message {
 /// Migrado de `typst-library/src/diag.rs`. Substituições aplicadas:
 /// - `EcoString` → `String` (ADR-0015)
 /// - `EcoVec` → `Vec` (ADR-0015)
-/// - Hints simplificados para `Vec<String>` sem Spanned (span adicionado quando eval() migrar)
+///
+/// The message and the hints are keyed [`Message`]s (ADR-0133); L2 renders them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SourceDiagnostic {
     /// Severidade do diagnóstico.
     pub severity: Severity,
     /// Span do nó relevante no código fonte.
     pub span: Span,
-    /// Mensagem descritiva do problema.
-    pub message: String,
-    /// Hints adicionais para o utilizador.
-    pub hints: Vec<String>,
-    /// The keyed message (ADR-0133); when set, `message` is empty.
-    pub keyed: Option<Message>,
-    /// Keyed hints (ADR-0133), shown after the legacy `hints`.
-    pub keyed_hints: Vec<Message>,
+    /// The message: a key and its arguments (ADR-0133).
+    pub message: Message,
+    /// Additional hints for the user, in display order (ADR-0133).
+    pub hints: Vec<Message>,
     /// Stack trace de chamadas que levaram ao problema.
     pub trace: Vec<Spanned<Tracepoint>>,
 }
 
 impl SourceDiagnostic {
-    /// Cria um novo erro.
-    pub fn error(span: Span, message: impl Into<String>) -> Self {
-        Self {
-            severity: Severity::Error,
-            span,
-            message: message.into(),
-            hints: vec![],
-            keyed: None,
-            keyed_hints: vec![],
-            trace: vec![],
-        }
+    /// An error with `message` (ADR-0133).
+    pub fn error(span: Span, message: Message) -> Self {
+        Self { severity: Severity::Error, span, message, hints: vec![], trace: vec![] }
     }
 
-    /// Cria um novo aviso.
-    pub fn warning(span: Span, message: impl Into<String>) -> Self {
-        Self {
-            severity: Severity::Warning,
-            span,
-            message: message.into(),
-            hints: vec![],
-            keyed: None,
-            keyed_hints: vec![],
-            trace: vec![],
-        }
+    /// A warning with `message` (ADR-0133).
+    pub fn warning(span: Span, message: Message) -> Self {
+        Self { severity: Severity::Warning, span, message, hints: vec![], trace: vec![] }
     }
 
-    /// A keyed error (ADR-0133): `message` stays empty.
-    pub fn error_key(span: Span, message: Message) -> Self {
-        Self { keyed: Some(message), ..Self::error(span, String::new()) }
-    }
-
-    /// A keyed warning (ADR-0133): `message` stays empty.
-    pub fn warning_key(span: Span, message: Message) -> Self {
-        Self { keyed: Some(message), ..Self::warning(span, String::new()) }
-    }
-
-    /// Adds a keyed hint (ADR-0133).
-    pub fn with_hint_key(mut self, hint: Message) -> Self {
-        self.keyed_hints.push(hint);
-        self
-    }
-
-    /// Adiciona um hint ao diagnóstico (builder pattern).
-    pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
-        self.hints.push(hint.into());
+    /// Adds a hint (ADR-0133).
+    pub fn with_hint(mut self, hint: Message) -> Self {
+        self.hints.push(hint);
         self
     }
 }
 
-/// A diagnostic's keyed message as `Key(arg, ...)` (ADR-0133), or its legacy
-/// text; lists of types are joined with `|`. For tests of L1, which has no
-/// renderer.
+/// A diagnostic's message as `Key(arg, ...)` (ADR-0133); lists of types are
+/// joined with `|`. For tests of L1, which has no renderer.
 #[cfg(test)]
 pub(crate) fn described(d: &SourceDiagnostic) -> String {
-    match &d.keyed {
-        Some(message) => described_message(message),
-        None => d.message.clone(),
-    }
+    d.message.to_string()
 }
 
 #[cfg(test)]
 impl SourceDiagnostic {
-    /// The message as `Key(arg, ...)` (or its legacy text), for tests of L1.
+    /// The message as `Key(arg, ...)`, for tests of L1.
     pub(crate) fn described(&self) -> String {
         described(self)
     }
 
-    /// The hints as text or `Key(arg, ...)`, legacy hints first, for tests of L1.
+    /// The hints as `Key(arg, ...)`, for tests of L1.
     pub(crate) fn described_hints(&self) -> Vec<String> {
-        self.hints
-            .iter()
-            .cloned()
-            .chain(self.keyed_hints.iter().map(described_message))
-            .collect()
+        self.hints.iter().map(Message::to_string).collect()
     }
-}
-
-/// A keyed message as `Key(arg, ...)`, for tests of L1.
-#[cfg(test)]
-pub(crate) fn described_message(message: &Message) -> String {
-    message.to_string()
 }
 
 /// A message equals its `Key(arg, ...)` description, for tests of L1.
 #[cfg(test)]
 impl PartialEq<&str> for Message {
     fn eq(&self, other: &&str) -> bool {
-        described_message(self) == *other
+        self.to_string() == *other
     }
 }
 
@@ -1638,33 +1596,33 @@ mod tests {
     use super::*;
     use crate::entities::span::Span;
 
+    fn missing(name: &str) -> Message {
+        Message::new(MessageKey::MissingArgument, vec![MessageArg::Name(name.into())])
+    }
+
     #[test]
     fn error_construtor() {
-        let d = SourceDiagnostic::error(Span::detached(), "msg");
+        let d = SourceDiagnostic::error(Span::detached(), missing("value"));
         assert_eq!(d.severity, Severity::Error);
-        assert_eq!(d.message, "msg");
+        assert_eq!(d.message, missing("value"));
+        assert_eq!(d.described(), "MissingArgument(value)");
         assert!(d.hints.is_empty());
         assert!(d.trace.is_empty());
     }
 
     #[test]
     fn warning_construtor() {
-        let d = SourceDiagnostic::warning(Span::detached(), "warn");
+        let d = SourceDiagnostic::warning(Span::detached(), missing("value"));
         assert_eq!(d.severity, Severity::Warning);
-        assert_eq!(d.message, "warn");
+        assert_eq!(d.message, missing("value"));
     }
 
     #[test]
-    fn keyed_constructors() {
-        let m = Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("value".into())]);
-        let d = SourceDiagnostic::error_key(Span::detached(), m.clone())
-            .with_hint_key(Message::new(MessageKey::TryUsingFloat, vec![]));
-        assert_eq!(d.severity, Severity::Error);
-        assert!(d.message.is_empty() && d.hints.is_empty());
-        assert_eq!(d.keyed, Some(m.clone()));
-        assert_eq!(d.keyed_hints.len(), 1);
-        let w = SourceDiagnostic::warning_key(Span::detached(), m);
-        assert_eq!(w.severity, Severity::Warning);
+    fn external_message_carries_text_verbatim() {
+        let m = Message::external("from a plugin");
+        assert_eq!(m.key, MessageKey::External);
+        assert_eq!(m.args, vec![MessageArg::External("from a plugin".into())]);
+        assert_eq!(m, "External(from a plugin)");
     }
 
     #[test]
@@ -1678,18 +1636,17 @@ mod tests {
 
     #[test]
     fn with_hint() {
-        let d = SourceDiagnostic::error(Span::detached(), "e").with_hint("try this");
-        assert_eq!(d.hints, vec!["try this"]);
+        let d = SourceDiagnostic::error(Span::detached(), missing("e"))
+            .with_hint(Message::plain(MessageKey::TryUsingFloat));
+        assert_eq!(d.hints, vec![Message::plain(MessageKey::TryUsingFloat)]);
     }
 
     #[test]
     fn with_multiple_hints() {
-        let d = SourceDiagnostic::error(Span::detached(), "e")
-            .with_hint("hint 1")
-            .with_hint("hint 2");
-        assert_eq!(d.hints.len(), 2);
-        assert_eq!(d.hints[0], "hint 1");
-        assert_eq!(d.hints[1], "hint 2");
+        let d = SourceDiagnostic::error(Span::detached(), missing("e"))
+            .with_hint(Message::plain(MessageKey::TryUsingFloat))
+            .with_hint(Message::new(MessageKey::TryRemovingName, vec![MessageArg::Name("x".into())]));
+        assert_eq!(d.described_hints(), vec!["TryUsingFloat", "TryRemovingName(x)"]);
     }
 
     #[test]
@@ -1707,7 +1664,7 @@ mod tests {
     fn source_result_err() {
         // Usa função para evitar clippy::unnecessary_literal_unwrap
         fn make_err() -> SourceResult<u32> {
-            Err(vec![SourceDiagnostic::error(Span::detached(), "e")])
+            Err(vec![SourceDiagnostic::error(Span::detached(), missing("e"))])
         }
         let r = make_err();
         assert!(r.is_err());

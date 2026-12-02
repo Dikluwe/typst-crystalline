@@ -66,8 +66,8 @@ pub fn native_title(
                     MessageKey::DocumentTitleNotSet,
                     vec![],
                 )
-                .with_hint_key(Message::new(MessageKey::TrySetDocumentTitle, vec![]))
-                .with_hint_key(Message::new(MessageKey::TryTitleBody, vec![]))])
+                .with_hint(Message::new(MessageKey::TrySetDocumentTitle, vec![]))
+                .with_hint(Message::new(MessageKey::TryTitleBody, vec![]))])
             }
         },
     };

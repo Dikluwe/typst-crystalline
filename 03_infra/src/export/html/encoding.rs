@@ -4,6 +4,7 @@
 //! @layer L3
 //! @updated 2026-10-06
 
+use typst_core::entities::source_result::Message;
 use super::HtmlSerializationMode;
 use typst_core::entities::content::Content;
 use typst_core::entities::source_result::SourceDiagnostic;
@@ -157,7 +158,7 @@ pub(super) fn raw_text(content: &Content) -> Result<String, SourceDiagnostic> {
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                "HTML raw text element cannot have non-text children",
+                Message::external("HTML raw text element cannot have non-text children"),
             ))
         }
     })
@@ -215,7 +216,7 @@ pub(super) fn title_text_with_context(
         _ => {
             return Err(SourceDiagnostic::error(
                 Span::detached(),
-                "HTML raw text element cannot have non-text children",
+                Message::external("HTML raw text element cannot have non-text children"),
             ))
         }
     })
@@ -334,6 +335,7 @@ mod carrier_tests {
 
 #[cfg(test)]
 mod batch_g_html_encoding_tests {
+    use crate::pipeline::tests::Described;
     use super::*;
     use std::sync::Arc;
     use typst_core::entities::{
@@ -356,7 +358,7 @@ mod batch_g_html_encoding_tests {
                 located(located(content, locator.next()), locator.next()),
             ] {
                 assert_eq!(
-                    raw_text(&wrapped).unwrap_err().message,
+                    raw_text(&wrapped).unwrap_err().described(),
                     "HTML raw text element cannot have non-text children"
                 );
                 assert_eq!(
@@ -366,7 +368,7 @@ mod batch_g_html_encoding_tests {
                         &mut Default::default()
                     )
                     .unwrap_err()
-                    .message,
+                    .described(),
                     "HTML raw text element cannot have non-text children"
                 );
             }

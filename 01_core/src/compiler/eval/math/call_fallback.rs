@@ -83,7 +83,7 @@ pub(super) fn eval_math_call_fallback(
         // **P958** — idem via módulo `sym` (símbolos bare de
         // P795), com warning de depreciação verbatim (P820).
         if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(&name) {
-            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                 call.callee().span(),
                 Message::new(MessageKey::External, vec![MessageArg::External(msg.to_string())]),
             ));

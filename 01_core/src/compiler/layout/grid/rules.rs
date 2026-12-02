@@ -50,12 +50,12 @@ pub(super) fn emit_explicit_rules<
             None
         };
         if let Some((message, hint)) = message {
-            let mut error = crate::entities::source_result::SourceDiagnostic::error_key(
+            let mut error = crate::entities::source_result::SourceDiagnostic::error(
                 layouter.current_source_span,
                 message,
             );
             if let Some(hint) = hint {
-                error = error.with_hint_key(hint);
+                error = error.with_hint(hint);
             }
             layouter.layout_errors.push(error);
             return;
@@ -74,12 +74,12 @@ pub(super) fn emit_explicit_rules<
             None
         };
         if let Some((message, hint)) = message {
-            let mut error = crate::entities::source_result::SourceDiagnostic::error_key(
+            let mut error = crate::entities::source_result::SourceDiagnostic::error(
                 layouter.current_source_span,
                 message,
             );
             if let Some(hint) = hint {
-                error = error.with_hint_key(hint);
+                error = error.with_hint(hint);
             }
             layouter.layout_errors.push(error);
             return;

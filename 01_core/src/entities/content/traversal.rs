@@ -1890,13 +1890,13 @@ mod change_aware_tests {
             if let Content::Text(text) = node {
                 seen.push(text.to_string());
                 if text.as_str() == "b" {
-                    return Err(vec![SourceDiagnostic::error(Span::detached(), "stop")]);
+                    return Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::external("stop"))]);
                 }
             }
             Ok(None)
         });
         assert_eq!(seen, ["a", "b"]);
-        assert_eq!(result.unwrap_err()[0].message, "stop");
+        assert_eq!(result.unwrap_err()[0].described(), "External(stop)");
     }
 
     #[test]
@@ -2220,14 +2220,14 @@ mod preorder_tests {
                 return Err(vec![
                     crate::entities::source_result::SourceDiagnostic::error(
                         crate::entities::span::Span::detached(),
-                        "stop",
+                        crate::entities::source_result::Message::external("stop"),
                     ),
                 ]);
             }
             Ok(None)
         });
         assert_eq!(visited, 3);
-        assert_eq!(result.unwrap_err()[0].message, "stop");
+        assert_eq!(result.unwrap_err()[0].described(), "External(stop)");
     }
 
     #[test]

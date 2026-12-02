@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: c98ab60e
+Hash do Código: 30648572
 
 
 Núcleos Tekt:

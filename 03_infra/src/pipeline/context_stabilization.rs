@@ -6,6 +6,7 @@
 //!
 //! A compilation-local owner of contextual contributions and their lifetimes.
 
+use typst_core::entities::source_result::Message;
 use super::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -197,7 +198,7 @@ fn terminal<T>(source: &Source, errors: Vec<SourceDiagnostic>) -> SourceResult<T
     Err(if errors.is_empty() {
         vec![SourceDiagnostic::error(
             source.root().span(),
-            "contextual stability could not be verified",
+            Message::external("contextual stability could not be verified"),
         )]
     } else {
         errors
@@ -1454,7 +1455,7 @@ impl<'a> Session<'a> {
         let result = run(&execution.ctx, &mut engine);
         if self.certify_legacy_world && !world_guard.sealed() {
             return Err(vec![SourceDiagnostic::error(self.source.root().span(),
-                "legacy certificate replay used external World resources")]);
+                Message::external("legacy certificate replay used external World resources"))]);
         }
         result
     }
@@ -1801,13 +1802,13 @@ impl<'a> Session<'a> {
                         warnings.push(
                             SourceDiagnostic::warning(
                                 Span::detached(),
-                                "document did not converge within five attempts",
+                                Message::external("document did not converge within five attempts"),
                             )
-                            .with_hint(format!(
+                            .with_hint(Message::external(format!(
                                 "see {} additional warnings for more details",
                                 details.len()
-                            ))
-                            .with_hint("see https://typst.app/help/convergence for help"),
+                            )))
+                            .with_hint(Message::external("see https://typst.app/help/convergence for help")),
                         );
                         warnings.extend(details);
                     }
@@ -2362,7 +2363,7 @@ fn strip_executed_html_markers(
                 }
                 return Err(vec![SourceDiagnostic::error(
                     source.root().span(),
-                    "HTML contextual expansion left unresolved content",
+                    Message::external("HTML contextual expansion left unresolved content"),
                 )]);
             }
             if strip_counter_updates && matches!(e.body, Content::CounterUpdate(_)) {
@@ -2375,7 +2376,7 @@ fn strip_executed_html_markers(
             }
             return Err(vec![SourceDiagnostic::error(
                 source.root().span(),
-                "HTML contextual expansion left unresolved content",
+                Message::external("HTML contextual expansion left unresolved content"),
             )]);
         }
         // Update já participou do snapshot validado; não possui render HTML.
@@ -2857,6 +2858,7 @@ mod memory_snapshot_tests {
 mod figure_pipeline_transaction_tests {
     use super::*;
     use typst_core::entities::source_result::MessageKey;
+    use crate::pipeline::tests::Described;
     use std::num::NonZeroU16;
     use typst_core::entities::{
         file_id::FileId,
@@ -2924,30 +2926,6 @@ mod figure_pipeline_transaction_tests {
     }
     const UPDATE: &str = r#"#counter(figure.where(kind:table)).update(n=>{let ignored=numbering("א",0);n})
 "#;
-/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
-fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &d.keyed else { return d.message.clone() };
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    if args.is_empty() {
-        message.key.name().to_string()
-    } else {
-        format!("{}({})", message.key.name(), args.join(", "))
-    }
-}
 
     const WARNING: &str = "HebrewCannotRepresentZero";
 
@@ -2959,7 +2937,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             assert_eq!(
                 warnings
                     .iter()
-                    .map(diag_text)
+                    .map(|d| d.described())
                     .collect::<Vec<_>>(),
                 vec![WARNING]
             );
@@ -2977,7 +2955,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         assert_eq!(
             warnings
                 .iter()
-                .map(diag_text)
+                .map(|d| d.described())
                 .collect::<Vec<_>>(),
             vec![WARNING]
         );
@@ -2993,7 +2971,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         assert_eq!(
             warnings
                 .iter()
-                .map(diag_text)
+                .map(|d| d.described())
                 .collect::<Vec<_>>(),
             vec![WARNING, WARNING]
         );
@@ -3020,14 +2998,14 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
                 );
             let errors = result.expect_err("the original demanded panic must propagate");
             assert!(
-                errors.iter().any(|error| diag_text(error).contains("AFTER_WARNING")),
+                errors.iter().any(|error| error.described().contains("AFTER_WARNING")),
                 "{errors:?}"
             );
             assert!(errors.iter().all(|error| !error.span.is_detached()));
             assert_eq!(
                 warnings
                     .iter()
-                    .map(diag_text)
+                    .map(|d| d.described())
                     .collect::<Vec<_>>(),
                 vec![WARNING],
                 "{tail}"
@@ -3048,7 +3026,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             "an actually emitted reference must prepare its selected nested Figure",
         );
         assert!(
-            errors.iter().any(|error| diag_text(error).contains("INNER_PREPARATION")),
+            errors.iter().any(|error| error.described().contains("INNER_PREPARATION")),
             "{errors:?}"
         );
         assert!(errors.iter().all(|error| !error.span.is_detached()));
@@ -3274,12 +3252,12 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             assert!(warnings.is_empty(), "{warnings:?}");
             let errors = result.expect_err("the existing source error must remain");
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].keyed.as_ref().map(|m| m.key), Some(message));
+            assert_eq!(Some(errors[0].message.key), Some(message));
             assert_eq!(
                 fixture.source.span_to_line_col(errors[0].span),
                 Some((2, column))
             );
-            assert_eq!(errors[0].keyed_hints.len(), 1);
+            assert_eq!(errors[0].hints.len(), 1);
         }
     }
 
@@ -3399,7 +3377,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             assert!(
                 errors
                     .iter()
-                    .all(|error| !diag_text(error).contains("INNER_PREPARATION")),
+                    .all(|error| !error.described().contains("INNER_PREPARATION")),
                 "{errors:?}"
             );
         }
@@ -3420,12 +3398,12 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             );
             let errors = result.expect_err("recursive reference contributions must terminate with a sourced depth error");
             assert!(
-                errors.iter().any(|error| error.keyed.as_ref().is_some_and(|message| matches!(
-                    message.key,
+                errors.iter().any(|error| matches!(
+                    error.message.key,
                     MessageKey::MaxShowRuleDepth
                         | MessageKey::MaxCallDepth
                         | MessageKey::MaxLayoutDepth
-                ))),
+                )),
                 "{errors:?}"
             );
             assert!(errors.iter().all(|error| !error.span.is_detached()));

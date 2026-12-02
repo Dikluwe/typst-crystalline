@@ -37,7 +37,7 @@ fn operator_marker(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageOperatorMarkerNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageOperatorMarkerNotCallable, vec![]))])
 }
 
 pub(in crate::compiler) fn operator_capture_token(
@@ -83,7 +83,7 @@ fn context_environment_token(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageContextTokenNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageContextTokenNotCallable, vec![]))])
 }
 
 pub(super) fn insertion_context_styles(styles: &StyleChain) -> StyleChain {
@@ -115,7 +115,7 @@ fn context_transport_token(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PreparedPageContextTokenNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PreparedPageContextTokenNotCallable, vec![]))])
 }
 
 pub(super) fn transport_context(
@@ -628,13 +628,13 @@ fn require_frame(
     expected: Option<&Arc<()>>,
 ) -> SourceResult<()> {
     let Some(owner) = super::context_occurrences::allocation_owner(ctx) else {
-        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameRequired, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameRequired, vec![]))]);
     };
     let Some(expected) = expected else {
-        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningNoAllocationOwner, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningNoAllocationOwner, vec![]))]);
     };
     if !Arc::ptr_eq(&owner, expected) {
-        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameOtherArena, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameOtherArena, vec![]))]);
     }
     Ok(())
 }
@@ -727,7 +727,7 @@ pub fn realize_page_running(
             resolution.body.plan.allocation_owner.as_ref(),
         )?;
         if !request.matches(&resolution.request) {
-            return Err(vec![SourceDiagnostic::error_key(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningRequestOwnershipInvalid, vec![]))]);
+            return Err(vec![SourceDiagnostic::error(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningRequestOwnershipInvalid, vec![]))]);
         }
         for diagnostic in resolution.realization_diagnostics.iter() {
             engine.sink.warn_diagnostic(diagnostic.clone());
@@ -740,7 +740,7 @@ pub fn realize_page_running(
             .source
             .node(request.authority.template)
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error_key(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
+                vec![SourceDiagnostic::error(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
             })?;
     let token = operator_capture_token(&node.content)
         .map(super::context_occurrences::RunningToken::Captured)
@@ -839,7 +839,7 @@ pub fn bind_page_running_content(
         .source
         .node(resolution.request.authority.template)
         .ok_or_else(|| {
-            vec![SourceDiagnostic::error_key(resolution.request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
+            vec![SourceDiagnostic::error(resolution.request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
         })?;
     let token = operator_capture_token(&node.content)
         .map(super::context_occurrences::RunningToken::Captured)

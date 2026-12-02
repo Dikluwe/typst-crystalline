@@ -1,5 +1,5 @@
 # L0 — stdlib/primitives-constructors/version
-Hash do Código: ce9ca6f6
+Hash do Código: e055efab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stdlib/primitive-calls.toml sha256:b7a180bc63908fdeadc405b120c0db8b1c2587f2217d815980b9db35f0e282c4

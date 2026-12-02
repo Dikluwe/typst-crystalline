@@ -304,7 +304,7 @@ fn wrong_number_of_elements(d: Destructuring<'_>, len: usize) -> SourceDiagnosti
         }
     };
 
-    key_diag(d.span(), key, vec![]).with_hint_key(hint)
+    key_diag(d.span(), key, vec![]).with_hint(hint)
 }
 
 /// **P715** — desestruturação para `#let`: cada folha tem de ser um `Ident`

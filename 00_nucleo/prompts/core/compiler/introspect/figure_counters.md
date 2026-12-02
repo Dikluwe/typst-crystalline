@@ -1,5 +1,5 @@
 # L0 — Figure figure counters
-Hash do Código: a4511c73
+Hash do Código: fea41e1f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42

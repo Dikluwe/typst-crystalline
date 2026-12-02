@@ -4,6 +4,7 @@
 //! @layer L4
 //! @updated 2026-10-08
 
+use typst_core::entities::source_result::Message;
 use super::{diagnostics, Published};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -173,7 +174,7 @@ pub(super) fn run_compile_observed_with_sessions(
     if make_deps_deprecated {
         cli_warnings.push(SourceDiagnostic::warning(
             typst_core::entities::span::Span::detached(),
-            "--make-deps is deprecated, use --deps and --deps-format instead",
+            Message::external("--make-deps is deprecated, use --deps and --deps-format instead"),
         ));
     }
     let pages_imply_untagged = output_format == OutputFormat::Pdf
@@ -184,10 +185,10 @@ pub(super) fn run_compile_observed_with_sessions(
         cli_warnings.push(
             SourceDiagnostic::warning(
                 typst_core::entities::span::Span::detached(),
-                "using `--pages` implies `--pdf-tagged=false`",
+                Message::external("using `--pages` implies `--pdf-tagged=false`"),
             )
-            .with_hint("the resulting PDF will be inaccessible")
-            .with_hint("add `--pdf-tagged=false` to silence this warning"),
+            .with_hint(Message::external("the resulting PDF will be inaccessible"))
+            .with_hint(Message::external("add `--pdf-tagged=false` to silence this warning")),
         );
     }
 
@@ -296,12 +297,16 @@ pub(super) fn run_compile_observed_with_sessions(
                     report_in_order(
                         || report_status(ExitCode::from(1), false),
                         || {
+                            use typst_shell::diagnostic::{render_message, Locale};
                             let mut message = format!(
                                 "error: {}",
-                                typst_shell::diagnostic::message_text(&diag)
+                                render_message(&diag.message, Locale::En)
                             );
-                            for hint in &typst_shell::diagnostic::hint_texts(&diag) {
-                                message.push_str(&format!("\n = hint: {hint}"));
+                            for hint in &diag.hints {
+                                message.push_str(&format!(
+                                    "\n = hint: {}",
+                                    render_message(hint, Locale::En)
+                                ));
                             }
                             diagnostics::write_stderr(&format!("{message}\n"))?;
 

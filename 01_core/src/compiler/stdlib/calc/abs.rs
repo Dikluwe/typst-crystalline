@@ -64,7 +64,7 @@ pub(crate) fn calc_abs(
                     MessageKey::PositionalNamed,
                     vec![MessageArg::Name("value".into())],
                 )
-                .with_hint_key(Message::new(
+                .with_hint(Message::new(
                     MessageKey::TryRemovingName,
                     vec![MessageArg::Name("value".into())],
                 )),

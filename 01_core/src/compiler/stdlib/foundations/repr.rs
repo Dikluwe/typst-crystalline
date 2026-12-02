@@ -30,7 +30,7 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
         }
         None => Message::new(MessageKey::UnexpectedArgument, vec![]),
     };
-    vec![SourceDiagnostic::error_key(Span::detached(), message)]
+    vec![SourceDiagnostic::error(Span::detached(), message)]
 }
 
 /// `repr(v)` → representação textual reconhecível do valor (P421).

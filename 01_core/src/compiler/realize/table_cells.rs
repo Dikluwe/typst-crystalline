@@ -1796,7 +1796,7 @@ mod v16_table_tests {
         assert_eq!(ctx.recipe_math_depth, 0, "the accepted Table cell uses Flow");
         Err(vec![crate::entities::source_result::SourceDiagnostic::error(
             Span::detached(),
-            "readiness body error",
+            crate::entities::source_result::Message::external("readiness body error"),
         )])
     }
     #[test]
@@ -1850,7 +1850,7 @@ mod v16_table_tests {
                 assert!(result
                     .unwrap_err()
                     .iter()
-                    .any(|e| e.message.contains("readiness body error")));
+                    .any(|e| e.described().contains("readiness body error")));
             } else {
                 assert!(result.unwrap().plain_text().contains("BODY"));
             }

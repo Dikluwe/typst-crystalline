@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/float
-Hash do Código: 7dc33700
+Hash do Código: 1ec6838e
 
 **Historical baseline:** ratified vanilla `a51e02804`; this is not the current parity target.
 

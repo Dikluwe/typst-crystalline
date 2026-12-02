@@ -65,11 +65,11 @@ fn feature_not_enabled(span: Span, field: &str, feature: &str) -> SourceDiagnost
         MessageKey::FieldFeatureNotEnabled,
         vec![MessageArg::Name(field.to_string()), MessageArg::Name(feature.to_string())],
     )
-    .with_hint_key(Message::new(
+    .with_hint(Message::new(
         MessageKey::TryEnablingFeature,
         vec![MessageArg::Name(feature.to_string())],
     ))
-    .with_hint_key(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
+    .with_hint(Message::new(MessageKey::SeeCompilerFeatures, vec![]))
 }
 
 /// The scope that `import` reads from a value.
@@ -300,7 +300,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
                             MessageKey::ContextRequired,
                             vec![],
                         )
-                        .with_hint_key(Message::new(
+                        .with_hint(Message::new(
                             MessageKey::TryWrappingInContext,
                             vec![],
                         ))]);
@@ -1380,5 +1380,5 @@ pub(in crate::compiler::eval) fn get_rule_callee_error(
         MessageKey::NotValidMethodForType,
         vec![MessageArg::Name(field.to_string()), MessageArg::Name("function".to_string())],
     )
-    .with_hint_key(hint)])
+    .with_hint(hint)])
 }

@@ -1,5 +1,5 @@
 # L0 — stdlib/ref
-Hash do Código: cd8adaa6
+Hash do Código: e29bf58c
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/ref.rs`

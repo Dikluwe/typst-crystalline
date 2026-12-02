@@ -9417,11 +9417,8 @@ fn pdf_ref_unknown_label_emite_goto_without_valid_dest() {
     let content = Content::reference("missing");
     let doc = layout(&content);
     assert!(
-        doc.layout_errors.iter().any(|d| d
-            .keyed
-            .as_ref()
-            .is_some_and(|message| message.key
-                == typst_core::entities::source_result::MessageKey::LabelDoesNotExist)),
+        doc.layout_errors.iter().any(|d| d.message.key
+            == typst_core::entities::source_result::MessageKey::LabelDoesNotExist),
         "erro de label inexistente esperado: {:?}",
         doc.layout_errors
     );

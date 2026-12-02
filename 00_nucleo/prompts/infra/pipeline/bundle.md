@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/bundle
-Hash do Código: 6f24ba6d
+Hash do Código: 25db7426
 
 
 **Layer:** L3

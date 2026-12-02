@@ -122,7 +122,7 @@ mod tests {
             panic!("keyed diagnostics expected")
         };
         assert_eq!(
-            diagnostics[0].keyed.as_ref().unwrap().key,
+            diagnostics[0].message.key,
             MessageKey::UnsupportedNone
         );
     }

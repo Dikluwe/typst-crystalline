@@ -24,7 +24,7 @@ pub fn native_gradient_radial(
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
         return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
-            .with_hint_key(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
+            .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let center =
@@ -83,7 +83,7 @@ pub fn native_gradient_radial(
             MessageKey::GradientFocalRadius,
             vec![],
         )
-        .with_hint_key(Message::new(MessageKey::TryFocalRadiusZero, vec![]))]);
+        .with_hint(Message::new(MessageKey::TryFocalRadiusZero, vec![]))]);
     }
 
     // Validação vanilla §2: focal circle deve estar dentro do outer circle.
@@ -98,7 +98,7 @@ pub fn native_gradient_radial(
             MessageKey::GradientFocalCircle,
             vec![],
         )
-        .with_hint_key(Message::new(MessageKey::TryFocalCenterAuto, vec![]))]);
+        .with_hint(Message::new(MessageKey::TryFocalCenterAuto, vec![]))]);
     }
 
     // P270 — named arg `space`.

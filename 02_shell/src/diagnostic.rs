@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash 908bf359
+//! @prompt-hash 1cdbf605
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -168,22 +168,9 @@ pub fn render_message(message: &Message, locale: Locale) -> String {
     fill(template, &args)
 }
 
-/// The text of a diagnostic's message: the keyed message rendered, or the
-/// legacy text. Callers outside L2 that report a diagnostic as one line use it.
-pub fn message_text(diag: &SourceDiagnostic) -> String {
-    match &diag.keyed {
-        Some(keyed) => render_message(keyed, Locale::En),
-        None => diag.message.clone(),
-    }
-}
-
-/// The hints of a diagnostic: legacy hints first, then keyed hints rendered.
-pub fn hint_texts(diag: &SourceDiagnostic) -> Vec<String> {
-    diag.hints
-        .iter()
-        .cloned()
-        .chain(diag.keyed_hints.iter().map(|hint| render_message(hint, Locale::En)))
-        .collect()
+/// A diagnostic's hints rendered in order, for the English output.
+fn rendered_hints(diag: &SourceDiagnostic) -> Vec<String> {
+    diag.hints.iter().map(|hint| render_message(hint, Locale::En)).collect()
 }
 
 struct DiagnosticFiles<'a> {
@@ -322,7 +309,7 @@ pub fn format_diagnostic_short(
         Severity::Error => Diagnostic::error(),
         Severity::Warning => Diagnostic::warning(),
     }
-    .with_message(message_text(diag))
+    .with_message(render_message(&diag.message, Locale::En))
     .with_labels(vec![label]);
     let mut buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
     let config = term::Config {
@@ -372,8 +359,8 @@ fn format_diagnostic_impl(
         Severity::Error => Diagnostic::error(),
         Severity::Warning => Diagnostic::warning(),
     }
-    .with_message(message_text(diag))
-    .with_notes(hint_texts(diag).iter().map(|hint| format!("hint: {hint}")).collect())
+    .with_message(render_message(&diag.message, Locale::En))
+    .with_notes(rendered_hints(diag).iter().map(|hint| format!("hint: {hint}")).collect())
     .with_labels(label.into_iter().collect());
 
     let mut buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
@@ -447,8 +434,8 @@ fn fallback_diagnostic(diag: &SourceDiagnostic) -> String {
         Severity::Error => "error",
         Severity::Warning => "warning",
     };
-    let mut out = format!("{severity}: {}\n", message_text(diag));
-    for hint in &hint_texts(diag) {
+    let mut out = format!("{severity}: {}\n", render_message(&diag.message, Locale::En));
+    for hint in &rendered_hints(diag) {
         out.push_str(&format!(" = hint: {hint}\n"));
     }
     out.push('\n');
@@ -651,20 +638,20 @@ mod tests {
     }
 
     #[test]
-    fn adr0133_keyed_diagnostic_is_formatted_with_hints_in_order() {
-        let diag = SourceDiagnostic::error_key(
+    fn adr0133_diagnostic_is_formatted_with_hints_in_order() {
+        let diag = SourceDiagnostic::error(
             Span::detached(),
             msg(MessageKey::IntegerTooLarge, vec![]),
         )
-        .with_hint("legacy")
-        .with_hint_key(msg(MessageKey::ValueDoesNotFitI64, vec![]))
-        .with_hint_key(msg(MessageKey::TryUsingFloat, vec![]));
+        .with_hint(Message::external("external"))
+        .with_hint(msg(MessageKey::ValueDoesNotFitI64, vec![]))
+        .with_hint(msg(MessageKey::TryUsingFloat, vec![]));
         let out = format_diagnostic(&diag, &[], false);
         assert!(out.starts_with("error: integer value is too large\n"), "{out}");
-        let legacy = out.find("hint: legacy").unwrap();
+        let external = out.find("hint: external").unwrap();
         let first = out.find("hint: value does not fit").unwrap();
         let second = out.find("hint: try using a floating point number").unwrap();
-        assert!(legacy < first && first < second, "{out}");
+        assert!(external < first && first < second, "{out}");
     }
 
     #[test]
@@ -672,7 +659,7 @@ mod tests {
         let src = source(2, "#let x = (");
         let diag = SourceDiagnostic::error(
             Span::from_range(src.id(), 9..10),
-            "unclosed delimiter",
+            Message::external("unclosed delimiter"),
         );
         let out =
             format_diagnostic(&diag, &[DiagnosticSource::new(src, "input.typ")], false);
@@ -684,9 +671,9 @@ mod tests {
 
     #[test]
     fn p1139_hints_are_notes() {
-        let diag = SourceDiagnostic::warning(Span::detached(), "careful")
-            .with_hint("first")
-            .with_hint("second");
+        let diag = SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
+            .with_hint(Message::external("first"))
+            .with_hint(Message::external("second"));
         let out = format_diagnostic(&diag, &[], false);
         assert_eq!(out, "warning: careful\n = hint: first\n = hint: second\n\n");
     }
@@ -697,7 +684,7 @@ mod tests {
         let caller = source(3, "#include \"broken.typ\"");
         let mut diag = SourceDiagnostic::error(
             Span::from_range(broken.id(), 1..8),
-            "unknown variable `unknown`",
+            Message::external("unknown variable `unknown`"),
         );
         diag.trace.push(Spanned::new(
             Tracepoint::Include("broken.typ".into()),
@@ -717,14 +704,14 @@ mod tests {
 
     #[test]
     fn p1139_detached_does_not_invent_location() {
-        let diag = SourceDiagnostic::error(Span::detached(), "boom");
+        let diag = SourceDiagnostic::error(Span::detached(), Message::external("boom"));
         assert_eq!(format_diagnostic(&diag, &[], false), "error: boom\n\n");
     }
 
     #[test]
     fn p1139_missing_source_is_omitted_without_panic() {
         let src = source(2, "x");
-        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 0..1), "boom");
+        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 0..1), Message::external("boom"));
         assert_eq!(format_diagnostic(&diag, &[], false), "error: boom\n\n");
     }
 
@@ -734,8 +721,8 @@ mod tests {
         let expected = "error: boom\n = hint: keep\n\n";
         for (start, end) in [(9, 1), (2, 1), (1, 2), (0, 1)] {
             let diag =
-                SourceDiagnostic::error(Span::from_range(src.id(), start..end), "boom")
-                    .with_hint("keep");
+                SourceDiagnostic::error(Span::from_range(src.id(), start..end), Message::external("boom"))
+                    .with_hint(Message::external("keep"));
             let source = DiagnosticSource::new(src.clone(), "input.typ");
             assert_eq!(
                 format_diagnostic(&diag, std::slice::from_ref(&source), false),
@@ -748,7 +735,7 @@ mod tests {
     #[test]
     fn p1139_colored_preserves_semantics() {
         let src = source(2, "x");
-        let diag = SourceDiagnostic::warning(Span::from_range(src.id(), 0..1), "careful");
+        let diag = SourceDiagnostic::warning(Span::from_range(src.id(), 0..1), Message::external("careful"));
         let source = DiagnosticSource::new(src, "input.typ");
         let colored = format_diagnostic(&diag, std::slice::from_ref(&source), true);
         let plain = format_diagnostic(&diag, &[source], false);
@@ -759,7 +746,7 @@ mod tests {
     #[test]
     fn p1139_tab_and_unicode_keep_public_column_and_caret() {
         let src = source(2, "\táx");
-        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 3..4), "boom");
+        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 3..4), Message::external("boom"));
         let out =
             format_diagnostic(&diag, &[DiagnosticSource::new(src, "input.typ")], false);
         assert!(out.contains("input.typ:1:2"), "{out}");
@@ -769,7 +756,7 @@ mod tests {
     #[test]
     fn p1139_trace_multiline_uses_ellipsis() {
         let src = source(2, "#f(\n  1\n)\n");
-        let mut diag = SourceDiagnostic::error(Span::detached(), "boom");
+        let mut diag = SourceDiagnostic::error(Span::detached(), Message::external("boom"));
         diag.trace.push(Spanned::new(
             Tracepoint::Call(Some("f".into())),
             Span::from_range(src.id(), 1..9),
@@ -783,7 +770,7 @@ mod tests {
         let src = source(2, "x");
         let missing = Span::from_range(src.id(), 0..1);
         let mut diag =
-            SourceDiagnostic::error(Span::detached(), "boom").with_hint("keep");
+            SourceDiagnostic::error(Span::detached(), Message::external("boom")).with_hint(Message::external("keep"));
         for (kind, span) in [
             (Tracepoint::Call(Some("f".into())), missing),
             (Tracepoint::Call(None), Span::detached()),
@@ -809,7 +796,7 @@ mod tests {
     fn unresolved_traces_preserve_mixed_and_invalid_positions() {
         let src = source(2, "x");
         let absent = source(3, "y");
-        let mut diag = SourceDiagnostic::error(Span::detached(), "boom");
+        let mut diag = SourceDiagnostic::error(Span::detached(), Message::external("boom"));
         diag.trace
             .push(Spanned::new(Tracepoint::Call(None), Span::from_range(src.id(), 0..1)));
         let sources = [DiagnosticSource::new(src.clone(), "real.typ")];

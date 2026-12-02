@@ -18,7 +18,7 @@ pub(super) fn source_from_result(result: SourceResult<Source>) -> FileResult<Sou
         FileError::Other(
             errors
                 .into_iter()
-                .map(|error| error.message)
+                .map(|error| error.message.to_string())
                 .collect::<Vec<_>>()
                 .join("\n"),
         )

@@ -37,7 +37,7 @@ pub fn native_ref(
                 &["label"],
                 &Value::Str(String::new().into()),
             )
-            .with_hint_key(Message::new(
+            .with_hint(Message::new(
                 MessageKey::TryLabelFunction,
                 vec![MessageArg::Repr("\"\"".to_string())],
             ))])

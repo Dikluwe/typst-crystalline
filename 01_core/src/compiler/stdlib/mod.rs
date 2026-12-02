@@ -240,7 +240,7 @@ pub(in crate::compiler) fn key_diag(
     key: MessageKey,
     args: Vec<MessageArg>,
 ) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(span, Message::new(key, args))
+    SourceDiagnostic::error(span, Message::new(key, args))
 }
 
 /// [`key_diag`] as the diagnostics list of a result.
@@ -262,7 +262,7 @@ pub(in crate::compiler) fn external_diag(
 
 /// An error of an already keyed `message`.
 pub(in crate::compiler) fn message_diag(span: Span, message: Message) -> SourceDiagnostic {
-    SourceDiagnostic::error_key(span, message)
+    SourceDiagnostic::error(span, message)
 }
 
 /// [`message_diag`] as the diagnostics list of a result.
@@ -327,7 +327,7 @@ pub(in crate::compiler) fn found_length_diags(
     let diagnostic = found_diag(span, accepted, found);
     vec![match found {
         Value::Int(i) if accepted.contains(&"length") => diagnostic
-            .with_hint_key(Message::new(MessageKey::TryLengthUnit, vec![MessageArg::Int(*i)])),
+            .with_hint(Message::new(MessageKey::TryLengthUnit, vec![MessageArg::Int(*i)])),
         _ => diagnostic,
     }]
 }
@@ -390,7 +390,7 @@ pub(in crate::compiler) fn missing_arg_diags(span: Span, name: &str) -> Vec<Sour
 /// ``the argument `{name}` is positional`` with the hint ``try removing `{name}:` ``.
 pub(in crate::compiler) fn positional_named_diag(span: Span, name: &str) -> SourceDiagnostic {
     key_diag(span, MessageKey::PositionalNamed, vec![MessageArg::Name(name.to_string())])
-        .with_hint_key(Message::new(
+        .with_hint(Message::new(
             MessageKey::TryRemovingName,
             vec![MessageArg::Name(name.to_string())],
         ))
@@ -449,8 +449,8 @@ pub(in crate::compiler) fn negative_diag(span: Span, name: &str) -> SourceDiagno
 /// The language's error for a function that needs `context`, with its hints.
 pub(in crate::compiler) fn context_required_diags(span: Span) -> Vec<SourceDiagnostic> {
     vec![key_diag(span, MessageKey::ContextRequired, vec![])
-        .with_hint_key(Message::new(MessageKey::TryWrappingInContext, vec![]))
-        .with_hint_key(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
+        .with_hint(Message::new(MessageKey::TryWrappingInContext, vec![]))
+        .with_hint(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
 }
 
 /// A wrong number of positional arguments, as the language reports it: the

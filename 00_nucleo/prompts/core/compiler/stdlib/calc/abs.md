@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/abs
-Hash do Código: ab53a8ce
+Hash do Código: a581f2fc
 
 ## Evidence before specification
 

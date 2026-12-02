@@ -225,30 +225,8 @@ mod calc_test_support {
     }
 }
 
-/// A diagnostic's keyed message as `Key(arg, ...)`, to assert its identity
-/// and arguments (ADR-0133); lists of types are joined with `|`.
 #[cfg(test)]
-pub(in crate::compiler::stdlib) fn described(d: &SourceDiagnostic) -> String {
-    let Some(message) = &d.keyed else { return d.described().clone() };
-    if message.args.is_empty() {
-        return message.key.name().to_string();
-    }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
-}
+pub(in crate::compiler::stdlib) use crate::entities::source_result::described;
 
 #[cfg(test)]
 mod p1328_tests {
@@ -2900,7 +2878,7 @@ mod p1334_tests {
             assert_eq!(d.severity, Severity::Error);
             assert_eq!(d.span, span);
             assert!(d.trace.is_empty());
-            let hints: Vec<&str> = d.keyed_hints.iter().map(|m| m.key.name()).collect();
+            let hints: Vec<&str> = d.hints.iter().map(|m| m.key.name()).collect();
             assert_eq!(hints, if hint { vec!["TryRemovingName"] } else { vec![] });
             let after = args.occurrence_sequence();
             assert_eq!(before.len(), after.len());
@@ -3105,7 +3083,7 @@ mod p1334_tests {
                 Some(start..start + anchor.len()),
                 "{text}"
             );
-            let hints: Vec<&str> = d.keyed_hints.iter().map(|m| m.key.name()).collect();
+            let hints: Vec<&str> = d.hints.iter().map(|m| m.key.name()).collect();
             assert_eq!(hints, if hint { vec!["TryRemovingName"] } else { vec![] });
             assert_eq!(d.trace.len(), usize::from(trace.is_some()), "{text}: {d:?}");
             if let Some(call) = trace {

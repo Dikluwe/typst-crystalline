@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/callee
-Hash do Código: 6c809c33
+Hash do Código: c22768c9
 
 ## Ownership and evidence
 

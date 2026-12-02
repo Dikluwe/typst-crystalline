@@ -328,8 +328,8 @@ pub(super) fn dispatch_p1284_value_method(
                     MessageKey::LengthEmConversion,
                     vec![MessageArg::Repr(repr), MessageArg::Name(method.to_string())],
                 )
-                .with_hint_key(Message::new(MessageKey::TryLengthToAbsolute, vec![]))
-                .with_hint_key(Message::new(
+                .with_hint(Message::new(MessageKey::TryLengthToAbsolute, vec![]))
+                .with_hint(Message::new(
                     MessageKey::TryLengthAbsUnit,
                     vec![MessageArg::Name(method.to_string())],
                 ))]);

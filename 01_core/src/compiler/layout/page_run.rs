@@ -17,7 +17,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
 ) {
     if layouter.is_sub_frame {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error_key(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageConfigInContainer, vec![])),
+            crate::entities::source_result::SourceDiagnostic::error(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageConfigInContainer, vec![])),
         );
         return;
     }

@@ -26,50 +26,7 @@ mod integration {
     use typst_core::entities::source::Source;
     use typst_core::entities::source_result::SourceResult;
 
-    /// `Key(arg, ...)` descriptions of keyed diagnostics, for tests of L3 (ADR-0133).
-    trait Described {
-        fn described(&self) -> String;
-        fn described_hints(&self) -> Vec<String>;
-    }
-
-    fn describe_message(message: &typst_core::entities::source_result::Message) -> String {
-        use typst_core::entities::source_result::MessageArg;
-        if message.args.is_empty() {
-            return message.key.name().to_string();
-        }
-        let args: Vec<String> = message
-            .args
-            .iter()
-            .map(|arg| match arg {
-                MessageArg::Name(text)
-                | MessageArg::Type(text)
-                | MessageArg::Repr(text)
-                | MessageArg::Text(text)
-                | MessageArg::External(text) => text.clone(),
-                MessageArg::Types(items) => items.join("|"),
-                MessageArg::QuotedAnd(items) => items.join("&"),
-                MessageArg::Int(number) => number.to_string(),
-            })
-            .collect();
-        format!("{}({})", message.key.name(), args.join(", "))
-    }
-
-    impl Described for typst_core::entities::source_result::SourceDiagnostic {
-        fn described(&self) -> String {
-            match &self.keyed {
-                Some(message) => describe_message(message),
-                None => self.message.clone(),
-            }
-        }
-
-        fn described_hints(&self) -> Vec<String> {
-            self.hints
-                .iter()
-                .cloned()
-                .chain(self.keyed_hints.iter().map(describe_message))
-                .collect()
-        }
-    }
+    use crate::pipeline::tests::Described;
     use typst_core::entities::value::Value;
 
     use crate::export::{export_pdf, extract_page_content_streams_text, StreamMode};
@@ -1881,13 +1838,13 @@ mod integration {
         let errors = do_eval(&world, &source).expect_err("asset sem bundle deve falhar");
         assert_eq!(errors.len(), 1);
         use typst_core::entities::source_result::{MessageKey, MessageArg};
-        let message = errors[0].keyed.as_ref().expect("keyed gate message");
+        let message = &errors[0].message;
         assert_eq!(message.key, MessageKey::VariableFeatureNotEnabled);
         assert_eq!(
             message.args,
             [MessageArg::Name("asset".into()), MessageArg::Name("bundle".into())]
         );
-        let hints: Vec<_> = errors[0].keyed_hints.iter().map(|hint| hint.key).collect();
+        let hints: Vec<_> = errors[0].hints.iter().map(|hint| hint.key).collect();
         assert_eq!(hints, [MessageKey::TryEnablingFeature, MessageKey::SeeCompilerFeatures]);
     }
 
@@ -1917,15 +1874,15 @@ mod integration {
         let e = do_eval(&world, &source).unwrap_err();
         use typst_core::entities::source_result::{MessageArg, MessageKey};
         assert!(
-            e.iter().any(|d| d.keyed.as_ref().is_some_and(|keyed| {
-                keyed.key == MessageKey::FileNotValidUtf8
-                    && keyed.args
+            e.iter().any(|d| {
+                d.message.key == MessageKey::FileNotValidUtf8
+                    && d.message.args
                         == [
                             MessageArg::Name("/logo.png".into()),
                             MessageArg::Int(1),
                             MessageArg::Int(1),
                         ]
-            })),
+            }),
             "mensagem inesperada: {e:?}"
         );
     }
@@ -4455,10 +4412,7 @@ mod integration {
         crate::pipeline::expand_context_blocks(content.clone(), &intr, &world, &source)
             .expect_err("expansão deve falhar")
             .iter()
-            .map(|d| match &d.keyed {
-                Some(keyed) => keyed.key.name().to_string(),
-                None => d.described().clone(),
-            })
+            .map(|d| d.message.key.name().to_string())
             .collect()
     }
 
@@ -4748,8 +4702,8 @@ mod integration {
         );
         let errs = result.expect_err("#target() fora de context deve errar");
         let found = errs.iter().any(|d| {
-            d.keyed.as_ref().map(|m| m.key.name()) == Some("ContextRequired")
-                && d.keyed_hints.iter().any(|h| h.key.name() == "TryWrappingInContext")
+            d.message.key.name() == "ContextRequired"
+                && d.hints.iter().any(|h| h.key.name() == "TryWrappingInContext")
         });
         assert!(found, "erro/hint ausentes: {errs:?}");
     }
@@ -4829,30 +4783,6 @@ mod integration {
         );
     }
 
-/// A diagnostic's keyed message as `Key(arg, ...)`, or its legacy text, for tests of L3.
-fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &d.keyed else { return d.described().clone() };
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    if args.is_empty() {
-        message.key.name().to_string()
-    } else {
-        format!("{}({})", message.key.name(), args.join(", "))
-    }
-}
 
     #[test]
     fn p1421_erro_contextual_impede_artefato_html() {
@@ -4865,7 +4795,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         assert!(
             errors
                 .iter()
-                .any(|error| diag_text(error).contains("p1421 erro contextual")),
+                .any(|error| error.described().contains("p1421 erro contextual")),
             "o erro contextual original deve ser propagado: {errors:?}"
         );
     }

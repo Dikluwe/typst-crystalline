@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 08d5709d
+Hash do Código: 3d26eb5a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165

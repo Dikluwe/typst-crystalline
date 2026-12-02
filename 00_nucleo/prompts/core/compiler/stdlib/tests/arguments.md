@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/arguments
-Hash do Código: 22aea764
+Hash do Código: 0b6a2cc9
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/arguments.rs`

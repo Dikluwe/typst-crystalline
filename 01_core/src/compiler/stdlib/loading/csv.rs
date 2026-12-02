@@ -199,7 +199,7 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
                 .find(|argument| argument.name.as_deref() == Some("source"))
             {
                 return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("source".into())])
-                .with_hint_key(Message::new(
+                .with_hint(Message::new(
                     MessageKey::TryRemovingName,
                     vec![MessageArg::Name("source".into())],
                 ))]);

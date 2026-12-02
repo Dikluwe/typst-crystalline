@@ -126,7 +126,7 @@ fn write_stderr_to(out: &mut impl std::io::Write, text: &str) -> std::io::Result
 mod tests {
     use super::*;
     use std::cell::Cell;
-    use typst_core::entities::source_result::Tracepoint;
+    use typst_core::entities::source_result::{Message, Tracepoint};
     use typst_core::entities::span::{Span, Spanned};
 
     #[test]
@@ -134,11 +134,11 @@ mod tests {
         let source = Source::detached("original").expect("source fixture");
         let span = Span::from_range(source.id(), 0..8);
         let mut error =
-            SourceDiagnostic::error(span, "original error").with_hint("original hint");
+            SourceDiagnostic::error(span, Message::external("original error")).with_hint(Message::external("original hint"));
         error
             .trace
             .push(Spanned::new(Tracepoint::Call(Some("original_call".into())), span));
-        let warning = SourceDiagnostic::warning(span, "original warning");
+        let warning = SourceDiagnostic::warning(span, Message::external("original warning"));
         let diagnostics = vec![error, warning];
         let before = diagnostics.clone();
         let calls = Cell::new(0);
@@ -167,7 +167,7 @@ mod tests {
         let source = Source::detached("x").expect("source fixture");
         let diagnostics = [SourceDiagnostic::error(
             Span::from_range(source.id(), 0..1),
-            "unknown source",
+            Message::external("unknown source"),
         )];
         let (text, errors) =
             format_with_sources(source.id(), &diagnostics, false, false, |_| Ok(None));
@@ -180,7 +180,7 @@ mod tests {
         let world = SystemWorld::for_stdin("/actual", "original".into());
         let source = world.source(world.main()).expect("stdin fixture");
         let diagnostics =
-            [SourceDiagnostic::error(Span::from_range(source.id(), 0..1), "origin")];
+            [SourceDiagnostic::error(Span::from_range(source.id(), 0..1), Message::external("origin"))];
         let (normal, errors) =
             prepare(&world, &diagnostics, Path::new("unused.typ"), false, false);
         assert!(errors.is_empty());
@@ -207,7 +207,7 @@ mod tests {
         let id = world.register_file(root.join("missing.typ")).unwrap();
         let diagnostics = [SourceDiagnostic::error(
             Span::from_range(id, 0..1),
-            "original missing-source cause",
+            Message::external("original missing-source cause"),
         )];
         let (text, errors) =
             prepare(&world, &diagnostics, Path::new("unrelated.typ"), false, false);
@@ -220,7 +220,7 @@ mod tests {
     fn metadata_unresolved_trace_mode_is_selected_per_diagnostic() {
         let src = Source::detached("x").expect("source fixture");
         let span = Span::from_range(src.id(), 0..1);
-        let mut diag = SourceDiagnostic::error(span, "original");
+        let mut diag = SourceDiagnostic::error(span, Message::external("original"));
         diag.trace.push(Spanned::new(Tracepoint::Call(None), span));
         let calls = Cell::new(0);
         let (text, errors) =

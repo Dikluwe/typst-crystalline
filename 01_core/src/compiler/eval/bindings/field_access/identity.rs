@@ -121,7 +121,7 @@ pub(in crate::compiler::eval) fn warn_deprecated_symbol_binding(
     let in_math = is_effective_symbol_module(scopes, module, "math");
     if in_sym || (in_math && field != "join") {
         if let Some(msg) = crate::compiler::stdlib::sym::sym_deprecation(field) {
-            engine.sink.warn_diagnostic(SourceDiagnostic::warning_key(
+            engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                 span,
                 Message::new(MessageKey::External, vec![MessageArg::External(msg.to_string())]),
             ));

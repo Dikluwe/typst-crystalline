@@ -471,12 +471,12 @@ impl Route<'_> {
 /// usam `within` (tracked) e constroem o diagnóstico externamente.
 pub fn check_show_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_SHOW_RULE_DEPTH) {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::MaxShowRuleDepth, vec![]),
         )
-        .with_hint_key(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
-        .with_hint_key(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]))]);
+        .with_hint(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
+        .with_hint(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]))]);
     }
     Ok(())
 }
@@ -484,11 +484,11 @@ pub fn check_show_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de layout — paridade com `typst-layout/src/flow/mod.rs:143`.
 pub fn check_layout_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_LAYOUT_DEPTH) {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::MaxLayoutDepth, vec![]),
         )
-        .with_hint_key(Message::new(MessageKey::TryReduceLayoutNesting, vec![]))]);
+        .with_hint(Message::new(MessageKey::TryReduceLayoutNesting, vec![]))]);
     }
     Ok(())
 }
@@ -496,11 +496,11 @@ pub fn check_layout_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de HTML — paridade com `typst-html/src/fragment.rs:66`.
 pub fn check_html_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_HTML_DEPTH) {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::MaxHtmlDepth, vec![]),
         )
-        .with_hint_key(Message::new(MessageKey::TryReduceHtmlNesting, vec![]))]);
+        .with_hint(Message::new(MessageKey::TryReduceHtmlNesting, vec![]))]);
     }
     Ok(())
 }
@@ -508,7 +508,7 @@ pub fn check_html_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de chamadas — paridade com `typst-eval/src/call.rs:33`.
 pub fn check_call_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_CALL_DEPTH) {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(MessageKey::MaxCallDepth, vec![]),
         )]);

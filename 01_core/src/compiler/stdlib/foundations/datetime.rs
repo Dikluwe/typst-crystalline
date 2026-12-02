@@ -39,7 +39,7 @@ pub fn datetime_type_field(field: &str) -> Option<Value> {
 
 /// One keyed error (ADR-0133) at the call's arguments.
 fn error(args: &Args, key: MessageKey, margs: Vec<MessageArg>) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error_key(args.span, Message::new(key, margs))]
+    vec![SourceDiagnostic::error(args.span, Message::new(key, margs))]
 }
 
 /// `unexpected argument`.

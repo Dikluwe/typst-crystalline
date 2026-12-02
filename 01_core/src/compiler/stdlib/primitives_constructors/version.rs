@@ -24,11 +24,11 @@ fn version_required(args: &mut Args, name: &str) -> SourceResult<ArgOccurrence> 
         return Ok(arg);
     }
     if let Some(arg) = occurrences.iter().find(|arg| arg.name.as_deref() == Some(name)) {
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             version_anchor(arg.span, args.span),
             Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
         )
-        .with_hint_key(Message::new(
+        .with_hint(Message::new(
             MessageKey::TryRemovingName,
             vec![MessageArg::Name(name.into())],
         ))]);
@@ -38,7 +38,7 @@ fn version_required(args: &mut Args, name: &str) -> SourceResult<ArgOccurrence> 
 
 /// One keyed error (ADR-0133) at `span`.
 fn fail<T>(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(span, Message::new(key, args))])
+    Err(vec![SourceDiagnostic::error(span, Message::new(key, args))])
 }
 
 /// `expected {accepted}, found {type of found}` at `span`.
@@ -92,13 +92,13 @@ fn native_version_at(
             ),
             None => Message::new(MessageKey::UnexpectedArgument, vec![]),
         };
-        return Err(vec![SourceDiagnostic::error_key(
+        return Err(vec![SourceDiagnostic::error(
             version_anchor(arg.span, args.span),
             message,
         )]);
     }
     version.at(index).map(Value::Int).map_err(|message| {
-        vec![SourceDiagnostic::error_key(
+        vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::External, vec![MessageArg::External(message)]),
         )]

@@ -45,7 +45,7 @@ fn compile(source_text: &str) -> Result<String, String> {
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| describe(&error))
+                .map(|error| error.message.to_string())
                 .collect::<Vec<_>>()
                 .join("\n")
         })
@@ -107,28 +107,4 @@ fn p1426_sqrt_permanece_controle_bilateral() {
         !qualified.contains("index: none"),
         "qualified sqrt exposed presence: {qualified}"
     );
-}
-
-/// A diagnostic as `Key(args)` when it is keyed (ADR-0133), else its text.
-fn describe(diagnostic: &typst_core::entities::source_result::SourceDiagnostic) -> String {
-    use typst_core::entities::source_result::MessageArg;
-    let Some(message) = &diagnostic.keyed else { return diagnostic.message.clone() };
-    if message.args.is_empty() {
-        return message.key.name().to_string();
-    }
-    let args: Vec<String> = message
-        .args
-        .iter()
-        .map(|arg| match arg {
-            MessageArg::Name(text)
-            | MessageArg::Type(text)
-            | MessageArg::Repr(text)
-            | MessageArg::Text(text)
-            | MessageArg::External(text) => text.clone(),
-            MessageArg::Types(items) => items.join("|"),
-            MessageArg::QuotedAnd(items) => items.join("&"),
-            MessageArg::Int(number) => number.to_string(),
-        })
-        .collect();
-    format!("{}({})", message.key.name(), args.join(", "))
 }

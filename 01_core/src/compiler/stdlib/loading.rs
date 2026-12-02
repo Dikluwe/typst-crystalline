@@ -139,7 +139,7 @@ mod tests {
             assert_eq!(described(&e[0]), "PositionalNamed(source)");
             assert_eq!(e[0].span, expected);
             assert_eq!(
-                e[0].keyed_hints,
+                e[0].hints,
                 vec![Message::new(
                     MessageKey::TryRemovingName,
                     vec![MessageArg::Name("source".into())]

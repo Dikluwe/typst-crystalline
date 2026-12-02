@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/conic
-Hash do Código: 0d4c007a
+Hash do Código: dc663b52
 
 ## Ownership and evidence
 

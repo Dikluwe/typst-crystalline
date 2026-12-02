@@ -120,7 +120,7 @@ pub(in crate::compiler::eval) fn field_callee_error(
             };
             let full_text = access.to_untyped().clone().into_text();
             if matches!(callee_value, Value::Func(_)) {
-                err = err.with_hint_key(Message::new(
+                err = err.with_hint(Message::new(
                     MessageKey::TryCallStoredFunction,
                     vec![MessageArg::Text(full_text.to_string())],
                 ));
@@ -132,15 +132,15 @@ pub(in crate::compiler::eval) fn field_callee_error(
                 } else {
                     MessageKey::TryAccessFieldRemovingArguments
                 };
-                err = err.with_hint_key(Message::new(
+                err = err.with_hint(Message::new(
                     key,
                     vec![MessageArg::Name(field.to_string()), MessageArg::Text(full_text.to_string())],
                 ));
             }
             if is_dict {
-                err = err.with_hint_key(Message::new(MessageKey::DictKeysNoMethodSyntax, vec![]));
+                err = err.with_hint(Message::new(MessageKey::DictKeysNoMethodSyntax, vec![]));
             } else if is_named {
-                err = err.with_hint_key(Message::new(MessageKey::NamedArgsNoMethodSyntax, vec![]));
+                err = err.with_hint(Message::new(MessageKey::NamedArgsNoMethodSyntax, vec![]));
             }
             Some(vec![err])
         }

@@ -17,7 +17,7 @@ use crate::entities::value::Value;
 
 /// One keyed error (ADR-0133), at no particular span.
 fn fail<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+    Err(vec![SourceDiagnostic::error(Span::detached(), Message::new(key, args))])
 }
 
 /// `duration(...)` → `Value::Duration`.

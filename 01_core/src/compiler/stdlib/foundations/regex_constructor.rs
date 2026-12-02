@@ -26,12 +26,12 @@ pub fn native_regex(
     match args.items.as_slice() {
         [Value::Str(pattern)] => match Regex::new(pattern.as_str()) {
             Ok(re) => Ok(Value::Regex(re)),
-            Err(e) => Err(vec![SourceDiagnostic::error_key(
+            Err(e) => Err(vec![SourceDiagnostic::error(
                 args.span,
                 Message::new(MessageKey::External, vec![MessageArg::External(e.to_string())]),
             )]),
         },
-        [other] => Err(vec![SourceDiagnostic::error_key(
+        [other] => Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(
                 MessageKey::ExpectedFound,
@@ -41,11 +41,11 @@ pub fn native_regex(
                 ],
             ),
         )]),
-        [] => Err(vec![SourceDiagnostic::error_key(
+        [] => Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("regex".into())]),
         )]),
-        _ => Err(vec![SourceDiagnostic::error_key(
+        _ => Err(vec![SourceDiagnostic::error(
             args.span,
             Message::new(MessageKey::UnexpectedArgument, vec![]),
         )]),
