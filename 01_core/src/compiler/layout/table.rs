@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/table.md
-//! @prompt-hash ae3f99c2
+//! @prompt-hash 66d4de36
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -105,10 +105,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // P1050 — passa e.align e e.inset (default 5pt) para layout_grid.
     if e.items.is_some() && e.resolved.is_none() {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(
-                e.source_span,
-                "ordered table items require logical preparation",
-            ),
+            crate::entities::source_result::SourceDiagnostic::error_key(e.source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::OrderedTableItemsNeedPreparation, vec![])),
         );
         return;
     }

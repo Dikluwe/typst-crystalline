@@ -1,5 +1,5 @@
 # L0 — transform
-Hash do Código: 2a3894f5
+Hash do Código: 5c2ba4a4
 
 
 **Layer:** L1
@@ -179,3 +179,7 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): `scale` with both factors `auto` is `TransformBothAuto`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/text.md
-//! @prompt-hash 3486d7c9
+//! @prompt-hash 9ef01ca2
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -189,7 +189,7 @@ fn p287_native_smartquote_quotes_custom_preserva_par_no_carrier() {
     invalid.named.insert("quotes".into(), Value::Str("x".into()));
     let err =
         native_smartquote(&mut ctx, &invalid, &null_world(), test_file_id()).unwrap_err();
-    assert!(format!("{err:?}").contains("expected 2 characters"));
+    assert!(format!("{err:?}").contains("ExpectedTwoCharacters"));
 }
 
 #[test]
@@ -593,7 +593,7 @@ fn custom_costs_native_text_transports_four_fields_and_rejects_types() {
     args.named.insert("costs".into(), Value::Int(1));
     assert_eq!(
         text::native_text(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err()[0]
-            .message,
-        "expected dictionary, found integer"
+            .described(),
+        "ExpectedFound(dictionary, integer)"
     );
 }

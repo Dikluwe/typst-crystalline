@@ -1,5 +1,5 @@
 # L0 — Shared text costs
-Hash do Código: 8d75e7c9
+Hash do Código: 3e2cf0de
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-costs.toml sha256:d6c54bdd10c4ee5884a9a46bbdabaad3ffdea3aa0e4ad905411f6b43d1b6286b
@@ -115,3 +115,7 @@ physical line count. Restricted owner resealing, build and crystalline-lint must
 pass without errors. The regional subset does not expand general pagination
 certification. Original chronology is preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/compiler/text_costs.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the `text.costs` dictionary errors are `ExpectedFound`, `UnexpectedKeyValid` and `UnexpectedKeysValid`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

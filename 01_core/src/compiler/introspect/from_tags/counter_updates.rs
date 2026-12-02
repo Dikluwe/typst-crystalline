@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/from_tags/counter_updates.md
-//! @prompt-hash 6c78ac67
+//! @prompt-hash dc859fdf
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -61,16 +61,7 @@ pub(crate) fn resolve_filtered_counter(
                     &mut context,
                     engine,
                 )?;
-                state = match value {
-                    Value::Int(n) if n >= 0 => vec![n as usize],
-                    Value::Array(values) => values.into_iter().map(|value| match value {
-                        Value::Int(n) if n >= 0 => Ok(n as usize),
-                        other => Err(vec![crate::entities::source_result::SourceDiagnostic::error(span,
-                            format!("counter update function returned {} instead of integer", other.type_name()))]),
-                    }).collect::<SourceResult<Vec<_>>>()?,
-                    other => return Err(vec![crate::entities::source_result::SourceDiagnostic::error(span,
-                        format!("counter update function returned {} instead of integer or array", other.type_name()))]),
-                };
+                state = counter_state_from_value(value, span)?;
             }
         }
         history.push((event.location, state.clone()));
@@ -174,33 +165,7 @@ fn apply_counter_func_at(
     let current = intr.counters.value_at(key, loc).unwrap_or(&[0]);
     let inputs = current.iter().map(|value| Value::Int(*value as i64)).collect();
     let result = apply_func(func.clone(), Args::positional(inputs), scopes, ctx, engine)?;
-    let state = match result {
-        Value::Int(value) if value >= 0 => vec![value as usize],
-        Value::Array(values) => values
-            .into_iter()
-            .map(|value| match value {
-                Value::Int(value) if value >= 0 => Ok(value as usize),
-                other => {
-                    Err(vec![crate::entities::source_result::SourceDiagnostic::error(
-                        crate::entities::span::Span::detached(),
-                        format!(
-                            "counter update function returned {} instead of integer",
-                            other.type_name()
-                        ),
-                    )])
-                }
-            })
-            .collect::<SourceResult<Vec<_>>>()?,
-        other => {
-            return Err(vec![crate::entities::source_result::SourceDiagnostic::error(
-                crate::entities::span::Span::detached(),
-                format!(
-                    "counter update function returned {} instead of integer or array",
-                    other.type_name()
-                ),
-            )])
-        }
-    };
+    let state = counter_state_from_value(result, crate::entities::span::Span::detached())?;
     intr.counters.apply_at(key.clone(), CounterUpdate::Set(state), loc);
     Ok(())
 }
@@ -223,9 +188,12 @@ pub fn realize_page_counter_snapshot(
     use std::collections::{HashMap, HashSet};
     use std::num::NonZeroUsize;
     let failure = || {
-        vec![crate::entities::source_result::SourceDiagnostic::error(
+        vec![crate::entities::source_result::SourceDiagnostic::error_key(
             Span::detached(),
-            "page counter snapshot could not be verified",
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::PageCounterSnapshotUnverified,
+                vec![],
+            ),
         )]
     };
     let actions: HashMap<_, _> = intr
@@ -323,23 +291,7 @@ pub fn realize_page_counter_snapshot(
                             &mut ctx,
                             engine,
                         )?;
-                        let invalid = |value: &Value, expected: &str| {
-                            vec![crate::entities::source_result::SourceDiagnostic::error(
-                                Span::detached(),
-                                format!("counter update function returned {} instead of {expected}", value.type_name()),
-                            )]
-                        };
-                        let values = match value {
-                            Value::Int(n) if n >= 0 => vec![n as usize],
-                            Value::Array(values) => values
-                                .into_iter()
-                                .map(|value| match value {
-                                    Value::Int(n) if n >= 0 => Ok(n as usize),
-                                    other => Err(invalid(&other, "integer")),
-                                })
-                                .collect::<SourceResult<Vec<_>>>()?,
-                            other => return Err(invalid(&other, "integer or array")),
-                        };
+                        let values = counter_state_from_value(value, Span::detached())?;
                         state.apply(CounterKey::Page, CounterUpdate::Set(values));
                     }
                     other => state.apply(CounterKey::Page, other.clone()),
@@ -425,4 +377,25 @@ pub fn realize_page_counter_snapshot(
     intr.page_counter_final_values = finals;
     intr.inject_pages(store);
     Ok(())
+}
+
+/// The counter state a counter update function returned: an integer or an
+/// array of integers, each at least zero.
+fn counter_state_from_value(
+    value: crate::entities::value::Value,
+    span: crate::entities::span::Span,
+) -> SourceResult<Vec<usize>> {
+    use crate::compiler::stdlib::{found_diag, key_diags};
+    use crate::entities::source_result::MessageKey;
+    use crate::entities::value::Value;
+    let component = |value: &Value| match value {
+        Value::Int(n) if *n >= 0 => Ok(*n as usize),
+        Value::Int(_) => Err(key_diags(span, MessageKey::NumberMustBeAtLeastZero, vec![])),
+        other => Err(vec![found_diag(span, &["integer"], other)]),
+    };
+    match &value {
+        Value::Array(values) => values.iter().map(component).collect(),
+        Value::Int(_) => component(&value).map(|n| vec![n]),
+        other => Err(vec![found_diag(span, &["integer", "array"], other)]),
+    }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash e6de6d2d
+//! @prompt-hash b42b29d2
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -620,12 +620,13 @@ fn realize_root(
         return realize_children(&result, ctx, engine);
     }
     if ctx.occurrence_show_depth >= Route::MAX_SHOW_RULE_DEPTH {
-        return Err(vec![SourceDiagnostic::error(
-            node.source_span(),
-            "maximum show rule depth exceeded",
-        )
-        .with_hint("maybe a show rule matches its own output")
-        .with_hint("maybe there are too deeply nested elements")]);
+        return Err(vec![
+            crate::compiler::eval::show_rule_termination::show_rule_depth_exceeded_error(
+                node.source_span(),
+                false,
+                false,
+            ),
+        ]);
     }
     let old_guards = engine.active_guards.len();
     let result = if let Content::Terms(_) = node.source_body() {

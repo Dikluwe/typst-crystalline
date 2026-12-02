@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash 8c9ef73a
+//! @prompt-hash f21a0e1c
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -313,15 +313,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             match row_groups::combine_cells(cells, header, footer, num_cols) {
                 Ok(cells) => cells,
                 Err(row) => {
-                    self.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error(
-                            crate::entities::span::Span::detached(),
-                            format!(
-                                "cell would conflict with header also spanning row {row}"
-                            ),
-                        )
-                        .with_hint("try moving the cell or the header"),
-                    );
+                    self.layout_errors.push(super::grid_placement::header_conflict_diag(
+                        crate::entities::span::Span::detached(),
+                        row,
+                    ));
                     self.cell_align = saved_cell_align;
                     return;
                 }
@@ -345,10 +340,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             .is_some_and(|routes| routes.len() != combined_cells.len())
         {
             self.layout_errors.push(
-                crate::entities::source_result::SourceDiagnostic::error(
-                    self.current_source_span,
-                    "grid source projection does not match selected cells",
-                ),
+                crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionMismatch, vec![])),
             );
             self.cell_align = saved_cell_align;
             return;
@@ -487,10 +479,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 let route = if let Some(index) = source_index {
                     let Some(route) = routes.get(index) else {
                         self.layout_errors.push(
-                            crate::entities::source_result::SourceDiagnostic::error(
-                                self.current_source_span,
-                                "placed cell source index is outside its projection",
-                            ),
+                            crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridCellSourceIndexOutside, vec![])),
                         );
                         self.cell_align = saved_cell_align;
         self.grid_row_gaps = saved_row_gaps;

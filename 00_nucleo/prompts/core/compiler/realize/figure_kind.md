@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure_kind
-Hash do Código: d6e8638f
+Hash do Código: 481ae74f
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/realize/figure_kind.rs`.
 
@@ -76,3 +76,7 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 Grid literals carry the declared surface unchanged.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the `kind` errors are keyed (`ExpectedElement`, `TypeHasNoConstructor`, `SymbolNotCallable`, `ExpectedFound`); `GridSourceOrderInvalid` is a Crystalline-only invariant. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

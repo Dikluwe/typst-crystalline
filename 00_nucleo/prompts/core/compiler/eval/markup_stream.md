@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: e13f1c53
+Hash do Código: 18907969
 
 
 
@@ -814,3 +814,5 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 ## Diagnostic catalog migration (ADR-0133)
 
 The orphan label warning is `LabelNotAttached`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

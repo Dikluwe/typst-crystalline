@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 69c21b07
+//! @prompt-hash 3db3e5c7
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2856,6 +2856,7 @@ mod memory_snapshot_tests {
 #[cfg(test)]
 mod figure_pipeline_transaction_tests {
     use super::*;
+    use typst_core::entities::source_result::MessageKey;
     use std::num::NonZeroU16;
     use typst_core::entities::{
         file_id::FileId,
@@ -3254,10 +3255,10 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
     #[test]
     fn figure_reference_layout_diagnostics_keep_exact_lexical_source() {
         for (source, message, column) in [
-            ("#heading([H])<h>\n@h", "cannot reference heading without numbering", 0),
+            ("#heading([H])<h>\n@h", MessageKey::CannotReferenceHeadingWithoutNumbering, 0),
             (
                 "#heading([H])<h>\n#ref(<h>,form:\"page\")",
-                "cannot reference without page numbering",
+                MessageKey::CannotReferenceWithoutPageNumbering,
                 1,
             ),
         ] {
@@ -3272,12 +3273,12 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             assert!(warnings.is_empty(), "{warnings:?}");
             let errors = result.expect_err("the existing source error must remain");
             assert_eq!(errors.len(), 1);
-            assert_eq!(errors[0].message, message);
+            assert_eq!(errors[0].keyed.as_ref().map(|m| m.key), Some(message));
             assert_eq!(
                 fixture.source.span_to_line_col(errors[0].span),
                 Some((2, column))
             );
-            assert_eq!(errors[0].hints.len(), 1);
+            assert_eq!(errors[0].keyed_hints.len(), 1);
         }
     }
 
@@ -3418,7 +3419,12 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
             );
             let errors = result.expect_err("recursive reference contributions must terminate with a sourced depth error");
             assert!(
-                errors.iter().any(|error| error.message.contains("depth exceeded")),
+                errors.iter().any(|error| error.keyed.as_ref().is_some_and(|message| matches!(
+                    message.key,
+                    MessageKey::MaxShowRuleDepth
+                        | MessageKey::MaxCallDepth
+                        | MessageKey::MaxLayoutDepth
+                ))),
                 "{errors:?}"
             );
             assert!(errors.iter().all(|error| !error.span.is_detached()));

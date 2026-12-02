@@ -182,3 +182,5 @@ Batch `batch5` (ADR-0133) added the English and Brazilian Portuguese templates o
 Batch `batch6` (ADR-0133) added the matching English templates and arities of the new eval keys to `en.json`, with their `pt-BR` translations and the `state`, `arguments` and `regex` type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 `hint_texts` is public so L4 can render the hints of a diagnostic it builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the locale files carry the new keys of layout, realize, introspection and the entities, and the `positive integer` type name in the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

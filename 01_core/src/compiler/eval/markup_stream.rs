@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash d9dcb346
+//! @prompt-hash 991ff96a
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -964,7 +964,7 @@ mod v16_c_display_tests {
             let document = crate::compiler::layout::layout(module.content().unwrap());
             assert_eq!(document.layout_errors.len(), 1);
             let error = &document.layout_errors[0];
-            assert_eq!(error.message, "repeat with no size restrictions");
+            assert_eq!(error.described(), "RepeatUnbounded");
             assert_eq!(error.span, call.span(), "{tail}");
             assert_eq!(world.source.span_byte_range(error.span), Some(start..end));
         }

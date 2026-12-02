@@ -1,11 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/text_costs.md
-//! @prompt-hash 8e78f368
+//! @prompt-hash ee2569d3
 //! @layer L1
 //! @updated 2026-09-28
 
 use crate::entities::{
-    source_result::{SourceDiagnostic, SourceResult},
+    source_result::SourceResult,
     span::Span,
     style_chain::StyleChain,
     value::Value,
@@ -33,38 +33,19 @@ impl Default for LineCosts {
         }
     }
 }
-fn cast_error(expected: &str, value: &Value, span: Span) -> SourceDiagnostic {
-    let kind = match value.type_name() {
-        "int" => "integer",
-        "str" => "string",
-        "bool" => "boolean",
-        other => other,
-    };
-    SourceDiagnostic::error(span, format!("expected {expected}, found {kind}"))
-}
-fn list(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [one, two] => format!("{one} and {two}"),
-        many => {
-            format!("{}, and {}", many[..many.len() - 1].join(", "), many.last().unwrap())
-        }
-    }
-}
 pub(super) fn parse(
     value: &Value,
     span: Span,
 ) -> SourceResult<Vec<(&'static str, Value)>> {
     let Value::Dict(dict) = value else {
-        return Err(vec![cast_error("dictionary", value, span)]);
+        return Err(vec![crate::compiler::stdlib::found_diag(span, &["dictionary"], value)]);
     };
     let mut entries = Vec::new();
     // Source cast validates recognized fields in this order, before unknown keys.
     for (name, channel) in FIELDS {
         if let Some(value) = dict.get(name) {
             if !matches!(value, Value::Ratio(_)) {
-                return Err(vec![cast_error("ratio", value, span)]);
+                return Err(vec![crate::compiler::stdlib::found_diag(span, &["ratio"], value)]);
             }
             entries.push((channel, value.clone()));
         }
@@ -72,20 +53,11 @@ pub(super) fn parse(
     let unknown: Vec<String> = dict
         .keys()
         .filter(|key| !FIELDS.iter().any(|(name, _)| key.as_str() == *name))
-        .map(|key| format!("\"{}\"", key.as_str().escape_debug()))
+        .map(|key| key.as_str().to_string())
         .collect();
     if !unknown.is_empty() {
-        let expected: Vec<String> =
-            FIELDS.iter().map(|(name, _)| format!("\"{name}\"")).collect();
-        let noun = if unknown.len() == 1 { "key" } else { "keys" };
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "unexpected {noun} {}, valid keys are {}",
-                list(&unknown),
-                list(&expected)
-            ),
-        )]);
+        let expected: Vec<&str> = FIELDS.iter().map(|(name, _)| *name).collect();
+        return Err(vec![crate::compiler::stdlib::unexpected_keys_diag(span, &unknown, &expected)]);
     }
     Ok(entries)
 }
@@ -149,8 +121,8 @@ mod tests {
             ("other", Value::Int(0)),
         ]);
         assert_eq!(
-            parse(&v, Span::detached()).unwrap_err()[0].message,
-            "expected ratio, found boolean"
+            parse(&v, Span::detached()).unwrap_err()[0].described(),
+            "ExpectedFound(ratio, boolean)"
         );
         let c =
             apply(&StyleChain::empty(), &[("hyphenation", Value::Ratio(Ratio(-1.0)))]);
@@ -160,7 +132,7 @@ mod tests {
     #[test]
     fn custom_costs_unknown_keys_keep_insertion_order_and_complete_list() {
         let v = dict(&[("a", Value::Ratio(Ratio(1.0))), ("b", Value::Ratio(Ratio(1.0)))]);
-        assert_eq!(parse(&v,Span::detached()).unwrap_err()[0].message,
-            "unexpected keys \"a\" and \"b\", valid keys are \"hyphenation\", \"runt\", \"widow\", and \"orphan\"");
+        assert_eq!(parse(&v,Span::detached()).unwrap_err()[0].described(),
+            "UnexpectedKeysValid(\"a\" and \"b\", \"hyphenation\", \"runt\", \"widow\", and \"orphan\")");
     }
 }

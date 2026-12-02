@@ -1,5 +1,5 @@
 # L0 — compiler/layout/columns/segmented
-Hash do Código: aece4f47
+Hash do Código: 7f7bff1f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -165,3 +165,7 @@ Revalidate core/math/shaper tests, RAM-only build, lint and paired lineage,
 with exact source/UTC/diffstat provenance and restricted resealing after a
 valid V15/V26 graph. Preserve all concurrent changes and every other owner
 responsibility; no commit/push, new public API, Nucleus or phase is authorized.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`SingletonColumnChildMissing`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/figure.md
-//! @prompt-hash 2fb49b83
+//! @prompt-hash 7cd9638d
 //! @layer L1
 //! @updated 2026-06-26
 
@@ -63,10 +63,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             });
             let Some(values) = values else {
                 layouter.layout_errors.push(
-                    crate::entities::source_result::SourceDiagnostic::error(
-                        layouter.current_source_span,
-                        "figure counter snapshot could not be verified",
-                    ),
+                    crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![])),
                 );
                 return;
             };
@@ -592,8 +589,8 @@ mod tests {
         layouter.layout_content(&content);
         assert_eq!(layouter.layout_errors.len(), 1);
         assert_eq!(
-            layouter.layout_errors[0].message,
-            "figure counter snapshot could not be verified"
+            layouter.layout_errors[0].described(),
+            "FigureCounterSnapshotUnverified"
         );
         assert_eq!(layouter.layout_errors[0].span, span);
         assert!(layouter.figure_progress.is_empty());

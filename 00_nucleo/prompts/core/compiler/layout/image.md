@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: 12aacdf4
+Hash do Código: a525d069
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -190,3 +190,7 @@ Migrate legacy image literals to the approved optional format/SVG metadata; do n
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Transport the approved selected image format and SVG provenance through existing constructors/clones without changing raster behavior or inventing source. Legacy literals use explicit absence; reconstruction preserves the existing format.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a decode failure is `FailedToDecodeImage`, with the decoder text as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

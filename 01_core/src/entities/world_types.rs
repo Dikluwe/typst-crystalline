@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/world_types.md
-//! @prompt-hash 14340cf0
+//! @prompt-hash 69b0aa44
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -10,7 +10,7 @@ use std::sync::Arc;
 use comemo::{Track, Tracked, Validate};
 
 use super::file_id::FileId;
-use super::source_result::{SourceDiagnostic, SourceResult};
+use super::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
 use super::span::Span;
 
 /// Conteúdo binário de um ficheiro carregado.
@@ -471,12 +471,12 @@ impl Route<'_> {
 /// usam `within` (tracked) e constroem o diagnóstico externamente.
 pub fn check_show_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_SHOW_RULE_DEPTH) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "maximum show rule depth exceeded",
+            Message::new(MessageKey::MaxShowRuleDepth, vec![]),
         )
-        .with_hint("maybe a show rule matches its own output")
-        .with_hint("maybe there are too deeply nested elements")]);
+        .with_hint_key(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
+        .with_hint_key(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]))]);
     }
     Ok(())
 }
@@ -484,11 +484,11 @@ pub fn check_show_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de layout — paridade com `typst-layout/src/flow/mod.rs:143`.
 pub fn check_layout_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_LAYOUT_DEPTH) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "maximum layout depth exceeded",
+            Message::new(MessageKey::MaxLayoutDepth, vec![]),
         )
-        .with_hint("try to reduce the amount of nesting in your layout")]);
+        .with_hint_key(Message::new(MessageKey::TryReduceLayoutNesting, vec![]))]);
     }
     Ok(())
 }
@@ -496,11 +496,11 @@ pub fn check_layout_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de HTML — paridade com `typst-html/src/fragment.rs:66`.
 pub fn check_html_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_HTML_DEPTH) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "maximum HTML depth exceeded",
+            Message::new(MessageKey::MaxHtmlDepth, vec![]),
         )
-        .with_hint("try to reduce the amount of nesting of your HTML")]);
+        .with_hint_key(Message::new(MessageKey::TryReduceHtmlNesting, vec![]))]);
     }
     Ok(())
 }
@@ -508,9 +508,9 @@ pub fn check_html_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
 /// Verifica o limite de chamadas — paridade com `typst-eval/src/call.rs:33`.
 pub fn check_call_depth(route: Tracked<'_, Route<'_>>) -> SourceResult<()> {
     if !route.within(Route::MAX_CALL_DEPTH) {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "maximum function call depth exceeded",
+            Message::new(MessageKey::MaxCallDepth, vec![]),
         )]);
     }
     Ok(())
@@ -603,46 +603,6 @@ impl Sink {
         diagnostic: crate::entities::source_result::SourceDiagnostic,
     ) {
         self.record(diagnostic);
-    }
-
-    pub fn warn_note(
-        &mut self,
-        span: crate::entities::span::Span,
-        message: &str,
-        hint: &str,
-    ) {
-        let mut diag = crate::entities::source_result::SourceDiagnostic::warning(
-            span,
-            message.to_string(),
-        );
-        if !hint.is_empty() {
-            diag = diag.with_hint(hint.to_string());
-        }
-        self.record(diag);
-    }
-
-    /// **P740A** — variante de `warn_note` para warnings com dois hints
-    /// (paridade vanilla `warn_for_discarded_content`, que junta um hint
-    /// extra sobre state/counter). Convenção idêntica: string vazia =
-    /// hint ausente.
-    pub fn warn_note2(
-        &mut self,
-        span: crate::entities::span::Span,
-        message: &str,
-        hint: &str,
-        hint2: &str,
-    ) {
-        let mut diag = crate::entities::source_result::SourceDiagnostic::warning(
-            span,
-            message.to_string(),
-        );
-        if !hint.is_empty() {
-            diag = diag.with_hint(hint.to_string());
-        }
-        if !hint2.is_empty() {
-            diag = diag.with_hint(hint2.to_string());
-        }
-        self.record(diag);
     }
 }
 
@@ -876,7 +836,7 @@ mod tests {
         );
         let diags = check_show_depth(child.track()).unwrap_err();
         assert!(
-            diags[0].message.contains("show rule depth"),
+            diags[0].described() == "MaxShowRuleDepth",
             "mensagem identifica a categoria excedida"
         );
     }
@@ -899,7 +859,7 @@ mod tests {
         );
         let diags = check_call_depth(child.track()).unwrap_err();
         assert!(
-            diags[0].message.contains("function call depth"),
+            diags[0].described() == "MaxCallDepth",
             "mensagem identifica a categoria excedida"
         );
     }

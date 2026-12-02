@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns/segmented.md
-//! @prompt-hash 8678d7b5
+//! @prompt-hash 2e4dacb1
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -439,10 +439,7 @@ fn normalize_singleton_route<M: FontMetrics, S: ImageSizer>(
                         pass.invalid = true;
                     }
                     layouter.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error(
-                            layouter.current_source_span,
-                            "missing singleton column source child",
-                        ),
+                        crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SingletonColumnChildMissing, vec![])),
                     );
                 }
                 child.map(|packet| super::super::page_running_requests::Cursor {

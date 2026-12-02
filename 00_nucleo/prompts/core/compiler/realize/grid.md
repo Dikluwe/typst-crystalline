@@ -1,5 +1,5 @@
 # L0 — realize/grid
-Hash do Código: 55233708
+Hash do Código: 70ead6e5
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/grid.rs`
@@ -31,3 +31,7 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 D. A per-cell grid stroke from an array, a function or a sides dictionary becomes the cell grid specification instead of the cell own stroke, so the cell keeps its priority only for strokes it was given. Declared `grid.cell` strokes stay the cell own.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a per-cell value of the wrong type is the vanilla `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

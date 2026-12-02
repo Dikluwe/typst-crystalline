@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash ebaa33e1
+//! @prompt-hash d2359f62
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -130,10 +130,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 || (i > 0 && header_groups[i - 1].end > g.start)
         }) {
             self.layout_errors.push(
-                crate::entities::source_result::SourceDiagnostic::error(
-                    self.current_source_span,
-                    "invalid prepared table header ranges",
-                ),
+                crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderRangesInvalid, vec![])),
             );
             return emitted_row_starts;
         }
@@ -342,8 +339,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     };
                     let legacy = if routes.is_none() {
                         let Some((start, end)) = header_seeds[*index] else {
-                            self.layout_errors.push(crate::entities::source_result::SourceDiagnostic::error(
-                                self.current_source_span, "table header replay has no original allocation scope"));
+                            self.layout_errors.push(crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderReplayNoScope, vec![])));
                             return emitted_row_starts;
                         };
                         let live = self.locator.checkpoint();
@@ -389,8 +385,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         let end = self.locator.checkpoint();
                         self.locator = crate::entities::locator::Locator::from_seed(live);
                         if end != expected {
-                            self.layout_errors.push(crate::entities::source_result::SourceDiagnostic::error(
-                                self.current_source_span, "table header replay changed its source allocation footprint"));
+                            self.layout_errors.push(crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderReplayFootprintChanged, vec![])));
                             return emitted_row_starts;
                         }
                     }
@@ -542,10 +537,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 let (index, page, start) = capture.take().unwrap();
                 if page != self.pages.len() && !too_large[index] {
                     self.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error(
-                            self.current_source_span,
-                            "table header group unexpectedly fragmented",
-                        ),
+                        crate::entities::source_result::SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderGroupFragmented, vec![])),
                     );
                     return emitted_row_starts;
                 }

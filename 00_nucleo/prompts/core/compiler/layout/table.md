@@ -1,5 +1,5 @@
 # L0 — table
-Hash do Código: 6a71ee8c
+Hash do Código: 4233bdf1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -241,3 +241,5 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`OrderedTableItemsNeedPreparation`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

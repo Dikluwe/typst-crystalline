@@ -1,5 +1,5 @@
 # L0 — compiler/realize/reference_supplements
-Hash do Código: 34f98b2c
+Hash do Código: 6ecfcf95
 
 Layer L1. Exclusive productive consumer:
 `01_core/src/compiler/realize/reference_supplements.rs`.
@@ -180,3 +180,7 @@ unchanged. No new public facade or fake observation is authorized. Require an
 independent actual RED for duplicated ordinary targets, repeated physical headers,
 same-Location aliases, unique/missing labels, source origin and bibliography
 precedence; stable failure must retain exact diagnostic, not merely an exit code.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the label and numbering errors are keyed (`LabelOccursMultiple`, `LabelDoesNotExist`, `CannotReferenceFigureWithoutNumbering`); the internal tokens are Crystalline-only invariants (`ReferenceTokenNotCallable`, `ReferencePassthroughTokenNotCallable`, `ReferenceProducerInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

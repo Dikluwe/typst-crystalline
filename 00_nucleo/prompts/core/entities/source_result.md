@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 8cf6e4d2
+Hash do Código: 9c873a74
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -83,3 +83,5 @@ Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimit
 For tests of L1, `SourceDiagnostic::described()` and `SourceDiagnostic::described_hints()` (both `#[cfg(test)]`) render the keyed message and the hints as `Key(args)`, falling back to the legacy text.
 
 Batch 7 adds the keys of the remaining eval owners: imports (`CyclicImport`, `UnresolvedImport`, ...), operators (`CannotSubtract`, `CannotCompare`, `CannotJoin`, ...), loops and flow, show and set rules, `format.pdf` standards, bibliography and the Crystalline-only limits of the set rules. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` adds the keys of layout, realize, introspection and the entities: the depth limits (`MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth`), the grid and cell placement errors, the reference errors, the font axis tag errors, the `quotes` and `text.costs` errors, the unexpected-keys plural and the Crystalline-only internal invariants. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

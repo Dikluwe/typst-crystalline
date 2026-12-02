@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/from_tags/equations.md
-//! @prompt-hash 57c83d8d
+//! @prompt-hash e557634a
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -18,7 +18,6 @@ pub fn apply_equation_numberings(
     use crate::entities::counter::CounterKey;
     use crate::entities::element_kind::ElementKind;
     use crate::entities::selector::Selector;
-    use crate::entities::source_result::SourceDiagnostic;
     use crate::entities::span::Span;
     use crate::entities::value::Value;
 
@@ -46,12 +45,10 @@ pub fn apply_equation_numberings(
                     Value::Content(content) => content,
                     Value::Str(text) => Content::text(text.as_str()),
                     other => {
-                        return Err(vec![SourceDiagnostic::error(
+                        return Err(vec![crate::compiler::stdlib::found_diag(
                             Span::detached(),
-                            format!(
-                                "expected content or string, found {}",
-                                other.type_name()
-                            ),
+                            &["content", "string"],
+                            &other,
                         )]);
                     }
                 }

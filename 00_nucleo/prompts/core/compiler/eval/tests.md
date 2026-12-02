@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: b17af64f
+Hash do Código: 58fb1fdf
 
 
 
@@ -841,3 +841,5 @@ Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert
 Batch `batch5`: the tests of grid headers, grid tracks and polygon vertices assert the keys (`TableHeaderAsGridHeader`, `ExpectedFound`) of the migrated layout and shapes messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

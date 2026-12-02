@@ -1,5 +1,5 @@
 # L0 — lang/quotes
-Hash do Código: c551f096
+Hash do Código: c9a2e64b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/lang/defaults.toml sha256:9dda215eac16294572a1775094e5ecf6dc4b1118d9b2e5300e3ce668dcf65494
@@ -129,3 +129,7 @@ pair resolution/validation retains its signature and behavior. Regional/nesting
 parity outside the ratified controls remains unestablished. Original decision
 sequence and approval wording are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/compiler/lang/quotes.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the `quotes` validation errors are keyed (`ExpectedTwoCharacters`, `ExpectedTwoQuotes`, their singular forms, `ExpectedFound`, `UnexpectedKeyValid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

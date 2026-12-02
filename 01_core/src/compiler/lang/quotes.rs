@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lang/quotes.md
-//! @prompt-hash a8d0f658
+//! @prompt-hash 4e00f1dc
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -18,7 +18,8 @@ use crate::entities::elements::smartquote::{
     SmartQuoteOverrides, SmartQuotePair, SmartQuoteQuotes,
 };
 use crate::entities::lang::Lang;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::compiler::stdlib::{found_diag, key_diag, unexpected_key_diag};
+use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use unicode_segmentation::UnicodeSegmentation;
@@ -61,38 +62,34 @@ fn pair(open: &str, close: &str) -> SmartQuotePair {
 fn pair_from_string(value: &str, span: Span) -> SourceResult<SmartQuotePair> {
     let graphemes: Vec<&str> = UnicodeSegmentation::graphemes(value, true).collect();
     if graphemes.len() != 2 {
-        let suffix = if graphemes.len() == 1 { "" } else { "s" };
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected 2 characters, found {} character{}",
-                graphemes.len(),
-                suffix
+        return Err(vec![match graphemes.len() {
+            1 => key_diag(span, MessageKey::ExpectedTwoCharactersFoundOne, vec![]),
+            count => key_diag(
+                span,
+                MessageKey::ExpectedTwoCharacters,
+                vec![MessageArg::Int(count as i64)],
             ),
-        )]);
+        }]);
     }
     Ok(pair(graphemes[0], graphemes[1]))
 }
 
 fn pair_from_array(values: &[Value], span: Span) -> SourceResult<SmartQuotePair> {
     if values.len() != 2 {
-        let suffix = if values.len() == 1 { "" } else { "s" };
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected 2 quotes, found {} quote{}", values.len(), suffix),
-        )]);
+        return Err(vec![match values.len() {
+            1 => key_diag(span, MessageKey::ExpectedTwoQuotesFoundOne, vec![]),
+            count => key_diag(
+                span,
+                MessageKey::ExpectedTwoQuotes,
+                vec![MessageArg::Int(count as i64)],
+            ),
+        }]);
     }
     let Value::Str(open) = &values[0] else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected string, found {}", values[0].type_name()),
-        )]);
+        return Err(vec![found_diag(span, &["string"], &values[0])]);
     };
     let Value::Str(close) = &values[1] else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected string, found {}", values[1].type_name()),
-        )]);
+        return Err(vec![found_diag(span, &["string"], &values[1])]);
     };
     Ok(SmartQuotePair { open: open.clone(), close: close.clone() })
 }
@@ -102,10 +99,7 @@ fn optional_pair(value: &Value, span: Span) -> SourceResult<Option<SmartQuotePai
         Value::Auto | Value::None => Ok(None),
         Value::Str(value) => pair_from_string(value, span).map(Some),
         Value::Array(values) => pair_from_array(values, span).map(Some),
-        other => Err(vec![SourceDiagnostic::error(
-            span,
-            format!("expected auto, string, or array, found {}", other.type_name()),
-        )]),
+        other => Err(vec![found_diag(span, &["auto", "string", "array"], other)]),
     }
 }
 
@@ -127,12 +121,10 @@ pub fn parse_smartquote_quotes(
         Value::Dict(values) => {
             for key in values.keys() {
                 if !matches!(key.as_str(), "single" | "double") {
-                    return Err(vec![SourceDiagnostic::error(
+                    return Err(vec![unexpected_key_diag(
                         span,
-                        format!(
-                            "unexpected key \"{}\", valid keys are \"double\" and \"single\"",
-                            key
-                        ),
+                        key.as_str(),
+                        &["double", "single"],
                     )]);
                 }
             }
@@ -149,12 +141,10 @@ pub fn parse_smartquote_quotes(
                     .flatten(),
             }))
         }
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(vec![found_diag(
             span,
-            format!(
-                "expected auto, string, array, or dictionary, found {}",
-                other.type_name()
-            ),
+            &["auto", "string", "array", "dictionary"],
+            other,
         )]),
     }
 }

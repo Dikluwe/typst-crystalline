@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 19bb2593
+//! @prompt-hash cca3997b
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -160,7 +160,7 @@ fn p1462_pipeline_rejects_nested_format_set_rule() {
     assert!(result.unwrap_err().iter().any(|error| {
         error
             .described()
-            .contains("format set rules are not allowed inside of containers")
+            .contains("FormatRuleInContainer")
     }));
 }
 
@@ -4134,7 +4134,7 @@ See @header."#,
     for error in errors {
         assert_eq!(
             error.described(),
-            "label `<header>` occurs multiple times in the document"
+            "LabelOccursMultiple(header)"
         );
         assert_eq!(error.span.id(), Some(world.source.id()));
     }
@@ -5253,7 +5253,7 @@ fn issue_8935_distinct_note_declarations_still_reject_duplicate_labels() {
     assert!(
         errors
             .iter()
-            .any(|e| e.described() == "label `<same>` occurs multiple times in the document"),
+            .any(|e| e.described() == "LabelOccursMultiple(same)"),
         "{errors:?}"
     );
 }

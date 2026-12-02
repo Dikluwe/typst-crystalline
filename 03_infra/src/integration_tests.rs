@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 801214c6
+//! @prompt-hash 05efcc09
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -1849,8 +1849,8 @@ mod integration {
         let doc = layout(module.content().expect("deve ter content"));
         assert_eq!(doc.layout_errors.len(), 1);
         assert_eq!(
-            doc.layout_errors[0].message.as_str(),
-            "tile size must be explicit for a color or gradient body"
+            doc.layout_errors[0].described().as_str(),
+            "TileSizeExplicit"
         );
     }
 
@@ -4883,8 +4883,8 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         );
         let errs = result.expect_err("ref a heading sem numbering deve errar");
         let found = errs.iter().any(|d| {
-            d.described().contains("cannot reference heading without numbering")
-                && d.described_hints().iter().any(|h| h.contains("#set heading(numbering: \"1.\")"))
+            d.described().contains("CannotReferenceHeadingWithoutNumbering")
+                && d.described_hints().iter().any(|h| h == "TryEnableHeadingNumbering")
         });
         assert!(found, "erro/hint ausentes: {errs:?}");
     }
@@ -4904,7 +4904,7 @@ fn diag_text(d: &typst_core::entities::source_result::SourceDiagnostic) -> Strin
         let errs = result.expect_err("ref a label inexistente deve errar");
         let found = errs.iter().any(|d| {
             d.described()
-                .contains("label `<naoexiste1984>` does not exist in the document")
+                .contains("LabelDoesNotExist(naoexiste1984)")
         });
         assert!(found, "erro ausente: {errs:?}");
     }

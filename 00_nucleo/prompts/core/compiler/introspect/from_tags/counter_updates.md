@@ -1,5 +1,5 @@
 # L0 — compiler/introspect/from_tags/counter_updates
-Hash do Código: f22a6878
+Hash do Código: 9469217d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde
@@ -121,3 +121,7 @@ publish a partial or cross-generation snapshot, invent missing source evidence,
 change existing cycles/budget or claim general upstream parity. The receipt
 above ratifies only this package; later internal refinements follow ADR-0127
 continuous flow.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a counter update function that returns a wrong value reports the vanilla `ExpectedFound` (`integer` or `array`, then `integer` per entry) or `NumberMustBeAtLeastZero`; the page-counter invariant is the Crystalline-only `PageCounterSnapshotUnverified`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

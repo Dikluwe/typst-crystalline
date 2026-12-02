@@ -1,5 +1,5 @@
 # L0 — tiling
-Hash do Código: 722507c1
+Hash do Código: 4116ae2a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -131,3 +131,7 @@ assertion, layout and export behavior. Do not change the old admitted-input
 set, source acquisition, phases or defaults as part of this storage repair.
 This clause authorizes only this consumer's mechanical adaptation; entity
 representation is exclusively owned by core/entities/tiling.md.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a zero tile size is `TileSizeZero` with the hint `TrySettingTileSize`; the finiteness and pitch checks (`TileSpacingFinite`, `TileOffsetFinite`, `TileAngleFinite`, `TilePitchPositive`, `TileSizeExplicit`) are Crystalline-only. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

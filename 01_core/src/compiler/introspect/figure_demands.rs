@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/figure_demands.md
-//! @prompt-hash a75201fe
+//! @prompt-hash fc69b3aa
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -392,10 +392,7 @@ pub(super) fn collect_planned_root(
                     )
                 {
                     let location = location.ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            "figure counter snapshot could not be verified",
-                        )]
+                        vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
                     })?;
                     out.push(FigureCounterDemand {
                         key: super::figure_counters::figure_counter_key(kind),
@@ -622,7 +619,7 @@ mod tests {
                 .err()
                 .unwrap();
         assert_eq!(
-            errors[0].message, "figure counter snapshot could not be verified",
+            errors[0].described(), "FigureCounterSnapshotUnverified",
             "nested Figure cannot borrow parent identity"
         );
     }

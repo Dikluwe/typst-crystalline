@@ -1,5 +1,5 @@
 # L0 — grid placement
-Hash do Código: 151207df
+Hash do Código: 77e1074d
 
 
 **Layer:** L1
@@ -212,3 +212,7 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the placement errors of cells are keyed (`CellPositionTooLarge`, `CellInvalidColumn`, `CellColspanExceeds`, `CellRowFull`, `SecondCellAtPosition`, `CellSpansPlacedCell`, `CellConflictsWithHeader` and their hints); `HeaderRowsConflictEarlierCell`, `HeaderGroupsOverlap` and `GridNeedsColumn` are Crystalline-only. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

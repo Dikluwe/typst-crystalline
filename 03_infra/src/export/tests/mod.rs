@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/tests/mod.md
-//! @prompt-hash fc7872ae
+//! @prompt-hash dfd7395e
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -9418,8 +9418,10 @@ fn pdf_ref_unknown_label_emite_goto_without_valid_dest() {
     let doc = layout(&content);
     assert!(
         doc.layout_errors.iter().any(|d| d
-            .message
-            .contains("label `<missing>` does not exist in the document")),
+            .keyed
+            .as_ref()
+            .is_some_and(|message| message.key
+                == typst_core::entities::source_result::MessageKey::LabelDoesNotExist)),
         "erro de label inexistente esperado: {:?}",
         doc.layout_errors
     );

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/page_running_requests.md
-//! @prompt-hash 1d50dcf2
+//! @prompt-hash 2f974d53
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -54,10 +54,7 @@ impl PageRunningBody {
         total: NonZeroUsize,
     ) -> SourceResult<Self> {
         let invalid = || {
-            vec![SourceDiagnostic::error(
-                Span::detached(),
-                "invalid or incomplete document numbering input",
-            )]
+            vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningNumberingInputInvalid, vec![]))]
         };
         if !pages.contains_complete_interval(first, total) {
             return Err(invalid());
@@ -195,10 +192,7 @@ impl PageRunningResolution {
         if !Arc::ptr_eq(&self.owner, &self.request.authority)
             || !Arc::ptr_eq(&self.contribution, &self.body.plan)
         {
-            return Err(vec![SourceDiagnostic::error(
-                self.request.span(),
-                "invalid page running contribution ownership",
-            )]);
+            return Err(vec![SourceDiagnostic::error_key(self.request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningContributionInvalid, vec![]))]);
         }
         Ok(())
     }
@@ -365,10 +359,7 @@ impl SealedPageRunning {
                 || !keys.insert(request.key())
                 || source.is_some_and(|s| !Arc::ptr_eq(s, &request.authority.source))
             {
-                return Err(vec![SourceDiagnostic::error(
-                    request.span(),
-                    "invalid or duplicate page running resolution",
-                )]);
+                return Err(vec![SourceDiagnostic::error_key(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningResolutionInvalid, vec![]))]);
             }
         }
         Ok(Self { resolutions })
@@ -537,10 +528,7 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
             .node(cursor.packet)
             .map_or(self.current_source_span, |node| node.span);
         let invalid = || {
-            vec![SourceDiagnostic::error(
-                span,
-                "table header replay requires its completed source occurrence",
-            )]
+            vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderReplayNeedsOccurrence, vec![]))]
         };
         let pass = self.page_running_pass.as_ref().ok_or_else(invalid)?;
         let parent = pass.cursor.as_ref().ok_or_else(invalid)?;
@@ -961,10 +949,7 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
         let mut parent = self.page_running_pass.as_ref()?.cursor.as_ref()?.clone();
         if let Some(expected) = parent.generated_edges.first() {
             if *expected != edge {
-                self.layout_errors.push(SourceDiagnostic::error(
-                    self.current_source_span,
-                    "invalid generated wrapper source edge",
-                ));
+                self.layout_errors.push(SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GeneratedWrapperEdgeInvalid, vec![])));
                 if let Some(pass) = &mut self.page_running_pass {
                     pass.invalid = true;
                 }
@@ -974,10 +959,7 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
             return Some(parent);
         }
         let Some(packet) = parent.plan.child(parent.packet, edge) else {
-            self.layout_errors.push(SourceDiagnostic::error(
-                self.current_source_span,
-                "missing planned source child",
-            ));
+            self.layout_errors.push(SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PlannedSourceChildMissing, vec![])));
             return None;
         };
         Some(Cursor { packet, ..parent })
@@ -1028,10 +1010,7 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
         let pass = self.page_running_pass.as_mut()?;
         let Some((source, template)) = pass.slots[slot.index()].clone() else {
             pass.invalid = true;
-            self.layout_errors.push(SourceDiagnostic::error(
-                self.current_source_span,
-                "missing physical page template binding",
-            ));
+            self.layout_errors.push(SourceDiagnostic::error_key(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageTemplateBindingMissing, vec![])));
             return None;
         };
         let span = source.node(template)?.span;

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash bd7ea881
+//! @prompt-hash 74176fdf
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -135,12 +135,10 @@ pub(in crate::compiler) fn supplement_from_value(
     if let Value::Symbol(symbol) = value {
         return Ok(FigureSupplement::Content(Content::text(symbol.value.clone())));
     }
-    Err(vec![SourceDiagnostic::error(
+    Err(vec![crate::compiler::stdlib::found_diag(
         span,
-        format!(
-            "expected content, function, none, or auto, found {}",
-            crate::compiler::eval::operators::error_formatting::vanilla_type_name(value)
-        ),
+        &["content", "function", "none", "auto"],
+        value,
     )])
 }
 
@@ -218,10 +216,7 @@ pub(in crate::compiler) fn prepare(
                 .custom("figure.numbering")
                 .is_none_or(|value| !matches!(value, Value::None))
             {
-                return Err(vec![SourceDiagnostic::error(
-                    content.source_span(),
-                    "please specify the figure's supplement",
-                )]);
+                return Err(vec![SourceDiagnostic::error_key(content.source_span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureSupplementRequired, vec![]))]);
             } else {
                 Some(Content::Empty)
             }
@@ -328,26 +323,19 @@ pub(in crate::compiler) fn placement_from_value(
             Ok(FigurePlacement::Bottom)
         }
         Value::Align(Align2D { h: None, v: Some(VAlign::Horizon) }) => {
-            Err(vec![SourceDiagnostic::error(
-                span,
-                "vertical floating placement must be `auto`, `top`, or `bottom`",
-            )])
+            Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureFloatPlacementVertical, vec![]))])
         }
-        Value::Align(_) => Err(vec![SourceDiagnostic::error(
+        Value::Align(_) => Err(vec![SourceDiagnostic::error_key(
             span,
-            format!(
-                "expected `top`, `horizon`, or `bottom`, found {}",
-                crate::compiler::eval::repr::repr_value(value)
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::ExpectedTopHorizonBottomFound,
+                vec![crate::entities::source_result::MessageArg::Repr(crate::compiler::eval::repr::repr_value(value))],
             ),
         )]),
-        other => Err(vec![SourceDiagnostic::error(
+        other => Err(vec![crate::compiler::stdlib::found_diag(
             span,
-            format!(
-                "expected alignment, auto, or none, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(
-                    other
-                )
-            ),
+            &["alignment", "auto", "none"],
+            other,
         )]),
     }
 }

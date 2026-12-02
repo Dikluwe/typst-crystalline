@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/rules
-Hash do Código: d137d2a7
+Hash do Código: 23d78924
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -31,3 +31,7 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 B. A vline is drawn after its column for `end`, for `right` in left-to-right text and for `left` in right-to-left text, and before it otherwise. C. Before drawing, lines are checked against the laid-out grid like the language: an hline beyond the last row fails with `cannot place horizontal line at invalid row <y>`, an hline after the bottom border with the bottom-border message and hint, a vline beyond the last column with `cannot place vertical line at invalid column <x>`, and a vline after the end border with the end-border message and hint.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the line placement errors are the keys `HLineInvalidRow`, `HLineBottomBorder`, `VLineInvalidColumn`, `VLineEndBorder` and their hints `TryHLinePosition` and `TryVLinePosition`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

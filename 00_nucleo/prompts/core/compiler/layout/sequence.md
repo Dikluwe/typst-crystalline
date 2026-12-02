@@ -1,5 +1,5 @@
 # L0 — sequence
-Hash do Código: 960bd151
+Hash do Código: c81d9075
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -412,3 +412,7 @@ A list container is an ordinary block-level part. Item grouping here concerns on
 loose items.
 
 Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`SourcePartRouteCountInvalid`, `SourcePartRouteInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

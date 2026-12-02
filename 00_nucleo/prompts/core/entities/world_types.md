@@ -1,5 +1,5 @@
 # world_types — World domain interfaces
-Hash do Código: 06028a56
+Hash do Código: e0bf553d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/world_types.rs`
@@ -95,3 +95,5 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 ## Diagnostic catalog migration (ADR-0133)
 
 `Datetime::since` returns `None` when the kinds differ; the caller reports `CannotSubtract`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the depth checks emit keyed messages (`MaxShowRuleDepth`, `MaxLayoutDepth`, `MaxHtmlDepth`, `MaxCallDepth` with their hints), and `Sink::warn_note` and `Sink::warn_note2`, which took text, were removed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

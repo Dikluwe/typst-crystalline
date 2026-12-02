@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/figure_counters.md
-//! @prompt-hash 10cc250e
+//! @prompt-hash e0b13720
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -93,10 +93,7 @@ pub(super) fn finish_demands(
     }
     for FigureCounterDemand { key, location, span } in demands {
         let failure = || {
-            vec![SourceDiagnostic::error(
-                span,
-                "figure counter snapshot could not be verified",
-            )]
+            vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![]))]
         };
         let CounterKey::Selector(selector) = &key else {
             return Err(failure());

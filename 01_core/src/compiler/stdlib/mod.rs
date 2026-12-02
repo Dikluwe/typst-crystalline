@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash ed6deec4
+//! @prompt-hash 4fcfd0af
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -401,6 +401,18 @@ pub(in crate::compiler) fn duplicate_arg_diag(span: Span, name: &str) -> SourceD
     key_diag(span, MessageKey::DuplicateArgument, vec![MessageArg::Name(name.to_string())])
 }
 
+/// A list of quoted words as the language joins them: `"a"`, `"a" and "b"`,
+/// `"a", "b", and "c"`.
+fn quoted_list<S: AsRef<str>>(words: &[S]) -> String {
+    let quoted: Vec<String> = words.iter().map(|word| format!("{:?}", word.as_ref())).collect();
+    match quoted.as_slice() {
+        [one] => one.clone(),
+        [first, second] => format!("{first} and {second}"),
+        [head @ .., last] => format!("{}, and {last}", head.join(", ")),
+        [] => String::new(),
+    }
+}
+
 /// `unexpected key {key}`, followed by `, valid keys are {valid}` when `valid`
 /// is not empty.
 pub(in crate::compiler) fn unexpected_key_diag(
@@ -412,14 +424,28 @@ pub(in crate::compiler) fn unexpected_key_diag(
     if valid.is_empty() {
         return key_diag(span, MessageKey::UnexpectedKey, vec![key_arg]);
     }
-    let quoted: Vec<String> = valid.iter().map(|name| format!("{name:?}")).collect();
-    let list = match quoted.as_slice() {
-        [one] => one.clone(),
-        [first, second] => format!("{first} and {second}"),
-        [head @ .., last] => format!("{}, and {last}", head.join(", ")),
-        [] => String::new(),
-    };
-    key_diag(span, MessageKey::UnexpectedKeyValid, vec![key_arg, MessageArg::Text(list)])
+    key_diag(
+        span,
+        MessageKey::UnexpectedKeyValid,
+        vec![key_arg, MessageArg::Text(quoted_list(valid))],
+    )
+}
+
+/// `unexpected key(s) {keys}, valid keys are {valid}`: the singular or the
+/// plural form by how many `keys` there are.
+pub(in crate::compiler) fn unexpected_keys_diag(
+    span: Span,
+    keys: &[String],
+    valid: &[&str],
+) -> SourceDiagnostic {
+    match keys {
+        [one] => unexpected_key_diag(span, one, valid),
+        _ => key_diag(
+            span,
+            MessageKey::UnexpectedKeysValid,
+            vec![MessageArg::Text(quoted_list(keys)), MessageArg::Text(quoted_list(valid))],
+        ),
+    }
 }
 
 /// Crystalline-only: ``negative values are not supported for `{name}` ``.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/sequences.md
-//! @prompt-hash e04891ec
+//! @prompt-hash 5d5ae8d4
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -170,19 +170,12 @@ pub(super) fn realize_root(
             return super::recipes::realize_children(body, ctx, engine);
         };
         if ctx.occurrence_show_depth >= Route::MAX_SHOW_RULE_DEPTH {
-            let mut error = SourceDiagnostic::error(
+            let cycle = ctx.occurrence_show_path.contains(&body.morph_canon());
+            let error = crate::compiler::eval::show_rule_termination::show_rule_depth_exceeded_error(
                 body.source_span(),
-                "maximum show rule depth exceeded",
-            )
-            .with_hint("maybe a show rule matches its own output")
-            .with_hint("maybe there are too deeply nested elements");
-            if ctx.full_error {
-                error = error.with_hint(if ctx.occurrence_show_path.contains(&body.morph_canon()) {
-                    "erro completo: recursão CÍCLICA — uma forma de conteúdo repetiu-se no caminho de revisitação (a regra de #show reescreve para algo que reaparece)"
-                } else {
-                    "erro completo: recursão NÃO-CONVERGENTE — passou do limite sem repetir nem estabilizar (verifique se a regra termina, ou se é recursão legítima profunda)"
-                });
-            }
+                cycle,
+                ctx.full_error,
+            );
             return Err(vec![error]);
         }
         consumed.push(rule.id);

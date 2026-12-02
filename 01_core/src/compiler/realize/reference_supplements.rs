@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/reference_supplements.md
-//! @prompt-hash f6e44b59
+//! @prompt-hash 325481f4
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -54,10 +54,7 @@ fn token(
     _world: &dyn World,
     _file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "internal reference token is not callable",
-    )])
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceTokenNotCallable, vec![]))])
 }
 
 fn passthrough_token(
@@ -66,10 +63,7 @@ fn passthrough_token(
     _world: &dyn World,
     _file: FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "internal reference passthrough token is not callable",
-    )])
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferencePassthroughTokenNotCallable, vec![]))])
 }
 
 fn token_matches(styles: &Styles, passthrough: bool) -> bool {
@@ -264,7 +258,7 @@ fn produce(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     let invalid = || {
-        vec![SourceDiagnostic::error(args.span, "invalid internal reference producer")]
+        vec![SourceDiagnostic::error_key(args.span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ReferenceProducerInvalid, vec![]))]
     };
     let [Value::Content(captured)] = args.items.as_slice() else {
         return Err(invalid());
@@ -304,16 +298,10 @@ fn produce(
     let result = crate::compiler::stdlib::native_query(ctx, &query, world, file)?;
     let Value::Array(targets) = result else { unreachable!("query returns array") };
     if targets.len() > 1 {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            format!("label `<{}>` occurs multiple times in the document", reference.name),
-        )]);
+        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelOccursMultiple, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]);
     }
     let target = targets.into_iter().next().ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!("label `<{}>` does not exist in the document", reference.name),
-        )]
+        vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(reference.name.to_string())]))]
     })?;
     let target = match target {
         Value::LocatedContent(content, _) => content.into_content(),
@@ -363,10 +351,7 @@ fn produce(
         return Ok(passthrough(reference));
     }
     if ctx.introspector.counter_key_for_label(&label).is_none() {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "cannot reference figure without numbering",
-        )]);
+        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceFigureWithoutNumbering, vec![]))]);
     }
     let selected = reference
         .supplement

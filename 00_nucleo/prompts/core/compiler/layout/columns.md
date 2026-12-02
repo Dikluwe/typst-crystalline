@@ -1,5 +1,5 @@
 # L0 — columns
-Hash do Código: fd845ce8
+Hash do Código: c9b8c8b9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/column-note-regions.toml sha256:ce40781bf12cee5ae49390769448b1ca10968af4eaa5a109399374beab99e619
@@ -278,3 +278,7 @@ Detect selected Footnote content or existing queued notes. Route that note-beari
 This is internal convergence/restoration of existing language behavior under ADR-0127 continuous flow: no public entity/trait/signature, user mode/default, compatibility break or eval/layout phase change. Preserve the constructor's raw morphology and all #8935 identity, measurement and header replay corrections. Nucleus obligations are shared only through these full pins; each source retains its canonical sole owner. Require minimal real RED before production code, GREEN, prior14 #8935, footnote/subframe/column suites, bilingual source controls, full PDF extraction and SVG paint checks. Use only the task's exclusive /dev/shm target, one compilation job, 12GiB process limit, preserve concurrent work and do not commit/push. Global combined qualification remains separate. Any new public carrier or phase need stops at a concrete proposal for human approval.
 
 Clippy refinement measured in clippy-libs.json.gz: the added eighth flow argument exceeds the existing seven-argument limit. Carry the same private note-flow intent through the already owned optional flow-end accumulator: the Columns caller installs/restores it, and flow derives the intent from presence. Remove the extra boolean argument without changing behavior or suppressing the warning.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`ColumnSourceIndexInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

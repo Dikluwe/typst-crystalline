@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source.md
-//! @prompt-hash b65fb802
+//! @prompt-hash 45c44973
 //! @layer L1
 //! @updated 2026-03-25
 
@@ -12,7 +12,7 @@ use rustc_hash::FxHasher;
 
 use crate::compiler::parse::parse;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::syntax_node::{LinkedNode, SyntaxNode};
 
@@ -69,9 +69,9 @@ impl Source {
             root = fresh;
             root.numberize(self.id(), self.0.numbering_interval.clone()).map_err(
                 |_| {
-                    vec![SourceDiagnostic::error(
+                    vec![SourceDiagnostic::error_key(
                         Span::from_range(self.id(), 0..text.len()),
-                        "cannot number source spans",
+                        Message::new(MessageKey::SourceSpansNotNumberable, vec![]),
                     )]
                 },
             )?;
@@ -118,9 +118,9 @@ impl Source {
         };
         let mut root = parser(&text);
         root.numberize(id, within.clone()).map_err(|_| {
-            vec![SourceDiagnostic::error(
+            vec![SourceDiagnostic::error_key(
                 Span::from_range(id, 0..text.len()),
-                "cannot number source spans",
+                Message::new(MessageKey::SourceSpansNotNumberable, vec![]),
             )]
         })?;
         Ok(Self(Arc::new(SourceInner {
@@ -509,7 +509,7 @@ mod tests {
         let errors = Source::with_numbering_interval(id, "αβ".into(), parse, 0..1)
             .expect_err("an invalid numbering interval must not publish a Source");
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].message, "cannot number source spans");
+        assert_eq!(errors[0].described(), "SourceSpansNotNumberable");
         assert_eq!(errors[0].span.id(), Some(id));
         assert_eq!(errors[0].span.range(), Some(0..4));
         assert!(errors[0].hints.is_empty());
@@ -636,7 +636,7 @@ mod tests {
             Source::with_numbering_interval(test_id(), "a".into(), parse, 2..10).unwrap();
         let changed = "#for i in range(10) [#i]";
         let error = old.reparse(changed.into()).unwrap_err();
-        assert_eq!(error[0].message, "cannot number source spans");
+        assert_eq!(error[0].described(), "SourceSpansNotNumberable");
         assert_eq!(error[0].span.id(), Some(old.id()));
         assert_eq!(error[0].span.range(), Some(0..changed.len()));
         revision_check(&old, parse);

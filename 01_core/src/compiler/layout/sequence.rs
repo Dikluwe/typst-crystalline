@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence.md
-//! @prompt-hash c38feed1
+//! @prompt-hash b01cb1fa
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -60,10 +60,7 @@ pub(super) fn layout_mixed_source_parts<M: FontMetrics, S: ImageSizer>(
             pass.invalid = true;
         }
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(
-                layouter.current_source_span,
-                "invalid mixed source-part route count",
-            ),
+            crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteCountInvalid, vec![])),
         );
         return;
     }
@@ -546,10 +543,7 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
                         pass.invalid = true;
                     }
                     layouter.layout_errors.push(
-                        crate::entities::source_result::SourceDiagnostic::error(
-                            layouter.current_source_span,
-                            "invalid source-part route",
-                        ),
+                        crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteInvalid, vec![])),
                     );
                     layouter.layout_content(part);
                 }

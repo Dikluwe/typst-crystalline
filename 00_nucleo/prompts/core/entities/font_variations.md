@@ -1,5 +1,5 @@
 # L0 — Explicit OpenType variation axes
-Hash do Código: c8585ebf
+Hash do Código: 3a2d5730
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/font_variations.rs`
@@ -118,3 +118,7 @@ arm as proof of every payload. This is ADR-0127 continuous internal work:
 L0 first, unchanged public contract/default/phase/compatibility and pure L1.
 Keep 1:1 ownership and valid V15/V26 before restricted resealing and
 regression/build/lint gates.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the axis tag and value errors are keyed with the vanilla texts (`TagPrintableAscii`, `TagLength`, `TagSpacePadding`, their hints and `TagOccurredAt`, `ExpectedFound`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

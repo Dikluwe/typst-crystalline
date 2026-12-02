@@ -1,5 +1,5 @@
 # L0 — Physical page running-content request protocol
-Hash do Código: b15e8e01
+Hash do Código: 7acc433d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -475,3 +475,7 @@ provenance remain historical. Preserve the specified refusals, source identity,
 effects and invalidation. Keep measurement barriers and private observers in the
 laboratory. Reseal this owner and verify the integrated release and the pinned
 vanilla comparison.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageRunningNumberingInputInvalid`, `PageRunningContributionInvalid`, `PageRunningResolutionInvalid`, `TableHeaderReplayNeedsOccurrence`, `GeneratedWrapperEdgeInvalid`, `PlannedSourceChildMissing`, `PageTemplateBindingMissing`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

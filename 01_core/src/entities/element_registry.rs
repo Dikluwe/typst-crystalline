@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/element_registry.md
-//! @prompt-hash c6487756
+//! @prompt-hash c77a6338
 //! @layer L1
 //! @updated 2026-06-12
 //!
@@ -26,7 +26,7 @@ use std::sync::Arc;
 use ecow::EcoString;
 
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -75,9 +75,12 @@ impl ElementRegistry {
     pub fn construct(&self, name: &str, args: &[Value]) -> SourceResult<Content> {
         match self.ctors.get(name) {
             Some(ctor) => ctor(args),
-            None => Err(vec![SourceDiagnostic::error(
+            None => Err(vec![SourceDiagnostic::error_key(
                 Span::detached(),
-                format!("elemento dinâmico desconhecido: `{name}`"),
+                Message::new(
+                    MessageKey::DynamicElementUnknown,
+                    vec![MessageArg::Name(name.to_string())],
+                ),
             )]),
         }
     }

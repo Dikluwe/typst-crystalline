@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_groups.md
-//! @prompt-hash d76d2e54
+//! @prompt-hash 5fd33591
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -270,10 +270,7 @@ pub(super) fn planned_sources(
     use super::super::page_running_requests::Cursor;
     use crate::compiler::introspect::page_running::PlanEdge;
     fn invalid() -> Vec<crate::entities::source_result::SourceDiagnostic> {
-        vec![crate::entities::source_result::SourceDiagnostic::error(
-            crate::entities::span::Span::detached(),
-            "invalid source-owned grid projection",
-        )]
+        vec![crate::entities::source_result::SourceDiagnostic::error_key(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionInvalid, vec![]))]
     }
     fn child(
         cursor: &Cursor,
@@ -887,11 +884,7 @@ pub(in crate::compiler::layout) fn table_groups(
                     | Content::Dynamic(_) => None,
                 })
                 .unwrap_or(e.source_span);
-            vec![crate::entities::source_result::SourceDiagnostic::error(
-                span,
-                format!("cell would conflict with header also spanning row {row}"),
-            )
-            .with_hint("try moving the cell or the header")]
+            vec![super::super::grid_placement::header_conflict_diag(span, row)]
         })
 }
 
@@ -908,12 +901,17 @@ pub(in crate::compiler) struct OrderedGroup {
 pub(in crate::compiler) fn ordered_groups(
     items: &[Content],
 ) -> crate::entities::source_result::SourceResult<(Vec<Content>, Vec<OrderedGroup>)> {
-    use crate::entities::source_result::SourceDiagnostic;
+    use crate::entities::source_result::{MessageKey, SourceDiagnostic};
     let mut cells = Vec::new();
     let mut groups = Vec::new();
     let mut footer_seen = false;
     for item in items {
-        let fail = |message| vec![SourceDiagnostic::error(item.source_span(), message)];
+        let fail = |key| {
+            vec![SourceDiagnostic::error_key(
+                item.source_span(),
+                crate::entities::source_result::Message::new(key, vec![]),
+            )]
+        };
         match item.source_body() {
             Content::TableHeader(header) => {
                 push_group(&mut cells, &mut groups, Some((header.level, header.repeat)), &header.body, footer_seen)
@@ -932,9 +930,7 @@ pub(in crate::compiler) fn ordered_groups(
                 footer_seen = true;
             }
             Content::TableHLine(_) | Content::TableVLine(_) => {
-                return Err(fail(
-                    "ordered headers with explicit lines are not supported",
-                ));
+                return Err(fail(MessageKey::OrderedHeadersWithLines));
             }
             Content::GridCell(..)
             | Content::TableCell(..)
@@ -1052,7 +1048,7 @@ pub(in crate::compiler) fn ordered_groups(
             | Content::ContextBlock(..)
             | Content::Dynamic(..) => {
                 if footer_seen {
-                    return Err(fail("footer must end at the last row"));
+                    return Err(fail(MessageKey::FooterMustEndAtLastRow));
                 }
                 cells.push(item.source_body().clone());
             }
@@ -1068,16 +1064,17 @@ fn push_group(
     header: Option<(u32, bool)>,
     body: &Content,
     footer_seen: bool,
-) -> Result<(), &'static str> {
+) -> Result<(), crate::entities::source_result::MessageKey> {
+    use crate::entities::source_result::MessageKey;
     if footer_seen {
         return Err(if header.is_some() {
-            "table header cannot follow footer"
+            MessageKey::HeaderAfterFooter
         } else {
-            "table: não pode haver mais do que um footer"
+            MessageKey::MoreThanOneFooter
         });
     }
     if header.is_some_and(|(level, _)| level == 0) {
-        return Err("header level must be positive");
+        return Err(MessageKey::HeaderLevelNotPositive);
     }
     let first = cells.len();
     if let Content::Sequence(parts) = body.source_body() {
@@ -1233,6 +1230,6 @@ mod v16_table_tests {
             .with_source_span(span());
         let e = realize(table(vec![h, c])).err().expect("header conflict");
         assert_eq!(e[0].span, span());
-        assert!(e[0].message.contains("header"));
+        assert!(e[0].described().contains("Header"));
     }
 }

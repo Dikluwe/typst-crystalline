@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 8a30911c
+//! @prompt-hash f85f478e
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -2404,10 +2404,7 @@ pub fn layout_with_introspector_and_metrics<
             doc,
         ) => Ok(doc),
         crate::compiler::math::layout::callbacks::MathLayoutPassOutcome::Pending(_) => {
-            Err(vec![SourceDiagnostic::error(
-                crate::entities::span::Span::detached(),
-                "math callbacks require the callback-aware layout entrypoint",
-            )])
+            Err(vec![SourceDiagnostic::error_key(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::MathCallbacksNeedEntrypoint, vec![]))])
         }
     }
 }

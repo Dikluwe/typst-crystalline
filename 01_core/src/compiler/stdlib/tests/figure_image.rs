@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/figure_image.md
-//! @prompt-hash 9feda5ca
+//! @prompt-hash 7daf2871
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -436,14 +436,14 @@ fn issue_8890_figure_placement_retains_lexical_presence_and_cast_errors() {
     for (value, message) in [
         (
             Value::Align(Align2D { h: None, v: Some(VAlign::Horizon) }),
-            "vertical floating placement must be `auto`, `top`, or `bottom`",
+            "FigureFloatPlacementVertical",
         ),
         (
             Value::Align(Align2D { h: Some(HAlign::Left), v: None }),
-            "expected `top`, `horizon`, or `bottom`, found left",
+            "ExpectedTopHorizonBottomFound(left)",
         ),
-        (Value::Int(1), "expected alignment, auto, or none, found integer"),
-        (Value::Str("top".into()), "expected alignment, auto, or none, found string"),
+        (Value::Int(1), "ExpectedFound(alignment|auto|none, integer)"),
+        (Value::Str("top".into()), "ExpectedFound(alignment|auto|none, string)"),
     ] {
         null_ctx!(ctx);
         let args = pn(vec![Value::Content(Content::text("X"))], "placement", value);

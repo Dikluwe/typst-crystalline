@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 9b1e40b5
+Hash do Código: 7b7342ee
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -917,3 +917,7 @@ last text item with `text_run_last` and adjusts attached text only under the sam
 count (see `word_layout`). Both fields are private layout state, not output.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`MathCallbacksNeedEntrypoint`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

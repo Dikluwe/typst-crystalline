@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: c06c2b86
+Hash do Código: 8820fd35
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -576,3 +576,7 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 An unprepared grid is prepared like a table insertion before its children are realized.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the show depth limit is built by `show_rule_depth_exceeded_error` (`MaxShowRuleDepth` with its hints). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

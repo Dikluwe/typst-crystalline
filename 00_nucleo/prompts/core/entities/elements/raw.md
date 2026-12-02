@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/raw` — `RawElem`
-Hash do Código: 63812cb5
+Hash do Código: 71a2cb6b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -87,3 +87,7 @@ owners. No broader compatibility/parity closure is claimed.
 `RawOptions` carries `tab-size`, `align` and `theme: none` from the call.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a wrong `raw.line` call reports `MissingArgument`, `UnexpectedArgument` or `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

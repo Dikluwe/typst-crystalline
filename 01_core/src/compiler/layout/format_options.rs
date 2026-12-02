@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/format_options.md
-//! @prompt-hash b5d9c449
+//! @prompt-hash b434ac16
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -11,7 +11,9 @@ use crate::entities::document_format_options::{
     pdf_standard_from_name, DocumentFormatOptions, PageRange, PageRanges, PdfStandards,
     PdfTagged,
 };
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::style::Styles;
 use crate::entities::value::Value;
@@ -23,8 +25,30 @@ const PDF_TAGGED_KEY: &str = "format.pdf.tagged";
 const PDF_PRETTY_KEY: &str = "format.pdf.pretty";
 const PDF_PAGES_KEY: &str = "format.pdf.pages";
 const PDF_STANDARD_KEY: &str = "format.pdf.standard";
-const NESTED_FORMAT_RULE_ERROR: &str =
-    "format set rules are not allowed inside of containers";
+
+/// An internal-state failure: the stored option `key` does not hold the
+/// accepted `accepted` types (Crystalline-only; no valid document reaches it).
+fn internal_expected(accepted: &[&str], found: MessageArg, key: &str) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(
+            MessageKey::InternalOptionExpected,
+            vec![
+                MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
+                found,
+                MessageArg::Text(key.to_string()),
+            ],
+        ),
+    )
+}
+
+/// An internal-state failure of `key` described by a message without arguments.
+fn internal_key(message: MessageKey, key: &str) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(
+        Span::detached(),
+        Message::new(message, vec![MessageArg::Text(key.to_string())]),
+    )
+}
 
 fn typst_type_name(value: &Value) -> &'static str {
     match value {
@@ -129,39 +153,21 @@ fn explicit_pdf_standard_values(styles: &Styles) -> impl Iterator<Item = &Value>
 fn validate_svg_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected boolean, found {} in internal {SVG_PRETTY_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), SVG_PRETTY_KEY)]),
     }
 }
 
 fn validate_png_ppi(value: &Value) -> SourceResult<f64> {
     match value {
         Value::Float(value) => Ok(*value),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected float, found {} in internal {PNG_PPI_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["float"], MessageArg::Type(typst_type_name(other).to_string()), PNG_PPI_KEY)]),
     }
 }
 
 fn validate_html_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected boolean, found {} in internal {HTML_PRETTY_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), HTML_PRETTY_KEY)]),
     }
 }
 
@@ -169,26 +175,14 @@ fn validate_pdf_tagged(value: &Value) -> SourceResult<PdfTagged> {
     match value {
         Value::Auto => Ok(PdfTagged::Auto),
         Value::Bool(value) => Ok(PdfTagged::Explicit(*value)),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected boolean or auto, found {} in internal {PDF_TAGGED_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["boolean", "auto"], MessageArg::Type(typst_type_name(other).to_string()), PDF_TAGGED_KEY)]),
     }
 }
 
 fn validate_pdf_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected boolean, found {} in internal {PDF_PRETTY_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PRETTY_KEY)]),
     }
 }
 
@@ -199,16 +193,10 @@ fn validate_pdf_pretty(value: &Value) -> SourceResult<bool> {
 /// impossível, falha fechada, nunca um novo diagnóstico de schema.
 fn pdf_page_number_from_i64(nr: i64) -> SourceResult<NonZeroUsize> {
     if nr < 1 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected positive integer, found {nr} in internal {PDF_PAGES_KEY}"),
-        )]);
+        return Err(vec![internal_expected(&["positive integer"], MessageArg::Repr(nr.to_string()), PDF_PAGES_KEY)]);
     }
     usize::try_from(nr).ok().and_then(NonZeroUsize::new).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("expected positive integer, found {nr} in internal {PDF_PAGES_KEY}"),
-        )]
+        vec![internal_expected(&["positive integer"], MessageArg::Repr(nr.to_string()), PDF_PAGES_KEY)]
     })
 }
 
@@ -220,26 +208,14 @@ fn pdf_page_range_from_value(value: &Value) -> SourceResult<PageRange> {
                 match dict.get(key) {
                     None => Ok(None),
                     Some(Value::Int(nr)) => Ok(Some(pdf_page_number_from_i64(*nr)?)),
-                    Some(other) => Err(vec![SourceDiagnostic::error(
-                        Span::detached(),
-                        format!(
-                            "expected integer, found {} in internal {PDF_PAGES_KEY}",
-                            typst_type_name(other)
-                        ),
-                    )]),
+                    Some(other) => Err(vec![internal_expected(&["integer"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
                 }
             };
             let start = parse_bound("from")?;
             let end = parse_bound("to")?;
             Ok(PageRange { start, end })
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected integer or dictionary, found {} in internal {PDF_PAGES_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["integer", "dictionary"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
     }
 }
 
@@ -261,13 +237,7 @@ fn validate_pdf_pages(value: &Value) -> SourceResult<Option<PageRanges>> {
             }
             Ok(Some(PageRanges::new(ranges)))
         }
-        other => Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected integer, dictionary, array, or none, found {} in internal {PDF_PAGES_KEY}",
-                typst_type_name(other)
-            ),
-        )]),
+        other => Err(vec![internal_expected(&["integer", "dictionary", "array", "none"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
     }
 }
 
@@ -281,40 +251,22 @@ fn validate_pdf_pages(value: &Value) -> SourceResult<Option<PageRanges>> {
 /// P1469).
 fn validate_pdf_standard(value: &Value) -> SourceResult<PdfStandards> {
     let Value::Array(items) = value else {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!(
-                "expected array, found {} in internal {PDF_STANDARD_KEY}",
-                typst_type_name(value)
-            ),
-        )]);
+        return Err(vec![internal_expected(&["array"], MessageArg::Type(typst_type_name(value).to_string()), PDF_STANDARD_KEY)]);
     };
 
     let mut names = Vec::with_capacity(items.len());
     for item in items {
         let Value::Str(name) = item else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!(
-                    "expected string, found {} in internal {PDF_STANDARD_KEY}",
-                    typst_type_name(item)
-                ),
-            )]);
+            return Err(vec![internal_expected(&["string"], MessageArg::Type(typst_type_name(item).to_string()), PDF_STANDARD_KEY)]);
         };
         let Some(standard) = pdf_standard_from_name(name.as_str()) else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                format!("unrecognized PDF standard name in internal {PDF_STANDARD_KEY}"),
-            )]);
+            return Err(vec![internal_key(MessageKey::InternalPdfStandardUnrecognized, PDF_STANDARD_KEY)]);
         };
         names.push(standard);
     }
 
     PdfStandards::new(names).map_err(|_| {
-        vec![SourceDiagnostic::error(
-            Span::detached(),
-            format!("conflicting PDF standards in internal {PDF_STANDARD_KEY}"),
-        )]
+        vec![internal_key(MessageKey::InternalPdfStandardsConflict, PDF_STANDARD_KEY)]
     })
 }
 
@@ -414,9 +366,9 @@ pub fn collect_document_format_options(
     collect_root_options(content, &mut options, &mut root_occurrences)?;
 
     if all_occurrences > root_occurrences {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            NESTED_FORMAT_RULE_ERROR,
+            Message::new(MessageKey::FormatRuleInContainer, vec![]),
         )]);
     }
 
@@ -506,7 +458,7 @@ mod tests {
             },
         ] {
             let errors = collect_document_format_options(&nested).unwrap_err();
-            assert_eq!(errors[0].message, NESTED_FORMAT_RULE_ERROR);
+            assert_eq!(errors[0].described(), "FormatRuleInContainer");
         }
     }
 
@@ -516,7 +468,7 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].message.contains("expected boolean, found integer"));
+        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
     }
 
     #[test]
@@ -543,12 +495,12 @@ mod tests {
             body: Box::new(html_pretty(Content::Empty, Value::Bool(true))),
         };
         let errors = collect_document_format_options(&nested).unwrap_err();
-        assert_eq!(errors[0].message, NESTED_FORMAT_RULE_ERROR);
+        assert_eq!(errors[0].described(), "FormatRuleInContainer");
 
         let invalid = html_pretty(Content::Empty, Value::Int(1));
         let errors = collect_document_format_options(&invalid).unwrap_err();
-        assert!(errors[0].message.contains("expected boolean, found integer"));
-        assert!(errors[0].message.contains(HTML_PRETTY_KEY));
+        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
+        assert!(errors[0].described().contains(HTML_PRETTY_KEY));
     }
 
     // ── P1467 (RED — Agente B) — extração root de `format.pdf.tagged`/
@@ -654,7 +606,7 @@ mod tests {
             },
         ] {
             let errors = collect_document_format_options(&nested).unwrap_err();
-            assert_eq!(errors[0].message, NESTED_FORMAT_RULE_ERROR);
+            assert_eq!(errors[0].described(), "FormatRuleInContainer");
         }
     }
 
@@ -664,9 +616,9 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].message.contains("expected boolean or auto"));
-        assert!(errors[0].message.contains("integer"));
-        assert!(errors[0].message.contains(PDF_TAGGED_KEY));
+        assert!(errors[0].described().contains("InternalOptionExpected(boolean|auto"));
+        assert!(errors[0].described().contains("integer"));
+        assert!(errors[0].described().contains(PDF_TAGGED_KEY));
     }
 
     #[test]
@@ -675,8 +627,8 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].message.contains("expected boolean, found integer"));
-        assert!(errors[0].message.contains(PDF_PRETTY_KEY));
+        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
+        assert!(errors[0].described().contains(PDF_PRETTY_KEY));
     }
 
     #[test]
@@ -882,7 +834,7 @@ mod tests {
             },
         ] {
             let errors = collect_document_format_options(&nested).unwrap_err();
-            assert_eq!(errors[0].message, NESTED_FORMAT_RULE_ERROR);
+            assert_eq!(errors[0].described(), "FormatRuleInContainer");
         }
     }
 
@@ -936,9 +888,9 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].message.contains(PDF_PAGES_KEY), "{errors:?}");
+        assert!(errors[0].described().contains(PDF_PAGES_KEY), "{errors:?}");
         assert!(
-            errors[0].message.contains("boolean"),
+            errors[0].described().contains("boolean"),
             "mensagem deve nomear o tipo interno encontrado: {errors:?}"
         );
     }
@@ -1107,7 +1059,7 @@ mod tests {
             },
         ] {
             let errors = collect_document_format_options(&nested).unwrap_err();
-            assert_eq!(errors[0].message, NESTED_FORMAT_RULE_ERROR);
+            assert_eq!(errors[0].described(), "FormatRuleInContainer");
         }
     }
 
@@ -1164,9 +1116,9 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].message.contains(PDF_STANDARD_KEY), "{errors:?}");
+        assert!(errors[0].described().contains(PDF_STANDARD_KEY), "{errors:?}");
         assert!(
-            errors[0].message.contains("integer") || errors[0].message.contains("string"),
+            errors[0].described().contains("integer") || errors[0].message.contains("string"),
             "mensagem deve nomear o tipo interno inesperado: {errors:?}"
         );
     }

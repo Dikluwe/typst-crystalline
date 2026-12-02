@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/page_run.md
-//! @prompt-hash 58d6df74
+//! @prompt-hash 5efaa2b9
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -17,10 +17,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
 ) {
     if layouter.is_sub_frame {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(
-                crate::entities::span::Span::detached(),
-                "page configuration is not allowed inside of containers".to_string(),
-            ),
+            crate::entities::source_result::SourceDiagnostic::error_key(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageConfigInContainer, vec![])),
         );
         return;
     }

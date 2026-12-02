@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/ast/expr`
-Hash do Código: 68387b9f
+Hash do Código: 2fe676bb
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/ast/expr.rs`
@@ -282,3 +282,7 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): an invalid `\u{..}` escape is `InvalidUnicodeCodepoint`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

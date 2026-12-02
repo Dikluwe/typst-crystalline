@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/raw.md
-//! @prompt-hash 7a4e8fea
+//! @prompt-hash 0e3202f4
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -12,7 +12,7 @@ use ecow::EcoString;
 
 use crate::entities::content::Content;
 use crate::entities::elements::Element;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -90,35 +90,39 @@ impl RawLineElem {
     }
 
     pub fn construct(values: &[Value]) -> SourceResult<Content> {
-        if values.len() != 4 {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "raw.line expects 4 arguments",
-            )]);
+        const PARAMETERS: [&str; 4] = ["number", "count", "text", "body"];
+        let error = |key, args| {
+            Err(vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, args))])
+        };
+        let expected = |accepted: &str, found: &Value| {
+            error(
+                MessageKey::ExpectedFound,
+                vec![
+                    MessageArg::Types(vec![accepted.to_string()]),
+                    MessageArg::Type(
+                        crate::compiler::eval::operators::error_formatting::vanilla_type_name(found)
+                            .to_string(),
+                    ),
+                ],
+            )
+        };
+        if let Some(name) = PARAMETERS.get(values.len()) {
+            return error(MessageKey::MissingArgument, vec![MessageArg::Name(name.to_string())]);
+        }
+        if values.len() > PARAMETERS.len() {
+            return error(MessageKey::UnexpectedArgument, vec![]);
         }
         let Value::Int(number) = values[0] else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "raw.line number must be int",
-            )]);
+            return expected("integer", &values[0]);
         };
         let Value::Int(count) = values[1] else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "raw.line count must be int",
-            )]);
+            return expected("integer", &values[1]);
         };
         let Value::Str(text) = &values[2] else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "raw.line text must be string",
-            )]);
+            return expected("string", &values[2]);
         };
         let Value::Content(body) = &values[3] else {
-            return Err(vec![SourceDiagnostic::error(
-                Span::detached(),
-                "raw.line body must be content",
-            )]);
+            return expected("content", &values[3]);
         };
         Ok(Content::dynamic(Self::new(number, count, text.clone(), body.clone())))
     }

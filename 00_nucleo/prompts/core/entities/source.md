@@ -1,5 +1,5 @@
 # L0 — In-memory source and syntax tree
-Hash do Código: ace32789
+Hash do Código: 9d22e841
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source.rs`
@@ -232,3 +232,7 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a source whose spans cannot be numbered is `SourceSpansNotNumberable`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

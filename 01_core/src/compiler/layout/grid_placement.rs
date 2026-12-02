@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid_placement.md
-//! @prompt-hash 71459d9e
+//! @prompt-hash 2287cb0f
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -27,7 +27,29 @@
 //! Layouter consome `Vec<PlacedCell>` para iteração.
 
 use crate::entities::content::Content;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
+
+fn plain(key: MessageKey) -> Message {
+    Message::new(key, vec![])
+}
+
+fn at(key: MessageKey, line_or_row: usize, column_or_row: usize) -> Message {
+    Message::new(
+        key,
+        vec![MessageArg::Int(line_or_row as i64), MessageArg::Int(column_or_row as i64)],
+    )
+}
+
+/// `cell would conflict with header also spanning row {row}` with its hint.
+pub(super) fn header_conflict_diag(span: crate::entities::span::Span, row: usize) -> SourceDiagnostic {
+    SourceDiagnostic::error_key(
+        span,
+        Message::new(MessageKey::CellConflictsWithHeader, vec![MessageArg::Int(row as i64)]),
+    )
+    .with_hint_key(plain(MessageKey::TryMovingCellOrHeader))
+}
 use crate::entities::span::Span;
 
 /// Célula com posição resolvida pós-placement.
@@ -209,9 +231,9 @@ fn place_indexed(
     groups: &mut [super::grid::row_groups::OrderedGroup],
 ) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
     if num_cols == 0 {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "grid_placement: num_cols deve ser >= 1",
+            plain(MessageKey::GridNeedsColumn),
         )]);
     }
     let table = matches!(policy, PlacementPolicy::TableDocumentOrder);
@@ -373,7 +395,7 @@ fn place_indexed(
             group.start = usize::MAX;
             group.end = 0;
             cursor = row.checked_mul(num_cols).ok_or_else(|| {
-                vec![SourceDiagnostic::error(Span::detached(), "cell position too large")]
+                vec![SourceDiagnostic::error_key(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
             })?;
         }
         let group_index = groups
@@ -383,41 +405,29 @@ fn place_indexed(
         let (x, y, cs, rs, span) = fields(cell);
         let colspan = cs.unwrap_or(1).max(1);
         let rowspan = rs.unwrap_or(1).max(1);
-        let fail = |msg: &str| vec![SourceDiagnostic::error(span, msg)];
+        let fail = |message: Message| vec![SourceDiagnostic::error_key(span, message)];
         if group_index.is_none() {
             if let Some(row) = y {
                 let end = row
                     .checked_add(rowspan)
-                    .ok_or_else(|| fail("cell position too large"))?;
+                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
                 if let Some(group) = groups
                     .iter()
                     .find(|g| g.last <= source_index && row < g.end && end > g.start)
                 {
-                    return Err(vec![SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "cell would conflict with header also spanning row {}",
-                            row.max(group.start)
-                        ),
-                    )
-                    .with_hint("try moving the cell or the header")]);
+                    return Err(vec![header_conflict_diag(span, row.max(group.start))]);
                 }
             }
         }
         if x.is_some_and(|c| c >= num_cols) {
-            return Err(fail(&format!(
-                "cell could not be placed at invalid column {}",
-                x.unwrap()
+            return Err(fail(Message::new(
+                MessageKey::CellInvalidColumn,
+                vec![MessageArg::Int(x.unwrap() as i64)],
             )));
         }
         let badspan = || {
-            vec![SourceDiagnostic::error(
-                span,
-                "cell's colspan would cause it to exceed the available column(s)",
-            )
-            .with_hint(
-                "try placing the cell in another position or reducing its colspan",
-            )]
+            vec![SourceDiagnostic::error_key(span, plain(MessageKey::CellColspanExceeds))
+                .with_hint_key(plain(MessageKey::TryPlacingCellElsewhere))]
         };
         if colspan > num_cols
             || x.is_some_and(|c| c.checked_add(colspan).is_none_or(|end| end > num_cols))
@@ -448,13 +458,14 @@ fn place_indexed(
                 };
                 let c = if table {
                     c.ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
+                        vec![SourceDiagnostic::error_key(
                             span,
-                            format!(
-                                "cell could not be placed in row {r} because it was full"
+                            Message::new(
+                                MessageKey::CellRowFull,
+                                vec![MessageArg::Int(r as i64)],
                             ),
                         )
-                        .with_hint("try specifying your cells in a different order")]
+                        .with_hint_key(plain(MessageKey::TrySpecifyingCellOrder))]
                     })?
                 } else {
                     c.unwrap_or(0)
@@ -476,18 +487,18 @@ fn place_indexed(
                     }
                     cursor = cursor
                         .checked_add(1)
-                        .ok_or_else(|| fail("cell position too large"))?;
+                        .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
                     continue;
                 }
                 if c + colspan > num_cols {
                     cursor = cursor
                         .checked_add(num_cols - c)
-                        .ok_or_else(|| fail("cell position too large"))?;
+                        .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
                     continue;
                 }
                 let end = r
                     .checked_add(rowspan)
-                    .ok_or_else(|| fail("cell position too large"))?;
+                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
                 let fits = (r..end).all(|rr| {
                     (c..c + colspan).all(|cc| rr >= occupied.len() || !occupied[rr][cc])
                 });
@@ -496,14 +507,14 @@ fn place_indexed(
                 }
                 cursor = cursor
                     .checked_add(1)
-                    .ok_or_else(|| fail("cell position too large"))?;
+                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
             },
         };
         let end = row
             .checked_add(rowspan)
-            .ok_or_else(|| fail("cell position too large"))?;
+            .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
         end.checked_mul(num_cols)
-            .ok_or_else(|| fail("cell position too large"))?;
+            .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
         if let Some(index) = group_index {
             groups[index].start = groups[index].start.min(row);
             groups[index].end = groups[index].end.max(end);
@@ -516,19 +527,12 @@ fn place_indexed(
             .iter()
             .find(|g| g.last <= source_index && row < g.end && end > g.start)
         {
-            return Err(vec![SourceDiagnostic::error(
-                span,
-                format!(
-                    "cell would conflict with header also spanning row {}",
-                    row.max(group.start)
-                ),
-            )
-            .with_hint("try moving the cell or the header")]);
+            return Err(vec![header_conflict_diag(span, row.max(group.start))]);
         }
 
         occupied
             .try_reserve(end.saturating_sub(occupied.len()))
-            .map_err(|_| fail("cell position too large"))?;
+            .map_err(|_| fail(plain(MessageKey::CellPositionTooLarge)))?;
         ensure_rows(&mut occupied, end, num_cols);
         for (row_offset, slots) in occupied[row..end].iter().enumerate() {
             let r = row + row_offset;
@@ -536,15 +540,11 @@ fn place_indexed(
                 let c = col + col_offset;
                 if used {
                     let diag = if r == row && c == col {
-                        SourceDiagnostic::error(
-                            span,
-                            format!(
-                                "attempted to place a second cell at column {c}, row {r}"
-                            ),
-                        )
-                        .with_hint("try specifying your cells in a different order")
+                        SourceDiagnostic::error_key(span, at(MessageKey::SecondCellAtPosition, c, r))
+                            .with_hint_key(plain(MessageKey::TrySpecifyingCellOrder))
                     } else {
-                        SourceDiagnostic::error(span,format!("cell would span a previously placed cell at column {c}, row {r}")).with_hint("try specifying your cells in a different order or reducing the cell's rowspan or colspan")
+                        SourceDiagnostic::error_key(span, at(MessageKey::CellSpansPlacedCell, c, r))
+                            .with_hint_key(plain(MessageKey::TrySpecifyingOrderOrSpan))
                     };
                     return Err(vec![diag]);
                 }
@@ -567,7 +567,7 @@ fn place_indexed(
                         col + colspan
                     })
                 })
-                .ok_or_else(|| fail("cell position too large"))?;
+                .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
         }
         if let Some(index) = group_index.filter(|&i| groups[i].last == source_index + 1) {
             let group = &groups[index];
@@ -578,10 +578,10 @@ fn place_indexed(
                         && p.row + p.rowspan > group.start
                 })
             }) {
-                return Err(fail("header rows would conflict with an earlier cell"));
+                return Err(fail(plain(MessageKey::HeaderRowsConflictEarlierCell)));
             }
             if groups[..index].iter().any(|g| g.end > group.start) {
-                return Err(fail("header row groups must be ordered and nonoverlapping"));
+                return Err(fail(plain(MessageKey::HeaderGroupsOverlap)));
             }
             for (row_offset, slots) in
                 occupied[group.start..group.end].iter_mut().enumerate()
@@ -607,7 +607,7 @@ fn place_indexed(
                 group
                     .end
                     .checked_mul(num_cols)
-                    .ok_or_else(|| fail("cell position too large"))?
+                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?
             } else {
                 outer
             };
@@ -617,7 +617,7 @@ fn place_indexed(
         occupied
             .try_reserve(minimum_rows.saturating_sub(occupied.len()))
             .map_err(|_| {
-                vec![SourceDiagnostic::error(Span::detached(), "cell position too large")]
+                vec![SourceDiagnostic::error_key(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
             })?;
         ensure_rows(&mut occupied, minimum_rows, num_cols);
         for (row, line) in occupied.iter().enumerate() {
@@ -920,12 +920,12 @@ mod tests {
         ];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].message, "attempted to place a second cell at column 0, row 0",
+            err[0].described(), "SecondCellAtPosition(0, 0)",
             "paridade vanilla resolve.rs:1502"
         );
         assert_eq!(
-            err[0].hints,
-            vec!["try specifying your cells in a different order".to_string()],
+            err[0].described_hints(),
+            vec!["TrySpecifyingCellOrder".to_string()],
             "hint em paridade vanilla resolve.rs:1503"
         );
     }
@@ -940,13 +940,13 @@ mod tests {
         ];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].message, "cell would span a previously placed cell at column 1, row 0",
+            err[0].described(), "CellSpansPlacedCell(1, 0)",
             "paridade vanilla resolve.rs:1524-1526"
         );
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "try specifying your cells in a different order or reducing the cell's rowspan or colspan"
+                "TrySpecifyingOrderOrSpan"
                     .to_string()
             ],
             "hint em paridade vanilla resolve.rs:1527-1528"
@@ -960,10 +960,10 @@ mod tests {
         let cells = vec![p822_cell(Some(5), Some(0), None, None)];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].message, "cell could not be placed at invalid column 5",
+            err[0].described(), "CellInvalidColumn(5)",
             "paridade vanilla resolve.rs:2223"
         );
-        assert!(err[0].hints.is_empty(), "vanilla não emite hint aqui");
+        assert!(err[0].described_hints().is_empty(), "vanilla não emite hint aqui");
     }
 
     #[test]
@@ -972,13 +972,13 @@ mod tests {
         let cells = vec![p822_cell(Some(1), None, Some(2), None)];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].message,
-            "cell's colspan would cause it to exceed the available column(s)",
+            err[0].described(),
+            "CellColspanExceeds",
             "paridade vanilla resolve.rs:1415"
         );
         assert_eq!(
-            err[0].hints,
-            vec!["try placing the cell in another position or reducing its colspan"
+            err[0].described_hints(),
+            vec!["TryPlacingCellElsewhere"
                 .to_string()],
             "hint em paridade vanilla resolve.rs:1416-1417"
         );
@@ -989,13 +989,13 @@ mod tests {
         let cells = vec![p822_cell(None, None, Some(5), None)];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].message,
-            "cell's colspan would cause it to exceed the available column(s)",
+            err[0].described(),
+            "CellColspanExceeds",
             "paridade vanilla resolve.rs:1415"
         );
         assert_eq!(
-            err[0].hints,
-            vec!["try placing the cell in another position or reducing its colspan"
+            err[0].described_hints(),
+            vec!["TryPlacingCellElsewhere"
                 .to_string()],
             "hint em paridade vanilla resolve.rs:1416-1417"
         );
@@ -1086,10 +1086,10 @@ mod v16_d_boundaries {
         let errors =
             place_table_cells(&[Content::text("auto"), explicit], 2, 0).unwrap_err();
         assert_eq!(
-            errors[0].message.as_str(),
-            "attempted to place a second cell at column 0, row 0"
+            errors[0].described().as_str(),
+            "SecondCellAtPosition(0, 0)"
         );
-        assert!(!errors[0].hints.is_empty());
+        assert!(!errors[0].described_hints().is_empty());
     }
     #[test]
     fn v16_d_matching_table_overflow_keeps_causal_span() {
@@ -1111,7 +1111,7 @@ mod v16_d_boundaries {
         let errors =
             place_table_cells(&[Content::TableCell(Arc::new(cell))], 1, 0).unwrap_err();
         assert_eq!(errors[0].span, span);
-        assert_eq!(errors[0].message.as_str(), "cell position too large");
+        assert_eq!(errors[0].described().as_str(), "CellPositionTooLarge");
     }
 }
 
@@ -1231,7 +1231,7 @@ mod ordered_header_tests {
             0,
         )
         .unwrap_err();
-        assert!(error[0].message.contains("conflict with header"));
+        assert!(error[0].described().contains("ConflictsWithHeader"));
     }
     #[test]
     fn issue_8954_positioned_header_keeps_outer_auto_cursor() {

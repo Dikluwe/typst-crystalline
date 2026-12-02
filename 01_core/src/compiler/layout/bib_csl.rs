@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl.md
-//! @prompt-hash a088ef96
+//! @prompt-hash 5241cd77
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -23,7 +23,7 @@ pub(super) mod plan;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use hayagriva::archive::ArchivedStyle;
 use hayagriva::citationberg;
@@ -80,9 +80,12 @@ pub(super) fn prepare_cache(
 ) -> SourceResult<PreparedBibliography> {
     let style_name = style.unwrap_or(DEFAULT_STYLE);
     let independent = resolve_style_name(style_name).ok_or_else(|| {
-        vec![SourceDiagnostic::error(
+        vec![SourceDiagnostic::error_key(
             Span::detached(),
-            format!("unknown bibliography style '{}'", style_name),
+            Message::new(
+                MessageKey::UnknownStyle,
+                vec![MessageArg::Text(style_name.to_string())],
+            ),
         )]
     })?;
     prepare_cache_with_style(entries, &independent, locale, citation_order)
@@ -271,9 +274,9 @@ fn normalize_bibtex_page_range(pages: &str) -> String {
 fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
     // P644: chave vazia é erro antes de gerar YAML.
     if entry.key.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
+        return Err(vec![SourceDiagnostic::error_key(
             Span::detached(),
-            "bibliography contains entry with empty key".to_string(),
+            Message::new(MessageKey::BibliographyEmptyKey, vec![]),
         )]);
     }
 
@@ -349,16 +352,22 @@ fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
     }
 
     let library = hayagriva::io::from_yaml_str(&yaml).map_err(|e| {
-        vec![SourceDiagnostic::error(
+        vec![SourceDiagnostic::error_key(
             Span::detached(),
-            format!("failed to parse bibliography entry '{}': {}", entry.key, e),
+            Message::new(
+                MessageKey::FailedToParse,
+                vec![MessageArg::Text("YAML".into()), MessageArg::External(e.to_string())],
+            ),
         )]
     })?;
 
     library.get(&entry.key).cloned().ok_or_else(|| {
-        vec![SourceDiagnostic::error(
+        vec![SourceDiagnostic::error_key(
             Span::detached(),
-            format!("bibliography entry '{}' missing after YAML conversion", entry.key),
+            Message::new(
+                MessageKey::BibliographyEntryMissing,
+                vec![MessageArg::Text(entry.key.to_string())],
+            ),
         )]
     })
 }
@@ -813,9 +822,9 @@ mod tests {
         );
         let err = bib_entry_to_hayagriva(&entry).unwrap_err();
         assert!(
-            err[0].message.contains("bibliography contains entry with empty key"),
+            err[0].described().contains("BibliographyEmptyKey"),
             "{}",
-            err[0].message
+            err[0].described()
         );
     }
 

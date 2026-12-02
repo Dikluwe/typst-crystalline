@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 7ea7dbf7
+Hash do Código: ba1d1324
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -256,3 +256,7 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another. The border tests pass whether the previous row is on the same page.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the header conflict of a cell is `CellConflictsWithHeader` with the hint `TryMovingCellOrHeader`, built by `grid_placement::header_conflict_diag`; the projection checks are Crystalline-only invariants (`GridProjectionMismatch`, `GridCellSourceIndexOutside`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

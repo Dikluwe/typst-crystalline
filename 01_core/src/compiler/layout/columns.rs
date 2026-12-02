@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns.md
-//! @prompt-hash d5436b9d
+//! @prompt-hash abd30b51
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -307,10 +307,7 @@ fn source_segment_routes<M: FontMetrics, S: ImageSizer>(
                         }),
                         None => {
                             layouter.layout_errors.push(
-                                crate::entities::source_result::SourceDiagnostic::error(
-                                    layouter.current_source_span,
-                                    "invalid original column source index",
-                                ),
+                                crate::entities::source_result::SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::ColumnSourceIndexInvalid, vec![])),
                             );
                             if let Some(pass) = &mut layouter.page_running_pass {
                                 pass.invalid = true;

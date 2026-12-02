@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/ast/expr.md
-//! @prompt-hash 4e528571
+//! @prompt-hash 5b6cc55f
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -12,7 +12,7 @@
 //! o enum. ~845 linhas aceitas como custo de coesão do vocabulário
 //! sintáctico tipado.
 
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 
 use crate::entities::ast::code::{
     Conditional, Contextual, DestructAssignment, ForLoop, FuncReturn, LetBinding,
@@ -421,11 +421,11 @@ impl Str<'_> {
                     {
                         Some(c) => out.push(c),
                         Option::None => {
-                            return Err(vec![SourceDiagnostic::error(
+                            return Err(vec![SourceDiagnostic::error_key(
                                 span,
-                                format!(
-                                    "invalid Unicode codepoint: {}",
-                                    sequence.to_uppercase()
+                                Message::new(
+                                    MessageKey::InvalidUnicodeCodepoint,
+                                    vec![MessageArg::Text(sequence.to_uppercase())],
                                 ),
                             )])
                         }

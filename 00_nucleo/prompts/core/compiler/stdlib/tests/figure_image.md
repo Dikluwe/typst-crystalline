@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/figure_image
-Hash do Código: 6a899bd2
+Hash do Código: f73c089e
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/figure_image.rs`
@@ -95,3 +95,5 @@ Apply the approved SVG extension while preserving original source and existing r
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — Injected element registry
-Hash do Código: 7607893d
+Hash do Código: d88d9099
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/element_registry.rs`
@@ -20,3 +20,7 @@ The consumer maps names to `ElementCtor` without global state. Constructors are
   round-trips. Verify empty construction, lookup and unknown-name errors too.
 
 Evaluation integration and chain behavior remain with evaluator/style owners.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): an unknown dynamic element is the Crystalline-only `DynamicElementUnknown`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

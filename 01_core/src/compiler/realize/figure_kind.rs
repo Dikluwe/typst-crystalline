@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure_kind.md
-//! @prompt-hash 3e0a64b4
+//! @prompt-hash c7d6c360
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -8,7 +8,7 @@ use crate::entities::content::Content;
 use crate::entities::elements::figure::{FigureKind, FigureSupplement};
 use crate::entities::elements::grid::{GridChildOrder, GridElem};
 use crate::entities::func::{Func, FuncRepr};
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -28,7 +28,7 @@ pub(in crate::compiler) fn kind_from_value(
         {
             return Ok(Some(FigureKind::Element(function.clone())));
         }
-        return Err(vec![SourceDiagnostic::error(span, "expected element")]);
+        return Err(vec![SourceDiagnostic::error_key(span, Message::new(MessageKey::ExpectedElement, vec![]))]);
     }
     if let Value::Type(ty) = value {
         let message = match ty {
@@ -54,14 +54,10 @@ pub(in crate::compiler) fn kind_from_value(
             | crate::entities::value::Type::Path
             | crate::entities::value::Type::Type
             | crate::entities::value::Type::SpotColorant => {
-                "expected element".to_string()
+                Message::new(MessageKey::ExpectedElement, vec![])
             }
-            crate::entities::value::Type::Bool => {
-                "type boolean does not have a constructor".to_string()
-            }
-            crate::entities::value::Type::Relative => {
-                "type relative length does not have a constructor".to_string()
-            }
+            crate::entities::value::Type::Bool => no_constructor("boolean"),
+            crate::entities::value::Type::Relative => no_constructor("relative length"),
             crate::entities::value::Type::None
             | crate::entities::value::Type::Auto
             | crate::entities::value::Type::Module
@@ -76,29 +72,32 @@ pub(in crate::compiler) fn kind_from_value(
             | crate::entities::value::Type::Gradient
             | crate::entities::value::Type::Direction
             | crate::entities::value::Type::Location => {
-                format!("type {} does not have a constructor", ty.name())
+                no_constructor(ty.name())
             }
         };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![SourceDiagnostic::error_key(span, message)]);
     }
     if let Value::Symbol(symbol) = value {
         let value = symbol.value.as_str();
         let callable = crate::compiler::stdlib::is_known_math_accent(value)
             || crate::compiler::stdlib::is_callable_lr_symbol(value);
         let message = if callable {
-            "expected element".to_string()
+            Message::new(MessageKey::ExpectedElement, vec![])
         } else {
-            format!("symbol {value} is not callable")
+            Message::new(MessageKey::SymbolNotCallable, vec![MessageArg::Text(value.to_string())])
         };
-        return Err(vec![SourceDiagnostic::error(span, message)]);
+        return Err(vec![SourceDiagnostic::error_key(span, message)]);
     }
-    Err(vec![SourceDiagnostic::error(
+    Err(vec![crate::compiler::stdlib::found_diag(
         span,
-        format!(
-            "expected function, string, or auto, found {}",
-            crate::compiler::eval::operators::error_formatting::vanilla_type_name(value)
-        ),
+        &["function", "string", "auto"],
+        value,
     )])
+}
+
+/// The error of a type that does not have a constructor.
+fn no_constructor(name: &str) -> Message {
+    Message::new(MessageKey::TypeHasNoConstructor, vec![MessageArg::Type(name.to_string())])
 }
 
 pub(in crate::compiler) fn infer(body: &Content) -> SourceResult<FigureKind> {
@@ -620,7 +619,7 @@ fn validate_grid(grid: &GridElem, span: Span) -> SourceResult<()> {
         .any(|seen| !seen);
     invalid |= header != grid.header.is_some() || footer != grid.footer.is_some();
     if invalid {
-        Err(vec![SourceDiagnostic::error(span, "invalid grid source order")])
+        Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridSourceOrderInvalid, vec![]))])
     } else {
         Ok(())
     }
@@ -987,7 +986,7 @@ mod tests {
                 &crate::entities::style_chain::StyleChain::default_chain(),
             )
             .unwrap_err();
-            assert_eq!(errors[0].message, "invalid grid source order");
+            assert_eq!(errors[0].described(), "GridSourceOrderInvalid");
             assert_eq!(errors[0].span, span);
         }
         // Validation examines every reached semantic field, even after an early inferable root.
@@ -1032,7 +1031,7 @@ mod tests {
             {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(errors[0].span, span);
-                assert_eq!(errors[0].message, "invalid grid source order");
+                assert_eq!(errors[0].described(), "GridSourceOrderInvalid");
             }
         }
     }

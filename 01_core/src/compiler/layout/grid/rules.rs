@@ -1,10 +1,11 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/rules.md
-//! @prompt-hash eec05619
+//! @prompt-hash 56f29e85
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Emite as regras h/v explícitas sobre as células após paginação.
 #[allow(clippy::too_many_arguments)]
@@ -39,24 +40,22 @@ pub(super) fn emit_explicit_rules<
     for h in hlines {
         let y = h.row();
         let message = if y > num_rows_produced_final {
-            Some((format!("cannot place horizontal line at invalid row {y}"), None))
+            Some((Message::new(MessageKey::HLineInvalidRow, vec![MessageArg::Int(y as i64)]), None))
         } else if y == num_rows_produced_final && h.position() == "bottom" {
             Some((
-                format!(
-                    "cannot place horizontal line at the 'bottom' position of the bottom border (y = {y})"
-                ),
-                Some("set the line's position to 'top' or place it at a smaller 'y' index"),
+                Message::new(MessageKey::HLineBottomBorder, vec![MessageArg::Int(y as i64)]),
+                Some(Message::new(MessageKey::TryHLinePosition, vec![])),
             ))
         } else {
             None
         };
         if let Some((message, hint)) = message {
-            let mut error = crate::entities::source_result::SourceDiagnostic::error(
+            let mut error = crate::entities::source_result::SourceDiagnostic::error_key(
                 layouter.current_source_span,
                 message,
             );
             if let Some(hint) = hint {
-                error = error.with_hint(hint);
+                error = error.with_hint_key(hint);
             }
             layouter.layout_errors.push(error);
             return;
@@ -65,24 +64,22 @@ pub(super) fn emit_explicit_rules<
     for v in vlines {
         let x = v.col();
         let message = if x > num_cols {
-            Some((format!("cannot place vertical line at invalid column {x}"), None))
+            Some((Message::new(MessageKey::VLineInvalidColumn, vec![MessageArg::Int(x as i64)]), None))
         } else if x == num_cols && after(v.position()) {
             Some((
-                format!(
-                    "cannot place vertical line at the 'end' position of the end border (x = {x})"
-                ),
-                Some("set the line's position to 'start' or place it at a smaller 'x' index"),
+                Message::new(MessageKey::VLineEndBorder, vec![MessageArg::Int(x as i64)]),
+                Some(Message::new(MessageKey::TryVLinePosition, vec![])),
             ))
         } else {
             None
         };
         if let Some((message, hint)) = message {
-            let mut error = crate::entities::source_result::SourceDiagnostic::error(
+            let mut error = crate::entities::source_result::SourceDiagnostic::error_key(
                 layouter.current_source_span,
                 message,
             );
             if let Some(hint) = hint {
-                error = error.with_hint(hint);
+                error = error.with_hint_key(hint);
             }
             layouter.layout_errors.push(error);
             return;

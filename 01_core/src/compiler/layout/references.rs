@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/references.md
-//! @prompt-hash ac6e4be3
+//! @prompt-hash 33f31b1b
 //! @layer L1
 //! @updated 2026-09-18
 
@@ -99,10 +99,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             .first()
             .is_some_and(|first| targets.iter().any(|target| target != first))
         {
-            layouter.layout_errors.push(SourceDiagnostic::error(
-                layouter.current_source_span,
-                format!("label `<{}>` occurs multiple times in the document", elem.name),
-            ));
+            layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelOccursMultiple, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
             return;
         }
     }
@@ -112,10 +109,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             || layouter.introspector.counter_key_for_label(&target_label).is_some()
             || layouter.prior_label_page(&target_label).is_some();
         if !known && !layouter.exact_runtime_page_store().is_empty() {
-            layouter.layout_errors.push(SourceDiagnostic::error(
-                layouter.current_source_span,
-                format!("label `<{}>` does not exist in the document", elem.name),
-            ));
+            layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
             return;
         }
         let Some(page_number) = layouter.prior_label_page(&target_label) else {
@@ -126,13 +120,8 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         let Some(pattern) = layouter.exact_runtime_page_store().numbering_for_page(page)
         else {
             layouter.layout_errors.push(
-                SourceDiagnostic::error(
-                    layouter.current_source_span,
-                    "cannot reference without page numbering",
-                )
-                .with_hint(
-                    "you can enable page numbering with `#set page(numbering: \"1\")`",
-                ),
+                SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceWithoutPageNumbering, vec![]))
+                .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TryEnablePageNumbering, vec![])),
             );
             return;
         };
@@ -166,32 +155,21 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
     // emitem Tag) e ficariam escondidos pela verificação de `known`.
     match layouter.introspector.unreferencable_label_kind(&target_label) {
         Some(crate::entities::label_kind::UnreferencableKind::Raw) => {
-            layouter.layout_errors.push(SourceDiagnostic::error(
-                layouter.current_source_span,
-                "cannot reference raw directly, try putting it into a figure",
-            ));
+            layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceRaw, vec![])));
             return;
         }
         Some(
             crate::entities::label_kind::UnreferencableKind::EquationWithoutNumbering,
         ) => {
             layouter.layout_errors.push(
-                SourceDiagnostic::error(
-                    layouter.current_source_span,
-                    "cannot reference equation without numbering",
-                )
-                .with_hint(
-                    "you can enable equation numbering with `#set math.equation(numbering: \"1.\")`",
-                ),
+                SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceEquationWithoutNumbering, vec![]))
+                .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TryEnableEquationNumbering, vec![])),
             );
             return;
         }
         Some(crate::entities::label_kind::UnreferencableKind::Text)
         | Some(crate::entities::label_kind::UnreferencableKind::Other) => {
-            layouter.layout_errors.push(SourceDiagnostic::error(
-                layouter.current_source_span,
-                "cannot reference text",
-            ));
+            layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceText, vec![])));
             return;
         }
         None => {}
@@ -206,10 +184,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         || layouter.introspector.resolved_label_for(&target_label).is_some()
         || layouter.introspector.query_by_label(&target_label).is_some();
     if !known {
-        layouter.layout_errors.push(SourceDiagnostic::error(
-            layouter.current_source_span,
-            format!("label `<{}>` does not exist in the document", elem.name),
-        ));
+        layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
         return;
     }
     let heading_key = CounterKey::Selector(Selector::Kind(ElementKind::Heading));
@@ -217,13 +192,8 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         if let Some(loc) = layouter.introspector.query_by_label(&target_label) {
             if layouter.introspector.heading_has_numbering(loc) == Some(false) {
                 layouter.layout_errors.push(
-                    SourceDiagnostic::error(
-                        layouter.current_source_span,
-                        "cannot reference heading without numbering",
-                    )
-                    .with_hint(
-                        "you can enable heading numbering with `#set heading(numbering: \"1.\")`",
-                    ),
+                    SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceHeadingWithoutNumbering, vec![]))
+                    .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TryEnableHeadingNumbering, vec![])),
                 );
                 return;
             }
@@ -234,13 +204,8 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         if let Some(loc) = layouter.introspector.query_by_label(&target_label) {
             if layouter.introspector.equation_has_numbering(loc) == Some(false) {
                 layouter.layout_errors.push(
-                    SourceDiagnostic::error(
-                        layouter.current_source_span,
-                        "cannot reference equation without numbering",
-                    )
-                    .with_hint(
-                        "you can enable equation numbering with `#set math.equation(numbering: \"1.\")`",
-                    ),
+                    SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceEquationWithoutNumbering, vec![]))
+                    .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TryEnableEquationNumbering, vec![])),
                 );
                 return;
             }
@@ -253,10 +218,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             if figure.resolved_kind.is_some()
                 && layouter.introspector.counter_key_for_label(&target_label).is_none()
             {
-                layouter.layout_errors.push(SourceDiagnostic::error(
-                    layouter.current_source_span,
-                    "cannot reference figure without numbering",
-                ));
+                layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceFigureWithoutNumbering, vec![])));
                 return;
             }
         }
@@ -273,10 +235,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
                 };
                 let Some(values) = layouter.introspector.counter_values_at(key, location)
                 else {
-                    layouter.layout_errors.push(SourceDiagnostic::error(
-                        layouter.current_source_span,
-                        "figure counter snapshot could not be verified",
-                    ));
+                    layouter.layout_errors.push(SourceDiagnostic::error_key(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![])));
                     return;
                 };
                 let number = values.last().map(usize::to_string).unwrap_or_default();
@@ -580,8 +539,8 @@ mod tests {
                 source_span.unwrap_or_else(Span::detached)
             );
             assert_eq!(
-                layouter.layout_errors[0].message,
-                "label `<missing>` does not exist in the document"
+                layouter.layout_errors[0].described(),
+                "LabelDoesNotExist(missing)"
             );
         }
     }

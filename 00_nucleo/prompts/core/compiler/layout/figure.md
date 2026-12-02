@@ -1,5 +1,5 @@
 # L0 — figure
-Hash do Código: b47139ec
+Hash do Código: 1b7c998b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -328,3 +328,7 @@ The space between body and caption is the declared figure.gap, else the existing
 The caption sits above the body when its own position, or else `set figure.caption(position:)`, is top.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`FigureCounterSnapshotUnverified`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

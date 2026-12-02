@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 750f7cb4
+//! @prompt-hash acdd3deb
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -945,8 +945,8 @@ mod p1140_25_page_supplement_tests {
         let doc = layout_test("Alvo <alvo>\n#pagebreak()\n#ref(<alvo>, form: \"page\")");
         assert!(
             doc.layout_errors.iter().any(|diag| {
-                diag.message.contains("page numbering")
-                    && diag.hints.iter().any(|hint| hint.contains("numbering"))
+                diag.described() == "CannotReferenceWithoutPageNumbering"
+                    && diag.described_hints() == vec!["TryEnablePageNumbering"]
             }),
             "diagnóstico e hint de numbering esperados: {:?}",
             doc.layout_errors
@@ -3730,7 +3730,7 @@ fn layout_resolved_labels_nao_interfere_entre_documentos() {
         doc_b
             .layout_errors
             .iter()
-            .any(|d| d.message.contains("does not exist in the document")),
+            .any(|d| d.described().contains("LabelDoesNotExist")),
         "Estado do layout anterior não deve vazar para o seguinte: {:?}",
         doc_b.layout_errors
     );
@@ -5757,7 +5757,7 @@ fn p789_table_cell_explicit_sobre_header_da_erro() {
     let diag = doc
         .layout_errors
         .iter()
-        .find(|d| d.message == "cell would conflict with header also spanning row 0")
+        .find(|d| d.described() == "CellConflictsWithHeader(0)")
         .unwrap_or_else(|| {
             panic!(
                 "esperado erro de conflito com header (paridade vanilla): {:?}",
@@ -5765,9 +5765,9 @@ fn p789_table_cell_explicit_sobre_header_da_erro() {
             )
         });
     assert!(
-        diag.hints.iter().any(|h| h == "try moving the cell or the header"),
+        diag.described_hints().iter().any(|h| h == "TryMovingCellOrHeader"),
         "hint deve ser idêntico ao vanilla: {:?}",
-        diag.hints
+        diag.described_hints()
     );
 }
 
@@ -5780,7 +5780,7 @@ fn p789_grid_cell_explicit_sobre_header_da_erro() {
     assert!(
         doc.layout_errors
             .iter()
-            .any(|d| d.message == "cell would conflict with header also spanning row 0"),
+            .any(|d| d.described() == "CellConflictsWithHeader(0)"),
         "esperado erro de conflito com header (paridade vanilla): {:?}",
         doc.layout_errors
     );
@@ -5796,7 +5796,7 @@ fn p789_cell_so_com_y_explicit_sobre_header_da_erro() {
     assert!(
         doc.layout_errors
             .iter()
-            .any(|d| d.message == "cell would conflict with header also spanning row 0"),
+            .any(|d| d.described() == "CellConflictsWithHeader(0)"),
         "esperado erro de conflito com header mesmo sem x explícito: {:?}",
         doc.layout_errors
     );
@@ -10142,10 +10142,10 @@ mod tests_show_rule_integration {
         );
         assert!(
             doc.layout_errors[0]
-                .message
-                .contains("attempted to place a second cell at column 0, row 0"),
+                .described()
+                .contains("SecondCellAtPosition(0, 0)"),
             "mensagem deve identificar conflito (paridade vanilla, P822): {}",
-            doc.layout_errors[0].message
+            doc.layout_errors[0].described()
         );
     }
 
@@ -10192,11 +10192,11 @@ mod tests_show_rule_integration {
             "grid com colspan > num_cols deve produzir layout_errors"
         );
         assert!(
-            doc.layout_errors[0].message.contains(
-                "cell's colspan would cause it to exceed the available column(s)"
+            doc.layout_errors[0].described().contains(
+                "CellColspanExceeds"
             ),
             "mensagem deve indicar colspan a exceder as colunas (paridade vanilla, P822): {}",
-            doc.layout_errors[0].message
+            doc.layout_errors[0].described()
         );
     }
 
@@ -18258,8 +18258,8 @@ mod p194b_c4_resolved_label {
 
         assert!(
             doc.layout_errors.iter().any(|d| d
-                .message
-                .contains("label `<missing>` does not exist in the document")),
+                .described()
+                .contains("LabelDoesNotExist(missing)")),
             "erro de label inexistente esperado: {:?}",
             doc.layout_errors
         );
@@ -20885,8 +20885,8 @@ mod f_caracterizacao_estilo {
         layouter.is_sub_frame = true;
         layouter.layout_content(&p1140_19_run(100.0, 120.0, Content::text("inside")));
         assert!(layouter.layout_errors.iter().any(|d| {
-            d.message
-                .contains("page configuration is not allowed inside of containers")
+            d.described()
+                .contains("PageConfigInContainer")
         }));
     }
 
@@ -21276,8 +21276,8 @@ mod p462_ref_numeric {
         let doc = layout_with_introspector(&content, intr);
         assert!(
             doc.layout_errors.iter().any(|d| d
-                .message
-                .contains("label `<nao_existe>` does not exist in the document")),
+                .described()
+                .contains("LabelDoesNotExist(nao_existe)")),
             "erro de label inexistente esperado: {:?}",
             doc.layout_errors
         );
@@ -21808,7 +21808,7 @@ mod p856_ref_unreferencable_labels {
         layout(&content)
             .layout_errors
             .iter()
-            .map(|d| d.message.clone())
+            .map(|d| d.described())
             .collect()
     }
 
@@ -21820,8 +21820,8 @@ mod p856_ref_unreferencable_labels {
         ]));
         let errors = layout_errors_for(content);
         assert!(
-            errors.iter().any(|m| m == "cannot reference text"),
-            "esperado 'cannot reference text', erros: {:?}",
+            errors.iter().any(|m| m == "CannotReferenceText"),
+            "esperado 'CannotReferenceText', erros: {:?}",
             errors
         );
     }
@@ -21840,7 +21840,7 @@ mod p856_ref_unreferencable_labels {
             errors
                 .iter()
                 .any(|m| m
-                    == "cannot reference raw directly, try putting it into a figure"),
+                    == "CannotReferenceRaw"),
             "esperado mensagem raw, erros: {:?}",
             errors
         );
@@ -21859,8 +21859,8 @@ mod p856_ref_unreferencable_labels {
         assert!(
             errors
                 .iter()
-                .any(|m| m == "cannot reference equation without numbering"),
-            "esperado 'cannot reference equation without numbering', erros: {:?}",
+                .any(|m| m == "CannotReferenceEquationWithoutNumbering"),
+            "esperado 'CannotReferenceEquationWithoutNumbering', erros: {:?}",
             errors
         );
     }
@@ -21891,7 +21891,7 @@ mod p856_ref_unreferencable_labels {
         assert!(
             errors
                 .iter()
-                .any(|m| m.contains("label `<missing>` does not exist in the document")),
+                .any(|m| m.contains("LabelDoesNotExist(missing)")),
             "esperado 'does not exist', erros: {:?}",
             errors
         );

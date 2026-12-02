@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect.md
-//! @prompt-hash 068f67a1
+//! @prompt-hash 8d968e6c
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -2053,8 +2053,8 @@ mod tests {
             )
             .unwrap_err();
             assert_eq!(
-                errors[0].message,
-                "bundle body target metadata does not match body count"
+                errors[0].described(),
+                "BundleTargetCountMismatch"
             );
             assert!(errors[0].span.is_detached());
             let (intr, starts) =
@@ -2100,10 +2100,12 @@ mod tests {
         _scopes: &mut crate::compiler::scopes::Scopes<'_>,
         engine: &mut Engine<'_>,
     ) -> crate::entities::source_result::SourceResult<Value> {
-        engine.sink.warn_note(
-            args.span,
-            "FIGURE_COUNTER_RETAINED_WARNING",
-            "original counter hint",
+        engine.sink.warn_diagnostic(
+            crate::entities::source_result::SourceDiagnostic::warning(
+                args.span,
+                "FIGURE_COUNTER_RETAINED_WARNING",
+            )
+            .with_hint("original counter hint"),
         );
         figure_double(ctx, args, world, file)
     }

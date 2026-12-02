@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/transform.md
-//! @prompt-hash 1486736f
+//! @prompt-hash 6c8c85b1
 //! @layer L1
 //! @updated 2026-08-20
 //!
@@ -479,10 +479,7 @@ fn layout_native<M: FontMetrics, S: ImageSizer>(
                 (Some(x), None) => (x, x),
                 (None, Some(y)) => (y, y),
                 (None, None) => {
-                    l.layout_errors.push(SourceDiagnostic::error(
-                        Span::detached(),
-                        "x and y cannot both be auto",
-                    ));
+                    l.layout_errors.push(SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TransformBothAuto, vec![])));
                     return;
                 }
             };

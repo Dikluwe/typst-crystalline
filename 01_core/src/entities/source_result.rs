@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 16e2313a
+//! @prompt-hash 21864e9c
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -1092,6 +1092,269 @@ message_keys! {
     UnknownFontFamily,
     /// `expected two or three letter language code (ISO 639-1/2/3)`.
     ExpectedLanguageCode,
+    /// `maximum layout depth exceeded`.
+    MaxLayoutDepth,
+    /// `try to reduce the amount of nesting in your layout`.
+    TryReduceLayoutNesting,
+    /// `maximum HTML depth exceeded`.
+    MaxHtmlDepth,
+    /// `try to reduce the amount of nesting of your HTML`.
+    TryReduceHtmlNesting,
+    /// `maximum function call depth exceeded`.
+    MaxCallDepth,
+    /// `unexpected keys {0}, valid keys are {1}`.
+    UnexpectedKeysValid,
+    /// `expected 2 characters, found {0} characters`.
+    ExpectedTwoCharacters,
+    /// `expected 2 characters, found 1 character`.
+    ExpectedTwoCharactersFoundOne,
+    /// `expected 2 quotes, found {0} quotes`.
+    ExpectedTwoQuotes,
+    /// `expected 2 quotes, found 1 quote`.
+    ExpectedTwoQuotesFoundOne,
+    /// `invalid Unicode codepoint: {0}`.
+    InvalidUnicodeCodepoint,
+    /// Crystalline-only: an element name the registry does not hold; no valid document reaches it.
+    /// `` unknown dynamic element: `{0}` ``.
+    DynamicElementUnknown,
+    /// Crystalline-only: the language panics when a source is too large to number.
+    /// `cannot number source spans`.
+    SourceSpansNotNumberable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// ``bibliography entry `{0}` missing after conversion``.
+    BibliographyEntryMissing,
+    /// `failed to decode image ({0})`.
+    FailedToDecodeImage,
+    /// ``label `<{0}>` occurs multiple times in the document``.
+    LabelOccursMultiple,
+    /// `cannot reference without page numbering`.
+    CannotReferenceWithoutPageNumbering,
+    /// `` you can enable page numbering with `#set page(numbering: "1")` ``.
+    TryEnablePageNumbering,
+    /// `cannot reference raw directly, try putting it into a figure`.
+    CannotReferenceRaw,
+    /// `cannot reference equation without numbering`.
+    CannotReferenceEquationWithoutNumbering,
+    /// `` you can enable equation numbering with `#set math.equation(numbering: "1.")` ``.
+    TryEnableEquationNumbering,
+    /// `cannot reference text`.
+    CannotReferenceText,
+    /// `cannot reference heading without numbering`.
+    CannotReferenceHeadingWithoutNumbering,
+    /// `` you can enable heading numbering with `#set heading(numbering: "1.")` ``.
+    TryEnableHeadingNumbering,
+    /// `cannot reference figure without numbering`.
+    CannotReferenceFigureWithoutNumbering,
+    /// `repeat with no size restrictions`.
+    RepeatUnbounded,
+    /// `tile size must be non-zero`.
+    TileSizeZero,
+    /// `try setting the size manually`.
+    TrySettingTileSize,
+    /// Crystalline-only: the language does not report a non-finite spacing.
+    /// `tile spacing must be finite`.
+    TileSpacingFinite,
+    /// Crystalline-only: the language does not report a non-finite offset.
+    /// `tile offset must be finite`.
+    TileOffsetFinite,
+    /// Crystalline-only: the language does not report a non-finite angle.
+    /// `tile angle must be finite`.
+    TileAngleFinite,
+    /// Crystalline-only: the language derives the size of such a body.
+    /// `tile size must be explicit for a color or gradient body`.
+    TileSizeExplicit,
+    /// Crystalline-only: the language does not report a degenerate pitch.
+    /// `tile pitch must be positive and finite`.
+    TilePitchPositive,
+    /// `x and y cannot both be auto`.
+    TransformBothAuto,
+    /// `please specify the figure's supplement`.
+    FigureSupplementRequired,
+    /// `` vertical floating placement must be `auto`, `top`, or `bottom` ``.
+    FigureFloatPlacementVertical,
+    /// `page configuration is not allowed inside of containers`.
+    PageConfigInContainer,
+    /// Crystalline-only: the format options are a crystalline extension.
+    /// `format set rules are not allowed inside of containers`.
+    FormatRuleInContainer,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `expected {0}, found {1} in internal option {2}`.
+    InternalOptionExpected,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `unrecognized PDF standard name in internal option {0}`.
+    InternalPdfStandardUnrecognized,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `conflicting PDF standards in internal option {0}`.
+    InternalPdfStandardsConflict,
+    /// `tag may contain only printable ASCII characters`.
+    TagPrintableAscii,
+    /// `` found invalid cluster `"{0}"` ``.
+    TagInvalidCluster,
+    /// `tag must be one to four characters in length`.
+    TagLength,
+    /// `found {0} characters`.
+    TagCharacterCount,
+    /// `spaces may only appear as padding following a tag`.
+    TagSpacePadding,
+    /// ``occurred in tag at index {0} (`"{1}"`)``.
+    TagOccurredAt,
+    /// `cell would conflict with header also spanning row {0}`.
+    CellConflictsWithHeader,
+    /// `try moving the cell or the header`.
+    TryMovingCellOrHeader,
+    /// `cell position too large`.
+    CellPositionTooLarge,
+    /// `cell could not be placed at invalid column {0}`.
+    CellInvalidColumn,
+    /// `cell's colspan would cause it to exceed the available column(s)`.
+    CellColspanExceeds,
+    /// `try placing the cell in another position or reducing its colspan`.
+    TryPlacingCellElsewhere,
+    /// `cell could not be placed in row {0} because it was full`.
+    CellRowFull,
+    /// `try specifying your cells in a different order`.
+    TrySpecifyingCellOrder,
+    /// `attempted to place a second cell at column {0}, row {1}`.
+    SecondCellAtPosition,
+    /// `cell would span a previously placed cell at column {0}, row {1}`.
+    CellSpansPlacedCell,
+    /// `try specifying your cells in a different order or reducing the cell's rowspan or colspan`.
+    TrySpecifyingOrderOrSpan,
+    /// Crystalline-only: the ordered header form is a crystalline interface.
+    /// `header rows would conflict with an earlier cell`.
+    HeaderRowsConflictEarlierCell,
+    /// Crystalline-only: the ordered header form is a crystalline interface.
+    /// `header row groups must be ordered and nonoverlapping`.
+    HeaderGroupsOverlap,
+    /// Crystalline-only: the ordered header form is a crystalline interface.
+    /// `table header cannot follow footer`.
+    HeaderAfterFooter,
+    /// Crystalline-only: the ordered header form is a crystalline interface.
+    /// `header level must be positive`.
+    HeaderLevelNotPositive,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `grid must have at least one column`.
+    GridNeedsColumn,
+    /// `cannot place horizontal line at invalid row {0}`.
+    HLineInvalidRow,
+    /// `cannot place horizontal line at the 'bottom' position of the bottom border (y = {0})`.
+    HLineBottomBorder,
+    /// `set the line's position to 'top' or place it at a smaller 'y' index`.
+    TryHLinePosition,
+    /// `cannot place vertical line at invalid column {0}`.
+    VLineInvalidColumn,
+    /// `cannot place vertical line at the 'end' position of the end border (x = {0})`.
+    VLineEndBorder,
+    /// `set the line's position to 'start' or place it at a smaller 'x' index`.
+    TryVLinePosition,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `figure counter snapshot could not be verified`.
+    FigureCounterSnapshotUnverified,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `page counter snapshot could not be verified`.
+    PageCounterSnapshotUnverified,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `page running source plan could not be verified`.
+    PageRunningPlanUnverified,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `bundle body target metadata does not match body count`.
+    BundleTargetCountMismatch,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid original column source index`.
+    ColumnSourceIndexInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `grid source projection does not match selected cells`.
+    GridProjectionMismatch,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `placed cell source index is outside its projection`.
+    GridCellSourceIndexOutside,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid source-owned grid projection`.
+    GridProjectionInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid grid source order`.
+    GridSourceOrderInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `math callbacks require the callback-aware layout entrypoint`.
+    MathCallbacksNeedEntrypoint,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid or incomplete document numbering input`.
+    PageRunningNumberingInputInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid page running contribution ownership`.
+    PageRunningContributionInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid or duplicate page running resolution`.
+    PageRunningResolutionInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `table header replay requires its completed source occurrence`.
+    TableHeaderReplayNeedsOccurrence,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid generated wrapper source edge`.
+    GeneratedWrapperEdgeInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `missing planned source child`.
+    PlannedSourceChildMissing,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `missing physical page template binding`.
+    PageTemplateBindingMissing,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid mixed source-part route count`.
+    SourcePartRouteCountInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid source-part route`.
+    SourcePartRouteInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `ordered table items require logical preparation`.
+    OrderedTableItemsNeedPreparation,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `missing singleton column source child`.
+    SingletonColumnChildMissing,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid prepared table header ranges`.
+    TableHeaderRangesInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `table header replay has no original allocation scope`.
+    TableHeaderReplayNoScope,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `table header replay changed its source allocation footprint`.
+    TableHeaderReplayFootprintChanged,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `table header group unexpectedly fragmented`.
+    TableHeaderGroupFragmented,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `internal page operator marker is not callable`.
+    PageOperatorMarkerNotCallable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `internal page context environment token is not callable`.
+    PageContextTokenNotCallable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `internal prepared page context token is not callable`.
+    PreparedPageContextTokenNotCallable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `page running requires a retained occurrence frame`.
+    PageRunningFrameRequired,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `page running source has no allocation owner`.
+    PageRunningNoAllocationOwner,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `page running allocation frame belongs to another arena`.
+    PageRunningFrameOtherArena,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid page running reusable request ownership`.
+    PageRunningRequestOwnershipInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid page running template ownership`.
+    PageRunningTemplateOwnershipInvalid,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `internal reference token is not callable`.
+    ReferenceTokenNotCallable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `internal reference passthrough token is not callable`.
+    ReferencePassthroughTokenNotCallable,
+    /// Crystalline-only: an internal invariant that no valid document reaches.
+    /// `invalid internal reference producer`.
+    ReferenceProducerInvalid,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).

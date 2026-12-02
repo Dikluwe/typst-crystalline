@@ -1,5 +1,5 @@
 # L0 — compiler/realize/page_running
-Hash do Código: 8a5f6c46
+Hash do Código: bcd657da
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/page_running.rs`.
@@ -359,3 +359,7 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageOperatorMarkerNotCallable`, `PageContextTokenNotCallable`, `PreparedPageContextTokenNotCallable`, `PageRunningFrameRequired`, `PageRunningNoAllocationOwner`, `PageRunningFrameOtherArena`, `PageRunningRequestOwnershipInvalid`, `PageRunningTemplateOwnershipInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

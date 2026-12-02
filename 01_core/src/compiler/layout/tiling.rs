@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tiling.md
-//! @prompt-hash 73b584d9
+//! @prompt-hash 6a948bf8
 //! @layer L1
 
 use std::sync::Arc;
@@ -12,7 +12,7 @@ use crate::entities::gradient::RelativeTo;
 use crate::entities::image_sizer::ImageSizer;
 use crate::entities::layout_types::{Frame, Length, Point, Pt, Rect, Size};
 use crate::entities::paint::Paint;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::tiling::{Tiling, TilingBody, TilingRelative};
 use crate::entities::value::Value;
@@ -86,24 +86,24 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
 ) -> SourceResult<TilingFrame> {
     let explicit = tiling.size;
     if explicit.is_some_and(|size| !valid_size(size)) {
-        return Err(cell_error("tile size must be non-zero and non-infinite"));
+        return Err(cell_error(MessageKey::TileSizeNonZero));
     }
     let spacing = tiling.spacing.unwrap_or(Size { width: Pt(0.0), height: Pt(0.0) });
     if !spacing.width.0.is_finite() || !spacing.height.0.is_finite() {
-        return Err(cell_error("tile spacing must be finite"));
+        return Err(cell_error(MessageKey::TileSpacingFinite));
     }
     if tiling.offset.x.abs.em != 0.0 || tiling.offset.y.abs.em != 0.0 {
-        return Err(cell_error("tile offset must not be font-relative"));
+        return Err(cell_error(MessageKey::TileOffsetNotFontRelative));
     }
     if !tiling.offset.x.rel.is_finite()
         || !tiling.offset.y.rel.is_finite()
         || !tiling.offset.x.abs.abs.0.is_finite()
         || !tiling.offset.y.abs.abs.0.is_finite()
     {
-        return Err(cell_error("tile offset must be finite"));
+        return Err(cell_error(MessageKey::TileOffsetFinite));
     }
     if !tiling.angle.to_rad().is_finite() {
-        return Err(cell_error("tile angle must be finite"));
+        return Err(cell_error(MessageKey::TileAngleFinite));
     }
     if let Some(size) = explicit {
         validate_placement(tiling, size, spacing)?;
@@ -121,7 +121,7 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
         TilingBody::Color(_) | TilingBody::Gradient(_) => {
             let Some(size) = explicit else {
                 return Err(cell_error(
-                    "tile size must be explicit for a color or gradient body",
+                    MessageKey::TileSizeExplicit,
                 ));
             };
             let paint = match &tiling.body {
@@ -193,14 +193,11 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
     let size =
         explicit.unwrap_or(Size { width: Pt(body_width), height: Pt(body_height) });
     if !size.width.0.is_finite() || !size.height.0.is_finite() {
-        return Err(cell_error("tile size must be non-zero and non-infinite"));
+        return Err(cell_error(MessageKey::TileSizeNonZero));
     }
     if size.width.0 <= 0.0 || size.height.0 <= 0.0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            "tile size must be non-zero",
-        )
-        .with_hint("try setting the size manually")]);
+        return Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TileSizeZero, vec![]))
+        .with_hint_key(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TrySettingTileSize, vec![]))]);
     }
     let offset = validate_placement(tiling, size, spacing)?;
     Ok(TilingFrame {
@@ -222,20 +219,20 @@ fn valid_size(size: Size) -> bool {
         && size.height.0 > 0.0
 }
 
-fn cell_error(message: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(Span::detached(), message)]
+fn cell_error(key: MessageKey) -> Vec<SourceDiagnostic> {
+    vec![SourceDiagnostic::error_key(Span::detached(), Message::new(key, vec![]))]
 }
 
 fn validate_placement(tiling: &Tiling, size: Size, spacing: Size) -> SourceResult<Point> {
     let pitch_x = size.width.0 + spacing.width.0;
     let pitch_y = size.height.0 + spacing.height.0;
     if !pitch_x.is_finite() || !pitch_y.is_finite() || pitch_x <= 0.0 || pitch_y <= 0.0 {
-        return Err(cell_error("tile pitch must be positive and finite"));
+        return Err(cell_error(MessageKey::TilePitchPositive));
     }
     let x = tiling.offset.x.rel * pitch_x + tiling.offset.x.abs.abs.0;
     let y = tiling.offset.y.rel * pitch_y + tiling.offset.y.abs.abs.0;
     if !x.is_finite() || !y.is_finite() {
-        return Err(cell_error("tile offset must be finite"));
+        return Err(cell_error(MessageKey::TileOffsetFinite));
     }
     Ok(Point { x: Pt(x), y: Pt(y) })
 }
@@ -276,8 +273,8 @@ mod preparation_regressions {
             assert!(paint.is_none());
             assert_eq!(layout.layout_errors.len(), 1);
             assert_eq!(
-                layout.layout_errors[0].message,
-                "tile size must be non-zero and non-infinite"
+                layout.layout_errors[0].described(),
+                "TileSizeNonZero"
             );
         });
     }
@@ -391,8 +388,8 @@ mod preparation_regressions {
             assert!(cell.frame.items.is_empty());
             tile.size = None;
             let errors = prepare_cell(layout, &tile).unwrap_err();
-            assert_eq!(errors[0].message, "tile size must be non-zero");
-            assert_eq!(errors[0].hints, ["try setting the size manually"]);
+            assert_eq!(errors[0].described(), "TileSizeZero");
+            assert_eq!(errors[0].described_hints(), ["TrySettingTileSize"]);
         });
     }
 
@@ -455,7 +452,7 @@ mod preparation_regressions {
                 prepare_cell(layout, &sized(TilingBody::Content(Arc::new(body))))
                     .unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert!(errors[0].message.contains("missing-tile-label"), "{:?}", errors);
+            assert!(errors[0].described().contains("missing-tile-label"), "{:?}", errors);
             assert_eq!(layout.layout_errors, [prior]);
         });
     }
@@ -543,25 +540,25 @@ mod preparation_regressions {
         let cases: [InvalidPlacementCase; 6] = [
             (
                 |t| t.spacing = Some(Size { width: Pt(f64::INFINITY), height: Pt(0.0) }),
-                "tile spacing must be finite",
+                "TileSpacingFinite",
             ),
             (
                 |t| t.spacing = Some(Size { width: Pt(-8.0), height: Pt(0.0) }),
-                "tile pitch must be positive and finite",
+                "TilePitchPositive",
             ),
             (
                 |t| t.offset.x.abs = Length::em(1.0),
-                "tile offset must not be font-relative",
+                "TileOffsetNotFontRelative",
             ),
-            (|t| t.offset.x.rel = f64::NAN, "tile offset must be finite"),
-            (|t| t.offset.x.rel = f64::MAX, "tile offset must be finite"),
-            (|t| t.angle = Angle::rad(f64::INFINITY), "tile angle must be finite"),
+            (|t| t.offset.x.rel = f64::NAN, "TileOffsetFinite"),
+            (|t| t.offset.x.rel = f64::MAX, "TileOffsetFinite"),
+            (|t| t.angle = Angle::rad(f64::INFINITY), "TileAngleFinite"),
         ];
         for (mutate, expected) in cases {
             let mut tile = original.clone();
             mutate(&mut tile);
             let errors = prepare_cell(&mut layout, &tile).unwrap_err();
-            assert_eq!(errors[0].message, expected);
+            assert_eq!(errors[0].described(), expected);
         }
     }
 }

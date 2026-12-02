@@ -1,5 +1,5 @@
 # L0 — compiler/realize/sequences
-Hash do Código: 3dd9da1e
+Hash do Código: c50d724e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/realize/sequences.rs`
@@ -282,3 +282,7 @@ and single-evaluation controls. Validate PDF/HTML separately; build/workspace/
 doctests, strict Clippy/Rustdoc, fmt, V1/V5/V15/V26/reverse and differential
 SARIF without new error/warning. Same resource ceiling. Claim no RAM benefit
 without paired experiment; no suppression to clear gates. No commit/push/release.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the show depth limit is built by `show_rule_depth_exceeded_error`, whose full-error hint is `ShowRuleRecursionCyclic` or `ShowRuleRecursionNonConvergent`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

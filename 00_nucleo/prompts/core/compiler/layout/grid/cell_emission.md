@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 66e9973d
+Hash do Código: 98321d5c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -401,3 +401,7 @@ A header taller than the region is laid out once, may break across regions and d
 D. The row border emission learns whether the previous row is on the same page, so the boundary between two rows is drawn once, folded. With gutters, every cell draws each side with its own resolved side stroke.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`TableHeaderRangesInvalid`, `TableHeaderReplayNoScope`, `TableHeaderReplayFootprintChanged`, `TableHeaderGroupFragmented`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

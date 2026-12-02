@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/grid.md
-//! @prompt-hash 2251f021
+//! @prompt-hash 69ab059d
 //! @layer L1
 //! @updated 2026-11-25
 //!
@@ -15,7 +15,7 @@ use crate::entities::content::Content;
 use crate::entities::elements::grid::{GridChildOrder, GridElem};
 use crate::entities::elements::grid_cell::GridCellElem;
 use crate::entities::engine::Engine;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
 /// Properties that may apply per cell.
@@ -54,20 +54,14 @@ pub(super) fn cell_value(
 /// Applies a per-cell value to a grid cell that does not set it itself.
 fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> SourceResult<()> {
     let span = crate::entities::span::Span::detached();
-    let error = |expected: &str| {
-        vec![SourceDiagnostic::error(
-            span,
-            format!(
-                "expected {expected}, found {}",
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(value)
-            ),
-        )]
+    let error = |expected: &[&str]| {
+        vec![crate::compiler::stdlib::found_diag(span, expected, value)]
     };
     match name {
         "fill" if cell.fill.is_none() => match value {
             Value::Color(color) => cell.fill = Some(color.clone()),
             Value::None | Value::Auto => {}
-            _ => return Err(error("color, gradient, tiling, or none")),
+            _ => return Err(error(&["color", "gradient", "tiling", "none"])),
         },
         // Grid lines package — a per-cell grid stroke is the cell grid
         // specification, so the cell keeps priority only for its own strokes.
@@ -99,13 +93,13 @@ fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> Sourc
         "align" if cell.align.is_none() => match value {
             Value::Align(align) => cell.align = Some(*align),
             Value::Auto | Value::None => {}
-            _ => return Err(error("alignment or auto")),
+            _ => return Err(error(&["alignment", "auto"])),
         },
         "inset" if cell.inset.is_none() => {
             let sides = crate::entities::elements::table_cell::TableCellProperties::style_inset(
                 value,
             )
-            .ok_or_else(|| error("relative length or dictionary"))?;
+            .ok_or_else(|| error(&["relative length", "dictionary"]))?;
             let zero = crate::entities::layout_types::Length::ZERO;
             cell.inset = Some(crate::entities::sides::Sides::new(
                 sides.left.unwrap_or(zero),

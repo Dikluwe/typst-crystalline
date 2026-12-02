@@ -1,5 +1,5 @@
 # L0 — format options
-Hash do Código: 0acf14c9
+Hash do Código: 5f0f0dd1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -41,3 +41,7 @@ Preserve the unit's current rendered content, morphology, causal positions/pages
 Source-origin tests and C2/C/macro collections, builds and lineage are required before certification. Value control C6 covers aliases and delegation for none/auto/float/array/content/length and Value::Type.
 
 Continuous flow under ADR-0127 permits no public signature/trait/field, productive new variant, product default, compatibility break or phase change. L0 precedes tests/implementation; restrict bilateral resealing and require valid V1/V5/V15/V26. Write module controls and confirm behavior before/after. Structural RED is absence of E0004 at all 17 selected points in a core copy with a sentinel variant added only to copied Value. GREEN requires E0004 at every point without stubs and exact removal of the nine selected V16 while preserving all other diagnostics. Require build, workspace suite, strict Clippy, formatting, Rustdoc and lineage under 12 GiB, zero swap and one Cargo job. The global gate remains open while external V16 exist. The parser false positive on explicit None is a separate investigation and must not be hidden in this consumer.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the fail-closed checks of the stored format options are the Crystalline-only keys `InternalOptionExpected`, `InternalPdfStandardUnrecognized` and `InternalPdfStandardsConflict`, and a format rule in a container is `FormatRuleInContainer`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/image.md
-//! @prompt-hash fe6f6c9a
+//! @prompt-hash 3e5c7cc7
 //! @layer L1
 //! @updated 2026-09-27
 
@@ -259,9 +259,14 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             }
             Err(error) => {
                 layouter.layout_errors.push(
-                    crate::entities::source_result::SourceDiagnostic::error(
+                    crate::entities::source_result::SourceDiagnostic::error_key(
                         source.span,
-                        format!("failed to decode image ({error})"),
+                        crate::entities::source_result::Message::new(
+                            crate::entities::source_result::MessageKey::FailedToDecodeImage,
+                            vec![crate::entities::source_result::MessageArg::External(
+                                error.to_string(),
+                            )],
+                        ),
                     ),
                 );
                 return;

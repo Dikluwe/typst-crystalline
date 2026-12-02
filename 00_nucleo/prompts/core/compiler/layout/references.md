@@ -1,5 +1,5 @@
 # L0 — references
-Hash do Código: 0987dea9
+Hash do Código: 9546aa57
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-numbering.toml sha256:35a0a18aa4a83222cca7b82e79a77ec9bf254700b7e133b68d34e9907c4e5cad
@@ -255,3 +255,7 @@ On the page-form reference path, mark use of the whole runtime page snapshot
 before the first page-store read. Preserve existence checks, patterns, rendered
 reference numbering and supplement behavior. Ordinary references keep the
 existing tracked-reader path.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): the reference errors are keyed with the vanilla texts (`LabelOccursMultiple`, `LabelDoesNotExist`, `CannotReferenceText`, `CannotReferenceRaw` and the numbering errors with their hints); `FigureCounterSnapshotUnverified` is a Crystalline-only invariant. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

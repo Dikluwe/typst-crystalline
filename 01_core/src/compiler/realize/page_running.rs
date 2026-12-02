@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/page_running.md
-//! @prompt-hash 54c62452
+//! @prompt-hash 8f0e88d6
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -37,10 +37,7 @@ fn operator_marker(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "internal page operator marker is not callable",
-    )])
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageOperatorMarkerNotCallable, vec![]))])
 }
 
 pub(in crate::compiler) fn operator_capture_token(
@@ -86,10 +83,7 @@ fn context_environment_token(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "internal page context environment token is not callable",
-    )])
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageContextTokenNotCallable, vec![]))])
 }
 
 pub(super) fn insertion_context_styles(styles: &StyleChain) -> StyleChain {
@@ -121,10 +115,7 @@ fn context_transport_token(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        "internal prepared page context token is not callable",
-    )])
+    Err(vec![SourceDiagnostic::error_key(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PreparedPageContextTokenNotCallable, vec![]))])
 }
 
 pub(super) fn transport_context(
@@ -637,22 +628,13 @@ fn require_frame(
     expected: Option<&Arc<()>>,
 ) -> SourceResult<()> {
     let Some(owner) = super::context_occurrences::allocation_owner(ctx) else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "page running requires a retained occurrence frame",
-        )]);
+        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameRequired, vec![]))]);
     };
     let Some(expected) = expected else {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "page running source has no allocation owner",
-        )]);
+        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningNoAllocationOwner, vec![]))]);
     };
     if !Arc::ptr_eq(&owner, expected) {
-        return Err(vec![SourceDiagnostic::error(
-            span,
-            "page running allocation frame belongs to another arena",
-        )]);
+        return Err(vec![SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameOtherArena, vec![]))]);
     }
     Ok(())
 }
@@ -745,10 +727,7 @@ pub fn realize_page_running(
             resolution.body.plan.allocation_owner.as_ref(),
         )?;
         if !request.matches(&resolution.request) {
-            return Err(vec![SourceDiagnostic::error(
-                request.span(),
-                "invalid page running reusable request ownership",
-            )]);
+            return Err(vec![SourceDiagnostic::error_key(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningRequestOwnershipInvalid, vec![]))]);
         }
         for diagnostic in resolution.realization_diagnostics.iter() {
             engine.sink.warn_diagnostic(diagnostic.clone());
@@ -761,10 +740,7 @@ pub fn realize_page_running(
             .source
             .node(request.authority.template)
             .ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    request.span(),
-                    "invalid page running template ownership",
-                )]
+                vec![SourceDiagnostic::error_key(request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
             })?;
     let token = operator_capture_token(&node.content)
         .map(super::context_occurrences::RunningToken::Captured)
@@ -863,10 +839,7 @@ pub fn bind_page_running_content(
         .source
         .node(resolution.request.authority.template)
         .ok_or_else(|| {
-            vec![SourceDiagnostic::error(
-                resolution.request.span(),
-                "invalid page running template ownership",
-            )]
+            vec![SourceDiagnostic::error_key(resolution.request.span(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningTemplateOwnershipInvalid, vec![]))]
         })?;
     let token = operator_capture_token(&node.content)
         .map(super::context_occurrences::RunningToken::Captured)
@@ -1071,8 +1044,8 @@ mod tests {
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].span, resolution.request.span());
         assert_eq!(
-            errors[0].message,
-            "page running allocation frame belongs to another arena"
+            errors[0].described(),
+            "PageRunningFrameOtherArena"
         );
     }
 
@@ -1089,8 +1062,8 @@ mod tests {
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].span, resolution.request.span());
         assert_eq!(
-            errors[0].message,
-            "page running requires a retained occurrence frame"
+            errors[0].described(),
+            "PageRunningFrameRequired"
         );
     }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/font_variations.md
-//! @prompt-hash b2f3f115
+//! @prompt-hash f90982c6
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -17,7 +17,7 @@ use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
-use crate::entities::source_result::SourceDiagnostic;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -41,26 +41,26 @@ impl FontVariations {
         let dict = match value {
             Value::Dict(d) => d,
             other => {
-                return Err(vec![SourceDiagnostic::error(
+                return Err(vec![SourceDiagnostic::error_key(
                     span,
-                    format!(
-                        "expected dictionary, found {}",
-                        vanilla_type_name(other.type_name())
-                    ),
+                    expected_found("dictionary", other),
                 )]);
             }
         };
 
         let mut entries: Vec<([u8; 4], f32)> = Vec::with_capacity(dict.len());
         for (i, (key, val)) in dict.iter().enumerate() {
-            let tag_hint = format!("occurred in tag at index {} (`\"{}\"`)", i, key);
+            let tag_hint = Message::new(
+                MessageKey::TagOccurredAt,
+                vec![MessageArg::Int(i as i64), MessageArg::Text(key.to_string())],
+            );
             let tag = match validate_axis_tag(key) {
                 Ok(t) => t,
-                Err((msg, mut hints)) => {
+                Err((message, mut hints)) => {
                     hints.push(tag_hint);
-                    let mut diag = SourceDiagnostic::error(span, msg);
-                    for h in hints {
-                        diag = diag.with_hint(h);
+                    let mut diag = SourceDiagnostic::error_key(span, message);
+                    for hint in hints {
+                        diag = diag.with_hint_key(hint);
                     }
                     return Err(vec![diag]);
                 }
@@ -69,14 +69,8 @@ impl FontVariations {
                 Value::Int(n) => *n as f32,
                 Value::Float(f) => *f as f32,
                 other => {
-                    let diag = SourceDiagnostic::error(
-                        span,
-                        format!(
-                            "expected float, found {}",
-                            vanilla_type_name(other.type_name())
-                        ),
-                    )
-                    .with_hint(tag_hint);
+                    let diag = SourceDiagnostic::error_key(span, expected_found("float", other))
+                        .with_hint_key(tag_hint);
                     return Err(vec![diag]);
                 }
             };
@@ -178,20 +172,26 @@ fn normalize(mut entries: Vec<([u8; 4], f32)>) -> Vec<([u8; 4], f32)> {
 /// (unicode-segmentation); o cristalino itera `chars()` (a crate não
 /// está na whitelist L1). Difere apenas no hint `found invalid
 /// cluster` para sequências combinantes (ex. `e` + U+0301).
-fn validate_axis_tag(s: &str) -> Result<[u8; 4], (String, Vec<String>)> {
+fn validate_axis_tag(s: &str) -> Result<[u8; 4], (Message, Vec<Message>)> {
     // 1. Apenas ASCII imprimível (0x20..=0x7E).
     if let Some(cluster) = s.chars().find(|c| !(*c as u32 >= 0x20 && *c as u32 <= 0x7E)) {
         return Err((
-            "tag may contain only printable ASCII characters".to_string(),
-            vec![format!("found invalid cluster `\"{}\"`", cluster)],
+            Message::new(MessageKey::TagPrintableAscii, vec![]),
+            vec![Message::new(
+                MessageKey::TagInvalidCluster,
+                vec![MessageArg::Text(cluster.to_string())],
+            )],
         ));
     }
 
     // 2. Comprimento 1..=4 (bytes == chars aqui: ASCII garantido acima).
     if !(1..=4).contains(&s.len()) {
         return Err((
-            "tag must be one to four characters in length".to_string(),
-            vec![format!("found {} characters", s.len())],
+            Message::new(MessageKey::TagLength, vec![]),
+            vec![Message::new(
+                MessageKey::TagCharacterCount,
+                vec![MessageArg::Int(s.len() as i64)],
+            )],
         ));
     }
 
@@ -199,10 +199,7 @@ fn validate_axis_tag(s: &str) -> Result<[u8; 4], (String, Vec<String>)> {
     let mut within_padding = false;
     for (i, &b) in s.as_bytes().iter().enumerate() {
         if (within_padding && b != b' ') || (i == 0 && b == b' ') {
-            return Err((
-                "spaces may only appear as padding following a tag".to_string(),
-                Vec::new(),
-            ));
+            return Err((Message::new(MessageKey::TagSpacePadding, vec![]), Vec::new()));
         }
         within_padding |= b == b' ';
     }
@@ -211,6 +208,17 @@ fn validate_axis_tag(s: &str) -> Result<[u8; 4], (String, Vec<String>)> {
     let mut tag = [b' '; 4];
     tag[..s.len()].copy_from_slice(s.as_bytes());
     Ok(tag)
+}
+
+/// `expected {accepted}, found {type of found}`.
+fn expected_found(accepted: &str, found: &Value) -> Message {
+    Message::new(
+        MessageKey::ExpectedFound,
+        vec![
+            MessageArg::Types(vec![accepted.to_string()]),
+            MessageArg::Type(vanilla_type_name(found.type_name()).to_string()),
+        ],
+    )
 }
 
 /// Nomes de tipo do vanilla nos erros de cast — o `type_name()`
@@ -255,12 +263,12 @@ mod tests {
     fn p836_tag5_erro_verbatim() {
         let v = dict(&[("wgght", Value::Int(1))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "found 5 characters".to_string(),
-                "occurred in tag at index 0 (`\"wgght\"`)".to_string(),
+                "TagCharacterCount(5)".to_string(),
+                "TagOccurredAt(0, wgght)".to_string(),
             ]
         );
     }
@@ -269,12 +277,12 @@ mod tests {
     fn p836_tag_vazia_erro_verbatim() {
         let v = dict(&[("", Value::Int(1))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "found 0 characters".to_string(),
-                "occurred in tag at index 0 (`\"\"`)".to_string(),
+                "TagCharacterCount(0)".to_string(),
+                "TagOccurredAt(0, )".to_string(),
             ]
         );
     }
@@ -283,12 +291,12 @@ mod tests {
     fn p836_tag_nao_ascii_erro_verbatim() {
         let v = dict(&[("wg€t", Value::Int(1))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "tag may contain only printable ASCII characters");
+        assert_eq!(err[0].described(), "TagPrintableAscii");
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "found invalid cluster `\"€\"`".to_string(),
-                "occurred in tag at index 0 (`\"wg€t\"`)".to_string(),
+                "TagInvalidCluster(€)".to_string(),
+                "TagOccurredAt(0, wg€t)".to_string(),
             ]
         );
     }
@@ -297,10 +305,10 @@ mod tests {
     fn p836_tag_espaco_interior_erro_verbatim() {
         let v = dict(&[("w g", Value::Int(1))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "spaces may only appear as padding following a tag");
+        assert_eq!(err[0].described(), "TagSpacePadding");
         assert_eq!(
-            err[0].hints,
-            vec!["occurred in tag at index 0 (`\"w g\"`)".to_string()]
+            err[0].described_hints(),
+            vec!["TagOccurredAt(0, w g)".to_string()]
         );
     }
 
@@ -315,10 +323,10 @@ mod tests {
     fn p836_valor_string_erro_verbatim() {
         let v = dict(&[("wght", Value::Str(EcoString::from("bold")))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "expected float, found string");
+        assert_eq!(err[0].described(), "ExpectedFound(float, string)");
         assert_eq!(
-            err[0].hints,
-            vec!["occurred in tag at index 0 (`\"wght\"`)".to_string()]
+            err[0].described_hints(),
+            vec!["TagOccurredAt(0, wght)".to_string()]
         );
     }
 
@@ -326,8 +334,8 @@ mod tests {
     fn p836_nao_dict_erro_verbatim() {
         let err =
             FontVariations::from_value(&Value::Int(5), Span::detached()).unwrap_err();
-        assert_eq!(err[0].message, "expected dictionary, found integer");
-        assert!(err[0].hints.is_empty());
+        assert_eq!(err[0].described(), "ExpectedFound(dictionary, integer)");
+        assert!(err[0].described_hints().is_empty());
     }
 
     #[test]
@@ -335,10 +343,10 @@ mod tests {
         let v = dict(&[("wght", Value::Int(1)), ("xxxxx", Value::Int(2))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
         assert_eq!(
-            err[0].hints,
+            err[0].described_hints(),
             vec![
-                "found 5 characters".to_string(),
-                "occurred in tag at index 1 (`\"xxxxx\"`)".to_string(),
+                "TagCharacterCount(5)".to_string(),
+                "TagOccurredAt(1, xxxxx)".to_string(),
             ]
         );
     }
@@ -530,10 +538,10 @@ mod tests {
         let errors = FontVariations::from_value(&input, span).unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].span, span);
-        assert_eq!(errors[0].message, "expected float, found boolean");
+        assert_eq!(errors[0].described(), "ExpectedFound(float, boolean)");
         assert_eq!(
-            errors[0].hints,
-            vec!["occurred in tag at index 1 (`\"ital\"`)".to_string()]
+            errors[0].described_hints(),
+            vec!["TagOccurredAt(1, ital)".to_string()]
         );
         let Value::Dict(input) = input else { panic!("expected dictionary") };
         assert_eq!(

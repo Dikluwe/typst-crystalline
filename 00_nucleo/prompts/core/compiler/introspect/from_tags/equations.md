@@ -1,5 +1,5 @@
 # L0 — compiler/introspect/from_tags/equations
-Hash do Código: 94e4436e
+Hash do Código: 6e247024
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -78,3 +78,7 @@ general ordinary Styled reflection, or static-supplement warning obligations.
 ## Acceptance
 
 L1 tests, `cargo build` and `crystalline-lint .` must pass. Do not infer performance gains.
+
+## Diagnostic catalog migration (ADR-0133)
+
+Batch `batch8` (ADR-0133): a numbering callback that returns neither content nor a string reports the vanilla `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

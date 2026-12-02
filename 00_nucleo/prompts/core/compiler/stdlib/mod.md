@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: c872acd1
+Hash do Código: 48a67aa7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -198,3 +198,5 @@ Batch `batch4` removed the helper `err` (no stdlib owner builds text any more) a
 Batch `batch5`: the shared helpers `unexpected_key_diag` (`UnexpectedKey`, `UnexpectedKeyValid`) and `negative_diag` (`NegativeUnsupported`) are added. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The shared helper `message_diag` and `message_diags` turn an already keyed `Message` into diagnostics. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+Batch `batch8` (ADR-0133): `unexpected_keys_diag` renders the singular or plural unexpected-key error (`UnexpectedKeyValid`, `UnexpectedKeysValid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

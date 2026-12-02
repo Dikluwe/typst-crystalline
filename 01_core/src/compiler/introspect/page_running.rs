@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash b46115d6
+//! @prompt-hash 88429b75
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -471,10 +471,7 @@ fn plan_owns_payload(content: &Content) -> bool {
 }
 
 fn invalid_plan(span: Span) -> Vec<crate::entities::source_result::SourceDiagnostic> {
-    vec![crate::entities::source_result::SourceDiagnostic::error(
-        span,
-        "page running source plan could not be verified",
-    )]
+    vec![crate::entities::source_result::SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningPlanUnverified, vec![]))]
 }
 
 /// Reserve explicit identities, including dormant operational templates, without

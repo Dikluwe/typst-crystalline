@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 43e02377
+//! @prompt-hash ebcf8b15
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -4498,7 +4498,7 @@ mod regressions {
         assert!(result.is_err(), "recursão infinita deve Err, não crash");
         let msg = &result.unwrap_err()[0].described();
         assert!(
-            msg.contains("profundidade") || msg.contains("depth"),
+            msg.contains("profundidade") || msg.contains("Depth"),
             "mensagem deve mencionar limite: {:?}",
             msg
         );
@@ -6098,7 +6098,7 @@ mod regressions {
         let msg = &err[0].described();
         assert!(
             msg.contains("profundidade")
-                || msg.contains("depth")
+                || msg.contains("Depth")
                 || msg.contains("chamada"),
             "mensagem deve mencionar profundidade: {:?}",
             msg
@@ -21398,7 +21398,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
         assert!(
-            msg.contains("invalid Unicode codepoint: FFFFFFFF"),
+            msg.contains("InvalidUnicodeCodepoint(FFFFFFFF)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -24249,7 +24249,7 @@ mod regressions {
         let errors = res.unwrap_err();
         assert!(!errors.is_empty());
         let error_msg = &errors[0].described();
-        assert!(error_msg.contains("expected 2 characters, found 3 characters"));
+        assert!(error_msg.contains("ExpectedTwoCharacters(3)"));
     }
 
     // ── P836 (achado #21 de P831) — `variations:` de `#text` ────────────────
@@ -24307,12 +24307,12 @@ mod regressions {
     fn eval_text_variations_tag5_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (wgght: 1))[x]");
         let err = res.expect_err("tag com 5 chars deve falhar");
-        assert_eq!(err[0].described(), "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
             vec![
-                "found 5 characters".to_string(),
-                "occurred in tag at index 0 (`\"wgght\"`)".to_string(),
+                "TagCharacterCount(5)".to_string(),
+                "TagOccurredAt(0, wgght)".to_string(),
             ]
         );
     }
@@ -24322,12 +24322,12 @@ mod regressions {
     fn eval_text_variations_tag_vazia_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"\": 1))[x]");
         let err = res.expect_err("tag vazia deve falhar");
-        assert_eq!(err[0].described(), "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
             vec![
-                "found 0 characters".to_string(),
-                "occurred in tag at index 0 (`\"\"`)".to_string(),
+                "TagCharacterCount(0)".to_string(),
+                "TagOccurredAt(0, )".to_string(),
             ]
         );
     }
@@ -24337,10 +24337,10 @@ mod regressions {
     fn eval_text_variations_valor_string_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (wght: \"bold\"))[x]");
         let err = res.expect_err("valor string deve falhar");
-        assert_eq!(err[0].described(), "expected float, found string");
+        assert_eq!(err[0].described(), "ExpectedFound(float, string)");
         assert_eq!(
             err[0].described_hints(),
-            vec!["occurred in tag at index 0 (`\"wght\"`)".to_string()]
+            vec!["TagOccurredAt(0, wght)".to_string()]
         );
     }
 
@@ -24350,12 +24350,12 @@ mod regressions {
     fn eval_text_variations_nao_ascii_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"wg€t\": 1))[x]");
         let err = res.expect_err("tag não-ASCII deve falhar");
-        assert_eq!(err[0].described(), "tag may contain only printable ASCII characters");
+        assert_eq!(err[0].described(), "TagPrintableAscii");
         assert_eq!(
             err[0].described_hints(),
             vec![
-                "found invalid cluster `\"€\"`".to_string(),
-                "occurred in tag at index 0 (`\"wg€t\"`)".to_string(),
+                "TagInvalidCluster(€)".to_string(),
+                "TagOccurredAt(0, wg€t)".to_string(),
             ]
         );
     }
@@ -24366,10 +24366,10 @@ mod regressions {
     fn eval_text_variations_espaco_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: (\"w g\": 1))[x]");
         let err = res.expect_err("espaço interior deve falhar");
-        assert_eq!(err[0].described(), "spaces may only appear as padding following a tag");
+        assert_eq!(err[0].described(), "TagSpacePadding");
         assert_eq!(
             err[0].described_hints(),
-            vec!["occurred in tag at index 0 (`\"w g\"`)".to_string()]
+            vec!["TagOccurredAt(0, w g)".to_string()]
         );
     }
 
@@ -24379,7 +24379,7 @@ mod regressions {
     fn eval_text_variations_nao_dict_erro_passo_836() {
         let res = eval_variations_p836("#text(variations: 5)[x]");
         let err = res.expect_err("não-dict deve falhar");
-        assert_eq!(err[0].described(), "expected dictionary, found integer");
+        assert_eq!(err[0].described(), "ExpectedFound(dictionary, integer)");
         assert!(err[0].described_hints().is_empty());
     }
 
@@ -24388,12 +24388,12 @@ mod regressions {
     fn eval_set_text_variations_tag5_erro_passo_836() {
         let res = eval_variations_p836("#set text(variations: (wgght: 1))\nOlá");
         let err = res.expect_err("tag com 5 chars na set rule deve falhar");
-        assert_eq!(err[0].described(), "tag must be one to four characters in length");
+        assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
             vec![
-                "found 5 characters".to_string(),
-                "occurred in tag at index 0 (`\"wgght\"`)".to_string(),
+                "TagCharacterCount(5)".to_string(),
+                "TagOccurredAt(0, wgght)".to_string(),
             ]
         );
     }
@@ -31625,11 +31625,11 @@ mod regressions {
     #[test]
     fn custom_costs_set_rejects_invalid_dictionary_and_ratio() {
         for (value, expected) in [
-            ("1", "expected dictionary, found integer"),
-            ("(runt:1,hyphenation:false)", "expected ratio, found boolean"),
+            ("1", "ExpectedFound(dictionary, integer)"),
+            ("(runt:1,hyphenation:false)", "ExpectedFound(ratio, boolean)"),
             (
                 "(other:100%)",
-                "unexpected key \"other\", valid keys are \"hyphenation\", \"runt\", \"widow\", and \"orphan\"",
+                "UnexpectedKeyValid(\"other\", \"hyphenation\", \"runt\", \"widow\", and \"orphan\")",
             ),
         ] {
             let (result, _) = break_policy_eval(&format!("#set text(costs:{value})\nx"));
@@ -32250,7 +32250,7 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         assert!(errors
             .iter()
-            .any(|e| e.described() == "attempted to place a second cell at column 0, row 0"));
+            .any(|e| e.described() == "SecondCellAtPosition(0, 0)"));
     }
 
     #[test]
@@ -32278,10 +32278,10 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         let e = errors
             .iter()
-            .find(|e| e.described() == "cell would conflict with header also spanning row 0")
+            .find(|e| e.described() == "CellConflictsWithHeader(0)")
             .unwrap();
         assert!(!e.span.is_detached());
-        assert_eq!(e.described_hints(), vec!["try moving the cell or the header"]);
+        assert_eq!(e.described_hints(), vec!["TryMovingCellOrHeader"]);
     }
 
     #[test]
@@ -32289,15 +32289,15 @@ mod regressions {
         for (src, message) in [
             (
                 "#table(columns:2,[a],table.cell(colspan:2)[b])",
-                "cell's colspan would cause it to exceed the available column(s)",
+                "CellColspanExceeds",
             ),
             (
                 "#table(columns:2,table.cell(x:0,y:1)[a],table.cell(rowspan:2)[b])",
-                "cell would span a previously placed cell at column 0, row 1",
+                "CellSpansPlacedCell(0, 1)",
             ),
             (
                 "#table(columns:1,[a],table.cell(y:0)[b])",
-                "cell could not be placed in row 0 because it was full",
+                "CellRowFull(0)",
             ),
         ] {
             let world = MockWorld::new(src);
@@ -32432,7 +32432,7 @@ mod regressions {
             let errors = eval_for_test(&world, &world.source).unwrap_err();
             let error = errors
                 .iter()
-                .find(|e| e.described() == "maximum show rule depth exceeded")
+                .find(|e| e.described() == "MaxShowRuleDepth")
                 .unwrap();
             assert!(!error.span.is_detached());
         }
@@ -32465,7 +32465,7 @@ mod regressions {
             let errors = eval_for_test(&world, &world.source).unwrap_err();
             let error = errors
                 .iter()
-                .find(|e| e.described() == "maximum show rule depth exceeded")
+                .find(|e| e.described() == "MaxShowRuleDepth")
                 .unwrap();
             assert_eq!(
                 world.source.span_byte_range(error.span),
@@ -32645,7 +32645,7 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         let error = errors
             .iter()
-            .find(|e| e.described().contains("cell would conflict"))
+            .find(|e| e.described().contains("CellConflictsWithHeader"))
             .unwrap();
         assert!(!error.span.is_detached(), "{errors:?}");
         let range = world.source.span_byte_range(error.span).unwrap();
@@ -32965,7 +32965,7 @@ mod regressions {
             let source = "#let f=[].func()\n#show f:it=>[]\n#([A]+[B])";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].described(), "maximum show rule depth exceeded");
+            assert_eq!(errors[0].described(), "MaxShowRuleDepth");
             let start = source.rfind("[]").unwrap();
             assert_eq!(
                 world.source.span_byte_range(errors[0].span),
@@ -33031,7 +33031,7 @@ mod regressions {
                 "#let f=[].func()\n#show f:it=>f(it.children)\n#([A]+[B])",
             );
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(errors[0].described(), "maximum show rule depth exceeded");
+            assert_eq!(errors[0].described(), "MaxShowRuleDepth");
         }
     }
 

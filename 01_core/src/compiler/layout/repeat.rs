@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/repeat.md
-//! @prompt-hash b5be2649
+//! @prompt-hash 2e970029
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -201,10 +201,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let width = layouter.last_sub_frame_flow_width.min(fill);
     if !fill.is_finite() || !height.is_finite() {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(
-                span,
-                "repeat with no size restrictions",
-            ),
+            crate::entities::source_result::SourceDiagnostic::error_key(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::RepeatUnbounded, vec![])),
         );
         return;
     }
@@ -576,7 +573,7 @@ mod nested_inline_repeat_tests {
         assert!(doc
             .layout_errors
             .iter()
-            .any(|error| error.message == "repeat with no size restrictions"));
+            .any(|error| error.described() == "RepeatUnbounded"));
     }
 
     #[test]
