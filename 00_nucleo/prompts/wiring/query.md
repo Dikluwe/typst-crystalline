@@ -1,5 +1,5 @@
 # L0 — wiring/query
-Hash do Código: b26d7e7f
+Hash do Código: c539a0e3
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/query.rs`
@@ -155,3 +155,9 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 `query` reports keyed errors (`FailedToDetermineCwd`, `FailedToEvaluateSelector`, `FailedToWriteQueryOutput`, the retrieval keys) and the deprecation warning `QueryDeprecated` with the `UseCommandInstead` hint. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: `typst query` passes the selector and evaluation errors as `MessageArg::Joined` messages (key `FailedToEvaluateSelector` or `JoinedMessages`) rendered by L2, instead of English text rendered in the wiring and wrapped as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_query` reads `QueryIntent::locale` and passes it to the error reports, `prepare`, `write_diagnostic_metadata_error`, `CliError::report` and the deprecation warning. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

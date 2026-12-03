@@ -1,5 +1,5 @@
 # L0 — wiring/diagnostics
-Hash do Código: 200eb7c4
+Hash do Código: a4293656
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/diagnostics.rs`
@@ -135,3 +135,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 ## Diagnostic catalog migration (ADR-0133)
 
 `error_report`, `write_error`, `html_experimental_warning` and `bundle_experimental_warning` build the command line's own report lines from keyed messages through L2's `format_cli_report`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`prepare`, `prepare_with_primary`, `format_with_sources`, `error_report`, `write_error`, `html_experimental_warning` and `bundle_experimental_warning` take the `Locale` and pass it to `format_diagnostic`, `format_diagnostic_short`, `format_diagnostic_with_unresolved_traces` and `format_cli_report`. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

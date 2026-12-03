@@ -1,5 +1,5 @@
 # L0 — wiring/info
-Hash do Código: c7d6ebff
+Hash do Código: 08b25071
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/info.rs`
@@ -86,3 +86,9 @@ no suppression or weakened assertion is authorized.
 ## Diagnostic catalog migration (ADR-0133)
 
 `info` reports `UnknownRuntimeFeature`, `FailedToSerializeInfo` and `FailedToWriteInfo` as keyed errors. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_info` reads `InfoIntent::locale` for its write-error report. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

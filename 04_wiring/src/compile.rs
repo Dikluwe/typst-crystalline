@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/compile.md
-//! @prompt-hash de9af37b
+//! @prompt-hash cd7a5bd9
 //! @layer L4
 //! @updated 2026-10-08
 
@@ -127,6 +127,7 @@ pub(super) fn run_compile_observed_with_sessions(
     // P428 (DEBT-59): `full_error` é fiado de RunIntent até L1 pelo caminho
     // interno de L3. O campo mantém default `false` quando a flag não é usada.
     let CompileIntent {
+        locale,
         features,
         input,
         output,
@@ -186,11 +187,12 @@ pub(super) fn run_compile_observed_with_sessions(
 
     if output_format == OutputFormat::Bundle {
         if output == Path::new("-") {
-            diagnostics::write_error(&Message::plain(MessageKey::CannotWriteBundleToStdout), &[])?;
+            diagnostics::write_error(locale, &Message::plain(MessageKey::CannotWriteBundleToStdout), &[])?;
             return Ok((ExitCode::from(2), Ok(vec![input]), None));
         }
         if !features.contains(typst_core::entities::compiler_features::Feature::Bundle) {
             diagnostics::write_error(
+                locale,
                 &Message::plain(MessageKey::BundleExportRequiresFeatureFlag),
                 &[Message::plain(MessageKey::BundleExportExperimental)],
             )?;
@@ -215,6 +217,7 @@ pub(super) fn run_compile_observed_with_sessions(
             || report_status(ExitCode::from(1), false),
             || {
                 diagnostics::write_error(
+                    locale,
                     &Message::plain(MessageKey::CannotEnablePdfTagsWithPageRange),
                     &[],
                 )
@@ -268,11 +271,12 @@ pub(super) fn run_compile_observed_with_sessions(
                         );
                         if with_hint {
                             diagnostics::write_error(
+                                locale,
                                 &message,
                                 &[Message::plain(MessageKey::PagesImplyPdfTaggedFalse)],
                             )?;
                         } else {
-                            diagnostics::write_error(&message, &[])?;
+                            diagnostics::write_error(locale, &message, &[])?;
                         }
 
                         Ok(())
@@ -296,7 +300,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     report_in_order(
                         || report_status(ExitCode::from(1), false),
                         || {
-                            diagnostics::write_error(&diag.message, &diag.hints)?;
+                            diagnostics::write_error(locale, &diag.message, &diag.hints)?;
 
                             Ok(())
                         },
@@ -319,6 +323,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     || {
                         if error.kind() == std::io::ErrorKind::NotFound {
                             diagnostics::write_error(
+                                locale,
                                 &Message::new(
                                     MessageKey::RootDirectoryNotFound,
                                     vec![MessageArg::Text(root.display().to_string())],
@@ -327,6 +332,7 @@ pub(super) fn run_compile_observed_with_sessions(
                             )?;
                         } else {
                             diagnostics::write_error(
+                                locale,
                                 &Message::external(error.to_string()),
                                 &[],
                             )?;
@@ -345,6 +351,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     || report_status(ExitCode::from(2), false),
                     || {
                         diagnostics::write_error(
+                            locale,
                             &Message::new(
                                 MessageKey::FailedToReadStdin,
                                 vec![diagnostics::os_error(&error)],
@@ -363,6 +370,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     || report_status(ExitCode::from(1), false),
                     || {
                         diagnostics::write_error(
+                            locale,
                             &Message::plain(MessageKey::FileInvalidUtf8),
                             &[Message::plain(MessageKey::FileWithoutExtensionHint)],
                         )?;
@@ -388,6 +396,7 @@ pub(super) fn run_compile_observed_with_sessions(
                     || report_status(ExitCode::from(2), false),
                     || {
                         diagnostics::write_error(
+                            locale,
                             &Message::new(
                                 MessageKey::InputPathNeedsFileName,
                                 vec![MessageArg::Text(input.display().to_string())],
@@ -425,7 +434,7 @@ pub(super) fn run_compile_observed_with_sessions(
                 };
                 report_in_order(
                     || report_status(ExitCode::from(code), false),
-                    || diagnostics::write_error(&message, &[]),
+                    || diagnostics::write_error(locale, &message, &[]),
                 )?;
                 return Ok((ExitCode::from(code), Ok(vec![input]), None));
             }
@@ -451,12 +460,12 @@ pub(super) fn run_compile_observed_with_sessions(
             report_in_order(
                 || report_status(ExitCode::from(2), false),
                 || {
-                    diagnostics::write_error(&e.message(), &[])
+                    diagnostics::write_error(locale, &e.message(), &[])
                 },
             )?;
             let dependencies = world.dependencies();
             if let Err(error) = &dependencies {
-                diagnostics::write_error(&metadata_error(error), &[])?;
+                diagnostics::write_error(locale, &metadata_error(error), &[])?;
             }
             return Ok((ExitCode::from(2), dependencies, None));
         }
@@ -658,13 +667,13 @@ pub(super) fn run_compile_observed_with_sessions(
     };
     let dependencies = world.dependencies();
     let (error_text, mut diagnostic_errors) = match &result {
-        Err(errors) => diagnostics::prepare(&world, errors, &input, colored, short),
+        Err(errors) => diagnostics::prepare(&world, errors, &input, colored, short, locale),
         Ok(_) => (String::new(), Vec::new()),
     };
     let warnings: Vec<_> = cli_warnings.into_iter().chain(warnings).collect();
     let has_warnings = !warnings.is_empty();
     let (warning_text, warning_errors) =
-        diagnostics::prepare(&world, &warnings, &input, colored, short);
+        diagnostics::prepare(&world, &warnings, &input, colored, short, locale);
     diagnostic_errors.extend(warning_errors);
     let mut operational_error = None;
 
@@ -691,6 +700,7 @@ pub(super) fn run_compile_observed_with_sessions(
                 };
                 if let Err(e) = write_result {
                     operational_error = Some(diagnostics::error_report(
+                        locale,
                         &Message::new(
                             MessageKey::FailedToWriteOutput,
                             vec![
@@ -703,6 +713,7 @@ pub(super) fn run_compile_observed_with_sessions(
                 } else if let Some(path) = timings_json.as_ref() {
                     if let Err(e) = std::fs::write(path, timings.to_json()) {
                         operational_error = Some(diagnostics::error_report(
+                            locale,
                             &Message::new(
                                 MessageKey::FailedToWriteTimings,
                                 vec![
@@ -731,6 +742,7 @@ pub(super) fn run_compile_observed_with_sessions(
                 if let Some(path) = timings_json.as_ref() {
                     if let Err(e) = std::fs::write(path, timings.to_json()) {
                         operational_error = Some(diagnostics::error_report(
+                            locale,
                             &Message::new(
                                 MessageKey::FailedToWriteTimings,
                                 vec![
@@ -755,7 +767,7 @@ pub(super) fn run_compile_observed_with_sessions(
             operational_error = Some(
                 errors
                     .iter()
-                    .map(|error| diagnostics::error_report(&metadata_error(error), &[]))
+                    .map(|error| diagnostics::error_report(locale, &metadata_error(error), &[]))
                     .collect::<String>(),
             );
             ExitCode::from(2)
@@ -767,10 +779,10 @@ pub(super) fn run_compile_observed_with_sessions(
         || {
             diagnostics::write_stderr(&error_text)?;
             if emit_html_experimental_warning {
-                diagnostics::write_stderr(&diagnostics::html_experimental_warning())?;
+                diagnostics::write_stderr(&diagnostics::html_experimental_warning(locale))?;
             }
             if output_format == OutputFormat::Bundle {
-                diagnostics::write_stderr(&diagnostics::bundle_experimental_warning())?;
+                diagnostics::write_stderr(&diagnostics::bundle_experimental_warning(locale))?;
             }
             diagnostics::write_stderr(&warning_text)?;
             if let Some(error) = operational_error {
@@ -810,6 +822,7 @@ pub(super) fn run_compile_observed_with_sessions(
         let outputs = (exit_code == ExitCode::SUCCESS).then_some(written_outputs.as_slice());
         if let Err(error) = write_deps(path, *format, &root, inputs, outputs) {
             diagnostics::write_error(
+                locale,
                 &Message::new(
                     MessageKey::FailedToWriteDependencies,
                     vec![
@@ -963,7 +976,7 @@ mod tests {
             "\n",
         );
         assert_eq!(
-            super::diagnostics::html_experimental_warning().as_bytes(),
+            super::diagnostics::html_experimental_warning(typst_shell::catalog::Locale::En).as_bytes(),
             expected.as_bytes()
         );
     }

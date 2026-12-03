@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/eval.md
-//! @prompt-hash 0d8b929f
+//! @prompt-hash 6bc86a33
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -15,12 +15,14 @@ use typst_infra::world::SystemWorld;
 use typst_shell::cli::{self, EvalIntent};
 
 pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
+    let locale = intent.locale;
     let html = intent.target == typst_shell::cli::EvalTarget::Html;
     // ref: lab/typst-original/crates/typst-cli/src/eval.rs
     if html
         && !intent.features.contains(typst_core::entities::compiler_features::Feature::Html)
     {
         write_error(
+            locale,
             &Message::plain(MessageKey::HtmlExportRequiresFeatureFlag),
             &[
                 Message::plain(MessageKey::HtmlExportUnderDevelopment),
@@ -34,7 +36,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
         return Ok(ExitCode::from(1));
     }
     if html && intent.input.is_some() {
-        write_error(&Message::plain(MessageKey::EvalInSupportsOnlyPaged), &[])?;
+        write_error(locale, &Message::plain(MessageKey::EvalInSupportsOnlyPaged), &[])?;
         return Ok(ExitCode::from(2));
     }
     if let Some(timestamp) = intent.creation_timestamp {
@@ -62,6 +64,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
             let mut text = String::new();
             if let Err(error) = std::io::stdin().lock().read_to_string(&mut text) {
                 write_error(
+                    locale,
                     &Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]),
                     &[],
                 )?;
@@ -71,6 +74,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                 Ok(root) => root,
                 Err(error) => {
                     write_error(
+                        locale,
                         &Message::new(MessageKey::FailedToAcquireCwd, vec![diagnostics::os_error(&error)]),
                         &[],
                     )?;
@@ -81,7 +85,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
             let source = match world.source(world.main()) {
                 Ok(source) => source,
                 Err(error) => {
-                    write_error(&error.message(), &[])?;
+                    write_error(locale, &error.message(), &[])?;
                     return Ok(ExitCode::from(2));
                 }
             };
@@ -94,6 +98,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                 .unwrap_or(Path::new("."));
             let Some(name) = path.file_name() else {
                 write_error(
+                    locale,
                     &Message::new(
                         MessageKey::InputPathNeedsFileName,
                         vec![MessageArg::Text(path.display().to_string())],
@@ -132,14 +137,14 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                         }
                         typst_infra::world::SystemWorldError::Io(_) => (2, error.message()),
                     };
-                    write_error(&message, &[])?;
+                    write_error(locale, &message, &[])?;
                     return Ok(ExitCode::from(code));
                 }
             };
             let source = match world.source(world.main()) {
                 Ok(source) => source,
                 Err(error) => {
-                    write_error(&error.message(), &[])?;
+                    write_error(locale, &error.message(), &[])?;
                     return Ok(ExitCode::from(2));
                 }
             };
@@ -150,6 +155,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
         Ok(source) => source,
         Err(error) => {
             write_error(
+                locale,
                 &Message::new(
                     MessageKey::FailedToAcquireExpressionSource,
                     vec![diagnostics::file_error(&error)],
@@ -180,6 +186,7 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
             Path::new("<input-expression>"),
             intent.colored,
             short,
+            locale,
             Some(&eval_source),
         ),
         Ok(_) => (String::new(), Vec::new()),
@@ -190,16 +197,17 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
         Path::new("<input-expression>"),
         intent.colored,
         short,
+        locale,
         Some(&eval_source),
     );
     metadata_errors.extend(warning_errors);
     write_stderr(&format!("{error_text}{warning_text}"))?;
     if html {
-        write_stderr(&diagnostics::html_experimental_warning())?;
+        write_stderr(&diagnostics::html_experimental_warning(locale))?;
     }
     if !metadata_errors.is_empty() {
         for error in metadata_errors {
-            super::query::write_diagnostic_metadata_error(&error)?;
+            super::query::write_diagnostic_metadata_error(locale, &error)?;
         }
         return Ok(ExitCode::from(2));
     }
@@ -210,12 +218,13 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     let bytes = match cli::serialize_eval(&value, intent.format, intent.pretty) {
         Ok(bytes) => bytes,
         Err(error) => {
-            write_stderr(&error.report())?;
+            write_stderr(&error.report(locale))?;
             return Ok(ExitCode::from(1));
         }
     };
     if let Err(error) = std::io::stdout().lock().write_all(&bytes) {
         write_error(
+            locale,
             &Message::new(MessageKey::FailedToWriteEvalOutput, vec![diagnostics::os_error(&error)]),
             &[],
         )?;

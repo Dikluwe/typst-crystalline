@@ -1,5 +1,5 @@
 # L0 — wiring/watch
-Hash do Código: 585b7630
+Hash do Código: 14decafd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-product-reuse.toml sha256:69dd4f797e17336227f56e038f9d833a0c6eff81bfc8e6beef4cf268fec27430
@@ -360,3 +360,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 ## Diagnostic catalog migration (ADR-0133)
 
 `watch` reports keyed errors (`WatchRequiresFileOutput`, `FailedToStartLocalServer`, `FailedToFinalizeWatchDependencies`, `FailedToReplaceAtomically`, `FailedToDiscardWatchStaging`). The `watching at ...` status line is progress output, not a message. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_watch` reads `WatchIntent::compile.locale`; `failed_publication` takes the `Locale` for its error reports. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

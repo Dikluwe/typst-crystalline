@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/info.md
-//! @prompt-hash 946a73b2
+//! @prompt-hash aef84c0c
 //! @layer L4
 //! @updated 2026-09-26
 
@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use typst_shell::cli::{self, InfoFormat, InfoIntent};
 
 pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
+    let locale = intent.locale;
     use std::collections::BTreeMap;
     use typst_core::entities::version::PARITY_VERSION;
     use typst_shell::info::{
@@ -31,6 +32,7 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
             "a11y-extras" => features.a11y_extras = true,
             "bundle" => features.bundle = true,
             _ => write_error(
+                locale,
                 &Message::new(MessageKey::UnknownRuntimeFeature, vec![MessageArg::Text(feature.to_string())]),
                 &[],
             )?,
@@ -73,6 +75,7 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
                 Ok(output) => output,
                 Err(error) => {
                     write_error(
+                        locale,
                         &Message::new(MessageKey::FailedToSerializeInfo, vec![MessageArg::External(error.to_string())]),
                         &[],
                     )?;
@@ -84,6 +87,7 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
     };
     if let Err(error) = std::io::stdout().lock().write_all(&output) {
         write_error(
+            locale,
             &Message::new(MessageKey::FailedToWriteInfo, vec![diagnostics::os_error(&error)]),
             &[],
         )?;

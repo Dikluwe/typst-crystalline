@@ -1,5 +1,5 @@
 # L0 — wiring/compile
-Hash do Código: 8da16cff
+Hash do Código: 15db507e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -453,3 +453,9 @@ The `--pdf-standard` conflict diagnostic is rendered through `typst_shell::diagn
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The CLI warnings (`--make-deps` deprecated, `--pages` implies untagged and its hints) are keyed messages with the vanilla text. The error, warning and hint lines of `compile` are keyed (`CannotWriteBundleToStdout`, `CannotEnablePdfTagsWithPageRange`, `CannotDisablePdfTagsForStandard` with `PagesImplyPdfTaggedFalse`, `RootDirectoryNotFound`, `FailedToReadStdin`, `FileInvalidUtf8` with `FileWithoutExtensionHint`, `InputPathNeedsFileName`, `InputFileNotFound`, `FailedToWriteOutput`, `FailedToWriteTimings`, `FailedToWriteDependencies`, `FailedToAcquireMetadata`); a main source that cannot be loaded prints the language's `FileError` text instead of its Rust `Debug` form. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_compile_observed_with_sessions` reads `CompileIntent::locale` and passes it to every `diagnostics::write_error`, `error_report`, `prepare` and experimental-warning call. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli.md
-//! @prompt-hash 875ffb4c
+//! @prompt-hash 01d30f9a
 //! @layer L2
 //! @updated 2026-11-10
 //!
@@ -31,6 +31,8 @@ use typst_core::entities::document_format_options::{PageRange, PageRanges, PdfSt
 use typst_core::entities::elements::math_attach::MathAttachSlot;
 use typst_core::entities::source_result::{Message, MessageArg, MessageKey, Severity};
 use typst_core::entities::value::Value;
+
+use crate::catalog::Locale;
 
 /// Separador de paths em env vars estilo `PATH` (Passo 123).
 ///
@@ -166,7 +168,7 @@ mod p1500_font_path_tests {
             panic!("P1500: compile esperado");
         };
         let intent =
-            compile_intent(args.compile, HtmlSerialization::Crystalline, false, None);
+            compile_intent(args.compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(
             intent.font_paths,
             vec![PathBuf::from(first), PathBuf::from(second), PathBuf::from(first)]
@@ -231,6 +233,27 @@ pub enum DiagnosticFormat {
     #[default]
     Human,
     Short,
+}
+
+/// The language of the compiler's messages (`--locale`; ADR-0133 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+pub enum LocaleArg {
+    /// The vanilla text.
+    #[default]
+    #[value(name = "en")]
+    En,
+    /// Brazilian Portuguese.
+    #[value(name = "pt-BR")]
+    PtBr,
+}
+
+impl From<LocaleArg> for Locale {
+    fn from(value: LocaleArg) -> Self {
+        match value {
+            LocaleArg::En => Locale::En,
+            LocaleArg::PtBr => Locale::PtBr,
+        }
+    }
 }
 
 /// Format of the `--deps` file.
@@ -333,6 +356,18 @@ struct Args {
     /// Add a custom certificate authority for HTTPS downloads.
     #[arg(long = "cert", value_name = "PATH", global = true)]
     cert_path: Option<PathBuf>,
+
+    /// The language of the compiler's messages (`en` or `pt-BR`).
+    #[arg(
+        long = "locale",
+        env = "TYPST_LOCALE",
+        value_name = "LOCALE",
+        value_enum,
+        ignore_case = true,
+        default_value_t,
+        global = true
+    )]
+    locale: LocaleArg,
 }
 
 /// **P1468** — newtype de L2 que hospeda `impl FromStr` para `--pages`,
@@ -351,10 +386,7 @@ pub struct ArgumentError(MessageKey);
 
 impl std::fmt::Display for ArgumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&crate::diagnostic::render_message(
-            &Message::plain(self.0),
-            crate::diagnostic::Locale::En,
-        ))
+        f.write_str(&crate::catalog::render_message(&Message::plain(self.0), Locale::En))
     }
 }
 
@@ -794,6 +826,8 @@ pub enum EvalFormat {
 /// L4 consome directamente sem conhecer clap ou env vars.
 #[derive(Debug, Clone)]
 pub struct CompileIntent {
+    /// The language of the compiler's messages (`--locale`).
+    pub locale: Locale,
     pub features: typst_core::entities::compiler_features::Features,
     pub input: PathBuf,
     pub output: PathBuf,
@@ -864,6 +898,7 @@ pub struct CompileIntent {
 
 #[derive(Debug)]
 pub struct EvalIntent {
+    pub locale: Locale,
     pub expression: String,
     pub input: Option<PathBuf>,
     pub format: EvalFormat,
@@ -883,6 +918,7 @@ pub struct EvalIntent {
 
 #[derive(Debug)]
 pub struct QueryIntent {
+    pub locale: Locale,
     pub input: PathBuf,
     pub selector: String,
     pub field: Option<String>,
@@ -931,6 +967,7 @@ pub fn query_deprecation_hint(intent: &QueryIntent) -> Message {
 
 #[derive(Debug)]
 pub struct FontsIntent {
+    pub locale: Locale,
     pub font_paths: Vec<PathBuf>,
     pub include_system: bool,
     pub include_embedded: bool,
@@ -939,11 +976,13 @@ pub struct FontsIntent {
 
 #[derive(Debug)]
 pub struct CompletionsIntent {
+    pub locale: Locale,
     pub shell: CompletionShell,
 }
 
 #[derive(Debug)]
 pub struct InfoIntent {
+    pub locale: Locale,
     pub format: Option<InfoFormat>,
     pub pretty: bool,
     pub cert_path: Option<PathBuf>,
@@ -951,6 +990,7 @@ pub struct InfoIntent {
 
 #[derive(Debug)]
 pub struct InitIntent {
+    pub locale: Locale,
     pub template: String,
     pub directory: Option<PathBuf>,
     pub cert_path: Option<PathBuf>,
@@ -985,12 +1025,14 @@ pub fn parse() -> RunIntent {
     let args = Args::parse_from(normalize_legacy_args(std::env::args_os()));
     let colored = resolve_colored(&args.color);
     let cert_path = resolve_cert_path(args.cert_path, std::env::var_os("TYPST_CERT"));
+    let locale = Locale::from(args.locale);
     match args.command {
         Command::Compile(compile) => RunIntent::Compile(compile_intent(
             compile.compile,
             compile.html_serialization,
             colored,
             cert_path,
+            locale,
         )),
         Command::Watch(watch) => RunIntent::Watch(WatchIntent {
             compile: compile_intent(
@@ -998,12 +1040,14 @@ pub fn parse() -> RunIntent {
                 HtmlSerialization::Crystalline,
                 colored,
                 cert_path,
+                locale,
             ),
             no_serve: watch.no_serve,
             no_reload: watch.no_reload,
             port: watch.port,
         }),
         Command::Eval(eval) => RunIntent::Eval(EvalIntent {
+            locale,
             features: resolve_features(&eval.features),
             expression: eval.expression,
             input: eval.input,
@@ -1016,30 +1060,34 @@ pub fn parse() -> RunIntent {
             include_embedded_fonts: !eval.world.ignore_embedded_fonts,
             creation_timestamp: eval.world.creation_timestamp,
             root: eval.root,
-            inputs: parse_inputs(&eval.inputs),
+            inputs: parse_inputs(&eval.inputs, locale),
             font_paths: eval.font_paths.into_iter().flatten().collect(),
             target: eval.target,
         }),
         Command::Fonts(fonts) => RunIntent::Fonts(FontsIntent {
+            locale,
             font_paths: fonts.font_paths.into_iter().flatten().collect(),
             include_system: !fonts.ignore_system_fonts,
             include_embedded: !fonts.ignore_embedded_fonts,
             variants: fonts.variants,
         }),
         Command::Completions(args) => {
-            RunIntent::Completions(CompletionsIntent { shell: args.shell })
+            RunIntent::Completions(CompletionsIntent { locale, shell: args.shell })
         }
         Command::Info(args) => RunIntent::Info(InfoIntent {
+            locale,
             format: args.format,
             pretty: args.pretty,
             cert_path,
         }),
         Command::Init(args) => RunIntent::Init(InitIntent {
+            locale,
             template: args.template,
             directory: args.directory,
             cert_path,
         }),
         Command::Query(query) => RunIntent::Query(QueryIntent {
+            locale,
             input: query.input,
             selector: query.selector,
             field: query.field,
@@ -1072,8 +1120,8 @@ fn write_argument_error_to(
     out.flush()
 }
 
-fn exit_argument_error(message: &Message) -> ! {
-    let report = crate::diagnostic::format_cli_report(Severity::Error, message, &[]);
+fn exit_argument_error(message: &Message, locale: Locale) -> ! {
+    let report = crate::diagnostic::format_cli_report(Severity::Error, message, &[], locale);
     let stderr = std::io::stderr();
     let mut out = stderr.lock();
     if let Err(_error) = write_argument_error_to(&mut out, &report) {
@@ -1087,6 +1135,7 @@ fn compile_intent(
     html_serialization: HtmlSerialization,
     colored: bool,
     cert_path: Option<PathBuf>,
+    locale: Locale,
 ) -> CompileIntent {
     let input = args.input.unwrap_or_else(|| {
         Args::command()
@@ -1129,12 +1178,12 @@ fn compile_intent(
     // P617 — validar UUID antes de converter para bytes; erro claro em L2.
     let document_id = args.document_id.as_deref().and_then(parse_uuid_bytes);
     if args.document_id.is_some() && document_id.is_none() {
-        exit_argument_error(&Message::plain(MessageKey::InvalidDocumentId));
+        exit_argument_error(&Message::plain(MessageKey::InvalidDocumentId), locale);
     }
 
     // P694 — validar `--input chave=valor` (split no primeiro `=`; chave não
     // vazia). Erro claro em L2 (exit 2) em entrada mal formada.
-    let inputs = parse_inputs(&args.inputs);
+    let inputs = parse_inputs(&args.inputs, locale);
     let make_deps_deprecated = args.make_deps.is_some();
     let deps = args
         .deps
@@ -1142,6 +1191,7 @@ fn compile_intent(
         .or_else(|| args.make_deps.map(|path| (path, DepsFormat::Make)));
 
     CompileIntent {
+        locale,
         features: resolve_features(&args.features),
         input,
         output,
@@ -1178,16 +1228,19 @@ fn compile_intent(
 
 /// P694 — validates `--input key=value` (split at the first `=`; the key is
 /// not empty). A malformed entry exits 2 in L2.
-fn parse_inputs(raw: &[String]) -> Vec<(String, String)> {
+fn parse_inputs(raw: &[String], locale: Locale) -> Vec<(String, String)> {
     let mut inputs: Vec<(String, String)> = Vec::with_capacity(raw.len());
     for entry in raw {
         match parse_input_entry(entry) {
             Some(pair) => inputs.push(pair),
             None => {
-                exit_argument_error(&Message::new(
-                    MessageKey::InvalidInputEntry,
-                    vec![MessageArg::Text(entry.clone())],
-                ));
+                exit_argument_error(
+                    &Message::new(
+                        MessageKey::InvalidInputEntry,
+                        vec![MessageArg::Text(entry.clone())],
+                    ),
+                    locale,
+                );
             }
         }
     }
@@ -1249,16 +1302,22 @@ impl CliError {
         Self { message, hints: Vec::new(), bare_hints: false }
     }
 
-    /// The error as the English lines L4 writes to stderr.
-    pub fn report(&self) -> String {
+    /// The error as the lines L4 writes to stderr, in `locale`.
+    pub fn report(&self, locale: Locale) -> String {
         if !self.bare_hints {
-            return crate::diagnostic::format_cli_report(Severity::Error, &self.message, &self.hints);
+            return crate::diagnostic::format_cli_report(
+                Severity::Error,
+                &self.message,
+                &self.hints,
+                locale,
+            );
         }
-        let mut out = crate::diagnostic::format_cli_report(Severity::Error, &self.message, &[]);
+        let mut out =
+            crate::diagnostic::format_cli_report(Severity::Error, &self.message, &[], locale);
         for hint in &self.hints {
             out.push_str(&format!(
                 "hint: {}\n",
-                crate::diagnostic::render_message(hint, crate::diagnostic::Locale::En)
+                crate::catalog::render_message(hint, locale)
             ));
         }
         out
@@ -2940,7 +2999,7 @@ mod tests {
         let value = Value::Symbol(Symbol::new("❤️", "heart"));
         let error = serialize_eval(&value, EvalFormat::Raw, false).unwrap_err();
         assert_eq!(
-            error.report(),
+            error.report(Locale::En),
             "error: cannot print symbol in raw format\nhint: `--format=raw` only supports strings and bytes\n"
         );
     }
@@ -3096,7 +3155,7 @@ mod tests {
         assert_eq!(serialize_eval(&value, EvalFormat::Yaml, false).unwrap(), yaml);
         assert_eq!(serialize_eval(&value, EvalFormat::Yaml, true).unwrap(), yaml);
         assert_eq!(
-            serialize_eval(&value, EvalFormat::Raw, false).unwrap_err().report(),
+            serialize_eval(&value, EvalFormat::Raw, false).unwrap_err().report(Locale::En),
             "error: cannot print content in raw format\nhint: `--format=raw` only supports strings and bytes\n"
         );
         assert_eq!(
@@ -3171,7 +3230,7 @@ mod tests {
             };
             assert_eq!(compile.pdf_tagged, expected);
             let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
             assert_eq!(intent.pdf_tagged, expected);
         }
     }
@@ -3465,11 +3524,11 @@ mod tests {
                 true,
                 false
             )
-            .unwrap_err().report(),
+            .unwrap_err().report(Locale::En),
             "error: no such field found for element\n"
         );
         assert_eq!(
-            serialize_query(&[], None, true, false).unwrap_err().report(),
+            serialize_query(&[], None, true, false).unwrap_err().report(Locale::En),
             "error: expected exactly one element, found 0\n"
         );
     }
@@ -3517,21 +3576,21 @@ mod tests {
     fn p1468_pages_absent_is_none_in_args_and_intent() {
         let compile = compile_args_for(&["typst", "compile", "in.typ"]);
         assert_eq!(compile.pages, None);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(intent.pages, None);
     }
 
     #[test]
     fn p1468_pages_single_token_parses_single_page_range() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(intent.pages, Some(single_page_ranges(3)));
     }
 
     #[test]
     fn p1468_pages_closed_range_parses_start_and_end() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=2-5"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -3544,7 +3603,7 @@ mod tests {
     #[test]
     fn p1468_pages_open_at_end_parses_start_only() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3-"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -3557,7 +3616,7 @@ mod tests {
     #[test]
     fn p1468_pages_open_at_start_parses_end_only() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=-2"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -3570,7 +3629,7 @@ mod tests {
     #[test]
     fn p1468_pages_multiple_tokens_with_space_are_trimmed() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=1, 2"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![
@@ -3592,7 +3651,7 @@ mod tests {
             let compile = compile_args_for(&["typst", command, "in.typ", "--pages=2"]);
             assert!(compile.pages.is_some(), "{command}");
             let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
             assert_eq!(intent.pages, Some(single_page_ranges(2)), "{command}");
         }
     }
@@ -3637,7 +3696,7 @@ mod tests {
     fn p1469_pdf_standard_absent_is_empty_in_args_and_intent() {
         let compile = compile_args_for(&["typst", "compile", "in.typ"]);
         assert!(compile.pdf_standard.is_empty());
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert!(intent.pdf_standard.is_empty());
     }
 
@@ -3646,7 +3705,7 @@ mod tests {
         let compile =
             compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b"]);
         assert_eq!(compile.pdf_standard.len(), 1);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b]);
     }
 
@@ -3654,7 +3713,7 @@ mod tests {
     fn p1469_pdf_standard_multiple_names_comma_separated_parses_in_order() {
         let compile =
             compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b,ua-1"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
         assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b, PdfStandard::Ua1]);
     }
 
@@ -3694,7 +3753,7 @@ mod tests {
                 compile_args_for(&["typst", command, "in.typ", "--pdf-standard=a-4"]);
             assert_eq!(compile.pdf_standard.len(), 1, "{command}");
             let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None);
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
             assert_eq!(intent.pdf_standard, vec![PdfStandard::A4], "{command}");
         }
     }
@@ -3716,7 +3775,7 @@ mod tests {
                 _ => panic!("compile/watch esperado"),
             };
             let intent =
-                compile_intent(args, HtmlSerialization::Crystalline, false, None);
+                compile_intent(args, HtmlSerialization::Crystalline, false, None, Locale::En);
             assert!(intent.features.contains(Feature::Bundle), "{command}");
             assert!(intent.features.contains(Feature::Html), "{command}");
             assert!(intent.features.contains(Feature::A11yExtras), "{command}");
@@ -3759,13 +3818,11 @@ mod warnings_cli_hint_tests {
             format: QueryFormat::Json,
             colored: false,
             cert_path: None,
+            locale: Locale::En,
         }
     }
     fn hint_text(query: &QueryIntent) -> String {
-        crate::diagnostic::render_message(
-            &query_deprecation_hint(query),
-            crate::diagnostic::Locale::En,
-        )
+        crate::catalog::render_message(&query_deprecation_hint(query), Locale::En)
     }
 
     #[test]
@@ -4259,7 +4316,7 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(),
+                .unwrap_err().report(Locale::En),
                 "error: no such field found for element\n"
             );
             let result = serialize_query_with_format(
@@ -4416,12 +4473,12 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(),
+                .unwrap_err().report(Locale::En),
                 "error: expected exactly one element, found 2\n"
             );
             assert_eq!(
                 serialize_query_with_format(&[], Some("missing"), true, false, format)
-                    .unwrap_err().report(),
+                    .unwrap_err().report(Locale::En),
                 "error: expected exactly one element, found 0\n"
             );
             assert_eq!(
@@ -4432,7 +4489,7 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(),
+                .unwrap_err().report(Locale::En),
                 "error: no such field found for element\n"
             );
         }

@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: bb3a217a
+Hash do Código: 5e441631
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -384,3 +384,9 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 Module `domain_contracts_pilot`: each `reference` probe of the `int`, `float` and `range` contracts, including the rejection-order probes, with the message and hints of the pinned vanilla. `int(decimal("1e30"))` is excluded: it stops in `decimal()`, another owner.
 
 Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contracts-pilot-2026-12-01.pt-BR.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+Module `message_locale_mode`: the default and `--locale en` keep the English text and are equal to `TYPST_LOCALE=en`; `--locale pt-BR` and `pt-br` and `TYPST_LOCALE=pt-BR` print the Portuguese message with the same source excerpt; the flag overrides the variable; the `short` diagnostic format and the CLI's own errors use the locale; an unknown value, in the flag or the variable, is a clap value error with exit 2.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

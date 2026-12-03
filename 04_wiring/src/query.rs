@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/query.md
-//! @prompt-hash d50ffa1f
+//! @prompt-hash 153f16dd
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -16,16 +16,18 @@ use typst_infra::world::{SystemWorld, SystemWorldError};
 use typst_shell::cli::{self, QueryIntent};
 
 pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
+    let locale = intent.locale;
     let (world, source) = if intent.input == Path::new("-") {
         let mut text = String::new();
         if let Err(error) = std::io::stdin().lock().read_to_string(&mut text) {
-            write_error(&Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]), &[])?;
+            write_error(locale, &Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]), &[])?;
             return Ok(ExitCode::from(2));
         }
         let root = match std::env::current_dir() {
             Ok(root) => root,
             Err(error) => {
                 write_error(
+                    locale,
                     &Message::new(MessageKey::FailedToDetermineCwd, vec![diagnostics::os_error(&error)]),
                     &[],
                 )?;
@@ -38,7 +40,7 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
         let source = match world.source(world.main()) {
             Ok(source) => source,
             Err(error) => {
-                write_error(&error.message(), &[])?;
+                write_error(locale, &error.message(), &[])?;
                 return Ok(ExitCode::from(2));
             }
         };
@@ -51,6 +53,7 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
             .unwrap_or(Path::new("."));
         let Some(main) = intent.input.file_name() else {
             write_error(
+                locale,
                 &Message::new(
                     MessageKey::InputPathNeedsFileName,
                     vec![MessageArg::Text(intent.input.display().to_string())],
@@ -65,6 +68,7 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
                 .with_custom_ca(intent.cert_path.clone()),
             Err(SystemWorldError::MainNotFound(_)) => {
                 write_error(
+                    locale,
                     &Message::new(
                         MessageKey::InputFileNotFound,
                         vec![MessageArg::Text(intent.input.display().to_string())],
@@ -74,14 +78,14 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
                 return Ok(ExitCode::from(1));
             }
             Err(error) => {
-                write_error(&error.message(), &[])?;
+                write_error(locale, &error.message(), &[])?;
                 return Ok(ExitCode::from(2));
             }
         };
         let source = match world.source(world.main()) {
             Ok(source) => source,
             Err(error) => {
-                write_error(&error.message(), &[])?;
+                write_error(locale, &error.message(), &[])?;
                 return Ok(ExitCode::from(2));
             }
         };
@@ -96,27 +100,28 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
         Ok(elements) => elements,
         Err(CompiledQueryError::Compilation(errors)) => {
             let (error_text, mut metadata_errors) =
-                prepare(&world, &errors, &intent.input, intent.colored, false);
+                prepare(&world, &errors, &intent.input, intent.colored, false, locale);
             let (warning_text, warning_errors) =
-                prepare(&world, &warnings, &intent.input, intent.colored, false);
+                prepare(&world, &warnings, &intent.input, intent.colored, false, locale);
             metadata_errors.extend(warning_errors);
             write_stderr(&format!("{error_text}{warning_text}"))?;
             write_deprecation(&intent)?;
             if !metadata_errors.is_empty() {
                 for error in metadata_errors {
-                    write_diagnostic_metadata_error(&error)?;
+                    write_diagnostic_metadata_error(locale, &error)?;
                 }
                 return Ok(ExitCode::from(2));
             }
             return Ok(ExitCode::from(1));
         }
         Err(CompiledQueryError::Retrieval(message)) => {
-            write_error(&message, &[])?;
+            write_error(locale, &message, &[])?;
             return Ok(ExitCode::from(1));
         }
         // ADR-0133: the diagnostics' text comes from the L2 catalog.
         Err(CompiledQueryError::Selector(errors)) => {
             write_error(
+                locale,
                 &Message::new(
                     MessageKey::FailedToEvaluateSelector,
                     vec![MessageArg::Joined(messages_of(&errors))],
@@ -127,6 +132,7 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
         }
         Err(CompiledQueryError::Evaluation(errors)) => {
             write_error(
+                locale,
                 &Message::new(
                     MessageKey::JoinedMessages,
                     vec![MessageArg::Joined(messages_of(&errors))],
@@ -145,22 +151,23 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
     ) {
         Ok(bytes) => bytes,
         Err(error) => {
-            write_stderr(&error.report())?;
+            write_stderr(&error.report(locale))?;
             return Ok(ExitCode::from(1));
         }
     };
     let (warning_text, metadata_errors) =
-        prepare(&world, &warnings, &intent.input, intent.colored, false);
+        prepare(&world, &warnings, &intent.input, intent.colored, false, locale);
     if !metadata_errors.is_empty() {
         write_stderr(&warning_text)?;
         write_deprecation(&intent)?;
         for error in metadata_errors {
-            write_diagnostic_metadata_error(&error)?;
+            write_diagnostic_metadata_error(locale, &error)?;
         }
         return Ok(ExitCode::from(2));
     }
     if let Err(error) = std::io::stdout().lock().write_all(&bytes) {
         write_error(
+            locale,
             &Message::new(MessageKey::FailedToWriteQueryOutput, vec![diagnostics::os_error(&error)]),
             &[],
         )?;
@@ -178,6 +185,7 @@ fn write_deprecation(intent: &QueryIntent) -> std::io::Result<()> {
         Severity::Warning,
         &Message::plain(MessageKey::QueryDeprecated),
         &[cli::query_deprecation_hint(intent)],
+        intent.locale,
     );
     report.push('\n');
     write_stderr(&report)
@@ -185,9 +193,11 @@ fn write_deprecation(intent: &QueryIntent) -> std::io::Result<()> {
 
 /// `failed to acquire diagnostic metadata: <reason>` for a file error.
 pub(super) fn write_diagnostic_metadata_error(
+    locale: typst_shell::catalog::Locale,
     error: &typst_core::entities::world_types::FileError,
 ) -> std::io::Result<()> {
     write_error(
+        locale,
         &Message::new(
             MessageKey::FailedToAcquireDiagnosticMetadata,
             vec![diagnostics::file_error(error)],

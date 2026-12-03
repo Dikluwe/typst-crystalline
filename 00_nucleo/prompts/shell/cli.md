@@ -1,5 +1,5 @@
 # L0 — Shell CLI parsing and semantic serialization
-Hash do Código: 573bd05f
+Hash do Código: e0dfa329
 
 
 **Layer:** L2
@@ -856,3 +856,11 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 ## Diagnostic catalog migration (ADR-0133)
 
 The command line's own errors are keyed: `--pages` value errors are an `ArgumentError` carrying `PageRangeEmpty`, `PageRangeNeedsBound`, `PageRangeEndBeforeStart`, `PageRangeSingleHyphen`, `PageNumbersStartAtOne` and `InvalidPageNumber`; `--document-id` and `--input` errors use `InvalidDocumentId` and `InvalidInputEntry`; `serialize_eval` and `serialize_query` return a `CliError` (keys `CannotPrintInRawFormat`, `RawFormatOnlyStringsAndBytes`, `ExpectedExactlyOneElement`, `NoSuchFieldForElement`, `FailedToSerializeResult`), and `query_deprecation_hint` returns a `Message` (`UseCommandInstead`). The type named in the raw-format error is the language's (`integer`, not `int`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`--locale <LOCALE>` (env `TYPST_LOCALE`) is a global option, accepted by every command, beside `--color` and `--cert`. Accepted values are `en` (default) and `pt-BR`; `pt-br` and any other casing are accepted. An unknown value is a clap value error (exit 2, `[possible values: en, pt-BR]`). The option selects the language of the compiler's messages: diagnostics and their hints (human and `short` formats), and the command line's own error, warning and hint lines. It is independent of the document's `text.lang`. Clap-generated help, usage and value errors stay English. The default output is byte-identical to the English-only output.
+
+Every intent (`CompileIntent`, `EvalIntent`, `QueryIntent`, `FontsIntent`, `CompletionsIntent`, `InfoIntent`, `InitIntent`; `WatchIntent` through its `compile`) carries `locale: Locale`. `CliError::report` and `format_cli_report` take it; argument errors raised while building the intent (`--input`, `--document-id`) use it. `--pages` value errors are produced inside clap's value parser, before the locale is known, and stay English. The `diagnostic-format` enum has no `json` variant, so no JSON diagnostic format exists to localize.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

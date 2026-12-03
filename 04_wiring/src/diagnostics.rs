@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/diagnostics.md
-//! @prompt-hash b7ce16a7
+//! @prompt-hash 3cf81e67
 //! @layer L4
 //! @updated 2026-10-06
 
@@ -13,6 +13,7 @@ use typst_core::entities::source_result::{
 };
 use typst_core::entities::world_types::{FileError, FileResult};
 use typst_infra::world::SystemWorld;
+use typst_shell::catalog::Locale;
 use typst_shell::diagnostic::{
     format_cli_report, format_diagnostic, format_diagnostic_short, format_diagnostic_with_unresolved_traces,
     DiagnosticSource,
@@ -25,8 +26,9 @@ pub(super) fn prepare(
     input: &Path,
     colored: bool,
     short: bool,
+    locale: Locale,
 ) -> (String, Vec<FileError>) {
-    prepare_with_primary(world, diagnostics, input, colored, short, None)
+    prepare_with_primary(world, diagnostics, input, colored, short, locale, None)
 }
 
 pub(super) fn prepare_with_primary(
@@ -35,10 +37,11 @@ pub(super) fn prepare_with_primary(
     input: &Path,
     colored: bool,
     short: bool,
+    locale: Locale,
     primary: Option<&Source>,
 ) -> (String, Vec<FileError>) {
     let cwd = std::env::current_dir().ok();
-    format_with_sources(world.main(), diagnostics, colored, short, |id| {
+    format_with_sources(world.main(), diagnostics, colored, short, locale, |id| {
         let (source, path) = if let Some(source) = primary.filter(|s| s.id() == id) {
             (source.clone(), input.to_path_buf())
         } else {
@@ -66,6 +69,7 @@ fn format_with_sources(
     diagnostics: &[SourceDiagnostic],
     colored: bool,
     short: bool,
+    locale: Locale,
     resolve: impl Fn(FileId) -> FileResult<Option<DiagnosticSource>>,
 ) -> (String, Vec<FileError>) {
     let mut text = String::new();
@@ -95,26 +99,30 @@ fn format_with_sources(
             }
         }
         let formatted = if short {
-            format_diagnostic_short(diag, &sources, colored)
+            format_diagnostic_short(diag, &sources, colored, locale)
         } else if errors.len() > errors_before {
-            format_diagnostic_with_unresolved_traces(diag, &sources, colored)
+            format_diagnostic_with_unresolved_traces(diag, &sources, colored, locale)
         } else {
-            format_diagnostic(diag, &sources, colored)
+            format_diagnostic(diag, &sources, colored, locale)
         };
         text.push_str(&formatted);
     }
     (text, errors)
 }
 
-/// The English report of an error the command line writes itself: `error:
-/// <message>` and one ` = hint:` line per hint (ADR-0133).
-pub(super) fn error_report(message: &Message, hints: &[Message]) -> String {
-    format_cli_report(Severity::Error, message, hints)
+/// The report of an error the command line writes itself, in `locale`:
+/// `error: <message>` and one ` = hint:` line per hint (ADR-0133).
+pub(super) fn error_report(locale: Locale, message: &Message, hints: &[Message]) -> String {
+    format_cli_report(Severity::Error, message, hints, locale)
 }
 
 /// Write [`error_report`] to stderr.
-pub(super) fn write_error(message: &Message, hints: &[Message]) -> std::io::Result<()> {
-    write_stderr(&error_report(message, hints))
+pub(super) fn write_error(
+    locale: Locale,
+    message: &Message,
+    hints: &[Message],
+) -> std::io::Result<()> {
+    write_stderr(&error_report(locale, message, hints))
 }
 
 /// The message of an OS error (external text, shown verbatim).
@@ -129,7 +137,7 @@ pub(super) fn file_error(error: &FileError) -> MessageArg {
 
 /// The warning that HTML export is experimental, with its hints and the blank
 /// line that ends it.
-pub(super) fn html_experimental_warning() -> String {
+pub(super) fn html_experimental_warning(locale: Locale) -> String {
     let mut text = format_cli_report(
         Severity::Warning,
         &Message::plain(MessageKey::HtmlExportUnderDevelopment),
@@ -141,6 +149,7 @@ pub(super) fn html_experimental_warning() -> String {
                 vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
             ),
         ],
+        locale,
     );
     text.push('\n');
     text
@@ -148,7 +157,7 @@ pub(super) fn html_experimental_warning() -> String {
 
 /// The warning that bundle export is experimental, with its hints and the
 /// blank line that ends it.
-pub(super) fn bundle_experimental_warning() -> String {
+pub(super) fn bundle_experimental_warning(locale: Locale) -> String {
     let mut text = format_cli_report(
         Severity::Warning,
         &Message::plain(MessageKey::BundleExportExperimental),
@@ -156,6 +165,7 @@ pub(super) fn bundle_experimental_warning() -> String {
             Message::plain(MessageKey::HtmlBehaviourMayChange),
             Message::plain(MessageKey::DoNotRelyOnProduction),
         ],
+        locale,
     );
     text.push('\n');
     text
@@ -200,7 +210,7 @@ mod tests {
         let before = diagnostics.clone();
         let calls = Cell::new(0);
         let (text, errors) =
-            format_with_sources(source.id(), &diagnostics, false, false, |_| {
+            format_with_sources(source.id(), &diagnostics, false, false, Locale::En, |_| {
                 calls.set(calls.get() + 1);
                 Err(FileError::Other(None))
             });
@@ -227,7 +237,7 @@ mod tests {
             Message::external("unknown source"),
         )];
         let (text, errors) =
-            format_with_sources(source.id(), &diagnostics, false, false, |_| Ok(None));
+            format_with_sources(source.id(), &diagnostics, false, false, Locale::En, |_| Ok(None));
         assert!(errors.is_empty());
         assert!(text.contains("unknown source"));
     }
@@ -239,7 +249,7 @@ mod tests {
         let diagnostics =
             [SourceDiagnostic::error(Span::from_range(source.id(), 0..1), Message::external("origin"))];
         let (normal, errors) =
-            prepare(&world, &diagnostics, Path::new("unused.typ"), false, false);
+            prepare(&world, &diagnostics, Path::new("unused.typ"), false, false, Locale::En);
         assert!(errors.is_empty());
         assert!(normal.contains("actual/<stdin>"));
         assert!(!normal.contains("unused.typ"));
@@ -249,6 +259,7 @@ mod tests {
             Path::new("<input-expression>"),
             false,
             false,
+            Locale::En,
             Some(&source),
         );
         assert!(errors.is_empty());
@@ -267,7 +278,7 @@ mod tests {
             Message::external("original missing-source cause"),
         )];
         let (text, errors) =
-            prepare(&world, &diagnostics, Path::new("unrelated.typ"), false, false);
+            prepare(&world, &diagnostics, Path::new("unrelated.typ"), false, false, Locale::En);
         assert_eq!(errors, vec![FileError::NotFound(root.join("missing.typ"))]);
         assert!(text.contains("original missing-source cause"));
         assert!(!text.contains("unrelated.typ"));
@@ -281,7 +292,7 @@ mod tests {
         diag.trace.push(Spanned::new(Tracepoint::Call(None), span));
         let calls = Cell::new(0);
         let (text, errors) =
-            format_with_sources(src.id(), &[diag.clone(), diag.clone()], false, false, |_| {
+            format_with_sources(src.id(), &[diag.clone(), diag.clone()], false, false, Locale::En, |_| {
                 let call = calls.get();
                 calls.set(call + 1);
                 if call == 0 {
@@ -295,8 +306,8 @@ mod tests {
             text,
             format!(
                 "{}{}",
-                format_diagnostic_with_unresolved_traces(&diag, &[], false),
-                format_diagnostic(&diag, &[], false)
+                format_diagnostic_with_unresolved_traces(&diag, &[], false, Locale::En),
+                format_diagnostic(&diag, &[], false, Locale::En)
             )
         );
         assert_eq!(text.matches("source unavailable").count(), 1);

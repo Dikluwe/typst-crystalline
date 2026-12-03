@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/init.md
-//! @prompt-hash 5a6ecbbd
+//! @prompt-hash e3435538
 //! @layer L4
 //! @updated 2026-09-26
 
@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use typst_shell::cli::InitIntent;
 
 pub(super) fn run_init(intent: InitIntent) -> std::io::Result<ExitCode> {
+    let locale = intent.locale;
     match typst_infra::project_init::initialize(
         &intent.template,
         intent.directory,
@@ -23,7 +24,7 @@ pub(super) fn run_init(intent: InitIntent) -> std::io::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Err(error) => {
-            write_error(&error, &[])?;
+            write_error(locale, &error, &[])?;
             Ok(ExitCode::from(1))
         }
     }

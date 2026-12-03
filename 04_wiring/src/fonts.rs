@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/fonts.md
-//! @prompt-hash 8c6bf15d
+//! @prompt-hash 4104e5bf
 //! @layer L4
 //! @updated 2026-09-26
 
@@ -11,6 +11,7 @@ use std::process::ExitCode;
 use typst_shell::cli::FontsIntent;
 
 pub(super) fn run_fonts(intent: FontsIntent) -> std::io::Result<ExitCode> {
+    let locale = intent.locale;
     let entries =
         typst_infra::fonts::inventory_fonts(
             &intent.font_paths,
@@ -31,6 +32,7 @@ pub(super) fn run_fonts(intent: FontsIntent) -> std::io::Result<ExitCode> {
     let output = typst_shell::fonts::format_fonts(&entries, intent.variants);
     if let Err(error) = std::io::stdout().lock().write_all(output.as_bytes()) {
         write_error(
+            locale,
             &Message::new(MessageKey::FailedToWriteFontList, vec![diagnostics::os_error(&error)]),
             &[],
         )?;

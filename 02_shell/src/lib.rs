@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/lib.md
-//! @prompt-hash 6ae17c54
+//! @prompt-hash 9aa8ec60
 //! @layer L2
 //! @updated 2026-04-23
 //!
@@ -9,6 +9,7 @@
 //! depois de 4 passos (113–116) em que CLI viveu incorrectamente
 //! em L3 e L4.
 
+pub mod catalog;
 pub mod cli;
 pub mod completions;
 pub mod diagnostic;

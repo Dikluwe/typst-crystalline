@@ -1,5 +1,5 @@
 # L0 — Shell crate composition
-Hash do Código: 4d7aa3a5
+Hash do Código: f233f745
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/lib.rs`
@@ -17,6 +17,9 @@ not the current contract.
 L2 owns the user interface: clap, argument parsing, color selection, terminal
 diagnostic formatting and other high-level presentation primitives.
 
+- `catalog` (`02_shell/src/catalog.rs`) owns the diagnostic message catalog engine:
+  `Locale`, the embedded locale files and `render_message` (ADR-0133); see
+  `00_nucleo/prompts/shell/catalog.md`.
 - `cli` (`02_shell/src/cli.rs`) owns argument parsing, `ColorWhen`, `RunIntent`,
   `parse()` and `resolve_colored_with`; its boundary contract is
   `00_nucleo/prompts/shell/cli.md`.

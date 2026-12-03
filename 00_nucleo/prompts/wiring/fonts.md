@@ -1,5 +1,5 @@
 # L0 — wiring/fonts
-Hash do Código: 23e974a2
+Hash do Código: 742fda0c
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/fonts.rs`
@@ -68,3 +68,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 ## Diagnostic catalog migration (ADR-0133)
 
 `fonts` reports `FailedToWriteFontList` as a keyed error. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_fonts` reads `FontsIntent::locale` for its write-error report. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

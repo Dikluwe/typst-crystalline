@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 13f65f52
+//! @prompt-hash ac316bfc
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -5503,5 +5503,93 @@ mod domain_contracts_pilot {
         }
         fs::remove_dir_all(dir).unwrap();
         assert!(failures.is_empty(), "{} clause cases differ:\n{}", failures.len(), failures.join("\n"));
+    }
+}
+
+/// The message locale mode (ADR-0133 section 3): `--locale` and `TYPST_LOCALE`.
+mod message_locale_mode {
+    use super::BIN;
+    use std::fs;
+    use std::process::Command;
+
+    const ENGLISH: &str = "error: missing argument: x\n";
+    const PORTUGUESE: &str = "error: argumento ausente: x\n";
+
+    fn compile(name: &str, args: &[&str], env: Option<&str>) -> (Option<i32>, String) {
+        let dir = std::env::temp_dir().join(format!("typst-locale-{name}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("main.typ"), "#let f(x) = x\n#f()\n").unwrap();
+        let mut command = Command::new(BIN);
+        command
+            .current_dir(&dir)
+            .env("NO_COLOR", "1")
+            .env_remove("TYPST_LOCALE")
+            .arg("compile")
+            .args(args)
+            .args(["main.typ", "out.pdf"]);
+        if let Some(value) = env {
+            command.env("TYPST_LOCALE", value);
+        }
+        let output = command.output().unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        (output.status.code(), String::from_utf8_lossy(&output.stderr).into_owned())
+    }
+
+    #[test]
+    fn the_default_and_the_english_locale_print_the_vanilla_text() {
+        let (code, default) = compile("default", &[], None);
+        assert_eq!(code, Some(1));
+        assert!(default.starts_with(ENGLISH), "{default}");
+        let (_, explicit) = compile("en", &["--locale", "en"], None);
+        assert_eq!(explicit, default);
+        let (_, from_env) = compile("env-en", &[], Some("en"));
+        assert_eq!(from_env, default);
+    }
+
+    #[test]
+    fn the_locale_option_selects_the_message_language() {
+        let (code, stderr) = compile("flag", &["--locale", "pt-BR"], None);
+        assert_eq!(code, Some(1));
+        assert!(stderr.starts_with(PORTUGUESE), "{stderr}");
+        assert!(stderr.contains("2 │ #f()"), "the source excerpt is unchanged: {stderr}");
+        let (_, lower) = compile("flag-lower", &["--locale", "pt-br"], None);
+        assert_eq!(lower, stderr);
+    }
+
+    #[test]
+    fn the_environment_variable_selects_the_message_language() {
+        let (_, stderr) = compile("env", &[], Some("pt-BR"));
+        assert!(stderr.starts_with(PORTUGUESE), "{stderr}");
+        let (_, overridden) = compile("env-override", &["--locale", "en"], Some("pt-BR"));
+        assert!(overridden.starts_with(ENGLISH), "{overridden}");
+    }
+
+    #[test]
+    fn the_short_format_and_the_cli_own_errors_use_the_locale() {
+        let (_, short) =
+            compile("short", &["--locale", "pt-BR", "--diagnostic-format", "short"], None);
+        assert!(short.contains("main.typ:2:2: error: argumento ausente: x"), "{short}");
+        let dir = std::env::temp_dir().join(format!("typst-locale-missing-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let output = Command::new(BIN)
+            .current_dir(&dir)
+            .env_remove("TYPST_LOCALE")
+            .args(["compile", "--locale", "pt-BR", "absent.typ", "out.pdf"])
+            .output()
+            .unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.starts_with("error: arquivo de entrada não encontrado"), "{stderr}");
+    }
+
+    #[test]
+    fn an_unknown_locale_is_a_value_error() {
+        let (code, stderr) = compile("bad", &["--locale", "fr"], None);
+        assert_eq!(code, Some(2));
+        assert!(stderr.contains("invalid value 'fr' for '--locale <LOCALE>'"), "{stderr}");
+        assert!(stderr.contains("[possible values: en, pt-BR]"), "{stderr}");
+        let (code, stderr) = compile("bad-env", &[], Some("fr"));
+        assert_eq!(code, Some(2));
+        assert!(stderr.contains("invalid value 'fr'"), "{stderr}");
     }
 }

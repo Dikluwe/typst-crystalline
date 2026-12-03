@@ -1,5 +1,5 @@
 # L0 — wiring/init
-Hash do Código: b0f457b7
+Hash do Código: 7228a52e
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/init.rs`
@@ -81,3 +81,9 @@ This is an expressly requested internal robustness correction under continuous-f
 ## Diagnostic catalog migration (ADR-0133)
 
 `init` prints the keyed `Message` that the project initializer returns. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_init` reads `InitIntent::locale` for its error report. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

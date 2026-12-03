@@ -195,15 +195,15 @@ fn public_snapshots_field_one_yaml_and_raw_contracts() {
     );
     assert_eq!(
         serialize_query(&[empty.clone(), known.clone()], Some("missing"), true, false)
-            .unwrap_err().report(),
+            .unwrap_err().report(crate::catalog::Locale::En),
         "error: expected exactly one element, found 2\n"
     );
     assert_eq!(
-        serialize_query(&[], Some("missing"), true, false).unwrap_err().report(),
+        serialize_query(&[], Some("missing"), true, false).unwrap_err().report(crate::catalog::Locale::En),
         "error: expected exactly one element, found 0\n"
     );
     assert_eq!(
-        serialize_query(&[empty], Some("text"), true, false).unwrap_err().report(),
+        serialize_query(&[empty], Some("text"), true, false).unwrap_err().report(crate::catalog::Locale::En),
         "error: no such field found for element\n"
     );
     assert_eq!(
@@ -223,7 +223,7 @@ fn public_snapshots_field_one_yaml_and_raw_contracts() {
     );
     let bytes = Value::Bytes(typst_core::entities::bytes::Bytes::new(vec![0, 255, 10]));
     assert_eq!(serialize_eval(&bytes, EvalFormat::Raw, false).unwrap(), [0, 255, 10]);
-    assert_eq!(serialize_eval(&Value::Int(1), EvalFormat::Raw, false).unwrap_err().report(), "error: cannot print integer in raw format\nhint: `--format=raw` only supports strings and bytes\n");
+    assert_eq!(serialize_eval(&Value::Int(1), EvalFormat::Raw, false).unwrap_err().report(crate::catalog::Locale::En), "error: cannot print integer in raw format\nhint: `--format=raw` only supports strings and bytes\n");
 }
 
 #[test]

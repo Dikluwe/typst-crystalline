@@ -1784,5 +1784,1199 @@
   "types": {},
   "conjunction": "or",
   "conjunction_and": "and",
-  "oxford_comma": true
+  "oxford_comma": true,
+  "origin": {
+    "External": {
+      "kind": "crystalline-only",
+      "reason": "text that comes from outside the compiler (a helper that still returns text, a third-party error), shown verbatim and never translated."
+    },
+    "MinMustNotBeNaN": {
+      "kind": "crystalline-only",
+      "reason": "the language does not reject a NaN bound."
+    },
+    "MaxMustNotBeNaN": {
+      "kind": "crystalline-only",
+      "reason": "the language does not reject a NaN bound."
+    },
+    "CounterSelectorUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "a counter keyed by a label, location or regex selector is not modelled."
+    },
+    "CounterSelectorEmpty": {
+      "kind": "crystalline-only",
+      "reason": "an empty `and`/`or` selector has no counter key."
+    },
+    "CannotConvertColor": {
+      "kind": "crystalline-only",
+      "reason": "a color that has no conversion to the requested space."
+    },
+    "UnknownSelectorKind": {
+      "kind": "crystalline-only",
+      "reason": "a string selector is read as an element kind name."
+    },
+    "InvalidDurationString": {
+      "kind": "crystalline-only",
+      "reason": "the string form `duration(\"1h30m\")` is a crystalline extension."
+    },
+    "InvalidVersionString": {
+      "kind": "crystalline-only",
+      "reason": "the string form `version(\"1.2.3\")` is a crystalline extension."
+    },
+    "SpotNoAlpha": {
+      "kind": "crystalline-only",
+      "reason": "the language has no `transparentize` method on spot colors."
+    },
+    "HueRotationUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language lists the valid spaces instead."
+    },
+    "MixWeightNeedsTwoColors": {
+      "kind": "crystalline-only",
+      "reason": "the language has no `weight` argument on `color.mix`."
+    },
+    "DataNotValidUtf8": {
+      "kind": "crystalline-only",
+      "reason": "the decoder gets bytes without their file position."
+    },
+    "MapKeyMustBeString": {
+      "kind": "crystalline-only",
+      "reason": "a data map with a non-string key is not modelled."
+    },
+    "UnsupportedValue": {
+      "kind": "crystalline-only",
+      "reason": "a data value the decoder does not model."
+    },
+    "UnsupportedYamlAlias": {
+      "kind": "crystalline-only",
+      "reason": "YAML aliases and anchors are not modelled."
+    },
+    "UnsupportedNone": {
+      "kind": "crystalline-only",
+      "reason": "TOML cannot represent `none`."
+    },
+    "ArrayTwoEntries": {
+      "kind": "crystalline-only",
+      "reason": "a term item given as an array of another length."
+    },
+    "ThemeFilesUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "loading a theme file is I/O, which L1 does not do."
+    },
+    "OutlineTargetUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the outline target is limited to one kind of heading, figure or table."
+    },
+    "TableHeaderLevelDuplicate": {
+      "kind": "crystalline-only",
+      "reason": "the language allows it, the table model merges headers of distinct levels only."
+    },
+    "UniformLengthExpected": {
+      "kind": "crystalline-only",
+      "reason": "per-side cell insets are not modelled by this entry point."
+    },
+    "HeadingLevelTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "the heading level is limited to 1 through 6."
+    },
+    "NumberingPatternNoSymbol": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a pattern without a counting symbol."
+    },
+    "PluginsUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the world has no plugin host."
+    },
+    "TilingGradientUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "ADR-0054 leaves a gradient body of a tiling out of scope."
+    },
+    "AngleMustBeFinite": {
+      "kind": "crystalline-only",
+      "reason": "the language does not reject a non-finite angle."
+    },
+    "NamedArgumentUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "a named argument the language has but this implementation leaves out of scope."
+    },
+    "ReplacePatternEmpty": {
+      "kind": "crystalline-only",
+      "reason": "the global `replace` has no vanilla counterpart."
+    },
+    "PdfImagesUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language embeds a PDF page as an image."
+    },
+    "TilingTextFillUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a tiling as text fill."
+    },
+    "FontWeightOutOfRange": {
+      "kind": "crystalline-only",
+      "reason": "the language clamps the weight instead of rejecting it."
+    },
+    "FontDictFamilyMissing": {
+      "kind": "crystalline-only",
+      "reason": "the language names this field `name`, not `family`."
+    },
+    "NegativeUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a negative value, the layout does not model it."
+    },
+    "StrokeThicknessNotPositive": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a zero thickness."
+    },
+    "LayoutCalledIndirectly": {
+      "kind": "crystalline-only",
+      "reason": "`layout` is intercepted at the call site and has no function body."
+    },
+    "MeasureCalledIndirectly": {
+      "kind": "crystalline-only",
+      "reason": "`measure` is intercepted at the call site and has no function body."
+    },
+    "MiterLimitInvalid": {
+      "kind": "crystalline-only",
+      "reason": "the language does not validate the miter limit."
+    },
+    "OrderedHeadersWithLines": {
+      "kind": "crystalline-only",
+      "reason": "the grid model cannot order several headers around explicit lines."
+    },
+    "RelativeCoordinateUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language resolves a relative vertex against the container at layout, the constructor runs at evaluation."
+    },
+    "CurveUnknownSegmentKind": {
+      "kind": "crystalline-only",
+      "reason": "the tuple form of a curve segment is a crystalline interface."
+    },
+    "CurveNeedsSegment": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a curve without segments."
+    },
+    "CurveSegmentPoints": {
+      "kind": "crystalline-only",
+      "reason": "the tuple form of a curve segment is a crystalline interface."
+    },
+    "CurveSegmentPoint": {
+      "kind": "crystalline-only",
+      "reason": "the tuple form of a curve segment is a crystalline interface."
+    },
+    "PolygonNeedsVertex": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a polygon without vertices."
+    },
+    "LineDxDyConflict": {
+      "kind": "crystalline-only",
+      "reason": "`dx` and `dy` are placement arguments the language does not give to `line`."
+    },
+    "CallingElementUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language exposes a constructor for every element, this implementation has none for internal variants."
+    },
+    "CounterDisplaySpreadUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a spread in `counter.display`, the call is evaluated syntactically here."
+    },
+    "CannotIncludeModule": {
+      "kind": "crystalline-only",
+      "reason": "the language includes the module's content, which this implementation does not keep."
+    },
+    "InvalidParameterPattern": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant of closure parameters."
+    },
+    "ResultOutOfRange": {
+      "kind": "crystalline-only",
+      "reason": "the language panics on an out-of-range duration or datetime."
+    },
+    "EmptySourceFile": {
+      "kind": "crystalline-only",
+      "reason": "the language does not warn about an empty file."
+    },
+    "ShowRuleCycle": {
+      "kind": "crystalline-only",
+      "reason": "the language only reports the depth limit."
+    },
+    "ShowRuleLoopRepeated": {
+      "kind": "crystalline-only",
+      "reason": "the language only reports the depth limit."
+    },
+    "ShowRuleRecursionCyclic": {
+      "kind": "crystalline-only",
+      "reason": "an opt-in diagnostic mode of this implementation."
+    },
+    "ShowRuleRecursionNonConvergent": {
+      "kind": "crystalline-only",
+      "reason": "an opt-in diagnostic mode of this implementation."
+    },
+    "UnsupportedShowSelectorKind": {
+      "kind": "crystalline-only",
+      "reason": "the show rule model of this implementation is narrower than the language's."
+    },
+    "UnsupportedShowWhereBase": {
+      "kind": "crystalline-only",
+      "reason": "the show rule model of this implementation is narrower than the language's."
+    },
+    "UnsupportedShowSelector": {
+      "kind": "crystalline-only",
+      "reason": "the show rule model of this implementation is narrower than the language's."
+    },
+    "FontDictFieldsNamed": {
+      "kind": "crystalline-only",
+      "reason": "the named-fields font dictionary is a form of this implementation."
+    },
+    "FontDictSpreadUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "the legacy font dictionary form of this implementation."
+    },
+    "ShowRuleMustReturnContent": {
+      "kind": "crystalline-only",
+      "reason": "the language displays any value a show rule returns."
+    },
+    "ShowRuleTypeSelectorNeedsFunction": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a string here."
+    },
+    "ShowRuleLabelSelectorNeedsFunction": {
+      "kind": "crystalline-only",
+      "reason": "the language accepts a string here."
+    },
+    "SetMathElementUnrecognized": {
+      "kind": "crystalline-only",
+      "reason": "the language reports an error here and this implementation warns."
+    },
+    "SetMathElementUnrecognizedHint": {
+      "kind": "crystalline-only",
+      "reason": "the language reports an error here and this implementation warns."
+    },
+    "SetMathParameterNoEffect": {
+      "kind": "crystalline-only",
+      "reason": "this implementation accepts the parameter without applying it."
+    },
+    "SetMathParameterNoEffectHint": {
+      "kind": "crystalline-only",
+      "reason": "this implementation accepts the parameter without applying it."
+    },
+    "ShowRuleNeedsSelector": {
+      "kind": "crystalline-only",
+      "reason": "the show rule model of this implementation has no selector-less form here."
+    },
+    "SetTargetUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetTargetsSupportedHint": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetPropertyUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetPropertySeeAdr": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetPropertiesNotCaptured": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "ParGlobalSelectionPartial": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "ParGlobalSelectionHint": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetPropertyNoEffect": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "SetDeclarationIgnored": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "TextFallbackSvgOnly": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "TextCostsPartial": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "TextCostsPartialHint": {
+      "kind": "crystalline-only",
+      "reason": "an implementation limit."
+    },
+    "DynamicElementUnknown": {
+      "kind": "crystalline-only",
+      "reason": "an element name the registry does not hold; no valid document reaches it."
+    },
+    "SourceSpansNotNumberable": {
+      "kind": "crystalline-only",
+      "reason": "the language panics when a source is too large to number."
+    },
+    "BibliographyEntryMissing": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TileSpacingFinite": {
+      "kind": "crystalline-only",
+      "reason": "the language does not report a non-finite spacing."
+    },
+    "TileOffsetFinite": {
+      "kind": "crystalline-only",
+      "reason": "the language does not report a non-finite offset."
+    },
+    "TileAngleFinite": {
+      "kind": "crystalline-only",
+      "reason": "the language does not report a non-finite angle."
+    },
+    "TileSizeExplicit": {
+      "kind": "crystalline-only",
+      "reason": "the language derives the size of such a body."
+    },
+    "TilePitchPositive": {
+      "kind": "crystalline-only",
+      "reason": "the language does not report a degenerate pitch."
+    },
+    "FormatRuleInContainer": {
+      "kind": "crystalline-only",
+      "reason": "the format options are a crystalline extension."
+    },
+    "InternalOptionExpected": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "InternalPdfStandardUnrecognized": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "InternalPdfStandardsConflict": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "HeaderRowsConflictEarlierCell": {
+      "kind": "crystalline-only",
+      "reason": "the ordered header form is a crystalline interface."
+    },
+    "HeaderGroupsOverlap": {
+      "kind": "crystalline-only",
+      "reason": "the ordered header form is a crystalline interface."
+    },
+    "HeaderAfterFooter": {
+      "kind": "crystalline-only",
+      "reason": "the ordered header form is a crystalline interface."
+    },
+    "HeaderLevelNotPositive": {
+      "kind": "crystalline-only",
+      "reason": "the ordered header form is a crystalline interface."
+    },
+    "GridNeedsColumn": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "FigureCounterSnapshotUnverified": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageCounterSnapshotUnverified": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningPlanUnverified": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "BundleTargetCountMismatch": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "ColumnSourceIndexInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "GridProjectionMismatch": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "GridCellSourceIndexOutside": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "GridProjectionInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "GridSourceOrderInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "MathCallbacksNeedEntrypoint": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningNumberingInputInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningContributionInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningResolutionInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TableHeaderReplayNeedsOccurrence": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "GeneratedWrapperEdgeInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PlannedSourceChildMissing": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageTemplateBindingMissing": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "SourcePartRouteCountInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "SourcePartRouteInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "OrderedTableItemsNeedPreparation": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "SingletonColumnChildMissing": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TableHeaderRangesInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TableHeaderReplayNoScope": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TableHeaderReplayFootprintChanged": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "TableHeaderGroupFragmented": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageOperatorMarkerNotCallable": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageContextTokenNotCallable": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PreparedPageContextTokenNotCallable": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningFrameRequired": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningNoAllocationOwner": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningFrameOtherArena": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningRequestOwnershipInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "PageRunningTemplateOwnershipInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "ReferenceTokenNotCallable": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "ReferencePassthroughTokenNotCallable": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "ReferenceProducerInvalid": {
+      "kind": "crystalline-only",
+      "reason": "an internal invariant that no valid document reaches."
+    },
+    "ContextualStabilityUnverified": {
+      "kind": "crystalline-only",
+      "reason": "`contextual stability could not be verified`."
+    },
+    "HtmlFrameUnsupportedContent": {
+      "kind": "crystalline-only",
+      "reason": "`html.frame body contains content unsupported by paged layout`."
+    },
+    "HtmlFrameMustBeResolved": {
+      "kind": "crystalline-only",
+      "reason": "`html.frame must be resolved by the HTML compilation pipeline`."
+    },
+    "HtmlExportUnsupportedContent": {
+      "kind": "crystalline-only",
+      "reason": "`HTML export does not yet support this content`."
+    },
+    "HtmlContextualExpansionUnresolved": {
+      "kind": "crystalline-only",
+      "reason": "`HTML contextual expansion left unresolved content`."
+    },
+    "LegacyCertificateUsedExternalWorld": {
+      "kind": "crystalline-only",
+      "reason": "`legacy certificate replay used external World resources`."
+    },
+    "SourcePlanUnexpectedDiagnostics": {
+      "kind": "crystalline-only",
+      "reason": "`source plan preparation unexpectedly produced diagnostics`."
+    },
+    "LayoutDidNotConvergeBeforeCallbacks": {
+      "kind": "crystalline-only",
+      "reason": "`layout did not converge before callback realization`."
+    },
+    "LayoutCallbacksDidNotConverge": {
+      "kind": "crystalline-only",
+      "reason": "`layout callbacks did not converge`."
+    },
+    "QueryResultNotLocatable": {
+      "kind": "crystalline-only",
+      "reason": "`query result has no locatable element`."
+    },
+    "InvalidSelectorEmpty": {
+      "kind": "crystalline-only",
+      "reason": "`invalid selector: empty`."
+    },
+    "InvalidSelectorEmptyLabel": {
+      "kind": "crystalline-only",
+      "reason": "`invalid selector: empty label`."
+    },
+    "InvalidSelectorComplex": {
+      "kind": "crystalline-only",
+      "reason": "`` invalid selector: complex selectors (e.g. `kind.where(...)`) not supported in P206C; got `{0}` ``."
+    },
+    "InvalidSelectorUnknownKind": {
+      "kind": "crystalline-only",
+      "reason": "``invalid selector: unknown kind name `{0}`; expected one of: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote``."
+    },
+    "FailedToPrepareSvgPdf": {
+      "kind": "crystalline-only",
+      "reason": "`failed to prepare SVG PDF ({0})`."
+    },
+    "UnknownImageFormatOmitted": {
+      "kind": "crystalline-only",
+      "reason": "`unknown image format; the image was omitted`."
+    },
+    "VariableFontRequiresInstancing": {
+      "kind": "crystalline-only",
+      "reason": "``variable font `{0}` requires instancing, but Python/fontTools is not available``."
+    },
+    "VariableFontInstancingFailed": {
+      "kind": "crystalline-only",
+      "reason": "`failed to instantiate variable font for {0}/{1}; using the default instance`."
+    },
+    "FootnoteBodyExceedsHeight": {
+      "kind": "crystalline-only",
+      "reason": "`footnote body [{0}] exceeds available column/page height and may be truncated or overlap content`."
+    },
+    "SvgForeignObjectUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "`SVG foreignObject content may be unsupported`."
+    },
+    "BundleRealizedPagesExceedStore": {
+      "kind": "crystalline-only",
+      "reason": "`realized page numbers exceed page store`."
+    },
+    "BundleRealizedPagesMismatch": {
+      "kind": "crystalline-only",
+      "reason": "`realized page numbers do not match final document (rendered {0}, store {1})`."
+    },
+    "BundleRealizedPagesMismatchAtOffset": {
+      "kind": "crystalline-only",
+      "reason": "`realized page numbers do not match final document (offset {0}, rendered {1}, store {2})`."
+    },
+    "MissingRealizedLogicalPageNumber": {
+      "kind": "crystalline-only",
+      "reason": "`missing realized logical page number`."
+    },
+    "MissingRealizedPageNumberingSpan": {
+      "kind": "crystalline-only",
+      "reason": "`missing realized page numbering span`."
+    },
+    "MissingRealizedPageSupplement": {
+      "kind": "crystalline-only",
+      "reason": "`missing realized page supplement`."
+    },
+    "MissingRealizedBundlePageStore": {
+      "kind": "crystalline-only",
+      "reason": "`missing realized bundle page store`."
+    },
+    "BundlePageOffsetOverflow": {
+      "kind": "crystalline-only",
+      "reason": "`page offset overflow`."
+    },
+    "BundlePageOffsetExceedsStore": {
+      "kind": "crystalline-only",
+      "reason": "`bundle page offset exceeds realized page store`."
+    },
+    "BundlePageStoreMismatch": {
+      "kind": "crystalline-only",
+      "reason": "`bundle page store does not match rendered documents`."
+    },
+    "ImageDocumentNeedsOnePage": {
+      "kind": "crystalline-only",
+      "reason": "`{0} document must have exactly one page`."
+    },
+    "PathEscapesSandbox": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CurrentFileOutsideSandbox": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CurrentFileInvalidVirtualPath": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "InvalidRootVirtualPath": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PackageRootNotFound": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "WorldReadUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "WorldIncludeUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "WorldPackagesUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToDownloadPackageIo": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToDownloadPackageIndex": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToReadPackageIndex": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PackageIndexInvalid": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CustomCaUnreadable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CustomCaEmpty": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CustomCaInvalidPem": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CustomCaNoCertificates": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CustomCaInvalid": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "MissingField": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PluginFunctionNotFound": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PluginParamNotI32": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PluginResultNotOneI32": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PluginModuleNotFound": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "DestinationAlreadyExists": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateManifestUnreadable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateManifestInvalid": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateSectionMissing": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplatePackageInaccessible": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplatePathMissing": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplatePathEscapes": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateEntrypointMissing": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateEntrypointEscapes": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "DestinationParentMissing": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "DestinationNeedsName": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToCreateStaging": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToFinalizeProject": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PackageCacheUnavailable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "PackageDataUnavailable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "ManifestNoPackageSection": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateIdentityMismatch": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateFieldMissing": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateFieldNotRelative": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToReadTemplate": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToInspectTemplate": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "TemplateHasSymlink": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToCreateTemplateDirectory": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToCopyTemplateFile": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "MainFileNotFound": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "IoError": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "InputPathNeedsFileName": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToAcquireMetadata": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToAcquireDiagnosticMetadata": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteOutput": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteTimings": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteDependencies": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "EvalInSupportsOnlyPaged": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToDetermineCwd": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToAcquireCwd": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToAcquireExpressionSource": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteEvalOutput": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteQueryOutput": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteFontList": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteInfo": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToSerializeInfo": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToWriteCompletions": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "UnknownRuntimeFeature": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToEvaluateSelector": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "QueryTextNotLocatable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "QueryResultNotArray": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "CannotPrintInRawFormat": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "RawFormatOnlyStringsAndBytes": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToSerializeResult": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "WatchRequiresFileOutput": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToStartLocalServer": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToFinalizeWatchDependencies": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToReplaceAtomically": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FailedToDiscardWatchStaging": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "InvalidDocumentId": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "InvalidInputEntry": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FileLockPoisoned": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SourceSpansNotNumbered": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "FileIdCounterExhausted": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "GraphAcquisitionFailed": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgPreparationUnavailable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgResourceDiagnosticsUnavailable": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgPreparedTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgInvalidSvgz": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgDecompressedTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgRecursionLimit": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgAggregateLimit": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgInvalidUtf8": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgInvalidXml": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgRootNotSvg": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgExternalUrlUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgResourceNoParent": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgInvalidResourcePath": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgCyclicResource": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgInvalid": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgResourceTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "SvgUnsupportedImageResource": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "ErrorsJoined": {
+      "kind": "crystalline-only",
+      "reason": "c"
+    },
+    "BibtexUnexpectedContent": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedEntryType": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexUnsupportedEntryType": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedFieldSeparator": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedKey": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedFieldName": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexValueEndedEarly": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexInvalidValue": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexUnclosedBrace": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexUnclosedQuote": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexMissingField": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexInvalidYear": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedCharEnd": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "BibtexExpectedCharFound": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "ImageWebpBufferTooLarge": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "ImageInvalidWebpRgbaBuffer": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "ImageInvalidWebpRgbBuffer": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfObjectIdLimit": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfNoRootObject": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfUnresolvedResource": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfXrefMissing": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfXrefOffsetMissing": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfXrefOutOfRange": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendXrefUnsupported": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendXrefSubsectionInvalid": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendXrefTruncated": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendXrefEntryInvalid": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendObjectBoundaryInvalid": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendObjectHeaderInvalid": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgBackendObjectEndInvalid": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "SvgPdfResourceCountMismatch": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    },
+    "JoinedMessages": {
+      "kind": "crystalline-only",
+      "reason": "this repository's own text, with no vanilla counterpart."
+    }
+  }
 }

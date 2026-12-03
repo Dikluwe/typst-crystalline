@@ -1,5 +1,5 @@
 # L0 — wiring/eval
-Hash do Código: 8f5bdc16
+Hash do Código: 0cb64201
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/eval.rs`
@@ -138,3 +138,9 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 ## Diagnostic catalog migration (ADR-0133)
 
 `eval` reports keyed errors (`EvalInSupportsOnlyPaged`, `FailedToAcquireCwd`, `FailedToAcquireExpressionSource`, `FailedToWriteEvalOutput`, the shared input and stdin keys); `--format=raw` names the language's type (`integer`) and its hint is the vanilla's bare `hint:` line. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Message locale mode (ADR-0133 §3)
+
+`run_eval` reads `EvalIntent::locale` and passes it to the error and warning reports, `prepare_with_primary`, `write_diagnostic_metadata_error` and `CliError::report`. L4 only passes the value; it holds no locale state and no business logic. With `Locale::En` the output is unchanged.
+
+Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

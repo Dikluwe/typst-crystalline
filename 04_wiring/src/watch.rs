@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/watch.md
-//! @prompt-hash 18a378ec
+//! @prompt-hash f7f1e6b8
 //! @layer L4
 //! @updated 2026-10-08
 
@@ -16,8 +16,9 @@ use typst_shell::cli::{OutputFormat, WatchIntent};
 use typst_shell::duration::{format_watch_line, WatchStatus};
 
 pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Error>> {
+    let locale = intent.compile.locale;
     if intent.compile.output == Path::new("-") {
-        diagnostics::write_error(&Message::plain(MessageKey::WatchRequiresFileOutput), &[])
+        diagnostics::write_error(locale, &Message::plain(MessageKey::WatchRequiresFileOutput), &[])
             .map_err(|error| vec![error])?;
         return Ok(ExitCode::from(2));
     }
@@ -42,6 +43,7 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
             }
             Err(error) => {
                 diagnostics::write_error(
+                    locale,
                     &Message::new(
                         MessageKey::FailedToStartLocalServer,
                         vec![diagnostics::os_error(&error)],
@@ -115,6 +117,7 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                 Err(errors) => {
                     for error in errors {
                         diagnostics::write_error(
+                            locale,
                             &Message::new(
                                 MessageKey::FailedToFinalizeWatchDependencies,
                                 vec![diagnostics::file_error(&error)],
@@ -154,6 +157,7 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                     Ok(snapshot) => snapshot,
                     Err(error) => {
                         return Err(failed_publication(
+                            locale,
                             error,
                             &destination,
                             || {
@@ -185,6 +189,7 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
                     outputs,
                 ) {
                     diagnostics::write_error(
+                        locale,
                         &Message::new(
                             MessageKey::FailedToWriteDependencies,
                             vec![
@@ -218,12 +223,14 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
 }
 
 fn failed_publication(
+    locale: typst_shell::catalog::Locale,
     publication_error: std::io::Error,
     destination: &Path,
     discard: impl FnOnce() -> Result<(), Vec<std::io::Error>>,
     mut report: impl FnMut(&str) -> std::io::Result<()>,
 ) -> Vec<std::io::Error> {
     let primary_message = diagnostics::error_report(
+        locale,
         &Message::new(
             MessageKey::FailedToReplaceAtomically,
             vec![
@@ -243,6 +250,7 @@ fn failed_publication(
     }
     let reporting_error = errors.iter().skip(1).find_map(|error| {
         report(&diagnostics::error_report(
+            locale,
             &Message::new(
                 MessageKey::FailedToDiscardWatchStaging,
                 vec![diagnostics::os_error(error)],
@@ -973,6 +981,7 @@ mod metadata_tests {
             );
             let calls = Cell::new(0);
             let errors = failed_publication(
+                typst_shell::catalog::Locale::En,
                 error,
                 &destination,
                 || {
@@ -1036,6 +1045,7 @@ mod metadata_tests {
                 format!("error: failed to discard watch staging: {}\n", original_cleanup);
             let calls = Cell::new(0);
             let errors = failed_publication(
+                typst_shell::catalog::Locale::En,
                 primary,
                 &destination,
                 || discard_written_outputs(&manifest, OutputFormat::Svg),

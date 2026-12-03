@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 2748259c
+Hash do Código: bbaa4364
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -23,6 +23,7 @@ pub fn format_diagnostic(
     diag: &SourceDiagnostic,
     sources: &[DiagnosticSource],
     colored: bool,
+    locale: Locale,
 ) -> String;
 ```
 
@@ -132,6 +133,7 @@ pub fn format_diagnostic_with_unresolved_traces(
     diag: &SourceDiagnostic,
     sources: &[DiagnosticSource],
     colored: bool,
+    locale: Locale,
 ) -> String;
 ```
 
@@ -157,40 +159,10 @@ Approval receipt: `lab/results/world-metadata-errors-2026-10-22/trace-format-app
 
 Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-package-2026-11-26.pt-BR.md`.
 
-## Diagnostic catalog package (ADR-0133)
+## Message catalog (ADR-0133)
 
-Every formatting path renders `SourceDiagnostic::message` and `hints` through `render_message(message, Locale)`. The catalog is data: `02_shell/locales/en.json` (canonical, equal to the pinned vanilla text) and `02_shell/locales/pt-BR.json` (translation), embedded with `include_str!` and parsed with `serde_json`. Shape: `messages` (template per key, arguments by position `{0}`, `{1}`, …), `types` (localized type names) and `arity` (the number of arguments of each key). A key missing in `pt-BR` falls back to `en`. `Types` renders as a language list (`a`, `a or b`, `a, b, or c`; pt-BR `ou`); `Type` and each `Types` item go through `types`; `Name`, `Text`, `Repr`, `Int` and `External` are inserted verbatim. The locale is `Locale::En` everywhere; no flag or environment variable selects another one yet. Tests prove that every `MessageKey` has an `en` template, that placeholders match the arity, and that `pt-BR` uses the same placeholders.
+The catalog engine (`Locale`, the embedded catalogs, argument rendering, template filling and `render_message`) is owned by `00_nucleo/prompts/shell/catalog.md` (`02_shell/src/catalog.rs`); the specification text of the catalog packages and batches moved there. This unit calls `render_message` for the message and every hint of each diagnostic and of each bare command-line report.
 
-`render_message` is public: L4 uses it to report a diagnostic's message on one line.
+Every public formatter takes the `Locale` as its last parameter: `format_diagnostic`, `format_diagnostic_short`, `format_diagnostic_with_unresolved_traces` and `format_cli_report`. With `Locale::En` the output is byte-equal to the previous English-only output. Trace kinds (`while calling ...`) and the `error`, `warning` and `hint` labels are the vanilla's English literals and are not translated. To find the text of a key, use `python3 lab/tools/contracts/message_key.py <Key>`.
 
-Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch1` (ADR-0133) added the matching templates and arities of the new `calc`, `counter`, `foundations` and `primitives_constructors` keys to `en.json`, with their `pt-BR` translations and the extra `pt-BR` type names.
-
-## Diagnostic catalog migration (ADR-0133)
-
-The golden test of the untranslated-type fall-through uses `relative length`, because `length` now has a `pt-BR` type name. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch2` (ADR-0133) added the matching English templates and arities of the new `collections`, `loading`, `color` and `gradients` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch3` (ADR-0133) added the matching English templates and arities of the new `structural` keys to `en.json`, with their `pt-BR` translations. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch4` (ADR-0133) added the locale entries of the root stdlib files and `stdlib/text` keys (for example `AssertionFailed`, `PanickedWith`, `TryLengthUnit`, `TileSizeAbsolute`, `FontFallbackEmpty`), and the `pt-BR` type names `none`, `auto`, `table` and `relative length`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch5` (ADR-0133) added the English and Brazilian Portuguese templates of the `stdlib/shapes`, `stdlib/html` and `stdlib/layout` keys to `02_shell/locales/en.json` and `pt-BR.json`, and the `direction` type name to the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch6` (ADR-0133) added the matching English templates and arities of the new eval keys to `en.json`, with their `pt-BR` translations and the `state`, `arguments` and `regex` type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-`render_message` also renders the hints of a diagnostic that L4 builds itself; the new keys of batch 7 are in both locale files. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `batch8` (ADR-0133): the locale files carry the new keys of layout, realize, introspection and the entities, and the `positive integer` type name in the `pt-BR` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-L2 renders `MessageArg::QuotedAnd` as the words in `"` joined with the locale's `conjunction_and` entry (`and` in `en.json`, `e` in `pt-BR.json`) and the locale's comma rule; the locale files carry the keys of the syntax layer and the `pt-BR` names of the syntax token kinds in the `types` table. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `finalB` (ADR-0133) removed the legacy text channel from `SourceDiagnostic`: L2 renders `message` and `hints` only, as keyed messages, and `message_text` and `hint_texts` no longer exist (callers use `render_message(&diag.message, Locale::En)`). A message of key `External` is shown verbatim, as text from outside the catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-## Diagnostic catalog migration (ADR-0133)
-
-Batch `finalC` added the English templates and arities of the keys of the L3 and L4 diagnostics (export, pipeline, bundle, SVG, query, variable fonts, CLI warnings) to `en.json`, with their `pt-BR` translations. `render_message` renders `MessageArg::Nested` in the same locale, and `format_cli_report` prints the bare `error:`/`warning:` line and ` = hint:` lines of the command line itself from keyed messages. `en.json` and `pt-BR.json` carry the new keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
-
-Batch `finalE` (2026-12-02), External audit: Batch `finalE` adds the rendering of `MessageArg::Joined` (each message rendered in the locale and joined with `, `) and the catalog entries of the new keys listed in `core/entities/source_result.md`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Approved on 2026-12-03 (“Separe as responsabilidades”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

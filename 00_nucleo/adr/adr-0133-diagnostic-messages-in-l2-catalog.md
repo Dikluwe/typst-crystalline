@@ -51,14 +51,14 @@ L1 never matches on rendered text: logic that today reads `message` reads the ke
 - The catalog lives in L2 as data, one JSON file per locale under `02_shell/locales/`, embedded at build time and read with the JSON support L2 already has. It maps every `MessageKey` to a template whose placeholders name the arguments.
 - **English is canonical.** The `en` text of a key is the pinned vanilla's text for that message (ADR-0107). A key with no vanilla counterpart (a crystalline-only limit, an internal invariant) has an English text decided with its owner.
 - **Portuguese is a translation.** `pt-BR` translates the English text. A key missing from a translation falls back to English.
-- Rendering (`02_shell/src/diagnostic.rs`) resolves key and arguments into text for the selected locale. Type names, lists and values are formatted by the catalog's rules for that locale.
+- Rendering (`02_shell/src/catalog.rs`; presentation stays in `02_shell/src/diagnostic.rs`) resolves key and arguments into text for the selected locale. Type names, lists and values are formatted by the catalog's rules for that locale.
 
 ### 2a. Improvements over the vanilla text are extra hints, decided one by one
 
 Improving the language's error messages remains a goal. An improvement never replaces the vanilla text:
 - The `error:` or `warning:` line keeps the vanilla text (ADR-0107). So do the vanilla's own hints.
 - An improvement is an additional hint with a key of its own, appended after the vanilla hints. Examples: naming the expected signature, or suggesting the likely fix.
-- The key's doc comment starts with `Crystalline-improvement:`, states what the vanilla text lacks, and records the owner's approval in chat. A migration agent never adds one on its own initiative.
+- The key's entry in the `origin` object of `en.json` has kind `crystalline-improvement`, and its reason states what the vanilla text lacks and records the owner's approval in chat (keys carry no doc comments). A migration agent never adds one on its own initiative.
 - An improvement must add information the vanilla output does not already give, counting its span marker. Restating the vanilla text in other words is not an improvement.
 
 *Evidence:* `#grid(grid.cell())` gave `grid_cell() exige body como argumento posicional` before the migration. That text named an internal function, added nothing to the vanilla `missing argument: body`, and lost the span marker. A sample of 25 removed messages (batches 1–3) showed the same pattern: restatements of the vanilla text in Portuguese, sometimes with a shorter list of types. Only one form, `recebeu N` (the number of arguments received), added a fact, and the vanilla span marker already shows it.
@@ -68,6 +68,8 @@ Approved in chat on 2026-12-02 (“Sim, registre”).
 ### 3. Locale selection is an explicit mode, default English
 
 The default output stays English and byte-equal to the vanilla text. Selecting another locale is a new CLI mode (an option and an environment variable), which this ADR authorizes in principle. Its exact surface is decided in the change that implements it, under ADR-0127. The message locale is independent of the document's `text.lang`.
+
+Surface chosen and approved on 2026-12-03 (“Autorizo a criar um modo I18n”): the global option `--locale <en|pt-BR>` with environment variable `TYPST_LOCALE`, default `en`, case-insensitive, selecting the language of diagnostics, hints and the CLI's own reports (`short` format included); clap help stays English.
 
 ### 4. A gate keeps text out of L1
 
