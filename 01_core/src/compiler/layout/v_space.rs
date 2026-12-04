@@ -27,7 +27,9 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // spacing between paragraphs.
     if super::html_frame::items_have_causal_line(&layouter.regions.current.current_line) {
         super::parbreak::layout(layouter);
-    } else if layouter.regions.current.cursor_x.0 > layouter.regions.current.line_start_x.0 {
+    } else if layouter.regions.current.cursor_x.0
+        > layouter.regions.current.line_start_x.0
+    {
         layouter.flush_line();
     }
     if e.weak {

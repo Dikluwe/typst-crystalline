@@ -46,10 +46,18 @@ pub(super) fn emit_source_product<M: FontMetrics, S: ImageSizer>(
 ) -> Option<super::paragraph_paint::CloseTail> {
     let identity = product.paintable.then_some(&product.paint_id);
     match (&product.hyphenated, identity) {
-        (Some(lines), Some(id)) => emit_prepared_impl(l, lines, width, justify, Some(id), lend),
-        (None, Some(id)) => {
-            emit_impl(l, &product.prepared, &product.lines, width, justify, Some(id), lend)
+        (Some(lines), Some(id)) => {
+            emit_prepared_impl(l, lines, width, justify, Some(id), lend)
         }
+        (None, Some(id)) => emit_impl(
+            l,
+            &product.prepared,
+            &product.lines,
+            width,
+            justify,
+            Some(id),
+            lend,
+        ),
         (Some(lines), None) => {
             emit_prepared_lines(l, lines, width, justify);
             None
@@ -90,25 +98,29 @@ fn emit_impl<M: FontMetrics, S: ImageSizer>(
             p,
             line,
             width,
-            justify,
-            index + 1 < lines.len(),
+            LineMode { justify, continued: index + 1 < lines.len(), lend },
             identity.map(|id| (id, index)),
-            lend,
         );
     }
     l.style = saved;
     tail
 }
+#[derive(Clone, Copy)]
+struct LineMode {
+    justify: bool,
+    continued: bool,
+    lend: bool,
+}
+
 fn emit_line<M: FontMetrics, S: ImageSizer>(
     l: &mut Layouter<M, S>,
     p: &Prepared,
     line: Line,
     width: f64,
-    justify: bool,
-    continued: bool,
+    mode: LineMode,
     identity: Option<(&std::sync::Arc<()>, usize)>,
-    lend: bool,
 ) -> Option<super::paragraph_paint::CloseTail> {
+    let LineMode { justify, continued, lend } = mode;
     let width = super::paragraph_indent::current_width(l, width);
     let m = measure(p, line);
     let original_delta = width + p.right_overhang - m.width;
@@ -169,7 +181,13 @@ fn emit_line<M: FontMetrics, S: ImageSizer>(
             .flat_map(|w| &w.fragments)
             .find_map(|f| f.style.lang);
         super::paragraph_paint::tail_with_close(
-            l, id, index, [proportional, extra], language, lend && !continued, run,
+            l,
+            id,
+            index,
+            [proportional, extra],
+            language,
+            lend && !continued,
+            run,
         )
     } else {
         run(l);
@@ -237,10 +255,8 @@ fn emit_prepared_impl<M: FontMetrics, S: ImageSizer>(
             p,
             Line { start: 0, end: p.words.len() },
             width,
-            justify,
-            i + 1 < lines.len(),
+            LineMode { justify, continued: i + 1 < lines.len(), lend },
             identity.map(|id| (id, i)),
-            lend,
         );
     }
     l.style = saved;

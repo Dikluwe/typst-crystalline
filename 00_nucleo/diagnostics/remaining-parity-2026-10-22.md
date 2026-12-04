@@ -1,7 +1,7 @@
 # Remaining parity corrections — 2026-10-22
 
 The requested nine RED fixtures and measured HTML/Length debts are closed in
-[candidate-13](../../lab/results/remaining-parity-2026-10-22/README.md).
+candidate-13 (`lab/results/remaining-parity-2026-10-22/README.md`).
 The original 55-case corpus, 31 HTML/Length controls and all required
 workspace/lineage/Hash/R7/F/G gates passed. Full receipts, exact dirty source
 state, preserved candidate and limits are in that report. No alerts were

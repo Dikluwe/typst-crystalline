@@ -1,5 +1,5 @@
 # L0 — builder/serialization
-Hash do Código: 2b5b8ffd
+Hash do Código: b48f2cb1
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/serialization.rs`

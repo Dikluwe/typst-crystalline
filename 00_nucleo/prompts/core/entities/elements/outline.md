@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/outline` — `OutlineElem`
-Hash do Código: 10602ed8
+Hash do Código: d538b20d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/outline.rs`

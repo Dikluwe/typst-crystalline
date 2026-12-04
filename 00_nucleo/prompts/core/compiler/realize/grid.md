@@ -1,5 +1,5 @@
 # L0 — realize/grid
-Hash do Código: 70ead6e5
+Hash do Código: 03af3ba2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/grid.rs`

@@ -131,7 +131,10 @@ impl ArmedWatch {
 
     /// Publishes staged files in order, each by rename to its destination.
     /// On the first failure the remaining staged files are removed.
-    pub fn publish_files(self, files: &[(PathBuf, PathBuf)]) -> io::Result<WatchSnapshot> {
+    pub fn publish_files(
+        self,
+        files: &[(PathBuf, PathBuf)],
+    ) -> io::Result<WatchSnapshot> {
         for (index, (staging, destination)) in files.iter().enumerate() {
             if let Err(error) = fs::rename(staging, destination) {
                 for (rest, _) in &files[index..] {

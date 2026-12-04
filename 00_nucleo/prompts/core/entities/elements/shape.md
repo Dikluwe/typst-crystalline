@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/shape` — `ShapeElem`
-Hash do Código: a0e57038
+Hash do Código: 9ed530cc
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/shape.rs`

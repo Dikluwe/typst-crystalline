@@ -120,7 +120,8 @@ fn promote_link(item: FrameItem, target: &LinkTarget) -> Vec<FrameItem> {
 }
 
 fn remove_redundant(mut items: Vec<FrameItem>, target: &LinkTarget) -> Vec<FrameItem> {
-    let Some(first) = items.iter_mut().position(|item| clean_link_child(item, target)) else {
+    let Some(first) = items.iter_mut().position(|item| clean_link_child(item, target))
+    else {
         return items;
     };
 
@@ -394,11 +395,8 @@ mod tests {
         else {
             panic!("expected the two original wrappers");
         };
-        let [
-            FrameItem::Shape { pos: first, .. },
-            FrameItem::Link { target, items, .. },
-            FrameItem::Shape { pos: last, .. },
-        ] = changed.as_slice()
+        let [FrameItem::Shape { pos: first, .. }, FrameItem::Link { target, items, .. }, FrameItem::Shape { pos: last, .. }] =
+            changed.as_slice()
         else {
             panic!("expected promoted content, distinct link, and trailing shape");
         };

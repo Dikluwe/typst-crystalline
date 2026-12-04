@@ -298,7 +298,8 @@ pub(super) fn run_planned<M: FontMetrics + Clone, S: ImageSizer + Clone>(
             Layouter::new(metrics.clone(), sizer.clone(), font_size, intr_tracked);
         l.prior_label_pages_observed =
             observe_prior_label_pages.then_some(&prior_label_pages_observed);
-        l.physical_page_reads = journal.filter(|_| has_injected_page_store || attempt == 0);
+        l.physical_page_reads =
+            journal.filter(|_| has_injected_page_store || attempt == 0);
         l.math_callback_pass = Some(&callback_pass);
         l.par_line_callback_pass = Some(&par_line_callback_pass);
         l.bib_render_cache =

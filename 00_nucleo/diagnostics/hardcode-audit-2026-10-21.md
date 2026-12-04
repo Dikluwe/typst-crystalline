@@ -2,9 +2,9 @@
 
 Three lightweight agents and root review found empirical calibration in productive
 fractional Box layout and CMYK-to-RGB conversion. The L0s explicitly record both
-as bounded/incomplete. [Full report](../../lab/results/hardcode-audit-2026-10-21/README.md),
-[classified inventory](../../lab/results/hardcode-audit-2026-10-21/inventory.json)
-and [provenance](../../lab/results/hardcode-audit-2026-10-21/baseline.json.gz).
+as bounded/incomplete. Full report (`lab/results/hardcode-audit-2026-10-21/README.md`),
+classified inventory (`lab/results/hardcode-audit-2026-10-21/inventory.json`)
+and provenance (`lab/results/hardcode-audit-2026-10-21/baseline.json.gz`).
 
 Same branch `codex/tekt-mature-layout`, uncommitted HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`;
 executable SHA-256 `01802238278d24a6291fb5f6a235f92b5544a723330891169ea638bb724b3cc7` with unchanged certified productive

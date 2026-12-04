@@ -47,8 +47,7 @@ pub(crate) struct BoxExtra {
     pub(crate) baseline: Option<Rel<Length>>,
     pub(crate) align: Option<VAlign>,
     pub(crate) strokes: Option<Sides<Option<Stroke>>>,
-    pub(crate) named:
-        Option<Arc<IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>>>,
+    pub(crate) named: Option<Arc<IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>>>,
 }
 
 // `Hash` manual via `Debug` (paridade `content_hash`): `Length`/`Sides`/`Corners`/
@@ -81,7 +80,8 @@ impl Element for BoxedElem {
     where
         F: FnMut(&str) -> String,
     {
-        Content::Boxed(Arc::new(BoxedElem { extra: self.extra.clone(),
+        Content::Boxed(Arc::new(BoxedElem {
+            extra: self.extra.clone(),
             body: self.body.map_text(transform),
             width: self.width,
             width_fraction: self.width_fraction,
@@ -124,7 +124,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> BoxedElem {
-        BoxedElem { extra: Default::default(),
+        BoxedElem {
+            extra: Default::default(),
             body: Content::text("a"),
             width: None,
             width_fraction: None,

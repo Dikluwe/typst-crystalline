@@ -425,7 +425,9 @@ pub(super) fn cell_sides(cell: &Content, grid_stroke: Option<&Stroke>) -> CellSi
         Sides::new(side.clone(), side.clone(), side.clone(), side)
     });
     let own = spec.own.as_ref().or(own_splat.as_ref());
-    let side = |pick: fn(&crate::entities::elements::table_cell::StrokeSides) -> &Option<Option<Stroke>>| {
+    let side = |pick: fn(
+        &crate::entities::elements::table_cell::StrokeSides,
+    ) -> &Option<Option<Stroke>>| {
         let grid = match &spec.grid {
             Some(grid) => pick(grid).clone().flatten(),
             None => grid_stroke.cloned(),
@@ -535,7 +537,11 @@ pub(super) fn emit_row_borders<M: FontMetrics, S: ImageSizer>(
     };
     let row_owners = grid_owner.get(row_idx);
     let owner_at = |row: usize, col: usize| {
-        grid_owner.get(row).and_then(|owners| owners.get(col)).copied().flatten()
+        grid_owner
+            .get(row)
+            .and_then(|owners| owners.get(col))
+            .copied()
+            .flatten()
     };
 
     // ── Top of the row ──
@@ -585,33 +591,34 @@ pub(super) fn emit_row_borders<M: FontMetrics, S: ImageSizer>(
 
     // ── Vertical borders, merged across rows via `open_vsegments` ──
     let row_end_y = row_start_y + row_h;
-    for x_idx in 0..=num_cols {
+    for (x_idx, open) in open_vsegments.iter_mut().enumerate().take(num_cols + 1) {
         let left_owner = if x_idx > 0 { owner_at(row_idx, x_idx - 1) } else { None };
         let right_owner = if x_idx < num_cols { owner_at(row_idx, x_idx) } else { None };
         // Inside a colspan nothing is drawn (`lines.rs::vline_stroke_at_row`).
-        let resolved: Option<Stroke> = if left_owner.is_some() && left_owner == right_owner {
-            None
-        } else {
-            boundary_stroke(
-                sides(left_owner).map(|s| (s.strokes.right, s.overridden.right)),
-                sides(right_owner).map(|s| (s.strokes.left, s.overridden.left)),
-            )
-        };
+        let resolved: Option<Stroke> =
+            if left_owner.is_some() && left_owner == right_owner {
+                None
+            } else {
+                boundary_stroke(
+                    sides(left_owner).map(|s| (s.strokes.right, s.overridden.right)),
+                    sides(right_owner).map(|s| (s.strokes.left, s.overridden.left)),
+                )
+            };
 
         let continues = matches!(
-            (&open_vsegments[x_idx], &resolved),
+            (&*open, &resolved),
             (Some((_, _, open_stroke)), Some(r)) if open_stroke == r
         );
         if continues {
-            if let Some(slot) = open_vsegments[x_idx].as_mut() {
+            if let Some(slot) = open.as_mut() {
                 slot.1 = row_end_y;
             }
         } else {
-            if let Some((y0, y1, s)) = open_vsegments[x_idx].take() {
+            if let Some((y0, y1, s)) = open.take() {
                 let x = vline_x(x_idx, col_starts, resolved_widths, num_cols);
                 emit_vsegment(layouter, x, y0, y1, s);
             }
-            open_vsegments[x_idx] = resolved.map(|s| (row_start_y, row_end_y, s));
+            *open = resolved.map(|s| (row_start_y, row_end_y, s));
         }
     }
 }

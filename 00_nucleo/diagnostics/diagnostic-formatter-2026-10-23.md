@@ -11,8 +11,8 @@ hint, trace, healthy source block, ANSI behavior, or existing assertion was
 suppressed. The productive formatter contains no `expect`, `unwrap`, `panic!`,
 or `unreachable!`.
 
-[Full report](../../lab/results/diagnostic-formatter-2026-10-22/README.md) and
-[completion receipt](../../lab/results/diagnostic-formatter-2026-10-22/completion.json)
+Full report (`lab/results/diagnostic-formatter-2026-10-22/README.md`) and
+completion receipt (`lab/results/diagnostic-formatter-2026-10-22/completion.json`)
 bind the before probe, tests-first RED, after probe, exact source, L0, candidate,
 and receipts. Candidate SHA-256:
 `4fd9a7688975956927bfb6f761543fcc5e48a624bc2ac5a2dd4788ad1c4eaa21`.

@@ -58,7 +58,12 @@ fn face_kerning(
 impl FallbackFontMetrics<'_> {
     // Keep the allocation and face lock off the certified hit path.
     #[inline(never)]
-    fn shaped_width_with_face_cache(&self, text: &str, size: Pt, style: &TextStyle) -> Option<Pt> {
+    fn shaped_width_with_face_cache(
+        &self,
+        text: &str,
+        size: Pt,
+        style: &TextStyle,
+    ) -> Option<Pt> {
         let effective_style;
         let style = if size.0.to_bits() == style.size.0.to_bits() {
             style
@@ -181,7 +186,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
                 };
                 covering.or(previous)
             };
-            let Some(candidate) = candidate else { return Vec::new() };
+            let Some(candidate) = candidate else {
+                return Vec::new();
+            };
             if let Some((range, last)) = ranges.last_mut() {
                 if last.slot_idx == candidate.slot_idx {
                     range.end = start + c.len_utf8();
@@ -191,7 +198,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
             ranges.push((start..start + c.len_utf8(), candidate));
         }
         if text.is_empty() {
-            let Some(candidate) = primary.first() else { return Vec::new() };
+            let Some(candidate) = primary.first() else {
+                return Vec::new();
+            };
             ranges.push((0..0, *candidate));
         }
         let mut result = Vec::with_capacity(ranges.len());
@@ -423,7 +432,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         // Fallback final: primeira fonte do book (comportamento anterior).
         let book_len = self.world.book().len();
         for slot_idx in 0..book_len {
-            let Some(cached) = self.cached_face(slot_idx) else { continue };
+            let Some(cached) = self.cached_face(slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let upem = face.units_per_em().max(1) as f64;
             let (ascender, descender, line_gap) = typo_metrics(face);
@@ -471,7 +482,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         // Fallback final: primeira fonte do book (comportamento anterior).
         let book_len = self.world.book().len();
         for slot_idx in 0..book_len {
-            let Some(cached) = self.cached_face(slot_idx) else { continue };
+            let Some(cached) = self.cached_face(slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let upem = face.units_per_em().max(1) as f64;
             let ascender = face
@@ -541,7 +554,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         // Fallback final: primeira fonte do book.
         let book_len = self.world.book().len();
         for slot_idx in 0..book_len {
-            let Some(cached) = self.cached_face(slot_idx) else { continue };
+            let Some(cached) = self.cached_face(slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let upem = face.units_per_em().max(1) as f64;
             let top = edge_offset_pt(face, upem, size, style.top_edge.as_ref(), true);
@@ -572,7 +587,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
             let Some(cand) = self.covering(c, &primary, &variant) else {
                 continue;
             };
-            let Some(cached) = self.cached_face(cand.slot_idx) else { continue };
+            let Some(cached) = self.cached_face(cand.slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let Some(mut gid) = face.glyph_index(c) else {
                 continue;
@@ -585,7 +602,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
                     gid = sub;
                 }
             }
-            let Some(bbox) = face.glyph_bounding_box(gid) else { continue };
+            let Some(bbox) = face.glyph_bounding_box(gid) else {
+                continue;
+            };
             let upem = cand.units_per_em as f64;
             ascent = ascent.max(size.val() * (bbox.y_max as f64 / upem));
             descent = descent.max(size.val() * (-(bbox.y_min as f64)) / upem);
@@ -600,7 +619,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         let variant = text_style_to_font_variant(style);
         let primary = self.resolve_primary_with_math_fallback(style, &variant);
         for cand in &primary {
-            let Some(cached) = self.cached_face(cand.slot_idx) else { continue };
+            let Some(cached) = self.cached_face(cand.slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             if face.tables().math.is_none() {
                 continue;
@@ -625,7 +646,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         let variant = text_style_to_font_variant(style);
         let primary = self.resolve_primary_with_math_fallback(style, &variant);
         for cand in &primary {
-            let Some(cached) = self.cached_face(cand.slot_idx) else { continue };
+            let Some(cached) = self.cached_face(cand.slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let Some(value) = face
                 .tables()
@@ -734,7 +757,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
             let Some(cand) = self.covering(c, &primary, &variant) else {
                 continue;
             };
-            let Some(cached) = self.cached_face(cand.slot_idx) else { continue };
+            let Some(cached) = self.cached_face(cand.slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             let Some(mut gid) = face.glyph_index(c) else {
                 continue;
@@ -746,7 +771,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
                     gid = sub;
                 }
             }
-            let Some(bbox) = face.glyph_bounding_box(gid) else { continue };
+            let Some(bbox) = face.glyph_bounding_box(gid) else {
+                continue;
+            };
             let upem = cand.units_per_em as f64;
             top = top.max(size.val() * (bbox.y_max as f64 / upem));
             // **P989** — `bottom` positivo para baixo (`−y_min/upem`),
@@ -792,7 +819,9 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         let variant = text_style_to_font_variant(style);
         let primary = self.resolve_primary_with_math_fallback(style, &variant);
         for cand in &primary {
-            let Some(cached) = self.cached_face(cand.slot_idx) else { continue };
+            let Some(cached) = self.cached_face(cand.slot_idx) else {
+                continue;
+            };
             let face = cached.face();
             if face.tables().math.and_then(|m| m.constants).is_some() {
                 return math_constants_from_face(face, cand.units_per_em as f64);
@@ -919,12 +948,24 @@ mod tests {
 
         let math_font_data = typst_assets::fonts()
             .find(|data| {
-                let Ok(face) = ttf_parser::Face::parse(data, 0) else { return false };
-                let Some(gid) = face.glyph_index(c) else { return false };
-                let Some(math) = face.tables().math else { return false };
-                let Some(gi) = math.glyph_info else { return false };
-                let Some(kerns) = gi.kern_infos else { return false };
-                let Some(rec) = kerns.get(gid) else { return false };
+                let Ok(face) = ttf_parser::Face::parse(data, 0) else {
+                    return false;
+                };
+                let Some(gid) = face.glyph_index(c) else {
+                    return false;
+                };
+                let Some(math) = face.tables().math else {
+                    return false;
+                };
+                let Some(gi) = math.glyph_info else {
+                    return false;
+                };
+                let Some(kerns) = gi.kern_infos else {
+                    return false;
+                };
+                let Some(rec) = kerns.get(gid) else {
+                    return false;
+                };
                 rec.bottom_right
                     .as_ref()
                     .and_then(|k| k.kern(k.count()))
@@ -1053,10 +1094,18 @@ mod tests {
 
         let math_font_data = typst_assets::fonts()
             .find(|data| {
-                let Ok(face) = ttf_parser::Face::parse(data, 0) else { return false };
-                let Some(gid) = face.glyph_index(c) else { return false };
-                let Some(math) = face.tables().math else { return false };
-                let Some(variants) = math.variants else { return false };
+                let Ok(face) = ttf_parser::Face::parse(data, 0) else {
+                    return false;
+                };
+                let Some(gid) = face.glyph_index(c) else {
+                    return false;
+                };
+                let Some(math) = face.tables().math else {
+                    return false;
+                };
+                let Some(variants) = math.variants else {
+                    return false;
+                };
                 variants
                     .vertical_constructions
                     .get(gid)
@@ -1090,7 +1139,9 @@ mod tests {
         // P917 — a fixture só serve de prova da distinção advance/hor_advance
         // se pelo menos uma variante divergir claramente entre os dois eixos.
         assert!(
-            expected.iter().any(|(_, adv, hor)| (adv - hor).abs() > adv * 0.1),
+            expected
+                .iter()
+                .any(|(_, adv, hor)| (adv - hor).abs() > adv * 0.1),
             "fixture não prova a distinção P917: precisa de pelo menos uma variante onde \
              advance e hor_advance divirjam claramente; expected={:?}",
             expected
@@ -1193,10 +1244,18 @@ mod tests {
 
         let math_font_data = typst_assets::fonts()
             .find(|data| {
-                let Ok(face) = ttf_parser::Face::parse(data, 0) else { return false };
-                let Some(gid) = face.glyph_index(c) else { return false };
-                let Some(math) = face.tables().math else { return false };
-                let Some(variants) = math.variants else { return false };
+                let Ok(face) = ttf_parser::Face::parse(data, 0) else {
+                    return false;
+                };
+                let Some(gid) = face.glyph_index(c) else {
+                    return false;
+                };
+                let Some(math) = face.tables().math else {
+                    return false;
+                };
+                let Some(variants) = math.variants else {
+                    return false;
+                };
                 variants
                     .vertical_constructions
                     .get(gid)
@@ -1346,7 +1405,9 @@ mod tests {
 
         let math_font_data = typst_assets::fonts()
             .find(|data| {
-                let Ok(face) = ttf_parser::Face::parse(data, 0) else { return false };
+                let Ok(face) = ttf_parser::Face::parse(data, 0) else {
+                    return false;
+                };
                 face.tables().math.and_then(|m| m.constants).is_some()
             })
             .expect("fonte embutida com tabela MATH constants tem de existir");
@@ -2051,10 +2112,7 @@ mod metric_epoch_tests {
         explicit.top_edge = Some(TextEdge::Length(Length::pt(19.0)));
         let cold = FallbackFontMetrics::new(&world);
         assert_ne!(metrics.text_edges(resized, &style), reference);
-        assert_eq!(
-            metrics.text_edges(resized, &style),
-            cold.text_edges(resized, &style),
-        );
+        assert_eq!(metrics.text_edges(resized, &style), cold.text_edges(resized, &style),);
         assert_eq!(metrics.text_edges(size, &explicit).0, Pt(19.0));
         let mut alternate_style = style.clone();
         alternate_style.italic = true;
@@ -2068,7 +2126,10 @@ mod metric_epoch_tests {
         clear_resolution();
         assert!(metrics.physical_epoch().is_none());
         assert_eq!(metrics.text_edges(size, &style), cold.text_edges(size, &style));
-        assert!(!metrics.cache.lock().unwrap().is_empty(), "revoked epoch replayed edges");
+        assert!(
+            !metrics.cache.lock().unwrap().is_empty(),
+            "revoked epoch replayed edges"
+        );
     }
 
     #[test]

@@ -111,12 +111,7 @@ pub(crate) fn group_parts<E>(
         named.insert("tight".into(), Value::Bool(tight));
         let lifted = lift(&mut items);
         let container = made(Content::list_like(kind, items, Some(Arc::new(named))))?;
-        out.push(
-            lifted
-                .into_iter()
-                .rev()
-                .fold(container, |content, styles| Content::styled(content, styles)),
-        );
+        out.push(lifted.into_iter().rev().fold(container, Content::styled));
         index = end;
     }
     Ok(Some(out))
@@ -169,10 +164,7 @@ fn walk(
 }
 
 fn loose(content: &Content) -> bool {
-    matches!(
-        content,
-        Content::ListItem(_) | Content::EnumItem(_) | Content::TermItem(_)
-    )
+    matches!(content, Content::ListItem(_) | Content::EnumItem(_) | Content::TermItem(_))
 }
 
 /// Percorre o interior de um item que já tem conjunto.
@@ -205,13 +197,14 @@ pub(crate) fn group(content: &Content) -> Content {
     if !any_loose(content) {
         return content.clone();
     }
-    walk(content, true, &mut |made| Ok(made))
-        .unwrap_or_else(|_| content.clone())
+    walk(content, true, &mut |made| Ok(made)).unwrap_or_else(|_| content.clone())
 }
 
 /// Conjunto com as declarações em vigor fixadas para a regra de exibição.
 fn capture(content: Content, styles: &StyleChain) -> Content {
-    let Content::Terms(e) = &content else { return content };
+    let Content::Terms(e) = &content else {
+        return content;
+    };
     let mut named = e.named.as_deref().cloned().unwrap_or_default();
     for name in list_like::names(e.kind) {
         if let Some(value) = styles.custom(&format!("{}.{name}", e.kind.name())) {
@@ -304,13 +297,13 @@ fn innermost(content: &Content) -> &Content {
 }
 
 /// Estilos comuns a todos os itens ficam fora do conjunto.
-fn lift(items: &mut Vec<Content>) -> Vec<Styles> {
+fn lift(items: &mut [Content]) -> Vec<Styles> {
     let mut lifted = Vec::new();
     loop {
-        let Some(Content::Styled(first)) = items.first().cloned() else { return lifted };
-        let same = |item: &Content| {
-            matches!(item, Content::Styled(e) if e.styles == first.styles)
+        let Some(Content::Styled(first)) = items.first().cloned() else {
+            return lifted;
         };
+        let same = |item: &Content| matches!(item, Content::Styled(e) if e.styles == first.styles);
         if !items.iter().all(same) {
             return lifted;
         }
@@ -463,8 +456,10 @@ fn prepare_container(
             }
             ListKind::Enum => {
                 if let Value::Func(func) = list_like::property(e, "numbering", &chain) {
-                    let full =
-                        matches!(list_like::property(e, "full", &chain), Value::Bool(true));
+                    let full = matches!(
+                        list_like::property(e, "full", &chain),
+                        Value::Bool(true)
+                    );
                     for number in &numbers {
                         let mut all = if full { parents(&chain) } else { Vec::new() };
                         all.push(*number);

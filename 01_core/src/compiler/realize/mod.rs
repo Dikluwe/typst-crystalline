@@ -11,13 +11,13 @@ pub mod context_order;
 pub mod context_substitution;
 pub(in crate::compiler) mod figure;
 pub(in crate::compiler) mod figure_kind;
+mod grid;
+pub(crate) mod lists;
 pub mod page_running;
 pub mod physical_content;
 pub(in crate::compiler) mod recipes;
 pub mod reference_supplements;
 pub(in crate::compiler) mod sequences;
-pub(crate) mod lists;
-mod grid;
 mod table_cells;
 
 use crate::compiler::eval::{EvalContext, EvalTarget};
@@ -486,41 +486,42 @@ pub fn realize_document(
     let mut guards = Vec::new();
     let metrics = FixedMetrics;
     let mut sink = Sink::new();
-    let result = {
-        let mut tracked_sink = sink.track_mut();
-        let mut engine = Engine {
-            world,
-            font_metrics: &metrics,
-            route: route.track(),
-            styles: &mut styles,
-            show_rules: &mut rules,
-            active_guards: &mut guards,
-            current_file: source.id(),
-            sink: &mut tracked_sink,
+    let result =
+        {
+            let mut tracked_sink = sink.track_mut();
+            let mut engine = Engine {
+                world,
+                font_metrics: &metrics,
+                route: route.track(),
+                styles: &mut styles,
+                show_rules: &mut rules,
+                active_guards: &mut guards,
+                current_file: source.id(),
+                sink: &mut tracked_sink,
+            };
+            recipes::realize(content, &mut ctx, &mut engine)
+                .map(|visual| {
+                    if target == EvalTarget::Paged {
+                        lists::group(&visual)
+                    } else {
+                        visual
+                    }
+                })
+                .and_then(|visual| lists::prepare(&visual, &mut ctx, &mut engine))
+                .and_then(|visual| finish_occurrences(&visual, &mut ctx))
+                .and_then(|visual| normalize_insertions(&visual))
+                .and_then(|visual| {
+                    let visual = visual.wrap_page_columns();
+                    let introspector = if page_running::needs_capture(&visual) {
+                        crate::compiler::introspect::page_running::provisional_body_index(
+                            &visual, &mut ctx,
+                        )?
+                    } else {
+                        introspect_with_introspector(&visual)
+                    };
+                    Ok(RealizedDocument { introspector, visual })
+                })
         };
-        recipes::realize(content, &mut ctx, &mut engine)
-            .map(|visual| {
-                if target == EvalTarget::Paged {
-                    lists::group(&visual)
-                } else {
-                    visual
-                }
-            })
-            .and_then(|visual| lists::prepare(&visual, &mut ctx, &mut engine))
-            .and_then(|visual| finish_occurrences(&visual, &mut ctx))
-            .and_then(|visual| normalize_insertions(&visual))
-            .and_then(|visual| {
-                let visual = visual.wrap_page_columns();
-                let introspector = if page_running::needs_capture(&visual) {
-                    crate::compiler::introspect::page_running::provisional_body_index(
-                        &visual, &mut ctx,
-                    )?
-                } else {
-                    introspect_with_introspector(&visual)
-                };
-                Ok(RealizedDocument { introspector, visual })
-            })
-    };
     (result, sink.into_diagnostics())
 }
 

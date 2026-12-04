@@ -43,7 +43,11 @@ pub struct GridSpec {
 impl GridSpec {
     /// The named argument as written, if any.
     pub fn named(&self, name: &str) -> Option<&crate::entities::value::Value> {
-        self.named.iter().rev().find(|(key, _)| key == name).map(|(_, value)| value)
+        self.named
+            .iter()
+            .rev()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value)
     }
 
     /// Gutter between track `index` and the next, in points.
@@ -157,7 +161,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> GridElem {
-        GridElem { spec: None,
+        GridElem {
+            spec: None,
             source_order: None,
             columns: vec![],
             rows: vec![],

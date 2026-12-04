@@ -25,7 +25,7 @@ Não há memoização de Module, cache entre compilações, seletor de laborató
 
 ## Materialização, testes e linhagem
 
-Foi aplicado o [skill Tekt de código/testes independentes](/home/dikluwe/.codex/skills/tekt-materializacao-segregada/SKILL.md): A escreveu a implementação em cópia RAM, B escreveu os testes sem consultar A, C executou o RED antes de instalar A. Um adaptador diagnóstico com comportamento legado de builder sem seed compilou e executou os testes: **24 passaram e quatro falharam** na nova obrigação de seed/instanciação. Não foi uma falha de compilação contada como RED funcional.
+Foi aplicado o skill Tekt de código/testes independentes (`/home/dikluwe/.codex/skills/tekt-materializacao-segregada/SKILL.md`): A escreveu a implementação em cópia RAM, B escreveu os testes sem consultar A, C executou o RED antes de instalar A. Um adaptador diagnóstico com comportamento legado de builder sem seed compilou e executou os testes: **24 passaram e quatro falharam** na nova obrigação de seed/instanciação. Não foi uma falha de compilação contada como RED funcional.
 
 A instalação ocorreu em `2026-11-06T15:10:14.562891+00:00`. A primeira fonte selada ficou congelada em `15:16:51.508171+00:00`. A limpeza posterior foi exclusivamente a retirada de uma conversão EcoString redundante no testfile, sem alteração de asserções; a fonte final foi congelada em `15:38:43.547940+00:00`. O release foi recompilado e seus bytes ficaram **idênticos** aos anteriores à limpeza test-only. As medições abaixo usam esse release final, com contagens repetidas após a recompilação.
 
@@ -90,7 +90,7 @@ No watch sem imports, builders e queries acumulam 1/2/3 nos dois lados; Sources 
 
 As **2304 publicações** passaram no checker e em **1512 comparações** de texto/posições/fontes entre variantes. Uma seleção de **50 pares/100 páginas** também coincidiu em rasterização a 50 dpi. Esses são controles adicionais de regressão no mesmo compilador, não uma definição de paridade como igualdade dos bytes do PDF.
 
-[Medições de domínio](../../lab/results/construction/diagnostics/stdlib-integration-2026-11-06/) incluem CSVs brutos, comparações contra `bas` e `dup`, RSS, contagens e o controle CLI compartilhado. `sample_epoch` registra o instante de cada observação. Código/testes permanecem no produto; logs, recibos, ELFs, PDFs, caches próprios e mutantes não são persistidos no repositório.
+Medições de domínio (`lab/results/construction/diagnostics/stdlib-integration-2026-11-06`) incluem CSVs brutos, comparações contra `bas` e `dup`, RSS, contagens e o controle CLI compartilhado. `sample_epoch` registra o instante de cada observação. Código/testes permanecem no produto; logs, recibos, ELFs, PDFs, caches próprios e mutantes não são persistidos no repositório.
 
 ## Diffstat exato do estado produtivo medido
 

@@ -48,9 +48,10 @@ impl PageReads {
 
     fn validates(&self, current: &PageStore) -> bool {
         !self.exact_snapshot
-            && self.logical.iter().all(|&(page, expected)| {
-                effective_page_number(current, page) == expected
-            })
+            && self
+                .logical
+                .iter()
+                .all(|&(page, expected)| effective_page_number(current, page) == expected)
     }
 }
 
@@ -87,9 +88,10 @@ impl JournalState {
     fn has_room_for(&self, charge: usize) -> bool {
         let page_checks = self.page_reads.logical.len();
         self.checks.len() + page_checks < JOURNAL_MAX_CHECKS
-            && self.charged.checked_add(charge).is_some_and(|bytes| {
-                bytes <= LIMIT - page_checks * PAGE_NUMBER_CHARGE
-            })
+            && self
+                .charged
+                .checked_add(charge)
+                .is_some_and(|bytes| bytes <= LIMIT - page_checks * PAGE_NUMBER_CHARGE)
     }
 }
 #[derive(Clone, Default)]
@@ -214,13 +216,19 @@ impl PhysicalLayoutSession {
         self.0.lock().unwrap().reasons.clone()
     }
 }
-fn clone_document(product: &PageRunningDocument, _session: &PhysicalLayoutSession) -> PagedDocument {
+fn clone_document(
+    product: &PageRunningDocument,
+    _session: &PhysicalLayoutSession,
+) -> PagedDocument {
     #[cfg(test)]
     _session.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     product.document.clone()
 }
 
-fn cloned(product: &PageRunningDocument, session: &PhysicalLayoutSession) -> PageRunningDocument {
+fn cloned(
+    product: &PageRunningDocument,
+    session: &PhysicalLayoutSession,
+) -> PageRunningDocument {
     PageRunningDocument {
         document: clone_document(product, session),
         trace: product.trace.clone(),
@@ -244,7 +252,13 @@ pub fn discover<M: FontMetrics + Clone, S: ImageSizer + Clone>(
     session: &PhysicalLayoutSession,
 ) -> Result<super::PageRunningTrace, super::PageRunningRequests> {
     layout_with(
-        body, input, metrics, sizer, font_size, inputs, session,
+        body,
+        input,
+        metrics,
+        sizer,
+        font_size,
+        inputs,
+        session,
         |product| product.trace.clone(),
         |product, retain| {
             if retain {
@@ -267,7 +281,13 @@ pub fn replay_shared<M: FontMetrics + Clone, S: ImageSizer + Clone>(
     session: &PhysicalLayoutSession,
 ) -> Result<Arc<PageRunningDocument>, super::PageRunningRequests> {
     layout_with(
-        body, input, metrics, sizer, font_size, inputs, session,
+        body,
+        input,
+        metrics,
+        sizer,
+        font_size,
+        inputs,
+        session,
         Arc::clone,
         |product, retain| {
             let product = Arc::new(product);
@@ -287,8 +307,7 @@ pub fn finish_replay(
 ) -> PagedDocument {
     let retained = {
         let mut memo = session.0.lock().unwrap();
-        memo.entry
-            .take_if(|entry| Arc::ptr_eq(&entry.product, &product))
+        memo.entry.take_if(|entry| Arc::ptr_eq(&entry.product, &product))
     };
     drop(retained);
     match Arc::try_unwrap(product) {
@@ -307,7 +326,13 @@ pub fn layout<M: FontMetrics + Clone, S: ImageSizer + Clone>(
     session: &PhysicalLayoutSession,
 ) -> PageRunningPassOutcome {
     let result = layout_with(
-        body, input, metrics, sizer, font_size, inputs, session,
+        body,
+        input,
+        metrics,
+        sizer,
+        font_size,
+        inputs,
+        session,
         |product| cloned(product, session),
         |product, retain| {
             let retained = retain.then(|| Arc::new(cloned(&product, session)));
@@ -330,7 +355,10 @@ fn layout_with<M: FontMetrics + Clone, S: ImageSizer + Clone, R>(
     inputs: PageRunningLayoutInputs<'_>,
     session: &PhysicalLayoutSession,
     on_hit: impl FnOnce(&Arc<PageRunningDocument>) -> R,
-    on_production: impl FnOnce(PageRunningDocument, bool) -> (R, Option<Arc<PageRunningDocument>>),
+    on_production: impl FnOnce(
+        PageRunningDocument,
+        bool,
+    ) -> (R, Option<Arc<PageRunningDocument>>),
 ) -> Result<R, super::PageRunningRequests> {
     let prior = session.0.lock().unwrap().entry.take();
     let running = inputs.running.is_some();
@@ -939,28 +967,41 @@ mod physical_retention_tests {
                 prepare_page_running_body(&content, ctx)
             })
             .unwrap();
-        let make_store = |total: usize, number| PageStore::from_realized(
-            NonZeroUsize::new(total).unwrap(),
-            vec![None; total],
-            vec![number; total],
-            vec![crate::entities::span::Span::detached(); total],
-            vec![None; total],
-            vec![None; total],
-            vec![Content::text("Page"); total],
-        );
+        let make_store = |total: usize, number| {
+            PageStore::from_realized(
+                NonZeroUsize::new(total).unwrap(),
+                vec![None; total],
+                vec![number; total],
+                vec![crate::entities::span::Span::detached(); total],
+                vec![None; total],
+                vec![None; total],
+                vec![Content::text("Page"); total],
+            )
+        };
         let compile = |store, session: &PhysicalLayoutSession| {
             let mut index = TagIntrospector::empty();
             index.page_store = store;
             layout(
-                &body, index, p.clone(), NullImageSizer, 11.0,
+                &body,
+                index,
+                p.clone(),
+                NullImageSizer,
+                11.0,
                 PageRunningLayoutInputs { math: None, par_line: None, running: None },
                 session,
-            ).into_result().ok().expect("complete numbered body")
+            )
+            .into_result()
+            .ok()
+            .expect("complete numbered body")
         };
         let session = PhysicalLayoutSession::new();
         let first = compile(make_store(1, 1), &session);
-        let stable = compile(PageStore::from_total_pages(NonZeroUsize::new(2).unwrap()), &session);
-        let cold = compile(PageStore::from_total_pages(NonZeroUsize::new(2).unwrap()), &PhysicalLayoutSession::new());
+        let stable =
+            compile(PageStore::from_total_pages(NonZeroUsize::new(2).unwrap()), &session);
+        let cold = compile(
+            PageStore::from_total_pages(NonZeroUsize::new(2).unwrap()),
+            &PhysicalLayoutSession::new(),
+        );
         assert_eq!(signature(&stable.document), signature(&cold.document));
         assert_eq!(signature(&first.document), signature(&stable.document));
         assert_eq!(session.stats().0, 1, "seeded replay repeated the physical traversal");
@@ -981,7 +1022,11 @@ mod physical_retention_tests {
         let cold = compile(make_store(1, 1), &PhysicalLayoutSession::new());
         assert_eq!(signature(&seeded.document), signature(&cold.document));
         assert_eq!(signature(&seeded.document), signature(&unseeded.document));
-        assert_eq!(session.stats().0, 1, "first complete unseeded traversal was repeated");
+        assert_eq!(
+            session.stats().0,
+            1,
+            "first complete unseeded traversal was repeated"
+        );
 
         let session = PhysicalLayoutSession::new();
         compile(PageStore::empty(), &session);

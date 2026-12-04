@@ -988,7 +988,8 @@ mod v16_d_tests {
         Content::Equation(Arc::new(EquationElem::new(body, false)))
     }
     fn shape() -> Content {
-        Content::Shape(Arc::new(ShapeElem { extra: Default::default(),
+        Content::Shape(Arc::new(ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,
@@ -1332,7 +1333,8 @@ mod issue_8780_tests {
                 l.regions.current.line_start_x = Pt::ZERO;
                 l.regions.current.cursor_x = Pt::ZERO;
                 l.regions.current.cursor_y = Pt::ZERO;
-                let grid = Content::Grid(Arc::new(GridElem { spec: None,
+                let grid = Content::Grid(Arc::new(GridElem {
+                    spec: None,
                     source_order: None,
                     columns: vec![TrackSizing::Auto],
                     rows: vec![TrackSizing::Auto],

@@ -97,7 +97,7 @@ Na primeira avaliação, 16 imports: 113058 → 82707 alocações, 35,60 → 24,
 
 Conferidos todos os **2560 PDFs** dos dois lotes: 1280 pares com texto/geometria/fontes equivalentes e epochs corretos. Dezesseis pares de amostra tiveram todas as suas páginas rasterizadas a 50 dpi e pixels iguais. Não se exigiu igualdade binária de PDF. Em seis watches adicionais, editar apenas a dependência atualizou fan-out/nested16 de Total 16 para 17 e repeated16 para 32 nos dois lados. As verificações de edição não entram nos relógios.
 
-Os dados de domínio ficam em [stdlib-reuse-2026-11-05](../../lab/results/construction/diagnostics/stdlib-reuse-2026-11-05/). Fixtures sintéticas e testes estão com o código experimental; controles adicionais acompanham os dados. Logs, mutantes, caches e executáveis não foram conservados no repositório.
+Os dados de domínio ficam em `lab/results/construction/diagnostics/stdlib-reuse-2026-11-05`. Fixtures sintéticas e testes estão com o código experimental; controles adicionais acompanham os dados. Logs, mutantes, caches e executáveis não foram conservados no repositório.
 
 **Conclusão aplicável:** há um candidato funcionalmente compatível com o corpus, com ganho reproduzido em imports. A construção deixou de ser N+1; a instanciação por arquivo e as cópias de scopes continuam custando, e as fontes continuam dominando muitos casos pequenos. O experimento não sustenta melhorar qualquer documento nem eliminar o gargalo de fontes.
 

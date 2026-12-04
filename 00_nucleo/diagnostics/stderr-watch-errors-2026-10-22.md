@@ -6,8 +6,8 @@ paths before arming/publication after terminal reporting failure, and before
 reporting a fatal publication error. Destination and live HTTP controls preserve
 prior valid content; cleanup/report errors remain explicit.
 
-[Full report](../../lab/results/stderr-watch-errors-2026-10-22/README.md) and
-[completion](../../lab/results/stderr-watch-errors-2026-10-22/completion.json)
+Full report (`lab/results/stderr-watch-errors-2026-10-22/README.md`) and
+completion (`lab/results/stderr-watch-errors-2026-10-22/completion.json`)
 bind HEAD/uncommitted dirty stat, UTC, source/recipe and candidate SHA-256:
 `d066a9a1dc50da488ff80e6ac7193835b3f7c0a6954dc04784bc858071f3f57f`. Eleven owner pairs, zero external public API changes.
 

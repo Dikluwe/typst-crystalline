@@ -1,5 +1,5 @@
 # L0 — terms
-Hash do Código: a0f87f3d
+Hash do Código: cc7bd732
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184

@@ -6,7 +6,7 @@ O candidato passou na qualificação funcional deste corpus, incluindo pacotes p
 
 HEAD `3c6b0ce7b7632cc74b004cea6681e4746e63d28d`, working tree não commitada, congelada em `2026-11-06T13:02:20.473955+00:00`. A lista exata de `git diff HEAD --stat=240` recebida (184 arquivos, 8388 inserções, 537 remoções) é **idêntica** ao apêndice de [stdlib-reuse-2026-11-05.md](stdlib-reuse-2026-11-05.md). As alterações prévias, inclusive fontes, imagens e plugins, fazem parte do baseline. Foram protegidos os bytes de 53169 arquivos recebidos; nenhuma edição em produto, L0, dependências, configuração ou experimentos anteriores foi necessária.
 
-O laboratório novo é [stdlib-qualification](https://github.com/Dikluwe/typst-crystalline/blob/86a4aaa489eb9d484380c370e31de3be57771440/lab/experiments/stdlib-qualification/README.md). Aplicou-se o skill [Tekt com código e testes independentes](/home/dikluwe/.codex/skills/tekt-materializacao-segregada/SKILL.md): A produziu o adaptador/driver, B os testes sem consultar A e C compilou/executou. O helper `snapshot.rs` permaneceu byte a byte igual ao experimento `watch-startup-neutral`. Correções nos harnesses ajustaram uma chamada Rust a `replacen` e o teste privado aos aliases efetivamente presentes no registry; não alteraram o candidato ou seus critérios de validade.
+O laboratório novo é [stdlib-qualification](https://github.com/Dikluwe/typst-crystalline/blob/86a4aaa489eb9d484380c370e31de3be57771440/lab/experiments/stdlib-qualification/README.md). Aplicou-se o skill Tekt com código e testes independentes (`/home/dikluwe/.codex/skills/tekt-materializacao-segregada/SKILL.md`): A produziu o adaptador/driver, B os testes sem consultar A e C compilou/executou. O helper `snapshot.rs` permaneceu byte a byte igual ao experimento `watch-startup-neutral`. Correções nos harnesses ajustaram uma chamada Rust a `replacen` e o teste privado aos aliases efetivamente presentes no registry; não alteraram o candidato ou seus critérios de validade.
 
 Três ELFs nominais, separados: `bas` (produto recebido), `neu` (controle estático neutro, com slot/helper privado sem reúso) e `laz` (candidato adiado). Builds release offline/locked, Rust 1.92.0, jobs=1, incremental desativado, mesmo lockfile, `.cargo/config.toml` **completo**, incluindo `-C llvm-args=-align-all-functions=3`; perfil recebido `opt-level=s`, thin LTO, codegen-units=1 e exceções por pacote preservadas. Fontes de build, targets, ELFs, testes executáveis, caches e PDFs ficaram exclusivamente em `/dev/shm/tekt-stdlib-qualification-20261106`, sob limites de memória/swap dos launchers. Os builds nominais usaram MemoryHigh/Max=6 GiB e swap=0. O cache RAM anterior foi somente copiado.
 
@@ -24,7 +24,7 @@ As contagens por debugger, fora dos relógios, confirmaram:
 | Numbly | 2 → 2 | 2 | 2 |
 | Suiji | 9 → 2 | 9 | 7 |
 
-O contador de `eval.import` não ficou observável no ELF otimizado: **Unknown**, não zero. Dados em [builder-counts.csv](../../lab/results/construction/diagnostics/stdlib-qualification-2026-11-06/builder-counts.csv).
+O contador de `eval.import` não ficou observável no ELF otimizado: **Unknown**, não zero. Dados em `lab/results/construction/diagnostics/stdlib-qualification-2026-11-06/builder-counts.csv`.
 
 ## Correção: entradas grandes e adversários
 
@@ -47,7 +47,7 @@ Foram usados dez alvos publicados: CeTZ 0.5.2, Oxifmt 1.0.0, Tablex 0.0.9, Codly
 
 O primeiro smoke exploratório estava sem teto e observou custo de memória/tempo excessivo em Fletcher; foi interrompido. CeTZ chegou a passar nesse smoke, mas isso **não** o qualifica dentro do envelope posterior. A matriz foi refeita com limite de **espaço de endereçamento** de 4 GiB e timeout de 30 s por processo (launcher limitado a 6 GiB, swap=0). Abort/timeout desses casos são limitações de recursos, não prova de equivalência semântica. Candidato nos casos já excluídos não foi repetido para todos os perfis; linhas não executadas ficam explicitamente vazias.
 
-Nos casos elegíveis, compararam-se **78 pares de PDFs** entre variantes, e **54 pares de diagnósticos existentes** coincidiram, preservando mensagem, ordem, spans e traces; somente o prefixo absoluto do diretório do caso foi normalizado. São 13 fixtures aceitas por perfil, incluindo controles locais. [Matriz funcional](../../lab/results/construction/diagnostics/stdlib-qualification-2026-11-06/package-functional-results.csv).
+Nos casos elegíveis, compararam-se **78 pares de PDFs** entre variantes, e **54 pares de diagnósticos existentes** coincidiram, preservando mensagem, ordem, spans e traces; somente o prefixo absoluto do diretório do caso foi normalizado. São 13 fixtures aceitas por perfil, incluindo controles locais. Matriz funcional (`lab/results/construction/diagnostics/stdlib-qualification-2026-11-06/package-functional-results.csv`).
 
 O harness SystemWorld/API passou nos dois ELFs com quatro wrappers compatíveis (Oxifmt, Numbly, Suiji, Showybox import) e sequência A/B/A de inputs em Worlds novos. Em outro teste, uma edição **somente no pacote** Oxifmt, numa cópia privada modificada para o teste, acionou o watch e mudou o valor observado de A para B nos dois ELFs. O corpus publicado usado nos relógios ficou imutável. Isso não generaliza o resultado aos pacotes excluídos acima.
 
@@ -80,7 +80,7 @@ Porém, sem-imports/512 apresentou CLI +0,74% [+0,30%; +1,17%] contra baseline e
 
 ## Dados e aceitação para integração futura
 
-[Resultados de domínio](../../lab/results/construction/diagnostics/stdlib-qualification-2026-11-06/) conservam CSVs de medições, análises pareadas, RSS, contagens e classificação dos pacotes. Fixtures e inputs estão no laboratório. Tempos exatos de cada observação ficam em `sample_epoch`; a fonte produtiva congelada foi a mesma em todos os lotes. Os relógios ocorreram aproximadamente entre 13:44–13:50 UTC no ambiente isolado, 13:59–14:06 UTC no ambiente normal e 14:13–14:16 UTC na confirmação, em 2026-11-06.
+Resultados de domínio (`lab/results/construction/diagnostics/stdlib-qualification-2026-11-06`) conservam CSVs de medições, análises pareadas, RSS, contagens e classificação dos pacotes. Fixtures e inputs estão no laboratório. Tempos exatos de cada observação ficam em `sample_epoch`; a fonte produtiva congelada foi a mesma em todos os lotes. Os relógios ocorreram aproximadamente entre 13:44–13:50 UTC no ambiente isolado, 13:59–14:06 UTC no ambiente normal e 14:13–14:16 UTC na confirmação, em 2026-11-06.
 
 Ao todo, os lotes de timing geraram 6144 publicações: todas passaram na verificação de texto/posições/fontes e marcadores/cardinalidade, com 4096 comparações entre variantes. Uma seleção de 166 pares/332 páginas também passou em rasterização a 50 dpi. Comparar geometria/raster aqui é controle adicional de regressão no mesmo compilador, não redefinição de paridade com a linguagem como igualdade de bytes do PDF. O oráculo vanilla não foi atualizado ou usado para certificar pacotes novos nesta rodada.
 

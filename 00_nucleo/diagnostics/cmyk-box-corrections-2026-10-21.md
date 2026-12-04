@@ -4,8 +4,8 @@ The [pre-batch hardcode audit](hardcode-audit-2026-10-21.md) was followed by
 measured L0-first corrections with agents on `codex/tekt-mature-layout`.
 HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227` remains an explicitly uncommitted working tree. Exact UTC,
 dirty stat/status, inputs and preserved executable are in the
-[completion receipt](../../lab/results/cmyk-box-corrections-2026-10-21/qualified-final/completion.json) and
-[full report](../../lab/results/cmyk-box-corrections-2026-10-21/README.md).
+completion receipt (`lab/results/cmyk-box-corrections-2026-10-21/qualified-final/completion.json`) and
+full report (`lab/results/cmyk-box-corrections-2026-10-21/README.md`).
 
 - CMYK now uses one pure conversion through the ratified immutable ICC asset,
   replacing the fitted cross terms and naive projection. All 961 corpus rows

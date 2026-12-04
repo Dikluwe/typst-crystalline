@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/fallback
-Hash do Código: a691dcbf
+Hash do Código: cee5fde5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949

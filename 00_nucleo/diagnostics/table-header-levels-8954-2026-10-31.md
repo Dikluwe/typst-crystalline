@@ -6,7 +6,7 @@ Grupos lexicais distintos mantêm nível/repeat; um posterior substitui ativos d
 nível igual/maior e `repeat:false` não restaura os substituídos. A emissão preserva
 as bordas uniformes de #8777 também com repetição física por página.
 
-O [relatório completo](../../lab/results/construction/diagnostics/issue-8954-2026-10-31/result.md)
+O relatório completo (`lab/results/construction/diagnostics/issue-8954-2026-10-31/result.md`)
 contém os limites, comandos, identidade do oracle e receipts de working tree
 não commitido, HEAD/diffstat/UTC, fontes/L0 e executável. `after.json.gz` e
 `validation.json.gz` são a proveniência dos resultados finais; não houve commit,

@@ -1,5 +1,5 @@
 # L0 — GridHeaderElem
-Hash do Código: 7383a3a0
+Hash do Código: 174d1d50
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/grid_header.rs`

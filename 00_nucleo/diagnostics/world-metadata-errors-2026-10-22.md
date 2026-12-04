@@ -6,8 +6,8 @@ its assertion or the old formatter policy. Actual lock/source errors propagate;
 failed metadata blocks success publication, and watch disk/HTTP controls retain
 prior valid output. All three public changes match the recorded approvals.
 
-[Full report](../../lab/results/world-metadata-errors-2026-10-22/README.md) and
-[completion receipt](../../lab/results/world-metadata-errors-2026-10-22/completion.json)
+Full report (`lab/results/world-metadata-errors-2026-10-22/README.md`) and
+completion receipt (`lab/results/world-metadata-errors-2026-10-22/completion.json`)
 retain exact HEAD/uncommitted state, UTC, dirty stat, source hashes and evidence.
 Candidate SHA-256: `a57fef32079fea68de826fb4b8a5c5808931b349c85fc5462de0dee89d9247e6`.
 

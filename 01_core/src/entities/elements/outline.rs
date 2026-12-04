@@ -121,7 +121,8 @@ impl std::hash::Hash for OutlineElem {
 impl OutlineElem {
     /// Defaults do vanilla: sem título customizado, profundidade 3, indentação auto.
     pub fn new(title: Option<Content>, depth: usize, indent: OutlineIndent) -> Self {
-        Self { given: 0,
+        Self {
+            given: 0,
             title,
             depth,
             indent,
@@ -142,7 +143,8 @@ impl OutlineElem {
         indent: OutlineIndent,
         target: OutlineTarget,
     ) -> Self {
-        Self { given: 0,
+        Self {
+            given: 0,
             title,
             depth,
             indent,
@@ -263,7 +265,8 @@ impl Element for OutlineElem {
     where
         F: FnMut(&Content) -> SourceResult<Option<Content>>,
     {
-        Ok(Content::Outline(Arc::new(OutlineElem { given: self.given,
+        Ok(Content::Outline(Arc::new(OutlineElem {
+            given: self.given,
             title: self.title.as_ref().map(|c| c.map_content(transform)).transpose()?,
             depth: self.depth,
             indent: self.indent.clone(),
@@ -285,7 +288,8 @@ impl Element for OutlineElem {
     where
         F: FnMut(&str) -> String,
     {
-        Content::Outline(Arc::new(OutlineElem { given: self.given,
+        Content::Outline(Arc::new(OutlineElem {
+            given: self.given,
             title: self.title.as_ref().map(|c| c.map_text(transform)),
             depth: self.depth,
             indent: self.indent.clone(),

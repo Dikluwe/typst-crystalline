@@ -18,8 +18,8 @@ A admissão, a verificação das dependências e a validação do snapshot
 de paginação continuam no memo. Os limites de retenção e o caminho
 que produz documentos próprios são compartilhados pelas mesmas
 verificações.
-[Experimento de descoberta](../../lab/results/construction/diagnostics/references-500-discovery-trace-2026-11-20/report.md)
-· [Experimento de replay](../../lab/results/construction/diagnostics/references-500-shared-replay-2026-11-20/report.md)
+Experimento de descoberta (`lab/results/construction/diagnostics/references-500-discovery-trace-2026-11-20/report.md`)
+· Experimento de replay (`lab/results/construction/diagnostics/references-500-shared-replay-2026-11-20/report.md`)
 
 ## Validação e proveniência
 
@@ -30,9 +30,9 @@ de páginas, a mutação isolada após a cópia defensiva e a publicação de
 um resultado antigo com outra entrada retida. Passaram 10.516 testes de
 biblioteca, com sete ignorados, e o linter completo, incluindo V5, V15
 e V26.
-[RED](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/red.log)
-· [GREEN](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/green.log)
-· [Linhagem](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/lineage.log)
+RED (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/red.log`)
+· GREEN (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/green.log`)
+· Linhagem (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/lineage.log`)
 
 Os dois builds usaram Rust 1.92.0 e Cargo offline em `/dev/shm`, com
 a mesma receita de release. O controle foi recompilado de uma cópia
@@ -44,11 +44,11 @@ em RAM tem um SHA-256 próprio,
 O candidato foi compilado da árvore de trabalho integrada com as três
 interfaces. Os recibos identificam a lista exata das mudanças, seus
 hashes e os horários das transições.
-[Controle congelado](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/control-source.json)
-· [Candidato congelado](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/source-freeze.json)
-· [Diffstat de controle](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/control-worktree-diffstat.txt)
-· [Diffstat do candidato](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/candidate-worktree-diffstat.txt)
-· [Receita em RAM](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/ram.sh)
+Controle congelado (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/control-source.json`)
+· Candidato congelado (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/source-freeze.json`)
+· Diffstat de controle (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/control-worktree-diffstat.txt`)
+· Diffstat do candidato (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/candidate-worktree-diffstat.txt`)
+· Receita em RAM (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/ram.sh`)
 
 ## Watch de references_500
 
@@ -70,11 +70,11 @@ O A/A na abertura foi de −1,24% [−2,59% a −0,30%]. Os intervalos
 do A/A incluíram zero nos outros três ciclos. Os controles direcionados
 confirmaram posições, links, dependências indiretas, numeração,
 sublayouts e a separação dos documentos em Bundle.
-[Tempos](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/timing.json)
-· [Recibo](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/benchmark-receipt.json)
-· [Amostras](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/nominal.json.gz)
-· [Controles](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/validation.json)
-· [Bundle](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/bundle/verification.json)
+Tempos (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/timing.json`)
+· Recibo (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/benchmark-receipt.json`)
+· Amostras (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/nominal.json.gz`)
+· Controles (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/validation.json`)
+· Bundle (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/bundle/verification.json`)
 
 Os 288 PDFs do watch corresponderam às compilações frescas. O censo
 separado observou três publicações de cada release, com quatro
@@ -82,6 +82,6 @@ travessias físicas por publicação em ambos. As oito cópias completas
 do memo por publicação caíram para zero. O candidato transferiu o
 documento selecionado uma vez por publicação. Os artefatos de build
 foram removidos do tmpfs ao final.
-[PDFs verificados](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/verification.json)
-· [Censo do controle](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/census-control.json)
-· [Censo do candidato](../../lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/census-candidate.json)
+PDFs verificados (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/verification.json`)
+· Censo do controle (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/census-control.json`)
+· Censo do candidato (`lab/results/construction/diagnostics/references-500-shared-replay-integration-2026-11-20/census-candidate.json`)

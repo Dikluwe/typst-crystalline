@@ -35,14 +35,17 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     };
     if e.block {
         // A block quote is a block: 2.4em above and 1.8em below.
-        if super::html_frame::items_have_causal_line(&layouter.regions.current.current_line) {
+        if super::html_frame::items_have_causal_line(
+            &layouter.regions.current.current_line,
+        ) {
             super::parbreak::layout(layouter);
         } else if layouter.regions.current.cursor_x.0 > layouter.page_config.margin.left {
             layouter.flush_line();
         }
         let size = layouter.style.size.0;
         if layouter.block_chain_active {
-            layouter.prev_block_below_pending = layouter.prev_block_below_pending.max(2.4 * size);
+            layouter.prev_block_below_pending =
+                layouter.prev_block_below_pending.max(2.4 * size);
         }
         let quote_indent_state =
             super::paragraph_indent::enter_fragment(layouter, &e.body);
@@ -69,7 +72,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             // The attribution sits 0.9em below, aligned to the end.
             // ref: lab/typst-original/crates/typst-layout/src/rules.rs:376
             let leading = layouter.style.size.0 * super::vanilla_defaults::PAR_LEADING;
-            layouter.regions.current.cursor_y += Pt(0.9 * layouter.style.size.0 - leading);
+            layouter.regions.current.cursor_y +=
+                Pt(0.9 * layouter.style.size.0 - leading);
             layouter.regions.current.cursor_x = layouter.regions.current.line_start_x;
             let saved_alignment = layouter
                 .explicit_line_alignment

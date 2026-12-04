@@ -23,8 +23,11 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     }
     // The trailing space hangs: the line it closed is the one this break ends.
     let space_wrap_line = layouter.space_wrap_line.take();
-    if space_wrap_line == Some((layouter.pages.len(), layouter.regions.current.cursor_y.0))
-        && !super::html_frame::items_have_causal_line(&layouter.regions.current.current_line)
+    if space_wrap_line
+        == Some((layouter.pages.len(), layouter.regions.current.cursor_y.0))
+        && !super::html_frame::items_have_causal_line(
+            &layouter.regions.current.current_line,
+        )
     {
         return;
     }

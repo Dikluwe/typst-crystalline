@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: ddbff9a2
+Hash do Código: 4c136017
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`

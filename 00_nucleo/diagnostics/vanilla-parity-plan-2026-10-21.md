@@ -2,10 +2,10 @@
 
 The implementation/lint blockers are closed; full vanilla parity is not established.
 This diagnostic is an evidence-classified plan, not L0 or authorization for speculative code.
-See the [complete inventory and batch plan](../../lab/results/vanilla-parity-plan-2026-10-21/README.md),
-[machine-readable plan](../../lab/results/vanilla-parity-plan-2026-10-21/plan.json),
-[classified ledger](../../lab/results/vanilla-parity-plan-2026-10-21/ledger.json)
-and [baseline provenance](../../lab/results/vanilla-parity-plan-2026-10-21/baseline.json.gz).
+See the complete inventory and batch plan (`lab/results/vanilla-parity-plan-2026-10-21/README.md`),
+machine-readable plan (`lab/results/vanilla-parity-plan-2026-10-21/plan.json`),
+classified ledger (`lab/results/vanilla-parity-plan-2026-10-21/ledger.json`)
+and baseline provenance (`lab/results/vanilla-parity-plan-2026-10-21/baseline.json.gz`).
 
 Planning baseline candidate `01802238278d24a6291fb5f6a235f92b5544a723330891169ea638bb724b3cc7`, branch `codex/tekt-mature-layout`, uncommitted HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`. The oracle is commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, tree `cac836c07e4dec2a89219370428292393a3216b5`, executable SHA-256 `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`. Productive inputs matched the then-validated candidate. The analysis itself changed no productive code/L0/test/policy; later bounded implementations below have separate source-bound receipts.
 

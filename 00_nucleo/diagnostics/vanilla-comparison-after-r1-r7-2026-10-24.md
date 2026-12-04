@@ -22,12 +22,12 @@ not authorize productive implementation or change L0.
 ## State and measurement provenance
 
 - HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, branch `codex/tekt-mature-layout`, **uncommitted working tree**.
-  The [received baseline](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/baseline.json) records exact `git diff HEAD --stat`,
+  The received baseline (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/baseline.json`) records exact `git diff HEAD --stat`,
   status and all 2162 productive/config/L0 hashes; the
-  [received source archive](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/received-source.json.gz) retains actual bytes.
-- The [fresh release build](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/candidate-build/receipt.json) ran `2026-10-24T12:51:30.559815+00:00` through
+  received source archive (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/received-source.json.gz`) retains actual bytes.
+- The fresh release build (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/candidate-build/receipt.json`) ran `2026-10-24T12:51:30.559815+00:00` through
   `2026-10-24T12:54:12.818811+00:00`, Rust 1.92.0, offline/locked, one Cargo job, accepted
-  opt-level `s`, ThinLTO and one codegen unit. Its [source archive](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/candidate-build/source-state.json.gz)
+  opt-level `s`, ThinLTO and one codegen unit. Its source archive (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/candidate-build/source-state.json.gz`)
   binds every input. Release SHA-256 `6ccf6b10b1dfb7d4443dda2ce9dd4d82837264e8fec2fdd1aec7762ba5f61d86` reproduces
   received R7 exactly. Debug `0ff7d7dc689a71f5caea518f7fc6f8a676251fc1112f070f69ba4e6a60c9caaa` retains the R6/R7 artifact;
   fresh workspace compilation and debug probes validate the same source state.
@@ -36,11 +36,11 @@ not authorize productive implementation or change L0.
   `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`. Identity follows the
   [ratified source/tree/recipe receipt](https://github.com/Dikluwe/typst-crystalline/blob/86a4aaa489eb9d484380c370e31de3be57771440/lab/results/construction/diagnostics/vanilla-resync-2026-10-17/relatorio.md).
   No moving-main substitution, oracle update or version-only identification occurred.
-- [Serial execution](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/complete-stages.json) ran `2026-10-24T12:51:24.317309+00:00`
-  through `2026-10-24T13:19:42.814811+00:00`. [Effective caps](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/effective-caps.txt) are
+- Serial execution (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/complete-stages.json`) ran `2026-10-24T12:51:24.317309+00:00`
+  through `2026-10-24T13:19:42.814811+00:00`. Effective caps (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/effective-caps.txt`) are
   MemoryMax 12 GiB, MemoryHigh 8 GiB, swap zero. Builds do not compete with timing/RSS.
   Commands, UTC, source/worker/log/fixture/binary hashes are retained. The
-  [worker archive](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/worker-source.json) and [origins/adaptations](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/worker-origins.json)
+  worker archive (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/worker-source.json`) and origins/adaptations (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/worker-origins.json`)
   distinguish current adapters from original tools. Diagnostic tools stay in excluded
   lab; no productive source, L0, seal, warning policy or acceptance threshold changed.
 
@@ -50,10 +50,10 @@ The initial orchestrator retains its nonzero exit: the H worker expected
 `final-build/source.json.gz`, while the fresh build archived sources under
 `candidate-build/source-state.json.gz`. It stopped before any H case ran, so
 later dependent replays and their prepared-paint audit had no outputs.
-The [original attempt](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/replays-first-attempt.json) and raw stage logs
-remain untouched. The [correction](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/archive-alias-correction.json) creates
+The original attempt (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/replays-first-attempt.json`) and raw stage logs
+remain untouched. The correction (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/archive-alias-correction.json`) creates
 a byte-identical alias to the actual fresh archive. Only pending stages resume
-after timed measurements, avoiding competing work; the [recovery receipt](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/recovery.json)
+after timed measurements, avoiding competing work; the recovery receipt (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/recovery.json`)
 records their actual timestamps. Final replay acceptance is read from the
 recovered 21-stage receipt, while the original orchestration status remains visible.
 No product, fixture, threshold or classifier changed during recovery.
@@ -70,24 +70,24 @@ No product, fixture, threshold or classifier changed during recovery.
 | R6 resources | Accepted binary/recipe reproduced; fresh same-window RSS, latency, size and historical stress controls recorded below | Per-workload costs and timing tradeoffs remain explicit |
 | R7 legacy-symbol gate | 198 cases in each binary: 162 MATCH, 36 EXTENSION, exit 0; eight classifier regression methods pass in CI | Oracle absence, native identity, exact glyphs and warning policy remain enforced |
 
-The [preservation replay](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/replays.json) passes all 21 stages:
+The preservation replay (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/replays.json`) passes all 21 stages:
 A 60, B 28 init observations, C/D/F 40 complete-word/bounds controls, E 210 raw
 outcomes, H 98 stdout controls, font inventories, normalized size and R1–R5
 render/reflection/refusal controls. These corpora overlap and are not summed as
-unique language features. The [acceptance audit](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/audit.json) checks the
+unique language features. The acceptance audit (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/audit.json`) checks the
 actual receipts, including known limits, rather than inferring success from dispatch.
 
-The [fresh complete validation](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/validation-complete/validation-commands.json)
+The fresh complete validation (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/validation-complete/validation-commands.json`)
 passes all 12 gates: 42 Python tests; layout and strict/reverse lineage; workspace
 build; domain/infra and wiring tests; doctests; all-target build; Clippy with
 `-D warnings -D unfulfilled_lint_expectations`; fmt; Rustdoc with warnings denied
 and all four indexes. Rust: **9878 passed, 7 ignored, zero failed**.
 Full crystalline lint has zero violations; diff check passes. The
-[source freeze](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/validation-complete/validation-freeze.json) records zero input changes.
+source freeze (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/validation-complete/validation-freeze.json`) records zero input changes.
 
 ## Broader pinned comparison
 
-The unchanged [qualification](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/qualification/receipt.json) passes its
+The unchanged qualification (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/qualification/receipt.json`) passes its
 21 logical stages, retaining the original 55-fixture inventory, negative-input
 policy and HTML/Length/repeat/link/phase controls. Independent language probes
 retain 9 MATCH, 3 disabled and zero VIOLATED. Six matrix profiles repeat the same
@@ -95,18 +95,18 @@ retain 9 MATCH, 3 disabled and zero VIOLATED. Six matrix profiles repeat the sam
 
 | Profile | MATCH | DIFFERENCE | Disabled | VIOLATED / UNKNOWN |
 |---|---:|---:|---:|---:|
-| [default](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-default.json) | 27 | 2 | 14 | 0 / 0 |
-| [html](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html.json) | 34 | 2 | 7 | 0 / 0 |
-| [a11y-extras](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-a11y-extras.json) | 28 | 2 | 13 | 0 / 0 |
-| [html+a11y](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html+a11y.json) | 35 | 2 | 6 | 0 / 0 |
-| [bundle](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-bundle.json) | 31 | 2 | 10 | 0 / 0 |
-| [html+bundle](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html+bundle.json) | 40 | 2 | 1 | 0 / 0 |
+| default (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-default.json`) | 27 | 2 | 14 | 0 / 0 |
+| html (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html.json`) | 34 | 2 | 7 | 0 / 0 |
+| a11y-extras (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-a11y-extras.json`) | 28 | 2 | 13 | 0 / 0 |
+| html+a11y (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html+a11y.json`) | 35 | 2 | 6 | 0 / 0 |
+| bundle (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-bundle.json`) | 31 | 2 | 10 | 0 / 0 |
+| html+bundle (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/matrix-html+bundle.json`) | 40 | 2 | 1 | 0 / 0 |
 
 Forward/reverse matrix order agrees. The two PUBLIC_FORMAT differences remain
 DIFFERENCE; the matrix is not represented as 100% language parity. Fresh
-[CLI boundaries](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-cli/receipt.json),
-[stdio/watch](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-stdio-watch/receipt.json) and
-[late watch](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-watch-late/receipt.json) preserve measured
+CLI boundaries (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-cli/receipt.json`),
+stdio/watch (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-stdio-watch/receipt.json`) and
+late watch (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/robustness-watch-late/receipt.json`) preserve measured
 operational behavior. Init success channels differ; checked failing streams
 use the accepted Tekt exit 2. Oracle success/panic/signal/error outcomes and
 healthy-watch harness timeouts retain their individual classification. This is
@@ -114,7 +114,7 @@ not a global panic-freedom claim.
 
 ## Latency and resource costs
 
-The [paired benchmark](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/benchmark/receipt.json) uses 20 randomized paired
+The paired benchmark (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/benchmark/receipt.json`) uses 20 randomized paired
 fresh processes after two warmups per binary/workload/profile, 4000 paired-bootstrap
 resamples, both default affinity and one-CPU controls. Credit requires the original
 output gate and lower 95% speed-ratio bound above 1.05. Ratio is median within-pair
@@ -142,10 +142,10 @@ These are local actual-product measurements, not architectural causal attributio
 watch/incremental results or arbitrary-document speed guarantees. All ten original
 output gates remain qualified.
 
-[Fresh R6 resource replay](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/final-resources/receipt.json) retains the exact
+Fresh R6 resource replay (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/final-resources/receipt.json`) retains the exact
 R6 method: three randomized rounds × three fresh processes per role/workload,
 two warmups, GNU time peak RSS/elapsed, same normalized-size/RSS/repeatability gates.
-The [historical control provenance](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/resource-control-provenance.json)
+The historical control provenance (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/resource-control-provenance.json`)
 binds received R5 and recipe/coverage variants to their source-bound R6 evidence.
 Geometric mean current/received-R5 peak RSS ratio: **0.949223**;
 normalized-size ratio: **0.853467**. Raw tests:
@@ -166,7 +166,7 @@ normalized-size ratio: **0.853467**. Raw tests:
 | Original, symbols retained | 50613888 | 52271128 |
 | Disposable copies stripped | 42700720 | 52271120 |
 
-[Historical stress replays](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/legacy-resources/receipt.json) retain exact
+Historical stress replays (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/legacy-resources/receipt.json`) retain exact
 word/page bounds and record all three local-set/variant controls. Fresh results
 are not substituted into or attributed to the historical Oct10/R6 measurements.
 Stress controls passing every original geometry/RSS/repeatability gate: `local-set-400, local-set-1600, variants-1600`. Raw gate booleans and ratios remain in the acceptance audit.
@@ -174,7 +174,7 @@ Identical current product bytes do not promise identical RSS or latency in every
 
 ## Remaining measured divergences
 
-1. **Note geometry and broader layout (R1 residual).** The [ten-note replay](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/R1-preservation/receipt.json)
+1. **Note geometry and broader layout (R1 residual).** The ten-note replay (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/R1-preservation/receipt.json`)
    retains native superscript/entry bounds, typography, indentation and placement differences.
    In `note`, maximum word-box delta is 9.611034 pt; inline marker y-min is
    25.032108 pt versus vanilla 17.229893 pt; entry marker x-min is 20 pt versus 29.35 pt.
@@ -183,24 +183,24 @@ Identical current product bytes do not promise identical RSS or latency in every
    observation rather than inferred content loss. Nested INNER body,
    deferred call/body grouping, split END and page-column placement
    retain their measured failures; corrected marker text does not certify layout.
-2. **Prose boundaries (R2 residual).** The [24 controls](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/after/receipt.json)
+2. **Prose boundaries (R2 residual).** The 24 controls (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/after/receipt.json`)
    retain nonqualifying geometry in `simple-zeroFalse-justifytrue, simple-zeroTrue-justifytrue, optimized-zeroFalse-justifytrue, optimized-zeroTrue-justifytrue, internal, numeric, standalone`. Justified variants match
    continuation but retain up to 2.797267 pt of punctuation-overhang difference; internal/numeric/standalone
-   colon and [nonzero-tracking boundary cases](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/boundary/receipt.json) retain
+   colon and nonzero-tracking boundary cases (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/boundary/receipt.json`) retain
    the refused fallback and continuation limits. `overhang:false` refuters remain qualified.
-3. **Additional math geometry (R3 residual).** In the [47-case corpus](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/R3/receipt.json),
+3. **Additional math geometry (R3 residual).** In the 47-case corpus (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/R3/receipt.json`),
    `control-markup-base, control-markup-vs, control-math-explicit-break` retain ordinary-text fallback-face and inline-after-pagebreak
    baseline differences. All nineteen originally reported controls remain qualified;
    selector fixes do not establish arbitrary fallback/shaping parity.
-4. **Native-body/Equation layout (R4 residual).** The [render audit](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/render-audit.json)
+4. **Native-body/Equation layout (R4 residual).** The render audit (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/render-audit.json`)
    retains `accent, class, equation` as preexisting
    geometry limits. Root SVG paint order and Scripts PDF extraction line order remain
    separate mechanical observations despite equal physical geometry. Physical comparisons
    do not replace the strict ordered gate. Arbitrary display values and universal
    invalid-call span/diagnostic parity remain uncertified.
-5. **Additional painting and public formats (R5 residual).** The [painting replay](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/after-release/receipt.json)
+5. **Additional painting and public formats (R5 residual).** The painting replay (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/after-release/receipt.json`)
    retains differences for `different, fill, gutter`; exact per-page pixel counts and channel
-   deltas remain recorded. [Prepared gradients/tiling](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/prepared-paint-audit.json)
+   deltas remain recorded. Prepared gradients/tiling (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/prepared-paint-audit.json`)
    retain substantial gradient color/paint differences; `gradient-table` reaches
    107172 changed SVG pixels at 600 dpi, maximum channel delta 255.
    Tiling residuals are smaller: SVG at 600 dpi differs by 105/38 pixels
@@ -241,8 +241,8 @@ with an equal glyph, wrong payloads/warnings and unexpected oracle outcomes rema
 negative controls. The earlier raw exit-1 receipts are untouched; the new exit-0
 result is from the corrected approved-contract gate, not a rewritten historical run.
 
-The [fresh residual inventory](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/remaining.json) records exact observations
-and [raw original residual probes](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/residuals/receipt.json) separately replay
+The fresh residual inventory (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/remaining.json`) records exact observations
+and raw original residual probes (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/residuals/receipt.json`) separately replay
 former R2/R3/R4/R5 witnesses. This finite inventory can be refuted by the same exact
 inputs qualifying under the unchanged observers in a future source-bound run. It
 neither proves exhaustive absence of other divergences nor authorizes copying
@@ -250,12 +250,12 @@ vanilla implementation mechanics or accidental failures (ADR-0107/0108).
 
 ## Final preservation receipt
 
-The [completion seal](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/completion.json)
+The completion seal (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/completion.json`)
 records final document/evidence hashes, exact dirty-tree status and diff, unchanged
 2162 productive/config/L0 inputs, original R7 lab-contract hashes and oracle/product
 identity. The acceptance audit verifies all 1853 font/reference assets. All 13303
 historical after-A–H/R6/R7 evidence files retain their sealed hashes (and sizes
 where supplied). Current indexes and the handoff point here; earlier measurements
 and their failed attempts remain recoverable. The
-[report review receipt](../../lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/report-review.json)
+report review receipt (`lab/results/tekt-vs-vanilla-after-r1-r7-2026-10-24/report-review.json`)
 records the numerical/editorial review before this preservation footer.

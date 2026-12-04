@@ -790,7 +790,9 @@ fn p1293_d_ten_short_names_with_calls_and_flat_aliases_preserved() {
 #[test]
 fn p1293_d_preexisting_arity_and_serializer_transcript_is_preserved() {
     // Empty headers and footers are rows of their own, as in the language.
-    for expression in ["grid.header()", "grid.footer()", "table.header()", "table.footer()"] {
+    for expression in
+        ["grid.header()", "grid.footer()", "table.header()", "table.footer()"]
+    {
         assert!(eval(BIN, expression, false).success(), "{expression} must be accepted");
     }
     for (expression, message) in [

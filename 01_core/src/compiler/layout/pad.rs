@@ -30,7 +30,10 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let side = |given: Option<crate::entities::layout_types::Length>, name: &str| {
         given
             .or_else(|| {
-                crate::compiler::stdlib::declared_length(&layouter.chain, &format!("pad.{name}"))
+                crate::compiler::stdlib::declared_length(
+                    &layouter.chain,
+                    &format!("pad.{name}"),
+                )
             })
             .map_or(0.0, |l| l.resolve_pt(font))
     };

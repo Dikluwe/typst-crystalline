@@ -7,9 +7,9 @@ inconclusivos.
 
 | Mudança | Responsabilidade no código | Evidência no laboratório |
 |---|---|---|
-| Primeira travessia planejada com mapa anterior de rótulos sem leitores | A convergência observa o mapa até o fechamento, com PageStore injetado ou provisório. Uma leitura mantém o teste original de estabilidade. | [Store injetado](../../lab/results/construction/diagnostics/references-500-native-reuse-2026-11-19/report.md) e [store provisório](../../lab/results/construction/diagnostics/references-500-first-snapshot-2026-11-19/report.md) |
-| Emissão do trecho preparado em nova baseline | O cache de pintura recompõe a coordenada vertical pela expressão original do item. A primeira palavra faz a admissão corrente. | [Emissão e fechamento](../../lab/results/construction/diagnostics/references-500-reused-lines-2026-11-19/report.md) |
-| Reúso de métricas tipográficas | O provedor real retém bordas padrão e larguras shaped em tabelas limitadas sob o domínio imutável de fontes. | [Bordas de fechamento](../../lab/results/construction/diagnostics/references-500-reused-lines-2026-11-19/report.md) e [largura de item](../../lab/results/construction/diagnostics/references-500-item-width-2026-11-19/report.md) |
+| Primeira travessia planejada com mapa anterior de rótulos sem leitores | A convergência observa o mapa até o fechamento, com PageStore injetado ou provisório. Uma leitura mantém o teste original de estabilidade. | Store injetado (`lab/results/construction/diagnostics/references-500-native-reuse-2026-11-19/report.md`) e store provisório (`lab/results/construction/diagnostics/references-500-first-snapshot-2026-11-19/report.md`) |
+| Emissão do trecho preparado em nova baseline | O cache de pintura recompõe a coordenada vertical pela expressão original do item. A primeira palavra faz a admissão corrente. | Emissão e fechamento (`lab/results/construction/diagnostics/references-500-reused-lines-2026-11-19/report.md`) |
+| Reúso de métricas tipográficas | O provedor real retém bordas padrão e larguras shaped em tabelas limitadas sob o domínio imutável de fontes. | Bordas de fechamento (`lab/results/construction/diagnostics/references-500-reused-lines-2026-11-19/report.md`) e largura de item (`lab/results/construction/diagnostics/references-500-item-width-2026-11-19/report.md`) |
 
 ## Validação da integração
 
@@ -33,8 +33,8 @@ A base foi `b9914ad09a078f1c71c2068cf1fad97255de8a9b`. Os SHA-256 dos ELFs
 são `69eede6e0762e654a671fd8fe5e13b6f15bae1663bc14672f6a10ee9de009ec2`
 (release anterior) e `9f487ff533af92476647ccf4c017df3698eb215ba1b96e1d5ef012e4cf1b215e`
 (build integrado). As medições e os recibos completos ficam no
-[relatório local da integração](../../lab/results/construction/diagnostics/references-500-integration-2026-11-19/report.md).
+relatório local da integração (`lab/results/construction/diagnostics/references-500-integration-2026-11-19/report.md`).
 
-A [projeção genérica de largura](../../lab/results/construction/diagnostics/line-commit-generic-width-2026-11-18/report.md)
-e a [redução das varreduras de fechamento](../../lab/results/construction/diagnostics/line-commit-scans-2026-11-18/report.md)
+A projeção genérica de largura (`lab/results/construction/diagnostics/line-commit-generic-width-2026-11-18/report.md`)
+e a redução das varreduras de fechamento (`lab/results/construction/diagnostics/line-commit-scans-2026-11-18/report.md`)
 continuam como evidência experimental no laboratório local.

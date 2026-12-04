@@ -231,7 +231,7 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 or custom font declaration, with typed precedence within one delta. The custom
 branch at lines296–300 evaluates `style.font.clone()` as an eager argument to
 `Option::or`, including when the already-decoded `ns_font` is present. The
-[completed comparison](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-lazy-font-fallback-comparison-lab/relatorio.md)
+completed comparison (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-lazy-font-fallback-comparison-lab/relatorio.md`)
 records the exact received HEAD, uncommitted changes and UTC provenance. It
 observed fewer allocations when a valid custom font wins, and no saving in the
 no-custom control where the ambient clone is returned. It found no reduction

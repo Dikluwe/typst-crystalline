@@ -1,9 +1,9 @@
 # Nested fractional allocation and Repeat correction
 
-The [full report](../../lab/results/nested-fractions-repeat-2026-10-21/README.md)
+The full report (`lab/results/nested-fractions-repeat-2026-10-21/README.md`)
 records L0-first corrections with agents on `codex/tekt-mature-layout`,
 uncommitted HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`.
-The [source-bound build](../../lab/results/nested-fractions-repeat-2026-10-21/prototype-5/candidate-build/receipt.json)
+The source-bound build (`lab/results/nested-fractions-repeat-2026-10-21/prototype-5/candidate-build/receipt.json`)
 preserves exact UTC, dirty stat/status, source archive, recipe and asset pins.
 Candidate SHA-256: `9f696f72294ea255cb5ef499e1882265c52e73b2d91dc1ca0bf76768ea803fcb`.
 The oracle remains commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`,
@@ -21,7 +21,7 @@ empty header. The strict execution/candidate Location and read checks remain.
 Weak-space closure retains the causal terminal bottom instead of the next
 predicted baseline. Actual constructor diagnostic origin and full underline pass.
 
-The [unchanged 55-source matrix](../../lab/results/nested-fractions-repeat-2026-10-21/prototype-5/parity-matrix.json)
+The unchanged 55-source matrix (`lab/results/nested-fractions-repeat-2026-10-21/prototype-5/parity-matrix.json`)
 has **45 GREEN, one GREEN_DIAGNOSTIC and nine RED**. This closes the selected
 original debts, not general Box/Repeat or language parity. Remaining cases are
 `context-source-once`, `decorated-link-nested`, `finite-rollback`,
@@ -43,7 +43,7 @@ R7, running content, F/G and four Context assertions. Final core tests pass
 7,842 cases with five inherited ignores; historical infra/shell/wiring results
 retain their exact earlier provenance under a strict productive-prefix proof.
 CMYK961+12 and Box28 preservation pass. The
-[completion receipt](../../lab/results/nested-fractions-repeat-2026-10-21/prototype-5/completion.json)
+completion receipt (`lab/results/nested-fractions-repeat-2026-10-21/prototype-5/completion.json`)
 binds 2,158 unchanged final inputs, the executable, font/license and four rustdoc
 indices. All lint notes remain visible. No suppression, added ignored test,
 comparison-bound change or public API expansion was used.

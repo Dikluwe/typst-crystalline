@@ -10,19 +10,19 @@ are unchanged. Previously accepted A–H and R1 controls remain preserved.
 ## State, provenance and L0 gate
 
 - HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, **uncommitted working tree**. The
-  [baseline](../../lab/results/hyphenation-continuation-r2-2026-10-23/baseline.json)
+  baseline (`lab/results/hyphenation-continuation-r2-2026-10-23/baseline.json`)
   records the full dirty stat/status, UTC and exact received source/config/L0 map;
-  [actual source texts](../../lab/results/hyphenation-continuation-r2-2026-10-23/baseline-source.json.gz)
+  actual source texts (`lab/results/hyphenation-continuation-r2-2026-10-23/baseline-source.json.gz`)
   include untracked productive files. The map exactly matches R1's completion.
 - Only `01_core/src/compiler/layout/paragraph_hyphen.rs` and its exclusive owner,
   `00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md`, differ from that
   received productive/config/L0 state. No existing change was reset or committed.
-  [Audit](../../lab/results/hyphenation-continuation-r2-2026-10-23/audit.json)
+  Audit (`lab/results/hyphenation-continuation-r2-2026-10-23/audit.json`)
   retains every changed input; all 1853 font/reference assets are unchanged.
 - Final release: `2026-10-24T01:12:21.641268+00:00` through `2026-10-24T01:19:03.493001+00:00`, SHA-256
   `2f2a9d4ebd4b6bf0d1a8abf595ce7a8d8964fa8845ca186f4365fa38bbc1616b`. Its
-  [build receipt](../../lab/results/hyphenation-continuation-r2-2026-10-23/final-build/receipt.json)
-  and [source archive](../../lab/results/hyphenation-continuation-r2-2026-10-23/final-build/source.json.gz)
+  build receipt (`lab/results/hyphenation-continuation-r2-2026-10-23/final-build/receipt.json`)
+  and source archive (`lab/results/hyphenation-continuation-r2-2026-10-23/final-build/source.json.gz`)
   bind the exact dirty state, recipe, toolchain and sources. Frozen inputs do not
   change during validation, build or measurement. Later diagnostic edits have
   their own completion receipt and do not alter productive inputs.
@@ -35,7 +35,7 @@ are unchanged. Previously accepted A–H and R1 controls remain preserved.
 
 ## Measurement before decision
 
-[Fresh before probes](../../lab/results/hyphenation-continuation-r2-2026-10-23/before/receipt.json)
+Fresh before probes (`lab/results/hyphenation-continuation-r2-2026-10-23/before/receipt.json`)
 reproduce both debts on frozen R1. Replacing only `Paragraph:` with `Paragraph.`
 qualifies complete text and all PDF coordinates; bold and nonhyphenated lexical
 controls also qualify. The initial `paragraph_hyphen.rs:40–56` rejects colon in
@@ -55,11 +55,11 @@ No page compensation, hardcoded fixture, export substitution or tolerance change
 
 ## RED→GREEN and full validation
 
-[Actual RED](../../lab/results/hyphenation-continuation-r2-2026-10-23/red-tests/receipt.json):
+Actual RED (`lab/results/hyphenation-continuation-r2-2026-10-23/red-tests/receipt.json`):
 exit 101, two behavioral failures and one passing refusal control. Candidate
 preparation refused a colon-terminated Unicode word; source-to-layout admission
 gave 3+1 lines instead of 2+2. The zero-cost control retained 3+1.
-[GREEN](../../lab/results/hyphenation-continuation-r2-2026-10-23/green-tests/receipt.json)
+GREEN (`lab/results/hyphenation-continuation-r2-2026-10-23/green-tests/receipt.json`)
 passes all three tests. Tests retain UTF-8-safe cuts, unchanged edge counts,
 nonadditive slice measurement, exact reassembled source punctuation, chosen
 U+00AD replacement identity, Simple/Optimized and absent/explicit-zero tracking.
@@ -67,7 +67,7 @@ Unsupported internal/numeric/standalone words and mixed policies stay refused.
 Full lint passed before the expensive validation; no suppression or fixture
 refresh was required.
 
-Final [validation](../../lab/results/hyphenation-continuation-r2-2026-10-23/validation-complete/validation-commands.json):
+Final validation (`lab/results/hyphenation-continuation-r2-2026-10-23/validation-complete/validation-commands.json`):
 **12/12 gates**, **9861 Rust tests passed, 7 ignored**,
 34 Python CI tests passed. Workspace build/tests, wiring, doctests, all targets,
 strict/reverse lineage, Clippy with warnings denied, formatting, Rustdoc with
@@ -76,9 +76,9 @@ unchanged across those gates and all runtime observations.
 
 ## Bilateral results and preservation
 
-The [final PDF corpus](../../lab/results/hyphenation-continuation-r2-2026-10-23/after/receipt.json)
+The final PDF corpus (`lab/results/hyphenation-continuation-r2-2026-10-23/after/receipt.json`)
 contains 24 inputs, with raw words including discretionary hyphens; no text or
-coordinate is normalized away. Source-bound [debug controls](../../lab/results/hyphenation-continuation-r2-2026-10-23/after-debug/receipt.json)
+coordinate is normalized away. Source-bound debug controls (`lab/results/hyphenation-continuation-r2-2026-10-23/after-debug/receipt.json`)
 qualify against the release at the same 0.001 pt limit.
 
 | Original R2 input | Before pages | Current pages | Vanilla pages | Maximum bbox delta pt |
@@ -93,7 +93,7 @@ refuters, false/auto lexical policy and four widow-cost reductions. Four justifi
 variants match continuation but retain the separate optical-margin gap below;
 three deliberately unsupported word contexts retain the existing divergence.
 
-[Preservation replays](../../lab/results/hyphenation-continuation-r2-2026-10-23/replays.json):
+Preservation replays (`lab/results/hyphenation-continuation-r2-2026-10-23/replays.json`):
 60 A complete page/word matches in release/debug/oracle; 28 B init observations;
 40 C/D/F full line/page words and all bbox coordinates at 0.001 pt; 210 E raw
 outcomes preserved including existing errors/extensions; 98 H stdout controls;
@@ -105,7 +105,7 @@ comparison. Other prior rendering and reflection limits are not recertified away
 
 The four justified variants retain up to 2.797267 pt of bbox difference,
 despite matching full line/page words. This is **not** claimed as a new geometry
-success. The [14 boundary probes](../../lab/results/hyphenation-continuation-r2-2026-10-23/boundary/receipt.json)
+success. The 14 boundary probes (`lab/results/hyphenation-continuation-r2-2026-10-23/boundary/receipt.json`)
 show the same mismatch before/after for period-only justified controls, with
 preserved before/current bounds at 0.001 pt. Disabling `text.overhang` qualifies both those
 period controls and the newly admitted colon controls. Pinned
@@ -125,7 +125,7 @@ recorded open boundaries.
 
 ## Resource preservation
 
-Fresh [RSS measurements](../../lab/results/hyphenation-continuation-r2-2026-10-23/memory/receipt.json)
+Fresh RSS measurements (`lab/results/hyphenation-continuation-r2-2026-10-23/memory/receipt.json`)
 use three randomized rounds × three fresh processes per role/workload, two
 warmups and GNU time maxRSS, without competing builds. All seven meet the
 unchanged 3% round-repeatability bound and current/before-R2 median cap of 1.03.

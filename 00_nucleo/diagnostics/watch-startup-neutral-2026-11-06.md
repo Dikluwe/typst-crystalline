@@ -99,7 +99,7 @@ Foram conferidas 3.744 publicações, em 3.120 comparações de texto/geometria/
 
 Builds passaram na RAM e `crystalline-lint --quiet .` passou com zero violações no checkout ativo. Isso não certifica linhagem produtiva de um overlay experimental. Arquivos recebidos/diffstat foram preservados; logs, caches, mutantes, executáveis e imagens descartáveis foram removidos somente da área RAM desta tarefa.
 
-Dados de domínio: [watch-startup-neutral-2026-11-06](../../lab/results/construction/diagnostics/watch-startup-neutral-2026-11-06/). Receitas/lotes e calibrações permanecem separados. Fases ausentes nos CSVs normalizados têm zero chamadas; as durações são inclusivas. Não há recibos, hashes, manifestos de execução ou logs persistentes.
+Dados de domínio: `lab/results/construction/diagnostics/watch-startup-neutral-2026-11-06`. Receitas/lotes e calibrações permanecem separados. Fases ausentes nos CSVs normalizados têm zero chamadas; as durações são inclusivas. Não há recibos, hashes, manifestos de execução ou logs persistentes.
 
 Intervalos UTC amostrados, dos CSVs (aquecimentos excluídos):
 

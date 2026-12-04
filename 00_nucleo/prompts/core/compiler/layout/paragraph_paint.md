@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/paragraph_paint
-Hash do Código: d2a585ef
+Hash do Código: 44d3b8bc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-line-products.toml sha256:9e606cf207ae72ade678378bb4fe6c0aa4d1daa77b9c8fc2817b7c2afd4c8ea6

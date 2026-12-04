@@ -1,5 +1,5 @@
 # L0 — Term list carrier
-Hash do Código: f60a6513
+Hash do Código: e3262e33
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/terms.rs`

@@ -936,7 +936,7 @@ mod contract_domain_properties {
                 0 => 1,
                 other => other,
             };
-            let inclusive = gen.next() % 2 == 0;
+            let inclusive = gen.next().is_multiple_of(2);
             let mut expected = Vec::new();
             let mut k = start;
             while (step > 0 && (k < end || inclusive && k == end))

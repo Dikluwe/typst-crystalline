@@ -17,6 +17,6 @@ avisos. Compilações, executáveis e renders finais usam o target exclusivo em 
 `/dev/shm/typst-crystalline-8525-target`.
 
 HEAD, árvore não commitada, diffstat, UTC, fontes, binários, comandos e recibos:
-[relatório e proveniência](../../lab/results/construction/diagnostics/auto-page-width-8525-2026-10-31/report.md).
+relatório e proveniência (`lab/results/construction/diagnostics/auto-page-width-8525-2026-10-31/report.md`).
 Os números acima pertencem ao estado de `completion.json` e `final.json.gz` nesse
 diretório; não certificam paridade geral de páginas automáticas ou outros bugs.

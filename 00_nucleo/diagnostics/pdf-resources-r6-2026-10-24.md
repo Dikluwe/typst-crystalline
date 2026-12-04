@@ -8,10 +8,10 @@ Owners: `00_nucleo/prompts/wiring/main.md` and
 ## Exact state and accepted change
 
 HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, branch `codex/tekt-mature-layout`, **uncommitted working tree**.
-The [received state](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/baseline.json), full source archive and immutable R5
-binary copies bind the baseline to R5's completion. The [final build](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/final-build/receipt.json)
+The received state (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/baseline.json`), full source archive and immutable R5
+binary copies bind the baseline to R5's completion. The final build (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/final-build/receipt.json`)
 freezes all 2162 source/config/L0 inputs, exact dirty `git diff HEAD --stat`,
-status, UTC, compiler and recipe. Only Cargo.toml and the two owning L0/consumer pairs differ from received R5. The [closure](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/completion.json)
+status, UTC, compiler and recipe. Only Cargo.toml and the two owning L0/consumer pairs differ from received R5. The closure (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/completion.json`)
 seals the exact change list/patch, source-change timestamps and all evidence.
 Coverage stores its immutable canonical runs in private `Arc<[u32]>` backing;
 clone shares them instead of copying. Public metadata/selection contracts remain.
@@ -27,18 +27,18 @@ Final release SHA-256 `6ccf6b10b1dfb7d4443dda2ce9dd4d82837264e8fec2fdd1aec7762ba
 Oracle remains commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, tree
 `cac836c07e4dec2a89219370428292393a3216b5`, executable SHA-256
 `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`. Actual executable/source/recipe bindings are in the
-[binding receipt](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/artifact-source-bindings.json); observation-time host maps
+binding receipt (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/artifact-source-bindings.json`); observation-time host maps
 are never substituted for an earlier immutable binary's actual build inputs.
 Final build interval: 2026-10-24T12:13:54.686270+00:00 through 2026-10-24T12:13:56.684098+00:00.
 
 ## Resource tests and paired measurements
 
-The independent [resource test](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/resources.py) was fixed in L0 before the
+The independent resource test (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/resources.py`) was fixed in L0 before the
 experiments: normalized size <=95% received and <=pinned oracle; geometric mean
 of seven peak-RSS median ratios <=97%; no workload increase above 3%; before/current
 round-median spread <=3% on every workload. These are resource criteria, not
-language-parity definitions. The [received artifact is actual RED](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/red-resources/receipt.json);
-the [accepted final artifact is GREEN](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/final-resources/receipt.json).
+language-parity definitions. The received artifact is actual RED (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/red-resources/receipt.json`);
+the accepted final artifact is GREEN (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/final-resources/receipt.json`).
 The thresholds and original language tolerances were not relaxed. Selection also
 requires math elapsed time below the validated z+shared control.
 
@@ -90,29 +90,29 @@ selection criterion. No runtime-speed or universal memory superiority is claimed
 
 ## Rejected experiments and historical guard
 
-The ["s" recipe-only control](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate-resources/receipt.json) reduces
+The "s" recipe-only control (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate-resources/receipt.json`) reduces
 normalized bytes but fails the predeclared 3% aggregate RSS gate; its multipage
-received round also exceeds 3% variation. The [single-font transfer refinement](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate2-resources/receipt.json)
+received round also exceeds 3% variation. The single-font transfer refinement (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate2-resources/receipt.json`)
 still fails aggregate RSS and gives no demonstrated additional aggregate benefit.
 Its new buffer test genuinely fails then passes in the archived source states,
 but neither that test nor the experimental algorithm is shipped or counted in
-final tests. The [rejection receipt](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/single-transfer-rejected.json) restores
+final tests. The rejection receipt (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/single-transfer-rejected.json`) restores
 both pipeline/pdf source and owner exactly to the received state. Prior Oct10
 single-font amplification observations remain historical evidence.
 
-The [validated z+shared alternative](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/z-cycle/audit.json) passes all full
+The validated z+shared alternative (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/z-cycle/audit.json`) passes all full
 language/resource gates, but is superseded by the lower-CPU-cost passing s+shared
 variant. Its entire cycle is retained verbatim; the
-[relocation manifest](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/z-cycle-relocation.json) resolves earlier receipt paths
+relocation manifest (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/z-cycle-relocation.json`) resolves earlier receipt paths
 and hashes, and observer revisions match their original recorded SHA-256 values.
 
-The [recipe-only z control](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate3-resources/receipt.json) also fails
+The recipe-only z control (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/candidate3-resources/receipt.json`) also fails
 aggregate RSS (ratio 0.97259). The accepted shared-coverage candidate retains
 that control in the same final measurement window, in addition to the s recipe.
 Public constructors, exact membership/order, canonical encoding, equality/hash,
 font metadata and selection remain covered by independent existing tests.
 
-[Historical stress replays](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/legacy-resources/receipt.json) cover local-set-400,
+Historical stress replays (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/legacy-resources/receipt.json`) cover local-set-400,
 local-set-1600 and variants-1600 with nine fresh processes/role in three rounds,
 current source-bound binaries, exact fixture hashes and complete before/current
 word/page geometry at 0.001 pt. Their RSS and elapsed tradeoffs remain explicit,
@@ -137,7 +137,7 @@ Candidate3 and candidate4 dispatch automatic-review timeouts recovered on their 
 neither was a compiler/resource-test result and no process ran in either first attempt.
 
 Three complete font inventories preserve received stdout and diagnostics in
-debug and release. The [audit](../../lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/audit.json) verifies all 1853 existing assets and every received
+debug and release. The audit (`lab/results/construction/diagnostics/pdf-resources-r6-2026-10-24/audit.json`) verifies all 1853 existing assets and every received
 input outside the five owned files. Replays preserve A 60 complete page/word
 controls, B init, C/D/F 40 strict geometry cases, E 210 raw observations, H 98 stdout
 controls, R1 markers, R2 continuation/boundaries, R3 all 47 original/additional

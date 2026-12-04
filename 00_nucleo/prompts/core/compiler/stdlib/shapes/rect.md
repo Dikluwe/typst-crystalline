@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/rect
-Hash do Código: da5284a0
+Hash do Código: d85ad600
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/rectangle-decoration.toml sha256:dbc5dd8b047bdebcd6adf912663a2d5e50b50ad46d4af6c6cf7beff23097ded8

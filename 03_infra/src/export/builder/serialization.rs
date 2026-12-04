@@ -224,18 +224,16 @@ mod c19_utf16_tests {
         let units = payload
             .as_bytes()
             .chunks_exact(4)
-            .map(|chunk| u16::from_str_radix(std::str::from_utf8(chunk).unwrap(), 16).unwrap())
+            .map(|chunk| {
+                u16::from_str_radix(std::str::from_utf8(chunk).unwrap(), 16).unwrap()
+            })
             .collect::<Vec<_>>();
         String::from_utf16(&units).unwrap()
     }
     fn assert_codec(input: &str) {
         let snapshot = input.to_owned();
         let output = encode(input);
-        assert_eq!(
-            output,
-            reference(input),
-            "scalar-unit spelling for {input:?}"
-        );
+        assert_eq!(output, reference(input), "scalar-unit spelling for {input:?}");
         assert_eq!(decode(&output), input, "UTF-16 round trip");
         assert_eq!(input, snapshot, "shared input changed");
     }
@@ -260,14 +258,9 @@ mod c19_utf16_tests {
 
     #[test]
     fn controls_nul_and_pdf_delimiters_are_encoded_without_literal_escaping() {
-        assert_eq!(
-            encode("\0\n\r\t\u{1F}\u{7F}"),
-            "<FEFF0000000A000D0009001F007F>"
-        );
+        assert_eq!(encode("\0\n\r\t\u{1F}\u{7F}"), "<FEFF0000000A000D0009001F007F>");
         assert_eq!(encode("()<>[]\\"), "<FEFF00280029003C003E005B005D005C>");
-        let all_bytes = (0..=255)
-            .map(|v| char::from_u32(v).unwrap())
-            .collect::<String>();
+        let all_bytes = (0..=255).map(|v| char::from_u32(v).unwrap()).collect::<String>();
         assert_codec(&all_bytes);
     }
 
@@ -281,8 +274,9 @@ mod c19_utf16_tests {
     #[test]
     fn unicode_plane_and_surrogate_boundaries_preserve_each_scalar() {
         let points = [
-            0, 1, 15, 16, 255, 256, 0xD7FE, 0xD7FF, 0xE000, 0xE001, 0xFFFD, 0xFFFE, 0xFFFF,
-            0x10000, 0x10001, 0x103FF, 0x10400, 0x1F642, 0x1FFFF, 0x20000, 0x10FFFE, 0x10FFFF,
+            0, 1, 15, 16, 255, 256, 0xD7FE, 0xD7FF, 0xE000, 0xE001, 0xFFFD, 0xFFFE,
+            0xFFFF, 0x10000, 0x10001, 0x103FF, 0x10400, 0x1F642, 0x1FFFF, 0x20000,
+            0x10FFFE, 0x10FFFF,
         ];
         let input = points
             .into_iter()
@@ -366,9 +360,7 @@ mod c19_utf16_tests {
         serialize_with(objects, None, None, PdfVersion::V1_7)
     }
     fn find_last(data: &[u8], needle: &[u8]) -> usize {
-        data.windows(needle.len())
-            .rposition(|w| w == needle)
-            .unwrap()
+        data.windows(needle.len()).rposition(|w| w == needle).unwrap()
     }
     #[derive(Debug)]
     struct Index {
@@ -379,10 +371,7 @@ mod c19_utf16_tests {
     fn index(pdf: &[u8]) -> Index {
         let at = find_last(pdf, b"\nstartxref\n") + 11;
         let digits = pdf[at..].split(|b| *b == b'\n').next().unwrap();
-        let start = std::str::from_utf8(digits)
-            .unwrap()
-            .parse::<usize>()
-            .unwrap();
+        let start = std::str::from_utf8(digits).unwrap().parse::<usize>().unwrap();
         assert!(pdf[start..].starts_with(b"xref\n"));
         let mut lines = pdf[start..].split(|b| *b == b'\n');
         assert_eq!(lines.next().unwrap(), b"xref");
@@ -410,11 +399,7 @@ mod c19_utf16_tests {
         assert!(trailer.starts_with("<<"));
         assert!(trailer.ends_with(">>"));
         assert!(pdf.ends_with(b"\n%%EOF\n"));
-        Index {
-            start,
-            rows,
-            trailer,
-        }
+        Index { start, rows, trailer }
     }
     fn stream(data: &[u8]) -> Vec<u8> {
         let mut out = format!("<< /Length {} >>\nstream\n", data.len()).into_bytes();
@@ -508,9 +493,7 @@ mod c19_utf16_tests {
         assert_objects(&pdf, &xs);
         let x = index(&pdf);
         assert!(x.trailer.contains(" /Info 7 0 R"));
-        assert!(x
-            .trailer
-            .contains(" /ID [ (INSTANCE-fixed) (DOCUMENT-fixed) ]"));
+        assert!(x.trailer.contains(" /ID [ (INSTANCE-fixed) (DOCUMENT-fixed) ]"));
         let noids = serialize_with(xs, None, None, PdfVersion::V1_7);
         let x = index(&noids);
         assert!(!x.trailer.contains("/ID"));
@@ -525,11 +508,8 @@ mod c19_utf16_tests {
     }
     #[test]
     fn duplicate_id_keeps_emission_order_and_last_offset_characterization() {
-        let xs = vec![
-            (1, b"null".to_vec()),
-            (5, b"(old)".to_vec()),
-            (5, b"(new)".to_vec()),
-        ];
+        let xs =
+            vec![(1, b"null".to_vec()), (5, b"(old)".to_vec()), (5, b"(new)".to_vec())];
         let pdf = serialize(xs.clone());
         assert_objects(&pdf, &xs);
         let x = index(&pdf);

@@ -12,6 +12,6 @@ Build passou; V15/V26 e selos/reversos próprios válidos. A coleta global final
 
 Builds/testes ficaram em target exclusivo RAM, um job e limite de 12GiB por processo. Os recibos preservam UTC, HEAD, diffstat completo, fontes/owners e binários. Caches exclusivos concluídos foram liberados, preservando os executáveis/probes; não houve commit/push nem descarte de mudanças concorrentes.
 
-[Relatório da continuação, resultados e limites](../../lab/results/construction/diagnostics/issue-8935-residual-2026-10-31/report.md).
-[Relatório histórico da correção inicial](../../lab/results/construction/diagnostics/issue-8935-2026-10-31/report.md).
-[Relatório da correção de colunas/numbering e recibos finais](../../lab/results/construction/diagnostics/footnote-columns-numbering-2026-11-01/report.md).
+Relatório da continuação, resultados e limites (`lab/results/construction/diagnostics/issue-8935-residual-2026-10-31/report.md`).
+Relatório histórico da correção inicial (`lab/results/construction/diagnostics/issue-8935-2026-10-31/report.md`).
+Relatório da correção de colunas/numbering e recibos finais (`lab/results/construction/diagnostics/footnote-columns-numbering-2026-11-01/report.md`).

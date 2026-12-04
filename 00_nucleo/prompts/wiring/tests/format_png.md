@@ -1,5 +1,5 @@
 # L0 — wiring/tests/format_png
-Hash do Código: 8da1fbba
+Hash do Código: 9b1068e2
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/format_png.rs`

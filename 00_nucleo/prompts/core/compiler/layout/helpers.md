@@ -1,5 +1,5 @@
 # L0 — helpers
-Hash do Código: 4a6b6098
+Hash do Código: 925503c4
 
 
 

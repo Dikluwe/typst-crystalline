@@ -15,8 +15,8 @@ reset or oracle update was made.
 
 ## Measurement and provenance
 
-The pre-E [baseline](../../lab/results/symbol-identity-2026-10-23/baseline.json)
-and [source archive](../../lab/results/symbol-identity-2026-10-23/baseline-source.json.gz)
+The pre-E baseline (`lab/results/symbol-identity-2026-10-23/baseline.json`)
+and source archive (`lab/results/symbol-identity-2026-10-23/baseline-source.json.gz`)
 retain HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, **uncommitted working
 tree**, exact `git diff HEAD --stat`, productive/L0/config hashes and binary
 identities. The frozen pre-E product is the validated batch-D debug binary,
@@ -24,9 +24,9 @@ SHA-256 `7d31f0f8c49d5797dc4e57211ff551dd5bb89211f1a7bb2059736d8740be3daf`.
 
 The validated candidate is separately frozen as
 `lab/results/symbol-identity-2026-10-23/tekt-debug`, SHA-256 `00a67d544c61ddd59b88ffba2b40267392354b8a1f849889ad4b26c02075f060`.
-[Candidate state](../../lab/results/symbol-identity-2026-10-23/candidate-state.json),
-[complete source archive](../../lab/results/symbol-identity-2026-10-23/source-final.json.gz)
-and [patch against the dirty pre-E baseline](../../lab/results/symbol-identity-2026-10-23/validated-change-vs-dirty-baseline.patch)
+Candidate state (`lab/results/symbol-identity-2026-10-23/candidate-state.json`),
+complete source archive (`lab/results/symbol-identity-2026-10-23/source-final.json.gz`)
+and patch against the dirty pre-E baseline (`lab/results/symbol-identity-2026-10-23/validated-change-vs-dirty-baseline.patch`)
 make that state reproducible without treating HEAD as a sufficient source receipt.
 Build/test commands, UTC intervals, environment and resource limits are retained
 in the validation and focused-test receipts. Productive/L0 inputs match all final validation epochs. After successful tests,
@@ -42,7 +42,7 @@ The oracle remains `lab/typst-original/target/release/typst`, SHA-256
 `bd5ebec285505889e8ff1d4f68804ab147a699f3`, tree
 `cac836c07e4dec2a89219370428292393a3216b5`. Observer/font hashes, exact argv,
 expressions, input hashes, raw stdout/stderr, parsed values and per-command UTC
-are retained with the [completion receipt](../../lab/results/symbol-identity-2026-10-23/completion.json)
+are retained with the completion receipt (`lab/results/symbol-identity-2026-10-23/completion.json`)
 and its linked raw measurements. No moving upstream or version-string identity
 was substituted.
 
@@ -96,7 +96,7 @@ or quoted math text retain their existing behavior. No pipeline phase moved.
   geometry pass independently. The previous PDF `prefix-text` xMax precision
   failure remains a failure; it was not relabeled as a pass.
 - Seven Rust regressions have recorded RED evidence and pass together in the
-  [focused GREEN run](../../lab/results/symbol-identity-2026-10-23/focused-green.log).
+  focused GREEN run (`lab/results/symbol-identity-2026-10-23/focused-green.log`).
   The complete validation passes: 9,845 Rust tests, zero failures,
   7 existing ignored. Python CI, structural checks, strict/reverse
   lineage, workspace/all-target builds, doctests, strict Clippy, formatting and

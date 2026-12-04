@@ -13,8 +13,8 @@ o controle com legenda também conserva E. Não se copia a perda de linha nem
 se fixa a paginação defeituosa do oracle como aceitação.
 
 Evidências, aprovação, estados exatos/UTC/hashes/dirty stat, RED→GREEN, comandos
-e limites RAM estão no [relatório](../../lab/results/construction/diagnostics/issue-8890-placement-2026-10-31/report.md).
-A [lista exata de arquivos](../../lab/results/construction/diagnostics/issue-8890-placement-2026-10-31/changed-files.json)
+e limites RAM estão no relatório (`lab/results/construction/diagnostics/issue-8890-placement-2026-10-31/report.md`).
+A lista exata de arquivos (`lab/results/construction/diagnostics/issue-8890-placement-2026-10-31/changed-files.json`)
 individualiza os27 pares L0/consumidor e o novo núcleo declarativo.
 
 A validação é do corpus/contrato declarado, sem certificação geral de Figure,

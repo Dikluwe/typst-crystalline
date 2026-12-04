@@ -91,8 +91,10 @@ pub fn repr_content(c: &Content) -> String {
         Content::Raw(r) => format!("`{}`", r.text),
         Content::ListItem(li) => format!("item(body: {})", repr_content(&li.body)),
         Content::EnumItem(ei) => {
-            let number =
-                ei.number.map(|number| format!("number: {number}, ")).unwrap_or_default();
+            let number = ei
+                .number
+                .map(|number| format!("number: {number}, "))
+                .unwrap_or_default();
             format!("item({number}body: {})", repr_content(&ei.body))
         }
         Content::Link(l) => format!("link(\"{}\")", l.url),
@@ -539,10 +541,18 @@ pub fn repr_content(c: &Content) -> String {
                 format!("transform[{}]", repr_content(&t.body))
             } else {
                 let names: &[&str] = match t.operation {
-                    crate::entities::elements::transform::TransformOperation::Move { .. } => &["dx", "dy", "body"],
-                    crate::entities::elements::transform::TransformOperation::Rotate { .. } => &["angle", "origin", "reflow", "body"],
-                    crate::entities::elements::transform::TransformOperation::Scale { .. } => &["x", "y", "origin", "reflow", "body"],
-                    crate::entities::elements::transform::TransformOperation::Skew { .. } => &["ax", "ay", "origin", "reflow", "body"],
+                    crate::entities::elements::transform::TransformOperation::Move { .. } => {
+                        &["dx", "dy", "body"]
+                    }
+                    crate::entities::elements::transform::TransformOperation::Rotate { .. } => {
+                        &["angle", "origin", "reflow", "body"]
+                    }
+                    crate::entities::elements::transform::TransformOperation::Scale { .. } => {
+                        &["x", "y", "origin", "reflow", "body"]
+                    }
+                    crate::entities::elements::transform::TransformOperation::Skew { .. } => {
+                        &["ax", "ay", "origin", "reflow", "body"]
+                    }
                     crate::entities::elements::transform::TransformOperation::Matrix(_) => &[],
                 };
                 let fields = names
@@ -720,7 +730,15 @@ pub fn repr_content(c: &Content) -> String {
         Content::TableCell(_) => repr_grid_like(
             "cell",
             [
-                "body", "x", "y", "colspan", "rowspan", "inset", "align", "fill", "stroke",
+                "body",
+                "x",
+                "y",
+                "colspan",
+                "rowspan",
+                "inset",
+                "align",
+                "fill",
+                "stroke",
                 "breakable",
             ]
             .into_iter()

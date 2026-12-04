@@ -93,7 +93,8 @@ impl Content {
             }
             other => other,
         };
-        Self::Shape(Arc::new(ShapeElem { extra: Default::default(),
+        Self::Shape(Arc::new(ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,
@@ -290,7 +291,8 @@ impl Content {
         inset: Sides<Length>,
         breakable: bool,
     ) -> Self {
-        Self::Block(Arc::new(BlockElem { shape: None,
+        Self::Block(Arc::new(BlockElem {
+            shape: None,
             body,
             width: width.map(|abs| crate::entities::rel::Rel { rel: 0.0, abs }),
             height: height.map(|abs| {
@@ -331,7 +333,8 @@ impl Content {
         inset: Sides<Length>,
         baseline: Length,
     ) -> Self {
-        Self::Boxed(Arc::new(BoxedElem { extra: Default::default(),
+        Self::Boxed(Arc::new(BoxedElem {
+            extra: Default::default(),
             body,
             width,
             width_fraction: None,
@@ -354,7 +357,8 @@ impl Content {
     }
 
     pub fn boxed_fractional(body: Content, width_fraction: f64) -> Self {
-        Self::Boxed(Arc::new(BoxedElem { extra: Default::default(),
+        Self::Boxed(Arc::new(BoxedElem {
+            extra: Default::default(),
             body,
             width: None,
             width_fraction: Some(width_fraction),
@@ -373,7 +377,12 @@ impl Content {
     /// sub-passo 3). Atinge target 72% Layout. Aceita `Vec<Content>` que
     /// converte para `Arc<[Content]>` (clone O(1) per ADR-0026 revisão).
     pub fn stack(children: Vec<Content>, dir: Dir, spacing: Option<Length>) -> Self {
-        Self::Stack(Arc::new(StackElem { given: 0, children: children.into(), dir, spacing }))
+        Self::Stack(Arc::new(StackElem {
+            given: 0,
+            children: children.into(),
+            dir,
+            spacing,
+        }))
     }
 
     /// **Lote 9 P324** — `Content::SmartQuote` (aspa lang-aware).
@@ -415,7 +424,8 @@ impl Content {
         clearance: Option<Length>,
         body: Content,
     ) -> Self {
-        Self::Place(Arc::new(PlaceElem { given: 0,
+        Self::Place(Arc::new(PlaceElem {
+            given: 0,
             alignment,
             dx,
             dy,

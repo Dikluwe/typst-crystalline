@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/stack` — `StackElem`
-Hash do Código: 9ffa83cf
+Hash do Código: 93ee7558
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/stack.rs`

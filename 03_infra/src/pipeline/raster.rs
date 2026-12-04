@@ -129,6 +129,9 @@ pub fn compile_to_png_bytes_with_timings_full_error_and_features_and_ppi_overrid
     (result, warnings, timings)
 }
 
+/// Named PNG files, one per selected page, or the compilation errors.
+pub type PngFiles = Result<Vec<(std::path::PathBuf, Vec<u8>)>, Vec<SourceDiagnostic>>;
+
 /// Every selected page as its own PNG, named by the page template rule
 /// shared with SVG. Writes neither files nor stdout.
 pub fn compile_to_png_output_files(
@@ -139,11 +142,7 @@ pub fn compile_to_png_output_files(
     ppi_override: Option<f64>,
     pages_override: Option<typst_core::entities::document_format_options::PageRanges>,
     output: &std::path::Path,
-) -> (
-    Result<Vec<(std::path::PathBuf, Vec<u8>)>, Vec<SourceDiagnostic>>,
-    Vec<SourceDiagnostic>,
-    Timings,
-) {
+) -> (PngFiles, Vec<SourceDiagnostic>, Timings) {
     let mut timings = Timings::default();
     let (document, warnings) = compile_to_paged_document_full_error_and_features(
         world,
@@ -172,7 +171,8 @@ pub fn compile_to_png_output_files(
             pixel_per_pt: (effective_ppi / 72.0) as f32,
             render_bleed: false,
         };
-        let fonts = resolve_export_fonts(&document, world).map_err(|error| vec![error])?;
+        let fonts =
+            resolve_export_fonts(&document, world).map_err(|error| vec![error])?;
         let start = Instant::now();
         let total = document.pages.len();
         let outputs = selected
@@ -232,13 +232,14 @@ mod output_files_tests {
             files.iter().map(|(path, _)| path.clone()).collect::<Vec<_>>(),
             [Path::new("out-1.png"), Path::new("out-2.png")]
         );
-        let (legacy, _, _) = compile_to_png_bytes_with_timings_full_error_and_features_and_ppi_override(
-            &world,
-            &source,
-            false,
-            Default::default(),
-            None,
-        );
+        let (legacy, _, _) =
+            compile_to_png_bytes_with_timings_full_error_and_features_and_ppi_override(
+                &world,
+                &source,
+                false,
+                Default::default(),
+                None,
+            );
         assert_eq!(files[0].1, legacy.unwrap());
         assert_ne!(files[0].1, files[1].1);
     }

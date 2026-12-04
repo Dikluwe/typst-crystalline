@@ -30,7 +30,7 @@ jobs:
         run: cargo install --locked --git https://github.com/Dikluwe/tekt-linter --rev 12797073972e375d9ab078cf6750c8b30b71e2b9 crystalline-lint
       - name: Install Linux export observers
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils qpdf librsvg2-bin imagemagick
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils qpdf librsvg2-bin imagemagick python3-fonttools
       - name: Read the language oracle pin
         id: oracle-pin
         if: runner.os == 'Linux'

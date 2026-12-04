@@ -1,5 +1,5 @@
 # L0 — measurement
-Hash do Código: 2a06bbe8
+Hash do Código: 6aecf05c
 
 
 

@@ -30,7 +30,7 @@ CPU dos mesmos processos/intervalos, separada da espera do watch:
 
 As quatro publicações quentes de cada tipo são promediadas dentro do processo/rodada antes da estatística. Não são quatro amostras independentes. O texto curto publica mais cedo no watch neste protocolo, mas consome aproximadamente 18,02 ms de CPU contra 1,37 ms após edição inédita. A vantagem de wall não significa menor trabalho de compilação.
 
-[Dados brutos normais](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-normal.csv), [medianas, razões pareadas e IC95%](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/resumo-normal.csv). Os intervalos exploratórios usam 10.000 reamostragens das rodadas, seed 0 e percentis empíricos; percentuais são medianas de razões por rodada, não razões das medianas desta tabela. Não houve correção de múltiplas comparações ou descarte posterior de rodadas.
+Dados brutos normais (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-normal.csv`), medianas, razões pareadas e IC95% (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/resumo-normal.csv`). Os intervalos exploratórios usam 10.000 reamostragens das rodadas, seed 0 e percentis empíricos; percentuais são medianas de razões por rodada, não razões das medianas desta tabela. Não houve correção de múltiplas comparações ou descarte posterior de rodadas.
 
 ## Fontes: custo inicial e prova de frescor
 
@@ -67,7 +67,7 @@ CPU em ms, Tekt / vanilla, em lote separado de oito rodadas:
 
 As 960 comparações normal versus configuração vazia, dentro de cada engine, preservaram as superfícies de saída verificadas. O controle altera o corpus e a rota de descoberta: FONTCONFIG_FILE personalizado faz o fast-key normal do Tekt declinar (`03_infra/src/fontdb/generation.rs:196`). Portanto ele não isola apenas a prova de frescor, e não há um IC pareado normal/vazio entre lotes feitos em horários diferentes. Ele confirma um piso e complementa as sondas; não é um ganho disponível ao produto mantendo acesso às fontes de sistema.
 
-[Dados desse controle](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-fontconfig-vazio.csv), [resumo](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/resumo-fontconfig-vazio.csv).
+Dados desse controle (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-fontconfig-vazio.csv`), resumo (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/resumo-fontconfig-vazio.csv`).
 
 ## Eval, layout e exportação depois de separar o catálogo
 
@@ -88,7 +88,7 @@ Fonte/parse: Source.construct inclui construção/reparse real nos pontos L3, n�
 
 Calibração: produto real, sonda desligada e sonda ligada foram intercalados em quatro rodadas. Ligada/desligada usa exatamente o mesmo ELF. Houve perturbação mensurável em imports: CPU de edição +7,19% [3,70%;19,69%] em import_compute e +5,06% [1,52%;8,73%] em import_syntax. Outline: +1,23% [−1,46%;5,31%]; texto curto: −6,80% [−9,95%;1,02%], sem evidência de overhead zero ou ganho. Os tempos instrumentados orientam a ordem de grandeza e chamadas; não são uma partição exata do tempo do ELF real. Não subtrair fases instrumentadas dos números absolutos de outro lote.
 
-[Fases por rodada](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/fases.csv), [amostras das sondas](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-sondas.csv), [calibração contra produto](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/calibracao-produto.csv), [calibração mesmo ELF](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/calibracao-mesmo-elf.csv).
+Fases por rodada (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/fases.csv`), amostras das sondas (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/amostras-sondas.csv`), calibração contra produto (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/calibracao-produto.csv`), calibração mesmo ELF (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/calibracao-mesmo-elf.csv`).
 
 ## Espera do watch é uma frente própria
 
@@ -110,9 +110,9 @@ Todos os 3.120 PDFs medidos passaram na verificação do marcador esperado e de 
 
 A tolerância geométrica foi 0,0001 pt; a maior diferença nas fixtures comparáveis foi 0,00004 pt. Fontes nominais preservam família/estilo/case, retirando apenas prefixo subset de seis letras maiúsculas e sufixo interno -Identity-H. Tipos/encoding PDF não definem paridade. Hash dos bytes foi usado somente para evitar decodificar duas vezes o mesmo arquivo, nunca para rejeitar PDFs diferentes com a mesma linguagem observável.
 
-Outline mantém 13 páginas nos dois, mas Tekt tem 1.052 palavras extraídas e vanilla 1.136. A rasterização confirma uma diferença visível de alinhamento/quebra nas entradas Heading 10/11 e deslocamento abaixo do sumário. [Tekt](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/outline-tekt.png) / [vanilla](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/outline-vanilla.png). Não é apenas codificação da fonte. Em 44 pares de páginas CLI a 72 dpi, primeiro/último round, somente essas duas primeiras páginas de outline diferiram acima de 16 por canal: 8.451 pixels em cada par. Esse é um controle representativo, não raster de todas as publicações ou certificação global de paridade.
+Outline mantém 13 páginas nos dois, mas Tekt tem 1.052 palavras extraídas e vanilla 1.136. A rasterização confirma uma diferença visível de alinhamento/quebra nas entradas Heading 10/11 e deslocamento abaixo do sumário. Tekt (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/outline-tekt.png`) / vanilla (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/outline-vanilla.png`). Não é apenas codificação da fonte. Em 44 pares de páginas CLI a 72 dpi, primeiro/último round, somente essas duas primeiras páginas de outline diferiram acima de 16 por canal: 8.451 pixels em cada par. Esse é um controle representativo, não raster de todas as publicações ou certificação global de paridade.
 
-[Comparações completas](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/comparacoes.csv), [raster representativo](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/raster.csv), [entradas base](../../lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/inputs/).
+Comparações completas (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/comparacoes.csv`), raster representativo (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/raster.csv`), entradas base (`lab/results/construction/diagnostics/tekt-vanilla-current-2026-11-06/inputs`).
 
 ## Delimitação sustentada pelas medições
 
@@ -127,7 +127,7 @@ Não há um único gargalo universal nas seis entradas. O residual é localizado
 
 Estado congelado: HEAD `3c6b0ce7b7632cc74b004cea6681e4746e63d28d`, **uncommitted working tree**, `2026-11-06T14:34:13.106211-03:00` (America/Sao_Paulo). O diffstat rastreado exato está abaixo. Todos os arquivos recebidos foram conferidos por conteúdo ao fim e permaneceram iguais; fontes produtivas/L0s/lock não foram alterados por esta comparação.
 
-ELF Tekt SHA-256 `b7bb21acd220e02c9311f283bb6f9b01574f493a15c56fddb9256503075538db`. Oracle vanilla commit `64c5e8c02fe0394d913ead36e42ef8c1334d2107`, árvore `483bd6f1d8ac8810db47b65336d402647955fd17`, SHA-256 `22897f93c7c2c8589cf5913b0ce735f1c01ba711c70f55c7a350f7c4b96c0b34`, conferido antes da cópia para RAM. Sua [ratificação](../../lab/results/construction/diagnostics/vanilla-resync-2026-10-26/relatorio.md) permanece a referência; não se usou --version como identidade. ELF instrumentado `55738b65f2eec27b453b46485ec36377ea075e9c33baf5c46207688a595fbb42`, separado do produto.
+ELF Tekt SHA-256 `b7bb21acd220e02c9311f283bb6f9b01574f493a15c56fddb9256503075538db`. Oracle vanilla commit `64c5e8c02fe0394d913ead36e42ef8c1334d2107`, árvore `483bd6f1d8ac8810db47b65336d402647955fd17`, SHA-256 `22897f93c7c2c8589cf5913b0ce735f1c01ba711c70f55c7a350f7c4b96c0b34`, conferido antes da cópia para RAM. Sua ratificação (`lab/results/construction/diagnostics/vanilla-resync-2026-10-26/relatorio.md`) permanece a referência; não se usou --version como identidade. ELF instrumentado `55738b65f2eec27b453b46485ec36377ea075e9c33baf5c46207688a595fbb42`, separado do produto.
 
 Tekt compilado em RAM com Rust 1.92.0, Cargo offline/locked release, opt-level=s/ThinLTO/uma unidade, jobs=1, incremental=0, TYPST_COMMIT_SHA=HEAD, .cargo/config.toml recebido integral (incluindo alinhamento 3) e exceção zune-jpeg preservados. MemoryMax=12 GiB, swap=0; cache antigo somente copiado. O oracle ratificado não foi recompilado. São receitas normais de cada produto, não configurações internas/algoritmos idênticos.
 

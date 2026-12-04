@@ -251,7 +251,12 @@ fn materialize(p: &Prepared, a: Point, b: Point) -> Prepared {
     } else {
         0.0
     };
-    Prepared { words, trailing, right_overhang, quotes: p.quotes.clone() }
+    Prepared {
+        words,
+        trailing,
+        right_overhang,
+        quotes: p.quotes.clone(),
+    }
 }
 pub(super) fn select(
     p: &Prepared,

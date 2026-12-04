@@ -12,7 +12,7 @@ O laboratório está em [lab/experiments/catalog-tests](../../lab/experiments/ca
 
 Rust utilizado: `1.92.0 (ded5c06cf 2025-12-08)`. Builds Cargo offline/locked, um job, `TMPDIR` e `CARGO_TARGET_DIR` dentro do diretório exclusivo `/dev/shm/tekt-catalog-tests-20261105`; limite de memória 12 GiB, MemoryHigh 8 GiB e swap zero via systemd. Release usa `opt-level=s`, thin LTO e uma unidade de codegen, com a exceção já existente de zune-jpeg. O binário baseline recompilado tem SHA-256 `902cfde0215fe0a4c5e4e9713820a1eae1b339e7aaa0d8005439849c2fdaa84c`. Testes públicos adicionais ligados diretamente aos rlibs reais e testes internos em dev são verificações funcionais, sem alegação de desempenho desses executáveis. Não houve nova comparação com vanilla.
 
-Dados de domínio e fixtures estão em [lab/results/construction/diagnostics/code-performance-tests-2026-11-05](../../lab/results/construction/diagnostics/code-performance-tests-2026-11-05/). Tempos de lotes diferentes não são comparáveis entre si. Fontes utilizadas nas microbancadas constam dos próprios testes; os CSVs conservam parâmetros, unidades e repetições. Não se conservaram logs, mutantes ou diretórios de build.
+Dados de domínio e fixtures estão em `lab/results/construction/diagnostics/code-performance-tests-2026-11-05`. Tempos de lotes diferentes não são comparáveis entre si. Fontes utilizadas nas microbancadas constam dos próprios testes; os CSVs conservam parâmetros, unidades e repetições. Não se conservaram logs, mutantes ou diretórios de build.
 
 ## Correção antes de ampliar caches
 

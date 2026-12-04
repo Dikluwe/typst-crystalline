@@ -51,7 +51,8 @@ impl Element for PlaceElem {
     where
         F: FnMut(&Content) -> SourceResult<Option<Content>>,
     {
-        Ok(Content::Place(Arc::new(PlaceElem { given: self.given,
+        Ok(Content::Place(Arc::new(PlaceElem {
+            given: self.given,
             alignment: self.alignment,
             dx: self.dx,
             dy: self.dy,
@@ -66,7 +67,8 @@ impl Element for PlaceElem {
     where
         F: FnMut(&str) -> String,
     {
-        Content::Place(Arc::new(PlaceElem { given: self.given,
+        Content::Place(Arc::new(PlaceElem {
+            given: self.given,
             alignment: self.alignment,
             dx: self.dx,
             dy: self.dy,
@@ -85,7 +87,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> PlaceElem {
-        PlaceElem { given: 0,
+        PlaceElem {
+            given: 0,
             alignment: Align2D::default(),
             dx: 0.0,
             dy: 0.0,

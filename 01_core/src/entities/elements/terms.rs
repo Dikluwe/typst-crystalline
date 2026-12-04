@@ -123,7 +123,10 @@ mod tests {
     fn ex() -> TermsElem {
         TermsElem {
             items: vec![Content::text("a"), Content::text("b")],
- kind: ListKind::Terms, named: None, labels: 0, guards: vec![],
+            kind: ListKind::Terms,
+            named: None,
+            labels: 0,
+            guards: vec![],
         }
     }
 
@@ -135,7 +138,14 @@ mod tests {
     #[test]
     fn is_empty_sem_items() {
         assert!(!ex().is_empty());
-        assert!(TermsElem { items: vec![], kind: ListKind::Terms, named: None, labels: 0, guards: vec![] }.is_empty());
+        assert!(TermsElem {
+            items: vec![],
+            kind: ListKind::Terms,
+            named: None,
+            labels: 0,
+            guards: vec![]
+        }
+        .is_empty());
     }
 
     #[test]

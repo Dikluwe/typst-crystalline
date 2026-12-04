@@ -1,5 +1,5 @@
 # L0 — entities/content/construction
-Hash do Código: 25a01b11
+Hash do Código: 93b0eac8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0

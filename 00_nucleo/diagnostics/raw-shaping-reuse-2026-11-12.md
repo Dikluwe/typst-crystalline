@@ -8,4 +8,4 @@ Somente o reúso bruto foi integrado; a sessão eval/fontes retidas continua exp
 
 Validação integrada: build release, 105 testes de shaping, 51 de métricas, 12 fixtures equivalentes e lint sem violações. Três mutantes refutados no lab.
 
-Evidências, limites, proveniência e validação final: [relatório](../../lab/results/construction/diagnostics/raw-shaping-reuse-2026-11-12/relatorio.md).
+Evidências, limites, proveniência e validação final: relatório (`lab/results/construction/diagnostics/raw-shaping-reuse-2026-11-12/relatorio.md`).

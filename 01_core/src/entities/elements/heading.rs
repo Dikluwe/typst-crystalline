@@ -125,9 +125,7 @@ impl HeadingElem {
 
     /// Aplica um offset a um heading cujo nível ainda é a profundidade.
     pub(crate) fn with_offset(&self, offset: i64) -> Option<Self> {
-        if self.depth.is_some()
-            || self.set_fields & HEADING_SET_LEVEL != 0
-            || offset <= 0
+        if self.depth.is_some() || self.set_fields & HEADING_SET_LEVEL != 0 || offset <= 0
         {
             return None;
         }

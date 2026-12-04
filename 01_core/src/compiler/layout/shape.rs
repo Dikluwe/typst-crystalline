@@ -155,7 +155,8 @@ mod prepared_paint_regressions {
             })));
             tile.size = Some(Size { width: Pt(8.0), height: Pt(6.0) });
             let paint = Paint::Tiling(tile);
-            let elem = ShapeElem { extra: Default::default(),
+            let elem = ShapeElem {
+                extra: Default::default(),
                 origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
                 rect_radius: None,
                 rect_stroke: None,
@@ -217,7 +218,10 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
 pub(super) fn framed(e: &ShapeElem) -> bool {
     matches!(
         e.origin,
-        ShapeOrigin::Rect | ShapeOrigin::Square | ShapeOrigin::Circle | ShapeOrigin::Ellipse
+        ShapeOrigin::Rect
+            | ShapeOrigin::Square
+            | ShapeOrigin::Circle
+            | ShapeOrigin::Ellipse
     )
 }
 
@@ -252,7 +256,8 @@ fn frame<M: FontMetrics, S: ImageSizer>(
         value
             .filter(|value| !matches!(value, Value::Auto | Value::Fraction(_)))
             .map(|value| {
-                finite(resolve_dimension(Some(value), finite(reference), font, 0.0)).max(0.0)
+                finite(resolve_dimension(Some(value), finite(reference), font, 0.0))
+                    .max(0.0)
             })
     };
     let width = given(e.width.as_deref(), region.0);
@@ -264,8 +269,7 @@ fn frame<M: FontMetrics, S: ImageSizer>(
     let Some(body) = body else {
         let default = (45.0_f64.min(region.0.max(0.0)), 30.0_f64.min(region.1.max(0.0)));
         let paint = if quadratic {
-            let side =
-                both(width, height).unwrap_or_else(|| default.0.min(default.1));
+            let side = both(width, height).unwrap_or_else(|| default.0.min(default.1));
             (side, side)
         } else {
             (width.unwrap_or(default.0), height.unwrap_or(default.1))
@@ -351,7 +355,9 @@ pub(super) fn measure<M: FontMetrics, S: ImageSizer>(
     frame(layouter, e, body, (max_width, height)).size
 }
 
-pub(super) fn relative_height<M: FontMetrics, S: ImageSizer>(layouter: &Layouter<M, S>) -> f64 {
+pub(super) fn relative_height<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+) -> f64 {
     layouter
         .block_place_region
         .filter(|region| region.h.0.is_finite())
@@ -395,8 +401,8 @@ pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
         .relative_line
         .map(|line| resolve_relative_line(line, relative_width, relative_height, font));
     let kind = relative_geometry.as_ref().map_or(kind, |geometry| &geometry.0);
-    let outline = framed(e)
-        .then(|| frame(layouter, e, body, (relative_width, relative_height)));
+    let outline =
+        framed(e).then(|| frame(layouter, e, body, (relative_width, relative_height)));
     let (resolved_w, resolved_h) = if let Some(outline) = &outline {
         outline.size
     } else if let Some((_, width, height)) = &relative_geometry {
@@ -546,8 +552,9 @@ pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
 
     let pos = pos_outer;
     let mut baseline = None;
-    let (resolved_w, resolved_h) =
-        outline.as_ref().map_or((resolved_w, resolved_h), |outline| outline.size);
+    let (resolved_w, resolved_h) = outline
+        .as_ref()
+        .map_or((resolved_w, resolved_h), |outline| outline.size);
     if let (Some(outline), Some(body)) = (&outline, body) {
         emit_body(layouter, body, outline, pos);
         baseline = layouter
@@ -621,8 +628,10 @@ fn emit_body<M: FontMetrics, S: ImageSizer>(
         inner_h + layouter.page_config.margin.bottom,
     );
     layouter.pending_align_v_centering = saved_y;
-    let origin =
-        Point { x: pos.x + Pt(outline.origin.0), y: pos.y + Pt(outline.origin.1) };
+    let origin = Point {
+        x: pos.x + Pt(outline.origin.0),
+        y: pos.y + Pt(outline.origin.1),
+    };
     if let Some(collector) = layouter.decoration_lines_collector.as_mut() {
         for segment in deco {
             collector.push(super::DecoSegment {
@@ -676,7 +685,8 @@ mod initial_nontext_block_regressions {
         layouter.is_sub_frame = subframe;
         layouter.initial_baseline_pending = !subframe;
         let origin = layouter.regions.current.cursor_y.0;
-        let elem = crate::entities::elements::shape::ShapeElem { extra: Default::default(),
+        let elem = crate::entities::elements::shape::ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,

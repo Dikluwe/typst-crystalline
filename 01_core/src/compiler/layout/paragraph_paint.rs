@@ -64,16 +64,24 @@ impl CloseTail {
         }
         let (body, boundary) = items.split_at(end);
         let [FrameItem::Semantic {
-            kind: crate::entities::layout_types::SemanticKind::ParbreakBoundary, ..
-        }] = boundary else {
+            kind: crate::entities::layout_types::SemanticKind::ParbreakBoundary,
+            ..
+        }] = boundary
+        else {
             return None;
         };
         let (prefix, tail) = body.split_at(self.first);
         let epoch = metrics.physical_epoch()?;
-        let cached = self.product.width.lock().unwrap().as_ref()
+        let cached = self
+            .product
+            .width
+            .lock()
+            .unwrap()
+            .as_ref()
             .filter(|(owner, _)| owner.same(&epoch))
             .map(|(_, width)| *width);
-        let live = super::helpers::line_content_right(prefix.iter().chain(boundary), metrics);
+        let live =
+            super::helpers::line_content_right(prefix.iter().chain(boundary), metrics);
         let width = cached.unwrap_or_else(|| {
             super::helpers::line_content_right(tail, metrics)
                 .max(super::line_commit::literal_line_right(tail))
@@ -84,9 +92,12 @@ impl CloseTail {
         if cached.is_none() && width.is_finite() {
             *self.product.width.lock().unwrap() = Some((epoch, width));
         }
-        Some(width.max(live)
-            .max(super::line_commit::literal_line_right(prefix))
-            .max(super::line_commit::literal_line_right(boundary)))
+        Some(
+            width
+                .max(live)
+                .max(super::line_commit::literal_line_right(prefix))
+                .max(super::line_commit::literal_line_right(boundary)),
+        )
     }
 }
 impl PaintSession {
@@ -198,10 +209,9 @@ fn charge(items: &[FrameItem], anchors: &[f64], baseline: Pt) -> Option<usize> {
     {
         return None;
     }
-    let mut size =
-        std::mem::size_of::<Entry>()
-            .checked_add(std::mem::size_of::<Mutex<Option<(super::MetricEpoch, f64)>>>())?
-            .checked_add(anchors.len().checked_mul(8)?)?;
+    let mut size = std::mem::size_of::<Entry>()
+        .checked_add(std::mem::size_of::<Mutex<Option<(super::MetricEpoch, f64)>>>())?
+        .checked_add(anchors.len().checked_mul(8)?)?;
     for item in items {
         size = size.checked_add(item_charge(item, 0, baseline)?)?;
     }
@@ -326,7 +336,7 @@ pub(super) fn tail_with_close<M: FontMetrics, S: ImageSizer>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compiler::layout::{FixedMetrics, paragraph_session::ParagraphSession};
+    use crate::compiler::layout::{paragraph_session::ParagraphSession, FixedMetrics};
     use crate::entities::{
         content::Content,
         image_sizer::NullImageSizer,
@@ -502,15 +512,18 @@ mod tests {
     }
     #[test]
     fn source_tail_identity_avoids_remeasuring_at_the_boundary() {
+        use super::super::{
+            paragraph_session::{MetricIdentity, ParagraphSession},
+            FixedMetrics, MetricEpoch, PageRunningLayoutInputs,
+        };
         use crate::compiler::{
             eval::EvalContext, introspect::page_running::prepare_page_running_body,
             realize::context_occurrences::ContextOccurrenceArena,
         };
-        use crate::entities::{content::Content, image_sizer::NullImageSizer,
-            introspector::TagIntrospector};
+        use crate::entities::{
+            content::Content, image_sizer::NullImageSizer, introspector::TagIntrospector,
+        };
         use std::sync::atomic::{AtomicUsize, Ordering};
-        use super::super::{FixedMetrics, MetricEpoch, PageRunningLayoutInputs,
-            paragraph_session::{MetricIdentity, ParagraphSession}};
 
         #[derive(Clone)]
         struct Count {
@@ -520,59 +533,105 @@ mod tests {
             calls: Arc<AtomicUsize>,
         }
         impl FontMetrics for Count {
-            fn physical_epoch(&self) -> Option<MetricEpoch> { Some(self.epoch.clone()) }
-            fn paragraph_session(&self) -> Option<ParagraphSession> { Some(self.paragraph.clone()) }
-            fn paragraph_identity(&self, _: &str, _: &TextStyle) -> Option<MetricIdentity> { Some(self.font.clone()) }
-            fn advance(&self, t: &str, s: Pt, st: &TextStyle) -> Pt { FixedMetrics.advance(t,s,st) }
-            fn text_width(&self, t: &str, s: Pt, st: &TextStyle) -> Pt {
-                if t == "gamma" { self.calls.fetch_add(1,Ordering::Relaxed); }
-                FixedMetrics.text_width(t,s,st)
+            fn physical_epoch(&self) -> Option<MetricEpoch> {
+                Some(self.epoch.clone())
             }
-            fn vertical_metrics(&self, s: Pt, st: &TextStyle) -> (Pt,Pt) { FixedMetrics.vertical_metrics(s,st) }
-            fn cap_height(&self, s: Pt, st: &TextStyle) -> Pt { FixedMetrics.cap_height(s,st) }
-            fn text_edges(&self, s: Pt, st: &TextStyle) -> (Pt,Pt) { FixedMetrics.text_edges(s,st) }
+            fn paragraph_session(&self) -> Option<ParagraphSession> {
+                Some(self.paragraph.clone())
+            }
+            fn paragraph_identity(
+                &self,
+                _: &str,
+                _: &TextStyle,
+            ) -> Option<MetricIdentity> {
+                Some(self.font.clone())
+            }
+            fn advance(&self, t: &str, s: Pt, st: &TextStyle) -> Pt {
+                FixedMetrics.advance(t, s, st)
+            }
+            fn text_width(&self, t: &str, s: Pt, st: &TextStyle) -> Pt {
+                if t == "gamma" {
+                    self.calls.fetch_add(1, Ordering::Relaxed);
+                }
+                FixedMetrics.text_width(t, s, st)
+            }
+            fn vertical_metrics(&self, s: Pt, st: &TextStyle) -> (Pt, Pt) {
+                FixedMetrics.vertical_metrics(s, st)
+            }
+            fn cap_height(&self, s: Pt, st: &TextStyle) -> Pt {
+                FixedMetrics.cap_height(s, st)
+            }
+            fn text_edges(&self, s: Pt, st: &TextStyle) -> (Pt, Pt) {
+                FixedMetrics.text_edges(s, st)
+            }
         }
 
         let content = Content::sequence(vec![
-            Content::heading(1,Content::text("Lead")), Content::Parbreak,
-            Content::text("alpha"), Content::Space, Content::text("beta"),
-            Content::Space, Content::text("gamma"), Content::Parbreak,
-            Content::text("After"), Content::Parbreak,
+            Content::heading(1, Content::text("Lead")),
+            Content::Parbreak,
+            Content::text("alpha"),
+            Content::Space,
+            Content::text("beta"),
+            Content::Space,
+            Content::text("gamma"),
+            Content::Parbreak,
+            Content::text("After"),
+            Content::Parbreak,
         ]);
         let mut arena = ContextOccurrenceArena::new(&content);
         let mut frame = arena.frame();
-        let plan = arena.evaluate(&mut frame,&mut EvalContext::new(),|ctx|
-            prepare_page_running_body(&content, ctx)).unwrap();
+        let plan = arena
+            .evaluate(&mut frame, &mut EvalContext::new(), |ctx| {
+                prepare_page_running_body(&content, ctx)
+            })
+            .unwrap();
         let p = Count {
-            paragraph: ParagraphSession::new(), font: MetricIdentity::new(),
-            epoch: MetricEpoch::new(Arc::new(()),Arc::new(())),
+            paragraph: ParagraphSession::new(),
+            font: MetricIdentity::new(),
+            epoch: MetricEpoch::new(Arc::new(()), Arc::new(())),
             calls: Arc::new(AtomicUsize::new(0)),
         };
-        let run = |provider: Count| super::super::convergence::run_planned(
-            &plan,TagIntrospector::empty(),provider,NullImageSizer,11.0,
-            PageRunningLayoutInputs { math: None, par_line: None, running: None },None,
-        ).into_result().ok().unwrap().document;
+        let run = |provider: Count| {
+            super::super::convergence::run_planned(
+                &plan,
+                TagIntrospector::empty(),
+                provider,
+                NullImageSizer,
+                11.0,
+                PageRunningLayoutInputs { math: None, par_line: None, running: None },
+                None,
+            )
+            .into_result()
+            .ok()
+            .unwrap()
+            .document
+        };
         let first = run(p.clone());
-        assert!(p.calls.load(Ordering::Relaxed)>0);
+        assert!(p.calls.load(Ordering::Relaxed) > 0);
         let hits = p.paragraph.paint.stats().0;
         p.calls.store(0, Ordering::Relaxed);
         let warm = run(p.clone());
-        assert_eq!(format!("{:?}", first.pages),format!("{:?}", warm.pages));
-        assert!(p.paragraph.paint.stats().0 > hits, "fixture must revisit the existing paint identity");
-        assert_eq!(p.calls.load(Ordering::Relaxed),0,"certified tail was remeasured");
-        let changed = Count { epoch: MetricEpoch::new(Arc::new(()),Arc::new(())), ..p.clone() };
+        assert_eq!(format!("{:?}", first.pages), format!("{:?}", warm.pages));
+        assert!(
+            p.paragraph.paint.stats().0 > hits,
+            "fixture must revisit the existing paint identity"
+        );
+        assert_eq!(p.calls.load(Ordering::Relaxed), 0, "certified tail was remeasured");
+        let changed = Count {
+            epoch: MetricEpoch::new(Arc::new(()), Arc::new(())),
+            ..p.clone()
+        };
         let refreshed = run(changed);
-        assert_eq!(format!("{:?}", warm.pages),format!("{:?}", refreshed.pages));
-        assert!(p.calls.load(Ordering::Relaxed)>0);
+        assert_eq!(format!("{:?}", warm.pages), format!("{:?}", refreshed.pages));
+        assert!(p.calls.load(Ordering::Relaxed) > 0);
     }
-
 }
 
 #[cfg(test)]
 mod pipeline_tests {
     use super::super::{
-        FixedMetrics,
         paragraph_session::{MetricIdentity, ParagraphSession},
+        FixedMetrics,
     };
     use super::*;
     use crate::entities::{

@@ -12,7 +12,7 @@ intactas; nenhuma tolerância, fixture ou baseline foi relaxada.
 `2d5f9f565178554d2f40f9a8918854ef86d73076430565ecfe05c3b5ac292beb`. O build remove explicitamente overrides de rustflags do
 ambiente e usa a configuração real do repositório. Código, L0 e configuração
 permaneceram congelados durante toda a qualificação.
-O [recibo consolidado](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-final-qualification24.json) vincula fontes integrais,
+O recibo consolidado (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-final-qualification24.json`) vincula fontes integrais,
 SHA-256, `git diff HEAD --stat`, instantes de medição e cada coletor.
 
 Oráculo: commit `64c5e8c02fe0394d913ead36e42ef8c1334d2107`, tree
@@ -28,7 +28,7 @@ com o mesmo código e a mesma quantidade de trabalho. O laço escalar de 16 byte
 na rotina nativa de cópia passou do deslocamento 24 para 56 módulo 64; na segunda
 posição ele cruza a linha de cache de instruções. Os controles isolaram a
 posição da mesma rotina: o caso cinza maior ficou cerca de 17% mais lento.
-A [medição controlada](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-copy-placement-measure20/receipt.json) conserva pares,
+A medição controlada (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-copy-placement-measure20/receipt.json`) conserva pares,
 fontes e binários; isso sustenta causalidade de posicionamento nesta máquina,
 sem presumir contagem de cache misses ou garantia para qualquer processador.
 
@@ -37,11 +37,11 @@ dependências**, no alvo x86_64-unknown-linux-gnu. Mantém release s, ThinLTO,
 uma unidade de codegen e zune-jpeg opt3. No controle correto, a mesma rotina de
 913 bytes volta a pôr o laço no deslocamento 24 módulo 64. Configuração de 32
 bytes, alinhamento de todos os blocos e overrides do consumidor foram rejeitados
-por tempo/memória. O [controle inválido da opção tardia](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-late-alignment-refutation23.json)
+por tempo/memória. O controle inválido da opção tardia (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-late-alignment-refutation23.json`)
 foi explicitamente invalidado: mudar só a etapa final não desfazia o alinhamento
 já compilado nas dependências. Todos esses resultados foram preservados.
 
-A [diferença total de fontes](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-net-source-delta24.json) comprova que,
+A diferença total de fontes (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-net-source-delta24.json`) comprova que,
 desde o build19 reprovado em tempo, só mudaram `.cargo/config.toml`, seu L0 e o
 hash de linhagem de `main.rs`. Os corpos produtivos do índice e do JPEG ficaram
 idênticos. O ajuste é mecânica interna de compilação, fluxo contínuo da ADR-0127.
@@ -73,9 +73,9 @@ três percursos corrigidos permanecem preservados, com a distinção de corpos F
   Na coleta original, o vanilla excedeu o prazo de 45 s no caso `oversized` e
   atingiu cerca de 9 GB; a pressão de memória bloqueou também o watchdog
   interno. A
-  [intervenção externa registrada](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-native-watchdog24.json) encerrou
+  intervenção externa registrada (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-native-watchdog24.json`) encerrou
   somente esse subprocesso. A
-  [reprodução com supervisão independente](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-oversized-independent25/report.md)
+  reprodução com supervisão independente (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/jpeg-oversized-independent25/report.md`)
   eliminou a incerteza: com os mesmos limites, o vanilla atingiu pico de
   8.864.845.824 bytes, acumulou 11.870 eventos `memory.high` e foi encerrado
   pelo deadline independente em 45 s; o Crystalline rejeitou o mesmo input em
@@ -118,5 +118,5 @@ executados, inclusive após a falha mecânica histórica; não há estágios omi
 A qualificação aprova estas correções e a preservação do que já era aceito.
 Dívidas de paridade de matemática, HTML e outros recursos permanecem abertas;
 isto não certifica paridade integral do produto. Desempenho refere-se à máquina
-medida. Sem commit ou push. O [diagnóstico anterior](../../lab/results/construction/diagnostics/readiness-fixes-2026-10-28/diagnostic-before-jpeg-recovery24.md)
+medida. Sem commit ou push. O diagnóstico anterior (`lab/results/construction/diagnostics/readiness-fixes-2026-10-28/diagnostic-before-jpeg-recovery24.md`)
 conserva o estado reprovado anterior e todos os controles/recibos originais.

@@ -43,8 +43,7 @@ mod tests {
             Value::Content(Content::Shape(_))
         ));
         assert!(matches!(
-            call(native_square, Args::positional(vec![]))
-                .unwrap(),
+            call(native_square, Args::positional(vec![])).unwrap(),
             Value::Content(Content::Shape(_))
         ));
     }

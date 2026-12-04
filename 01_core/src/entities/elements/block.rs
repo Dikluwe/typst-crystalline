@@ -206,7 +206,8 @@ mod tests {
     }
 
     fn ex() -> BlockElem {
-        BlockElem { shape: None,
+        BlockElem {
+            shape: None,
             omitted: 0,
             body: Content::text("a"),
             width: None,

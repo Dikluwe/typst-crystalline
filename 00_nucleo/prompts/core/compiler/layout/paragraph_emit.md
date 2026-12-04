@@ -1,5 +1,5 @@
 # L0 — paragraph_emit
-Hash do Código: 890f7803
+Hash do Código: ba02679a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/optical-overhang.toml sha256:8c4e3b767247e54f966c3a86be1b528b030dc4c8d05ea9b358533351720a3cf2

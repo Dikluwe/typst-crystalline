@@ -613,7 +613,8 @@ mod tests {
 
     #[test]
     fn repr_content_heading() {
-        let h = Content::Heading(Arc::new(HeadingElem { depth: None,
+        let h = Content::Heading(Arc::new(HeadingElem {
+            depth: None,
             level: 2,
             body: Content::text("Title"),
             outlined: true,
@@ -803,7 +804,8 @@ mod tests {
                 ],
             ))))),
         ]));
-        let esperado = "sequence(\n  [a],\n  [ ],\n  strong(body: sequence([b], [ ], emph(body: [c]))),\n)";
+        let esperado =
+            "sequence(\n  [a],\n  [ ],\n  strong(body: sequence([b], [ ], emph(body: [c]))),\n)";
         assert_eq!(repr_content(&seq), esperado);
     }
 

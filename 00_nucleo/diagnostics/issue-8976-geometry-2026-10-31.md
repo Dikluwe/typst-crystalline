@@ -15,7 +15,7 @@ A validação global ainda tem três falhas dos novos testes 8790 e um V5 em uma
 proposta L0 de ShapeElem de outro trabalho. Esses arquivos foram preservados;
 não se declara a suíte global nem crystalline-lint verdes.
 
-[Relatório e recibos](../../lab/results/construction/diagnostics/issue-8976-geometry-2026-10-31/report.md)
+Relatório e recibos (`lab/results/construction/diagnostics/issue-8976-geometry-2026-10-31/report.md`)
 contêm HEAD, estado não commitado/diffstat, UTC, fontes, binários, REDs, rasters,
 resultados e bloqueios exatos. Os números pertencem ao estado de completion.json,
 final.json.gz e aos binários ali vinculados.

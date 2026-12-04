@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/repeat` — `RepeatElem`
-Hash do Código: c5dfbc87
+Hash do Código: 8f8aeebc
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/repeat.rs`

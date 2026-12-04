@@ -153,7 +153,7 @@ pub fn native_place(
         .ok_or_else(|| missing_arg_diags(args.span, "body"))?;
 
     Ok(crate::compiler::stdlib::with_given(
-Value::Content(Content::place(alignment, dx, dy, scope, float, clearance, body)),
+        Value::Content(Content::place(alignment, dx, dy, scope, float, clearance, body)),
         "place",
         args,
     ))

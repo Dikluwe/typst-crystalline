@@ -404,8 +404,10 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         return layout(layouter, &prepared);
     }
     let align = e.options.align.or_else(|| {
-        if let Some(Value::Align(crate::entities::layout_types::Align2D { h: Some(h), .. })) =
-            layouter.chain.custom("raw.align")
+        if let Some(Value::Align(crate::entities::layout_types::Align2D {
+            h: Some(h),
+            ..
+        })) = layouter.chain.custom("raw.align")
         {
             Some(*h)
         } else {
@@ -939,7 +941,8 @@ mod issue_9015_tests {
                         pos: *pos,
                         advance: *advance,
                         style: style.clone(),
-                        literal_space: *origin == crate::entities::layout_types::TextSeparatorOrigin::Literal,
+                        literal_space: *origin
+                            == crate::entities::layout_types::TextSeparatorOrigin::Literal,
                     });
                 }
             }

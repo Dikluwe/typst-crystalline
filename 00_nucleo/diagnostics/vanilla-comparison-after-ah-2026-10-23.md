@@ -46,7 +46,7 @@ The raw failure is retained and separately explained from the approved L0.
 
 This diagnostic supersedes the pre-A–H comparison as the current summary;
 it does not authorize productive code or replace any owning L0. The
-[original comparison](../../lab/results/tekt-vs-vanilla-2026-10-23/README.md)
+original comparison (`lab/results/tekt-vs-vanilla-2026-10-23/README.md`)
 and individual batch receipts remain historical evidence, unchanged.
 
 ## Subsequent R5 update
@@ -63,9 +63,9 @@ measurement states.
 
 - HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, branch `codex/tekt-mature-layout`,
   **uncommitted working tree**. Exact changed-file list (`git diff HEAD --stat`),
-  status and 2162 source/config/L0 hashes are in [baseline](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/baseline.json)
-  and [build](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/candidate-build/receipt.json); the
-  [complete source archive](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/candidate-build/source-state.json.gz)
+  status and 2162 source/config/L0 hashes are in baseline (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/baseline.json`)
+  and build (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/candidate-build/receipt.json`); the
+  complete source archive (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/candidate-build/source-state.json.gz`)
   preserves actual bytes including untracked productive files.
 - Release SHA-256 `a18ecc19a76863f6c07f6574c606b3c5c7d00ab99b4480a8763a2bc704c8aa32`. The fresh release build ran
   2026-10-23T23:04:51.212320+00:00 through 2026-10-23T23:08:28.960841+00:00, with no changed inputs, and reproduced
@@ -109,15 +109,15 @@ measurement states.
 | H | 98 stdout controls plus actual short/long HTML syscall traces | Write/flush failures exit 2; warning order, healthy channels and timing boundaries preserved. Oracle still exits 0 for short late ENOSPC and 1 for long errors; this deliberate checked-I/O difference is not a failed parity claim. |
 
 Detailed replay counts and accepted exceptions are bound by the
-[audit](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/audit.json), [batch driver](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/batches.json),
-[40 C/D/F replays](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/preservation-final/receipt.json),
-[init controls](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/B/receipt.json) and
-[HTML controls](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/release-controls.json).
+audit (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/audit.json`), batch driver (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/batches.json`),
+40 C/D/F replays (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/preservation-final/receipt.json`),
+init controls (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/B/receipt.json`) and
+HTML controls (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/release-controls.json`).
 
 The unchanged qualification driver passed all **21 logical stages**, including
 55 original fixtures, their negative-diagnostic policy, HTML/Length, underlines,
 repeat, SVG/link and approved phase controls. The
-[qualification receipt](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/qualification/receipt.json) retains every stage.
+qualification receipt (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/qualification/receipt.json`) retains every stage.
 The six broader profiles repeat 43 cases; they are not 258 distinct language
 features. Forward/reverse order agrees; no VIOLATED or UNKNOWN occurred:
 
@@ -140,7 +140,7 @@ by exact source/config/L0 equivalence and byte-identical release**, not describe
 as a new complete Rust run here. This run freshly rebuilt the release, checked
 strict/reverse lineage, repeated comparative and A–H controls, then performed
 full crystalline lint and diff checks. Final outcomes and hashes are in
-[completion](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/completion.json).
+completion (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/completion.json`).
 
 ## Latency and resources
 
@@ -180,8 +180,8 @@ receipt; this is a retention test of accepted G/H, not a new causal ablation.
 | multipage | 37.88 | 33.85 | 35.22 | 10.62% |
 | context | 38.75 | 34.64 | 34.46 | 10.59% |
 
-The [paired latency receipt](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/benchmark/receipt.json) retains every
-sample and both affinity profiles; the [RSS receipt](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/memory/receipt.json)
+The paired latency receipt (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/benchmark/receipt.json`) retains every
+sample and both affinity profiles; the RSS receipt (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/memory/receipt.json`)
 retains all rounds and source bindings. Executable bytes are separate from RSS:
 
 | Size | Tekt MiB | Vanilla MiB |
@@ -189,21 +189,21 @@ retains all rounds and source bindings. Executable bytes are separate from RSS:
 | Original executable bytes | 52.13 | 49.85 |
 | Both disposable copies stripped | 47.69 | 49.85 |
 
-The [normalized artifact test](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/final-artifact-test.json) is GREEN.
+The normalized artifact test (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/final-artifact-test.json`) is GREEN.
 This does not imply smaller original bytes or lower PDF memory than vanilla.
 
 ## Measured remaining divergences
 
 **R1 — Footnote marker identity: subsequently corrected.** The frozen A–H
 run observed `[1]` versus `1` in `note` and `note-successor`; those original
-[A observations](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/A/receipt.json)
+A observations (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/A/receipt.json`)
 remain unchanged. The [R1 correction](footnote-markers-r1-2026-10-23.md) retains the
 formatted marker through capture, flush and rollback, and all 60 A controls now
 match complete text/pages without normalization. Native marker geometry, entry
 typography and the documented broader note-layout limits remain uncertified.
 
 **R2 — Original colon-bearing hyphenation continuation: subsequently corrected.**
-The frozen [residual probes](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json)
+The frozen residual probes (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json`)
 record the original `hyphenation` and `zero-tracking-hyphenation` mismatch and
 passing bold refuter. The [R2 correction](hyphenation-continuation-r2-2026-10-23.md)
 admits terminal colon in the uniform hyphenated-word certificate. Both original
@@ -212,7 +212,7 @@ Justified punctuation overhang, internal/numeric/standalone colons and nonzero
 tracking retain separately measured boundaries; they are not declared full parity.
 
 **R3 — Original additional mathematical/variation-selector geometry: subsequently corrected.**
-The frozen [19-case replay](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json)
+The frozen 19-case replay (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json`)
 retains the original seven failures: unicode at 2.136 pt, five standalone
 inline-math controls at 0.9211875 pt and selected-multichar at 0.492 pt.
 The [R3 correction](math-geometry-r3-2026-10-23.md) restores all 19 originals
@@ -251,8 +251,8 @@ feature profiles additionally retain `P1138-X-002` (11 pixels, maximum channel
 delta 1) and `P1138-X-003` (Libertinus font naming/encoding suffix). Those two
 recorded PUBLIC_FORMAT differences remain DIFFERENCE, not automatically
 language defects or MATCH. See the
-[painting replay](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json) and
-[default matrix](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/matrix-default.json).
+painting replay (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/residuals/receipt.json`) and
+default matrix (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/matrix-default.json`).
 
 **R6 — Resource reduction validated; bounded tradeoffs remain.**
 The [R6 correction](pdf-resources-r6-2026-10-24.md) retains immutable coverage
@@ -271,7 +271,7 @@ Eight RED→GREEN classifier tests retain rejection of incorrect identity,
 glyphs, warnings and oracle failures. Fresh 198-case release/debug runs exit 0
 with 162 MATCH and 36 EXTENSION; all raw compiler observations are unchanged.
 The oracle still lacks these extensions. Historical exit-1 receipts and the
-[earlier counterfactual classification](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/symbols-contract-classification.json)
+earlier counterfactual classification (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/symbols-contract-classification.json`)
 remain preserved. No productive or L0 change was needed.
 
 ## Operational differences and limitations
@@ -279,9 +279,9 @@ remain preserved. No productive or L0 change was needed.
 Init success remains stdout in Tekt and stderr in vanilla. Checked failing
 streams, including HTML, continue using the existing Tekt operational exit 2
 instead of reproducing oracle success, panic or signal termination. The fresh
-[CLI](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-cli/receipt.json),
-[stdio/watch](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-stdio-watch/receipt.json) and
-[late-watch](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-watch-late/receipt.json) observations preserve
+CLI (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-cli/receipt.json`),
+stdio/watch (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-stdio-watch/receipt.json`) and
+late-watch (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/robustness-watch-late/receipt.json`) observations preserve
 these distinctions; healthy watch timeouts are harness termination, not program
 failures. Failed-channel bytes cannot establish a captured panic. No global
 panic-freedom or complete HTML/Typst coverage is claimed.
@@ -291,7 +291,7 @@ newly created H-prefixed files were moved into a separate attempt archive; all
 prior H evidence hashes were verified unchanged. The adapter was rebound and
 only the trace rerun. The initial audit's missing-receipt error is not product
 RED. Both attempts and the correction are retained in
-[adapter correction](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/trace-adapter-correction.json); the final
-[actual HTML trace](../../lab/results/tekt-vs-vanilla-after-ah-2026-10-23/H-probe.json) uses the current receipt directory.
+adapter correction (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/trace-adapter-correction.json`); the final
+actual HTML trace (`lab/results/tekt-vs-vanilla-after-ah-2026-10-23/H-probe.json`) uses the current receipt directory.
 The standard runtime's cleanup retry after a detected failed flush remains
 visible; the product exit is 2. No rollback/atomic-publication claim is added.

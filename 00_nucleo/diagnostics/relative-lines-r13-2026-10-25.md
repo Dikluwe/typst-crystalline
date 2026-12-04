@@ -8,7 +8,7 @@ Os três refutadores originais de R12 agora qualificam em PDF/SVG nos dois build
 ## Estado e proveniência
 
 HEAD `212aed0449150dd296ceea13fc2be665cc5db01a`, working tree não commitado,
-recebido com R11/R12. O [baseline](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/baseline.json)
+recebido com R11/R12. O baseline (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/baseline.json`)
 preserva UTC, `git diff HEAD --stat`, status, 2164 inputs e hashes dos binários
 recebidos de R12. `received-source.json.gz` conserva os bytes anteriores.
 Cada medição posterior registra seus próprios inputs, horário, comando e binário;
@@ -17,14 +17,14 @@ não se atribui resultado do baseline ao código final.
 Vanilla fixado: commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, árvore
 `cac836c07e4dec2a89219370428292393a3216b5`, executável SHA-256
 `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`.
-Não houve resync. O [encerramento](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/completion.json)
+Não houve resync. O encerramento (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/completion.json`)
 vincula os 2165 inputs finais aos fontes completos, executáveis, documentos e
 manifesto de evidências. O stat inclui as alterações existentes, não somente R13.
 
 ## Medição anterior e correção
 
-Os recibos iniciais [PDF](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/before/receipt.json)
-e [SVG](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/before-svg/receipt.json)
+Os recibos iniciais PDF (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/before/receipt.json`)
+e SVG (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/before-svg/receipt.json`)
 preservam 17 fontes: vanilla aceita 16 e rejeita o controle de tipo inválido;
 o produto recebido aceita três e rejeita 14, incluindo esse controle.
 
@@ -50,7 +50,7 @@ reserva do separador de rodapé. Os exporters recebem somente o Path resolvido.
 
 O usuário aprovou explicitamente o tipo público `RelativeLine`, o campo
 `ShapeElem::relative_line: Option<RelativeLine>` e o adiamento eval → layout.
-O [recibo de aprovação](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/approval.json)
+O recibo de aprovação (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/approval.json`)
 vincula a decisão ao L0 SHA-256
 `d8c9a01413232bac7113d1148af3c1b3bcd671bb37eeca68a94d5749d671db00`;
 `owners-before.json.gz` preserva esse texto aprovado. O [L0 proprietário](../prompts/core/entities/elements/shape.md)
@@ -73,7 +73,7 @@ por migração de literais incompleta também foram retidas e não contam como R
 assertional. Os dez testes finais de R13 passam: transporte, observação,
 clone/mapas, resolução por eixo/fonte, tamanho causal e medição restrita.
 
-A [auditoria final](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/closing-audit.json)
+A auditoria final (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/closing-audit.json`)
 confere os recibos contra os inputs e executáveis finais:
 
 - 25 fontes positivas de R13, PDF e SVG, em debug e release, a 0,001 pt;
@@ -95,7 +95,7 @@ confere os recibos contra os inputs e executáveis finais:
 
 ## Pintura e recursos
 
-O [recibo de pintura](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/line-paint/receipt.json)
+O recibo de pintura (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/line-paint/receipt.json`)
 compara oito fontes por build, em PDF/SVG a 72 e 600 dpi. Há dois pixels SVG
 com diferença máxima de um canal em DejaVu Sans a 72 dpi, nos dois builds;
 os demais controles dessa amostra têm zero diferença. Os três separadores
@@ -113,7 +113,7 @@ não demonstram ganho causal de R13 sobre R12.
 
 ## Preservação e limites
 
-O [recibo de preservação](../../lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/preservation.json)
+O recibo de preservação (`lab/results/construction/diagnostics/relative-lines-r13-2026-10-25/preservation.json`)
 confere 2136 inputs recebidos fora dos pares autorizados, 85601 arquivos históricos
 e os assets/fontes. R11/R12 permanecem na árvore. O hash histórico diferente
 da licença DejaVu Sans é a normalização de whitespace já presente em HEAD212;

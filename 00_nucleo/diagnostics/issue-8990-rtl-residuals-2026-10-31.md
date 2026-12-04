@@ -27,7 +27,7 @@ na tarefa e segue ADR-0127 §2. O caso original #8990 com RTL exterior permanece
 correto. Mudanças concorrentes foram preservadas; target/TMPDIR exclusivos em
 RAM, um job, offline/locked, sem incremental/debuginfo e limite de 12 GiB.
 
-[Relatório e proveniência completa](../../lab/results/construction/diagnostics/issue-8990-residuals-2026-10-31/report.md).
-[Proposta concreta de L0 para o gate](../../lab/results/construction/diagnostics/issue-8990-residuals-2026-10-31/gate-default-direction-proposal.md).
+Relatório e proveniência completa (`lab/results/construction/diagnostics/issue-8990-residuals-2026-10-31/report.md`).
+Proposta concreta de L0 para o gate (`lab/results/construction/diagnostics/issue-8990-residuals-2026-10-31/gate-default-direction-proposal.md`).
 Os recibos fixam HEAD, diffstats exatos, fontes, instantes UTC e hashes dos
 binários e pares próprios; os negativos intermediários continuam preservados.

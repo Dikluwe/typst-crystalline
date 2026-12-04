@@ -12,12 +12,12 @@ The received inputs match F's validated state. The final source/L0/config map ha
 `00_nucleo/prompts/wiring/main.md` and the lineage header of
 `04_wiring/src/main.rs`; executable Rust logic is unchanged. The precise dirty
 `git diff HEAD --stat`, status, hashes and changed-file list are in
-[validated evidence](../../lab/results/pdf-resources-2026-10-23/validated-evidence.json).
-The [three-file patch](../../lab/results/pdf-resources-2026-10-23/final-change-vs-dirty-baseline.patch)
+validated evidence (`lab/results/pdf-resources-2026-10-23/validated-evidence.json`).
+The three-file patch (`lab/results/pdf-resources-2026-10-23/final-change-vs-dirty-baseline.patch`)
 is relative to the received dirty tree, not HEAD.
 
 Source-bound release builds and full source archives are retained under
-[raw evidence](../../lab/results/pdf-resources-2026-10-23/).
+raw evidence (`lab/results/pdf-resources-2026-10-23`).
 The final build ran 2026-10-23T22:05:54.494204+00:00 through 2026-10-23T22:10:12.984055+00:00.
 Accepted binary SHA-256: `e83cb46d8e00bbaa5492af8caed82ddaa8efde275538d6d7abe3ba3df513976b`. It is byte-identical to
 the same-source recipe control. Oracle SHA-256:
@@ -60,7 +60,7 @@ randomized within each replicate, default affinity and no competing build.
 Uninstrumented `/usr/bin/time` peak RSS is reported as the median in MiB.
 All round-median variations meet the recorded 3% repeatability condition.
 Individual samples, commands, environment, worker/input/binary hashes and controls
-remain in the [paired receipt](../../lab/results/pdf-resources-2026-10-23/paired-final/receipt.json).
+remain in the paired receipt (`lab/results/pdf-resources-2026-10-23/paired-final/receipt.json`).
 
 | PDF | Received F | Recipe control | Accepted final | Oracle | F→final reduction |
 |---|---:|---:|---:|---:|---:|
@@ -93,7 +93,7 @@ The first test compilation's missing type annotation is retained separately and
 receives no RED credit. Despite lower allocation requests, the same-recipe
 package demonstrated no additional CLI peak-RSS reduction; paired math/table
 samples even showed increases. The
-[rejection receipt](../../lab/results/pdf-resources-2026-10-23/reader-prototypes-rejected.json)
+rejection receipt (`lab/results/pdf-resources-2026-10-23/reader-prototypes-rejected.json`)
 keeps every sample, bootstrap method, frozen source and decision.
 
 Both reader consumers and both owning L0 files were restored **exactly** to the

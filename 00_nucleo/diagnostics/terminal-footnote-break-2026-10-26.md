@@ -10,15 +10,15 @@ cortes. A correção foi validada em debug e release em 48 reprodutores.
 ## Proveniência e autorização L0
 
 HEAD `212aed0449150dd296ceea13fc2be665cc5db01a`, árvore não commitada recebida com R11/R12/R13 e a comparação
-posterior. [baseline.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/baseline.json) preserva UTC, status, stat
+posterior. `lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/baseline.json` preserva UTC, status, stat
 exato de `git diff HEAD --stat`, 2165 hashes de input e identidades recebidas;
-[received-source.json.gz](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/received-source.json.gz) conserva os bytes.
+`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/received-source.json.gz` conserva os bytes.
 Os números abaixo se vinculam aos recibos de cada estado, não somente ao HEAD.
 
 Vanilla fixado: commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, árvore
 `cac836c07e4dec2a89219370428292393a3216b5`, executável SHA-256
 `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`.
-Não houve resync. O [encerramento](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/completion.json) sela os inputs,
+Não houve resync. O encerramento (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/completion.json`) sela os inputs,
 fontes completos, documentos, executáveis e manifesto de evidências finais.
 
 O [L0 proprietário](../prompts/core/compiler/layout/footnote_fragments.md) foi
@@ -33,7 +33,7 @@ Um único consumidor e seu L0 foram alterados; os pins dos Nuclei permanecem.
 A investigação anterior reteve oito fontes com/sem quebra final e custos
 default/zero/orphan0/widow0 em
 `lab/results/construction/diagnostics/trailing-footnote-investigation-2026-10-25/`.
-O [before](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/before/receipt.json) ampliou a medição para os 48 reprodutores desta
+O before (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/before/receipt.json`) ampliou a medição para os 48 reprodutores desta
 correção, preservando os inputs do binário recebido separadamente dos inputs
 do observador. Fonte efetiva e tamanhos eram iguais: DejaVu Sans, 11 pt principal
 e 9,35 pt na nota no reprodutor original; a diferença era de fragmentação.
@@ -65,11 +65,11 @@ linhas vazias nem se declara resolvida a divergência da nota com linha inicial 
 
 ## RED→GREEN e revalidação
 
-[red.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/red.json) e seu arquivo completo de fontes conservam três
+`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/red.json` e seu arquivo completo de fontes conservam três
 falhas assertionais e dois controles aprovados: reconhecimento da nota, geometria
 e proteção de órfã falhavam; o controle de linha vazia real e um teste regional
 existente passavam. Os quatro testes novos passam no estado final. O
-[candidato](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/candidate2-evaluation.json) já qualificava os 48 reprodutores;
+candidato (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/candidate2-evaluation.json`) já qualificava os 48 reprodutores;
 a validação completa repete a comparação sobre o reseal final, que também
 preserva a verificação anterior de finitude do frame.
 
@@ -88,13 +88,13 @@ preserva a verificação anterior de finitude do frame.
   Python; workspace build, todos os targets, Clippy, fmt/rustdoc, estrutura,
   linhagem estrita/reversa e lint completo sem violações.
 
-[pipeline.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/pipeline.json), [post.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/post.json) e
-[closing-audit.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/closing-audit.json) vinculam todos os resultados
+`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/pipeline.json`, `lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/post.json` e
+`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/closing-audit.json` vinculam todos os resultados
 aos respectivos comandos, UTC, executáveis e 2165 inputs finais.
 
 ## Pintura e recursos
 
-[Pintura terminal](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/terminal-paint/receipt.json) mede seis reprodutores por
+Pintura terminal (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/terminal-paint/receipt.json`) mede seis reprodutores por
 build, em todas as páginas PDF/SVG a 72/600 dpi: os três defaults de cinco linhas
 e os três singletons. As observações são iguais entre debug/release. Resíduos
 na amostra release:
@@ -109,7 +109,7 @@ na amostra release:
 - `Liberation Serif-default-terminalTrue`, PDF 600 dpi, página 3: 2 pixels, delta máximo de canal 11.
 - `Liberation Serif-height80-lines1`, PDF 600 dpi, página 1: 2 pixels, delta máximo de canal 11.
 
-[Pintura dos 32 refutadores](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/refuter-paint/receipt.json) conserva os
+Pintura dos 32 refutadores (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/refuter-paint/receipt.json`) conserva os
 demais resíduos de casos geometricamente qualificados e observa também o
 reprodutor terminal a 600 dpi. Pintura não substitui nem relaxa o gate geométrico.
 
@@ -121,12 +121,12 @@ O controle R5 é identificado por SHA-256
 `c3d2d2e416e506f9e49bff28d55a05138030440a6288d88bc77631348dae5549`.
 O HEAD atual não é apresentado como a construção histórica desse controle, nem
 se atribui ganho causal de recursos a esta correção.
-[Recursos](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/revalidation/final-resources/receipt.json) e
-[stresses](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/revalidation/legacy-resources/receipt.json) guardam as amostras.
+Recursos (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/revalidation/final-resources/receipt.json`) e
+stresses (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/revalidation/legacy-resources/receipt.json`) guardam as amostras.
 
 ## Preservação e limites remanescentes
 
-[Preservação](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/preservation.json) confere 2163 inputs recebidos fora do
+Preservação (`lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/preservation.json`) confere 2163 inputs recebidos fora do
 par autorizado e 108957 arquivos históricos, além dos assets/fontes. A licença
 DejaVu Sans já normalizada em HEAD212 continua igual ao HEAD recebido; ela não
 foi alterada. As alterações existentes de R11/R12/R13 foram preservadas.
@@ -147,5 +147,5 @@ foi retomada com os mesmos inputs.
 O primeiro preflight V26 apontou a seção nova antes do bloco de Núcleos. Um
 candidato iniciado antes da conclusão desse reseal foi interrompido; o bloco
 foi reordenado antes da execução válida. Logs e fontes parciais foram retidos
-em [candidate-cancelled.json](../../lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/candidate-cancelled.json), sem aprovação
+em `lab/results/construction/diagnostics/terminal-footnote-break-2026-10-26/candidate-cancelled.json`, sem aprovação
 fictícia ou uso da execução cancelada para qualificar o produto.

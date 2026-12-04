@@ -1,5 +1,5 @@
 # L0 — paragraph_plan
-Hash do Código: 1fd1c895
+Hash do Código: 7717eec4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12

@@ -25,11 +25,11 @@ verificações e PNG em 28 renders comparados em 14 pares. Os testes incluem
 source literal/read/str/path, alias/show, RGB/alpha, primeiro frame GIF/WebP,
 WebP lossless/lossy/opaco/animado e dados truncados.
 
-- [Relatório e evidências](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/report.md)
-- [Patch desta etapa](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/own-changes.patch)
-- [Recibo final e proveniência](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/final-receipt.json)
-- [Primeiro recorte PNG aprovado](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/png-bytes-2026-10-31/report.md)
-- [Investigação de SVG e formatos](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/image-input-scope-2026-10-31/report.md)
+- Relatório e evidências (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/report.md`)
+- Patch desta etapa (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/own-changes.patch`)
+- Recibo final e proveniência (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/raster-bytes-2026-10-31/final-receipt.json`)
+- Primeiro recorte PNG aprovado (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/png-bytes-2026-10-31/report.md`)
+- Investigação de SVG e formatos (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/image-input-scope-2026-10-31/report.md`)
 
 HEAD base 3c6b0ce7b7632cc74b004cea6681e4746e63d28d, árvore compartilhada não
 commitada. Snapshots/recibos conservam UTC, arquivos e diffstat exatos. Os inputs
@@ -57,7 +57,7 @@ revalidados. Estado final estável: 10.065 testes workspace passam, mais a
 integração SVG; build em RAM, lint sem violações, 1.010 consumidores sem erro de
 linhagem e 659 verificações de PDF/SVG/PNG aprovadas. Sem commit nem push.
 
-[Relatório e recibos SVG/SVGZ](/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/svg-svgz-2026-11-01/report.md).
+Relatório e recibos SVG/SVGZ (`/repos/Antigravity/typst-crystalline/lab/results/construction/diagnostics/svg-svgz-2026-11-01/report.md`).
 Os snapshots desse recibo registram HEAD, árvore não commitada, arquivos/diffstat,
 UTC e binários. Estes números pertencem ao estado final medido em 2026-11-01,
 sem substituir os recibos históricos do raster.

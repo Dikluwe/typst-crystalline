@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/bindings/mod
-Hash do Código: 419fd138
+Hash do Código: 1028c0eb
 
 
 **Layer:** L1

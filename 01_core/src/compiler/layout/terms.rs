@@ -148,7 +148,8 @@ fn labels<M: FontMetrics, S: ImageSizer>(
         ListKind::List => "marker-align",
         ListKind::Enum => "number-align",
     };
-    let align = if let Value::Align(align) = list_like::property(e, name, &layouter.chain) {
+    let align = if let Value::Align(align) = list_like::property(e, name, &layouter.chain)
+    {
         Align2D { h: align.h.or(Some(HAlign::Start)), v: align.v }
     } else {
         Align2D { h: Some(HAlign::End), v: None }
@@ -233,7 +234,10 @@ pub(super) fn item_body<M: FontMetrics, S: ImageSizer>(
     block.above = frame.above.map(Length::pt);
     block.below = frame.below.map(Length::pt);
     let (top, _) = layouter.metrics.text_edges(layouter.style.size, &layouter.style);
-    let room = frame.label.as_ref().map_or(top.0, |label| label.piece.height.max(top.0));
+    let room = frame
+        .label
+        .as_ref()
+        .map_or(top.0, |label| label.piece.height.max(top.0));
     let chain = layouter.chain.clone();
     let style = layouter.style.clone();
     let origin = layouter.regions.current.line_start_x.0;
@@ -250,7 +254,14 @@ pub(super) fn item_body<M: FontMetrics, S: ImageSizer>(
         layouter.style = style;
     });
     if let Some(label) = frame.label {
-        place_label(layouter, label, start, baseline.flatten(), rtl.then_some(right), origin);
+        place_label(
+            layouter,
+            label,
+            start,
+            baseline.flatten(),
+            rtl.then_some(right),
+            origin,
+        );
     }
 }
 
@@ -339,11 +350,13 @@ fn place_label<M: FontMetrics, S: ImageSizer>(
         bump(&mut l.pending_align_v_centering, &[], index);
     }
     if let Some(collector) = l.decoration_lines_collector.as_mut() {
-        collector.extend(piece.decorations.into_iter().map(|segment| super::DecoSegment {
-            start_x: segment.start_x + Pt(x),
-            end_x: segment.end_x + Pt(x),
-            baseline_y: segment.baseline_y + Pt(y),
-            piece_line: segment.piece_line,
+        collector.extend(piece.decorations.into_iter().map(|segment| {
+            super::DecoSegment {
+                start_x: segment.start_x + Pt(x),
+                end_x: segment.end_x + Pt(x),
+                baseline_y: segment.baseline_y + Pt(y),
+                piece_line: segment.piece_line,
+            }
         }));
     }
 }

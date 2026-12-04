@@ -18,9 +18,9 @@ casos combinados. Pintura, geometria, aceitação e desempenho têm gates distin
 ## Estado e proveniência
 
 - HEAD `212aed0449150dd296ceea13fc2be665cc5db01a`, working tree não commitado, recebido após R13.
-  [baseline.json](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/baseline.json) registra UTC, status, o stat exato de
+  `lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/baseline.json` registra UTC, status, o stat exato de
   `git diff HEAD --stat`, documentos recebidos e os 2165 hashes de entrada;
-  [received-source.json.gz](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/received-source.json.gz) preserva seus bytes.
+  `lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/received-source.json.gz` preserva seus bytes.
   Os inputs coincidem com o encerramento de R13 e ficaram iguais nesta rodada.
 - Vanilla fixado: commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, árvore
   `cac836c07e4dec2a89219370428292393a3216b5`, executável SHA-256
@@ -29,11 +29,11 @@ casos combinados. Pintura, geometria, aceitação e desempenho têm gates distin
 - Houve nova validação completa, novo build release e novas execuções dos
   comparadores. Resultados anteriores são referências identificadas, não execuções
   renomeadas como atuais. Os estágios e horários estão em
-  [pipeline.json](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/pipeline.json) e [post.json](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/post.json).
+  `lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/pipeline.json` e `lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/post.json`.
 - SHA-256 final debug: `6a80387ccdd7b10c722a3580ae9c06ef7d2ad5b697307bcc364c846287ce2d77`;
   release: `5700cc81dfe2fa556a55e181d7b43e9c39ad010d770d60e2f222f475e8542aa4`. O build arquiva os fontes
-  completos em [final-build/source.json.gz](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/final-build/source.json.gz).
-  O [encerramento](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/completion.json) sela todos os arquivos desta rodada.
+  completos em final-build/source.json.gz (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/final-build/source.json.gz`).
+  O encerramento (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/completion.json`) sela todos os arquivos desta rodada.
 
 ## R11–R13 e controles anteriores
 
@@ -47,8 +47,8 @@ casos combinados. Pintura, geometria, aceitação e desempenho têm gates distin
 | R9 | 75 | 75 | Preservado |
 | R10 | 69 | 69 | Preservado, com controles bitmap independentes |
 
-O [audit.json](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/audit.json) confere igualdade dos hashes de cada fonte
-com o corpus selado de R13. A [auditoria detalhada](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/closing-audit.json)
+O `lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/audit.json` confere igualdade dos hashes de cada fonte
+com o corpus selado de R13. A auditoria detalhada (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/closing-audit.json`)
 verifica dimensões físicas, palavras completas por página, bounding boxes e
 origens/primitivas independentes do SVG. Não há aceitação por igualdade de bytes.
 Os oito controles de erros de linha foram repetidos nos dois builds; suas
@@ -72,29 +72,29 @@ Os cinco casos que passaram a qualificar desde o snapshot após R8–R10 são:
 `note-entry-indent`, `note-entry-gap`, `note-entry-no-separator`, `note-long-literal-breaks`, `note-long-nested`.
 As correções de R11/R12 permanecem fechadas; o limite percentual separado foi
 fechado por R13. Os recibos completos
-[debug](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-debug/receipt.json) e
-[release](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/receipt.json) repetem os 32 fontes originais
+debug (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-debug/receipt.json`) e
+release (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/receipt.json`) repetem os 32 fontes originais
 sem mudanças de entrada ou tolerância.
 
 | Reprodutor remanescente | Delta PDF em pt ou classificação | SVG qualificado |
 |---|---|---|
-| [DejaVu Sans-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-forced-synthesis.typ) | rejeição de compilação | não |
-| [DejaVu Sans-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-explicit-baseline.typ) | rejeição de compilação | não |
-| [DejaVu Sans-nested-super](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-nested-super.typ) | 0.173812 | não |
-| [DejaVu Sans-nested-sub](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-nested-sub.typ) | 3.097485 | não |
-| [DejaVu Sans-boxed-break](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-boxed-break.typ) | 2.147092 | não |
-| [Nimbus Sans-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-forced-synthesis.typ) | rejeição de compilação | não |
-| [Nimbus Sans-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-explicit-baseline.typ) | rejeição de compilação | não |
-| [Nimbus Sans-nested-super](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-nested-super.typ) | 0.152900 | não |
-| [Nimbus Sans-nested-sub](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-nested-sub.typ) | 2.655940 | não |
-| [Nimbus Sans-linked-break](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-linked-break.typ) | distribuição/segmentação | não |
-| [Nimbus Sans-boxed-break](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-boxed-break.typ) | distribuição/segmentação | não |
-| [Liberation Serif-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-forced-synthesis.typ) | rejeição de compilação | não |
-| [Liberation Serif-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-explicit-baseline.typ) | rejeição de compilação | não |
-| [Liberation Serif-nested-sub](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-nested-sub.typ) | distribuição/segmentação | não |
-| [Liberation Serif-boxed-break](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-boxed-break.typ) | 2.503193 | não |
-| [note-long-leading-blank](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/note-long-leading-blank.typ) | 1.403865 | não |
-| [note-long-trailing-break](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/note-long-trailing-break.typ) | distribuição/segmentação | não |
+| DejaVu Sans-forced-synthesis (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-forced-synthesis.typ`) | rejeição de compilação | não |
+| DejaVu Sans-explicit-baseline (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-explicit-baseline.typ`) | rejeição de compilação | não |
+| DejaVu Sans-nested-super (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-nested-super.typ`) | 0.173812 | não |
+| DejaVu Sans-nested-sub (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-nested-sub.typ`) | 3.097485 | não |
+| DejaVu Sans-boxed-break (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/DejaVu%20Sans-boxed-break.typ`) | 2.147092 | não |
+| Nimbus Sans-forced-synthesis (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-forced-synthesis.typ`) | rejeição de compilação | não |
+| Nimbus Sans-explicit-baseline (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-explicit-baseline.typ`) | rejeição de compilação | não |
+| Nimbus Sans-nested-super (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-nested-super.typ`) | 0.152900 | não |
+| Nimbus Sans-nested-sub (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-nested-sub.typ`) | 2.655940 | não |
+| Nimbus Sans-linked-break (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-linked-break.typ`) | distribuição/segmentação | não |
+| Nimbus Sans-boxed-break (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Nimbus%20Sans-boxed-break.typ`) | distribuição/segmentação | não |
+| Liberation Serif-forced-synthesis (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-forced-synthesis.typ`) | rejeição de compilação | não |
+| Liberation Serif-explicit-baseline (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-explicit-baseline.typ`) | rejeição de compilação | não |
+| Liberation Serif-nested-sub (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-nested-sub.typ`) | distribuição/segmentação | não |
+| Liberation Serif-boxed-break (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/Liberation%20Serif-boxed-break.typ`) | 2.503193 | não |
+| note-long-leading-blank (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/note-long-leading-blank.typ`) | 1.403865 | não |
+| note-long-trailing-break (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuters-release/note-long-trailing-break.typ`) | distribuição/segmentação | não |
 
 Na nota com linha inicial vazia, o texto e as quatro páginas são preservados,
 mas resta deslocamento geométrico. A quebra terminal mantém quatro páginas no
@@ -108,8 +108,8 @@ Os casos antigos combinavam `typographic`, `baseline` e `size`; uma rejeição
 antecipada não isolava o comportamento de cada argumento. As nove fontes novas
 foram executadas nos dois builds, com `typographic` e `baseline` separados e
 `size` como controle. Os hashes, comandos e resultados estão em
-[additional-debug](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/additional-debug/receipt.json) e
-[additional-release](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/additional-release/receipt.json).
+additional-debug (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/additional-debug/receipt.json`) e
+additional-release (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/additional-release/receipt.json`).
 
 | Fonte | Saídas produto PDF/SVG | Saídas vanilla PDF/SVG | Geometria qualificada |
 |---|---|---|---|
@@ -127,14 +127,14 @@ Os códigos 0 e 1 indicam sucesso e erro de compilação, respectivamente. Essas
 sondas isolam a aceitação dos argumentos; o comportamento de renderização de
 `baseline` após corrigida a rejeição ainda requer medição própria.
 
-O [levantamento de fontes](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/source-evidence.json) conserva o L0 e o
+O levantamento de fontes (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/source-evidence.json`) conserva o L0 e o
 construtor atual, além do contrato da referência fixada. Ele distingue a superfície
 observada de hipóteses de causa interna. Essas fontes suplementares não são
 somadas como nove defeitos independentes aos 17 reprodutores antigos.
 
 ## Pintura medida separadamente
 
-O [recibo dos 32 refutadores](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuter-paint/receipt.json) retém a pintura
+O recibo dos 32 refutadores (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/refuter-paint/receipt.json`) retém a pintura
 de todos os casos que compilam em ambos os executáveis, em PDF/SVG a 72 dpi;
 quatro controles preselecionados também a 600 dpi. Inclui contagem de páginas,
 palavras e multiconjuntos de caracteres globais/por página. Debug e release
@@ -150,7 +150,7 @@ Resíduos de pintura entre os casos geometricamente qualificados:
 - `note-entry-no-separator`, SVG 72 dpi: página 1, 3 pixels, delta de canal 1.
 - `note-long-literal-breaks`, PDF 600 dpi: página 1, 0 pixels, delta de canal 0, página 2, 2 pixels, delta de canal 11, página 3, 2 pixels, delta de canal 11.
 
-O [recibo de pintura R13](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/line-paint/receipt.json) mede oito fontes por
+O recibo de pintura R13 (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/line-paint/receipt.json`) mede oito fontes por
 build a 72/600 dpi. Os separadores percentuais preservam os rasters das
 equivalentes linhas absolutas de R12; o resíduo de dois pixels SVG em DejaVu Sans
 a 72 dpi continua explicitamente registrado. Linha zero com cap butt tem sua
@@ -174,9 +174,9 @@ rodada. Os limites externos aos 32 casos continuam separados:
 - R7: 198 símbolos conferidos em cada build, mantendo 162 MATCH e 36 EXTENSION.
   Não há falha remanescente no gate declarado de R7.
 
-Os detalhes estão em [auditoria A–H/R1–R7](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/audit.json),
-[pintura R5](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/after-release/receipt.json) e
-[pintura preparada](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/prepared-paint-audit.json).
+Os detalhes estão em auditoria A–H/R1–R7 (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/audit.json`),
+pintura R5 (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/after-release/receipt.json`) e
+pintura preparada (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/prepared-paint-audit.json`).
 | Pintura R5 | PDF 72 dpi | SVG 72 dpi | PDF 600 dpi | SVG 600 dpi | Maior delta de canal |
 |---|---:|---:|---:|---:|---:|
 | different | 26 | 172 | 1704 | 2911 | 255 |
@@ -219,11 +219,11 @@ RSS acima do vanilla nesta medição: `prose`, `math`.
 Tamanho original: 50746088 bytes no produto e
 52271128 no vanilla; normalizado por strip em cópias:
 42815648 e 52271120 bytes.
-[Recursos](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/final-resources/receipt.json) e
-[stresses](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/legacy-resources/receipt.json) conservam amostras,
+Recursos (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/final-resources/receipt.json`) e
+stresses (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/revalidation/legacy-resources/receipt.json`) conservam amostras,
 referências, geometrias e repetibilidade.
 
-O [benchmark](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/benchmark/receipt.json) usa 20 pares de processos novos,
+O benchmark (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/benchmark/receipt.json`) usa 20 pares de processos novos,
 duas execuções de aquecimento por papel, ordem balanceada/randomizada e IC95%
 por bootstrap pareado. A razão é tempo vanilla / atual; vantagem só é creditada
 se todo o IC exceder 1,05 e a saída qualificar. Os dois perfis têm gates
@@ -253,9 +253,9 @@ Os 12 gates foram executados novamente e passaram: **9946 testes Rust aprovados,
 sete ignorados e 42 testes Python**; workspace build, todos os targets, Clippy,
 fmt, rustdoc, linhagem estrita/reversa e verificações estruturais. O lint completo
 terminou sem violações. Os comandos e o estado congelado estão em
-[validation-complete](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/validation-complete/validation-commands.json).
+validation-complete (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/validation-complete/validation-commands.json`).
 
-O [recibo de preservação](../../lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/preservation.json) confere os 2165 inputs
+O recibo de preservação (`lab/results/tekt-vs-vanilla-after-r11-r13-2026-10-25/preservation.json`) confere os 2165 inputs
 recebidos e 97097 arquivos históricos, incluindo todo o encerramento de R13.
 Os assets/fontes permaneceram iguais. A licença DejaVu Sans já normalizada em
 HEAD212 foi conferida contra o próprio HEAD; não é uma alteração desta rodada.

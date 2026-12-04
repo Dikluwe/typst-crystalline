@@ -1187,7 +1187,9 @@ mod block_align_regressions {
             l.chain = l.chain.push_custom("text.dir", Value::Dir(Dir::RTL));
             l.style = TextStyle::from(&l.chain);
             let right = l.regions.current.width - l.page_config.margin.right;
-            let b = BlockElem { shape: None, omitted: 0,
+            let b = BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::styled(
                     Content::text("ABC"),
                     Styles::new().push_custom("text.dir", Value::Dir(Dir::LTR)),
@@ -1351,7 +1353,8 @@ mod grid_align_regressions {
     use comemo::Track;
 
     fn grid(cols: usize) -> Content {
-        Content::Grid(std::sync::Arc::new(GridElem { spec: None,
+        Content::Grid(std::sync::Arc::new(GridElem {
+            spec: None,
             source_order: None,
             columns: vec![TrackSizing::Fixed(50.0); cols],
             rows: vec![TrackSizing::Fixed(25.0)],

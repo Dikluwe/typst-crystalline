@@ -21,4 +21,4 @@ panic freedom.
 
 The complete commands, hashes, working-tree provenance, evidence limits, and
 remaining V16 locations are in the
-[completion report](../../lab/results/pdf-export-warning-carrier-2026-10-23/README.md).
+completion report (`lab/results/pdf-export-warning-carrier-2026-10-23/README.md`).

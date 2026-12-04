@@ -18,6 +18,6 @@ fallback/geometria. O controle de prosa com `dir: rtl` explícito funciona,
 distinguindo o resultado específico da #8990 dessas limitações. Não se
 certificou RTL matemático geral ou a #7280.
 
-[Relatório completo, limites e proveniência](../../lab/results/construction/diagnostics/issue-8990-2026-10-31/report.md).
+Relatório completo, limites e proveniência (`lab/results/construction/diagnostics/issue-8990-2026-10-31/report.md`).
 As medições principais ocorreram entre 16:09:11 e 16:10:28 UTC; seus recibos
 preservam os horários precisos, HEAD, diffstat vazio, fontes e hashes dos binários.

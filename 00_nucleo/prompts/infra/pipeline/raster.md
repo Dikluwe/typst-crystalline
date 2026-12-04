@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/raster
-Hash do Código: 69d58f92
+Hash do Código: 2b07852c
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/raster.rs`

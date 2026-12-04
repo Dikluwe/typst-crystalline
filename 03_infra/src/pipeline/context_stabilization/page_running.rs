@@ -45,7 +45,7 @@ struct LayoutCallbacks {
 }
 
 pub(super) enum PhysicalDocument {
-    Owned(PagedDocument),
+    Owned(Box<PagedDocument>),
     Shared(Arc<PageRunningDocument>),
 }
 
@@ -113,7 +113,7 @@ pub(super) struct RunningState {
 impl RunningState {
     pub(super) fn finish_document(&self, material: PhysicalDocument) -> PagedDocument {
         match material {
-            PhysicalDocument::Owned(document) => document,
+            PhysicalDocument::Owned(document) => *document,
             PhysicalDocument::Shared(product) => {
                 physical_memo::finish_replay(product, &self.physical)
             }
@@ -1065,7 +1065,7 @@ impl Session<'_> {
             .into_iter()
             .map(|step| {
                 step.document.map(|material| match material {
-                    PhysicalDocument::Owned(document) => document,
+                    PhysicalDocument::Owned(document) => *document,
                     PhysicalDocument::Shared(_) => {
                         unreachable!("Bundle uses owned layout")
                     }
@@ -1185,7 +1185,10 @@ impl Session<'_> {
                 )
                 .into_result()
                 .map(|complete| {
-                    (complete.trace, Some(PhysicalDocument::Owned(complete.document)))
+                    (
+                        complete.trace,
+                        Some(PhysicalDocument::Owned(Box::new(complete.document))),
+                    )
                 })
             };
             match &outcome {

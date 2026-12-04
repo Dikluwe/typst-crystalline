@@ -71,7 +71,9 @@ mod tests {
     #[test]
     fn is_empty_delega_ao_body() {
         assert!(!ex().is_empty());
-        assert!(GridHeaderElem { body: Content::Empty, repeat: false, level: 1 }.is_empty());
+        assert!(
+            GridHeaderElem { body: Content::Empty, repeat: false, level: 1 }.is_empty()
+        );
     }
 
     #[test]
@@ -88,6 +90,9 @@ mod tests {
     #[test]
     fn igualdade_estrutural() {
         assert_eq!(ex(), ex());
-        assert_ne!(ex(), GridHeaderElem { body: Content::text("h"), repeat: false, level: 1 });
+        assert_ne!(
+            ex(),
+            GridHeaderElem { body: Content::text("h"), repeat: false, level: 1 }
+        );
     }
 }

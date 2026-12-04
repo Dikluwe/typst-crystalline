@@ -179,7 +179,11 @@ mod tests {
                 &[width_carrier(shaped, TextStyle::regular(Pt(10.0)))],
                 &WidthContract,
             );
-            assert_eq!((pos.x.0,pos.y.0,size.width.0,size.height.0), (10.0,12.0,19.0,12.0), "link bounds must honor the injected text_width contract, carrier shaped={shaped}");
+            assert_eq!(
+                (pos.x.0, pos.y.0, size.width.0, size.height.0),
+                (10.0, 12.0, 19.0, 12.0),
+                "link bounds must honor the injected text_width contract, carrier shaped={shaped}"
+            );
         }
     }
     #[test]
@@ -522,7 +526,8 @@ mod fragment_regressions {
     }
     #[test]
     fn fragment_link_rich_box_preserves_local_coordinates() {
-        let body = Content::Boxed(Arc::new(BoxedElem { extra: Default::default(),
+        let body = Content::Boxed(Arc::new(BoxedElem {
+            extra: Default::default(),
             body: lines(),
             width: Some(Length::pt(60.0)),
             width_fraction: None,
@@ -542,7 +547,8 @@ mod fragment_regressions {
     }
     #[test]
     fn link_nominal_box_hit_area_uses_frame_top_and_size() {
-        let body = Content::Boxed(Arc::new(BoxedElem { extra: Default::default(),
+        let body = Content::Boxed(Arc::new(BoxedElem {
+            extra: Default::default(),
             body: Content::text("AB"),
             width: Some(Length::pt(60.0)),
             width_fraction: None,
@@ -682,7 +688,8 @@ mod fragment_regressions {
             elements::place::PlaceElem,
             layout_types::{Align2D, HAlign, PlaceScope, VAlign},
         };
-        Content::Place(Arc::new(PlaceElem { given: 0,
+        Content::Place(Arc::new(PlaceElem {
+            given: 0,
             alignment: Align2D { h: Some(HAlign::Left), v: Some(VAlign::Top) },
             dx: 0.0,
             dy: 0.0,

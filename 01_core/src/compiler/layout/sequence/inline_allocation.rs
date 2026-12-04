@@ -749,7 +749,9 @@ fn styles_supported(styles: &Styles, body: &Content) -> bool {
 }
 
 fn inert_prefix_info(value: &Value) -> bool {
-    let Value::Array(parts) = value else { return false };
+    let Value::Array(parts) = value else {
+        return false;
+    };
     let [Value::Int(_), Value::Int(level), Value::Length(inset)] = parts.as_slice()
     else {
         return false;
@@ -1027,7 +1029,8 @@ mod tests {
     }
 
     fn boxed(body: Content, width: Option<f64>, weight: Option<f64>) -> Content {
-        Content::Boxed(Arc::new(BoxedElem { extra: Default::default(),
+        Content::Boxed(Arc::new(BoxedElem {
+            extra: Default::default(),
             body,
             width: width.map(Length::pt),
             width_fraction: weight,

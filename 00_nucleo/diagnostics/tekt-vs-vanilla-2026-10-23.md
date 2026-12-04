@@ -21,7 +21,7 @@ pin was changed. Both executables are optimized, source-bound and hash-verified.
 The experiment compares actual build recipes and does not attribute runtime gains
 causally to architecture or recent refactors.
 
-The [full report](../../lab/results/tekt-vs-vanilla-2026-10-23/README.md) contains
+The full report (`lab/results/tekt-vs-vanilla-2026-10-23/README.md`) contains
 timings, confidence intervals, memory, raster/geometry evidence, failed-harness
 metadata recovery, exact source state, provenance and prioritized follow-ups.
 

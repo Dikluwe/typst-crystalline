@@ -1654,7 +1654,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
                 parbreak::layout(self);
             }
             let shift = self.prev_block_below_pending;
-            if let Some((page, start, end)) = items.filter(|(page, _, _)| *page == self.pages.len()) {
+            if let Some((page, start, end)) =
+                items.filter(|(page, _, _)| *page == self.pages.len())
+            {
                 let _ = page;
                 let end = end.min(self.regions.current.current_items.len());
                 for item in &mut self.regions.current.current_items[start.min(end)..end] {
@@ -1968,9 +1970,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // `figure()`, paridade com Metadata/State (dado sem render
             // próprio até integração futura).
             Content::FigureCaption(e) => {
-                self.register_planned_child(crate::compiler::introspect::page_running::PlanEdge::FigureCaptionBody);
+                self.register_planned_child(
+                    crate::compiler::introspect::page_running::PlanEdge::FigureCaptionBody,
+                );
                 if e.separator.is_some() {
-                    self.register_planned_child(crate::compiler::introspect::page_running::PlanEdge::FigureCaptionSeparator);
+                    self.register_planned_child(
+                        crate::compiler::introspect::page_running::PlanEdge::FigureCaptionSeparator,
+                    );
                 }
             }
 
@@ -2034,9 +2040,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // não muda — continua a gerar a lista de notas como hoje, sem
             // consultar este constructor. Zero-size fora desse pipeline.
             Content::FootnoteEntry(e) => {
-                self.register_planned_child(crate::compiler::introspect::page_running::PlanEdge::FootnoteEntryNote);
+                self.register_planned_child(
+                    crate::compiler::introspect::page_running::PlanEdge::FootnoteEntryNote,
+                );
                 if e.separator.is_some() {
-                    self.register_planned_child(crate::compiler::introspect::page_running::PlanEdge::FootnoteEntrySeparator);
+                    self.register_planned_child(
+                        crate::compiler::introspect::page_running::PlanEdge::FootnoteEntrySeparator,
+                    );
                 }
             }
 
@@ -2421,11 +2431,15 @@ pub fn layout_with_introspector_and_metrics<
         font_size,
         None,
     ) {
-        crate::compiler::math::layout::callbacks::MathLayoutPassOutcome::Complete(
-            doc,
-        ) => Ok(doc),
+        crate::compiler::math::layout::callbacks::MathLayoutPassOutcome::Complete(doc) => Ok(doc),
         crate::compiler::math::layout::callbacks::MathLayoutPassOutcome::Pending(_) => {
-            Err(vec![SourceDiagnostic::error(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::MathCallbacksNeedEntrypoint, vec![]))])
+            Err(vec![SourceDiagnostic::error(
+                crate::entities::span::Span::detached(),
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::MathCallbacksNeedEntrypoint,
+                    vec![],
+                ),
+            )])
         }
     }
 }

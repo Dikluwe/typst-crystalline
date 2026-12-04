@@ -245,11 +245,15 @@ pub(super) fn eval_p1293_math_args(
                 match value {
                     Value::None => {}
                     Value::Array(values) => {
-                        pos.extend(values.into_iter().map(|value| occurrence(None, value)));
+                        pos.extend(
+                            values.into_iter().map(|value| occurrence(None, value)),
+                        );
                     }
                     Value::Dict(values) => {
                         named.extend(
-                            values.into_iter().map(|(name, value)| occurrence(Some(name), value)),
+                            values
+                                .into_iter()
+                                .map(|(name, value)| occurrence(Some(name), value)),
                         );
                     }
                     Value::Args(args) => {
@@ -320,25 +324,43 @@ pub(super) fn unparse_math_args(
                 body.push(shown);
             }
             MathArgPiece::Arg(Arg::Named(named)) => {
-                let fixed = named.to_untyped().clone().into_text().to_string().replacen(':', "\\:", 1);
+                let fixed = named
+                    .to_untyped()
+                    .clone()
+                    .into_text()
+                    .to_string()
+                    .replacen(':', "\\:", 1);
                 errors.push(
-                    key_diag(named.span(), MessageKey::NamedArgSyntaxFunctionsOnly, vec![])
-                        .with_hint(not_function())
-                        .with_hint(Message::new(
-                            MessageKey::TryEscapeColon,
-                            vec![MessageArg::Text(fixed)],
-                        )),
+                    key_diag(
+                        named.span(),
+                        MessageKey::NamedArgSyntaxFunctionsOnly,
+                        vec![],
+                    )
+                    .with_hint(not_function())
+                    .with_hint(Message::new(
+                        MessageKey::TryEscapeColon,
+                        vec![MessageArg::Text(fixed)],
+                    )),
                 );
             }
             MathArgPiece::Arg(Arg::Spread(spread)) => {
-                let fixed = spread.to_untyped().clone().into_text().to_string().replacen("..", ".. ", 1);
+                let fixed = spread
+                    .to_untyped()
+                    .clone()
+                    .into_text()
+                    .to_string()
+                    .replacen("..", ".. ", 1);
                 errors.push(
-                    key_diag(spread.span(), MessageKey::SpreadArgSyntaxFunctionsOnly, vec![])
-                        .with_hint(not_function())
-                        .with_hint(Message::new(
-                            MessageKey::TryAddSpaceAfterDots,
-                            vec![MessageArg::Text(fixed)],
-                        )),
+                    key_diag(
+                        spread.span(),
+                        MessageKey::SpreadArgSyntaxFunctionsOnly,
+                        vec![],
+                    )
+                    .with_hint(not_function())
+                    .with_hint(Message::new(
+                        MessageKey::TryAddSpaceAfterDots,
+                        vec![MessageArg::Text(fixed)],
+                    )),
                 );
             }
         }
@@ -357,13 +379,41 @@ pub(super) fn unparse_math_args(
 /// The delimiter pairs a symbol calls as a left/right wrapper, as the language
 /// lists them, with `⌈` and `⌊` for `ceil` and `floor`.
 const LR_DELIMS: &[(char, char)] = &[
-    ('⌈', '⌉'), ('⌊', '⌋'),
-    ('(', ')'), ('⟮', '⟯'), ('⦇', '⦈'), ('⦅', '⦆'), ('⦓', '⦔'), ('⦕', '⦖'),
-    ('{', '}'), ('⦃', '⦄'), ('[', ']'), ('⦍', '⦐'), ('⦏', '⦎'), ('⟦', '⟧'),
-    ('⦋', '⦌'), ('❲', '❳'), ('⟬', '⟭'), ('⦗', '⦘'), ('⟅', '⟆'), ('⎰', '⎱'),
-    ('⎱', '⎰'), ('⧘', '⧙'), ('⧚', '⧛'), ('⟨', '⟩'), ('⧼', '⧽'), ('⦑', '⦒'),
-    ('⦉', '⦊'), ('⟪', '⟫'), ('⌜', '⌝'), ('⌞', '⌟'),
-    ('|', '|'), ('‖', '‖'), ('⦀', '⦀'), ('⦙', '⦙'), ('⦚', '⦚'),
+    ('⌈', '⌉'),
+    ('⌊', '⌋'),
+    ('(', ')'),
+    ('⟮', '⟯'),
+    ('⦇', '⦈'),
+    ('⦅', '⦆'),
+    ('⦓', '⦔'),
+    ('⦕', '⦖'),
+    ('{', '}'),
+    ('⦃', '⦄'),
+    ('[', ']'),
+    ('⦍', '⦐'),
+    ('⦏', '⦎'),
+    ('⟦', '⟧'),
+    ('⦋', '⦌'),
+    ('❲', '❳'),
+    ('⟬', '⟭'),
+    ('⦗', '⦘'),
+    ('⟅', '⟆'),
+    ('⎰', '⎱'),
+    ('⎱', '⎰'),
+    ('⧘', '⧙'),
+    ('⧚', '⧛'),
+    ('⟨', '⟩'),
+    ('⧼', '⧽'),
+    ('⦑', '⦒'),
+    ('⦉', '⦊'),
+    ('⟪', '⟫'),
+    ('⌜', '⌝'),
+    ('⌞', '⌟'),
+    ('|', '|'),
+    ('‖', '‖'),
+    ('⦀', '⦀'),
+    ('⦙', '⦙'),
+    ('⦚', '⦚'),
 ];
 
 /// The right delimiter of a symbol that wraps its argument, if it does.
@@ -412,7 +462,9 @@ pub(super) fn call_lr_wrapper(
                 return Err(vec![unexpected_named_diag(occurrence.span, name)]);
             }
             (None, value) if body.is_none() => {
-                body = Some(super::value_to_display_content(value).unwrap_or(Content::Empty));
+                body = Some(
+                    super::value_to_display_content(value).unwrap_or(Content::Empty),
+                );
             }
             (None, _) => {
                 return Err(unexpected_arg_diags(occurrence.span));
@@ -425,8 +477,12 @@ pub(super) fn call_lr_wrapper(
     Ok(match size {
         Some(size) => Content::math_lr(
             Content::MathSequence(
-                vec![Content::Symbol(left.to_string().into()), body, Content::Symbol(right.to_string().into())]
-                    .into(),
+                vec![
+                    Content::Symbol(left.to_string().into()),
+                    body,
+                    Content::Symbol(right.to_string().into()),
+                ]
+                .into(),
             ),
             size,
             true,
@@ -797,9 +853,8 @@ mod readiness_math_input_tests {
         }
         let errors = evaluate("#let size=[x]\n$stretch(integral,size:#size)$")
             .expect_err("content is not a relative length");
-        assert!(errors
-            .iter()
-            .any(|e| crate::entities::source_result::described(e).contains("ExpectedFound(relative length, content)")));
+        assert!(errors.iter().any(|e| crate::entities::source_result::described(e)
+            .contains("ExpectedFound(relative length, content)")));
     }
 
     #[test]
@@ -819,9 +874,8 @@ mod readiness_math_input_tests {
             evaluate(source).expect("existing literal/string accent");
         }
         let errors = evaluate("#math.accent($a$,[̃])").expect_err("prose is not a Symbol");
-        assert!(errors
-            .iter()
-            .any(|e| crate::entities::source_result::described(e).contains("ExpectedSingleCodepointSymbol")));
+        assert!(errors.iter().any(|e| crate::entities::source_result::described(e)
+            .contains("ExpectedSingleCodepointSymbol")));
     }
     #[test]
     fn readiness_math_input_escape_callback_observes_symbol_value() {

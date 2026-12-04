@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/place` — `PlaceElem`
-Hash do Código: 764bf55c
+Hash do Código: bd448103
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/place.rs`

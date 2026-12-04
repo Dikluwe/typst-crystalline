@@ -147,8 +147,8 @@ fn eval_markup_in_scope(
         {
             intercept_lists(&mut parts, list_scope_start, ctx, engine)?;
             if let Some(last) = textual_snapshots.last().cloned() {
-            textual_snapshots.resize(parts.len(), last);
-        }
+                textual_snapshots.resize(parts.len(), last);
+            }
         }
         match child.kind() {
             SyntaxKind::Text => {

@@ -776,7 +776,10 @@ fn pretty_and_compact_are_valid_xml_with_same_source_morphology() {
             );
             checks.require(
                 pretty.canonical == compact.canonical,
-                format!("same-source/page-{}: compact/pretty changed normalized XML morphology", index + 1),
+                format!(
+                    "same-source/page-{}: compact/pretty changed normalized XML morphology",
+                    index + 1
+                ),
             );
         }
     }
@@ -813,7 +816,8 @@ fn svg_document_option_is_neutral_to_pdf_png_html_and_html_frame() {
     // The source has several pages: PNG needs a page template, as in the
     // language; the first page is compared.
     let first_png = |label: &str, source: &str| {
-        let mut compiled = compile_to_name(label, source, "png", None, None, "main-{p}.png");
+        let mut compiled =
+            compile_to_name(label, source, "png", None, None, "main-{p}.png");
         compiled.output_path = compiled.output_path.with_file_name("main-1.png");
         compiled.artifact = fs::read(&compiled.output_path).ok();
         compiled

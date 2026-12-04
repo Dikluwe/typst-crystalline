@@ -12,13 +12,13 @@ Oráculo: commit `bd5ebec285505889e8ff1d4f68804ab147a699f3`, árvore
 `9b2373155e9c05bbb0daf5755bf4be88a11e64bd6b4f8b376648fa27303373b9`.
 A versão textual não foi usada como identidade.
 
-[Evidência R8](../../lab/results/construction/diagnostics/footnote-layout-r8-2026-10-24/):
+Evidência R8 (`lab/results/construction/diagnostics/footnote-layout-r8-2026-10-24`):
 `baseline.json` e `received-source.json.gz` preservam HEAD
 `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, árvore de trabalho não commitada,
 UTC, lista exata `git diff HEAD --stat`, status, 2162 hashes de entradas e binários
 recebidos. Cada medição posterior registra sua própria fonte, UTC e executáveis.
 
-O [recibo de fechamento](../../lab/results/construction/diagnostics/footnote-layout-r8-2026-10-24/closing-audit.json)
+O recibo de fechamento (`lab/results/construction/diagnostics/footnote-layout-r8-2026-10-24/closing-audit.json`)
 confere todos os gates e resultados. A fonte release está em
 `revalidation/final-build/source.json.gz`; o recibo de build contém receita,
 Rust, entradas e SHA do executável. Binários finais:

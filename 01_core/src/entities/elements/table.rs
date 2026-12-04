@@ -243,7 +243,9 @@ impl Element for TableElem {
             table.caption = self.caption.as_ref().map(|c| c.map_text(transform));
             return Content::Table(Arc::new(table));
         }
-        Content::Table(Arc::new(TableElem { omitted: self.omitted, spec: self.spec.clone(),
+        Content::Table(Arc::new(TableElem {
+            omitted: self.omitted,
+            spec: self.spec.clone(),
             items: self.items.clone(),
             source_span: self.source_span,
             resolved: self.resolved.clone(),
@@ -287,7 +289,9 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> TableElem {
-        TableElem { spec: None, omitted: 0,
+        TableElem {
+            spec: None,
+            omitted: 0,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             resolved: None,
@@ -316,7 +320,9 @@ mod tests {
     #[test]
     fn is_empty_so_sem_children() {
         assert!(!ex().is_empty());
-        assert!(TableElem { spec: None, omitted: 0,
+        assert!(TableElem {
+            spec: None,
+            omitted: 0,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             resolved: None,
@@ -362,7 +368,9 @@ mod tests {
 
     #[test]
     fn payload_diferente_produz_hash_diferente() {
-        let outro = TableElem { spec: None, omitted: 0,
+        let outro = TableElem {
+            spec: None,
+            omitted: 0,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             resolved: None,

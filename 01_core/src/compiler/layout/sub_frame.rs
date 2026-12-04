@@ -1074,7 +1074,8 @@ mod overflow_isolation {
     #[test]
     fn bounded_subframe_retains_oversized_shape_without_parent_page() {
         check_isolation(
-            Content::Shape(Arc::new(ShapeElem { extra: Default::default(),
+            Content::Shape(Arc::new(ShapeElem {
+                extra: Default::default(),
                 origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
                 rect_radius: None,
                 rect_stroke: None,
@@ -1466,6 +1467,9 @@ mod issue_8935_residual_tests {
         assert_eq!(l.pending_footnote_bodies.len(), 1);
         assert_eq!(l.regions.current.width, 200.0);
         assert!(!l.is_sub_frame);
-        assert!(l.footnote_reserved_height > 0.0, "a queued entry must reserve the restored physical parent before following flow");
+        assert!(
+            l.footnote_reserved_height > 0.0,
+            "a queued entry must reserve the restored physical parent before following flow"
+        );
     }
 }

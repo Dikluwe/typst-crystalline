@@ -6,14 +6,14 @@ other pre-existing working-tree changes are preserved.
 
 ## Measured baseline and cause
 
-[Baseline](../../lab/results/init-output-2026-10-23/baseline.json) and
-[source archive](../../lab/results/init-output-2026-10-23/baseline-source.json.gz)
+Baseline (`lab/results/init-output-2026-10-23/baseline.json`) and
+source archive (`lab/results/init-output-2026-10-23/baseline-source.json.gz`)
 record HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, **uncommitted working
 tree**, branch, full dirty stat/status, source/L0/config hashes and executable
 identities. All inputs match the completed batch A receipt before this task.
 HEAD alone does not identify the measured candidate.
 
-[Before receipt](../../lab/results/init-output-2026-10-23/before/receipt.json)
+Before receipt (`lab/results/init-output-2026-10-23/before/receipt.json`)
 records 28 real local-template process probes, exact UTC intervals, commands,
 isolated data/cache/destination paths, output bytes and package/project content.
 A fresh destination is used each time. Only the preserved local package fixture
@@ -56,39 +56,39 @@ stdout notification.
 
 ## Tests and results
 
-[RED](../../lab/results/init-output-2026-10-23/red.log) has three actual process
+RED (`lab/results/init-output-2026-10-23/red.log`) has three actual process
 failures (full stdout, both full, deterministically closed descriptor) and two
 passing healthy/error controls. Each failure occurs after asserting that the
 created project bytes survived. This is semantic RED, not compilation failure.
 
-[Writer tests](../../lab/results/init-output-2026-10-23/green-writer.log) cover
+Writer tests (`lab/results/init-output-2026-10-23/green-writer.log`) cover
 short writes, first/second-line write failures without retry or flush, WriteZero,
 and flush-only failure after both lines. The injected original error kind/message
-is preserved. [Process tests](../../lab/results/init-output-2026-10-23/green-process.log)
+is preserved. Process tests (`lab/results/init-output-2026-10-23/green-process.log`)
 cover real notification failures, exact success bytes/order and unused-stderr
 failure, plus healthy and failed initialization-error stderr. All nine new tests
 pass.
 
-[After receipt](../../lab/results/init-output-2026-10-23/after/receipt.json)
+After receipt (`lab/results/init-output-2026-10-23/after/receipt.json`)
 retains all 14 Tekt cases and 14 oracle controls. Every used failed Tekt sink
 produces operational exit2 without panic; healthy success/error and unused-sink
 controls retain their original outcomes. Project and package file bytes match
 before/after in every case. Failed channels are explicitly marked uncaptured;
 no claim about invisible output bytes is made.
 
-[Batch A preservation](../../lab/results/init-output-2026-10-23/layout-preservation/receipt.json)
+Batch A preservation (`lab/results/init-output-2026-10-23/layout-preservation/receipt.json`)
 passes eight real-font bilateral page/text controls: direct weak breaks, hidden
 content, zero spacing, strong/weak parity, terminal metadata page/coordinates,
 PageRun terminal metadata, multipage and Context. The final validator also checks
 that every productive input outside the two changed consumers and two L0 owners
 remains byte-identical to the task baseline.
 
-[Final source/build/check receipt](../../lab/results/init-output-2026-10-23/final-validation.json)
-and [source archive](../../lab/results/init-output-2026-10-23/source-final.json.gz)
+Final source/build/check receipt (`lab/results/init-output-2026-10-23/final-validation.json`)
+and source archive (`lab/results/init-output-2026-10-23/source-final.json.gz`)
 bind every result to exact source inputs, UTC, dirty stat and commands. The
 measured debug executable is frozen as
-[`tekt-debug`](../../lab/results/init-output-2026-10-23/tekt-debug).
-[Resource/toolchain evidence](../../lab/results/init-output-2026-10-23/environment.json)
+`lab/results/init-output-2026-10-23/tekt-debug`.
+Resource/toolchain evidence (`lab/results/init-output-2026-10-23/environment.json`)
 retains one-job execution, 12 GiB maximum, 8 GiB high and zero swap; heavy commands
 are sequential. The complete Rust workspace and doctest run has 9,834 passing tests,
 zero failures and seven existing ignored tests. Nine tests are new in this batch.
@@ -100,9 +100,9 @@ existing informational observations remain. Productive inputs stayed unchanged
 through the validation. No warning, assertion, threshold or original failure was
 suppressed. No commit or push was made.
 
-The [completion receipt](../../lab/results/init-output-2026-10-23/completion.json)
+The completion receipt (`lab/results/init-output-2026-10-23/completion.json`)
 binds these outcomes, the frozen executable hash, complete measured source state
-and [patch against the original dirty baseline](../../lab/results/init-output-2026-10-23/change-vs-dirty-baseline.patch).
+and patch against the original dirty baseline (`lab/results/init-output-2026-10-23/change-vs-dirty-baseline.patch`).
 The prior batch A executable and evidence remain untouched. The next handoff
 batch is C / D3 (prose continuation).
 

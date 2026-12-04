@@ -1121,9 +1121,10 @@ impl<'a> Session<'a> {
                         self.source,
                         &self.metrics,
                     ) {
-                        Ok((doc, warnings)) => {
-                            (Some(page_running::PhysicalDocument::Owned(doc)), warnings)
-                        }
+                        Ok((doc, warnings)) => (
+                            Some(page_running::PhysicalDocument::Owned(Box::new(doc))),
+                            warnings,
+                        ),
                         Err(errors) => return (self.fail(errors), self.warnings()),
                     }
                 };

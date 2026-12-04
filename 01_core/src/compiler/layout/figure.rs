@@ -62,9 +62,15 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                     .map(ToOwned::to_owned)
             });
             let Some(values) = values else {
-                layouter.layout_errors.push(
-                    crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified, vec![])),
-                );
+                layouter
+                    .layout_errors
+                    .push(crate::entities::source_result::SourceDiagnostic::error(
+                    layouter.current_source_span,
+                    crate::entities::source_result::Message::new(
+                        crate::entities::source_result::MessageKey::FigureCounterSnapshotUnverified,
+                        vec![],
+                    ),
+                ));
                 return;
             };
             // Function-numbering visual formatting remains the measured separate debt.
@@ -256,14 +262,22 @@ fn layout_figure_prefix<M: FontMetrics, S: ImageSizer>(
     };
     // The caption's own position wins; otherwise `set figure.caption`.
     let own_position = caption.as_ref().and_then(|caption| {
-        let Content::Styled(styled) = caption.source_body() else { return None };
+        let Content::Styled(styled) = caption.source_body() else {
+            return None;
+        };
         styled
             .styles
             .delta()
             .custom
             .iter()
             .find(|(key, _)| key.as_str() == "figure.caption.own-position")
-            .and_then(|(_, value)| if let crate::entities::value::Value::Bool(top) = value { Some(*top) } else { None })
+            .and_then(|(_, value)| {
+                if let crate::entities::value::Value::Bool(top) = value {
+                    Some(*top)
+                } else {
+                    None
+                }
+            })
     });
     let top = match own_position {
         Some(top) => top,
@@ -937,7 +951,9 @@ mod readiness_frame_geometry {
             use crate::entities::{
                 corners::Corners, elements::block::BlockElem, sides::Sides,
             };
-            Content::Block(Arc::new(BlockElem { shape: None, omitted: 0,
+            Content::Block(Arc::new(BlockElem {
+                shape: None,
+                omitted: 0,
                 body: figure,
                 width: None,
                 height: None,

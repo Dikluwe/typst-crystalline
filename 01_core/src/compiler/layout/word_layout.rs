@@ -173,7 +173,8 @@ fn kern_attached<M: FontMetrics, S: ImageSizer>(
         || layouter.style.tracking.is_some()
         || layouter.text_bidi.is_some()
         || layouter.style.dir == Some(crate::entities::dir::Dir::RTL)
-        || super::paragraph::line_direction(layouter) == Some(crate::entities::dir::Dir::RTL)
+        || super::paragraph::line_direction(layouter)
+            == Some(crate::entities::dir::Dir::RTL)
     {
         return;
     }

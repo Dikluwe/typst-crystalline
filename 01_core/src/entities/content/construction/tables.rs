@@ -16,7 +16,9 @@ impl Content {
         rows: Vec<TrackSizing>,
         children: Vec<Content>,
     ) -> Self {
-        Self::Table(Arc::new(TableElem { omitted: 0, spec: None,
+        Self::Table(Arc::new(TableElem {
+            omitted: 0,
+            spec: None,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             resolved: None,
@@ -47,7 +49,9 @@ impl Content {
         children: Vec<Content>,
         caption: Option<Content>,
     ) -> Self {
-        Self::Table(Arc::new(TableElem { omitted: 0, spec: None,
+        Self::Table(Arc::new(TableElem {
+            omitted: 0,
+            spec: None,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             resolved: None,

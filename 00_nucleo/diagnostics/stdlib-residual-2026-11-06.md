@@ -93,7 +93,7 @@ Foram conferidas as 3296 publicações medidas, em 2560 comparações com refer�
 
 Builds passaram em RAM. `crystalline-lint --quiet .` passou com zero violações no checkout ativo; isso não certifica linhagem de um overlay de lab ainda sem L0 produtivo. Os arquivos recebidos e o diffstat original foram preservados. Executáveis, caches, logs e mutantes ficaram somente na área RAM exclusiva e foram removidos ao final.
 
-Dados numéricos e o controle de parágrafos: [stdlib-residual-2026-11-06](../../lab/results/construction/diagnostics/stdlib-residual-2026-11-06/). CSVs de pipeline conservam instante por amostra, variante, fixture e ciclo; resumos de pares ficam separados por lote. Sondas inclusivas, calibração, microbancadas, tamanhos, alocações e contagens têm arquivos próprios. Não há logs, manifestos de execução, mutantes ou recibos persistentes.
+Dados numéricos e o controle de parágrafos: `lab/results/construction/diagnostics/stdlib-residual-2026-11-06`. CSVs de pipeline conservam instante por amostra, variante, fixture e ciclo; resumos de pares ficam separados por lote. Sondas inclusivas, calibração, microbancadas, tamanhos, alocações e contagens têm arquivos próprios. Não há logs, manifestos de execução, mutantes ou recibos persistentes.
 
 Intervalos UTC das publicações amostradas, calculados dos próprios CSVs (não incluem aquecimentos):
 

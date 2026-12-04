@@ -104,7 +104,7 @@ Baseline SHA-256 `902cfde0215fe0a4c5e4e9713820a1eae1b339e7aaa0d8005439849c2fdaa8
 
 Rust1.92.0, offline/release, um job, targets separados na RAM, CARGO_INCREMENTAL=0, TYPST_COMMIT_SHA fixado no HEAD e .cargo/config do produto preservado no pipeline. Unidades MemoryHigh8G/MemoryMax12G/MemorySwapMax0. Build candidato teve um aviso esperado de config_key original não usado, mantido como referência de testes; não houve supressão. O workspace produtivo, dependências, prompts e selos não mudaram. Builds/logs/forks/mutantes/caches descartáveis em /dev/shm/tekt-font-config-20261104, removidos ao final. Sem commit.
 
-[Amostras completas](../../lab/results/construction/diagnostics/font-config-parse-2026-11-04/amostras.csv): config_key contém CPU do processo para500 chamadas e wall interno dessas chamadas (repetitions=500); primeira chamada registra sówall. Pipeline e focus têm uma observação por linha (repetitions=1). RSS é pico na CLI/processo isolado, residente no watch, não amostrado por edição no focus. O CSV permanece como artefato local no diretório de resultados; segue a regra de ignore existente de lab e não foi forçado no índice Git.
+Amostras completas (`lab/results/construction/diagnostics/font-config-parse-2026-11-04/amostras.csv`): config_key contém CPU do processo para500 chamadas e wall interno dessas chamadas (repetitions=500); primeira chamada registra sówall. Pipeline e focus têm uma observação por linha (repetitions=1). RSS é pico na CLI/processo isolado, residente no watch, não amostrado por edição no focus. O CSV permanece como artefato local no diretório de resultados; segue a regra de ignore existente de lab e não foi forçado no índice Git.
 
 <details><summary>Entradas reproduzíveis</summary>
 

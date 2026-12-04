@@ -45,7 +45,8 @@ impl Element for QuoteElem {
     where
         F: FnMut(&Content) -> SourceResult<Option<Content>>,
     {
-        Ok(Content::Quote(Arc::new(QuoteElem { given: self.given,
+        Ok(Content::Quote(Arc::new(QuoteElem {
+            given: self.given,
             body: self.body.map_content(transform)?,
             attribution: self
                 .attribution
@@ -61,7 +62,8 @@ impl Element for QuoteElem {
     where
         F: FnMut(&str) -> String,
     {
-        Content::Quote(Arc::new(QuoteElem { given: self.given,
+        Content::Quote(Arc::new(QuoteElem {
+            given: self.given,
             body: self.body.map_text(transform),
             attribution: self.attribution.as_ref().map(|c| c.map_text(transform)),
             block: self.block,
@@ -77,7 +79,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> QuoteElem {
-        QuoteElem { given: 0,
+        QuoteElem {
+            given: 0,
             body: Content::text("vida"),
             attribution: Some(Content::text("alguém")),
             block: true,
@@ -92,7 +95,8 @@ mod tests {
 
     #[test]
     fn plain_text_sem_aspas_sem_atribuicao() {
-        let e = QuoteElem { given: 0,
+        let e = QuoteElem {
+            given: 0,
             body: Content::text("x"),
             attribution: None,
             block: false,

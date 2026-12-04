@@ -10,8 +10,8 @@ Os resultados históricos contra `bd5ebec2` não foram renomeados como atuais.
 
 HEAD `212aed0449150dd296ceea13fc2be665cc5db01a`, working tree não commitada. UTC, status, lista exata
 `git diff HEAD --stat`, 2165 hashes e arquivos recebidos em
-[baseline.json](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/baseline.json).
-[Fontes congelados](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/received-source.json.gz),
+`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/baseline.json`.
+Fontes congelados (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/received-source.json.gz`),
 recibo do novo build, hashes por execução e manifesto final permitem reproduzir
 os números. Oráculo SHA-256 `22897f93c7c2c8589cf5913b0ce735f1c01ba711c70f55c7a350f7c4b96c0b34`; receita e verificação
 de fonte/árvore ligadas em `oracle-provenance.json`, sem atualização do pin.
@@ -70,7 +70,7 @@ a divergência é exposta pela troca de referência e não exige JPEG na entrada
 um diagnóstico de causa exata exige isolamento próprio antes de corrigir.
 Uma diferença igual contra o oráculo antigo refutaria esta atribuição; ela não
 ocorreu. Fonte e números em `tracking-pin-delta/receipt.json`;
-[exemplo de tracking](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/r8-r10/r10-matrix-final-release/DejaVu%20Sans-11pt-tracking-plus.typ).
+exemplo de tracking (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/r8-r10/r10-matrix-final-release/DejaVu%20Sans-11pt-tracking-plus.typ`).
 
 ### Os 15 dos 32 refutadores antigos que permanecem abertos
 
@@ -81,21 +81,21 @@ As nove sondas isoladas preservam seis rejeições de argumentos e três control
 
 | Fonte | Resultado PDF remanescente |
 |---|---|
-| [DejaVu Sans-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-forced-synthesis.typ) | compile-outcome |
-| [DejaVu Sans-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-explicit-baseline.typ) | compile-outcome |
-| [DejaVu Sans-nested-super](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-nested-super.typ) | 0.173812 pt |
-| [DejaVu Sans-nested-sub](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-nested-sub.typ) | 3.097485 pt |
-| [DejaVu Sans-boxed-break](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-boxed-break.typ) | 2.147092 pt |
-| [Nimbus Sans-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-forced-synthesis.typ) | compile-outcome |
-| [Nimbus Sans-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-explicit-baseline.typ) | compile-outcome |
-| [Nimbus Sans-nested-super](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-nested-super.typ) | 0.152900 pt |
-| [Nimbus Sans-nested-sub](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-nested-sub.typ) | 2.655940 pt |
-| [Nimbus Sans-linked-break](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-linked-break.typ) | páginas/segmentação |
-| [Nimbus Sans-boxed-break](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-boxed-break.typ) | páginas/segmentação |
-| [Liberation Serif-forced-synthesis](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-forced-synthesis.typ) | compile-outcome |
-| [Liberation Serif-explicit-baseline](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-explicit-baseline.typ) | compile-outcome |
-| [Liberation Serif-nested-sub](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-nested-sub.typ) | páginas/segmentação |
-| [Liberation Serif-boxed-break](../../lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-boxed-break.typ) | 2.503193 pt |
+| DejaVu Sans-forced-synthesis (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-forced-synthesis.typ`) | compile-outcome |
+| DejaVu Sans-explicit-baseline (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-explicit-baseline.typ`) | compile-outcome |
+| DejaVu Sans-nested-super (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-nested-super.typ`) | 0.173812 pt |
+| DejaVu Sans-nested-sub (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-nested-sub.typ`) | 3.097485 pt |
+| DejaVu Sans-boxed-break (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/DejaVu%20Sans-boxed-break.typ`) | 2.147092 pt |
+| Nimbus Sans-forced-synthesis (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-forced-synthesis.typ`) | compile-outcome |
+| Nimbus Sans-explicit-baseline (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-explicit-baseline.typ`) | compile-outcome |
+| Nimbus Sans-nested-super (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-nested-super.typ`) | 0.152900 pt |
+| Nimbus Sans-nested-sub (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-nested-sub.typ`) | 2.655940 pt |
+| Nimbus Sans-linked-break (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-linked-break.typ`) | páginas/segmentação |
+| Nimbus Sans-boxed-break (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Nimbus%20Sans-boxed-break.typ`) | páginas/segmentação |
+| Liberation Serif-forced-synthesis (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-forced-synthesis.typ`) | compile-outcome |
+| Liberation Serif-explicit-baseline (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-explicit-baseline.typ`) | compile-outcome |
+| Liberation Serif-nested-sub (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-nested-sub.typ`) | páginas/segmentação |
+| Liberation Serif-boxed-break (`lab/results/tekt-vs-vanilla-after-jpeg-2026-10-27/refuters-release/Liberation%20Serif-boxed-break.typ`) | 2.503193 pt |
 
 São fontes de teste, não 15 causas independentes nem o total global de defeitos.
 As notas com linha inicial vazia/quebra terminal já não estão nessa lista.

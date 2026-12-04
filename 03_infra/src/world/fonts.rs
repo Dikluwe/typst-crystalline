@@ -98,7 +98,12 @@ impl SystemWorld {
 
     /// Builder: like `with_fonts_and_system`, leaving out system or embedded
     /// fonts when they are off, in the same order.
-    pub fn with_font_selection(self, font_paths: &[PathBuf], system: bool, embedded: bool) -> Self {
+    pub fn with_font_selection(
+        self,
+        font_paths: &[PathBuf],
+        system: bool,
+        embedded: bool,
+    ) -> Self {
         if system && embedded {
             return self.with_fonts_and_system(font_paths);
         }
@@ -178,8 +183,12 @@ impl SystemWorld {
             if slot.path.as_os_str() != std::ffi::OsStr::new("<embedded>") {
                 continue;
             }
-            let Some(data) = slot.source_bytes() else { continue };
-            let Ok(face) = ttf_parser::Face::parse(&data, slot.index) else { continue };
+            let Some(data) = slot.source_bytes() else {
+                continue;
+            };
+            let Ok(face) = ttf_parser::Face::parse(&data, slot.index) else {
+                continue;
+            };
             let face_cov = crate::fonts::extract_coverage(&face);
             codepoints.extend(face_cov.iter());
         }
@@ -560,7 +569,7 @@ mod selective_font_foundation_tests {
 
     #[test]
     fn whole_pdf_embedded_text_never_acquires_full_catalog() {
-        let text="#set text(font: \"Libertinus Serif\")\nAlpha beta gamma.\n\nDelta epsilon.\n";
+        let text = "#set text(font: \"Libertinus Serif\")\nAlpha beta gamma.\n\nDelta epsilon.\n";
         let (world, calls) = observed_source(text);
         let source = world.source(world.main()).unwrap();
         let (result, warnings) = crate::pipeline::compile_to_pdf_bytes(

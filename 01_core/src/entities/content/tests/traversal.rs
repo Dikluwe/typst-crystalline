@@ -515,7 +515,8 @@ fn p228_grid_map_content_preserva_fill() {
     use crate::entities::sides::Sides;
     let fill_orig = Color::rgb(50, 50, 50);
     let g =
-        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem { spec: None,
+        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem {
+            spec: None,
             source_order: None,
             columns: vec![TrackSizing::Auto],
             rows: vec![],
@@ -551,7 +552,8 @@ fn p227_grid_map_content_preserva_stroke() {
         ..Stroke::default()
     };
     let g =
-        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem { spec: None,
+        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem {
+            spec: None,
             source_order: None,
             columns: vec![TrackSizing::Auto],
             rows: vec![],
@@ -652,7 +654,9 @@ fn p231_block_map_content_preserva_3_fields() {
     let outset_orig = Sides::uniform(Length::pt(7.0));
     let radius_orig = Corners::uniform(Length::pt(2.0));
     let b = Content::Block(std::sync::Arc::new(
-        crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+        crate::entities::elements::block::BlockElem {
+            shape: None,
+            omitted: 0,
             body: Content::text("b"),
             width: None,
             height: None,
@@ -698,7 +702,9 @@ fn p247_block_map_content_preserva_fill_stroke() {
         ..Stroke::default()
     });
     let b = Content::Block(std::sync::Arc::new(
-        crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+        crate::entities::elements::block::BlockElem {
+            shape: None,
+            omitted: 0,
             body: Content::text("p247map"),
             width: None,
             height: None,

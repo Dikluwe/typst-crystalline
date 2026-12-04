@@ -10,7 +10,7 @@ neither the pagination algorithm nor page counts through compensation.
 ## Evidence and source identity
 
 All evidence is under
-[`lab/results/prose-continuation-2026-10-23`](../../lab/results/prose-continuation-2026-10-23/).
+`lab/results/prose-continuation-2026-10-23`.
 HEAD is `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, **uncommitted working tree**.
 `baseline.json`, `baseline-source.json.gz`, `red-source.json.gz`,
 `source-final.json.gz` and `final-validation.json` retain exact dirty stat,

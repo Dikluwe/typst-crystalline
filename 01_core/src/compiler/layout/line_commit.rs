@@ -397,7 +397,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         self.flush_line_with_tail(None);
     }
 
-    pub(super) fn flush_line_with_tail(&mut self, tail: Option<super::paragraph_paint::CloseTail>) {
+    pub(super) fn flush_line_with_tail(
+        &mut self,
+        tail: Option<super::paragraph_paint::CloseTail>,
+    ) {
         let force_outer_singleton =
             std::mem::take(&mut self.wrapped_inline_prefix_line_armed);
         self.flush_line_with_outer_singleton(force_outer_singleton, false, tail);
@@ -1572,8 +1575,9 @@ mod v16_d_tests {
             assert_eq!(l.par_line_counter, expected_count);
             assert_eq!(l.pending_par_line_numbering.len(), expected_numbers);
             assert_eq!(l.pending_segmented_par_line_patterns.len(), expected_candidates);
-            assert!(l.regions.current.current_items.iter().any(|item|
-                matches!(item, FrameItem::Text { text, .. } if text.as_str() == "BODY")));
+            assert!(l.regions.current.current_items.iter().any(
+                |item| matches!(item, FrameItem::Text { text, .. } if text.as_str() == "BODY")
+            ));
         }
     }
 

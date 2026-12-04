@@ -1,6 +1,5 @@
 //! Testes black-box funcionais para smart quotes e exportação PDF.
 
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -11,7 +10,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Self {
-        let path = env::temp_dir().join(format!(
+        let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
             "typst-p1286-{name}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()

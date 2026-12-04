@@ -10,7 +10,7 @@ After migration, equation spacing and numbering also retained an old baseline.
 ## Evidence and source identity
 
 Evidence is retained under
-[`lab/results/math-continuation-2026-10-23`](../../lab/results/math-continuation-2026-10-23/).
+`lab/results/math-continuation-2026-10-23`.
 HEAD is `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, **uncommitted working tree**.
 `baseline.json`, `baseline-source.json.gz`, both RED archives,
 `source-final.json.gz` and `final-validation.json` retain exact source/config,

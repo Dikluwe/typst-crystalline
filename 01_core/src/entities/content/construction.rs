@@ -166,7 +166,13 @@ impl Content {
     pub fn raw(text: impl Into<EcoString>, lang: Option<EcoString>, block: bool) -> Self {
         use crate::entities::elements::raw::{RAW_SET_BLOCK, RAW_SET_LANG};
         let set_fields = RAW_SET_BLOCK | if lang.is_some() { RAW_SET_LANG } else { 0 };
-        Self::Raw(Arc::new(RawElem { options: Default::default(), text: text.into(), lang, block, set_fields }))
+        Self::Raw(Arc::new(RawElem {
+            options: Default::default(),
+            text: text.into(),
+            lang,
+            block,
+            set_fields,
+        }))
     }
     /// `align(alignment, body)` — Modelo D (Lote 7 P322).
     pub fn align(alignment: Align2D, body: Content) -> Self {
@@ -298,7 +304,13 @@ impl Content {
             >,
         >,
     ) -> Self {
-        Self::Terms(Arc::new(TermsElem { items, kind, named, labels: 0, guards: Vec::new() }))
+        Self::Terms(Arc::new(TermsElem {
+            items,
+            kind,
+            named,
+            labels: 0,
+            guards: Vec::new(),
+        }))
     }
     pub fn term_item(term: Content, description: Content) -> Self {
         Self::TermItem(Arc::new(TermItemElem { term, description }))

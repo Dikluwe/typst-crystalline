@@ -1,5 +1,5 @@
 # L0 — wiring/tests/format_svg
-Hash do Código: b9bd6ba4
+Hash do Código: bea8895e
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/format_svg.rs`

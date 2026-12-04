@@ -392,7 +392,13 @@ impl ObservationEq for crate::entities::elements::strong::StrongElem {
 }
 impl ObservationEq for crate::entities::elements::raw::RawElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { text: _, lang: _, block: _, set_fields: _, options: _ } = self;
+        let Self {
+            text: _,
+            lang: _,
+            block: _,
+            set_fields: _,
+            options: _,
+        } = self;
         ObservationRelation::Same
             .and(self.text.observation_relation(&other.text))
             .and(self.lang.observation_relation(&other.lang))
@@ -744,7 +750,13 @@ impl ObservationEq for crate::entities::elements::emph::EmphElem {
 }
 impl ObservationEq for crate::entities::elements::quote::QuoteElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { body: _, attribution: _, block: _, quotes: _, given: _ } = self;
+        let Self {
+            body: _,
+            attribution: _,
+            block: _,
+            quotes: _,
+            given: _,
+        } = self;
         ObservationRelation::Same
             .and(self.body.observation_relation(&other.body))
             .and(self.attribution.observation_relation(&other.attribution))
@@ -1544,7 +1556,8 @@ mod raw_presence_tests {
     fn raw_presence_observation_distinguishes_masks_with_equal_values() {
         for a in [0, RAW_SET_BLOCK, RAW_SET_LANG, RAW_SET_BLOCK | RAW_SET_LANG] {
             for b in [0, RAW_SET_BLOCK, RAW_SET_LANG, RAW_SET_BLOCK | RAW_SET_LANG] {
-                let left = RawElem { options: Default::default(),
+                let left = RawElem {
+                    options: Default::default(),
                     text: "x".into(),
                     lang: None,
                     block: false,

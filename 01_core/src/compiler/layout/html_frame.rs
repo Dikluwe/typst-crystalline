@@ -376,7 +376,8 @@ mod p1493_tests {
 
     #[test]
     fn p1493_layout_detalhado_transporta_place_e_remove_carrier() {
-        let body = Content::Place(Arc::new(PlaceElem { given: 0,
+        let body = Content::Place(Arc::new(PlaceElem {
+            given: 0,
             alignment: Align2D::from_string("top-left"),
             dx: 30.0,
             dy: 20.0,

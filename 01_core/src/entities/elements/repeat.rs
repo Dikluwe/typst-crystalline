@@ -46,7 +46,8 @@ impl Element for RepeatElem {
     where
         F: FnMut(&Content) -> SourceResult<Option<Content>>,
     {
-        Ok(Content::Repeat(Arc::new(RepeatElem { given: self.given,
+        Ok(Content::Repeat(Arc::new(RepeatElem {
+            given: self.given,
             body: self.body.map_content(transform)?,
             gap: self.gap,
             justify: self.justify,
@@ -57,7 +58,8 @@ impl Element for RepeatElem {
     where
         F: FnMut(&str) -> String,
     {
-        Content::Repeat(Arc::new(RepeatElem { given: self.given,
+        Content::Repeat(Arc::new(RepeatElem {
+            given: self.given,
             body: self.body.map_text(transform),
             gap: self.gap,
             justify: self.justify,
@@ -70,7 +72,8 @@ mod tests {
     use super::*;
 
     fn ex() -> RepeatElem {
-        RepeatElem { given: 0,
+        RepeatElem {
+            given: 0,
             body: Content::text("ab"),
             gap: Some(Length::pt(2.0)),
             justify: true,
@@ -85,7 +88,13 @@ mod tests {
     #[test]
     fn is_empty_delega_ao_body() {
         assert!(!ex().is_empty());
-        assert!(RepeatElem { given: 0, body: Content::Empty, gap: None, justify: false }.is_empty());
+        assert!(RepeatElem {
+            given: 0,
+            body: Content::Empty,
+            gap: None,
+            justify: false
+        }
+        .is_empty());
     }
 
     #[test]

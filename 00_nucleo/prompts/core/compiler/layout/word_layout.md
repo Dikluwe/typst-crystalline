@@ -1,5 +1,5 @@
 # L0 — word_layout
-Hash do Código: f8abf52d
+Hash do Código: 090efae7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-prefix-admission.toml sha256:b556a9f22e29d478ae1afac3e31427aeea3fa58f44a4aa04e46c86b90fb5779c

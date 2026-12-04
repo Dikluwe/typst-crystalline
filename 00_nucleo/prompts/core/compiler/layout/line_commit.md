@@ -1,5 +1,5 @@
 # L0 — line commit
-Hash do Código: d3403be7
+Hash do Código: 98793d38
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b

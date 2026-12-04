@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/quote` — `QuoteElem`
-Hash do Código: d072186b
+Hash do Código: 60f27d08
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/quote.rs`

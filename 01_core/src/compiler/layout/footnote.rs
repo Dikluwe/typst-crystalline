@@ -585,8 +585,11 @@ fn carrier_candidate(
         let Content::Footnote(note) = part else {
             return None;
         };
-        return (has_text && admission_text(&note.body))
-            .then_some((&parts[..index], note.as_ref(), location));
+        return (has_text && admission_text(&note.body)).then_some((
+            &parts[..index],
+            note.as_ref(),
+            location,
+        ));
     }
     None
 }
@@ -637,8 +640,8 @@ pub(super) fn preflight_carrier<M: FontMetrics, S: ImageSizer>(
     let n = location
         .and_then(|loc| l.introspector.flat_counter_at(&key, loc))
         .unwrap_or(1);
-    let marker_text = format_counter(&[n], numbering(note, &l.chain))
-        .unwrap_or_else(|| n.to_string());
+    let marker_text =
+        format_counter(&[n], numbering(note, &l.chain)).unwrap_or_else(|| n.to_string());
     let mut script = style.clone();
     script.superscript = true;
     script.size = l
@@ -651,7 +654,9 @@ pub(super) fn preflight_carrier<M: FontMetrics, S: ImageSizer>(
     }
     let marker = Content::superscript(Content::text(marker_text));
     let entry = entry_settings(l);
-    let Some(separator_height) = entry.separator_height else { return };
+    let Some(separator_height) = entry.separator_height else {
+        return;
+    };
     let prefix = entry_prefix(marker, style.size.0, entry.indent);
     let height = {
         let metrics: &dyn FontMetrics = &l.metrics;

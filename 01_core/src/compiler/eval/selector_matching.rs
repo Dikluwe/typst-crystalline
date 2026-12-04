@@ -9,10 +9,10 @@
 //! 1011 conforme ADR-0109 (atomização — forma B, free function no arquivo da
 //! unidade).
 
-use crate::entities::elements::shape::ShapeOrigin;
 use crate::entities::content::Content;
-use crate::entities::elements::terms::ListKind;
 use crate::entities::element_kind::ElementKind;
+use crate::entities::elements::shape::ShapeOrigin;
+use crate::entities::elements::terms::ListKind;
 use crate::entities::func::Func;
 use crate::entities::selector::Selector as QuerySelector;
 use crate::entities::show::{NodeKind, Selector};
@@ -437,15 +437,15 @@ pub(crate) fn native_element_matches(content: &Content, function: &Func) -> bool
         // The antecedent erased constructor identity in these representations.
         // P1339 does not infer square/rect, circle/ellipse or transforms from geometry.
         Content::Shape(shape) => match shape.origin {
-                ShapeOrigin::Geometry => false,
-                ShapeOrigin::Rect => native!(native_rect),
-                ShapeOrigin::Square => native!(native_square),
-                ShapeOrigin::Circle => native!(native_circle),
-                ShapeOrigin::Ellipse => native!(native_ellipse),
-                ShapeOrigin::Line => native!(native_line),
-                ShapeOrigin::Polygon => native!(native_polygon),
-                ShapeOrigin::Curve => native!(native_curve),
-            },
+            ShapeOrigin::Geometry => false,
+            ShapeOrigin::Rect => native!(native_rect),
+            ShapeOrigin::Square => native!(native_square),
+            ShapeOrigin::Circle => native!(native_circle),
+            ShapeOrigin::Ellipse => native!(native_ellipse),
+            ShapeOrigin::Line => native!(native_line),
+            ShapeOrigin::Polygon => native!(native_polygon),
+            ShapeOrigin::Curve => native!(native_curve),
+        },
         Content::Transform(e) => match e.operation {
             crate::entities::elements::transform::TransformOperation::Matrix(_) => false,
             crate::entities::elements::transform::TransformOperation::Move { .. } => {
@@ -453,10 +453,14 @@ pub(crate) fn native_element_matches(content: &Content, function: &Func) -> bool
             }
             crate::entities::elements::transform::TransformOperation::Rotate {
                 ..
-            } => native!(native_rotate),
+            } => {
+                native!(native_rotate)
+            }
             crate::entities::elements::transform::TransformOperation::Scale {
                 ..
-            } => native!(native_scale),
+            } => {
+                native!(native_scale)
+            }
             crate::entities::elements::transform::TransformOperation::Skew { .. } => {
                 native!(native_skew)
             }

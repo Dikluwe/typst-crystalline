@@ -167,8 +167,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
                     page_numbering,
                     Some(crate::entities::numbering::Numbering::Func(_))
                 ) {
-                    if let Some(content) =
-                        self.exact_runtime_page_store().visible_numbering_for_page(page).cloned()
+                    if let Some(content) = self
+                        .exact_runtime_page_store()
+                        .visible_numbering_for_page(page)
+                        .cloned()
                     {
                         marginal_items.extend(page_running::realized_numbering_layer(
                             &mut self,

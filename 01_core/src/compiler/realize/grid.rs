@@ -52,7 +52,12 @@ pub(super) fn cell_value(
 }
 
 /// Applies a per-cell value to a grid cell that does not set it itself.
-fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> SourceResult<()> {
+fn apply(
+    cell: &mut GridCellElem,
+    name: &str,
+    value: &Value,
+    own: bool,
+) -> SourceResult<()> {
     let span = crate::entities::span::Span::detached();
     let error = |expected: &[&str]| {
         vec![crate::compiler::stdlib::found_diag(span, expected, value)]
@@ -96,10 +101,11 @@ fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> Sourc
             _ => return Err(error(&["alignment", "auto"])),
         },
         "inset" if cell.inset.is_none() => {
-            let sides = crate::entities::elements::table_cell::TableCellProperties::style_inset(
-                value,
-            )
-            .ok_or_else(|| error(&["relative length", "dictionary"]))?;
+            let sides =
+                crate::entities::elements::table_cell::TableCellProperties::style_inset(
+                    value,
+                )
+                .ok_or_else(|| error(&["relative length", "dictionary"]))?;
             let zero = crate::entities::layout_types::Length::ZERO;
             cell.inset = Some(crate::entities::sides::Sides::new(
                 sides.left.unwrap_or(zero),
@@ -115,9 +121,10 @@ fn apply(cell: &mut GridCellElem, name: &str, value: &Value, own: bool) -> Sourc
 
 /// The positional children of a grid in source order, as the constructor took them.
 fn children(e: &GridElem) -> Vec<Value> {
-    let order = e.source_order.clone().unwrap_or_else(|| {
-        (0..e.cells.len()).map(GridChildOrder::Cell).collect()
-    });
+    let order = e
+        .source_order
+        .clone()
+        .unwrap_or_else(|| (0..e.cells.len()).map(GridChildOrder::Cell).collect());
     order
         .iter()
         .filter_map(|item| match item {
@@ -141,7 +148,9 @@ pub(super) fn prepare(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
-    let Some(spec) = &e.spec else { return Ok(Content::Grid(Arc::new(e.clone()))) };
+    let Some(spec) = &e.spec else {
+        return Ok(Content::Grid(Arc::new(e.clone())));
+    };
     let mut args = Args::positional(children(e));
     let mut declared = false;
     for name in crate::compiler::stdlib::GRID_PROPERTIES {

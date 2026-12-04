@@ -28,8 +28,8 @@ pub(super) use binding::{
 pub(crate) use field_access::eval_content_method_at;
 pub(super) use field_access::{
     check_module_field_feature, eval_field_access, eval_field_access_with_target,
-    eval_value_field_access, field_callee_error, get_rule_callee_error, module_field_gate, value_scope,
-    warn_deprecated_symbol_binding, NoScope,
+    eval_value_field_access, field_callee_error, get_rule_callee_error,
+    module_field_gate, value_scope, warn_deprecated_symbol_binding, NoScope,
 };
 pub(crate) use field_access::{
     eval_content_method, eval_introspected_content_method_at,

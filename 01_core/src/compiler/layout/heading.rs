@@ -45,7 +45,9 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let declared = |edge: &str| {
         [edge, "heading.block.spacing"].into_iter().find_map(|key| {
             match layouter.chain.custom(key) {
-                Some(Value::Length(length)) => Some(length.resolve_pt(heading_size.val())),
+                Some(Value::Length(length)) => {
+                    Some(length.resolve_pt(heading_size.val()))
+                }
                 _ => None,
             }
         })
@@ -202,7 +204,9 @@ mod a2_margin_priority_tests {
         l.chain = l.chain.push_custom("par.spacing", Value::Length(Length::pt(ambient)));
         let original_size = l.style.size;
         if !initial {
-            let block = crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            let block = crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("BEFORE"),
                 width: None,
                 height: None,
@@ -375,7 +379,10 @@ mod readiness_flow_tests {
         }
         assert!((positions[1][0] - positions[0][0]).abs() < 1e-8);
         for index in [1, 2] {
-            assert!((positions[1][index]-positions[0][index]-10.0).abs()<1e-8,"inset must advance nested and following titles exactly once: {positions:?}");
+            assert!(
+                (positions[1][index] - positions[0][index] - 10.0).abs() < 1e-8,
+                "inset must advance nested and following titles exactly once: {positions:?}"
+            );
         }
     }
 

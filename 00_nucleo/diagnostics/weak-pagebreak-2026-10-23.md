@@ -13,17 +13,17 @@ hashes, commands, observers and executable hashes are in the receipts below.
 The source archives include untracked productive inputs; HEAD alone cannot
 reproduce these binaries.
 
-- [Initial baseline and build linkage](../../lab/results/weak-pagebreak-2026-10-23/provenance-index.json).
+- Initial baseline and build linkage (`lab/results/weak-pagebreak-2026-10-23/provenance-index.json`).
   Both frozen executable hashes and every build input matched the handoff receipt
   before changes. Before probes use those frozen executables; their launch-tree
   stat is not a replacement for the executable's archived build source.
-- [Initial bilateral measurements](../../lab/results/weak-pagebreak-2026-10-23/before-boundaries/receipt.json).
-- [First candidate build, source state and failed textual gate](../../lab/results/weak-pagebreak-2026-10-23/validation.json),
-  with [source archive](../../lab/results/weak-pagebreak-2026-10-23/final-source.json.gz).
-- [Refuting controls](../../lab/results/weak-pagebreak-2026-10-23/edge-after/receipt.json)
-  and [unpainted-material controls](../../lab/results/weak-pagebreak-2026-10-23/unpainted-before/receipt.json).
-- [Final candidate and checks](../../lab/results/weak-pagebreak-2026-10-23/final-validation.json),
-  with [complete measured source archive](../../lab/results/weak-pagebreak-2026-10-23/source-final.json.gz).
+- Initial bilateral measurements (`lab/results/weak-pagebreak-2026-10-23/before-boundaries/receipt.json`).
+- First candidate build, source state and failed textual gate (`lab/results/weak-pagebreak-2026-10-23/validation.json`),
+  with source archive (`lab/results/weak-pagebreak-2026-10-23/final-source.json.gz`).
+- Refuting controls (`lab/results/weak-pagebreak-2026-10-23/edge-after/receipt.json`)
+  and unpainted-material controls (`lab/results/weak-pagebreak-2026-10-23/unpainted-before/receipt.json`).
+- Final candidate and checks (`lab/results/weak-pagebreak-2026-10-23/final-validation.json`),
+  with complete measured source archive (`lab/results/weak-pagebreak-2026-10-23/source-final.json.gz`).
   The final worker checks that its input hashes remain unchanged throughout.
 
 The unchanged vanilla oracle is commit
@@ -61,8 +61,8 @@ A PageRun boundary can only consume a following break while it remains empty.
 
 A further actual-source query refuted page counts alone: terminal metadata after
 a weak break still reported provisional page2 in a one-page document. The
-[position receipt](../../lab/results/weak-pagebreak-2026-10-23/positions-final/receipt.json)
-and [terminal RED](../../lab/results/weak-pagebreak-2026-10-23/terminal-red.log)
+position receipt (`lab/results/weak-pagebreak-2026-10-23/positions-final/receipt.json`)
+and terminal RED (`lab/results/weak-pagebreak-2026-10-23/terminal-red.log`)
 retain that failure. The position owner now projects only the actual pending
 private captures of an omitted terminal successor to the final effective page's
 end, preserving identity/latest-write policy and sealing. It does not clamp maps
@@ -77,9 +77,9 @@ signatures, default modes and pipeline phases are unchanged.
 ## Validation and preserved failures
 
 The original new tests failed semantically before implementation
-([RED](../../lab/results/weak-pagebreak-2026-10-23/red.log)). The unpainted/parity
+(RED (`lab/results/weak-pagebreak-2026-10-23/red.log`)). The unpainted/parity
 refuters were also made into failing tests before their correction
-([second RED](../../lab/results/weak-pagebreak-2026-10-23/unpainted-red2.log)).
+(second RED (`lab/results/weak-pagebreak-2026-10-23/unpainted-red2.log`)).
 An intervening Rust fixture quoting error is retained separately as a compilation
 failure and is not counted as semantic RED.
 
@@ -92,10 +92,10 @@ parity or normalize that failure away. The final receipt lists full-text
 exceptions explicitly while checking every other page's text against vanilla.
 
 The final candidate matches page count and per-page membership in 60 distinct
-cases across [original controls](../../lab/results/weak-pagebreak-2026-10-23/after-sealed/receipt.json),
-[boundary controls](../../lab/results/weak-pagebreak-2026-10-23/edge-sealed/receipt.json)
-[unpainted controls](../../lab/results/weak-pagebreak-2026-10-23/unpainted-sealed/receipt.json)
-and [terminal position controls](../../lab/results/weak-pagebreak-2026-10-23/positions-sealed/receipt.json).
+cases across original controls (`lab/results/weak-pagebreak-2026-10-23/after-sealed/receipt.json`),
+boundary controls (`lab/results/weak-pagebreak-2026-10-23/edge-sealed/receipt.json`)
+unpainted controls (`lab/results/weak-pagebreak-2026-10-23/unpainted-sealed/receipt.json`)
+and terminal position controls (`lab/results/weak-pagebreak-2026-10-23/positions-sealed/receipt.json`).
 Repeated Context/multipage controls across workers are counted once. Full
 per-page extracted text matches in 58 cases; the two note-marker exceptions
 above remain explicit. The multipage document changes from 21 to 20 pages,
@@ -103,7 +103,7 @@ Context from 11 to 10, and direct/loop/newline controls from 2 to 1, matching th
 oracle. Strong breaks, parity intermediates, explicit empty pages and admitted
 unpainted content remain present.
 
-[Geometry observations](../../lab/results/weak-pagebreak-2026-10-23/geometry.json)
+Geometry observations (`lab/results/weak-pagebreak-2026-10-23/geometry.json`)
 compare baseline/candidate PDF boxes only on prefix pages with identical text.
 The maximum observed coordinate delta is 0 pt, including every retained page of
 the multipage/Context/note fixtures. This is preservation evidence for this
@@ -112,7 +112,7 @@ existing strict PDF gate.
 
 The final workspace and doctest run reports **9,825 passed, 0 failed and seven
 existing ignored tests**: 9,574 domain/infra, 246 wiring and five doctests. The
-[command receipts](../../lab/results/weak-pagebreak-2026-10-23/validation/validation-commands.json)
+command receipts (`lab/results/weak-pagebreak-2026-10-23/validation/validation-commands.json`)
 and per-command logs bind these results to the same source state and intervals.
 Nine new semantic regressions pass. Full workspace/all-targets builds, strict
 Clippy (`-D warnings -D unfulfilled_lint_expectations`), rustdoc (`-D warnings`),
@@ -121,11 +121,11 @@ and reverse lineage all pass. Full crystalline-lint reports zero errors and
 warnings; existing informational observations are retained. Source inputs were
 unchanged across validation.
 
-[Completion receipt](../../lab/results/weak-pagebreak-2026-10-23/completion.json)
+Completion receipt (`lab/results/weak-pagebreak-2026-10-23/completion.json`)
 binds all outcomes. The frozen corrected executable is
-[`tekt-debug`](../../lab/results/weak-pagebreak-2026-10-23/tekt-debug), SHA-256
+`lab/results/weak-pagebreak-2026-10-23/tekt-debug`, SHA-256
 `a05d2aeb2eb09a23efc08c6fbd216112e8fdd8cdda9164b67bfc06c5a058d45c`.
-The [patch against the original dirty baseline](../../lab/results/weak-pagebreak-2026-10-23/change-vs-dirty-baseline.patch)
+The patch against the original dirty baseline (`lab/results/weak-pagebreak-2026-10-23/change-vs-dirty-baseline.patch`)
 is limited to eleven productive consumers and their eleven L0 owners. No commit
 or push was made. Batch B / D2 (checked init notification writes) is next. No benchmark
 threshold, oracle, assertion, warning or original receipt is weakened. An initial

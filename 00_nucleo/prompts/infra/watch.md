@@ -1,5 +1,5 @@
 # L0 — Filesystem watch capability and local preview server
-Hash do Código: ba52f5a3
+Hash do Código: 0756258e
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/watch.rs`

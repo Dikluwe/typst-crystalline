@@ -371,9 +371,7 @@ fn nested_rules_fail_with_exact_diagnostic_and_publish_no_artifact() {
     let containers = [
         (
             "block",
-            format!(
-                "{PAGE_1PT}#block[#set format.png(ppi: 72)\n{OPAQUE_1PT}]\n"
-            ),
+            format!("{PAGE_1PT}#block[#set format.png(ppi: 72)\n{OPAQUE_1PT}]\n"),
         ),
         (
             "box",
@@ -470,14 +468,23 @@ fn p1465_successor_html_is_feature_gated_from_format_namespace() {
 const THREE_PAGES: &str =
     "#set page(width: 20pt, height: 20pt, margin: 0pt)\na\n#pagebreak()\nb\n#pagebreak()\nc\n";
 
-fn compile_to(label: &str, source: &str, output: &str, extra: &[&str]) -> (TempDir, ProcessResult) {
+fn compile_to(
+    label: &str,
+    source: &str,
+    output: &str,
+    extra: &[&str],
+) -> (TempDir, ProcessResult) {
     let temp = TempDir::new(label);
     let input = temp.path.join("main.typ");
     fs::write(&input, source).unwrap();
     let mut args = vec![
         OsString::from("compile"),
         input.as_os_str().to_os_string(),
-        if output == "-" { OsString::from("-") } else { temp.path.join(output).into_os_string() },
+        if output == "-" {
+            OsString::from("-")
+        } else {
+            temp.path.join(output).into_os_string()
+        },
         OsString::from("--format"),
         OsString::from("png"),
     ];
@@ -512,10 +519,9 @@ fn multi_page_png_follows_the_page_template() {
             assert!(png_dimensions(&bytes).is_ok(), "{name}");
         }
     }
-    let twelve = format!(
-        "#set page(width: 20pt, height: 20pt, margin: 0pt)\n#for i in range(12) [#i #pagebreak(weak: true)]\n"
-    );
-    let (temp, process) = compile_to("png-padded", &twelve, "d-{0p}.png", &[]);
+    let twelve =
+        "#set page(width: 20pt, height: 20pt, margin: 0pt)\n#for i in range(12) [#i #pagebreak(weak: true)]\n";
+    let (temp, process) = compile_to("png-padded", twelve, "d-{0p}.png", &[]);
     assert!(process.success, "{}", process.stderr);
     let names = written(&temp);
     assert_eq!(names.len(), 12);
@@ -533,12 +539,17 @@ fn multi_page_png_needs_a_template_or_a_single_page() {
     assert!(written(&temp).is_empty());
     let (_temp, process) = compile_to("png-stdout", THREE_PAGES, "-", &[]);
     assert_eq!(process.code, Some(1));
-    assert!(process.stderr.contains("cannot export multiple images to stdout"), "{}", process.stderr);
+    assert!(
+        process.stderr.contains("cannot export multiple images to stdout"),
+        "{}",
+        process.stderr
+    );
     let one = "#set page(width: 20pt, height: 20pt, margin: 0pt)\na\n";
     let (temp, process) = compile_to("png-single", one, "s.png", &[]);
     assert!(process.success && written(&temp) == ["s.png"], "{}", process.stderr);
     let (temp, process) = compile_to("png-single-template", one, "s-{p}.png", &[]);
     assert!(process.success && written(&temp) == ["s-1.png"], "{}", process.stderr);
-    let (temp, process) = compile_to("png-one-of-three", THREE_PAGES, "m.png", &["--pages", "2"]);
+    let (temp, process) =
+        compile_to("png-one-of-three", THREE_PAGES, "m.png", &["--pages", "2"]);
     assert!(process.success && written(&temp) == ["m.png"], "{}", process.stderr);
 }

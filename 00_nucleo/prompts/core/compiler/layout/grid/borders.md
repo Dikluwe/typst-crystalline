@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/borders
-Hash do Código: e920ecf6
+Hash do Código: 8212d857
 
 
 Núcleos Tekt:

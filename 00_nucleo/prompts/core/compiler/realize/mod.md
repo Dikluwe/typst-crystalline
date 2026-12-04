@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: 308bd86e
+Hash do Código: 354c547b
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.

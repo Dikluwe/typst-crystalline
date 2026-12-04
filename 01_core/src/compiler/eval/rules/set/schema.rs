@@ -958,7 +958,7 @@ fn fold_stroke(older: Option<&Value>, newer: Value) -> Value {
             Value::Stroke(std::sync::Arc::new(
                 crate::entities::elements::table_cell::TableCellProperties::fold_stroke(
                     &top,
-                    Some(&base),
+                    Some(base),
                 ),
             ))
         }
@@ -1123,7 +1123,7 @@ fn features(value: &Value) -> Value {
 
 fn font(value: &Value) -> Value {
     let lower = |item: &Value| match item {
-        Value::Str(name) => Value::Str(name.to_lowercase().into()),
+        Value::Str(name) => Value::Str(name.to_lowercase()),
         other => other.clone(),
     };
     match value {

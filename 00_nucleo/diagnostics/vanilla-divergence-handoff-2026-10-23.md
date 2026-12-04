@@ -139,8 +139,8 @@ remain explicit and this is not a claim of global parity.
 
 ## Evidence and exact baseline
 
-The [comparison report](../../lab/results/tekt-vs-vanilla-2026-10-23/README.md)
-and [combined receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/completion.json)
+The comparison report (`lab/results/tekt-vs-vanilla-2026-10-23/README.md`)
+and combined receipt (`lab/results/tekt-vs-vanilla-2026-10-23/completion.json`)
 are the source of the observations below. These are bounded findings, not an
 exhaustive inventory of Typst functionality or a global parity percentage.
 
@@ -156,8 +156,8 @@ exhaustive inventory of Typst functionality or a global parity percentage.
   tree `cac836c07e4dec2a89219370428292393a3216b5`.
 - Build interval: 2026-10-23 13:18:55–13:32:29 UTC. Exact timestamps,
   changed-file list (`git diff HEAD --stat`), source/L0/config hashes, toolchain
-  and recipe are in the [build receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/candidate-build/receipt.json).
-  The [compressed source archive](../../lab/results/tekt-vs-vanilla-2026-10-23/candidate-build/source-state.json.gz)
+  and recipe are in the build receipt (`lab/results/tekt-vs-vanilla-2026-10-23/candidate-build/receipt.json`).
+  The compressed source archive (`lab/results/tekt-vs-vanilla-2026-10-23/candidate-build/source-state.json.gz`)
   preserves the measured files. Later measurements retain their own UTC intervals
   and state checks in their receipts.
 
@@ -201,10 +201,10 @@ The multipage fixture produces 21 versus 20 pages; the Context fixture produces
 A 20-iteration control with no final break produces 20 pages in all three binaries.
 This rules out a release-only or newline-only explanation.
 
-Evidence: [follow-up receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/render-followups/receipt.json),
-[minimal fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/render-followups/weak-direct.typ),
-[multipage fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/multipage.typ),
-[Context fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/context.typ).
+Evidence: follow-up receipt (`lab/results/tekt-vs-vanilla-2026-10-23/render-followups/receipt.json`),
+minimal fixture (`lab/results/tekt-vs-vanilla-2026-10-23/render-followups/weak-direct.typ`),
+multipage fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/multipage.typ`),
+Context fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/context.typ`).
 
 **Source evidence, not a complete causal diagnosis:**
 `01_core/src/compiler/layout/pagebreak.rs` requests a transition without inspecting
@@ -229,7 +229,7 @@ Pinned vanilla exits 0 in this probe because its success messages use stderr.
 The channel difference must remain explicit; this is a Tekt robustness defect,
 not evidence that vanilla provides checked stdout here.
 
-Evidence: [CLI receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/robustness-cli/receipt.json),
+Evidence: CLI receipt (`lab/results/tekt-vs-vanilla-2026-10-23/robustness-cli/receipt.json`),
 case `kind=product`, `name=init-success`, `failing_channel=stdout`;
 measured 13:37:10.609789–13:37:10.612956 UTC.
 The receipt includes exact argv, local template, environment, messages and
@@ -263,7 +263,7 @@ to stderr as an incidental workaround: the current L0 preserves stdout.
 and explicit remaining certificate limits. The measurements below are the
 original pre-correction evidence.
 
-**Measured:** [prose fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/prose.typ)
+**Measured:** prose fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/prose.typ`)
 produces 12 pages and 1,800 extracted words in both binaries, but their per-page
 word membership differs. First eight page word counts:
 
@@ -273,8 +273,8 @@ Vanilla: 159 153 152 152 152 153 159 159
 ```
 
 The page-5 renders visibly differ:
-[Tekt](../../lab/results/tekt-vs-vanilla-2026-10-23/benchmark/prose/tekt-raster-05.png),
-[vanilla](../../lab/results/tekt-vs-vanilla-2026-10-23/benchmark/prose/vanilla-raster-05.png).
+Tekt (`lab/results/tekt-vs-vanilla-2026-10-23/benchmark/prose/tekt-raster-05.png`),
+vanilla (`lab/results/tekt-vs-vanilla-2026-10-23/benchmark/prose/vanilla-raster-05.png`).
 Debug and release agree in the follow-up receipt. This is continuation/layout
 debt, not a demonstrated loss of total text.
 
@@ -300,7 +300,7 @@ the implementation.
 complete line/page membership, glyph/rule geometry and explicit limits. The
 measurements below remain the original pre-correction evidence.
 
-**Measured:** [math fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/math.typ)
+**Measured:** math fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/math.typ`)
 repeats 35 expressions under the same page/font settings. Both binaries produce
 six pages and 525 extracted words. Expression membership differs:
 
@@ -326,7 +326,7 @@ leading and rollback controls. Do not compensate by a fixed per-page offset.
 
 ## E / D5 — 16 public symbol/text carrier differences
 
-**Measured:** the [symbol log](../../lab/results/tekt-vs-vanilla-2026-10-23/symbols.log)
+**Measured:** the symbol log (`lab/results/tekt-vs-vanilla-2026-10-23/symbols.log`)
 records 198 probes: 146 MATCH, 16 TEXT_MATCH_CARRIER_DIFF and 36 EXTENSION.
 For these 16 expressions, glyph text matches but the public content carrier
 differs (`text` versus vanilla `symbol`):
@@ -370,10 +370,10 @@ predeclared PDF word/page-bound tolerance of 0.001 pt. Maximum deltas are
 its ten SVG glyph origins agree to approximately 1e-9 pt. Table's raster
 observations also retain differences and need their own explanation.
 
-Evidence: [benchmark receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/benchmark/receipt.json),
-[follow-up receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/render-followups/receipt.json),
-[Hello fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/hello.typ),
-[Table fixture](../../lab/results/tekt-vs-vanilla-2026-10-23/corpus/table.typ).
+Evidence: benchmark receipt (`lab/results/tekt-vs-vanilla-2026-10-23/benchmark/receipt.json`),
+follow-up receipt (`lab/results/tekt-vs-vanilla-2026-10-23/render-followups/receipt.json`),
+Hello fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/hello.typ`),
+Table fixture (`lab/results/tekt-vs-vanilla-2026-10-23/corpus/table.typ`).
 
 **Unknown:** whether PDF font widths/serialization and derived text boxes explain
 each discrepancy, or actual geometry also differs. Low-resolution painting
@@ -398,7 +398,7 @@ fresh-process peak measurements, not proof of a leak or universal memory use.
 
 Original executable sizes are 61.84/49.85 MiB. Stripping only disposable copies
 of both gives 52.91/49.85 MiB, approximately 6.1% larger for Tekt. See the
-[size receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/binary-size.json).
+size receipt (`lab/results/tekt-vs-vanilla-2026-10-23/binary-size.json`).
 The build recipes differ in LTO/codegen settings; architecture is not a proven
 cause of either result.
 
@@ -421,7 +421,7 @@ original handoff measurement, not the new accepted release.
 Warning probe
 ```
 
-Evidence: [stdio/watch receipt](../../lab/results/tekt-vs-vanilla-2026-10-23/robustness-stdio-watch/receipt.json),
+Evidence: stdio/watch receipt (`lab/results/tekt-vs-vanilla-2026-10-23/robustness-stdio-watch/receipt.json`),
 case `compile-warning-stdout-full`. Exact argv, cwd, warnings and environment
 are retained. No root `-` output file was created in the measured probe.
 

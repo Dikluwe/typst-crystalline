@@ -43,22 +43,22 @@ A execução da integração foi autorizada pelo usuário após esta consolidaç
 | ID | Hipótese/escopo encerrado | Resultado e motivo de encerramento | Evidência |
 |---|---|---|---|
 | C02 | Reduzir custo das consultas de frescor sem retirar provas. | Ganho local não demonstra aceleração geral; manter somente a atribuição histórica. | [resultado](code-performance-tests-2026-11-05.md) |
-| C04 | Amortizar hashes preparando a identidade de estilos. | Benefício específico com eixos; preparo adiciona trabalho em estilos alternados. Não integrar como política geral. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-pipeline-style-reuse-lab/README.md) |
-| C05 | Reusar buffers com reset completo. | Menos alocações não qualifica custo de reset e retenção. Encerrar o candidato atual. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-reuse-lab/README.md) |
-| C08 | Mover mapas da tentativa já rejeitada. | Reduz alocações, sem melhora geral de CPU/pico. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c08-map-transfer-comparison-lab/relatorio.md) |
-| C09 | Substituir snapshots por journal LIFO e compactar ordens. | Troca snapshots por histórico retido; compactação acrescenta realocações. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-order-compact-comparison-lab/relatorio.md) |
-| C10 | Reusar scratch exclusivamente dentro de try_parts. | Redução de alocações sem ganho consistente de CPU/pico global. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-scratch-per-batch-comparison-lab/relatorio.md) |
-| C11 | Reservar um elemento nos pequenos Vecs de preparo. | Economia localizada com crescimento adicional em outros casos. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-capacity-one-comparison-lab/relatorio.md) |
-| C16 | Construir visões por metadados e reservar seus destinos. | Reduções locais de cópias/pico; CPU inconclusiva. Não está aprovado para integração. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-reserved-views-lab/README.md) |
-| C17 | Congelar uma árvore por arquivo com índices u32. | Descartar o protótipo: conversão/pico/retenção por folha pioram. Não refuta toda representação por índices. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c17-frozen-tree-lab/README.md) |
-| C18 | Evitar concatenação recursiva onde callers reais a justifiquem. | Atribuição feita; alternativa ainda não justificada pelo uso real. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c18-cst-text-attribution-lab/README.md) |
-| C20 | Emitir texto/atributo em uma única String. | Benefício em cargas Crystalline densas; não consistente nos demais modos e cargas. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-single-string-comparison-lab/README.md) |
-| C21 | Eliminar encode/decode intermediário na composição PNG. | Não encontrado caller produtivo da composição investigada; fora da fila. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c21-png-composition-attribution-lab/README.md) |
+| C04 | Amortizar hashes preparando a identidade de estilos. | Benefício específico com eixos; preparo adiciona trabalho em estilos alternados. Não integrar como política geral. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-pipeline-style-reuse-lab/README.md`) |
+| C05 | Reusar buffers com reset completo. | Menos alocações não qualifica custo de reset e retenção. Encerrar o candidato atual. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-reuse-lab/README.md`) |
+| C08 | Mover mapas da tentativa já rejeitada. | Reduz alocações, sem melhora geral de CPU/pico. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c08-map-transfer-comparison-lab/relatorio.md`) |
+| C09 | Substituir snapshots por journal LIFO e compactar ordens. | Troca snapshots por histórico retido; compactação acrescenta realocações. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-order-compact-comparison-lab/relatorio.md`) |
+| C10 | Reusar scratch exclusivamente dentro de try_parts. | Redução de alocações sem ganho consistente de CPU/pico global. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-scratch-per-batch-comparison-lab/relatorio.md`) |
+| C11 | Reservar um elemento nos pequenos Vecs de preparo. | Economia localizada com crescimento adicional em outros casos. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-capacity-one-comparison-lab/relatorio.md`) |
+| C16 | Construir visões por metadados e reservar seus destinos. | Reduções locais de cópias/pico; CPU inconclusiva. Não está aprovado para integração. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-reserved-views-lab/README.md`) |
+| C17 | Congelar uma árvore por arquivo com índices u32. | Descartar o protótipo: conversão/pico/retenção por folha pioram. Não refuta toda representação por índices. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c17-frozen-tree-lab/README.md`) |
+| C18 | Evitar concatenação recursiva onde callers reais a justifiquem. | Atribuição feita; alternativa ainda não justificada pelo uso real. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c18-cst-text-attribution-lab/README.md`) |
+| C20 | Emitir texto/atributo em uma única String. | Benefício em cargas Crystalline densas; não consistente nos demais modos e cargas. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-single-string-comparison-lab/README.md`) |
+| C21 | Eliminar encode/decode intermediário na composição PNG. | Não encontrado caller produtivo da composição investigada; fora da fila. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c21-png-composition-attribution-lab/README.md`) |
 | C24 | Persistir catálogo respeitando frescor e versão. | Fora do contrato atual; adiado, não experimento refutado. | [resultado](code-performance-candidates-2026-11-05.md#c24--persistência-do-catálogo-em-disco-p3) |
-| C26 | Evitar thrashing mantendo limites da sessão. | Thrashing atribuído; não há política alternativa qualificada para integração. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c26-source-session-attribution-lab/medidas.md) |
-| C27 | Emprestar texto e preparar índices de diagnósticos sob demanda. | Cópias atribuídas; alternativa ainda não comparada. Não tratar como ganho demonstrado. | [resultado](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c27-diagnostic-attribution-lab/medidas.md) |
+| C26 | Evitar thrashing mantendo limites da sessão. | Thrashing atribuído; não há política alternativa qualificada para integração. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c26-source-session-attribution-lab/medidas.md`) |
+| C27 | Emprestar texto e preparar índices de diagnósticos sob demanda. | Cópias atribuídas; alternativa ainda não comparada. Não tratar como ganho demonstrado. | resultado (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c27-diagnostic-attribution-lab/medidas.md`) |
 
-O rollback do Vec transacional de shaping também fica arquivado como tentativa separada: C07 integrado não autoriza eliminar todos os Vecs. Hipótese: evitar o Vec transacional emitindo com rollback e controlar capacidade após recusa. Resultado/motivo: a política atual não foi qualificada para integração; preservar None versus sucesso vazio e os custos de retenção/realocação. Evidências: [transação](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/shaping-transaction-lab/) e [capacidade após rollback](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/shaping-rollback-capacity-lab/).
+O rollback do Vec transacional de shaping também fica arquivado como tentativa separada: C07 integrado não autoriza eliminar todos os Vecs. Hipótese: evitar o Vec transacional emitindo com rollback e controlar capacidade após recusa. Resultado/motivo: a política atual não foi qualificada para integração; preservar None versus sucesso vazio e os custos de retenção/realocação. Evidências: transação (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/shaping-transaction-lab/`) e capacidade após rollback (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/shaping-rollback-capacity-lab/`).
 
 ## Destino das oito ideias
 
@@ -81,53 +81,53 @@ Não foi feita exclusão física de artefatos externos nem reversão do checkout
 
 ## Evidências dos labs
 
-- [c04-key-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-key-attribution-lab/README.md)
-- [c04-pipeline-style-reuse-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-pipeline-style-reuse-lab/README.md)
-- [c04-prepared-style-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-prepared-style-comparison-lab/README.md)
-- [c05-buffer-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-attribution-lab/README.md)
-- [c05-buffer-reuse-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-reuse-lab/README.md)
-- [c06-glyph-copy-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c06-glyph-copy-attribution-lab/README.md)
-- [c06-immutable-glyphs-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c06-immutable-glyphs-comparison-lab/README.md)
-- [c08-map-transfer-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c08-map-transfer-comparison-lab/relatorio.md)
-- [c09-admissions-journal-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-admissions-journal-comparison-lab/relatorio.md)
-- [c09-checkpoint-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-checkpoint-attribution-lab/relatorio.md)
-- [c09-order-compact-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-order-compact-comparison-lab/relatorio.md)
-- [c09-peak-origin-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-peak-origin-lab/relatorio.md)
-- [c10-planning-batches-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-planning-batches-lab/relatorio.md)
-- [c10-scratch-per-batch-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-scratch-per-batch-comparison-lab/relatorio.md)
-- [c10-selector-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-selector-attribution-lab/relatorio.md)
-- [c11-capacity-one-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-capacity-one-comparison-lab/relatorio.md)
-- [c11-preparation-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-preparation-attribution-lab/relatorio.md)
-- [c12-lazy-font-fallback-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-lazy-font-fallback-comparison-lab/relatorio.md)
-- [c12-style-resolution-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-style-resolution-attribution-lab/relatorio.md)
-- [c14-import-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-import-attribution-lab/relatorio.md)
-- [c14-import-phase-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-import-phase-attribution-lab/relatorio.md)
-- [c14-scope-reserve-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-scope-reserve-lab/relatorio.md)
-- [c14-stdlib-clone-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-stdlib-clone-attribution-lab/relatorio.md)
-- [c15-borrowed-len-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c15-borrowed-len-lab/README.md)
-- [c15-clone-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c15-clone-attribution-lab/README.md)
-- [c16-carrier-census-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-carrier-census-lab/README.md)
-- [c16-metadata-views-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-metadata-views-lab/README.md)
-- [c16-reserved-views-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-reserved-views-lab/README.md)
-- [c16-tail-cost-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-tail-cost-lab/README.md)
-- [c16-textstyle-clones-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-textstyle-clones-lab/README.md)
-- [c17-frozen-tree-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c17-frozen-tree-lab/README.md)
-- [c18-cst-text-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c18-cst-text-attribution-lab/README.md)
-- [c19-pdf-serialization-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c19-pdf-serialization-lab/README.md)
-- [c19-utf16-single-string-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c19-utf16-single-string-lab/README.md)
-- [c20-html-escaping-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-html-escaping-attribution-lab/README.md)
-- [c20-single-string-comparison-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-single-string-comparison-lab/README.md)
-- [c21-png-composition-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c21-png-composition-attribution-lab/README.md)
-- [c22-export-fonts-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c22-export-fonts-attribution-lab/README.md)
-- [c22-owned-table-transfer-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c22-owned-table-transfer-lab/README.md)
-- [c23-catalog-phases-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-catalog-phases-lab/medidas.md)
-- [c23-catalog-traffic-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-catalog-traffic-lab/medidas.md)
-- [c23-single-reserve-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-single-reserve-lab/medidas.md)
-- [c23-world-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-world-attribution-lab/README.md)
-- [c26-source-session-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c26-source-session-attribution-lab/medidas.md)
-- [c27-diagnostic-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c27-diagnostic-attribution-lab/medidas.md)
-- [c28-direct-json-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c28-direct-json-lab/medidas.md)
-- [c28-query-attribution-lab](/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c28-query-attribution-lab/medidas.md)
+- c04-key-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-key-attribution-lab/README.md`)
+- c04-pipeline-style-reuse-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-pipeline-style-reuse-lab/README.md`)
+- c04-prepared-style-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c04-prepared-style-comparison-lab/README.md`)
+- c05-buffer-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-attribution-lab/README.md`)
+- c05-buffer-reuse-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c05-buffer-reuse-lab/README.md`)
+- c06-glyph-copy-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c06-glyph-copy-attribution-lab/README.md`)
+- c06-immutable-glyphs-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c06-immutable-glyphs-comparison-lab/README.md`)
+- c08-map-transfer-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c08-map-transfer-comparison-lab/relatorio.md`)
+- c09-admissions-journal-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-admissions-journal-comparison-lab/relatorio.md`)
+- c09-checkpoint-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-checkpoint-attribution-lab/relatorio.md`)
+- c09-order-compact-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-order-compact-comparison-lab/relatorio.md`)
+- c09-peak-origin-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c09-peak-origin-lab/relatorio.md`)
+- c10-planning-batches-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-planning-batches-lab/relatorio.md`)
+- c10-scratch-per-batch-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-scratch-per-batch-comparison-lab/relatorio.md`)
+- c10-selector-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c10-selector-attribution-lab/relatorio.md`)
+- c11-capacity-one-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-capacity-one-comparison-lab/relatorio.md`)
+- c11-preparation-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c11-preparation-attribution-lab/relatorio.md`)
+- c12-lazy-font-fallback-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-lazy-font-fallback-comparison-lab/relatorio.md`)
+- c12-style-resolution-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c12-style-resolution-attribution-lab/relatorio.md`)
+- c14-import-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-import-attribution-lab/relatorio.md`)
+- c14-import-phase-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-import-phase-attribution-lab/relatorio.md`)
+- c14-scope-reserve-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-scope-reserve-lab/relatorio.md`)
+- c14-stdlib-clone-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c14-stdlib-clone-attribution-lab/relatorio.md`)
+- c15-borrowed-len-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c15-borrowed-len-lab/README.md`)
+- c15-clone-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c15-clone-attribution-lab/README.md`)
+- c16-carrier-census-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-carrier-census-lab/README.md`)
+- c16-metadata-views-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-metadata-views-lab/README.md`)
+- c16-reserved-views-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-reserved-views-lab/README.md`)
+- c16-tail-cost-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-tail-cost-lab/README.md`)
+- c16-textstyle-clones-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c16-textstyle-clones-lab/README.md`)
+- c17-frozen-tree-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c17-frozen-tree-lab/README.md`)
+- c18-cst-text-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c18-cst-text-attribution-lab/README.md`)
+- c19-pdf-serialization-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c19-pdf-serialization-lab/README.md`)
+- c19-utf16-single-string-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c19-utf16-single-string-lab/README.md`)
+- c20-html-escaping-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-html-escaping-attribution-lab/README.md`)
+- c20-single-string-comparison-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c20-single-string-comparison-lab/README.md`)
+- c21-png-composition-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c21-png-composition-attribution-lab/README.md`)
+- c22-export-fonts-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c22-export-fonts-attribution-lab/README.md`)
+- c22-owned-table-transfer-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c22-owned-table-transfer-lab/README.md`)
+- c23-catalog-phases-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-catalog-phases-lab/medidas.md`)
+- c23-catalog-traffic-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-catalog-traffic-lab/medidas.md`)
+- c23-single-reserve-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-single-reserve-lab/medidas.md`)
+- c23-world-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c23-world-attribution-lab/README.md`)
+- c26-source-session-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c26-source-session-attribution-lab/medidas.md`)
+- c27-diagnostic-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c27-diagnostic-attribution-lab/medidas.md`)
+- c28-direct-json-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c28-direct-json-lab/medidas.md`)
+- c28-query-attribution-lab (`/home/dikluwe/.codex/visualizations/2026/11/06/01a1b22c-8a18-7c32-af10-ecc4c2846e4d/c28-query-attribution-lab/medidas.md`)
 
 O catálogo original e sua primeira rodada permanecem em [candidatos](code-performance-candidates-2026-11-05.md) e [testes](code-performance-tests-2026-11-05.md). Custos históricos do produto em [comparação de 06/11](tekt-vanilla-current-2026-11-06.md); não são novas medidas do estado atual. A divergência de outline continua impedindo comparação de trabalho equivalente com vanilla.
 

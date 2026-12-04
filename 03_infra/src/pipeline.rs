@@ -13,10 +13,10 @@
 //! pelo 04_wiring (CLI) e por testes.
 
 #![allow(deprecated)] // P483 — FrameItem::Text fallback path legítimo
-use typst_core::entities::source_result::{Message, MessageKey};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
+use typst_core::entities::source_result::{Message, MessageKey};
 
 use comemo::{Track, TrackedMut};
 
@@ -148,9 +148,9 @@ use svg::{
     svg_glyph_font_context_for_page,
 };
 mod resources;
-use resources::{collect_fonts_from_doc, resolve_export_fonts, resolve_fonts};
 #[cfg(test)]
 use resources::resolve_font;
+use resources::{collect_fonts_from_doc, resolve_export_fonts, resolve_fonts};
 
 #[cfg(test)]
 pub(crate) mod tests;

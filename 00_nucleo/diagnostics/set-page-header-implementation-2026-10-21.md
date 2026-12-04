@@ -2,8 +2,8 @@
 
 **The four Note/Place functional cases and the requested report blockers pass all required gates.**
 Same branch `codex/tekt-mature-layout`, uncommitted HEAD `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`.
-The current [measured report](../../lab/results/set-page-report-blockers-2026-10-21/README.md)
-and [machine-readable state](../../lab/results/set-page-report-blockers-2026-10-21/final/report-state.json)
+The current measured report (`lab/results/set-page-report-blockers-2026-10-21/README.md`)
+and machine-readable state (`lab/results/set-page-report-blockers-2026-10-21/final/report-state.json`)
 supersede the earlier open-blocker summary; previous reports remain historical.
 
 Candidate SHA-256: `01802238278d24a6291fb5f6a235f92b5544a723330891169ea638bb724b3cc7`. The source-bound build receipt

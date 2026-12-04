@@ -241,7 +241,9 @@ fn try_parts_planned<M: FontMetrics, S: ImageSizer>(
     mut close: Option<&mut Option<super::paragraph_paint::CloseTail>>,
     quotes: &crate::compiler::lang::quotes::SmartQuoteContext,
 ) -> bool {
-    let Some((strategy, width, font, justify)) = options(l) else { return false };
+    let Some((strategy, width, font, justify)) = options(l) else {
+        return false;
+    };
     super::paragraph_indent::start_scope(l, parts);
     let shape = super::paragraph_indent::shape(l, width);
     if parts
@@ -253,7 +255,9 @@ fn try_parts_planned<M: FontMetrics, S: ImageSizer>(
     let costs = crate::compiler::text_costs::resolve(&l.chain);
     let mut prepared = Vec::new();
     let mut first_material = true;
-    for (index, segment) in parts.split(|part| matches!(part, Content::Parbreak)).enumerate() {
+    for (index, segment) in
+        parts.split(|part| matches!(part, Content::Parbreak)).enumerate()
+    {
         // Each later segment is emitted after a paragraph break.
         if index > 0 {
             l.smartquote_context.reset_paragraph();
@@ -336,8 +340,12 @@ fn try_parts_planned<M: FontMetrics, S: ImageSizer>(
                 if let Some(reached) = &product.prepared.quotes {
                     l.smartquote_context = reached.clone();
                 }
-                if let Some(close) = close.as_deref_mut().filter(|_| index + 1 == prepared.len()) {
-                    *close = paragraph_emit::emit_source_product(l, product, width, justify, true);
+                if let Some(close) =
+                    close.as_deref_mut().filter(|_| index + 1 == prepared.len())
+                {
+                    *close = paragraph_emit::emit_source_product(
+                        l, product, width, justify, true,
+                    );
                 } else {
                     paragraph_emit::emit_product(l, product, width, justify);
                 }

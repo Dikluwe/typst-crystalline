@@ -946,7 +946,9 @@ mod literal_extent_regression {
             let right = l.regions.current.width - l.page_config.margin.right;
             let text = format!("ABC{}", " ".repeat(spaces));
             let expected = l.metrics.text_width(&text, l.style.size, &l.style).0;
-            let b = BlockElem { shape: None, omitted: 0,
+            let b = BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::styled(
                     Content::text(text),
                     Styles::new().push_custom("text.dir", Value::Dir(Dir::LTR)),
@@ -1107,7 +1109,9 @@ mod a2_margin_priority_tests {
     use std::sync::Arc;
 
     fn block(text: &str) -> BlockElem {
-        BlockElem { shape: None, omitted: 0,
+        BlockElem {
+            shape: None,
+            omitted: 0,
             body: Content::text(text),
             width: None,
             height: None,

@@ -482,7 +482,9 @@ fn walk_node(
             Content::styled(result?, styles.clone())
         }
         Content::Table(e) if e.resolved.is_none() => table(node, ctx, engine)?,
-        Content::Grid(e) if super::grid::needs_preparation(e) => table(node, ctx, engine)?,
+        Content::Grid(e) if super::grid::needs_preparation(e) => {
+            table(node, ctx, engine)?
+        }
         Content::Located(e) if matches!(&e.body,Content::Table(t) if t.resolved.is_none()) => {
             table(node, ctx, engine)?
         }
@@ -1254,7 +1256,7 @@ fn table(
                 let captured = super::page_running::capture(child, ctx, engine);
                 super::page_running::map_body(&captured, |body| walk(body, ctx, engine))
             }
-            Content::Table(e) if e.resolved.is_none()=>Ok(Some(prepare_table(e,ctx,engine)?)),
+            Content::Table(e) if e.resolved.is_none() => Ok(Some(prepare_table(e, ctx, engine)?)),
             // A grid is prepared after its own show rules, like a table.
             Content::Grid(e) if super::grid::needs_preparation(e) => {
                 let prepared = super::grid::prepare(e, ctx, engine)?;
@@ -1268,12 +1270,134 @@ fn table(
                     })
                     .map(Some)
             }
-            Content::Located(e) if matches!(&e.body,Content::Table(t) if t.resolved.is_none())=>{
-                let Content::Table(t)=&e.body else{unreachable!()};
-                Ok(Some(Content::Located(Arc::new(LocatedContent {location:e.location,body:prepare_table(t,ctx,engine)?}))))
-            },
-            Content::ShowRecipe(_) | Content::Styled(_) | Content::TableCell(_)=>Ok(Some(walk(child,ctx,engine)?)),
-            Content::Source(_) | Content::Realized(_) | Content::Located(_) | Content::Empty | Content::Text(_) | Content::Space | Content::SpaceFromNewline | Content::Parbreak | Content::Sequence(_) | Content::HtmlElem(_) | Content::HtmlFrame(_) | Content::Par { .. } | Content::Heading(_) | Content::Title(_) | Content::Strong(_) | Content::Emph(_) | Content::Raw(_) | Content::ListItem(_) | Content::EnumItem(_) | Content::Link(_) | Content::Equation(_) | Content::MathSequence(_) | Content::Symbol(_) | Content::MathIdent(_) | Content::MathText(_) | Content::MathFrac(_) | Content::MathAttach(_) | Content::MathPrimes(_) | Content::MathRoot(_) | Content::MathStretch(_) | Content::MathDelimited(_) | Content::MathLr(_) | Content::MathMid(_) | Content::MathOverbrace(_) | Content::MathUnderbrace(_) | Content::MathUnderbracket(_) | Content::MathUnderparen(_) | Content::MathUndershell(_) | Content::MathOverbracket(_) | Content::MathOverparen(_) | Content::MathOvershell(_) | Content::MathAlignPoint(_) | Content::Linebreak(_) | Content::MathMatrix(_) | Content::MathCases(_) | Content::MathAccent(_) | Content::MathCancel(_) | Content::MathUnderline(_) | Content::MathOverline(_) | Content::MathVec(_) | Content::MathClassOverride(_) | Content::MathLimitsOverride(_) | Content::MathUnderover(_) | Content::MathOp(_) | Content::MathStyled(_) | Content::Label(_) | Content::Ref(_) | Content::CounterDisplay(_) | Content::CounterUpdate(_) | Content::Outline(_) | Content::OutlineEntry(_) | Content::Figure(_) | Content::FigureCaption(_) | Content::Image(_) | Content::Shape(_) | Content::Curve(_) | Content::Transform(_) | Content::Grid(_) | Content::GridHeader(_) | Content::GridFooter(_) | Content::GridCell(_) | Content::Align(_) | Content::Place(_) | Content::Flush(_) | Content::Divider(_) | Content::Terms(_) | Content::TermItem(_) | Content::Quote(_) | Content::Document { .. } | Content::Asset { .. } | Content::SmartQuote(_) | Content::PdfAttach(_) | Content::PdfArtifact(_) | Content::Underline(_) | Content::Strike(_) | Content::Overline(_) | Content::SmallCaps { .. } | Content::Pad(_) | Content::Hide(_) | Content::HSpace(_) | Content::VSpace(_) | Content::Pagebreak(_) | Content::Colbreak(_) | Content::Stack(_) | Content::Boxed(_) | Content::Block(_) | Content::Bibliography(_) | Content::Cite(_) | Content::Footnote(_) | Content::FootnoteEntry(_) | Content::TableHeader(_) | Content::TableFooter(_) | Content::GridHLine(_) | Content::GridVLine(_) | Content::TableHLine(_) | Content::TableVLine(_) | Content::Table(_) | Content::Repeat(_) | Content::Columns(_) | Content::Metadata(_) | Content::State(_) | Content::StateUpdate(_) | Content::StateDisplay(_) | Content::CounterDisplayCallback(_) | Content::ContextBlock(_) | Content::Dynamic(_)=>Ok(None),
+            Content::Located(e) if matches!(&e.body,Content::Table(t) if t.resolved.is_none()) => {
+                let Content::Table(t) = &e.body else {
+                    unreachable!()
+                };
+                Ok(Some(Content::Located(Arc::new(LocatedContent {
+                    location: e.location,
+                    body: prepare_table(t, ctx, engine)?,
+                }))))
+            }
+            Content::ShowRecipe(_) | Content::Styled(_) | Content::TableCell(_) => {
+                Ok(Some(walk(child, ctx, engine)?))
+            }
+            Content::Source(_)
+            | Content::Realized(_)
+            | Content::Located(_)
+            | Content::Empty
+            | Content::Text(_)
+            | Content::Space
+            | Content::SpaceFromNewline
+            | Content::Parbreak
+            | Content::Sequence(_)
+            | Content::HtmlElem(_)
+            | Content::HtmlFrame(_)
+            | Content::Par { .. }
+            | Content::Heading(_)
+            | Content::Title(_)
+            | Content::Strong(_)
+            | Content::Emph(_)
+            | Content::Raw(_)
+            | Content::ListItem(_)
+            | Content::EnumItem(_)
+            | Content::Link(_)
+            | Content::Equation(_)
+            | Content::MathSequence(_)
+            | Content::Symbol(_)
+            | Content::MathIdent(_)
+            | Content::MathText(_)
+            | Content::MathFrac(_)
+            | Content::MathAttach(_)
+            | Content::MathPrimes(_)
+            | Content::MathRoot(_)
+            | Content::MathStretch(_)
+            | Content::MathDelimited(_)
+            | Content::MathLr(_)
+            | Content::MathMid(_)
+            | Content::MathOverbrace(_)
+            | Content::MathUnderbrace(_)
+            | Content::MathUnderbracket(_)
+            | Content::MathUnderparen(_)
+            | Content::MathUndershell(_)
+            | Content::MathOverbracket(_)
+            | Content::MathOverparen(_)
+            | Content::MathOvershell(_)
+            | Content::MathAlignPoint(_)
+            | Content::Linebreak(_)
+            | Content::MathMatrix(_)
+            | Content::MathCases(_)
+            | Content::MathAccent(_)
+            | Content::MathCancel(_)
+            | Content::MathUnderline(_)
+            | Content::MathOverline(_)
+            | Content::MathVec(_)
+            | Content::MathClassOverride(_)
+            | Content::MathLimitsOverride(_)
+            | Content::MathUnderover(_)
+            | Content::MathOp(_)
+            | Content::MathStyled(_)
+            | Content::Label(_)
+            | Content::Ref(_)
+            | Content::CounterDisplay(_)
+            | Content::CounterUpdate(_)
+            | Content::Outline(_)
+            | Content::OutlineEntry(_)
+            | Content::Figure(_)
+            | Content::FigureCaption(_)
+            | Content::Image(_)
+            | Content::Shape(_)
+            | Content::Curve(_)
+            | Content::Transform(_)
+            | Content::Grid(_)
+            | Content::GridHeader(_)
+            | Content::GridFooter(_)
+            | Content::GridCell(_)
+            | Content::Align(_)
+            | Content::Place(_)
+            | Content::Flush(_)
+            | Content::Divider(_)
+            | Content::Terms(_)
+            | Content::TermItem(_)
+            | Content::Quote(_)
+            | Content::Document { .. }
+            | Content::Asset { .. }
+            | Content::SmartQuote(_)
+            | Content::PdfAttach(_)
+            | Content::PdfArtifact(_)
+            | Content::Underline(_)
+            | Content::Strike(_)
+            | Content::Overline(_)
+            | Content::SmallCaps { .. }
+            | Content::Pad(_)
+            | Content::Hide(_)
+            | Content::HSpace(_)
+            | Content::VSpace(_)
+            | Content::Pagebreak(_)
+            | Content::Colbreak(_)
+            | Content::Stack(_)
+            | Content::Boxed(_)
+            | Content::Block(_)
+            | Content::Bibliography(_)
+            | Content::Cite(_)
+            | Content::Footnote(_)
+            | Content::FootnoteEntry(_)
+            | Content::TableHeader(_)
+            | Content::TableFooter(_)
+            | Content::GridHLine(_)
+            | Content::GridVLine(_)
+            | Content::TableHLine(_)
+            | Content::TableVLine(_)
+            | Content::Table(_)
+            | Content::Repeat(_)
+            | Content::Columns(_)
+            | Content::Metadata(_)
+            | Content::State(_)
+            | Content::StateUpdate(_)
+            | Content::StateDisplay(_)
+            | Content::CounterDisplayCallback(_)
+            | Content::ContextBlock(_)
+            | Content::Dynamic(_) => Ok(None),
         }
     });
     ctx.recipe_protected_locations.truncate(depth);
@@ -1357,7 +1481,11 @@ fn prepare_table(
     let (mut placed, header_rows, header_groups, footer_start) = match plan {
         Ok(plan) => plan,
         Err(errors) => {
-            return crate::compiler::eval::call_dispatch::trace_plugin::trace_table_realization(Err(errors), e.source_span, engine);
+            return crate::compiler::eval::call_dispatch::trace_plugin::trace_table_realization(
+                Err(errors),
+                e.source_span,
+                engine,
+            );
         }
     };
     let num_rows = placed.iter().map(|p| p.row + p.rowspan).max().unwrap_or(0);
@@ -1404,7 +1532,9 @@ fn prepare_table(
                 header_groups.iter().find(|g| g.start <= p.row && p.row < g.end)
             {
                 cell.kind = crate::entities::elements::table_cell::TableCellKind::Header {
-                    level: group.level, scope: crate::entities::elements::table_cell::TableHeaderScope::Column };
+                    level: group.level,
+                    scope: crate::entities::elements::table_cell::TableHeaderScope::Column,
+                };
             }
         }
         cell = with_defaults(&cell, ctx, engine, matches!(p.body, Content::Empty))?;
@@ -1431,7 +1561,8 @@ fn prepare_table(
         let mut stroke = stroke;
         let mut own_align = properties.align;
         let mut own_inset = properties.inset;
-        let mut grid_sides: Option<crate::entities::elements::table_cell::StrokeSides> = None;
+        let mut grid_sides: Option<crate::entities::elements::table_cell::StrokeSides> =
+            None;
         for (name, given) in &celled {
             let value = super::grid::cell_value(given, p.col, p.row, ctx, engine)?;
             if *name == "stroke" {
@@ -1450,10 +1581,17 @@ fn prepare_table(
                         overhang: true,
                         ..crate::entities::geometry::Stroke::default()
                     };
-                    for side in [&mut sides.left, &mut sides.top, &mut sides.right, &mut sides.bottom] {
+                    for side in [
+                        &mut sides.left,
+                        &mut sides.top,
+                        &mut sides.right,
+                        &mut sides.bottom,
+                    ] {
                         *side = match side.take() {
                             None => Some(Some(default.clone())),
-                            Some(Some(stroke)) => Some(Some(TableCellProperties::fold_stroke(&stroke, Some(&default)))),
+                            Some(Some(stroke)) => Some(Some(
+                                TableCellProperties::fold_stroke(&stroke, Some(&default)),
+                            )),
                             Some(None) => Some(None),
                         };
                     }
@@ -1504,16 +1642,30 @@ fn prepare_table(
             stroke,
             side_strokes: {
                 // Grid lines package — the cell own sides have priority.
-                let own = properties.side_strokes.as_ref().and_then(|s| s.own.clone()).or_else(|| {
-                    properties.presence.stroke.then(|| {
-                        let side = Some(properties.stroke.as_ref().map(|s| {
-                            TableCellProperties::fold_stroke(s, properties.stroke_inherited.as_ref())
-                        }));
-                        crate::entities::sides::Sides::new(side.clone(), side.clone(), side.clone(), side)
-                    })
-                });
+                let own =
+                    properties.side_strokes.as_ref().and_then(|s| s.own.clone()).or_else(
+                        || {
+                            properties.presence.stroke.then(|| {
+                                let side = Some(properties.stroke.as_ref().map(|s| {
+                                    TableCellProperties::fold_stroke(
+                                        s,
+                                        properties.stroke_inherited.as_ref(),
+                                    )
+                                }));
+                                crate::entities::sides::Sides::new(
+                                    side.clone(),
+                                    side.clone(),
+                                    side.clone(),
+                                    side,
+                                )
+                            })
+                        },
+                    );
                 (own.is_some() || grid_sides.is_some()).then(|| {
-                    Arc::new(crate::entities::elements::table_cell::CellStrokes { own, grid: grid_sides })
+                    Arc::new(crate::entities::elements::table_cell::CellStrokes {
+                        own,
+                        grid: grid_sides,
+                    })
                 })
             },
             align: fold_align(
@@ -1563,10 +1715,12 @@ fn prepare_table(
         .then(|| declared("row-gutter").or(both))
         .flatten();
     if let Some(value) = column {
-        spec.column_gutter = crate::compiler::stdlib::extract_gutters(&value, e.source_span)?;
+        spec.column_gutter =
+            crate::compiler::stdlib::extract_gutters(&value, e.source_span)?;
     }
     if let Some(value) = row {
-        spec.row_gutter = crate::compiler::stdlib::extract_gutters(&value, e.source_span)?;
+        spec.row_gutter =
+            crate::compiler::stdlib::extract_gutters(&value, e.source_span)?;
     }
     t.spec = Some(Arc::new(spec));
     t.resolved = Some(Arc::new(TableGridResolved {

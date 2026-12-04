@@ -1,5 +1,5 @@
 # L0 — realize/lists
-Hash do Código: 0c04d67e
+Hash do Código: d016744f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/lists.rs`

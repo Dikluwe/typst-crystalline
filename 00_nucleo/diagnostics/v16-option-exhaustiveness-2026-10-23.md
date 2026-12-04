@@ -21,5 +21,5 @@ pairs changed in this batch; prior unrelated work remains intact.
 
 Provenance, source deltas, exact snapshots, controls, mutation/restoration times,
 binary identities and complete gate receipts are retained in the
-[completion report](../../lab/results/v16-option-exhaustiveness-2026-10-23/README.md).
+completion report (`lab/results/v16-option-exhaustiveness-2026-10-23/README.md`).
 This supersedes the nine-open-V16 status at the PDF-warning batch's closure.

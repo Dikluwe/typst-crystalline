@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: 1d5ea2c5
+Hash do Código: 8e2f3ba3
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`

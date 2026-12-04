@@ -566,8 +566,7 @@ fn layout_sized<M: FontMetrics, S: ImageSizer>(
     layouter.parent_bbox = saved_bbox;
     let natural_w = super::helpers::line_content_right(&body, &layouter.metrics)
         .max(layouter.last_sub_frame_width);
-    let mut box_w =
-        explicit_w.unwrap_or((inset.left + natural_w + inset.right).max(0.0));
+    let mut box_w = explicit_w.unwrap_or((inset.left + natural_w + inset.right).max(0.0));
     let mut box_h = explicit_h.unwrap_or((inset.top + body_h + inset.bottom).max(0.0));
     if let Some(sides) = e.extra.inset {
         // A moldura cresce até que o espaço relativo a inclua.
@@ -1031,7 +1030,8 @@ mod composition_regressions {
     use std::sync::Arc;
 
     fn box_element(body: Content) -> BoxedElem {
-        BoxedElem { extra: Default::default(),
+        BoxedElem {
+            extra: Default::default(),
             body,
             width: Some(Length::pt(20.0)),
             width_fraction: None,
@@ -1046,7 +1046,8 @@ mod composition_regressions {
         }
     }
     fn shape(width: f64, height: f64) -> Content {
-        Content::Shape(Arc::new(ShapeElem { extra: Default::default(),
+        Content::Shape(Arc::new(ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,
@@ -2303,7 +2304,8 @@ mod composition_regressions {
         Content::Boxed(Arc::new(e))
     }
     fn repeat_baseline_piece(gap: f64) -> Content {
-        Content::Repeat(Arc::new(crate::entities::elements::repeat::RepeatElem { given: 0,
+        Content::Repeat(Arc::new(crate::entities::elements::repeat::RepeatElem {
+            given: 0,
             body: Content::text("X"),
             gap: Some(Length::pt(gap)),
             justify: false,
@@ -2453,13 +2455,15 @@ mod composition_regressions {
     fn box_repeat_opaque_stack_prefix_keeps_existing_first_paint_fallback() {
         for inside_repeat in [false, true] {
             let stack =
-                Content::Stack(Arc::new(crate::entities::elements::stack::StackElem { given: 0,
+                Content::Stack(Arc::new(crate::entities::elements::stack::StackElem {
+                    given: 0,
                     children: Arc::from(vec![Content::text("S"), Content::text("T")]),
                     dir: crate::entities::dir::Dir::TTB,
                     spacing: Some(Length::pt(3.0)),
                 }));
             let prefix = if inside_repeat {
-                Content::Repeat(Arc::new(crate::entities::elements::repeat::RepeatElem { given: 0,
+                Content::Repeat(Arc::new(crate::entities::elements::repeat::RepeatElem {
+                    given: 0,
                     body: stack,
                     gap: Some(Length::pt(3.0)),
                     justify: false,

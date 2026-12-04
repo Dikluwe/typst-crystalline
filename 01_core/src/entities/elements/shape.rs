@@ -65,8 +65,7 @@ pub struct ShapeElem {
 pub(crate) struct ShapeExtra {
     pub(crate) inset: Sides<Rel<Length>>,
     pub(crate) outset: Sides<Rel<Length>>,
-    pub(crate) named:
-        Option<Arc<IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>>>,
+    pub(crate) named: Option<Arc<IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>>>,
 }
 
 // `Hash` manual via `Debug` (paridade `content_hash`): `Value` (width/height)
@@ -106,7 +105,8 @@ mod tests {
     use std::hash::{Hash, Hasher};
 
     fn ex() -> ShapeElem {
-        ShapeElem { extra: Default::default(),
+        ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,
@@ -141,7 +141,8 @@ mod tests {
         assert_eq!(ex(), ex());
         assert_ne!(
             ex(),
-            ShapeElem { extra: Default::default(),
+            ShapeElem {
+                extra: Default::default(),
                 origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
                 rect_radius: None,
                 rect_stroke: None,
@@ -164,7 +165,8 @@ mod tests {
 
     #[test]
     fn payload_diferente_produz_hash_diferente() {
-        let outro = ShapeElem { extra: Default::default(),
+        let outro = ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,

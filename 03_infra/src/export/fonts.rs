@@ -527,7 +527,8 @@ mod tests {
                         cluster: 5,
                         char_code: 'ú',
                     },
-                ].into(),
+                ]
+                .into(),
                 style: typst_core::entities::layout_types::TextStyle::default(),
                 text: ecow::EcoString::from("Conteúdo"),
                 units_per_em: 1000,

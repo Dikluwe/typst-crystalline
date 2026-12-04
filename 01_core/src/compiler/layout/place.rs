@@ -116,7 +116,9 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         let after_paragraph = !ends_paragraph
             && layouter.block_chain_active
             && layouter.prev_margin_is_parbreak
-            && !super::html_frame::items_have_material(&layouter.regions.current.current_line);
+            && !super::html_frame::items_have_material(
+                &layouter.regions.current.current_line,
+            );
         layouter.layout_place(effective_alignment, *dx, *dy, *scope, body, flow_y);
         // The paragraph ends here, but its spacing exists only if content
         // follows: the break is taken before the next material, and the
@@ -124,7 +126,11 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         if ends_paragraph || after_paragraph {
             layouter.place_break_pending = true;
             layouter.place_break_items = flow_y.map(|_| {
-                (layouter.pages.len(), start, layouter.regions.current.current_items.len())
+                (
+                    layouter.pages.len(),
+                    start,
+                    layouter.regions.current.current_items.len(),
+                )
             });
         }
     }

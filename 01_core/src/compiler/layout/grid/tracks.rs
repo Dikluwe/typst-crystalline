@@ -248,7 +248,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             | Content::ContextBlock(..)
                             | Content::Dynamic(..) => None,
                         };
-                        let eff_inset = cell_inset.cloned().unwrap_or_else(||if matches!(&cells[ci],Content::TableCell(e) if e.resolved.is_some()){Sides::uniform(Length::pt(0.0))}else{inset});
+                        let eff_inset = cell_inset.cloned().unwrap_or_else(|| {
+                            if matches!(&cells[ci],Content::TableCell(e) if e.resolved.is_some()) {
+                                Sides::uniform(Length::pt(0.0))
+                            } else {
+                                inset
+                            }
+                        });
                         let inset_l = eff_inset.left.abs.to_pt();
                         let inset_r = eff_inset.right.abs.to_pt();
                         let visual = match &cells[ci] {
@@ -259,7 +265,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         };
                         let mut nested_table = false;
                         let _ = visual.map_content_pre(&mut |c| {
-                            if matches!(c, Content::Table(_) | Content::Raw(_) | Content::Terms(_)) {
+                            if matches!(
+                                c,
+                                Content::Table(_) | Content::Raw(_) | Content::Terms(_)
+                            ) {
                                 nested_table = true;
                                 return Ok(Some(c.clone()));
                             }
@@ -469,7 +478,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         }
                         // A span covers the gutters between its columns.
                         let last = col_idx + colspan.max(1) - 1;
-                        let cell_w = col_starts[last] + resolved_widths[last] - col_starts[col_idx];
+                        let cell_w = col_starts[last] + resolved_widths[last]
+                            - col_starts[col_idx];
                         let cell_x = col_starts[col_idx];
 
                         // P1050 — considerar inset no cálculo da altura de linha da célula
@@ -604,7 +614,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         };
                         let eff_inset: crate::entities::sides::Sides<
                             crate::entities::layout_types::Length,
-                        > = cell_inset.cloned().unwrap_or_else(||if matches!(item,Content::TableCell(e) if e.resolved.is_some()){Sides::uniform(Length::pt(0.0))}else{inset});
+                        > = cell_inset.cloned().unwrap_or_else(|| {
+                            if matches!(item,Content::TableCell(e) if e.resolved.is_some()) {
+                                Sides::uniform(Length::pt(0.0))
+                            } else {
+                                inset
+                            }
+                        });
                         let inset_l = eff_inset.left.abs.to_pt();
                         let inset_t = eff_inset.top.abs.to_pt();
                         let inset_r = eff_inset.right.abs.to_pt();
@@ -1020,7 +1036,9 @@ mod v16_d_boundaries {
     fn v16_d_nested_table_is_a_measurement_projection_barrier() {
         use crate::entities::elements::table::{TableElem, TableGridResolved};
         let child = prepared(Content::text("Visible"));
-        let table = Arc::new(TableElem { spec: None, omitted: 0,
+        let table = Arc::new(TableElem {
+            spec: None,
+            omitted: 0,
             items: None,
             source_span: crate::entities::span::Span::detached(),
             rows_explicit: false,

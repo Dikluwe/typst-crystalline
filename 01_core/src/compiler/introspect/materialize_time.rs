@@ -471,7 +471,8 @@ mod figure_grid_carrier_tests {
             stroke: None,
             position: "left".into(),
         };
-        let grid = GridElem { spec: None,
+        let grid = GridElem {
+            spec: None,
             columns: vec![],
             rows: vec![],
             cells: vec![Content::text("cell")],

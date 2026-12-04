@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: 6073e24f
+Hash do Código: a29588b9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e

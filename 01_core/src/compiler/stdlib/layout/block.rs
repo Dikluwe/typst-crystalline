@@ -300,7 +300,7 @@ pub(crate) fn declare_sides(value: &Value, inherited: Option<&Value>) -> Option<
             dict.insert(name.into(), Value::Length(length));
         }
     }
-    Some(Value::Dict(dict.into()))
+    Some(Value::Dict(dict))
 }
 
 /// Combina componentes de traço declarados.
@@ -373,7 +373,7 @@ pub(crate) fn declared_block(e: &BlockElem, chain: &StyleChain) -> Option<BlockE
         }
     }
     for (name, bit) in [("inset", omitted::INSET), ("outset", omitted::OUTSET)] {
-        let missing = e.omitted / bit & 0b1111;
+        let missing = (e.omitted / bit) & 0b1111;
         if missing == 0 {
             continue;
         }
