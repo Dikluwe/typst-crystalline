@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/introspector.md
-//! @prompt-hash 18396406
+//! @prompt-hash 83ee5a56
 //! @layer L1
 //! @updated 2026-05-12
 //!
@@ -563,6 +563,12 @@ pub struct TagIntrospectorData {
     /// **P506** — mapa `ContextBlock id → Location` para expansão
     /// pós-introspecção. Populado durante o walk.
     pub context_block_locations: HashMap<u64, Location>,
+
+    /// Locatable elements parity (2026-12-04) — occurrences vanilla realizes
+    /// from a host element (term `strong`, `figure.caption`, `footnote.entry`)
+    /// have no node of their own here. Each derived Location maps to its host,
+    /// whose sealed position it shares.
+    pub(crate) derived_hosts: HashMap<Location, Location>,
 }
 
 impl std::fmt::Debug for TagIntrospectorData {
@@ -608,6 +614,7 @@ impl std::fmt::Debug for TagIntrospectorData {
             .field("tables_for_lot", &self.tables_for_lot)
             .field("parent_locations", &self.parent_locations)
             .field("context_block_locations", &self.context_block_locations)
+            .field("derived_hosts", &self.derived_hosts)
             .finish()
     }
 }

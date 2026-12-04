@@ -1,5 +1,5 @@
 # L0 — introspect/labelled
-Hash do Código: 6f4b9010
+Hash do Código: 44371e11
 
 ```text
 ```
@@ -344,3 +344,22 @@ target bypasses all label registration/derived/fallback logic; walk its actual
 body with no label transfer. This narrowly supersedes generic unreferencable
 classification for that ignored root only. Preserve labeled Ref originals,
 Flow/outer labels, causal language, first-observation aliases and numeric priority.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: with Raw locatable, `` `r` <l> `` followed by `@l` compiled
+without error (vanilla: "cannot reference raw directly"; HEAD: "label does
+not exist"). A label whose target emits a tag was treated as referenceable
+(`labelled.rs` auto branch only classified a target without a tag).
+
+Decided behavior: a label whose target occurrence carries only a native
+identity (`ElementPayload::NativeElement`: raw, link, quote, strong, ...)
+is registered as unreferencable with `classify_unreferencable_body`, for
+automatic and explicit labels. Raw keeps the vanilla raw message; other
+native targets report "cannot reference text" (vanilla names the element,
+which needs a new message key and stays outside this package).
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

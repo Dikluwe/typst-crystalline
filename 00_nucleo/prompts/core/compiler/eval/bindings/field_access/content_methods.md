@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: b3be35ec
+Hash do Código: 0a856701
 
 
 
@@ -730,3 +730,19 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: The body of an outline entry that cannot be outlined is reported through its keyed message (`CannotOutline`) instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: at HEAD `query(highlight).first().func()` printed `styled` and its
+`fields()` was empty; `link`, `ref`, the decorations and `footnote.entry`
+had no set fields.
+
+Decided behavior: a highlight Styled origin answers `func()` = `highlight`
+and declares `body`. `fields()` lists `dest`/`body` for link,
+`target`/`supplement` for ref, `body` for the decorations and `note` for
+`footnote.entry`, through the getters of `entities/content/fields.rs`.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

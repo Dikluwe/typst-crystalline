@@ -1,5 +1,5 @@
 # L0 — compiler/realize/reference_supplements
-Hash do Código: f45b3ea5
+Hash do Código: b49810aa
 
 Layer L1. Exclusive productive consumer:
 `01_core/src/compiler/realize/reference_supplements.rs`.
@@ -184,3 +184,20 @@ precedence; stable failure must retain exact diagnostic, not merely an exit code
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the label and numbering errors are keyed (`LabelOccursMultiple`, `LabelDoesNotExist`, `CannotReferenceFigureWithoutNumbering`); the internal tokens are Crystalline-only invariants (`ReferenceTokenNotCallable`, `ReferencePassthroughTokenNotCallable`, `ReferenceProducerInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: once Ref is locatable, the probe gave `ref` 3 against vanilla 1,
+and a document with three references gave 8 against 3. `produce` returned a
+bare `Content::Ref` as the Realized original (`reference_supplements.rs:280`)
+and an unlocated marked visual (`:368`), each a further occurrence.
+
+Decided behavior: the copies `produce` returns continue the captured
+occurrence. The original and the visual transport are wrapped as `Located`
+at the producer's current location (`ctx.current_location`), so the walk and
+layout reuse that location. The walk still visits the prepared supplement.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

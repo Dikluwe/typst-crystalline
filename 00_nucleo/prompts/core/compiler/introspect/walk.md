@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 599889cb
+Hash do Código: 88b9f599
 
 
 
@@ -823,3 +823,35 @@ This is internal convergence/restoration of existing language behavior under ADR
 A figure declared or constructed with `outlined: false` stays out of the list of figures.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: at HEAD the walk descends Terms items (`walk.rs:1619`), the figure
+body and caption (`:1462`) and the footnote body (`:1694`) without emitting
+the occurrences vanilla realizes from these hosts. The Styled arm passed its
+forced location and label to its body (`:1768`).
+
+Decided behavior: the walk records, through `record_derived_occurrence`, a
+`strong(term)` before each item of a term list, a `figure.caption` before
+(top caption) or after the figure body, and a `footnote.entry` after the
+note body. Each takes a Location in a band starting at `1 << 63`, which
+no `Locator` allocates, is observed in counter and state document order,
+maps to its host in `derived_hosts`, and is inserted as an element.
+`is_derived_occurrence` lets other owners skip such Locations. A highlight
+Styled origin that emits its own location gives its body neither that
+location nor its label. A Located produced reference copy walks only its
+prepared supplement.
+
+Later evidence in this package: a global derived counter made the pure and
+runtime introspections disagree on element keys, failing eleven
+`physical_page_*` pipeline tests. A derived Location is now
+`1 << 63 | host << 24 | slot` (caption 0, entry 1, term item `2 + i`); a
+host Location from `1 << 39` or an occurrence without a host records
+nothing. Inside math content (`math`), the elements that became locatable
+here emit no occurrence (`laid_out_by_math`), because the math layouter
+lays them out in its own Layouter.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

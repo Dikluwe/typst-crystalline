@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/locatable.md
-//! @prompt-hash 2bd8b166
+//! @prompt-hash 9448193e
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -25,6 +25,25 @@ pub fn is_locatable(content: &Content) -> bool {
         Content::Located(e) => is_locatable(&e.body),
         Content::Realized(_) | Content::ShowRecipe(_) => false,
         Content::Strong(_) | Content::Emph(_) => true,
+        // ── Locatable elements parity (2026-12-04) — native elements the
+        // pinned vanilla declares `Locatable` (`location.rs:26-52`).
+        // `Terms` carries the grouped list/enum/terms set (realize/lists.rs).
+        // A page reference stays outside this package (see the owner).
+        Content::Ref(e) => e.form == crate::entities::elements::r#ref::RefForm::Normal,
+        Content::Title(_)
+        | Content::Raw(_)
+        | Content::Link(_)
+        | Content::Image(_)
+        | Content::PdfAttach(_)
+        | Content::Divider(_)
+        | Content::Terms(_)
+        | Content::Quote(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_) => true,
+        // Highlight has no own variant: its occurrence is the Styled origin
+        // that `show highlight` already matches (selector_matching.rs).
+        Content::Styled(e) => e.styles.delta().highlight.is_some(),
         // ── Locatable em M1 ──────────────────────────────────────────
         Content::Heading(_) => true,
         Content::Figure(_) => true,
@@ -134,10 +153,8 @@ pub fn is_locatable(content: &Content) -> bool {
         // P863: Par é contentor de parágrafo; não é locatable.
         | Content::Par { .. }
         | Content::Sequence(_)
-        | Content::Raw(_)
         | Content::ListItem(_)
         | Content::EnumItem(_)
-        | Content::Link(_)
         | Content::MathSequence(_)
         | Content::Symbol(_) | Content::MathIdent(_)
         | Content::MathText(_)
@@ -162,9 +179,7 @@ pub fn is_locatable(content: &Content) -> bool {
         | Content::MathMatrix(_)
         | Content::MathCases(_)
         | Content::Label(_)
-        | Content::Ref(_)
         | Content::CounterDisplay(_)
-        | Content::Image(_)
         | Content::Shape { .. }
         | Content::Curve(_)
         | Content::Transform(_)
@@ -173,16 +188,7 @@ pub fn is_locatable(content: &Content) -> bool {
         | Content::Align(_)
         | Content::Place(_)
         | Content::Flush(_)
-        | Content::Styled(_)
-        | Content::Divider(_)
-        | Content::Terms(_)
         | Content::TermItem(_)
-        | Content::Quote(_)
-        // P284 — text decoration: não-locatable (cosmético inline; sem
-        // identidade observable, paridade Quote/Link).
-        | Content::Underline(_)
-        | Content::Strike(_)
-        | Content::Overline(_)
         // P408 — SmallCaps é não-locatable (stub transparente; cosmtico inline).
         | Content::SmallCaps { .. }
         // P287 — SmartQuote leaf não-locatable (glyph único; sem identidade
@@ -232,12 +238,9 @@ pub fn is_locatable(content: &Content) -> bool {
         | Content::MathOp(_)
         // P311b.2 — MathStyled não-locatable (math structural; wrap glyph).
         | Content::MathStyled(_)
-        // P397 — Document/Asset são metadata/resources; não queryable.
-        // P765a — Title é markup estrutural, não queryable.
-        | Content::Title(_)
+        // P397 — Document/Asset pertencem ao alvo bundle; fora desta paridade paged.
         | Content::Document { .. }
         | Content::Asset { .. }
-        | Content::PdfAttach(_)
         | Content::PdfArtifact(_)
         | Content::HtmlElem(_)
         | Content::HtmlFrame(_)
@@ -396,4 +399,246 @@ mod tests {
 
     // Lote F-2 S5 (P335): `set_heading_numbering_e_locatable` removido — a
     // variante saiu (numeração via chain léxica; já não é locatável/marcador).
+}
+
+/// Locatable elements parity (2026-12-04): language-level query evidence
+/// measured against the pinned vanilla (`location.rs:26-52`).
+#[cfg(test)]
+mod locatable_elements_parity_tests {
+    use super::is_locatable;
+    use crate::compiler::eval::eval_for_test;
+    use crate::compiler::introspect::extract_payload::extract_payload;
+    use crate::compiler::stdlib as std_;
+    use crate::contracts::world::World;
+    use crate::entities::content::Content;
+    use crate::entities::element_payload::ElementPayload;
+    use crate::entities::file_id::FileId;
+    use crate::entities::font_book::FontBook;
+    use crate::entities::func::Func;
+    use crate::entities::introspector::{Introspector, TagIntrospector};
+    use crate::entities::location::Location;
+    use crate::entities::selector::Selector;
+    use crate::entities::source::Source;
+    use crate::entities::value::Value;
+    use crate::entities::world_types::{Bytes, Datetime, FileError, FileResult, Font, Library};
+    use std::num::NonZeroU16;
+
+    type Native = fn(
+        &mut crate::compiler::eval::EvalContext,
+        &crate::entities::args::Args,
+        &dyn World,
+        FileId,
+    ) -> crate::entities::source_result::SourceResult<Value>;
+
+    struct Doc {
+        library: Library,
+        book: FontBook,
+        source: Source,
+    }
+
+    impl World for Doc {
+        fn library(&self) -> &Library {
+            &self.library
+        }
+        fn book(&self) -> &FontBook {
+            &self.book
+        }
+        fn main(&self) -> FileId {
+            self.source.id()
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Ok(self.source.clone())
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(&self, _: Option<crate::entities::duration::Duration>) -> Option<Datetime> {
+            None
+        }
+    }
+
+    /// The introspection of an evaluated document, as `query` reads it.
+    fn introspect(text: &str) -> TagIntrospector {
+        let id = FileId::from_raw(NonZeroU16::new(1).unwrap());
+        let doc = Doc {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(id, text.to_string()).expect("valid Source test fixture"),
+        };
+        let module = eval_for_test(&doc, &doc.source).expect("valid document fixture");
+        let content =
+            module.introspection_content().or_else(|| module.content()).expect("content");
+        crate::compiler::introspect::introspect_with_introspector(content)
+    }
+
+    fn select(name: &'static str, call: Native) -> Selector {
+        Selector::NativeElement(Func::native(name, call))
+    }
+
+    fn found(intr: &TagIntrospector, name: &'static str, call: Native) -> Vec<Location> {
+        intr.query(&select(name, call))
+    }
+
+    fn field(intr: &TagIntrospector, location: Location, name: &str) -> Option<Value> {
+        intr.elements.get(&location)?.content().get_field(name)
+    }
+
+    fn children(intr: &TagIntrospector, location: Location) -> usize {
+        let mut content = intr.elements[&location].content();
+        loop {
+            if let Content::Terms(e) = content {
+                return e.children().len();
+            } else if let Content::Source(e) = content {
+                content = &e.body;
+            } else if let Content::Located(e) = content {
+                content = &e.body;
+            } else if let Content::Styled(e) = content {
+                content = &e.body;
+            } else {
+                panic!("not a set: {content:?}");
+            }
+        }
+    }
+
+    /// `lab/typst-original` probe `/dev/shm/qp/q.typ` without its outline.
+    const PROBE: &str = "#set heading(numbering: \"1.\")\n#set math.equation(numbering: \"(1)\")\n#title[T]\n= H <h>\nPar one #emph[e] #strong[s] #link(\"https://x.y\")[l] #underline[u] #overline[o] #strike[k] #highlight[g] `raw`\n\n- a\n+ b\n/ t: d\n\n#quote[q]\n#figure(rect(), caption: [c]) <f>\n@f #footnote[fn]\n$ x $\n#divider()\n#metadata(1)\n#table([a])\n";
+
+    fn table() -> Vec<(&'static str, Native, usize)> {
+        vec![
+            ("title", std_::native_title, 1),
+            ("strong", std_::native_strong, 2),
+            ("link", std_::native_link, 1),
+            ("underline", std_::native_underline, 1),
+            ("overline", std_::native_overline, 1),
+            ("strike", std_::native_strike, 1),
+            ("highlight", std_::native_highlight, 1),
+            ("raw", std_::native_raw, 1),
+            ("list", std_::native_list, 1),
+            ("enum", std_::native_enum, 1),
+            ("quote", std_::native_quote, 1),
+            ("figure.caption", std_::native_figure_caption, 1),
+            ("ref", std_::native_ref, 1),
+            ("footnote.entry", std_::native_footnote_entry, 1),
+            ("terms", std_::native_terms, 1),
+            ("divider", std_::native_divider, 1),
+            // Already equal before the correction; must stay equal.
+            ("heading", std_::native_heading, 1),
+            ("emph", std_::native_emph, 1),
+            ("figure", std_::native_figure, 1),
+            ("footnote", std_::native_footnote, 1),
+            ("metadata", std_::native_metadata, 1),
+            ("table", std_::native_table, 1),
+        ]
+    }
+
+    #[test]
+    fn parity_new_native_variants_are_locatable_and_carry_a_payload() {
+        let highlight = Content::highlight_full(Content::text("g"), None, None, None);
+        for content in [
+            Content::title(Content::text("T")),
+            Content::reference("f"),
+            Content::divider(),
+            Content::list_item(Content::text("a")),
+            highlight,
+        ] {
+            let expected = !matches!(content, Content::ListItem(_));
+            assert_eq!(is_locatable(&content), expected, "{content:?}");
+            assert_eq!(
+                matches!(extract_payload(&content), Some(ElementPayload::NativeElement)),
+                expected,
+                "{content:?}"
+            );
+        }
+        let plain = Content::styled(Content::text("x"), crate::entities::style::Styles::new());
+        assert!(!is_locatable(&plain));
+        assert!(extract_payload(&plain).is_none());
+    }
+
+    #[test]
+    fn parity_query_counts_follow_vanilla() {
+        let intr = introspect(PROBE);
+        for (name, call, expected) in table() {
+            assert_eq!(found(&intr, name, call).len(), expected, "query({name})");
+        }
+    }
+
+    #[test]
+    fn parity_query_fields_func_and_document_order() {
+        let intr = introspect(PROBE);
+        let link = found(&intr, "link", std_::native_link)[0];
+        assert_eq!(field(&intr, link, "dest"), Some(Value::Str("https://x.y".into())));
+        let reference = found(&intr, "ref", std_::native_ref)[0];
+        assert_eq!(
+            field(&intr, reference, "target"),
+            Some(Value::Label(crate::entities::label::Label("f".into())))
+        );
+        let raw = found(&intr, "raw", std_::native_raw)[0];
+        assert_eq!(field(&intr, raw, "text"), Some(Value::Str("raw".into())));
+        let list = found(&intr, "list", std_::native_list)[0];
+        assert_eq!(children(&intr, list), 1);
+        let entry = found(&intr, "footnote.entry", std_::native_footnote_entry)[0];
+        assert!(matches!(field(&intr, entry, "note"), Some(Value::Content(_))));
+        let caption = found(&intr, "figure.caption", std_::native_figure_caption)[0];
+        assert!(matches!(field(&intr, caption, "body"), Some(Value::Content(_))));
+        let highlight = found(&intr, "highlight", std_::native_highlight)[0];
+        assert_eq!(intr.elements[&highlight].content().elem_name(), "highlight");
+        let strongs = found(&intr, "strong", std_::native_strong);
+        let bodies: Vec<_> = strongs
+            .iter()
+            .map(|at| intr.elements[at].content().plain_text())
+            .collect();
+        assert_eq!(bodies, ["s", "t"], "the term of a term list is its own strong");
+        // Vanilla order of the same union (measured with the pinned oracle).
+        let names = [
+            "title", "heading", "emph", "strong", "link", "underline", "highlight", "raw",
+            "list", "enum", "terms", "strong", "quote", "figure.caption", "ref", "footnote",
+            "footnote.entry", "divider",
+        ];
+        let union = Selector::Or(
+            table()
+                .into_iter()
+                .filter(|(name, ..)| {
+                    !matches!(*name, "figure" | "metadata" | "table" | "overline" | "strike")
+                })
+                .map(|(name, call, _)| select(name, call))
+                .collect(),
+        );
+        let order: Vec<_> = intr
+            .query(&union)
+            .iter()
+            .map(|at| intr.elements[at].content().elem_name())
+            .collect();
+        assert_eq!(order, names);
+    }
+
+    #[test]
+    fn parity_list_and_enum_groups_match_vanilla() {
+        let intr = introspect(
+            "- a\n- b\n\n- c\n\n- d\n  - n1\n  - n2\n- e\n\npara\n\n- f\n#block[\n- g\n- h\n]\n+ x\n+ y\n\n+ z\ntext\n+ w\n/ t1: d1\n/ t2: d2\n",
+        );
+        let sizes = |name, call| -> Vec<usize> {
+            found(&intr, name, call).into_iter().map(|at| children(&intr, at)).collect()
+        };
+        assert_eq!(sizes("list", std_::native_list), [5, 2, 1, 2]);
+        assert_eq!(sizes("enum", std_::native_enum), [3, 1]);
+        assert_eq!(sizes("terms", std_::native_terms), [2]);
+        assert_eq!(found(&intr, "strong", std_::native_strong).len(), 2);
+    }
+
+    #[test]
+    fn parity_located_occurrences_answer_locate_and_selectors() {
+        let intr = introspect(PROBE);
+        for (name, call, expected) in table() {
+            let all = found(&intr, name, call);
+            assert_eq!(all.len(), expected, "{name}");
+            for at in all {
+                assert!(intr.elements.contains_key(&at), "{name} has its content");
+                let by_location = intr.query(&Selector::Location(at));
+                assert_eq!(by_location, [at], "{name} locates itself");
+            }
+        }
+    }
 }

@@ -1,5 +1,5 @@
 # L0 — entities/content/identity
-Hash do Código: eeb660ce
+Hash do Código: 71d7fa9c
 
 
 **Layer:** L1
@@ -218,3 +218,14 @@ or default changes. Tests first, RED→GREEN, existing suites and full lineage/l
 A grid cell is named `cell`, as in the language.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `elem_name` of a Styled carrying a highlight is
+`highlight`, so the query output and errors name the element as vanilla
+does. Every other Styled remains `styled`.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/realized
-Hash do Código: 28dc0ac1
+Hash do Código: a6054b54
 
 
 **Layer:** L1
@@ -91,3 +91,17 @@ Acceptance: an ancestor-pre-registered realized child origin must follow that ch
 The second candidate refutes eager observation of every descendant: `effects-candidate2/binding.json` in the same diagnostic records rotated Metadata/Here positions after the preliminary reanchor advanced the Locator for unvisited visual nodes. Local recapture must neither observe/allocate locations nor create an absent runtime position. It only attaches a local carrier to identities already admitted by an ancestor. Existing normal traversal remains the sole first admission/allocator authority. Preserve the failing candidate and add a RED test asserting that recapture leaves the Locator seed and unvisited membership unchanged.
 
 Integrated `pipeline-red.log` proves the fallback's fresh child-local index wrongly relocates global identities0/1 to the final child. In recapture policy only, retain explicit prepared identities and never synthesize a fresh local introspector when preparation is incomplete; ordinary only-if-absent registration keeps its original fallback. Bare contextual markers retain their existing normal first-admission traversal. This removes the demonstrated alias collision without a new identity lookup/allocator.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: `register_origins` observes every key of a fresh introspection of
+an original (`realized.rs:319`); a derived Location from `1 << 63` would move
+the layout Locator into that band.
+
+Decided behavior: the fallback collection skips derived occurrences
+(`introspect::walk::is_derived_occurrence`). Ordinary origins are unchanged.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

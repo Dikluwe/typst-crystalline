@@ -1,5 +1,5 @@
 # L0 — introspect/queries
-Hash do Código: ea7e0edc
+Hash do Código: 5d6d87e1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/realization-order.toml sha256:958649ea9ebdd471f101874ff8cf94feb995ee037c43eb6e2f1d1ad19a151ef3
@@ -158,3 +158,16 @@ Find prepared Figure histories by counter_keys_eq before registry fallback. coun
 ### Acceptance and limits
 
 L0 precedes functional RED and implementation. Require independent fixed expectations for complete demanded histories, captionless/hidden/None demand controls, manual actions before/after requested Locations, empty Set state, typed aliases/homonyms/custom names, actual Paged caption/reference text, both-target explicit reads, bundle metadata rejection before effects and candidate diagnostic retention. No callback count as parity oracle. Preserve the independent filtered-read/replay/Sink algorithms and HTML implicit-rendering debt. Require exhaustive real-enum extension probes at new owned decisions, all twelve established gates, full differential lint, canonical owner paths, V1/V5/V15/V26 and reverse lineage with scoped resealing. No lint suppression, contract weakening, new defaults, memoization or public changes beyond the reviewed approval. Record HEAD/dirty file list, UTC, argv and executable identity for measurements.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `position_of`, `page`, `page_numbering` and
+`page_supplement` read the sealed position of a Location and, for a derived
+occurrence, the position of its host (`derived_hosts`). `location().page()`
+on a term strong, figure caption or footnote entry therefore answers the
+host's page (vanilla: probe values 1/1/1).
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

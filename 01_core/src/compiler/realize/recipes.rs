@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 96176a23
+//! @prompt-hash 6105111a
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -549,6 +549,17 @@ fn container(node: &Content) -> Option<&crate::entities::elements::terms::TermsE
     }
 }
 
+/// Locatable elements parity (2026-12-04): a set wrapped in its occurrence.
+fn located_container(
+    node: &Content,
+) -> Option<(crate::entities::location::Location, &crate::entities::elements::terms::TermsElem)> {
+    if let Content::Located(located) = node.source_body() {
+        container(&located.body).map(|set| (located.location, set))
+    } else {
+        None
+    }
+}
+
 fn eligible_root_rule(
     node: &Content,
     rule: &ShowRule,
@@ -560,9 +571,17 @@ fn eligible_root_rule(
     selector_matching::is_node_rule(&rule.selector)
         && !selector_matching::is_sequence_rule(&rule.selector)
         && (!selector_matching::is_par_rule(&rule.selector) || is_par(node))
-        && ((extract_payload(node).is_some() && !protected)
-            || container(node).is_some_and(|e| !e.guards.contains(&rule.id))
-            || container(node).is_none() && !engine.active_guards.contains(&rule.id))
+        && if let Some(set) = container(node) {
+            !set.guards.contains(&rule.id)
+        } else if let Some((location, set)) = located_container(node) {
+            // A located set is shown once per rule: neither a rule that
+            // already showed the set nor one applied to this occurrence.
+            !set.guards.contains(&rule.id)
+                && !ctx.occurrence_show_results.contains_key(&(location, rule.id))
+        } else {
+            (extract_payload(node).is_some() && !protected)
+                || !engine.active_guards.contains(&rule.id)
+        }
 }
 
 pub(in crate::compiler) fn has_root_effect(

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/external_bridge.md
-//! @prompt-hash 19fd7c41
+//! @prompt-hash 238adfdc
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -145,12 +145,15 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             },
         );
 
+        // Locatable elements parity (2026-12-04): the temporary Layouter's
+        // position markers index its own captures; outside it they would
+        // overwrite unrelated positions of the document.
         self.compose_external(
             content,
             style,
             height,
             layouter.last_sub_frame_width,
-            items,
+            geometry_items(&items),
             false,
         )
     }

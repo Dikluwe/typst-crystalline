@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/queries.md
-//! @prompt-hash 16af5578
+//! @prompt-hash ff45785e
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -32,6 +32,17 @@ fn prepared_figure_prefix<'a>(
         .rev()
         .find(|(at, _)| intr.counters.order_key(*at) <= order)
         .map(|(_, state)| state.as_slice())
+}
+
+/// Sealed position of `location`; a derived occurrence shares its host's.
+fn sealed_position(
+    intr: &TagIntrospector,
+    location: Location,
+) -> Option<crate::entities::position::Position> {
+    intr.positions.position_of(location).or_else(|| {
+        let host = intr.derived_hosts.get(&location)?;
+        intr.positions.position_of(*host)
+    })
 }
 
 impl Introspector for TagIntrospector {
@@ -70,7 +81,7 @@ impl Introspector for TagIntrospector {
         // `Introspector::position_of` que já é tracked a nível
         // do trait (P204B). Re-tracking interno seria recursivo
         // e desnecessário.
-        self.positions.position_of(location)
+        sealed_position(self, location)
     }
     fn html_position_of(
         &self,
@@ -433,7 +444,7 @@ impl Introspector for TagIntrospector {
     fn page(&self, location: Location) -> Option<std::num::NonZeroUsize> {
         // **P207D (M9c)**: delega a `SealedPositions` (sub-store
         // P205B). `page_store` não é necessário aqui.
-        self.positions.position_of(location).map(|p| p.page)
+        sealed_position(self, location).map(|p| p.page)
     }
 
     fn page_numbering(
@@ -443,7 +454,7 @@ impl Introspector for TagIntrospector {
         // **P207D (M9c)**: combina `page(location)` com
         // `PageStore::numbering_for_page`. Auto-bypass do trait
         // method `page` para evitar recursão tracked.
-        let page = self.positions.position_of(location)?.page;
+        let page = sealed_position(self, location)?.page;
         self.page_store.numbering_for_page(page)
     }
 
@@ -454,7 +465,7 @@ impl Introspector for TagIntrospector {
         // **P207D (M9c)**: combina `page(location)` com
         // `PageStore::supplement_for_page`. Auto-bypass idêntico ao
         // `page_numbering`.
-        let page = self.positions.position_of(location)?.page;
+        let page = sealed_position(self, location)?.page;
         self.page_store.supplement_for_page(page)
     }
 }

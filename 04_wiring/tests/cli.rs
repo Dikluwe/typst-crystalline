@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash 4f77b4bb
+//! @prompt-hash c509544a
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -5639,4 +5639,122 @@ mod message_locale_mode {
         assert_eq!(code, Some(2));
         assert!(stderr.contains("invalid value 'fr'"), "{stderr}");
     }
+}
+
+/// Locatable elements parity (2026-12-04): number of elements of the
+/// top-level JSON array that `typst query` prints.
+fn query_count(input: &PathBuf, selector: &str) -> Result<usize, String> {
+    let result = Command::new(BIN).arg("query").arg(input).arg(selector).output().unwrap();
+    if result.status.code() != Some(0) {
+        return Err(String::from_utf8_lossy(&result.stderr).into_owned());
+    }
+    let (mut depth, mut count, mut in_string, mut escaped) = (0usize, 0usize, false, false);
+    for c in String::from_utf8_lossy(&result.stdout).chars() {
+        if in_string {
+            escaped = !escaped && c == '\\';
+            in_string = escaped || c != '"';
+            continue;
+        }
+        match c {
+            '"' => in_string = true,
+            '[' | '{' => {
+                if depth == 1 {
+                    count += 1;
+                }
+                depth += 1;
+            }
+            ']' | '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    Ok(count)
+}
+
+/// Locatable elements parity (2026-12-04): the probe document of the owner's
+/// measurement and the counts of the pinned vanilla for each selector.
+#[test]
+fn locatable_elements_query_counts_follow_vanilla() {
+    let probe = "#set heading(numbering: \"1.\")\n#set math.equation(numbering: \"(1)\")\n#title[T]\n= H <h>\nPar one #emph[e] #strong[s] #link(\"https://x.y\")[l] #underline[u] #overline[o] #strike[k] #highlight[g] `raw`\n\n- a\n+ b\n/ t: d\n\n#quote[q]\n#figure(rect(), caption: [c]) <f>\n@f #footnote[fn]\n$ x $\n#divider()\n#metadata(1)\n#outline()\n#table([a])\n";
+    let input = temp_typ("locatable-probe", probe);
+    let expected = [
+        ("title", 1),
+        ("strong", 2),
+        ("link", 1),
+        ("underline", 1),
+        ("overline", 1),
+        ("strike", 1),
+        ("highlight", 1),
+        ("raw", 1),
+        ("list", 1),
+        ("enum", 1),
+        ("quote", 1),
+        ("figure.caption", 1),
+        ("ref", 1),
+        ("footnote.entry", 1),
+        ("terms", 1),
+        ("divider", 1),
+        ("heading", 2),
+        ("emph", 1),
+        ("figure", 1),
+        ("footnote", 1),
+        ("math.equation", 1),
+        ("metadata", 1),
+        ("outline", 1),
+        ("outline.entry", 1),
+        ("table", 1),
+    ];
+    let actual: Vec<_> = expected
+        .iter()
+        .map(|(selector, _)| (*selector, query_count(&input, selector)))
+        .collect();
+    cleanup(&[&input]);
+    for ((selector, count), (_, got)) in expected.iter().zip(actual) {
+        assert_eq!(got, Ok(*count), "typst query {selector}");
+    }
+}
+
+/// Locatable elements parity (2026-12-04): query output names a footnote
+/// entry `entry`, the element name the pinned vanilla prints.
+#[test]
+fn locatable_footnote_entry_query_names_the_element_entry() {
+    let input = temp_typ("locatable-footnote-entry", "A#footnote[fn]\n");
+    let result = Command::new(BIN).arg("query").arg(&input).arg("footnote.entry").output().unwrap();
+    cleanup(&[&input]);
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert_eq!(result.status.code(), Some(0), "{}", String::from_utf8_lossy(&result.stderr));
+    assert!(stdout.contains("\"func\":\"entry\""), "{stdout}");
+    assert!(!stdout.contains("\"footnote.entry\""), "{stdout}");
+}
+
+/// Locatable elements parity (2026-12-04): `here()` inside a show rule and
+/// the shown element's own location, measured with the pinned vanilla.
+#[test]
+fn locatable_elements_show_rule_locations_follow_vanilla() {
+    let rule = |name: &str| {
+        format!(
+            "#show {name}: it => [#it#context [#metadata((\"{name}\", here().page(), it.location().page())) <m>]]\n"
+        )
+    };
+    let mut document: String =
+        ["link", "raw", "list", "quote", "divider", "terms", "title", "underline"]
+            .iter()
+            .map(|name| rule(name))
+            .collect();
+    document.push_str(
+        "x\n#pagebreak()\n#link(\"https://a.b\")[l] `r` #underline[u] #quote[q]\n- a\n#pagebreak()\n#divider()\n/ t: d\n#title[X]\n",
+    );
+    let input = temp_typ("locatable-show-here", &document);
+    let result = Command::new(BIN)
+        .arg("eval")
+        .arg("query(<m>).map(m => m.value)")
+        .arg("--in")
+        .arg(&input)
+        .output()
+        .unwrap();
+    cleanup(&[&input]);
+    assert_eq!(result.status.code(), Some(0), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&result.stdout).trim(),
+        "[[\"link\",2,2],[\"raw\",2,2],[\"underline\",2,2],[\"quote\",2,2],[\"list\",2,2],[\"divider\",3,3],[\"terms\",3,3],[\"title\",3,3]]"
+    );
 }

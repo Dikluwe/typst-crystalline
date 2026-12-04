@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/element_where.md
-//! @prompt-hash f8531e5f
+//! @prompt-hash 8cbc0570
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -184,11 +184,11 @@ pub(crate) fn native_element_fields(
         true,
         ["path", "format", "title", "author", "description", "keywords", "date", "body"]
     );
-    element!(native_divider, "divider", false, []);
+    element!(native_divider, "divider", true, []);
     element!(
         native_terms,
         "terms",
-        false,
+        true,
         ["tight", "separator", "indent", "hanging-indent", "spacing", "children"]
     );
     element!(native_list_item, "item", false, ["body"]);
@@ -803,7 +803,7 @@ mod native_catalogue_tests {
 
     #[test]
     fn native_catalogue_divider() {
-        check(Func::native("alias", native_divider), "divider", &[], false);
+        check(Func::native("alias", native_divider), "divider", &[], true);
     }
 
     #[test]

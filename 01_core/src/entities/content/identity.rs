@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/identity.md
-//! @prompt-hash d35b6a6f
+//! @prompt-hash 860f986a
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -166,6 +166,8 @@ impl Content {
             Self::HtmlElem(_) => "elem",
             Self::HtmlFrame(_) => "frame",
             Self::Par { .. } => "par",
+            // Locatable elements parity (2026-12-04): highlight's Styled origin.
+            Self::Styled(e) if e.styles.delta().highlight.is_some() => "highlight",
             Self::Styled(..) => "styled",
             Self::PageRun(_) => "page.run",
             Self::Heading(_) => "heading",

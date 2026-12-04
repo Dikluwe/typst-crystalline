@@ -1,5 +1,5 @@
 # L0 — introspect/locatable
-Hash do Código: 475bcb25
+Hash do Código: 88827a13
 
 
 Núcleos Tekt:
@@ -153,3 +153,110 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Locatable elements parity (2026-12-04)
+
+### Measurement
+
+Provenance: HEAD `9ff0a21ec`, release binary built from that state
+(`/dev/shm/typst-l3a`); vanilla oracle pinned by `lab/parity/vanilla.json`.
+Probe `/dev/shm/qp/q.typ` (one of each element), `typst query q.typ <sel>`,
+JSON array length:
+
+| selector | vanilla | crystalline |
+|---|---|---|
+| title | 1 | 0 |
+| par | 3 | 0 |
+| strong | 2 (one is the term of a terms item) | 1 |
+| link, underline, overline, strike, highlight, raw | 1 each | 0 each |
+| list, enum, quote, figure.caption, ref, footnote.entry | 1 each | 0 each |
+| terms | 1 | error "terms is not locatable" |
+| divider | 1 | error "divider is not locatable" |
+
+Already equal: heading, emph, figure, footnote, math.equation, metadata,
+outline, outline.entry, table, document, image (the probe has no image).
+`typst eval 'query(list).len()' --in q.typ` shows the same gap, so the cause
+is in L1 introspection, not in the CLI.
+
+### Evidence
+
+- The pinned vanilla lists every locatable element in
+  `lab/typst-original/crates/typst-library/src/introspection/location.rs:26-52`.
+  An extra probe adds `image` (vanilla 2, crystalline 0) and `pdf.attach`
+  (vanilla 1, crystalline 0). `asset` and `document` exist only in the bundle
+  target and stay outside this paged package.
+- At HEAD, `01_core/src/compiler/introspect/locatable.rs:137-247` classifies
+  Raw, Link, Ref, Image, Styled, Divider, Terms, Quote, the decorations,
+  Title, PdfAttach, FigureCaption and FootnoteEntry as not locatable;
+  `extract_payload.rs` returns `None` for the same set.
+- List and enum items are grouped before introspection: for the paged target
+  `01_core/src/compiler/eval/mod.rs:947` calls `realize/lists.rs:204`
+  (`group`), which forms one `Content::Terms` per run with `ListKind`
+  List/Enum/Terms (`lists.rs:74`). `selector_matching.rs:388` already maps
+  each kind to `list`/`enum`/`terms`. A query therefore sees one grouped
+  element with its `children`.
+- `highlight` has no own variant: it is a `Styled` origin carrying
+  `Style::Highlight`, the criterion `show highlight` already uses
+  (`selector_matching.rs:212`).
+- Vanilla realizes three occurrences from a host: the term of a terms item as
+  `strong` (`typst-layout/src/rules.rs:180`), the figure caption as a
+  `FigureCaption` field (`typst-library/src/model/figure.rs:205`) and one
+  `FootnoteEntry` per note (`typst-layout/src/flow/compose.rs:819`).
+  Crystalline has no node for any of them in the content tree.
+- Locations are a sequential `Locator` stream shared by the walk and the
+  layout (`layout/mod.rs:1323`); an occurrence the layout does not visit
+  would shift every later Location. The planned page-running construction
+  (`introspect/page_running.rs:1874`) builds its own introspector.
+- The "not locatable" errors come from
+  `eval/bindings/value_methods/element_where.rs:187-190` (`divider`, the
+  first `terms` row, which shadows the second at `:378`).
+- Paragraphs: vanilla forms `par` in realization
+  (`typst-realize/src/lib.rs:1206-1218`) from inline runs between block
+  elements. Crystalline forms `Content::Par` only when a `par` show rule
+  exists (`eval/rules/apply.rs:120`, `realize.rs:24`), by parbreak, and its
+  layout keeps paragraph formation.
+
+### Decided behavior
+
+- Locatable by classification (`is_locatable` true, `extract_payload` =
+  `NativeElement`): Title, Raw, Link, Ref (normal form), Image, PdfAttach, Divider, Terms
+  (list/enum/terms groups), Quote, Underline, Strike, Overline, and a
+  `Styled` whose styles carry a highlight. The exhaustive matches stay and the
+  invariant `is_locatable(c) == extract_payload(c).is_some()` holds.
+- Derived occurrences (term `strong`, `figure.caption`, `footnote.entry`) are
+  recorded by the walk and the planned construction at their vanilla point of
+  document order, with Locations in a band from `1 << 63` that no `Locator`
+  step uses; they share the sealed position of their host. They have no node of
+  their own; FigureCaption and FootnoteEntry keep their `false`
+  classification.
+- This supersedes the "Remaining variants are false" clause of the
+  exclusive classification contract only for the variants named above and
+  for a highlight Styled origin; every other Styled stays false.
+- `par` is left out: matching vanilla needs paragraph formation before
+  introspection, which today belongs to layout. That is a pipeline phase
+  change and needs a separate decision.
+
+Tests in this owner (`locatable.rs`, `locatable_elements_parity_tests`):
+classification of the new variants, query counts of the probe without its
+outline, fields (`link.dest`, `ref.target`, `raw.text`, `list.children`,
+`footnote.entry.note`, `figure.caption.body`), `func` identity and the
+vanilla order of a union, list/enum/terms grouping (tight, wide, nested,
+interrupted, in a block), and `Selector::Location` for each occurrence.
+They failed on HEAD (6 failures) and pass after the change.
+
+Later evidence in this package:
+
+- A page reference (`ref(.., form: "page")`) under a page-running pass with
+  a numbering function rendered `?` instead of `R1` once Ref was locatable
+  (`p1159_referencia_usa_vista_unaria_com_footer_explicito`). Only the
+  normal form is locatable here; page references stay outside the package.
+- An element that became locatable here and sits directly in math content
+  is laid out by the math layouter's own Layouter, which takes no step of
+  the shared stream; emitting it shifted later Locations. The walk and the
+  planned construction do not emit those occurrences (`laid_out_by_math`).
+  Locatable elements inside equations therefore stay outside the package.
+- Derived Locations are a function of the host Location and a slot
+  (caption 0, entry 1, term item `2 + i`), so the pure, planned and runtime
+  introspections agree on element keys.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

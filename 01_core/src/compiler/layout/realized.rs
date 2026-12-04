@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/realized.md
-//! @prompt-hash 6b68a724
+//! @prompt-hash 6bb767d3
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -303,10 +303,14 @@ fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
 ) {
     let mut locations = Vec::new();
     if !prepared_locations(original, &mut locations) && only_if_absent {
+        // Derived occurrences take no Locator step and have no own position.
         locations = crate::compiler::introspect::introspect_with_introspector(original)
             .elements
             .keys()
             .copied()
+            .filter(|location| {
+                !crate::compiler::introspect::walk::is_derived_occurrence(*location)
+            })
             .collect();
     }
     let page = std::num::NonZeroUsize::new(layouter.pages.len() + 1).unwrap();

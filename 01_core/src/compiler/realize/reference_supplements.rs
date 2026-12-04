@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/reference_supplements.md
-//! @prompt-hash 325481f4
+//! @prompt-hash a79bf441
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -277,11 +277,20 @@ fn produce(
             errors
         },
     )?;
-    let original = Content::Ref(Arc::clone(reference));
+    // The produced copies continue the captured occurrence: they carry its
+    // location instead of becoming further `ref` occurrences.
+    let occurrence = ctx.current_location;
+    let continued = |content: Content| match occurrence {
+        Some(location) => {
+            Content::Located(Arc::new(LocatedContent { body: content, location }))
+        }
+        None => content,
+    };
+    let original = continued(Content::Ref(Arc::clone(reference)));
     let passthrough = |reference: &RefElem| {
         Value::Content(Content::Realized(Arc::new(RealizedContent {
             original: original.clone(),
-            visual: marked(reference.clone(), true).with_source_span(span),
+            visual: continued(marked(reference.clone(), true).with_source_span(span)),
         })))
     };
     if ctx.target == EvalTarget::Html || reference.form != RefForm::Normal {
@@ -365,7 +374,7 @@ fn produce(
     prepared.supplement = Some(selected);
     Ok(Value::Content(Content::Realized(Arc::new(RealizedContent {
         original,
-        visual: marked(prepared, false).with_source_span(span),
+        visual: continued(marked(prepared, false).with_source_span(span)),
     }))))
 }
 

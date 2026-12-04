@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 7fc7df23
+//! @prompt-hash da1b3284
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -1343,11 +1343,32 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
                 x: self.regions.current.cursor_x,
                 y: self.regions.current.cursor_y,
             };
-            self.record_location_position(
+            self.record_occurrence_position(
+                content,
                 loc,
                 crate::entities::position::Position { page, point },
-                false,
             );
+        }
+    }
+
+    /// Locatable elements parity (2026-12-04): a text decoration's own
+    /// occurrence keeps its position without a marker in the line, whose
+    /// decorated runs must stay contiguous for the decoration painter.
+    fn record_occurrence_position(
+        &mut self,
+        content: &Content,
+        location: crate::entities::location::Location,
+        position: crate::entities::position::Position,
+    ) {
+        let decoration = matches!(
+            content.source_body(),
+            Content::Underline(_) | Content::Strike(_) | Content::Overline(_)
+        ) || matches!(content.source_body(), Content::Styled(styled)
+            if styled.styles.delta().highlight.is_some());
+        if decoration {
+            self.runtime.positions.insert(location, position);
+        } else {
+            self.record_location_position(location, position, false);
         }
     }
 
@@ -1449,10 +1470,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
                     x: self.regions.current.cursor_x,
                     y: self.regions.current.cursor_y,
                 };
-                self.record_location_position(
+                self.record_occurrence_position(
+                    &e.body,
                     e.location,
                     crate::entities::position::Position { page, point },
-                    false,
                 );
                 let previous_root = self.transported_root_location;
                 self.transported_root_location = matches!(

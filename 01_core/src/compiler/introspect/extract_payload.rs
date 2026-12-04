@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/extract_payload.md
-//! @prompt-hash b08121d3
+//! @prompt-hash 736015ed
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -22,6 +22,30 @@ pub fn extract_payload(content: &Content) -> Option<ElementPayload> {
         Content::ShowRecipe(_) | Content::Realized(_) => None,
         Content::Strong(e) => e.to_payload(),
         Content::Emph(e) => e.to_payload(),
+        // Locatable elements parity (2026-12-04): native elements the pinned
+        // vanilla declares Locatable carry only their own identity.
+        // A page reference stays outside this package (see the owner).
+        Content::Ref(e) => (e.form == crate::entities::elements::r#ref::RefForm::Normal)
+            .then_some(ElementPayload::NativeElement),
+        Content::Title(_)
+        | Content::Raw(_)
+        | Content::Link(_)
+        | Content::Image(_)
+        | Content::PdfAttach(_)
+        | Content::Divider(_)
+        | Content::Terms(_)
+        | Content::Quote(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_) => Some(ElementPayload::NativeElement),
+        // Highlight occurrence = the Styled origin matched by `show highlight`.
+        Content::Styled(e) => {
+            if e.styles.delta().highlight.is_some() {
+                Some(ElementPayload::NativeElement)
+            } else {
+                None
+            }
+        }
         // Modelo D (P316): absorção do locatável — o elemento fornece o payload.
         Content::Heading(h) => h.to_payload(),
         Content::OutlineEntry(e) => e.to_payload(),
@@ -107,11 +131,8 @@ pub fn extract_payload(content: &Content) -> Option<ElementPayload> {
         | Content::HtmlElem(_)
         | Content::HtmlFrame(_)
         | Content::Par { .. }
-        | Content::Title(_)
-        | Content::Raw(_)
         | Content::ListItem(_)
         | Content::EnumItem(_)
-        | Content::Link(_)
         | Content::MathSequence(_)
         | Content::Symbol(_) | Content::MathIdent(_)
         | Content::MathText(_)
@@ -146,10 +167,8 @@ pub fn extract_payload(content: &Content) -> Option<ElementPayload> {
         | Content::MathOp(_)
         | Content::MathStyled(_)
         | Content::Label(_)
-        | Content::Ref(_)
         | Content::CounterDisplay(_)
         | Content::FigureCaption(_)
-        | Content::Image(_)
         | Content::Shape(_)
         | Content::Curve(_)
         | Content::Transform(_)
@@ -162,19 +181,11 @@ pub fn extract_payload(content: &Content) -> Option<ElementPayload> {
         | Content::Align(_)
         | Content::Place(_)
         | Content::Flush(_)
-        | Content::Styled(_)
-        | Content::Divider(_)
-        | Content::Terms(_)
         | Content::TermItem(_)
-        | Content::Quote(_)
         | Content::Document { .. }
         | Content::Asset { .. }
         | Content::SmartQuote(_)
-        | Content::PdfAttach(_)
         | Content::PdfArtifact(_)
-        | Content::Underline(_)
-        | Content::Strike(_)
-        | Content::Overline(_)
         | Content::SmallCaps { .. }
         | Content::Pad(_)
         | Content::Hide(_)

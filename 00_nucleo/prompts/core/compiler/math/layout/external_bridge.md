@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/external_bridge
-Hash do Código: 7b15f222
+Hash do Código: 7d3e79f1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -134,3 +134,20 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. External styles preserve the text Paint.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: `layout_external` lays embedded content out in a temporary
+Layouter; with Raw locatable its position marker reached the equation
+frame and indexed a capture of the document Layouter, moving another
+element's position (`= A $ x #raw("r") y $ ... #emph[e]` on page 2 reported
+page 1).
+
+Decided behavior: the items of the temporary Layouter enter the equation
+without position markers (`geometry_items`), as the planned path already
+measures them.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

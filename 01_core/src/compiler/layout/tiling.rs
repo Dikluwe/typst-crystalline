@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tiling.md
-//! @prompt-hash 6a948bf8
+//! @prompt-hash 7dd48bd6
 //! @layer L1
 
 use std::sync::Arc;
@@ -200,6 +200,9 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
         .with_hint(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TrySettingTileSize, vec![]))]);
     }
     let offset = validate_placement(tiling, size, spacing)?;
+    // Locatable elements parity (2026-12-04): the checkpoint discarded the
+    // cell's captures, so its position markers no longer index anything.
+    let body_items = without_position_markers(body_items);
     Ok(TilingFrame {
         frame: Frame { size, items: body_items },
         spacing,
@@ -210,6 +213,32 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
             TilingRelative::Parent => RelativeTo::Parent,
         },
     })
+}
+
+/// The items without the position markers a discarded layout left behind.
+fn without_position_markers(items: Vec<crate::entities::layout_types::FrameItem>) -> Vec<crate::entities::layout_types::FrameItem> {
+    items
+        .into_iter()
+        .filter(|item| !super::page_running_requests::is_position_marker(item))
+        .map(|mut item| {
+            match &mut item {
+                crate::entities::layout_types::FrameItem::Group { items, .. }
+                | crate::entities::layout_types::FrameItem::Semantic { items, .. }
+                | crate::entities::layout_types::FrameItem::Link { items, .. }
+                | crate::entities::layout_types::FrameItem::TextReplacement { items, .. } => {
+                    *items = without_position_markers(std::mem::take(items));
+                }
+                crate::entities::layout_types::FrameItem::Text { .. }
+                | crate::entities::layout_types::FrameItem::TextShaped { .. }
+                | crate::entities::layout_types::FrameItem::TextSeparator { .. }
+                | crate::entities::layout_types::FrameItem::Glyph { .. }
+                | crate::entities::layout_types::FrameItem::Line { .. }
+                | crate::entities::layout_types::FrameItem::Shape { .. }
+                | crate::entities::layout_types::FrameItem::Image { .. } => {}
+            }
+            item
+        })
+        .collect()
 }
 
 fn valid_size(size: Size) -> bool {

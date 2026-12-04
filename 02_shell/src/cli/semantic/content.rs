@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic/content.md
-//! @prompt-hash 8c75d9f2
+//! @prompt-hash e64e6ddc
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -195,7 +195,18 @@ pub(super) fn content_to_semantic(
         Content::Styled(_) if math::is_equation_constructor_content(content) => {
             math::equation_constructor(content, &mut fields)
         }
+        Content::Styled(styled) if styled.styles.delta().highlight.is_some() => {
+            structure::declared(content, &["body"], &mut fields)
+        }
         Content::Styled(styled) => structure::styled(styled, &mut fields),
+        // Locatable elements parity (2026-12-04).
+        Content::Link(..) => structure::declared(content, &["dest", "body"], &mut fields),
+        Content::Ref(..) => structure::declared(content, &["target", "supplement"], &mut fields),
+        Content::Underline(..) | Content::Strike(..) | Content::Overline(..) | Content::Footnote(..) => {
+            structure::declared(content, &["body"], &mut fields)
+        }
+        Content::FootnoteEntry(..) => structure::declared(content, &["note"], &mut fields),
+        Content::Terms(terms) => structure::children(terms.children(), &mut fields),
         Content::MathStretch(..)
         | Content::MathLr(..)
         | Content::MathUnderbrace(..)
@@ -221,7 +232,6 @@ pub(super) fn content_to_semantic(
         | Content::HtmlFrame(..)
         | Content::ListItem(..)
         | Content::EnumItem(..)
-        | Content::Link(..)
         | Content::MathFrac(..)
         | Content::MathPrimes(..)
         | Content::MathRoot(..)
@@ -244,7 +254,6 @@ pub(super) fn content_to_semantic(
         | Content::MathUnderover(..)
         | Content::MathOp(..)
         | Content::MathStyled(..)
-        | Content::Ref(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
         | Content::Outline(..)
@@ -260,14 +269,10 @@ pub(super) fn content_to_semantic(
         | Content::Place(..)
         | Content::Flush(..)
         | Content::Divider(..)
-        | Content::Terms(..)
         | Content::TermItem(..)
         | Content::Document { .. }
         | Content::Asset { .. }
         | Content::PdfAttach(..)
-        | Content::Underline(..)
-        | Content::Strike(..)
-        | Content::Overline(..)
         | Content::Pad(..)
         | Content::Hide(..)
         | Content::HSpace(..)
@@ -277,8 +282,6 @@ pub(super) fn content_to_semantic(
         | Content::Stack(..)
         | Content::Bibliography(..)
         | Content::Cite(..)
-        | Content::Footnote(..)
-        | Content::FootnoteEntry(..)
         | Content::TableHeader(..)
         | Content::TableFooter(..)
         | Content::GridHLine(..)
@@ -317,6 +320,7 @@ pub(super) fn content_semantic_func_name(
         // Crystalline keeps math graphemes in a dedicated variant, while
         // their public content shape is still text-like.
         Content::FigureCaption(_) => "caption",
+        Content::FootnoteEntry(_) => "entry",
         Content::SmartQuote(_) => "smartquote",
         Content::MathAttach(_) => "attach",
         Content::MathText(_) => "text",
@@ -413,7 +417,6 @@ pub(super) fn content_semantic_func_name(
         | Content::Bibliography(..)
         | Content::Cite(..)
         | Content::Footnote(..)
-        | Content::FootnoteEntry(..)
         | Content::TableHeader(..)
         | Content::TableFooter(..)
         | Content::GridHLine(..)

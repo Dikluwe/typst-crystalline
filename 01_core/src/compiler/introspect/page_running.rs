@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash f943c339
+//! @prompt-hash 35559564
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -1901,8 +1901,74 @@ impl Construction {
                     self.intr.state.observe_location(location);
                 }
             }
+            self.observe_derived(event, node);
         }
         Ok(())
+    }
+
+    /// Locatable elements parity (2026-12-04): the planned construction
+    /// records the same derived occurrences as the walk, in event order.
+    fn observe_derived(&mut self, event: &PlannedEvent, node: &PlanNode) {
+        let plan = &event.plan;
+        if event.phase == PlanPhase::PostChildren {
+            if let Content::Footnote(e) = &node.content {
+                let host = selected_location(node, &self.bibliography_keys);
+                super::walk::record_derived_occurrence(
+                    &mut self.intr,
+                    Content::footnote_entry(Content::Footnote(Arc::clone(e)), None, None, None, None),
+                    None,
+                    host,
+                    1,
+                );
+            }
+            return;
+        }
+        let parent = node.source_parent.and_then(|packet| plan.node(packet));
+        if let Some(figure) = parent.filter(|parent| {
+            parent.children.iter().any(|(edge, packet)| {
+                *edge == PlanEdge::FigureCaption && *packet == event.packet
+            })
+        }) {
+            let host = selected_location(figure, &self.bibliography_keys);
+            super::walk::record_derived_occurrence(
+                &mut self.intr,
+                Content::figure_caption(node.content.clone(), None, None),
+                None,
+                host,
+                0,
+            );
+        }
+        if let Content::TermItem(item) = &node.content {
+            let mut below = event.packet;
+            let mut ancestor = node.source_parent;
+            while let Some(packet) = ancestor {
+                let Some(candidate) = plan.node(packet) else { break };
+                if let Content::Terms(terms) = &candidate.content {
+                    let slot = candidate.children.iter().find_map(|(edge, child)| {
+                        if let PlanEdge::TermsItem(index) = edge {
+                            (*child == below).then_some(*index)
+                        } else {
+                            None
+                        }
+                    });
+                    if terms.kind == crate::entities::elements::terms::ListKind::Terms {
+                        let mut fields = indexmap::IndexMap::default();
+                        fields.insert("delta".into(), crate::entities::value::Value::Int(300));
+                        fields.insert("body".into(), crate::entities::value::Value::Content(item.term.clone()));
+                        super::walk::record_derived_occurrence(
+                            &mut self.intr,
+                            Content::strong(item.term.clone()),
+                            Some(fields),
+                            selected_location(candidate, &self.bibliography_keys),
+                            slot.map_or(usize::MAX, |index| 2 + index),
+                        );
+                    }
+                    break;
+                }
+                below = packet;
+                ancestor = candidate.source_parent;
+            }
+        }
     }
 
     fn apply(&mut self, event: &PlannedEvent) -> SourceResult<()> {
@@ -1935,7 +2001,8 @@ impl Construction {
             let internal_context = matches!(&node.content, Content::ContextBlock(block) if
                 crate::compiler::realize::reference_supplements::is_reference_supplement_producer(block));
             if (plan_owns_payload(semantic)
-                && !(node.math && matches!(semantic, Content::Equation(_))))
+                && !(node.math && matches!(semantic, Content::Equation(_)))
+                && !(node.math && super::walk::laid_out_by_math(semantic)))
                 || internal_context
             {
                 let location = selected_location(node, &self.bibliography_keys)
@@ -4110,7 +4177,13 @@ SECOND
         assert_eq!(boundary, after_reserved.next());
         assert_eq!(ctx.next_context_id, 77);
         let intr = source_only_index(&body);
-        assert!(intr.elements.is_empty());
+        // Locatable elements parity (2026-12-04): the reference itself is an
+        // occurrence; its dormant supplement and template add none.
+        assert!(intr
+            .elements
+            .values()
+            .all(|entry| matches!(entry.content().source_body(), Content::Ref(_))));
+        assert!(intr.elements.len() <= 1);
         assert!(intr
             .kind_index
             .get(&crate::entities::element_kind::ElementKind::Heading)

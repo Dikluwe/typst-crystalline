@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/fields.md
-//! @prompt-hash d4a31654
+//! @prompt-hash 5deb4f35
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -228,6 +228,18 @@ impl Content {
             // F-5b fatia 1 (P371): strong/emph delegam (ex.: `it.body`).
             (Content::Strong(e), f) => e.get_field(f),
             (Content::Emph(e), f) => e.get_field(f),
+            // Locatable elements parity (2026-12-04): fields a query returns.
+            (Content::Link(e), "dest") => Some(Value::Str(e.url.clone())),
+            (Content::Link(e), "body") => Some(Value::Content(e.body.clone())),
+            (Content::Ref(e), "target") => {
+                Some(Value::Label(crate::entities::label::Label(e.name.to_string())))
+            }
+            (Content::Ref(e), "supplement") => e.supplement.clone().map(Value::Content),
+            (Content::Underline(e), "body") => Some(Value::Content(e.body.clone())),
+            (Content::Overline(e), "body") => Some(Value::Content(e.body.clone())),
+            (Content::Strike(e), "body") => Some(Value::Content(e.body.clone())),
+            (Content::FootnoteEntry(e), "note") => Some(Value::Content(e.note.clone())),
+            (Content::Footnote(e), "body") => Some(Value::Content(e.body.clone())),
             (Content::Linebreak(e), f) => e.get_field(f),
             (Content::SmartQuote(e), "double") => {
                 Some(Value::Bool(e.double.unwrap_or(true)))
@@ -326,6 +338,10 @@ impl Content {
                         .map(|(_, value)| value.clone())
                 })
                 .or_else(|| child.get_field(f))
+            }
+            // Locatable elements parity (2026-12-04): highlight's Styled origin.
+            (Content::Styled(styled), "body") if styled.styles.delta().highlight.is_some() => {
+                Some(Value::Content(styled.body.clone()))
             }
             // P408: smallcaps expõe `body` para show rules (`it.body`).
             (Content::SmallCaps { body }, "body") => {

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/element_where
-Hash do Código: 79f7cb3d
+Hash do Código: b52a1636
 
 
 Núcleos Tekt:
@@ -411,3 +411,14 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `divider` and the first `terms` row of the native catalogue
+are locatable, so `query(divider)` and `query(terms)` no longer raise
+`NotLocatable`. The catalogue test for `divider` expects locatable.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

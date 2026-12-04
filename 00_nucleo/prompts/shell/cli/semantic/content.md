@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection
-Hash do Código: ba321b30
+Hash do Código: 73e28318
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content.rs`
@@ -119,3 +119,25 @@ Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-01
 Variants without a legacy field projection stay in the dispatch's func-only arm. Family functions use `pub(super)` visibility and no dynamic dispatch; no `_ =>` arm over `Content` is introduced.
 
 Approved on 2026-12-03 (“Faça os itens 1 e 2”): ADR-0109 atomization of the content projection.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: at HEAD `typst query q.typ link` printed `[{"func":"link"}]`
+(vanilla adds `dest` and `body`); list, enum and terms printed no
+`children`.
+
+Decided behavior: the projection adds the key fields of the newly locatable
+elements: `dest`/`body` (link), `target`/`supplement` (ref), `body`
+(decorations, footnote, highlight), `note` (footnote.entry) and `children`
+(list, enum, terms). Vanilla's synthesized defaults are not reproduced; the
+CLI output keeps its shape for every other element.
+
+The element name of a footnote entry is `entry`, as vanilla prints it
+(measured: vanilla `[{"func":"entry",...}]`, crystalline
+`[{"func":"footnote.entry",...}]` before this change); the selector stays
+`footnote.entry`.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

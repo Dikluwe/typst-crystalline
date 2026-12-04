@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 06b44807
+Hash do Código: 5e4f0850
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -925,3 +925,22 @@ Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keye
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: `Layouter::layout_warnings` is a `Vec<Message>` (keyed warnings) instead of `Vec<String>`; L3 turns them into warnings without text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: with Strike locatable,
+`#strike[#text(fill: red)[AB]#text(fill: green)[CD]]` painted one black
+line instead of one line per text paint (HEAD and vanilla), failing
+`text_gradient_decorations_follow_local_paint_and_stroke_precedence`. The
+position marker recorded for the occurrence (`advance_locator_if_locatable`,
+`layout/mod.rs:1323`) entered the decorated line runs.
+
+Decided behavior: `record_occurrence_position` records the position of an
+underline, strike, overline or highlight occurrence in the runtime store
+without a line marker; every other occurrence keeps its marker. Locator
+gating is unchanged.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

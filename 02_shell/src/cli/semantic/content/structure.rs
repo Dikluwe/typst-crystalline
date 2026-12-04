@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic/content/structure.md
-//! @prompt-hash 0bab49c6
+//! @prompt-hash b4bbad3d
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -114,4 +114,14 @@ pub(super) fn quote(quote: &QuoteElem, fields: &mut Fields) {
             .map(content_to_semantic)
             .unwrap_or(SemanticValue::Null),
     ));
+}
+
+/// Locatable elements parity (2026-12-04): the public fields a query returns
+/// for elements that became locatable, read through their getters.
+pub(super) fn declared(content: &Content, names: &[&str], fields: &mut Fields) {
+    for name in names {
+        if let Some(value) = content.get_field(name) {
+            fields.push(((*name).into(), value_to_semantic(&value)));
+        }
+    }
 }

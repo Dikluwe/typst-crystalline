@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 15709845
+Hash do Código: 0e0f9944
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -580,3 +580,20 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the show depth limit is built by `show_rule_depth_exceeded_error` (`MaxShowRuleDepth` with its hints). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: with Terms locatable, `#show list: it => [#it X]` rendered `XX`
+(baseline `X`), and two list show rules rendered `CCA • a BDD` (vanilla
+`CA • a BD`). `eligible_root_rule` (`recipes.rs:552-564`) accepted any node
+with a payload that was not protected, ignoring the set's own guards.
+
+Decided behavior: a bare set stays guarded only by its own rules; a set
+wrapped in its occurrence (`Located(Terms)`) is eligible for a rule unless
+the set's guards contain it or the rule already has a result for that
+occurrence (`occurrence_show_results`). Other nodes are unchanged.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

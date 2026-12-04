@@ -1,5 +1,5 @@
 # L0 — entities/content/fields
-Hash do Código: 211e002a
+Hash do Código: b9003aa1
 
 
 **Layer:** L1
@@ -524,3 +524,19 @@ flow covers raster admission and the measured internal WebP color correction.
 PNG behavior and source invariants remain; SVG/PDF and format/raw pixels stay out.
 
 Extend the existing admitted byte raster set to JPEG/PNG/GIF/WebP while preserving the ratified optional path and original source semantics. The previous temporary pending subset admissao-demais-raster-bytes is completed here; original source contract and legacy absence remain. No new public schema, phase, flag or vector support.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: at HEAD `[#link("u")[l]].dest`, `[@f].target`, `underline.body`
+and `footnote.body` failed with "does not have field" (also in show rules).
+
+Decided behavior: `get_field` answers `link.dest` (the url string),
+`link.body`, `ref.target` (label), `ref.supplement` when given, `body` of
+underline/overline/strike/footnote, `footnote.entry.note`, and `body` of a
+highlight Styled origin. Vanilla's synthesized defaults of other fields are
+not reproduced.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

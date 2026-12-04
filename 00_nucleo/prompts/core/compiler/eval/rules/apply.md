@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: f6ee87bb
+Hash do Código: 8b49f898
 
 
 Layer: L1
@@ -656,3 +656,20 @@ so that a heading reads its own show-set and not an ambient set block.
 ## Diagnostic catalog migration (ADR-0133)
 
 The show-rule depth limit uses `MaxShowRuleDepth` with its hints; a string transformation on an element selector is `ShowRuleTypeSelectorNeedsFunction`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: with Raw locatable the upstream case `text/raw.typ`
+`raw-show-set` regressed from match to visual: `#show raw: set text(font:
+"Roboto")` rendered DejaVu Sans Mono. A located raw goes through
+`realize_occurrence` (`apply.rs:596`), which lacked the raw-defaults wrapper
+of the ordinary path (`apply.rs:350`).
+
+Decided behavior: both paths share `raw_show_set_overrides` and
+`with_raw_defaults`; a realized raw occurrence keeps its defaults beneath
+its show-set exactly as the ordinary path does.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

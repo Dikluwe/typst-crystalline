@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash f275b799
+//! @prompt-hash 4189fdf0
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -87,6 +87,14 @@ pub(super) fn content_field(
                     }
                 }
                 return content_field(&styled.body, field);
+            }
+            // A highlight's occurrence is its Styled origin.
+            if styled.styles.delta().highlight.is_some() {
+                return if field == "body" {
+                    ContentField::Set(Value::Content(styled.body.clone()))
+                } else {
+                    ContentField::Undeclared
+                };
             }
             if equation_descendant(c).is_none() {
                 return ContentField::Undeclared;
@@ -568,6 +576,8 @@ pub(super) fn content_set_fields(
                 ]
             } else if equation_descendant(c).is_some() {
                 &["block", "numbering", "number-align", "supplement", "alt", "body"]
+            } else if highlight_origin(c) {
+                &["body"]
             } else {
                 // Ordinary Styled retains its separate, currently incomplete strict schema.
                 &[]
@@ -591,6 +601,10 @@ pub(super) fn content_set_fields(
             }
         },
         Content::Linebreak(_) => &["justify"],
+        Content::Link(_) => &["dest", "body"],
+        Content::Ref(_) => &["target", "supplement"],
+        Content::Underline(_) | Content::Overline(_) | Content::Strike(_) => &["body"],
+        Content::FootnoteEntry(_) => &["note"],
         // Legacy body candidate, filtered by the getter; richer schemas remain uncertified.
         Content::Space
         | Content::SpaceFromNewline
@@ -601,7 +615,6 @@ pub(super) fn content_set_fields(
         | Content::Title(..)
         | Content::Strong(..)
         | Content::Emph(..)
-        | Content::Link(..)
         | Content::MathSequence(..)
         | Content::MathIdent(..)
         | Content::MathFrac(..)
@@ -623,7 +636,6 @@ pub(super) fn content_set_fields(
         | Content::MathOp(..)
         | Content::MathStyled(..)
         | Content::Label(..)
-        | Content::Ref(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
         | Content::Outline(..)
@@ -644,9 +656,6 @@ pub(super) fn content_set_fields(
         | Content::Asset { .. }
         | Content::PdfAttach(..)
         | Content::PdfArtifact(..)
-        | Content::Underline(..)
-        | Content::Strike(..)
-        | Content::Overline(..)
         | Content::SmallCaps { .. }
         | Content::Pad(..)
         | Content::Hide(..)
@@ -656,7 +665,6 @@ pub(super) fn content_set_fields(
         | Content::Bibliography(..)
         | Content::Cite(..)
         | Content::Footnote(..)
-        | Content::FootnoteEntry(..)
         | Content::TableHeader(..)
         | Content::TableFooter(..)
         | Content::GridHLine(..)
@@ -938,6 +946,12 @@ pub(super) fn content_func_not_callable(
 
 /// Project the retained native callback without executing it. Public element
 /// names describe the result; they never determine constructor identity.
+/// Locatable elements parity (2026-12-04): the Styled origin of `highlight`.
+fn highlight_origin(c: &crate::entities::content::Content) -> bool {
+    matches!(c, crate::entities::content::Content::Styled(styled)
+        if styled.styles.delta().highlight.is_some())
+}
+
 pub(super) fn content_elem_func(c: &crate::entities::content::Content) -> Value {
     use crate::entities::content::Content;
     let call: fn(
@@ -965,6 +979,8 @@ pub(super) fn content_elem_func(c: &crate::entities::content::Content) -> Value 
                 crate::compiler::stdlib::native_heading
             } else if equation_descendant(c).is_some() {
                 crate::compiler::stdlib::native_math_equation
+            } else if highlight_origin(c) {
+                crate::compiler::stdlib::native_highlight
             } else {
                 content_func_not_callable
             }

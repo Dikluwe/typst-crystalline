@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 102ca89a
+Hash do Código: 170d9fe9
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -396,3 +396,20 @@ Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr
 Module `message_locale_mode` also covers: `--locale pt-BR` prints `erro:`, the `dica` hint label and the `ao chamar ... em` trace line (English keeps `error:`, `= hint:` and `while calling ... at`); `--pages 0 --locale pt-BR` prints the Portuguese page message inside clap's English wrapper. Existing expectations that start with `error:` under pt-BR now start with `erro:`.
 
 Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `locatable_elements_query_counts_follow_vanilla` runs
+`typst query` on the probe document and expects the vanilla count of each
+selector (par excluded, see the owner); `locatable_elements_show_rule_locations_follow_vanilla`
+expects the vanilla pages of `here()` and `it.location()` inside show rules
+for link, raw, underline, quote, list, divider, terms and title. Both failed
+with the HEAD binary and pass after the change.
+`locatable_footnote_entry_query_names_the_element_entry` expects the
+element name `entry` in the query output of `footnote.entry`; it failed
+before the L2 name fix and passes after it.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

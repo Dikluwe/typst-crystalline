@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect.md
-//! @prompt-hash 6d9d64a1
+//! @prompt-hash 76ab3317
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -2030,11 +2030,17 @@ mod tests {
             figure_runtime_content(content, crate::compiler::eval::EvalTarget::Paged)
                 .unwrap();
         assert!(intr.counter_key_for_label(&Label("off".into())).is_none());
+        // Locatable elements parity (2026-12-04): the reference is now its own
+        // counted occurrence; only figure actions are under test here.
         assert_eq!(
             intr.counters
                 .actions()
                 .iter()
                 .filter(|event| event.key.is_none())
+                .filter(|event| intr
+                    .elements
+                    .get(&event.location)
+                    .is_some_and(|entry| crate::compiler::realize::figure::is_figure(entry.content())))
                 .count(),
             1
         );

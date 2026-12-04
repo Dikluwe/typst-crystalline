@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection: structure and layout
-Hash do Código: 833f1bcd
+Hash do Código: 2b26e20a
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content/structure.rs`
@@ -22,3 +22,13 @@ Heading supplement policy belongs to its L1 owner, not an English successor lite
 Owner of `02_shell/src/cli/semantic/content/structure.rs`, split from `00_nucleo/prompts/shell/cli/semantic/content.md`. Lists, enum, terms, block, box, place and the other layout elements expose no legacy fields beyond the residual body probe and stay in the dispatch's func-only arm.
 
 Approved on 2026-12-03 (“Faça os itens 1 e 2”): ADR-0109 atomization of the content projection.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `declared` projects the named public fields of a content
+through its getters, for the content projection's locatable elements.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

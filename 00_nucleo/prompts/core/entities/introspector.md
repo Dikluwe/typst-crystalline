@@ -1,5 +1,5 @@
 # L0 — Introspection query contract and stores
-Hash do Código: 6a96dd8c
+Hash do Código: a7f8955f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -538,3 +538,17 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Decided behavior: `TagIntrospectorData` gains the crate-internal field
+`derived_hosts: HashMap<Location, Location>`, listed by its Debug. Consumers: the walk and the planned construction write
+them; `queries.rs` reads `derived_hosts`. No public field or trait changes.
+
+Later evidence in this package: the derived counter field was removed;
+only `derived_hosts` remains.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

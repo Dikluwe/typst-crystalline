@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 16bb2c07
+//! @prompt-hash 187b2de0
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -24,6 +24,195 @@ use super::*;
 /// `lang: Option<&Lang>` (substitui `state.lang` lido por walk arm
 /// Labelled per P191C Opção β). Net signature: 7 parameters
 /// (mantém-se).
+/// Locatable elements parity (2026-12-04): first Location of the band that
+/// numbers derived occurrences, disjoint from every `Locator` allocation the
+/// walk and layout make for ordinary occurrences.
+const DERIVED_OCCURRENCE_BASE: u128 = 1 << 63;
+
+/// Whether `location` numbers a derived occurrence (see
+/// `record_derived_occurrence`). Such a Location is never reserved by a
+/// `Locator`.
+pub(crate) fn is_derived_occurrence(location: Location) -> bool {
+    location.as_u128() >= DERIVED_OCCURRENCE_BASE
+}
+
+/// Records an occurrence vanilla realizes from `host` (term `strong`,
+/// `figure.caption`, `footnote.entry`) at the current point of document
+/// order. It takes no Locator step, so ordinary occurrences keep the Location
+/// the layout assigns them; its position is the host's. The Location is a
+/// function of the host and of `slot` (caption 0, entry 1, term item `2 + i`),
+/// so every introspection that sees the same host derives the same identity.
+pub(super) fn record_derived_occurrence(
+    intr: &mut TagIntrospector,
+    content: Content,
+    fields: Option<indexmap::IndexMap<ecow::EcoString, Value, rustc_hash::FxBuildHasher>>,
+    host: Option<Location>,
+    slot: usize,
+) {
+    let Some(host) = host else { return };
+    let (Ok(slot), true) = (u32::try_from(slot), host.as_u128() < 1 << 39) else { return };
+    if slot >= 1 << 24 {
+        return;
+    }
+    let location = Location::from_raw(
+        DERIVED_OCCURRENCE_BASE | (host.as_u128() << 24) | u128::from(slot),
+    );
+    intr.counters.observe_location(location);
+    intr.state.observe_location(location);
+    intr.derived_hosts.insert(location, host);
+    intr.elements.insert(
+        location,
+        crate::entities::value::IntrospectedContent::new(content, fields),
+    );
+}
+
+/// Locatable elements parity (2026-12-04): occurrences that became
+/// locatable with this package and that an equation lays out externally.
+pub(super) fn laid_out_by_math(content: &Content) -> bool {
+    matches!(
+        content,
+        Content::Title(_)
+            | Content::Raw(_)
+            | Content::Link(_)
+            | Content::Ref(_)
+            | Content::Image(_)
+            | Content::PdfAttach(_)
+            | Content::Divider(_)
+            | Content::Terms(_)
+            | Content::Quote(_)
+            | Content::Underline(_)
+            | Content::Strike(_)
+            | Content::Overline(_)
+    ) || matches!(content, Content::Styled(styled) if styled.styles.delta().highlight.is_some())
+}
+
+/// The term item under transparent carriers, if `content` is one.
+fn term_item(content: &Content) -> Option<&crate::entities::elements::term_item::TermItemElem> {
+    match content {
+        Content::TermItem(e) => Some(e),
+        Content::Source(e) => term_item(&e.body),
+        Content::Located(e) => term_item(&e.body),
+        Content::ShowRecipe(e) => term_item(&e.body),
+        Content::Styled(e) => term_item(&e.body),
+        Content::Label(e) => term_item(&e.body),
+        Content::Realized(e) => term_item(&e.visual),
+        Content::Empty
+        | Content::Text(_)
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Parbreak
+        | Content::Sequence(_)
+        | Content::HtmlElem(_)
+        | Content::HtmlFrame(_)
+        | Content::Par { .. }
+        | Content::Heading(_)
+        | Content::Title(_)
+        | Content::Strong(_)
+        | Content::Emph(_)
+        | Content::Raw(_)
+        | Content::ListItem(_)
+        | Content::EnumItem(_)
+        | Content::Link(_)
+        | Content::Equation(_)
+        | Content::MathSequence(_)
+        | Content::Symbol(_)
+        | Content::MathIdent(_)
+        | Content::MathText(_)
+        | Content::MathFrac(_)
+        | Content::MathAttach(_)
+        | Content::MathPrimes(_)
+        | Content::MathRoot(_)
+        | Content::MathStretch(_)
+        | Content::MathDelimited(_)
+        | Content::MathLr(_)
+        | Content::MathMid(_)
+        | Content::MathOverbrace(_)
+        | Content::MathUnderbrace(_)
+        | Content::MathUnderbracket(_)
+        | Content::MathUnderparen(_)
+        | Content::MathUndershell(_)
+        | Content::MathOverbracket(_)
+        | Content::MathOverparen(_)
+        | Content::MathOvershell(_)
+        | Content::MathAlignPoint(_)
+        | Content::Linebreak(_)
+        | Content::MathMatrix(_)
+        | Content::MathCases(_)
+        | Content::MathAccent(_)
+        | Content::MathCancel(_)
+        | Content::MathUnderline(_)
+        | Content::MathOverline(_)
+        | Content::MathVec(_)
+        | Content::MathClassOverride(_)
+        | Content::MathLimitsOverride(_)
+        | Content::MathUnderover(_)
+        | Content::MathOp(_)
+        | Content::MathStyled(_)
+        | Content::Ref(_)
+        | Content::CounterDisplay(_)
+        | Content::CounterUpdate(_)
+        | Content::Outline(_)
+        | Content::OutlineEntry(_)
+        | Content::Figure(_)
+        | Content::FigureCaption(_)
+        | Content::Image(_)
+        | Content::Shape(_)
+        | Content::Curve(_)
+        | Content::Transform(_)
+        | Content::Grid(_)
+        | Content::GridHeader(_)
+        | Content::GridFooter(_)
+        | Content::GridCell(_)
+        | Content::SetPage(_)
+        | Content::PageRun(_)
+        | Content::Align(_)
+        | Content::Place(_)
+        | Content::Flush(_)
+        | Content::Divider(_)
+        | Content::Terms(_)
+        | Content::Quote(_)
+        | Content::Document { .. }
+        | Content::Asset { .. }
+        | Content::SmartQuote(_)
+        | Content::PdfAttach(_)
+        | Content::PdfArtifact(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_)
+        | Content::SmallCaps { .. }
+        | Content::Pad(_)
+        | Content::Hide(_)
+        | Content::HSpace(_)
+        | Content::VSpace(_)
+        | Content::Pagebreak(_)
+        | Content::Colbreak(_)
+        | Content::Stack(_)
+        | Content::Boxed(_)
+        | Content::Block(_)
+        | Content::TableCell(_)
+        | Content::Bibliography(_)
+        | Content::Cite(_)
+        | Content::Footnote(_)
+        | Content::FootnoteEntry(_)
+        | Content::TableHeader(_)
+        | Content::TableFooter(_)
+        | Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_)
+        | Content::Table(_)
+        | Content::Repeat(_)
+        | Content::Columns(_)
+        | Content::Metadata(_)
+        | Content::State(_)
+        | Content::StateUpdate(_)
+        | Content::StateDisplay(_)
+        | Content::CounterDisplayCallback(_)
+        | Content::ContextBlock(_)
+        | Content::Dynamic(_) => None,
+    }
+}
+
 pub(crate) fn reserve_locations(content: &Content, locator: &mut Locator) {
     if let Some(child) =
         crate::compiler::realize::reference_supplements::prepared_reference_supplement(
@@ -739,6 +928,26 @@ pub(super) fn walk_at(
                     root_visit,
                     math,
                 );
+            } else if let Some(child) =
+                crate::compiler::realize::reference_supplements::prepared_reference_supplement(
+                    e.body.source_body(),
+                )
+            {
+                // A produced reference copy continues its occurrence; only
+                // its selected supplement is new content.
+                walk_at(
+                    child,
+                    locator,
+                    tags,
+                    intr,
+                    auto_label_counter,
+                    lang,
+                    chain,
+                    None,
+                    None,
+                    RootVisit::Full,
+                    math,
+                );
             } else if let Content::Table(t) = &e.body {
                 if t.resolved.is_some() && root_visit != RootVisit::OriginalOnly {
                     walk_table_visual(
@@ -1104,6 +1313,10 @@ pub(super) fn walk_at(
     // de estado. populate_intr_from_tag_start popula sub-stores intr no
     // momento da emissão (ADR-0071).
     let emitted_loc = if root_visit == RootVisit::ChildrenOnly {
+        None
+    } else if math && laid_out_by_math(content) {
+        // Locatable elements parity (2026-12-04): the math layouter lays
+        // these out in its own Layouter, which takes no step of this stream.
         None
     } else if let Some(mut payload) = do_extract_payload(content) {
         let loc = forced_location.unwrap_or_else(|| locator.next());
@@ -1480,7 +1693,24 @@ pub(super) fn walk_at(
             // Layouter consumer C3 consume via `figure_number_at_index`
             // (P184D). Walk arm Figure agora puro — apenas desce em
             // body + caption.
+            // Locatable elements parity (2026-12-04): vanilla realizes the
+            // caption as its own `figure.caption`, before the body at the top.
+            let host = emitted_loc.or(forced_location);
+            let caption_top = matches!(
+                chain.custom("figure.caption.position"),
+                Some(Value::Align(crate::entities::layout_types::Align2D {
+                    v: Some(crate::entities::layout_types::VAlign::Top),
+                    ..
+                }))
+            );
+            let derived_caption = |cap: &Content| Content::figure_caption(cap.clone(), None, None);
+            if let Some(cap) = caption.as_ref().filter(|_| caption_top) {
+                record_derived_occurrence(intr, derived_caption(cap), None, host, 0);
+            }
             walk_at(body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+            if let Some(cap) = caption.as_ref().filter(|_| !caption_top) {
+                record_derived_occurrence(intr, derived_caption(cap), None, host, 0);
+            }
             if let Some(cap) = caption {
                 if e.resolved_kind.is_some() && matches!(chain.custom("figure.numbering"), None | Some(Value::Str(_))) {
                     if let Some(Some(supplement)) = &e.resolved_supplement {
@@ -1617,7 +1847,20 @@ pub(super) fn walk_at(
         // Passo 154B — Terms / TermItem: descem em items para que filhos
         // com contadores ou labels sejam processados.
         Content::Terms(e) => {
-            for item in e.items.iter() { walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math); }
+            // Locatable elements parity (2026-12-04): vanilla shows each term
+            // of a term list as `strong(term)`, one occurrence per item.
+            let host = emitted_loc.or(forced_location);
+            for (index, item) in e.items.iter().enumerate() {
+                if e.kind == crate::entities::elements::terms::ListKind::Terms {
+                    if let Some(term) = term_item(item) {
+                        let mut fields = indexmap::IndexMap::default();
+                        fields.insert("delta".into(), Value::Int(300));
+                        fields.insert("body".into(), Value::Content(term.term.clone()));
+                        record_derived_occurrence(intr, Content::strong(term.term.clone()), Some(fields), host, 2 + index);
+                    }
+                }
+                walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+            }
         }
         Content::TermItem(e) => {
             walk_at(&e.term, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
@@ -1691,7 +1934,19 @@ pub(super) fn walk_at(
         // P295 — Footnote walk em body (locatable infrastructure não
         // aplicada em Fase 1; body recurse preserva counters/labels
         // dentro para passes futuros).
-        Content::Footnote(e) => walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math),
+        Content::Footnote(e) => {
+            walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+            // Locatable elements parity (2026-12-04): vanilla lays out one
+            // `footnote.entry` per note, holding the note itself.
+            let note = Content::Footnote(Arc::clone(e));
+            record_derived_occurrence(
+                intr,
+                Content::footnote_entry(note, None, None, None, None),
+                None,
+                emitted_loc.or(forced_location),
+                1,
+            );
+        }
 
         // P1473 — footnote.entry (escopo reduzido): não-locatável nesta
         // fatia (ver `introspect/locatable.rs`); walk puro em note+separator.
@@ -1766,7 +2021,14 @@ pub(super) fn walk_at(
                 }
             }
             let pushed = chain.push_styles(styles);
-            walk_at(body, locator, tags, intr, auto_label_counter, lang, &pushed, label_from_parent, forced_location, root_visit, math);
+            // A highlight origin is its own occurrence: its body neither
+            // reuses the forced location nor inherits its label.
+            let (label, forced) = if emitted_loc.is_some() {
+                (None, None)
+            } else {
+                (label_from_parent, forced_location)
+            };
+            walk_at(body, locator, tags, intr, auto_label_counter, lang, &pushed, label, forced, root_visit, math);
         }
 
         Content::Outline(outline) => {

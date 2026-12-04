@@ -1,5 +1,5 @@
 # L0 — tiling
-Hash do Código: 1f6ba794
+Hash do Código: 82ce567c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -135,3 +135,18 @@ representation is exclusively owned by core/entities/tiling.md.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): a zero tile size is `TileSizeZero` with the hint `TrySettingTileSize`; the finiteness and pitch checks (`TileSpacingFinite`, `TileOffsetFinite`, `TileAngleFinite`, `TilePitchPositive`, `TileSizeExplicit`) are Crystalline-only. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: a tiling image body is laid out as `Content::Image`, now
+locatable; `tiling_preparation_image_is_laid_out_once_and_preserves_resource`
+found a position marker as the cell's first item. The cell checkpoint
+already discards its captures and Locator steps.
+
+Decided behavior: `prepare_cell` removes position markers from the cell
+items, which no longer index a capture.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

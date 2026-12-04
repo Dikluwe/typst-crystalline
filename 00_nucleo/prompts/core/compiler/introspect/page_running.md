@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: 1f42e305
+Hash do Código: 621fbeb4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -721,3 +721,29 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`PageRunningPlanUnverified`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: with `#outline()` in the probe the planned construction
+(`page_running.rs:2244`, `Construction::observe` at `:1874`) built the queried
+introspector, and the derived occurrences recorded by the walk were absent
+(strong 1, figure.caption 0, footnote.entry 0 after the walk change).
+
+Decided behavior: `Construction::observe` records the same derived
+occurrences in event order: `footnote.entry` at the PostChildren event of a
+Footnote node, `figure.caption` at the Root event of the node under the
+`FigureCaption` edge, and `strong(term)` at the Root event of a TermItem
+inside a term-list Terms. Each uses the walk's derived band and the host's
+selected location.
+
+Later evidence in this package: the term strong slot comes from the
+`TermsItem(index)` edge above the TermItem. `Construction::apply` skips the
+payload of a math node that `walk::laid_out_by_math` excludes. The test
+`page_running_unknown_reference_supplement_and_located_set_page_remain_dormant_but_reserved`
+now admits the reference itself as the only element; its dormant
+supplement still adds none.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

@@ -1,5 +1,5 @@
 # L0 — introspect
-Hash do Código: 3c62f8db
+Hash do Código: 590c65ae
 
 ```text
 Núcleos Tekt:
@@ -331,3 +331,18 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the test warning of `figure_warn` is built with `warn_diagnostic`, because the text-taking `Sink::warn_note` and `warn_note2` were removed. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable elements parity (2026-12-04)
+
+See the measurement and evidence in
+`00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+Evidence: `figure_counter_none_is_ineligible_even_after_numbered_target`
+counted every automatic counter action with no key (expected 1). With a
+reference now an occurrence, its own automatic step joins the figure's
+(2), as for every locatable element in vanilla.
+
+Decided behavior: the test counts only the automatic actions recorded at
+figure occurrences; the figure expectation itself is unchanged.
+
+Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.

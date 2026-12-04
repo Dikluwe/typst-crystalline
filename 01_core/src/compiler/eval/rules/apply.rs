@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 56477fcf
+//! @prompt-hash 05c5d8b6
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -322,22 +322,7 @@ fn apply_show_rules_inner(
                 let mut delta = set_chain.collapse();
                 mark_heading_show_set(&mut delta, node, &work);
                 mark_bibliography_hanging(&mut delta, node, &work);
-                for (key, value) in &delta.custom {
-                    if key.as_str() == "text.size" {
-                        raw_overrides =
-                            raw_overrides.push_custom("raw.block.size", value.clone());
-                    } else if matches!(
-                        key.as_str(),
-                        "block.above" | "block.below" | "block.spacing"
-                    ) {
-                        raw_overrides =
-                            raw_overrides.push_custom(key.clone(), value.clone());
-                    }
-                }
-                if let Some(size) = delta.size {
-                    raw_overrides =
-                        raw_overrides.push_custom("raw.block.size", Value::Length(size));
-                }
+                raw_overrides = raw_show_set_overrides(&delta);
                 if !delta.is_empty() {
                     work = Content::styled(Box::new(work), Styles::from_delta(delta));
                     wrapped = true;
@@ -346,10 +331,7 @@ fn apply_show_rules_inner(
 
             if applied || wrapped {
                 if let Content::Raw(raw) = node {
-                    let defaults = raw_overrides
-                        .push_custom("raw.defaults", Value::Bool(true))
-                        .push_custom("raw.block", Value::Bool(raw.block));
-                    work = Content::styled(Box::new(work), defaults);
+                    work = with_raw_defaults(work, raw_overrides, raw.block);
                 }
                 if ctx.realizing_show_rules
                     && crate::compiler::introspect::extract_payload::extract_payload(node)
@@ -593,6 +575,30 @@ fn mark_heading_show_set(
     }
 }
 
+/// Show-set properties a raw's own defaults must not override.
+fn raw_show_set_overrides(delta: &crate::entities::style_chain::StyleDelta) -> Styles {
+    let mut raw_overrides = Styles::default();
+    for (key, value) in &delta.custom {
+        if key.as_str() == "text.size" {
+            raw_overrides = raw_overrides.push_custom("raw.block.size", value.clone());
+        } else if matches!(key.as_str(), "block.above" | "block.below" | "block.spacing") {
+            raw_overrides = raw_overrides.push_custom(key.clone(), value.clone());
+        }
+    }
+    if let Some(size) = delta.size {
+        raw_overrides = raw_overrides.push_custom("raw.block.size", Value::Length(size));
+    }
+    raw_overrides
+}
+
+/// Places a raw's defaults outside the show product, beneath its show-set.
+fn with_raw_defaults(work: Content, raw_overrides: Styles, block: bool) -> Content {
+    let defaults = raw_overrides
+        .push_custom("raw.defaults", Value::Bool(true))
+        .push_custom("raw.block", Value::Bool(block));
+    Content::styled(Box::new(work), defaults)
+}
+
 fn realize_occurrence(
     node: &Content,
     rules: &[ShowRule],
@@ -718,9 +724,17 @@ fn realize_occurrence(
         let mut delta = set_chain.collapse();
         mark_heading_show_set(&mut delta, &node, &work);
         mark_bibliography_hanging(&mut delta, &node, &work);
+        let raw_overrides = raw_show_set_overrides(&delta);
         let wrapped = !delta.is_empty();
         if wrapped {
             work = Content::styled(Box::new(work), Styles::from_delta(delta));
+        }
+        // Locatable elements parity (2026-12-04): a located raw keeps its
+        // defaults beneath its show-set, as on the ordinary path.
+        if applied || wrapped {
+            if let Content::Raw(raw) = located.body.source_body() {
+                work = with_raw_defaults(work, raw_overrides, raw.block);
+            }
         }
         if applied || wrapped {
             Ok(Some(Content::Realized(Arc::new(

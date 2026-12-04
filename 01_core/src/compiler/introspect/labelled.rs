@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/labelled.md
-//! @prompt-hash 6cd107cb
+//! @prompt-hash a6f555cc
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -229,6 +229,17 @@ pub(super) fn located_reference_original(
     }
 }
 
+/// Locatable elements parity (2026-12-04): an occurrence located only by its
+/// native identity (raw, link, quote, strong, ...) has no reference form.
+fn native_occurrence(intr: &TagIntrospector, location: Location) -> bool {
+    intr.elements.get(&location).is_some_and(|entry| {
+        matches!(
+            crate::compiler::introspect::extract_payload::extract_payload(entry.content()),
+            Some(ElementPayload::NativeElement)
+        )
+    })
+}
+
 /// Percorre o alvo de Label e publica os registros derivados quando aplicáveis.
 pub(super) fn walk_label(
     e: &LabelElem,
@@ -337,10 +348,13 @@ pub(super) fn walk_label(
                 tags.push(Tag::Start(loc, Box::new(info)));
                 tags.push(Tag::End(loc, 0));
             }
-        } else if target_loc.is_none() {
+        } else if target_loc.is_none_or(|loc| native_occurrence(intr, loc)) {
             // P856 — label auto anexado a conteúdo não locatable
             // (texto, raw, etc.). O target não emitiu Tag, logo o
             // populate não teve oportunidade de registar a label.
+            // Locatable elements parity (2026-12-04): a located element
+            // without a reference form (raw, link, quote, ...) is just as
+            // unreferencable.
             let kind = classify_unreferencable_body(target);
             intr.unreferencable_labels.insert(label, kind);
         }
@@ -375,7 +389,10 @@ pub(super) fn walk_label(
             || intr.unreferencable_labels.contains_key(&label);
         // P856 — se o body não registou a label em nenhum caminho
         // referenciável, regista-a como não referenciável.
-        if !known_before && !known_after {
+        let native = !known_before
+            && intr.labels.lookup(&label).is_some_and(|loc| native_occurrence(intr, loc))
+            && !intr.unreferencable_labels.contains_key(&label);
+        if (!known_before && !known_after) || native {
             let kind = classify_unreferencable_body(&e.body);
             intr.unreferencable_labels.insert(label, kind);
         }
