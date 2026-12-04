@@ -73,7 +73,11 @@ CI independently checks out upstream `typst/typst` at the commit recorded in
 upstream commit and tree, checks that the source has no modifications before or
 after the build, and writes the receipt to `lab/results/oracle-build.json`.
 It builds with the lockfile, one job, and the workspace Rust toolchain. The
-receipt records the recipe and executable SHA-256. The
+receipt records the recipe and executable SHA-256. CI caches the oracle's
+`target` directory under a key made of the pinned commit, the Rust toolchain,
+the parity manifest and this script, and sets the checked-out source files and
+directories to a fixed timestamp so Cargo reuses the cached artifacts. The script still runs
+Cargo, verifies the source and hashes the executable on every run. The
 [diagnostics index](../../../00_nucleo/diagnostics/README.md) links the local
 resync evidence.
 A rebuild may have a different SHA from the locally ratified binary; record the

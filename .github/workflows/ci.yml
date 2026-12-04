@@ -43,11 +43,28 @@ jobs:
           ref: ${{ steps.oracle-pin.outputs.commit }}
           path: lab/ci-oracle
           persist-credentials: false
+      - name: Pin oracle source timestamps for the build cache
+        if: runner.os == 'Linux'
+        working-directory: lab/ci-oracle
+        run: find . \( -path ./target -o -path ./.git \) -prune -o -print0 | xargs -0 touch -h -d '2000-01-01T00:00:00Z'
+      - name: Restore pinned oracle build cache
+        id: oracle-cache
+        if: runner.os == 'Linux'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lab/ci-oracle/target
+          key: oracle-${{ runner.os }}-${{ steps.oracle-pin.outputs.commit }}-${{ hashFiles('rust-toolchain.toml', 'lab/parity/vanilla.json', 'lab/tools/ci/build_oracle.py') }}
       - name: Build and record pinned oracle
         if: runner.os == 'Linux'
         run: |
           python3 lab/tools/ci/build_oracle.py --source lab/ci-oracle --receipt lab/results/oracle-build.json
           echo "TYPST_VANILLA=$GITHUB_WORKSPACE/lab/ci-oracle/target/release/typst" >> "$GITHUB_ENV"
+      - name: Save pinned oracle build cache
+        if: runner.os == 'Linux' && steps.oracle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lab/ci-oracle/target
+          key: ${{ steps.oracle-cache.outputs.cache-primary-key }}
       - name: Preserve oracle provenance
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
