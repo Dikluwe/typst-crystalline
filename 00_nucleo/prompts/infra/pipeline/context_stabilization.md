@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: 12cdd2b2
+Hash do Código: dc3204c4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -131,9 +131,7 @@ A real Session.execute retention test uses Value::Version Arc/Weak lifetime: aft
 
 ## Empty ordering proof and private result structure
 
-`lab/results/construction/diagnostics/table-local-scaling-followup-2026-10-09/cpu-style-current.json.gz` preserves HEAD `06848cdcb5450f2c555626bf116bc7acd82bd82b`, uncommitted tree, release `14d023d36fb765eb041f24f440eaad3bc5d67183325b611e4fd98502bd26815e`, UTC/state/fixture/commands. ordered_blocks has 76 local-set-1600 and25 no-fill-1600 samples over12 compiles each. ordered-blocks-empty-red-gate.json.gz uses empty-reference-fixed release `6765fa1113676347dd00007bec1ba1f4e35bf49337d01d0e033d662091c462c4`: predefined≤523000 glibc requests fails at527107 local versus402236 control. External load invalidates that gate's isolated time as benefit evidence. context_stabilization.rs:74–99 collects by_id then reconstructs Content to order/detect duplicates.
-
-If exhaustive by_id is empty, ordered_blocks may immediately return Some(Vec::new()) without Content reconstruction, only because collection covers every visual carrier the ordering walk sees. A carrier seen only by the second walk refutes the proof. Any producer keeps full ordering/duplicate-ID detection/None legacy fallback. Test nested empty table, repeated id, distinct blocks and Realized with producer only in original. No public L3 contract/phase/budget/selection/warning/error change. Retain only with RED→GREEN allocation gate, equivalence and paired time gain.
+The empty ordering proof moved with `ordered_blocks` to `00_nucleo/prompts/core/compiler/realize/context_order.md`.
 
 context_stabilization.rs:926 (C096), `lab/results/construction/diagnostics/type-complexity-2026-10-15/before.json.gz` and red-clippy.log preserve source/owner hashes/HEAD/tree/UTC/diffstat and lint RED. Internal prepare_bundle success uses pipeline-private PreparedBundle fields bodies/introspector/document_starts, moving identical Vec/TagIntrospector/LocatorSeed in the same validated order/generation. SourceResult/warnings, errors/early paths/budget/replay/snapshots/external APIs remain unchanged. This is Rust representation, no AI benefit/functional bug/new parity. An alias requires proven identical expansion; incompatibility/new public type needs another gate. Nominal type_complexity exceptions cover only the three justified batch items, superseding generic bans only there, with no module/impl/crate suppression, raised threshold or suppression for other repair cases. Continuous flow, L0 first/restricted lineage. Keep existing expectations; selected lint/denied unfulfilled_lint_expectations RED→GREEN, full build/Clippy/workspace/fmt/Rustdoc/lineage. No tests mirroring aliases/field names.
 
@@ -214,11 +212,6 @@ Use explicit actual Figure descent in collection and substitution, including ord
 The separate nested-grid-dormant-template-receipt.json under agents/counters/reference-extra-controls records an actual generic Grid wrapper: pinned oracle succeeds without executing the dormant context panic; frozen reference-build-2 product returns contextual stability failure. Add that exact actual Paged regression. B's Figure owner must prune dormant templates from the visual occurrence while retaining the raw original snapshot, making generic traversal safe for all containers; this owner's explicit wrapper branches are guards, not a replacement for P1037's exhaustive generic fallback or a claim of complete wrapper enumeration.
 
 
-### Closed actual-child ordering delegation
-
-Measurement before decision: sealed lint-final-3 reports a new V16 at context_stabilization.rs:129, the wildcard false arm selecting generic ordering rather than explicit children. Total error count19 masked this addition because the original pipeline callback V16 was independently removed by its closed complement. The complete baseline diagnostic review records both changes; do not compensate a new error with an old removal.
-
-Replace only that new wildcard with the closed Content complement to the explicitly borrowed actual-child cases, using entities/content.rs:233–1309. False here selects the existing generic context traversal and actual-member duplicate checks; it does not classify a delegated container or primitive as an empty leaf. All delegated current variants retain their existing semantics and generic recursion. Future Content additions must fail Rust exhaustiveness until explicitly assigned to borrowed descent or generic delegation. No suppression, parser escape, neutral new alternative or unrelated baseline collector repair.
 
 
 ### Captionless Block actual pipeline regressions
@@ -240,7 +233,7 @@ Measurement before decision: clean baseline4382891f0d5f0839669597cb5c90a98f24cfb
 
 The Source failures expose Located(Source(ContextBlock)) below generic Underline/MathFrac: collection includes the producer, but L1's suppressed Located-body root callback propagates through Source, and immediate-body recognition loses it. Direct ordered Located→Source descent and Source→Located work. The Source nucleus permits no orientation restriction. Current ordinary/Ref constructor paths traced generally produce Source(Located(bareContextBlock)); frontend generation of the reverse orientation remains unproven. This is an existing domain-contract correction, not a measured frontend parity improvement.
 
-At each of the two recognition sites, retain bare ContextBlock recognition and consume only transparent Source layers at a Located producer root before its ContextBlock/nonproducer decision. Retain the exact producer Arc, Location, origin and effective chain. Both outer and inner decisions must enumerate the complete closed Content complement. A Source alternative in the inner nonproducer catalogue is unreachable after Source-root consumption; it must not bypass that consumption. Do not peel Styled/Realized, change generic mapping or add another producer-admission channel. None means no producer at that callback, never an empty subtree.
+One recognition site, `ordered_blocks`, now belongs to `00_nucleo/prompts/core/compiler/realize/context_order.md`; the legacy fallback in `Session::new` stays here. At each of the two recognition sites, retain bare ContextBlock recognition and consume only transparent Source layers at a Located producer root before its ContextBlock/nonproducer decision. Retain the exact producer Arc, Location, origin and effective chain. Both outer and inner decisions must enumerate the complete closed Content complement. A Source alternative in the inner nonproducer catalogue is unreachable after Source-root consumption; it must not bypass that consumption. Do not peel Styled/Realized, change generic mapping or add another producer-admission channel. None means no producer at that callback, never an empty subtree.
 
 Actual duplicate IDs still make ordered topology impossible. The unselected legacy fallback retains first-ID order plus last-collected Arc/chain, one initial execution per ID, and its existing error/warning policy. It gains no retry or retained-cycle budget. No equality, hashing, Debug fingerprint or pointer-based producer deduplication is permitted. Preserve captured ShowRecipe snapshots, inner Styled overrides, Figure actual-child order, hidden-original exclusion, occurrence frames, reference Route ancestry, descendant invalidation, five attempts and retained diagnostics.
 
@@ -910,3 +903,18 @@ Batch `finalC`: The convergence warning is the keyed message `DocumentDidNotConv
 The four tests that called `html::compile_to_html_string_with_features` now call `html::compile_to_html_string_with_features_and_serialization` with `HtmlSerializationMode::Crystalline` (owner `infra/pipeline/html.md`); assertions are unchanged. `html_frame_positions` and `introspect_bundle_with_runtime_for_pipeline` are called by this unit's production code and stay.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## L3 package B (2026-12-04)
+
+`ordered_blocks` (`03_infra/src/pipeline/context_stabilization.rs:210`) and
+`ordered_body_blocks` (`:217–649`) moved without logic changes to
+`00_nucleo/prompts/core/compiler/realize/context_order.md`, with the
+`ordered_blocks_tests` module (`:652–738`) and
+`batch_g_generic_order_recognizes_bare_and_located_source_producers` (`:3493`).
+`readiness_physical_eligibility_is_reached_nominal_content` (`:4161`) moved to
+`00_nucleo/prompts/core/compiler/realize/physical_content.md`. Line numbers refer
+to commit `43856f275`. This unit imports `collect_context_blocks`,
+`ordered_blocks`, `substitute_context_blocks` and `physical_content` from L1;
+tests that need `SystemWorld`, Source loading or the Session stay here.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: 1c1bcc32
+Hash do Código: 308bd86e
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -558,3 +558,20 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## L3 package B (2026-12-04)
+
+Register four public modules that received content-tree interpretation from L3
+without logic changes: `context_blocks` (from `03_infra/src/pipeline.rs:434–772`),
+`context_order` (from `03_infra/src/pipeline/context_stabilization.rs:210–649`),
+`context_substitution` (from `03_infra/src/pipeline.rs:464–503` and `:782–1330`)
+and `physical_content` (from
+`03_infra/src/pipeline/context_stabilization/page_running.rs:177–701`). Line
+numbers refer to commit `43856f275`. Their owners are
+`00_nucleo/prompts/core/compiler/realize/context_blocks.md`,
+`00_nucleo/prompts/core/compiler/realize/context_order.md`,
+`00_nucleo/prompts/core/compiler/realize/context_substitution.md` and
+`00_nucleo/prompts/core/compiler/realize/physical_content.md`. L3 calls their
+public functions; helpers shared among them are `pub(super)`.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 6f09f680
+Hash do Código: 7daa7bdb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1254,3 +1254,14 @@ Batch `finalC`: The text helper of the L3 tests describes a keyed message throug
 Tests that called the removed `compile_to_html_string_with_features` now call `compile_to_html_string_with_features_and_serialization` with `HtmlSerializationMode::Crystalline` (owner `infra/pipeline/html.md`); assertions are unchanged. The four `first_font_from_doc_*` tests were deleted with `first_font_from_doc` (owner `infra/pipeline/resources.md`): `first_font_from_doc_documento_vazio_devolve_none`, `first_font_from_doc_sem_font_devolve_none`, `first_font_from_doc_com_font_primeira_vence` and `first_font_from_doc_font_em_pagina_segunda_encontrada`. Their behavior existed only in that test-only helper.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## L3 package B (2026-12-04)
+
+Tests that exercised only moved L1 functions moved with them: the six
+`collect_context_blocks_*` tests (`03_infra/src/pipeline/tests.rs:1648–1771`) to
+`00_nucleo/prompts/core/compiler/realize/context_blocks.md`, and the three
+`origin_certificate_*` tests (`:6329`, `:6368`, `:6383`) to
+`00_nucleo/prompts/core/compiler/realize/context_substitution.md`. Line numbers
+refer to commit `43856f275`. Their expectations are unchanged.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.

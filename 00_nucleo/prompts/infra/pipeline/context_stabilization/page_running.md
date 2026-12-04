@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization/page_running
-Hash do Código: 42e26512
+Hash do Código: 6d71881c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -294,8 +294,8 @@ correction inside the already approved discovery/replay phase.
 
 Retain the exact immutable bound resolution only while its same current source
 generation, original outer capture proof and complete ordered actual execution
-dependencies remain unchanged. The existing `same_running_capture` nominal Arc
-proof applies to the original unexpanded capture returned by the validated L1
+dependencies remain unchanged. The `same_running_capture` nominal Arc
+proof (owner `00_nucleo/prompts/core/compiler/realize/physical_content.md`) applies to the original unexpanded capture returned by the validated L1
 facade; do not replace it with payload, Func, style or Content equality. Producer
 object continuity alone permits allocation retention, not binding reuse.
 
@@ -373,20 +373,11 @@ flow with L0 first.
 
 The exact paired-source receipt and human-approved review SHA-256 `2609d1a9231b1b8a665f2d8284b7343366a1bc44b0471fdd6008b0f180a52bb2`, recorded in `lab/results/nested-fractions-repeat-2026-10-21/phase-approval.json`, precede this code. Extend private physical-candidate eligibility to an actual source-owned Repeat reached in the current accepted visual contribution; do not require a rich SetPage/PageRun marginal or execute dormant producers/templates to discover eligibility. Keep current rich-marginal selection and actual target metadata. Use the existing preparation, retained frame, layout trace and immutable store/index coordination for completed no-request bodies as well as bodies with requests. A trace/store mismatch, incomplete raw coverage or stability failure remains an error. No private activity proof is granted by eligibility itself. Preserve same-source layout reflow identity, replace changed source-generation authority, and keep existing budgets, diagnostic retirement and dormant/HTML separation. Actual no-header effects0/0/0 and the formerly rejecting empty-header source must both pass unchanged source-language controls before closure.
 
-Private Repeat eligibility inspects reached visual members only: Source and
-Located delegate their body, Realized delegates its visual rather than its
-original, PageRun delegates its ordinary body, and SetPage operational
-templates are not inspected as body Repeat contributions. Existing rich
-marginal eligibility stays unchanged. A newly accepted contextual contribution
-can latch this same channel after actual discovery or subsequent replacement;
-Bundle checks only paginated members with matching actual target metadata.
-Do not execute dormant functions to search for eligibility.
-
-The L3 eligibility walker uses only existing public Content fields/methods.
-`Content::map_content_pre` and the core static visitor are private to L1 and
-must not be exposed or called here. Keep a closed nominal local traversal with
-the same actual-visual overrides above, including resolved Table/Cell visuals
-and opaque dynamic/function leaves, with no callback execution or new API.
+The reached-member eligibility walker moved to
+`00_nucleo/prompts/core/compiler/realize/physical_content.md`. A newly accepted
+contextual contribution can latch this same channel after actual discovery or
+subsequent replacement; Bundle checks only paginated members with matching actual
+target metadata.
 
 ## Approved batch E integration
 
@@ -425,7 +416,7 @@ remain unchanged. The approval does not certify tests, rendering or readiness.
 
 ### Exclusive implementation and acceptance
 
-Own only the private nominal reached-member classifier and existing physical coordination. Extend the former Repeat-only reached predicate to Headings Outline and Some(Some(Numbering::Pattern)) in reached SetPage/PageRun declarations, preserving existing rich-marginal selection. Traverse only actual ordinary body/visual members through current public Content surface and existing closed nominal alternatives; inspect no dormant operational template, opaque closure or Realized original. Keep current table/cell projection, source wrappers, original metadata and all former eligible cases. A reached contextual contribution can select the same protocol through the parent's existing hook. Rename private Repeat-only helper terminology where necessary without exporting a facade. Preserve all existing Outline realization/transactions, source authority, rebind/index/replay and generation invalidation; no copied language/layout logic belongs here.
+Own the existing physical coordination; the reached-member classifier now belongs to `00_nucleo/prompts/core/compiler/realize/physical_content.md`. Extend the former Repeat-only reached predicate to Headings Outline and Some(Some(Numbering::Pattern)) in reached SetPage/PageRun declarations, preserving existing rich-marginal selection. Traverse only actual ordinary body/visual members through current public Content surface and existing closed nominal alternatives; inspect no dormant operational template, opaque closure or Realized original. Keep current table/cell projection, source wrappers, original metadata and all former eligible cases. A reached contextual contribution can select the same protocol through the parent's existing hook. Rename private Repeat-only helper terminology where necessary without exporting a facade. Preserve all existing Outline realization/transactions, source authority, rebind/index/replay and generation invalidation; no copied language/layout logic belongs here.
 
 Stage real current-API REDs before code. Revalidate the approved exact source
 variants, source words/pages/0.001pt and separate PDF/SVG, actual styles/query/
@@ -610,3 +601,16 @@ the existing index and stabilization decisions.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The running-content errors are the Crystalline-only keys `SourcePlanUnexpectedDiagnostics` and `LayoutCallbacksDidNotConverge`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## L3 package B (2026-12-04)
+
+`same_running_capture`
+(`03_infra/src/pipeline/context_stabilization/page_running.rs:177`),
+`has_reached_physical_content` (`:342`) and `has_potential` (`:672`) moved
+without logic changes to
+`00_nucleo/prompts/core/compiler/realize/physical_content.md`; line numbers refer
+to commit `43856f275`. This unit imports `same_running_capture` from L1, and the
+parent calls the two eligibility predicates there. The outline retention tests
+stay here because they need the Session.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.

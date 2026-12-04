@@ -1,14 +1,18 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 2946c322
+//! @prompt-hash a3725959
 //! @layer L1
 //! @updated 2026-10-10
 
 pub(in crate::compiler) mod bare_math;
+pub mod context_blocks;
 pub mod context_occurrences;
+pub mod context_order;
+pub mod context_substitution;
 pub(in crate::compiler) mod figure;
 pub(in crate::compiler) mod figure_kind;
 pub mod page_running;
+pub mod physical_content;
 pub(in crate::compiler) mod recipes;
 pub mod reference_supplements;
 pub(in crate::compiler) mod sequences;

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline
-Hash do Código: bccdcf3c
+Hash do Código: fa3ac87c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -20,8 +20,6 @@ Núcleos Tekt:
 
 - `03_infra/src/pipeline.rs:256` — `eval_expression_with_document_features`.
 - `03_infra/src/pipeline.rs:314` — `eval_to_module_with_sink_target_features`.
-- `03_infra/src/pipeline.rs:527` — `collect_context_blocks_into`.
-- `03_infra/src/pipeline.rs:939` — `substitute_context_blocks`.
 - `03_infra/src/pipeline.rs:1338` — `Timings`.
 
 These are local source anchors, not a new upstream parity measurement.
@@ -29,10 +27,10 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pi
 
 ## Owned contract
 
-- Own the evaluation adapters, comemo setup (`Routines`, `Traced`, `Sink`, `Route`), causal context walkers, public expansion facades and `Timings` serialization. Return raw diagnostics; never format them or write output.
+- Own the evaluation adapters, comemo setup (`Routines`, `Traced`, `Sink`, `Route`), public expansion facades and `Timings` serialization. Return raw diagnostics; never format them or write output.
 - Isolated expression evaluation must not manufacture markup content. Document-context evaluation compiles through the paged owner, evaluates against its final introspector, and appends expression warnings after compilation warnings without exporting.
 - Keep compatibility defaults (`full_error=false`, empty features, Paged evaluation) and explicit target/features unchanged. Reject assets outside Bundle with `assets are only supported in the bundle target` and hint `try enabling the bundle target`.
-- Discover context blocks through the exhaustive L1 content traversal, accumulating the effective ancestor `StyleChain`. Substitute through the same topology; delegate attempt coordination to its child rather than implement a second stabilization algorithm.
+- Context block collection and substitution belong to the L1 owners `00_nucleo/prompts/core/compiler/realize/context_blocks.md` and `00_nucleo/prompts/core/compiler/realize/context_substitution.md`. Delegate attempt coordination to the `context_stabilization` child rather than implement a second stabilization algorithm.
 - Preserve public import paths through explicit reexports. Private helper access stays within this module family. Target compilation, resources and stabilization belong to the child owners listed below; this prompt does not own their bodies.
 - Timing fields describe existing production phases, including shaping and subsetting. Do not add boundary callbacks, an observation ledger, extra replay or an instrumented default.
 
@@ -55,11 +53,6 @@ Ownership is strictly prompt-to-consumer 1:1 (ADR-0129); referenced owners do no
 Preserve existing public contracts, defaults and pipeline phases. Referenced child owners govern their own implementations; dependencies do not create shared ownership.
 
 
-## Borrowed visual context collection
-
-`lab/results/construction/diagnostics/table-local-scaling-followup-2026-10-09/stacks.json.gz` preserves HEAD `06848cdcb5450f2c555626bf116bc7acd82bd82b`, uncommitted tree/hashes/commands/UTC.1600 local-set cells cause4304 contextual-collection allocation samples versus952 block-no-set; TableElem::map_content9835 versus3430. Skipping only empty second ordering in red/green-gate reduced1394597→1365741 requests(2.07%), below5% gate, and was reverted. pipeline.rs:403–460 uses map_content for observation; traversal.rs:25–45/Table/Cell rebuild even then. Borrowed descent saving copies is a mechanical inference, refutable by allocation test, not a language property.
-
-Collect Sequence/Table/TableCell by reference with exactly map_content's visual projection/order. Sequence in order; resolved Table resolved cells then caption, ignoring raw children/header/footer; raw Table children/header/footer/caption; TableCell standalone visual, else resolved visual, else raw body. Recurse through same collector so Styled/ShowRecipe/Located/Realized/Source retain scopes/projection; every other variant keeps exhaustive L1 map_content fallback, never a partial unknown-as-empty L3 table. No substitution/order/duplicate-id/phase/public signature/map_content semantic change. Require≥5% fewer allocations at1600 cells RED→GREEN, raw/prepared Table/Cell/style/carrier/order/context tests, equivalent output and existing contexts; revert if projection differs or gate fails.
 
 ## Evaluation, realization and causal source identities
 
@@ -112,38 +105,15 @@ Measured existing boundary before decision: `03_infra/src/pipeline.rs:402 and :5
 
 The human approved frozen proposal SHA1578cbea7378b739a7c1b0809d3437c0165c2de6d288e40b2db75c9ce7e38ff2, recorded in `lab/results/v16-corrections-2026-10-19/figure-kind-implementation/reference-phase-approval.json`, including the separate no-child clarification. Actual L3 explicit/callback INNER_PREPARATION regressions failed on the unchanged pre-implementation source (`reference-phase-red-frozen`), authorizing RED-to-GREEN for this exact phase. Existing unrelated obligations remain.
 
-Collect and substitute only actual selected children of recognized prepared reference carriers through the approved pure borrowed/map facades. Keep generic Ref maps terminal. The marker-only Styled transport contributes no inherited style; exterior lexical styles, Source/Located/Realized visual and existing ShowRecipe captures remain authoritative. Nested generated/source contexts remain in causal order and substitutions rebuild only the selected child, preserving token, Ref morphology, original snapshots and numeric placeholder. Never inspect user marker strings or reimplement selector/Ref business logic in L3.
+Collect and substitute only actual selected children of recognized prepared reference carriers through the approved pure borrowed/map facades; the L1 owners `00_nucleo/prompts/core/compiler/realize/context_blocks.md` and `00_nucleo/prompts/core/compiler/realize/context_substitution.md` now implement this. Keep generic Ref maps terminal. The marker-only Styled transport contributes no inherited style; exterior lexical styles, Source/Located/Realized visual and existing ShowRecipe captures remain authoritative. Nested generated/source contexts remain in causal order and substitutions rebuild only the selected child, preserving token, Ref morphology, original snapshots and numeric placeholder. Never inspect user marker strings or reimplement selector/Ref business logic in L3.
 
 No additional public contract beyond the exact three approved transport functions, new target inference, second arena, shared result/effect cache, fake observation, weakened diagnostic or unrelated generic visitor change is authorized. Preserve five-attempt stabilization, canonical paths and scoped lineage; validate reached and hidden effects, forward/repeated references, aliases, missing/unnumbered/non-Figure/bibliography/page controls and mixed target behavior.
 
 
-### Emitted Figure context topology
-
-Source measurement before decision: pipeline.rs:402–500 collects through generic bottom-up map_content without an explicit Figure arm; that mapper visits resolved_supplement even when caption=None. The frozen reference-build-2 raw-context-two-references replay records contextual instability from a template Context ID absent from canonical context_block_locations; the caption-plus-references control succeeds. Only emitted Figure children are producers: body, then resolved supplement when caption exists and numbering is default/Str, then caption. A raw unused selected template is not an execution root or a substitution site. Preserve source and semantic snapshots, normal ancestor styles and exact prepared-Ref facade boundaries.
-
-Use explicit actual Figure descent in collection and substitution, including ordinary visual wrappers, and preserve Realized.original without traversal as the existing L1 mapper already does. Ordering must mark duplicate IDs only for collected actual members; raw template metadata does not poison uniqueness, while two actual occurrences of the same ID still fail. Do not add phantom index entries, relax active topology or change generic L1 mapping/public contracts. Add a direct unused-template control, a rendered-caption positive control and distinct-actual duplicate preservation before implementation; real language repeated-reference acceptance remains mandatory.
-
-Explicit Figure/body-wrapper branches are bounded actual-view guards, not a complete container catalogue. The feature owner keeps raw selected templates in Realized.original and prunes dormant resolved supplement from the visual Figure before generic traversal. Preserve the exhaustive fallback and prove an unlisted generic Grid wrapper with the frozen nested-grid-dormant-template source; do not claim a common-wrapper list alone closes generic traversal.
 
 
-### Closed substitution decision catalogue
-
-Measurement before decision: the unsealed reference-three lint records two newly introduced V16 sites at pipeline.rs:666 and :695. The pre-existing collector wildcard at :536 remains the separately tracked baseline G obligation and is not repaired by this scope. The new top-down substitution decision delegates every current Content variant not explicitly reconstructed to the existing exhaustive generic L1 map; Located with a ContextBlock body is deliberately delegated to retain its existing marker semantics. The generic node callback replaces only actual ContextBlock or Located(ContextBlock) nodes; every other current Content variant keeps its already-mapped node unchanged. This is ordinary generic descendant delegation, not treating new content as semantically empty.
-
-Spell both complements against the closed Content catalogue at entities/content.rs:233–1309, preserving tuple/struct/unit forms. Each future variant must fail Rust exhaustiveness at these new decisions until classified. No wildcard, allow/expect, parser rewrite, fake leaf, new public facade or repair of the unrelated baseline collector decision is authorized. Existing actual Grid/dormant-template, emitted caption ordering and duplicate-member regressions remain required.
-
-Source transport correction: the frozen reference-four compile records E0624 at pipeline.rs:573 because Content::with_source_span is crate-private L1. Preserve the same existing Source carrier by cloning its public SourceContent fields and recursively replacing only body, retaining span exactly. Do not widen any method visibility or add a public API; this is representation-preserving L3 transport through the already approved public entity.
 
 
-## Closed context collector decisions
-
-Measurement before decision: clean baseline4382891f0d5f0839669597cb5c90a98f24cfb8bd pipeline.rs:415–539 separates borrowed carrier descent from the generic L1 map callback at509–536. entities/content.rs:233–1309 contains120 alternatives. traversal.rs:411–438,667–673 makes Source transparent, maps Realized visual only and suppresses a Located body's root callback. The immutable source catalogue and real enum-growth diagnostics are retained in lab/results/v16-corrections-2026-10-19/batch-g/structural-baseline-2/. These are local mechanism observations, not new upstream parity measurements.
-
-The generic collector callback must explicitly enumerate the115 alternatives other than Located, Realized, ShowRecipe, ContextBlock and Styled as requiring no local callback action. The enclosing exhaustive L1 map continues to traverse their actual descendants: local no-action never establishes an empty subtree. Preserve generic containers, immediate Located recognition, Source transport, visual-only Realized collection, the approved prepared-reference child accessor, Figure emitted-child order and dormant-template exclusion. L3 must not decode private reference markers or infer Figure kinds.
-
-Styled pushes its delta; ShowRecipe uses its captured chain. Bottom-up carrier reentry overwrites provisional descendant entries with their correct scope. Repeated numeric IDs retain the last collected Arc and chain. The session separately retains first-ID encounter order on its legacy fallback: first occurrence does not determine the final payload or chain. No equality, closure hash, Debug fingerprint or pointer-based producer deduplication is permitted. Both Source/Located orientations remain transparent under the existing Source contract; Source inside Located does not justify an empty producer decision.
-
-Acceptance preserves generic math/decoration descendants, bare and Located/source producers, captured and inner style overrides, hidden-original exclusion, last-map payload/chain, substitution topology and current generated Ref producers. Structural enum-growth evidence must identify this closed decision independently. Existing forty Ref controls, retained diagnostics and known-style/no-Location counter boundaries remain binding. Runtime execution of one grouped branch does not certify every alternative. The scope is continuous internal exhaustiveness and existing Source-contract preservation under ADR-0127, with no API, default, phase, compatibility or Nucleus change.
 
 
 ## Approved physical running-content candidate integration
@@ -310,51 +280,6 @@ Keep root evaluation adapter typed SubtreeSession; no eval-to-layout coupling
 and no change to common asset/warning validation.
 
 
-## Laboratory stable heading origin across indices — 2026-11-16
-
-Evidence BEFORE decision: element-origin-stability-2026-11-16/origin-trace.json
-classifies actual element_at owner misses as replacement, after unchanged source
-plan/page/epoch gates. pipeline.rs substitute_context_blocks_in_chain body!
-unconditionally clones HeadingElem and allocates Arc, including a closed textual
-body with no ContextBlock; outline_state_content and physical preparation call
-this transformer repeatedly before source-plan/index production. queries.rs
-returns the stored Content borrow and walk.rs stores the actual plan root clone.
-This is allocation/origin mechanics, not language equality or Bidi/shaping.
-
-Internal isolated laboratory refinement (ADR-0127 continuous flow): a PRIVATE
-bounded closed-body certificate may bypass only Heading substitution when its
-body is Empty, Text, Space, SpaceFromNewline, Parbreak, Sequence, Strong or Emph
-recursively, depth<=8, nodes<=128, logical Content+text payload<=16KiB. Exhaustive
-negative catalogue refuses all other Content variants. This structural proof
-means no substitution operand, callback, style carrier, source/located wrapper
-or effectful child is reachable in that subtree. Return the actual input Content
-clone, preserving its original Arc and EVERY heading field, without value
-equality, hashing, Debug, interning, matching unrelated origins or manufacturing
-identity. No generalized tree cache. Unknown/oversized/complex bodies continue
-through exactly the existing substitution with the actual resolution map/chain.
-
-The stable certificate is at the reconstruction boundary: unchanged closed source
-retains the original immutable owner. The existing Weak element_at certificate
-and all SourcePlan/PageStore/provider epoch/font/channel/output/journal budget
-gates remain unmodified and strictly reject a different actual owner. Distinct
-source allocations even with equal text remain distinct; changed contextual body,
-resolution, origin, variant, fields or current reads must invalidate as before.
-No index retention, origin metadata added to language values, new public API,
-phase/default/compatibility change, integration or commits. Preserve input tree,
-canonical source ancestry, styles, labels, counter/state effects, selected
-original/visual semantics, errors/warnings and discovery/replay protocol.
-
-Tests first: exact original Heading Arc survives repeated certified substitution
-with irrelevant resolutions; two equal origins are never coalesced; every scalar
-field and nested morphology survives; actual ContextBlock resolutions A/B must
-change body through fallback, leaving original unmodified; unsupported carriers
-and all size/depth/node bounds decline the shortcut. Pipeline watch must compare
-fresh/warm/cache-off to frozen prior candidate with edits and includes/effects/
-errors/recovery, native links/bookmarks and PDF/SVG modes. Census logs actual
-producer/hit counts and optional object addresses for diagnosis only; never use
-addresses as keys. Nominal timing excludes all opt-in census; balanced paired
-A/B and A/A plus no-retain ablation distinguish old/new reuse. Record exact
-source manifest/UTC/ELF/HEAD/dirty state, preserve prior artifacts and root.
 
 ## Productive adoption scope — 2026-11-18
 
@@ -372,26 +297,6 @@ to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
 
-## Preserve unchanged substitution owners — 2026-11-21
-
-The retained branch in
-`lab/results/construction/diagnostics/references-500-context-substitution-2026-11-21/report.md`
-saved 23.01 ms of paired CPU over extraction alone and verified spans,
-context markers, PDF observables and directed restoration. The productive
-owner adopts the private retention behavior within the existing substitution
-function. The extraction into new modules is outside this change.
-
-Directly handled wrappers preserve their original owner when the selected
-child has no replacement. This includes original-versus-visual transport,
-the recipe's captured chain and the selected prepared reference supplement.
-A sequence preserves its allocation on no change and builds a replacement
-vector only on the first actual child replacement. The generic traversal
-retains its existing normalization, marker insertion, error fallback and
-operational template restoration. Figure supplement resolution retains its
-existing semantics. The existing bounded Heading certificate remains the
-only authority for retaining the Heading owner. A refusal rebuilds the
-Heading even when the body preserves its owner. This step changes neither
-public interfaces nor phase order.
 
 ## Multi-page PNG package
 
@@ -414,3 +319,23 @@ Batch `finalC`: The `assets` error and its hint are the keyed messages `AssetsOn
 This facade no longer re-exports `compile_to_html_string`, `compile_to_html_string_with_features`, `compile_to_html_string_with_features_and_serialization_and_pretty`, `compile_to_pdf_bytes_with_timings` or `compile_to_svg_string_with_timings_full_error_and_features_and_pretty`: no production code called them and each only fixed defaults over an entry that remains (owners `pipeline/html.md`, `pipeline/pdf.md`, `pipeline/svg.md`). The test-only import of `first_font_from_doc` was removed with its owner `pipeline/resources.md`. `realize_outlines_for_pipeline`, `introspect_with_runtime_for_pipeline`, `introspect_bundle_with_runtime_for_pipeline` and `html_frame_positions` were measured and kept: `pipeline/paged.rs` and `pipeline/context_stabilization.rs` call them in production code. The `03_infra/src/pipeline.rs:1338` `Timings` and neighbouring anchors above were refreshed to the current lines.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## L3 package B (2026-12-04)
+
+The content-tree interpretation of this unit moved to L1 without logic changes:
+`body_context_view` (`03_infra/src/pipeline.rs:434`), `source_content_root`
+(`:457`), `collect_context_blocks` (`:505`), `figure_context_supplement` (`:514`)
+and `collect_context_blocks_into` (`:527`) to
+`00_nucleo/prompts/core/compiler/realize/context_blocks.md`;
+`page_run_at_callback` (`:464`), `restore_page_run_templates` (`:478`),
+`stable_heading_substitution_body` (`:782`), `substitute_context_blocks` (`:939`),
+`substitute_context_blocks_in_chain` (`:946`) and
+`substitute_context_blocks_if_changed` (`:954–1330`) to
+`00_nucleo/prompts/core/compiler/realize/context_substitution.md`. Line numbers
+refer to commit `43856f275`. The sections on borrowed visual collection, emitted
+Figure topology, the closed collector and substitution catalogues, the stable
+heading origin and unchanged substitution owners moved with them. Two of the three
+`batch_g_collection_tests` moved to L1; the test that needs `SystemWorld` for a
+file id stays here and calls `collect_context_blocks` from L1.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.

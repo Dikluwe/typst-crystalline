@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/paged.md
-//! @prompt-hash c7bc5f42
+//! @prompt-hash 496c61fb
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8,6 +8,7 @@
 
 use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
+use typst_core::compiler::realize::context_blocks::body_context_view;
 
 /// Positive proof for the narrow page-independent subset. Unknown carriers
 /// retain the complete numbering fixpoint; no visual equality is involved.
