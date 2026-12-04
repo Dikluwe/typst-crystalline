@@ -1,5 +1,5 @@
 # L0 — builder
-Hash do Código: cf8d02c7
+Hash do Código: 55252703
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -46,6 +46,7 @@ do not introduce dynamic dispatch, public APIs or a pipeline phase change.
 - `00_nucleo/prompts/infra/export/builder/resources.md` owns `03_infra/src/export/builder/resources.rs`.
 - `00_nucleo/prompts/infra/export/builder/serialization.md` owns `03_infra/src/export/builder/serialization.rs`.
 - `00_nucleo/prompts/infra/export/builder/streams.md` owns `03_infra/src/export/builder/streams.rs`.
+- `00_nucleo/prompts/infra/export/builder/tag_structure.md` owns `03_infra/src/export/builder/tag_structure.rs`.
 
 ## Physical minimum and literal-space geometry
 
@@ -166,3 +167,15 @@ Apply the approved SVG extension while preserving original source and existing r
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: `warn` takes a `Message`; the exporter's own warnings are keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## L3 package C (2026-12-04)
+
+At `39c2785aa`, `03_infra/src/export/builder.rs:46` declared `mod metadata;`,
+whose `emit_tag_structure` (`03_infra/src/export/builder/metadata.rs:534–1304`)
+held the tagged structure tree. It moved to the new child
+`03_infra/src/export/builder/tag_structure.rs`, registered after `streams`
+in this façade, with the units `tag_structure/collect.rs` and
+`tag_structure/objects.rs`. The façade still calls `emit_tag_structure` at the
+same point; PDF output is byte-identical.
+
+Approved on 2026-12-04 (“Sim, confirmo”): L3 package C, ADR-0109 atomization of the PDF draw dispatch and tag structure.

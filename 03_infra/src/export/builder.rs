@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder.md
-//! @prompt-hash a460535e
+//! @prompt-hash eba48647
 //! @layer L3
 //! @updated 2026-09-29
 //!
@@ -48,6 +48,7 @@ mod navigation;
 mod resources;
 mod serialization;
 mod streams;
+mod tag_structure;
 
 use self::navigation::PageIndexConverter;
 use self::resources::{colorspace_resource_entry, has_rgb_jpeg};
