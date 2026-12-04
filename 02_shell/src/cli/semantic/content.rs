@@ -1,155 +1,26 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic/content.md
-//! @prompt-hash 1558152e
+//! @prompt-hash 8c75d9f2
 //! @layer L2
 //! @updated 2026-12-03
 //!
 //! The content projection of the semantic value (ADR-0109 atomization of `shell/cli.md`).
+//! The exhaustive dispatch lives here; the per-family field projections live in the
+//! child units declared below.
 
-use typst_core::compiler::lang::heading_supplement_for_lang;
-use typst_core::entities::elements::math_attach::MathAttachSlot;
+mod figure;
+mod math;
+mod structure;
+mod table;
+mod text;
+
+#[cfg(test)]
 use typst_core::entities::value::Value;
 
-use super::{paint_to_semantic, shape_dimension_to_semantic, value_to_semantic, SemanticValue};
+use super::{value_to_semantic, SemanticValue};
 
-fn is_equation_constructor_content(
-    content: &typst_core::entities::content::Content,
-) -> bool {
-    use typst_core::entities::content::Content;
-    match content {
-        Content::Equation(_) => true,
-        Content::Source(e) => is_equation_constructor_content(&e.body),
-        Content::ShowRecipe(e) => is_equation_constructor_content(&e.body),
-        Content::Located(e) => is_equation_constructor_content(&e.body),
-        Content::Realized(e) => is_equation_constructor_content(&e.visual),
-        Content::Styled(styled) => {
-            let marker = styled
-                .styles
-                .delta()
-                .custom
-                .iter()
-                .rev()
-                .find(|(key, _)| key.as_str() == "equation.constructor");
-            matches!(marker, Some((_, Value::Bool(true))))
-                && is_equation_constructor_content(&styled.body)
-        }
-        Content::Empty
-        | Content::Text(..)
-        | Content::Space
-        | Content::SpaceFromNewline
-        | Content::Parbreak
-        | Content::Sequence(..)
-        | Content::HtmlElem(..)
-        | Content::HtmlFrame(..)
-        | Content::Par { .. }
-        | Content::Heading(..)
-        | Content::Title(..)
-        | Content::Strong(..)
-        | Content::Emph(..)
-        | Content::Raw(..)
-        | Content::ListItem(..)
-        | Content::EnumItem(..)
-        | Content::Link(..)
-        | Content::MathSequence(..)
-        | Content::Symbol(..)
-        | Content::MathIdent(..)
-        | Content::MathText(..)
-        | Content::MathFrac(..)
-        | Content::MathAttach(..)
-        | Content::MathPrimes(..)
-        | Content::MathRoot(..)
-        | Content::MathStretch(..)
-        | Content::MathDelimited(..)
-        | Content::MathLr(..)
-        | Content::MathMid(..)
-        | Content::MathOverbrace(..)
-        | Content::MathUnderbrace(..)
-        | Content::MathUnderbracket(..)
-        | Content::MathUnderparen(..)
-        | Content::MathUndershell(..)
-        | Content::MathOverbracket(..)
-        | Content::MathOverparen(..)
-        | Content::MathOvershell(..)
-        | Content::MathAlignPoint(..)
-        | Content::Linebreak(..)
-        | Content::MathMatrix(..)
-        | Content::MathCases(..)
-        | Content::MathAccent(..)
-        | Content::MathCancel(..)
-        | Content::MathUnderline(..)
-        | Content::MathOverline(..)
-        | Content::MathVec(..)
-        | Content::MathClassOverride(..)
-        | Content::MathLimitsOverride(..)
-        | Content::MathUnderover(..)
-        | Content::MathOp(..)
-        | Content::MathStyled(..)
-        | Content::Label(..)
-        | Content::Ref(..)
-        | Content::CounterDisplay(..)
-        | Content::CounterUpdate(..)
-        | Content::Outline(..)
-        | Content::OutlineEntry(..)
-        | Content::Figure(..)
-        | Content::FigureCaption(..)
-        | Content::Image(..)
-        | Content::Shape(..)
-        | Content::Curve(..)
-        | Content::Transform(..)
-        | Content::Grid(..)
-        | Content::GridHeader(..)
-        | Content::GridFooter(..)
-        | Content::GridCell(..)
-        | Content::SetPage(..)
-        | Content::PageRun(..)
-        | Content::Align(..)
-        | Content::Place(..)
-        | Content::Flush(..)
-        | Content::Divider(..)
-        | Content::Terms(..)
-        | Content::TermItem(..)
-        | Content::Quote(..)
-        | Content::Document { .. }
-        | Content::Asset { .. }
-        | Content::SmartQuote(..)
-        | Content::PdfAttach(..)
-        | Content::PdfArtifact(..)
-        | Content::Underline(..)
-        | Content::Strike(..)
-        | Content::Overline(..)
-        | Content::SmallCaps { .. }
-        | Content::Pad(..)
-        | Content::Hide(..)
-        | Content::HSpace(..)
-        | Content::VSpace(..)
-        | Content::Pagebreak(..)
-        | Content::Colbreak(..)
-        | Content::Stack(..)
-        | Content::Boxed(..)
-        | Content::Block(..)
-        | Content::TableCell(..)
-        | Content::Bibliography(..)
-        | Content::Cite(..)
-        | Content::Footnote(..)
-        | Content::FootnoteEntry(..)
-        | Content::TableHeader(..)
-        | Content::TableFooter(..)
-        | Content::GridHLine(..)
-        | Content::GridVLine(..)
-        | Content::TableHLine(..)
-        | Content::TableVLine(..)
-        | Content::Table(..)
-        | Content::Repeat(..)
-        | Content::Columns(..)
-        | Content::Metadata(..)
-        | Content::State(..)
-        | Content::StateUpdate(..)
-        | Content::StateDisplay(..)
-        | Content::CounterDisplayCallback(..)
-        | Content::ContextBlock(..)
-        | Content::Dynamic(..) => false,
-    }
-}
+type Fields = Vec<(String, SemanticValue)>;
+
 
 pub(super) fn content_to_semantic(
     content: &typst_core::entities::content::Content,
@@ -295,264 +166,36 @@ pub(super) fn content_to_semantic(
     )];
     match content {
         Content::Empty => fields.push(("children".into(), SemanticValue::Array(vec![]))),
-        Content::FigureCaption(_) => {
-            for name in ["position", "separator", "body"] {
-                if let Some(value) = content.get_field(name) {
-                    fields.push((name.into(), value_to_semantic(&value)));
-                }
-            }
+        Content::FigureCaption(_) => figure::caption(content, &mut fields),
+        Content::Raw(_) => text::raw(content, &mut fields),
+        Content::MathMatrix(_) => math::matrix(content, &mut fields),
+        Content::Text(value) => text::text(value, &mut fields),
+        Content::Sequence(children) | Content::MathSequence(children) => {
+            structure::children(children, &mut fields)
         }
-        Content::Raw(_) => {
-            for name in ["text", "block", "lang"] {
-                if let Some(value) = content.get_field(name) {
-                    fields.push((name.into(), value_to_semantic(&value)));
-                }
-            }
-        }
-        Content::MathMatrix(_) => {
-            for name in ["delim", "align", "augment", "row-gap", "column-gap", "rows"] {
-                if let Some(value) = content.get_field(name) {
-                    fields.push((name.into(), value_to_semantic(&value)));
-                }
-            }
-        }
-        Content::Text(text) => {
-            fields.push(("text".into(), SemanticValue::String(text.to_string())))
-        }
-        Content::Sequence(children) | Content::MathSequence(children) => fields.push((
-            "children".into(),
-            SemanticValue::Array(children.iter().map(content_to_semantic).collect()),
-        )),
         Content::Par { body } | Content::SmallCaps { body } => {
-            fields.push(("body".into(), content_to_semantic(body)))
+            structure::body(body, &mut fields)
         }
-        Content::Heading(heading) => {
-            fields.extend([
-                ("level".into(), SemanticValue::Int(heading.level as i64)),
-                ("depth".into(), SemanticValue::Int(heading.level as i64)),
-                ("offset".into(), SemanticValue::Int(0)),
-                ("numbering".into(), SemanticValue::Null),
-                (
-                    "supplement".into(),
-                    content_to_semantic(&Content::text(heading_supplement_for_lang(
-                        None,
-                    ))),
-                ),
-                ("outlined".into(), SemanticValue::Bool(heading.outlined)),
-                (
-                    "bookmarked".into(),
-                    heading
-                        .bookmarked
-                        .map(SemanticValue::Bool)
-                        .unwrap_or_else(|| SemanticValue::String("auto".into())),
-                ),
-                ("hanging-indent".into(), SemanticValue::String("auto".into())),
-                ("body".into(), content_to_semantic(&heading.body)),
-            ]);
+        Content::Heading(heading) => structure::heading(heading, &mut fields),
+        Content::OutlineEntry(entry) => figure::outline_entry(entry, &mut fields),
+        Content::Title(title) => structure::body(&title.body, &mut fields),
+        Content::Strong(elem) => text::body(&elem.body, &mut fields),
+        Content::Emph(elem) => text::body(&elem.body, &mut fields),
+        Content::Figure(figure) => figure::figure(content, figure, &mut fields),
+        Content::TableCell(_) => table::cell(content, &mut fields),
+        Content::Equation(equation) => math::equation(equation, &mut fields),
+        Content::Symbol(value) | Content::MathIdent(value) | Content::MathText(value) => {
+            math::symbol_text(value, &mut fields)
         }
-        Content::OutlineEntry(entry) => {
-            fields.push(("level".into(), SemanticValue::Int(entry.level as i64)));
-            fields.push(("element".into(), content_to_semantic(&entry.element)));
-            fields.push((
-                "fill".into(),
-                entry
-                    .fill
-                    .as_ref()
-                    .map(content_to_semantic)
-                    .unwrap_or(SemanticValue::Null),
-            ));
+        Content::MathAttach(attach) => math::attach(attach, &mut fields),
+        Content::Shape(shape) => structure::shape(shape, &mut fields),
+        Content::Metadata(metadata) => structure::metadata(metadata, &mut fields),
+        Content::SmartQuote(e) => text::smart_quote(content, e, &mut fields),
+        Content::Quote(quote) => structure::quote(quote, &mut fields),
+        Content::Styled(_) if math::is_equation_constructor_content(content) => {
+            math::equation_constructor(content, &mut fields)
         }
-        Content::Title(title) => {
-            fields.push(("body".into(), content_to_semantic(&title.body)))
-        }
-        Content::Strong(elem) => {
-            fields.push(("body".into(), content_to_semantic(&elem.body)))
-        }
-        Content::Emph(elem) => {
-            fields.push(("body".into(), content_to_semantic(&elem.body)))
-        }
-        Content::Figure(figure) => {
-            fields.push(("body".into(), content_to_semantic(&figure.body)));
-            fields.push(("alt".into(), SemanticValue::Null));
-            fields.push(("placement".into(), SemanticValue::Null));
-            fields.push(("scope".into(), SemanticValue::String("column".into())));
-            let kind = content.get_field("kind");
-            let supplement = content.get_field("supplement");
-            let counter = match &kind {
-                Some(value @ (Value::Func(_) | Value::Str(_))) => Some(format!(
-                    "counter(figure.where(kind: {}))",
-                    typst_core::compiler::eval::repr_value_for_serialization(value)
-                )),
-                _ => None,
-            };
-            fields.push((
-                "caption".into(),
-                figure
-                    .caption
-                    .as_ref()
-                    .map(|caption| {
-                        figure_caption_to_semantic(
-                            caption,
-                            kind.as_ref(),
-                            supplement.as_ref(),
-                            counter.as_deref(),
-                        )
-                    })
-                    .unwrap_or(SemanticValue::Null),
-            ));
-            if let Some(value) = kind {
-                fields.push(("kind".into(), value_to_semantic(&value)));
-            }
-            if let Some(value) = supplement {
-                fields.push(("supplement".into(), value_to_semantic(&value)));
-            }
-            fields.push(("numbering".into(), SemanticValue::String("1".into())));
-            fields.push(("gap".into(), SemanticValue::String("0.65em".into())));
-            fields.push(("outlined".into(), SemanticValue::Bool(true)));
-            if let Some(counter) = counter {
-                fields.push(("counter".into(), SemanticValue::String(counter)));
-            }
-        }
-        Content::TableCell(_) => {
-            for name in [
-                "body",
-                "x",
-                "y",
-                "colspan",
-                "rowspan",
-                "inset",
-                "align",
-                "fill",
-                "stroke",
-                "breakable",
-            ] {
-                if let Some(value) = content.get_field(name) {
-                    fields.push((name.into(), value_to_semantic(&value)));
-                }
-            }
-        }
-        Content::Equation(equation) => fields.extend([
-            ("block".into(), SemanticValue::Bool(equation.block)),
-            ("numbering".into(), SemanticValue::Null),
-            ("number-align".into(), SemanticValue::String("end + horizon".into())),
-            ("supplement".into(), content_to_semantic(&Content::text("Equation"))),
-            ("alt".into(), SemanticValue::Null),
-            ("body".into(), content_to_semantic(&equation.body)),
-        ]),
-        Content::Symbol(text) | Content::MathIdent(text) | Content::MathText(text) => {
-            fields.push(("text".into(), SemanticValue::String(text.to_string())))
-        }
-        Content::MathAttach(attach) => {
-            fields.push(("base".into(), content_to_semantic(&attach.base)));
-            // The crystalline layout model separates centred limits (`t`/`b`)
-            // from right scripts (`tr`/`br`). The public content surface uses
-            // `t`/`b` for both; normalize that mechanical distinction here.
-            fn first_supplied<'a>(
-                primary: &'a MathAttachSlot,
-                fallback: &'a MathAttachSlot,
-            ) -> &'a MathAttachSlot {
-                match primary {
-                    MathAttachSlot::Omitted => fallback,
-                    supplied => supplied,
-                }
-            }
-            for (name, slot) in [
-                ("t", first_supplied(&attach.t, &attach.tr)),
-                ("b", first_supplied(&attach.b, &attach.br)),
-                ("tl", &attach.tl),
-                ("bl", &attach.bl),
-            ] {
-                match slot {
-                    MathAttachSlot::Omitted => {}
-                    MathAttachSlot::ExplicitNone => {
-                        fields.push((name.into(), SemanticValue::Null));
-                    }
-                    MathAttachSlot::Present(child) => {
-                        fields.push((name.into(), content_to_semantic(child)));
-                    }
-                }
-            }
-        }
-        Content::Shape(shape) => {
-            fields.extend([
-                (
-                    "width".into(),
-                    shape
-                        .width
-                        .as_deref()
-                        .map(shape_dimension_to_semantic)
-                        .unwrap_or_else(|| SemanticValue::String("auto".into())),
-                ),
-                (
-                    "height".into(),
-                    shape
-                        .height
-                        .as_deref()
-                        .map(shape_dimension_to_semantic)
-                        .unwrap_or_else(|| SemanticValue::String("auto".into())),
-                ),
-                (
-                    "fill".into(),
-                    shape
-                        .fill
-                        .as_ref()
-                        .map(paint_to_semantic)
-                        .unwrap_or(SemanticValue::Null),
-                ),
-            ]);
-            if let Some(stroke) = &shape.stroke {
-                fields.push((
-                    "stroke".into(),
-                    value_to_semantic(&Value::from(stroke.clone())),
-                ));
-            }
-        }
-        Content::Metadata(metadata) => {
-            fields.push(("value".into(), value_to_semantic(metadata.value.as_ref())))
-        }
-        Content::SmartQuote(e) => {
-            for (name, present) in [
-                ("double", e.double.is_some()),
-                ("enabled", e.enabled.is_some()),
-                ("alternative", e.alternative.is_some()),
-                ("quotes", e.quotes.is_some()),
-            ] {
-                if present {
-                    fields.push((
-                        name.into(),
-                        value_to_semantic(
-                            &content.get_field(name).expect("known quote field"),
-                        ),
-                    ));
-                }
-            }
-        }
-        Content::Quote(quote) => {
-            fields.push(("block".into(), SemanticValue::Bool(quote.block)));
-            fields.push(("quotes".into(), SemanticValue::Bool(quote.quotes)));
-            fields.push(("body".into(), content_to_semantic(&quote.body)));
-            fields.push((
-                "attribution".into(),
-                quote
-                    .attribution
-                    .as_ref()
-                    .map(content_to_semantic)
-                    .unwrap_or(SemanticValue::Null),
-            ));
-        }
-        Content::Styled(_) if is_equation_constructor_content(content) => {
-            for name in
-                ["block", "numbering", "number-align", "supplement", "alt", "body"]
-            {
-                if let Some(value) = content.get_field(name) {
-                    fields.push((name.into(), value_to_semantic(&value)));
-                }
-            }
-        }
-        Content::Styled(styled) => {
-            fields.push(("child".into(), content_to_semantic(&styled.body)));
-            fields.push(("styles".into(), SemanticValue::String("styles(..)".into())))
-        }
+        Content::Styled(styled) => structure::styled(styled, &mut fields),
         Content::MathStretch(..)
         | Content::MathLr(..)
         | Content::MathUnderbrace(..)
@@ -563,11 +206,7 @@ pub(super) fn content_to_semantic(
         | Content::PdfArtifact(..)
         | Content::Boxed(..)
         | Content::Block(..)
-        | Content::Dynamic(..) => {
-            if let Some(body) = content.get_field("body") {
-                fields.push(("body".into(), value_to_semantic(&body)));
-            }
-        }
+        | Content::Dynamic(..) => structure::body_probe(content, &mut fields),
         // These carriers and Label returned before field projection.
         Content::Source(..)
         | Content::ShowRecipe(..)
@@ -794,69 +433,6 @@ pub(super) fn content_semantic_func_name(
     }
 }
 
-fn figure_caption_to_semantic(
-    body: &typst_core::entities::content::Content,
-    kind: Option<&Value>,
-    supplement: Option<&Value>,
-    counter: Option<&str>,
-) -> SemanticValue {
-    let mut fields = vec![
-        ("func".into(), SemanticValue::String("caption".into())),
-        (
-            "separator".into(),
-            content_to_semantic(&typst_core::entities::content::Content::text(": ")),
-        ),
-        ("body".into(), content_to_semantic(body)),
-    ];
-    if let Some(value) = kind {
-        fields.push(("kind".into(), value_to_semantic(value)));
-    }
-    if let Some(value) = supplement {
-        fields.push(("supplement".into(), value_to_semantic(value)));
-    }
-    fields.push(("numbering".into(), SemanticValue::String("1".into())));
-    if let Some(counter) = counter {
-        fields.push(("counter".into(), SemanticValue::String(counter.into())));
-    }
-    SemanticValue::Object(fields)
-}
-
-#[cfg(test)]
-mod smartquote_public_name_tests {
-    use super::*;
-    use crate::cli::{EvalFormat, serialize_eval};
-    #[test]
-    fn smartquote_public_name_is_canonical() {
-        let value =
-            Value::Content(typst_core::entities::content::Content::smartquote(false));
-        let encoded = serialize_eval(&value, EvalFormat::Json, false).unwrap();
-        let json: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
-        assert_eq!(json["func"], "smartquote");
-    }
-}
-
-#[cfg(test)]
-mod matrix_morphology_tests {
-    use super::*;
-    use crate::cli::serialize::semantic_to_json;
-    #[test]
-    fn matrix_morphology_json_keeps_rows_cells_and_empty_padding() {
-        use typst_core::entities::content::Content;
-        let matrix = Content::math_matrix(
-            vec![
-                vec![Content::text("a"), Content::text("b")],
-                vec![Content::text("c"), Content::Empty],
-            ],
-            ('(', ')'),
-        );
-        let json = semantic_to_json(&content_to_semantic(&matrix));
-        assert_eq!(
-            json,
-            serde_json::json!({"func":"mat","delim":["(",")"],"rows":[[{"func":"text","text":"a"},{"func":"text","text":"b"}],[{"func":"text","text":"c"},{"func":"sequence","children":[]}]]})
-        );
-    }
-}
-
 #[cfg(test)]
 mod content_serialization_regressions {
     use super::*;
@@ -972,136 +548,9 @@ mod content_serialization_regressions {
 }
 
 #[cfg(test)]
-mod v16_walk_entry_serialization_tests {
-    use super::*;
-    use crate::cli::{EvalFormat, QueryFormat, serialize_eval, serialize_query, serialize_query_with_format};
-    use std::sync::Arc;
-    use typst_core::entities::{
-        content::{Content, LocatedContent, SourceContent},
-        file_id::FileId,
-        locator::Locator,
-        span::Span,
-        value::IntrospectedContent,
-    };
-
-    fn entry() -> Content {
-        Content::outline_entry(
-            2,
-            Content::heading(2, Content::strong(Content::text("semantic"))),
-            None,
-        )
-    }
-    fn located_value() -> Value {
-        Value::LocatedContent(
-            IntrospectedContent::new(Content::label_auto("direct", entry()), None),
-            Locator::new().next(),
-        )
-    }
-
-    #[test]
-    fn v16_walk_cli_entry_fields_survive_legacy_wrappers() {
-        let sourced = Content::Source(Arc::new(SourceContent {
-            body: entry(),
-            span: Span::from_range(
-                FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()),
-                2..5,
-            ),
-        }));
-        let located = Content::Located(Arc::new(LocatedContent {
-            location: Locator::new().next(),
-            body: sourced,
-        }));
-        for content in [entry(), located, Content::label_auto("direct", entry())] {
-            let bytes = serialize_eval(&Value::Content(content), EvalFormat::Json, false)
-                .unwrap();
-            let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(json["func"], "entry");
-            assert_eq!(json["level"], 2);
-            assert_eq!(json["element"]["func"], "heading");
-            assert_eq!(json["element"]["body"]["func"], "strong");
-            assert_eq!(json["element"]["body"]["body"]["text"], "semantic");
-            assert!(json.get("fill").is_some());
-            assert!(json["fill"].is_null());
-        }
-    }
-
-    #[test]
-    fn v16_walk_cli_entry_query_field_none_snapshot_keeps_json_yaml_and_one() {
-        let value = located_value();
-        for (format, expected) in
-            [(QueryFormat::Json, "[2]\n"), (QueryFormat::Yaml, "- 2\n")]
-        {
-            let bytes = serialize_query_with_format(
-                std::slice::from_ref(&value),
-                Some("level"),
-                false,
-                false,
-                format,
-            )
-            .unwrap();
-            assert_eq!(String::from_utf8(bytes).unwrap(), expected);
-            let bytes = serialize_query_with_format(
-                std::slice::from_ref(&value),
-                Some("level"),
-                true,
-                false,
-                format,
-            )
-            .unwrap();
-            assert_eq!(String::from_utf8(bytes).unwrap(), "2\n");
-        }
-    }
-
-    #[test]
-    fn v16_walk_cli_entry_present_snapshots_remain_authoritative() {
-        let location = Locator::new().next();
-        let empty = Value::LocatedContent(
-            IntrospectedContent::new(entry(), Some(Default::default())),
-            location,
-        );
-        assert_eq!(
-            serialize_query(&[empty], Some("level"), false, false).unwrap(),
-            b"[]\n"
-        );
-        let value = Value::LocatedContent(
-            IntrospectedContent::new(
-                entry(),
-                Some([("level".into(), Value::Int(7))].into_iter().collect()),
-            ),
-            location,
-        );
-        assert_eq!(
-            serialize_query(&[value], Some("level"), false, false).unwrap(),
-            b"[7]\n"
-        );
-    }
-}
-
-#[cfg(test)]
-mod caption_shape_tests {
-    use super::*;
-    use crate::cli::{EvalFormat, serialize_eval};
-    #[test]
-    fn caption_shape_cli_json_uses_public_name_and_known_payload() {
-        use typst_core::entities::content::Content;
-        use typst_core::entities::elements::figure_caption::CaptionPosition;
-        let value = Value::Content(Content::figure_caption(
-            Content::text("C"),
-            Some(CaptionPosition::Top),
-            Some(Content::text("S")),
-        ));
-        let encoded = serialize_eval(&value, EvalFormat::Json, false).unwrap();
-        let actual: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
-        assert_eq!(
-            actual,
-            serde_json::json!({"func":"caption","position":"top","separator":{"func":"text","text":"S"},"body":{"func":"text","text":"C"}})
-        );
-    }
-}
-
-#[cfg(test)]
 mod v16_e_serialization_tests {
     use super::*;
+    use typst_core::entities::elements::math_attach::MathAttachSlot;
     use crate::catalog::Locale;
     use crate::cli::{EvalFormat, QueryFormat, serialize_eval, serialize_query_with_format};
     use std::sync::Arc;
