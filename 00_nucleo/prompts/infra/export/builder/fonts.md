@@ -1,5 +1,5 @@
 # L0 — builder/fonts
-Hash do Código: 7e22b3e0
+Hash do Código: 983fa57e
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/fonts.rs`
@@ -335,3 +335,15 @@ Only test fixture compatibility is authorized here: convert finished Vec fixture
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The warning for a variable font that could not be instantiated is the keyed message `VariableFontInstancingFailed` (Crystalline-only), replacing a Portuguese text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Deterministic bitmap glyph order (2026-12-04)
+
+See the measurement in `00_nucleo/prompts/infra/export/bitmap_glyphs.md`
+(same section). Both bitmap passes (single font, `builder/fonts.rs:614`, and
+per font, `:1158`) name and number bitmap image XObjects in glyph-id order,
+the order of the `BTreeMap` the collector returns. The test
+`r10_bitmap_xobjects_follow_glyph_id_order_in_every_export` exports the
+three-glyph fixture repeatedly through both entry points and requires
+`Im1 Im2 Im3` and identical bytes; it failed before the change.
+
+Approved on 2026-12-04 (“Sim, investigue”): internal correction of PDF output reproducibility (ADR-0127 continuous flow).

@@ -1,13 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/bitmap_glyphs.md
-//! @prompt-hash 82e9cdc0
+//! @prompt-hash 962f8a91
 //! @layer L3
 //! @updated 2026-10-24
 //!
 //! **P941** — Glifos bitmap (CBDT/CBLC) como imagens XObject, não fonte embutida.
 //! Ver `builder.md` §P941 para o desenho completo.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 use typst_core::entities::layout_types::PagedDocument;
 
@@ -50,8 +50,8 @@ pub(crate) struct BitmapGlyphRef {
 pub(crate) fn collect_bitmap_glyphs_for_ids(
     glyph_ids: &BTreeSet<u16>,
     face: &ttf_parser::Face<'_>,
-) -> HashMap<u16, BitmapGlyph> {
-    let mut map = HashMap::new();
+) -> BTreeMap<u16, BitmapGlyph> {
+    let mut map = BTreeMap::new();
     for &gid in glyph_ids {
         let Some(img) = face.glyph_raster_image(ttf_parser::GlyphId(gid), u16::MAX)
         else {

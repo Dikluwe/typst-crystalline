@@ -1,5 +1,5 @@
 # L0 — infra/export/bitmap_glyphs
-Hash do Código: 05d221c2
+Hash do Código: 98326068
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/bitmap_glyphs.rs`
@@ -53,3 +53,22 @@ Classification: private font/export parity correction under ADR-0127 continuous 
 
 The internal BitmapGlyphRef carrier may additionally hold an optional single-byte Type3 code, assigned only by the builder for an authenticated complete <=256-glyph bitmap font; None preserves the existing image-only path. This crate-private carrier is not an external entity/API change. Preserve all actual raster metrics and dedup keys.
 Require module RED→GREEN before implementation, fixed-pin actual fallback PDF/SVG paint/text/geometry controls, previous A–H/R1–R9, full workspace/lineage/resource gates and byte preservation of received unrelated inputs.
+
+## Deterministic bitmap glyph order (2026-12-04)
+
+Measurement: at HEAD `08db432a4`, compiling `☃☄★` in the fixture
+`03_infra/fixtures/fonts/raster-glyphs-3.ttf` 12 times gave five different
+image orders (`lab/results/construction/diagnostics/pdf-bitmap-order-2026-12-04/before-orders.txt`); six upstream suite sections with
+colour emoji changed bytes between runs of one binary. Cause:
+`collect_bitmap_glyphs_for_ids` returned a `HashMap` (`bitmap_glyphs.rs:53`),
+whose iteration order is random per map, and the builder numbers the image
+XObjects in that order (`builder/fonts.rs:614`, `:1158`).
+
+Decided behavior: the collector returns a `BTreeMap<u16, BitmapGlyph>`, so
+the builder visits bitmap glyphs in glyph-id order and the same input always
+gives the same PDF. Object numbering is mechanics (ADR-0107); the obligation
+is reproducibility, not a particular numbering. The fixture is derived from
+`raster-glyph.ttf` by `lab/results/construction/diagnostics/pdf-bitmap-order-2026-12-04/make-raster-glyphs-3.py` (hashes in
+`lab/results/construction/diagnostics/pdf-bitmap-order-2026-12-04/fixture.sha256`).
+
+Approved on 2026-12-04 (“Sim, investigue”): internal correction of PDF output reproducibility (ADR-0127 continuous flow).

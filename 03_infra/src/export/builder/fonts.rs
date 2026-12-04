@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder/fonts.md
-//! @prompt-hash 570ab4bf
+//! @prompt-hash 85a39443
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -1111,7 +1111,7 @@ impl PdfBuilder {
         // **P941** — glifos bitmap (CBDT) como imagens XObject, por fonte.
         let per_font_used = per_font_used_glyphs(doc, fonts, faces);
         let per_font_bitmap_glyphs: Vec<
-            HashMap<u16, crate::export::bitmap_glyphs::BitmapGlyph>,
+            std::collections::BTreeMap<u16, crate::export::bitmap_glyphs::BitmapGlyph>,
         > = faces
             .iter()
             .enumerate()
@@ -1723,6 +1723,91 @@ mod r10_bitmap_text_tests {
                         "bitmap paint must retain its source character: {}",
                         String::from_utf8_lossy(&out.stdout)
                     );
+                }
+            }
+        }
+    }
+
+    fn bitmap_xobject_order(pdf: &[u8]) -> (String, Vec<u8>) {
+        let text = String::from_utf8_lossy(pdf).into_owned();
+        let order = text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .windows(2)
+            .filter(|pair| pair[1] == "Do" && pair[0].starts_with("/Im"))
+            .map(|pair| pair[0])
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut stable = text.clone();
+        if let (Some(start), Some(end)) = (stable.find("<x:xmpmeta"), stable.find("</x:xmpmeta>")) {
+            stable.replace_range(start..end, "");
+        }
+        if let Some(start) = stable.find("/ID [") {
+            let end = start + stable[start..].find(']').unwrap();
+            stable.replace_range(start..end, "");
+        }
+        (order, stable.into_bytes())
+    }
+
+    #[test]
+    fn r10_bitmap_xobjects_follow_glyph_id_order_in_every_export() {
+        let bytes = include_bytes!("../../../fixtures/fonts/raster-glyphs-3.ttf");
+        let face = Face::parse(bytes, 0).unwrap();
+        let family = FontList::single("Crystalline Raster Fixture".into());
+        let style = TextStyle {
+            size: Pt(12.0),
+            font: Some(family.clone()),
+            ..TextStyle::default()
+        };
+        let glyphs: Vec<ShapedGlyph> = "☃☄★"
+            .chars()
+            .enumerate()
+            .map(|(cluster, c)| ShapedGlyph {
+                glyph_id: face.glyph_index(c).unwrap().0,
+                x_advance: 750,
+                x_offset: 0,
+                y_offset: 0,
+                cluster: cluster as u32,
+                char_code: c,
+            })
+            .collect();
+        let doc = PagedDocument::new(vec![Page {
+            width: 100.0,
+            height: 100.0,
+            logical_number: 1,
+            numbering: None,
+            supplement: Content::Empty,
+            bleed: Default::default(),
+            fill: Default::default(),
+            background: vec![],
+            foreground: vec![],
+            items: vec![FrameItem::TextShaped {
+                pos: Point { x: Pt(10.0), y: Pt(20.0) },
+                text: "☃☄★".into(),
+                style,
+                glyphs: glyphs.into(),
+                units_per_em: 1000,
+                bidi: None,
+                font: Some(Font::from_data(bytes.to_vec())),
+            }],
+        }]);
+        let fonts = vec![(
+            (family, FontVariant::default(), FontVariations::default()),
+            bytes.to_vec(),
+        )];
+        for export in [0, 1] {
+            let mut reference = None;
+            for _ in 0..16 {
+                let pdf = if export == 0 {
+                    crate::export::export_pdf_with_font(&doc, bytes, StreamMode::Compact)
+                } else {
+                    crate::export::export_pdf_multifont(&doc, &fonts, StreamMode::Compact)
+                };
+                let (order, stable) = bitmap_xobject_order(&pdf);
+                assert_eq!(order, "/Im1 /Im2 /Im3", "export {export}");
+                match &reference {
+                    Some(first) => assert!(first == &stable, "export {export} changed bytes"),
+                    None => reference = Some(stable),
                 }
             }
         }
