@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: eeea6161
+Hash do Código: f66018fc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -204,3 +204,14 @@ Batch `batch8` (ADR-0133): `unexpected_keys_diag` renders the singular or plural
 The valid and unexpected keys of `UnexpectedKey`, `UnexpectedKeyValid` and `UnexpectedKeysValid` are `MessageArg::QuotedAnd` lists, which L2 quotes and joins with the locale's "and" (`conjunction_and`), instead of a text joined in L1. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: The `external_diag` and `external_diags` helpers are removed: nothing in L1 raises an error from the compiler's own text through `External` any more. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The set rule for `text.font` reaches stdlib text helpers through this module.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `font_family_name` joins the `crate::compiler` re-export of `stdlib::text`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

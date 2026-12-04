@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/show.md
-//! @prompt-hash 5533eb3c
+//! @prompt-hash 387a2d18
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -111,6 +111,7 @@ pub(crate) fn eval_show_rule(
             Some(sel_expr) => {
                 let selector_val = eval_expr(sel_expr, scopes, ctx, engine)?;
                 match selector_val {
+                    Value::Symbol(symbol) => Selector::Text(symbol.value.to_string()),
                     Value::Str(s) => {
                         // P790 — paridade vanilla `selector.rs:110` (medido por
                         // execução): selector de texto vazio é erro, não no-op.
@@ -446,6 +447,9 @@ pub(in crate::compiler::eval) fn capture_show_transformation(
                 Value::Func(f) => Transformation::Func(f),
                 Value::Content(c) => Transformation::Content(c),
                 Value::Str(s) => Transformation::Str(s),
+                Value::Symbol(symbol) => {
+                    Transformation::Content(Content::Symbol(symbol.value))
+                }
                 other => {
                     return Err(found_diags(
                         expr.span(),
@@ -540,5 +544,70 @@ mod v16_table_tests {
         for value in ["1", "auto"] {
             assert!(run(&format!("#show strong: {value}\n*gone*")).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn show_rule_accepts_a_symbol_selector_and_transform() {
+        assert!(matches!(
+            evaluate("[#show sym.tack: [x]; #sym.tack]"),
+            Value::Content(_)
+        ));
+        assert!(matches!(
+            evaluate("[#show \"_\": sym.space.nobreak.narrow; a_b]"),
+            Value::Content(_)
+        ));
     }
 }

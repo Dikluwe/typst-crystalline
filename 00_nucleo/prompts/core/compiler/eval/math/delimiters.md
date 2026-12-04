@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/delimiters
-Hash do Código: 3fcb40f3
+Hash do Código: 44e37b28
 
 ## Ownership and evidence
 
@@ -59,3 +59,14 @@ source/hashes and UTC, and unrelated source.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/math/delimiters.rs:9-53` rejected content, but a math argument such as `delim: paren.l` reaches the cast as symbol content. Vanilla `lab/typst-original/crates/typst-library/src/math/matrix.rs:45,104,250` (`DelimiterPair`) accepts the symbol. Probe: `$ mat(delim: paren.l, 1) $` — vanilla ok, crystalline `expected array, none, symbol, or string, found content`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Symbol content is read as the symbol it came from.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

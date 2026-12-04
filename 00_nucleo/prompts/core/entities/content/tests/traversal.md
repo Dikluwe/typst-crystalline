@@ -1,5 +1,5 @@
 # L0 — entities/content/tests/traversal
-Hash do Código: 8bd0d91f
+Hash do Código: a379d9b6
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/entities/content/tests/traversal.rs`
@@ -115,3 +115,14 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The traversal test builds a block with a solid fill; the fill is now `Option<Paint>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The fixture wraps the color in `Paint::Solid`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

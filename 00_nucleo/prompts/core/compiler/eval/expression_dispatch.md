@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: 23481780
+Hash do Código: b19e1fe9
 
 
 
@@ -665,3 +665,14 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 ## Diagnostic catalog migration (ADR-0133)
 
 Binary and unary operators report the keyed messages of the operators; spreading reports `CannotSpreadIntoArray` and `CannotSpreadIntoDictionary` with `TryAddColonForDictionary`; the bare `asset` and `html` gates report `VariableFeatureNotEnabled` with `TryEnablingFeature` and `SeeCompilerFeatures`; the discarded-return warning is `ReturnDiscardsContent` with `TryOmitReturn` and `StateCounterUpdatesNeedDocument`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/expression_dispatch.rs:503-508` sent `in` with a module operand to the generic operator table, which failed with `cannot apply 'in' to string and module`. Vanilla `lab/typst-original/crates/typst-library/src/foundations/ops.rs:559-572` answers whether the module binds the name and the binding is readable, so a feature-gated binding (`std.html` without the feature) is absent. Probe: `#test("sys" in std, true)` (suite `scripting/ops.typ:ops-in`, `foundations/std.typ:std-gated-contains-disabled`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `name in module` / `not in` read the module scope and the existing feature gate `module_field_gate` with the evaluation features.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

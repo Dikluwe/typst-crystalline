@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash 9f510b8b
+//! @prompt-hash 00e013b0
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -253,7 +253,16 @@ pub(super) fn eval_set_text(
                     //     → dict form com regex keys.
                     // Zero tipo novo em `Value`: reusa Array/Dict/Str/Regex.
                     let span = value_span;
-                    let arr: Vec<Value> = if let Some(font_expr) = source_expr {
+                    let legacy_expr = source_expr.filter(|expr| {
+                        matches!(expr, Expr::Str(_))
+                            || matches!(expr, Expr::Array(array) if array
+                                .items()
+                                .all(|item| matches!(item, ArrayItem::Pos(Expr::Str(_)))))
+                            || matches!(expr, Expr::Dict(dict) if !dict.items().any(|item| {
+                                matches!(item, DictItem::Named(named) if named.name().as_str() == "name")
+                            }))
+                    });
+                    let arr: Vec<Value> = if let Some(font_expr) = legacy_expr {
                         match font_expr {
                             Expr::Str(node) => {
                                 vec![Value::Str(EcoString::from(node.get()?))]
@@ -316,7 +325,23 @@ pub(super) fn eval_set_text(
                     } else {
                         match &val {
                             Value::Str(name) => vec![Value::Str(name.clone())],
+                            Value::Dict(_) => {
+                                vec![crate::compiler::stdlib::font_family_name(
+                                    &val, span,
+                                )?]
+                            }
                             Value::Array(items) => {
+                                let items = items
+                                    .iter()
+                                    .map(|item| match item {
+                                        Value::Dict(_) => {
+                                            crate::compiler::stdlib::font_family_name(
+                                                item, span,
+                                            )
+                                        }
+                                        other => Ok(other.clone()),
+                                    })
+                                    .collect::<SourceResult<Vec<_>>>()?;
                                 if items.is_empty()
                                     || !items
                                         .iter()
@@ -335,7 +360,7 @@ pub(super) fn eval_set_text(
                                         )]
                                     });
                                 }
-                                items.clone()
+                                items
                             }
                             _ => {
                                 return Err(found_diags(
@@ -729,5 +754,75 @@ mod v16_c_structural_tests {
             crate::compiler::eval::tests::eval_for_test_keep_sink(&world, &world.source);
         result.unwrap();
         assert!(sink.into_diagnostics().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn text_font_accepts_named_dictionaries_and_values() {
+        assert!(matches!(
+            evaluate("{ let f = (name: \"Ubuntu\", covers: regex(\"[0-9]\")); [#set text(font: f); #set text(font: (f, \"Ubuntu\")); x] }"),
+            Value::Content(_)
+        ));
+        assert!(matches!(
+            evaluate("[#set text(font: ((name: \"PT Sans\", covers: \"latin-in-cjk\"), \"Libertinus Serif\")); x]"),
+            Value::Content(_)
+        ));
+        holds("type(text(font: (name: \"Ubuntu\", covers: regex(\"a\")))[x]) == content");
     }
 }

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes — geometric primitive façade
-Hash do Código: 7e8fa9be
+Hash do Código: 0ca055e0
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/shapes.rs`
@@ -63,3 +63,14 @@ Circle reflection/default/selector/body support or other Shape identities.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: the shape constructors share the keyed helpers imported here from the stdlib hub. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The curve constructors need `CurveControl` and `CurveElem` from the curve entity.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The module imports them.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

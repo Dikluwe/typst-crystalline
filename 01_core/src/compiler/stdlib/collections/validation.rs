@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/validation.md
-//! @prompt-hash e3d91e35
+//! @prompt-hash 0a2f7093
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -66,7 +66,9 @@ fn parameter_names(context: &str) -> &'static [&'static str] {
         "dict.insert()" => &["key", "value"],
         "dict.update()" => &["other"],
         "dict.map()" | "dict.filter()" => &["mapper"],
-        "str.split()" => &["pattern"],
+        "str.split()" | "str.contains()" | "str.starts-with()" | "str.ends-with()" => {
+            &["pattern"]
+        }
         "str.replace()" => &["pattern", "replacement"],
         "str.repeat()" => &["count"],
         "array.chunks()" => &["chunk-size"],
@@ -201,14 +203,30 @@ pub(super) fn expect_one_str(args: Args, context: &str) -> SourceResult<EcoStrin
     }
 }
 
-pub(super) fn expect_two_str(
-    args: Args,
-    context: &str,
-) -> SourceResult<(EcoString, EcoString)> {
+/// A string method's pattern: a literal string or a regex.
+pub(super) enum StrPattern {
+    Str(EcoString),
+    Regex(crate::entities::regex::Regex),
+}
+
+impl StrPattern {
+    /// The pattern a value stands for.
+    pub(super) fn of(value: &Value) -> Option<Self> {
+        if let Value::Str(s) = value {
+            Some(Self::Str(s.clone()))
+        } else if let Value::Regex(re) = value {
+            Some(Self::Regex(re.clone()))
+        } else {
+            None
+        }
+    }
+}
+
+/// One `str` or `regex` pattern argument.
+pub(super) fn expect_one_pattern(args: Args, context: &str) -> SourceResult<StrPattern> {
     match args.items.as_slice() {
-        [Value::Str(a), Value::Str(b)] => Ok((a.clone(), b.clone())),
-        [Value::Str(_), other] => Err(found_diags(Span::detached(), &["string"], other)),
-        [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
+        [value] => StrPattern::of(value)
+            .ok_or_else(|| found_diags(Span::detached(), &["string", "regex"], value)),
         _ => {
             Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
         }

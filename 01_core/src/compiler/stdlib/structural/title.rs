@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/title.md
-//! @prompt-hash cef376c7
+//! @prompt-hash ba8f20fc
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -35,7 +35,7 @@ pub fn native_title(
     let body_named = args.named.get("body").and_then(|v| match v {
         Value::Content(c) => Some(Ok(c.clone())),
         Value::Str(s) => Some(Ok(Content::text(s.as_str()))),
-        Value::None => None,
+        Value::None | Value::Auto => None,
         other => Some(Err(vec![found_diag(Span::detached(), &["content"], other)])),
     });
 
@@ -45,6 +45,7 @@ pub fn native_title(
         match args.items.first() {
             Some(Value::Content(c)) => Some(Ok(c.clone())),
             Some(Value::Str(s)) => Some(Ok(Content::text(s.as_str()))),
+            Some(Value::Auto) => None,
             Some(other) => {
                 Some(Err(vec![found_diag(Span::detached(), &["content"], other)]))
             }
@@ -77,4 +78,65 @@ pub fn native_title(
     Ok(Value::Content(Content::Title(std::sync::Arc::new(
         crate::entities::elements::title::TitleElem::new(body),
     ))))
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn title_auto_reads_the_document_title() {
+        assert!(matches!(
+            evaluate("[#set document(title: [T]); #title(auto)]"),
+            Value::Content(_)
+        ));
+    }
 }

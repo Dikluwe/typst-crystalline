@@ -1,5 +1,5 @@
 # L0 — entities/content/tests/representation
-Hash do Código: b4924653
+Hash do Código: 87c43e57
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/smartquote-semantics.toml sha256:d92a80d952b2cb79d90b96a75a0387cfde2da24f2fd41327de8ab0e647a97f8c
@@ -130,3 +130,14 @@ require a new gate; the approved fields are not inferred from diagnostics.
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The representation tests build block and box elements with solid fills; the fill is now `Option<Paint>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The fixtures wrap the color in `Paint::Solid`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

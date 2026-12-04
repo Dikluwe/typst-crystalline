@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: e157b746
+Hash do Código: 75c60b87
 
 
 
@@ -845,3 +845,12 @@ Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Ke
 Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** `#set text(font: 42)` reported `expected string, dictionary, or array` without the found type (base `01_core/src/compiler/eval/rules/set/text.rs:308-313`, syntax path for a non-literal argument). Vanilla `lab/typst-original/crates/typst-library/src/text/mod.rs:995-1065` casts the value and reports `expected string, dictionary, or array, found integer`; probe with the pinned vanilla binary on base commit `9191afc6d`.
+
+**Decided behavior.** The Passo 132B regression expects the keyed `ExpectedFound(string|dictionary|array, integer)`, the vanilla message now produced by the value cast.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

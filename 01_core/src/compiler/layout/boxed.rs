@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/boxed.md
-//! @prompt-hash 6e4f0fa8
+//! @prompt-hash 7adf4ccd
 //! @layer L1
 //! @updated 2026-10-21
 //!
@@ -455,6 +455,7 @@ fn layout_fractional<M: FontMetrics, S: ImageSizer>(
             )
         };
         let prepared_stroke = super::tiling::resolve_stroke(layouter, stroke.as_ref());
+        let prepared_fill = super::tiling::resolve_paint(layouter, fill.as_ref());
         layouter.regions.current.current_items.insert(
             items_before,
             FrameItem::Shape {
@@ -462,7 +463,7 @@ fn layout_fractional<M: FontMetrics, S: ImageSizer>(
                 kind: shape_kind,
                 width: outer_w + outset_left + outset_right,
                 height: outer_h,
-                fill: fill.clone().map(crate::entities::frame_paint::FramePaint::Solid),
+                fill: prepared_fill,
                 stroke: prepared_stroke,
                 // The backing resolves parent-relative paint against the
                 // exterior reference restored above.
@@ -672,7 +673,7 @@ fn layout_sized<M: FontMetrics, S: ImageSizer>(
             rect_stroke: Some(strokes.clone()),
             width: None,
             height: None,
-            fill: e.fill.clone().map(crate::entities::paint::Paint::Solid),
+            fill: e.fill.clone(),
             stroke: None,
             fill_rule: Default::default(),
             extra: Default::default(),
@@ -693,7 +694,7 @@ fn layout_sized<M: FontMetrics, S: ImageSizer>(
             kind: kind.clone(),
             width: paint_w,
             height: paint_h,
-            fill: e.fill.clone().map(crate::entities::frame_paint::FramePaint::Solid),
+            fill: super::tiling::resolve_paint(layouter, e.fill.as_ref()),
             stroke: prepared_stroke,
             fill_rule: Default::default(),
             parent_bbox_at_emit: saved_bbox.map(|r| Rect {
@@ -1159,7 +1160,7 @@ mod composition_regressions {
     #[test]
     fn explicit_dimensions_include_inset_and_exclude_outset() {
         let mut base = box_element(Content::Empty);
-        base.fill = Some(Color::rgb(255, 0, 0));
+        base.fill = Some(crate::entities::paint::Paint::Solid(Color::rgb(255, 0, 0)));
         let plain = render(base.clone());
         base.inset = Sides::uniform(Length::pt(2.0));
         base.outset = Sides::uniform(Length::pt(3.0));
@@ -1537,7 +1538,7 @@ mod composition_regressions {
         let mut e = box_element(body);
         e.width = Some(Length::pt(8.0));
         e.height = Some(Length::pt(7.0));
-        e.fill = Some(Color::rgb(255, 0, 0));
+        e.fill = Some(crate::entities::paint::Paint::Solid(Color::rgb(255, 0, 0)));
         e
     }
     fn boundary_content(prefix: Vec<Content>, e: BoxedElem, suffix: Content) -> Content {
@@ -2006,7 +2007,7 @@ mod composition_regressions {
         let content = |outset| {
             let mut e = fractional_box_element(Content::text("BOX"), 16.0);
             e.outset = Sides::uniform(Length::pt(outset));
-            e.fill = Some(Color::rgb(255, 0, 0));
+            e.fill = Some(crate::entities::paint::Paint::Solid(Color::rgb(255, 0, 0)));
             Content::sequence(vec![Content::Boxed(Arc::new(e)), Content::text("AFTER")])
         };
         let plain = fractional_metric_document(content(0.0), 0.7, false);

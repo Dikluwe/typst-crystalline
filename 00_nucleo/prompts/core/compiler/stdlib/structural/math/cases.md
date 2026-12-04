@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/cases
-Hash do Código: 5471f985
+Hash do Código: 2eb43a0d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/cases.rs`
@@ -35,3 +35,14 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`ExpectedExactlyOneCharacter`, `InvalidDelimiter`, `ExpectedDelimiterCount`, `UnexpectedNamedArgument`, `ExpectedFound`, `DuplicateArgument`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/structural/math/cases.rs:103-132` rejected symbol content for `delim` (`$ cases(delim: bar.v, a) $`). Vanilla `lab/typst-original/crates/typst-library/src/math/matrix.rs:250`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Symbol content is read as its text, like a symbol.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

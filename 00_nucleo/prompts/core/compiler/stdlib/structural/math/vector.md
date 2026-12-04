@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/vector
-Hash do Código: 4979c58c
+Hash do Código: dd3e2dc9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/vector.rs`
@@ -103,3 +103,14 @@ A–H and R1–R3 without reclassifying their existing limitations as parity.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/structural/math/vector.rs:106-117` rejected symbol content for `delim` (`$ vec(delim: bar.v, a) $`). Vanilla `lab/typst-original/crates/typst-library/src/math/matrix.rs:45`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Symbol content is read as its text, like a symbol.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

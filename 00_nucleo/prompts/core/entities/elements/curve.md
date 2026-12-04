@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/curve` — `CurveElem`
-Hash do Código: f7f4de70
+Hash do Código: 9c6f4c4a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/curve.rs`
@@ -55,3 +55,14 @@ control-point order, and preserved closing mode. Rendering belongs to layout.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/curve.md`. Historical observations are not a new parity certification.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/entities/elements/curve.rs:18-29` had only explicit cubic and quadratic segments. Vanilla `lab/typst-original/crates/typst-library/src/visualize/curve.rs:253,328` allows derived controls.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `CurveControl::{Mirror, Omitted}` and the segments `CubicDerived(start, end_control, end)` and `QuadDerived(control, end)`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

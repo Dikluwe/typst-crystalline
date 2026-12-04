@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: c077b8f3
+Hash do Código: 7feb1e1a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -99,3 +99,14 @@ paint, a solid control and the absence of tiling on this route.
 Batch `batch4`: the errors of `text()` are keyed (`ExpectedFound`, `Expected` with the quoted weight and style names, `PositionalNamed`, `MissingArgument`, `UnexpectedNamedArgument`, `TextDirectionHorizontal`, `TextPaintRelativeParent` with `TrySetRelativeAuto`, `FontFallbackEmpty`, and the crystalline-only `TilingTextFillUnsupported`, `FontWeightOutOfRange`, `FontDictFamilyMissing`); the language-code error of `Lang` is `External`. The length and edge errors still come from `compiler/eval/rules.rs`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: An invalid `lang` of the `text` constructor reports the keyed `ExpectedLanguageCode` returned by `Lang::from_str`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/text/constructor.rs:148-158` cast the body of `text` from content, string or none, and `parse_text_font` (`:396-460`) knew strings, string arrays and the crystalline legacy dictionaries. Vanilla content casts accept a symbol (`lab/typst-original/crates/typst-library/src/foundations/value.rs:644-649`) and a font family is a string or `(name: str, covers: "latin-in-cjk" | regex)` (`lab/typst-original/crates/typst-library/src/text/mod.rs:995-1065`). Probes: `#text(sym.diamond)` and `#set text(font: (name: "Ubuntu", covers: regex("\\d")))` — vanilla ok, crystalline error.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The body accepts a symbol. `font_family_name` reads a `(name, covers)` dictionary, validates `covers` (`"latin-in-cjk"` or a single-class regex, else the keyed error `CoverageRegexSingleClass` with hint `CoverageRegexPerLetter`) and yields the family name. Coverage filtering itself stays unimplemented (the existing `Covers` scope-out): a covered family is used for every character.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

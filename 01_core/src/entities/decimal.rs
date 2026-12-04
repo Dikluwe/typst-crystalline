@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/decimal.md
-//! @prompt-hash e2c0c297
+//! @prompt-hash 1247c8a3
 //! @layer L1
 //! @updated 2026-06-22
 //!
@@ -38,6 +38,11 @@ impl Decimal {
     /// Conversão a partir de `f64` (pode perder precisão; rejeita NaN/Inf).
     pub fn from_f64(f: f64) -> Option<Self> {
         InnerDecimal::from_f64(f).map(Self)
+    }
+
+    /// Every binary digit of `f`; `None` for NaN and infinities.
+    pub fn from_f64_retain(f: f64) -> Option<Self> {
+        InnerDecimal::from_f64_retain(f).map(Self)
     }
 
     /// Conversão exata a partir de `i64`.

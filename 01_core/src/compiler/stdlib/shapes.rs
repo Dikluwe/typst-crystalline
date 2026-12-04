@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes.md
-//! @prompt-hash 81e4fffc
+//! @prompt-hash 7daab292
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -17,7 +17,9 @@ use crate::compiler::stdlib::{
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::corners::Corners;
-use crate::entities::elements::curve::{CloseMode, CurvePoint, CurveSegment};
+use crate::entities::elements::curve::{
+    CloseMode, CurveControl, CurveElem, CurvePoint, CurveSegment,
+};
 use crate::entities::elements::shape::ShapeElem;
 use crate::entities::file_id::FileId;
 use crate::entities::geometry::{FillRule, PathItem, ShapeKind, Stroke};

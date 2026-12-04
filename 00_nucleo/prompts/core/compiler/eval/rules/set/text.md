@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: 20598396
+Hash do Código: 1604e703
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -231,3 +231,14 @@ paint, a solid control and the absence of tiling on this route.
 ## Diagnostic catalog migration (ADR-0133)
 
 `#set text` reports `FontWeightOutOfRange`, `ExpectedLanguageCode`, `FontFallbackEmpty`, `TextDirectionHorizontal` and the warnings `UnknownFontFamily`, `TextFallbackSvgOnly` and `TextCostsPartial`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/rules/set/text.rs:256-344` parsed `font` from the argument syntax: any non-literal expression (`font: ubuntu`, `fonts.at(n)`) failed with `expected string, dictionary, or array`, and arrays accepted only string literals. Vanilla `lab/typst-original/crates/typst-library/src/text/mod.rs:995-1065` casts the value. Probes: suite `text/font.typ:text-font-types`, `foundations/context.typ:context-delayed-warning`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Only string literals, arrays of string literals and the crystalline legacy dictionaries keep the syntax path; everything else is cast from its value, where a `(name, covers)` dictionary becomes its family name through `font_family_name`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

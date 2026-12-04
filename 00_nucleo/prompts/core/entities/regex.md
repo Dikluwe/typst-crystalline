@@ -1,5 +1,5 @@
 # Prompt L0 — `Regex` — L1 wrapper around `regex::Regex`
-Hash do Código: ce1e7154
+Hash do Código: 36a4fc05
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/regex.rs`
@@ -72,3 +72,14 @@ The original specification and its construction chronology are preserved in
 ## Diagnostic catalog migration (ADR-0133)
 
 `RegexError` no longer derives `thiserror`; its payload is the regex engine's own text (`text()`), shown verbatim as an `External` argument. The invented Portuguese prefix `regex inválida:` is gone, so the message equals the vanilla's. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/entities/regex.rs:47-107` exposed only whole-match helpers. Vanilla uses `find_at`, `find_iter` and `split` (`lab/typst-original/crates/typst-library/src/foundations/str.rs:361-396, 610-650, 672-674`) and validates font coverage regexes as one dot, literal or class (`lab/typst-original/crates/typst-library/src/text/mod.rs:1050-1065`). Probe: `#set text(font: (name: "Ubuntu", covers: regex("20-FFFF")))` — vanilla `coverage regex may only use dot, letters, and character classes`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `find_at`, `find_ranges`, `split` and `is_single_class` (a lone `.`, literal, escape, `\p`/`\x` form or bracketed class covering the whole pattern) are pure helpers over the compiled regex.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

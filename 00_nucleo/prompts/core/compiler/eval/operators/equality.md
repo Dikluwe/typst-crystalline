@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: 6ef58d76
+Hash do Código: 67ccfa39
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -373,3 +373,14 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 `apply_binary` returns a keyed `Message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/operators/equality.rs:60-80` had no regex arm for `in`. Vanilla `lab/typst-original/crates/typst-library/src/foundations/ops.rs:563` tests a regex against a string. Probe: `#test(regex("\\d") in "1234f", true)` (suite `foundations/str.typ:string-contains`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `regex in string` and `regex not in string` test for a match.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

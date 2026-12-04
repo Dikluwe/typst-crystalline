@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash da1b3284
+//! @prompt-hash 22eee18e
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -104,7 +104,7 @@ mod stack;
 
 // Atomização dos elementos visuais (ADR-0109, P377): mesma forma B.
 mod columns;
-mod curve;
+pub(in crate::compiler) mod curve;
 mod heading;
 mod html_frame;
 pub use html_frame::HtmlFrameLayout;

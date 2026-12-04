@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/cases.md
-//! @prompt-hash 2563c143
+//! @prompt-hash de61db5e
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -102,6 +102,9 @@ pub(crate) fn math_cases_delim(
     value: &Value,
     span: Span,
 ) -> SourceResult<(Option<char>, Option<char>)> {
+    if let Value::Content(Content::Symbol(symbol)) = value {
+        return math_cases_delim(&Value::Str(symbol.clone()), span);
+    }
     match value {
         Value::None => Ok((None, None)),
         Value::Str(_) | Value::Symbol(_) => {

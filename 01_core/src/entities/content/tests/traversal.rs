@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/traversal.md
-//! @prompt-hash f1224762
+//! @prompt-hash fc246ea8
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -694,7 +694,7 @@ fn p247_block_map_content_preserva_fill_stroke() {
     use crate::entities::geometry::Stroke;
     use crate::entities::layout_types::Color;
     use crate::entities::sides::Sides;
-    let fill_orig = Some(Color::rgb(50, 100, 150));
+    let fill_orig = Some(crate::entities::paint::Paint::Solid(Color::rgb(50, 100, 150)));
     let stroke_orig = Some(Stroke {
         paint: Paint::Solid(Color::rgb(0, 0, 0)),
         thickness: crate::entities::layout_types::Length::pt(3.0),

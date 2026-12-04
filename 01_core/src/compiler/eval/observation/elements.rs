@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash b4149283
+//! @prompt-hash 77163dfe
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -1122,12 +1122,34 @@ impl ObservationEq for crate::entities::elements::curve::CurveSegment {
                     .and(a1.observation_relation(b1)),
                 _ => ObservationRelation::Different,
             },
+            Self::CubicDerived(a0, a1, a2) => match other {
+                Self::CubicDerived(b0, b1, b2) => ObservationRelation::Same
+                    .and(a0.observation_relation(b0))
+                    .and(a1.observation_relation(b1))
+                    .and(a2.observation_relation(b2)),
+                _ => ObservationRelation::Different,
+            },
+            Self::QuadDerived(a0, a1) => match other {
+                Self::QuadDerived(b0, b1) => ObservationRelation::Same
+                    .and(a0.observation_relation(b0))
+                    .and(a1.observation_relation(b1)),
+                _ => ObservationRelation::Different,
+            },
             Self::Close(a0) => match other {
                 Self::Close(b0) => {
                     ObservationRelation::Same.and(a0.observation_relation(b0))
                 }
                 _ => ObservationRelation::Different,
             },
+        }
+    }
+}
+impl ObservationEq for crate::entities::elements::curve::CurveControl {
+    fn observation_relation(&self, other: &Self) -> ObservationRelation {
+        if self == other {
+            ObservationRelation::Same
+        } else {
+            ObservationRelation::Different
         }
     }
 }

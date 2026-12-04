@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash cce74f39
+//! @prompt-hash 0aa5d6fd
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -547,27 +547,27 @@ pub fn native_symbol(
     let mut variants: Vec<SymbolVariant> = Vec::with_capacity(args.items.len());
     for v in args.items.iter() {
         match v {
-            Value::Str(s) => {
-                let s = s.as_str();
+            Value::Str(_) | Value::Symbol(_) => {
+                let s = symbol_variant_text(v);
                 if s.graphemes(true).count() != 1 {
-                    return Err(invalid_variant_value(s));
+                    return Err(invalid_variant_value(&s));
                 }
-                variants.push((EcoString::default(), s.into()));
+                variants.push((EcoString::default(), s));
             }
             Value::Array(arr) if arr.len() == 2 => {
                 let mods = match &arr[0] {
-                    Value::Str(s) => s.clone(),
+                    Value::Str(_) | Value::Symbol(_) => symbol_variant_text(&arr[0]),
                     other => {
                         return detached_expected_found(&["string"], other);
                     }
                 };
                 let value = match &arr[1] {
-                    Value::Str(s) => {
-                        let s = s.as_str();
+                    Value::Str(_) | Value::Symbol(_) => {
+                        let s = symbol_variant_text(&arr[1]);
                         if s.graphemes(true).count() != 1 {
-                            return Err(invalid_variant_value(s));
+                            return Err(invalid_variant_value(&s));
                         }
-                        EcoString::from(s)
+                        s
                     }
                     other => {
                         return detached_expected_found(&["string"], other);
@@ -588,6 +588,16 @@ pub fn native_symbol(
     }
 
     Ok(Value::Symbol(Symbol::runtime(variants)))
+}
+
+fn symbol_variant_text(value: &Value) -> EcoString {
+    if let Value::Symbol(symbol) = value {
+        symbol.value.clone()
+    } else if let Value::Str(s) = value {
+        s.clone()
+    } else {
+        EcoString::new()
+    }
 }
 #[cfg(test)]
 mod tests_p704_range_step {
@@ -956,5 +966,68 @@ mod contract_domain_properties {
                 "range({start}, {end}, step: {step}, inclusive: {inclusive})"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn symbol_variants_accept_symbols() {
+        holds("str(symbol(\"m\", (\"method\", sym.tilde)).method) == \"∼\"");
+        holds("str(symbol(sym.arrow)) == \"→\"");
     }
 }

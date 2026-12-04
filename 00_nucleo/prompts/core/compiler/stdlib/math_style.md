@@ -1,5 +1,5 @@
 # L0 — stdlib/math_style — mathematical style constructors
-Hash do Código: 97981c18
+Hash do Código: ac16f00d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/math_style.rs`
@@ -50,3 +50,14 @@ Test direct Content/Str MathText wrapping, nested axis precedence/orthogonal fla
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of the math style functions are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` with its hint). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/math_style.rs:83-92` cast the body of the style functions from content or string only. Vanilla `lab/typst-original/crates/typst-library/src/foundations/value.rs:644-649` accepts a symbol and none. Probe: suite `math/style.typ:math-style-cluster` (`bb(cluster)` with a symbol binding).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** A symbol becomes symbol content and none becomes empty content.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

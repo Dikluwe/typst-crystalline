@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/regex.md
-//! @prompt-hash 009c9614
+//! @prompt-hash 9975d8dc
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -103,6 +103,77 @@ impl Regex {
         }
         out
     }
+
+    /// Byte range of the first match starting at or after `start`.
+    pub fn find_at(&self, text: &str, start: usize) -> Option<(usize, usize)> {
+        self.compiled.find_at(text, start).map(|m| (m.start(), m.end()))
+    }
+
+    /// Byte ranges of every non-overlapping match, in order.
+    pub fn find_ranges(&self, text: &str) -> Vec<(usize, usize)> {
+        self.compiled.find_iter(text).map(|m| (m.start(), m.end())).collect()
+    }
+
+    /// Whether the whole pattern is one dot, literal or character class.
+    pub fn is_single_class(&self) -> bool {
+        let pattern = self.pattern.as_str();
+        let mut chars = pattern.chars();
+        match chars.next() {
+            Some('.') => chars.next().is_none(),
+            Some('[') => bracket_end(pattern) == Some(pattern.len()),
+            Some('\\') => {
+                let rest = chars.as_str();
+                let mut tail = rest.chars();
+                match tail.next() {
+                    Some('p' | 'P' | 'x' | 'u') if tail.as_str().starts_with('{') => {
+                        tail.as_str().find('}') == Some(tail.as_str().len() - 1)
+                    }
+                    Some('p' | 'P') => tail.count() == 1,
+                    Some('x') => tail.count() == 2,
+                    Some('b' | 'B' | 'A' | 'z' | '<' | '>') => false,
+                    Some(_) => tail.next().is_none(),
+                    None => false,
+                }
+            }
+            Some(c) => !".^$|?*+()[]{}".contains(c) && chars.next().is_none(),
+            None => false,
+        }
+    }
+
+    /// The parts of `text` between matches.
+    pub fn split<'t>(&self, text: &'t str) -> Vec<&'t str> {
+        self.compiled.split(text).collect()
+    }
+}
+
+/// The byte just after the bracketed class that opens `pattern`.
+fn bracket_end(pattern: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut chars = pattern.char_indices().peekable();
+    while let Some((index, c)) = chars.next() {
+        match c {
+            '\\' => {
+                chars.next();
+            }
+            '[' => {
+                depth += 1;
+                if let Some((_, '^')) = chars.peek() {
+                    chars.next();
+                }
+                if let Some((_, ']')) = chars.peek() {
+                    chars.next();
+                }
+            }
+            ']' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(index + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Resultado do primeiro match de uma `Regex` (P689). Índices em **bytes**.
@@ -202,6 +273,24 @@ mod tests {
         assert_eq!(r, cloned);
         assert_eq!(r.is_match("hello"), cloned.is_match("hello"));
         assert_eq!(r.is_match("123"), cloned.is_match("123"));
+    }
+
+    #[test]
+    fn regex_single_class_matches_the_coverage_rule() {
+        for pattern in [".", "a", "\\d", "\\p{Han}", "[0-9]", "[^\\]x]", "\\x{20}"] {
+            assert!(Regex::new(pattern).unwrap().is_single_class(), "{pattern}");
+        }
+        for pattern in ["20-FFFF", "ab", "[0-9]+", "\\b", "a|b", " -\u{10}"] {
+            assert!(!Regex::new(pattern).unwrap().is_single_class(), "{pattern}");
+        }
+    }
+
+    #[test]
+    fn regex_find_and_split_report_byte_ranges() {
+        let r = Regex::new("\\d").unwrap();
+        assert_eq!(r.find_at("a1b2", 2), Some((3, 4)));
+        assert_eq!(r.find_ranges("a1b2"), vec![(1, 2), (3, 4)]);
+        assert_eq!(r.split("a1b"), vec!["a", "b"]);
     }
 
     #[test]

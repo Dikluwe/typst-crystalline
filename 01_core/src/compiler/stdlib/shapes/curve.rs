@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/curve.md
-//! @prompt-hash c1d8c2b8
+//! @prompt-hash 50f09d36
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -108,6 +108,19 @@ fn curve_segments_to_path_items(
                     target,
                 ));
                 *last_point = target;
+            }
+            CurveSegment::CubicDerived(..) | CurveSegment::QuadDerived(..) => {
+                if let Some(item) = crate::compiler::layout::curve::derived_segment(
+                    seg,
+                    path_items,
+                    *last_point,
+                    0.0,
+                ) {
+                    if let PathItem::CubicTo(_, _, end) = item {
+                        *last_point = end;
+                    }
+                    path_items.push(item);
+                }
             }
             CurveSegment::Close(mode) => {
                 close_path(path_items, last_point, *mode);
@@ -381,10 +394,30 @@ pub fn native_curve_cubic(
             &["control-start", "control-end", "end"],
         ));
     }
-    let c1 = extract_curve_point(&args.items[0], "curve.cubic", "control1")?;
-    let c2 = extract_curve_point(&args.items[1], "curve.cubic", "control2")?;
     let e = extract_curve_point(&args.items[2], "curve.cubic", "end")?;
-    Ok(Value::Content(Content::curve_cubic(c1.x, c1.y, c2.x, c2.y, e.x, e.y)))
+    let start = derived_control(&args.items[0]);
+    let c2 = match &args.items[1] {
+        Value::None => None,
+        other => Some(extract_curve_point(other, "curve.cubic", "control2")?),
+    };
+    if let (None, Some(c2)) = (start, &c2) {
+        let c1 = extract_curve_point(&args.items[0], "curve.cubic", "control1")?;
+        return Ok(Value::Content(Content::curve_cubic(
+            c1.x, c1.y, c2.x, c2.y, e.x, e.y,
+        )));
+    }
+    let start = match start {
+        Some(start) => start,
+        None => {
+            let c1 = extract_curve_point(&args.items[0], "curve.cubic", "control1")?;
+            return Ok(Value::Content(Content::Curve(Arc::new(CurveElem {
+                segments: vec![CurveSegment::Cubic(c1, e.clone(), e)],
+            }))));
+        }
+    };
+    Ok(Value::Content(Content::Curve(Arc::new(CurveElem {
+        segments: vec![CurveSegment::CubicDerived(start, c2, e)],
+    }))))
 }
 
 /// `curve.quad(control, end)` → `Content::Curve` com segmento `Quad`.
@@ -401,9 +434,25 @@ pub fn native_curve_quad(
             &["control", "end"],
         ));
     }
-    let c = extract_curve_point(&args.items[0], "curve.quad", "control")?;
     let e = extract_curve_point(&args.items[1], "curve.quad", "end")?;
-    Ok(Value::Content(Content::curve_quad(c.x, c.y, e.x, e.y)))
+    let Some(control) = derived_control(&args.items[0]) else {
+        let c = extract_curve_point(&args.items[0], "curve.quad", "control")?;
+        return Ok(Value::Content(Content::curve_quad(c.x, c.y, e.x, e.y)));
+    };
+    Ok(Value::Content(Content::Curve(Arc::new(CurveElem {
+        segments: vec![CurveSegment::QuadDerived(control, e)],
+    }))))
+}
+
+/// The control `auto` (mirrored) or `none` (omitted) stands for.
+fn derived_control(value: &Value) -> Option<CurveControl> {
+    if matches!(value, Value::Auto) {
+        Some(CurveControl::Mirror)
+    } else if matches!(value, Value::None) {
+        Some(CurveControl::Omitted)
+    } else {
+        None
+    }
 }
 
 /// `curve.close()` → `Content::Curve` com segmento `Close`.
@@ -460,5 +509,69 @@ mod tests {
             call(native_curve_move, Args::positional(vec![point])).unwrap(),
             Value::Content(Content::Curve(_))
         ));
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn curve_controls_accept_auto_none_and_ratio_points() {
+        holds("type(curve(curve.move((0pt, 0pt)), curve.cubic(none, (10pt, 10pt), (20pt, 0pt)), curve.cubic(auto, (30pt, 10pt), (40pt, 0pt)))) == content");
+        holds("type(curve(curve.move((0%, 0pt)), curve.quad(auto, (10pt, 10pt)), curve.quad(none, (20pt, 0pt)))) == content");
+        holds("type(curve.cubic(auto, none, (1pt, 1pt))) == content");
     }
 }

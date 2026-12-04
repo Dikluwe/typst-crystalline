@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/curve.md
-//! @prompt-hash 1138b268
+//! @prompt-hash da9b3a6c
 //! @layer L1
 //! @updated 2026-06-30
 //!
@@ -24,6 +24,10 @@ pub enum CurveSegment {
     Cubic(CurvePoint, CurvePoint, CurvePoint),
     /// Curva quadrática de Bézier (control, end).
     Quad(CurvePoint, CurvePoint),
+    /// Cubic segment with a derived start control and an optional end control.
+    CubicDerived(CurveControl, Option<CurvePoint>, CurvePoint),
+    /// Quadratic segment with a derived control.
+    QuadDerived(CurveControl, CurvePoint),
     /// Fechar o path.
     Close(CloseMode),
 }
@@ -33,6 +37,15 @@ pub enum CloseMode {
     #[default]
     Smooth,
     Straight,
+}
+
+/// A control point the language derives from the curve so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CurveControl {
+    /// `auto`: the previous segment's control, mirrored.
+    Mirror,
+    /// `none`: the segment's own start (cubic) or end (quadratic) point.
+    Omitted,
 }
 
 /// Ponto 2D com coordenadas em `Length`.

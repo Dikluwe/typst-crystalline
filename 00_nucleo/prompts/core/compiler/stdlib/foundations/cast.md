@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: 8e2f3ba3
+Hash do Código: a59bf5e9
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -386,3 +386,14 @@ Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messag
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/cast.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/foundations/cast.rs:548-586` read symbol variants only from strings. Vanilla `lab/typst-original/crates/typst-library/src/foundations/value.rs:634-638` casts a symbol to a string, so `symbol("m", ("method", sym.tilde))` is valid. Probe: suite `scripting/methods.typ:field-call-accent-*` failed with `expected string, found symbol`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** A variant value or modifier may be a symbol; its current text is used.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

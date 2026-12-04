@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 98f92511
+//! @prompt-hash fc5b027a
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -68,6 +68,12 @@ pub(crate) fn apply_binary(
         }
         (BinOp::NotIn, Value::Str(needle), Value::Str(haystack)) => {
             Ok(Value::Bool(!haystack.as_str().contains(needle.as_str())))
+        }
+        (BinOp::In, Value::Regex(re), Value::Str(haystack)) => {
+            Ok(Value::Bool(re.is_match(&haystack)))
+        }
+        (BinOp::NotIn, Value::Regex(re), Value::Str(haystack)) => {
+            Ok(Value::Bool(!re.is_match(&haystack)))
         }
         (BinOp::In, needle, Value::Array(arr)) => {
             Ok(Value::Bool(arr.iter().any(|item| value_eq(&needle, item))))

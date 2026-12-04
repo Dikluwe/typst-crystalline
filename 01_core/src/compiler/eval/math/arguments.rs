@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash 6ecd9348
+//! @prompt-hash 79b59948
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -76,7 +76,7 @@ pub(super) fn eval_math_arg_value(
                         | Expr::Contextual(_)),
                     ),
                     None,
-                ) => eval_expr(inner, scopes, ctx, engine),
+                ) if !reparsed.erroneous() => eval_expr(inner, scopes, ctx, engine),
                 _ => Ok(Value::Content(eval_math_content(scopes, ctx, engine, math)?)),
             }
         }
@@ -885,5 +885,63 @@ $inspect(\u{0303})$",
         )
         .expect("callback returning content");
         assert_eq!(module.content().unwrap().plain_text().trim(), "symbol");
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn math_argument_with_unbalanced_delimiter_stays_math() {
+        assert!(matches!(evaluate("$lr(]1)$"), Value::Content(_)));
     }
 }

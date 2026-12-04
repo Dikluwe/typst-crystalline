@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/text/mod
-Hash do Código: 82cf9adc
+Hash do Código: 95f3f177
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/mod.rs`
@@ -25,3 +25,14 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 `00_nucleo/diagnostics/text-gradient-fill-package-2026-11-24.pt-BR.md`. Reexport the crate-private self-relative check for set text.
 Verify a gradient case that asserts paint and a solid control.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The set rule for `text.font` (`01_core/src/compiler/eval/rules/set/text.rs`) needs the dictionary reader of `01_core/src/compiler/stdlib/text/constructor.rs`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `font_family_name` is re-exported inside `crate::compiler` next to `reject_self_relative`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

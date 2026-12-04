@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/spacing.md
-//! @prompt-hash 4ad86fe7
+//! @prompt-hash 3c7cfb8f
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -51,7 +51,11 @@ pub(crate) fn build_spacing(
 
     // Validação: amount negativo rejeitado em `h` per perfil ADR-0054 graded.
     // `v` aceita-o, como a linguagem: é pedido explícito do autor.
-    if let (Spacing::Absolute(l), false) = (amount, fn_name == "v") {
+    let relative = matches!(
+        args.items.first(),
+        Some(Value::Relative(r)) if r.rel != 0.0
+    );
+    if let (Spacing::Absolute(l), false) = (amount, fn_name == "v" || relative) {
         if l.abs.0 < 0.0 || l.em < 0.0 {
             return Err(vec![negative_diag(Span::detached(), "amount")]);
         }
@@ -158,4 +162,66 @@ pub fn native_linebreak(
         justify,
         justify_explicit,
     )))
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn h_accepts_a_relative_amount_with_negative_absolute_part() {
+        holds("type(h(100% - 3em)) == content");
+    }
 }

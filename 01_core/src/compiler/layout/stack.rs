@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/stack.md
-//! @prompt-hash 474387bf
+//! @prompt-hash b1ad20b3
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -8,6 +8,8 @@
 
 use super::{FontMetrics, ImageSizer, Layouter};
 use crate::entities::{
+    content::Content,
+    elements::h_space::Spacing,
     elements::stack::StackElem,
     layout_types::{Align2D, FrameItem, HAlign, Pt, Rect},
     value::Value,
@@ -17,6 +19,29 @@ struct ChildFrame {
     width: f64,
     height: f64,
     items: Vec<FrameItem>,
+    lead: f64,
+    lead_fr: f64,
+}
+
+enum StackSpacing {
+    Absolute(f64),
+    Fractional(f64),
+}
+
+fn spacing_child(child: &Content, vertical: bool, size: f64) -> Option<StackSpacing> {
+    match child {
+        Content::HSpace(h) => match h.amount {
+            Spacing::Fractional(fr) => Some(StackSpacing::Fractional(fr)),
+            Spacing::Absolute(length) if !vertical => {
+                Some(StackSpacing::Absolute(length.resolve_pt(size)))
+            }
+            Spacing::Absolute(_) => None,
+        },
+        other => {
+            let Content::VSpace(v) = other else { return None };
+            vertical.then(|| StackSpacing::Absolute(v.amount.resolve_pt(size)))
+        }
+    }
 }
 
 fn block_margin<M: FontMetrics, S: ImageSizer>(
@@ -127,7 +152,27 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let stack_bbox = l.parent_bbox;
     let spacing = e.spacing.map_or(0.0, |v| v.resolve_pt(l.style.size.0));
     let mut frames = Vec::with_capacity(e.children.len());
+    let mut lead = 0.0;
+    let mut lead_fr = 0.0;
+    let mut deferred = false;
     for (index, child) in e.children.iter().enumerate() {
+        match spacing_child(child, e.dir.is_vertical(), l.style.size.0) {
+            Some(StackSpacing::Absolute(amount)) => {
+                lead += amount;
+                deferred = false;
+                continue;
+            }
+            Some(StackSpacing::Fractional(fr)) => {
+                lead_fr += fr;
+                deferred = false;
+                continue;
+            }
+            None => {}
+        }
+        if deferred {
+            lead += spacing;
+        }
+        deferred = true;
         let planned = l.planned_child_cursor(
             crate::compiler::introspect::page_running::PlanEdge::StackChild(index),
         );
@@ -153,7 +198,18 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             );
             l.pending_align_centering = saved;
         }
-        frames.push(ChildFrame { height, width, items });
+        frames.push(ChildFrame {
+            height,
+            width,
+            items,
+            lead: std::mem::take(&mut lead),
+            lead_fr: std::mem::take(&mut lead_fr),
+        });
+    }
+    let (tail, tail_fr) = (lead, lead_fr);
+    if frames.is_empty() {
+        l.parent_bbox = saved_bbox;
+        return;
     }
     let vertical = e.dir.is_vertical();
     let mut first = 0;
@@ -161,10 +217,12 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         let mut last = first;
         let mut main = 0.0;
         let mut cross = 0.0_f64;
+        let mut fr = 0.0;
         while last < frames.len() {
             let frame = &frames[last];
             let extent = if vertical { frame.height } else { frame.width };
-            let addition = extent + if last > first { spacing } else { 0.0 };
+            let addition =
+                extent + if last > first || first == 0 { frame.lead } else { 0.0 };
             if vertical
                 && super::block::allows_fragmentation(l)
                 && top + main + addition > l.page_bottom_limit()
@@ -177,8 +235,24 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                 }
             }
             main += addition;
+            fr += if last > first || first == 0 { frame.lead_fr } else { 0.0 };
             cross = cross.max(if vertical { frame.width } else { frame.height });
             last += 1;
+        }
+        if last == frames.len() {
+            main += tail;
+            fr += tail_fr;
+        }
+        let remaining = (available - main).max(0.0);
+        let share = |amount: f64| {
+            if fr != 0.0 && !vertical && remaining.is_finite() {
+                amount / fr * remaining
+            } else {
+                0.0
+            }
+        };
+        if fr != 0.0 && !vertical && available.is_finite() {
+            main = available;
         }
         let height = if vertical { main.max(0.0) } else { cross };
         let width = if vertical { cross } else { main.max(0.0) };
@@ -216,8 +290,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             };
         let mut cursor = 0.0;
         for (offset, frame) in frames[first..last].iter_mut().enumerate() {
-            if offset > 0 {
-                cursor += spacing;
+            if offset > 0 || first == 0 {
+                cursor += frame.lead + share(frame.lead_fr);
             }
             let extent = if vertical { frame.height } else { frame.width };
             let position = if e.dir.is_reverse() {
@@ -343,6 +417,27 @@ mod stack_image_tests {
             assert!((a - b).abs() < 1e-9, "image top {a} != {b}");
         }
     }
+    #[test]
+    fn stack_fraction_spacing_shares_the_remaining_width() {
+        let children = vec![
+            photo(30.0, 20.0),
+            Content::h_space_fraction(1.0, false),
+            photo(30.0, 20.0),
+            Content::h_space_fraction(3.0, false),
+            photo(30.0, 20.0),
+            Content::h_space(Length::pt(10.0), false),
+        ];
+        let d = doc_width(Content::stack(children, Dir::LTR, None), 140.0, 200.0);
+        let xs: Vec<f64> = images(&d)[0].iter().map(|(x, _)| *x).collect();
+        assert_eq!(xs.len(), 3);
+        for (actual, expected) in xs.iter().zip([5.0, 42.5, 95.0]) {
+            assert!(
+                (actual - expected).abs() < 1e-9,
+                "image left {actual} != {expected}"
+            );
+        }
+    }
+
     #[test]
     fn stack_image_vertical_frames_have_physical_extent() {
         let d = doc(stack(pics(16), Dir::TTB, 0.0), 400.0);
@@ -895,7 +990,8 @@ mod issue_8790_inset_tests {
                 };
                 let child = Arc::make_mut(&mut e);
                 child.width = Some(Rel::<Length>::from_percent(100.0));
-                child.fill = Some(Color::rgb(i, 0, 0));
+                child.fill =
+                    Some(crate::entities::paint::Paint::Solid(Color::rgb(i, 0, 0)));
                 child.above = Some(Length::ZERO);
                 child.below = Some(Length::ZERO);
                 Content::Block(e)

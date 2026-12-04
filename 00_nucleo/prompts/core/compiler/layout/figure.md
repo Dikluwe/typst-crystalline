@@ -1,5 +1,5 @@
 # L0 — figure
-Hash do Código: 4f783bab
+Hash do Código: 09e3408e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -332,3 +332,14 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`FigureCounterSnapshotUnverified`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The figure tests construct a block with a solid fill; the block fill is now `Option<Paint>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The tests wrap the color in `Paint::Solid`; behavior is unchanged.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

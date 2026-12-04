@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/layout_containers
-Hash do Código: 79c13de9
+Hash do Código: 3435ce9b
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/layout_containers.rs`
@@ -118,3 +118,14 @@ a prepared scalar is compared to its declarative source, explicitly resolve
 that source with the fixture font; do not relax expected geometry or tolerance.
 This test migration implements only the approved field representation change;
 existing non-stroke obligations and prior approvals remain intact.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The container tests compare block and box fills with colors; the fill is now `Option<Paint>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The expectations wrap the color in `Paint::Solid`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

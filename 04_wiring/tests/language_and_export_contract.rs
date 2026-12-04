@@ -1606,7 +1606,6 @@ fn set_admission_keeps_every_element_settable() {
     for (source, name) in [
         ("#set underline(offset: 1pt)", "underline.offset"),
         ("#set table(fill: gradient.linear(red, blue))", "table.fill"),
-        ("#set block(fill: gradient.linear(red, blue))", "block.fill"),
         ("#set heading(outlined: false)", "heading.outlined"),
         ("#set figure(scope: \"parent\")", "figure.scope"),
         ("#set document(date: auto)", "document.date"),

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 0a63d20e
+//! @prompt-hash 8da20c75
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -8078,8 +8078,9 @@ mod regressions {
         assert!(result.is_err(), "int deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter()
-                .any(|e| e.described().contains("Expected(string|dictionary|array)")),
+            errs.iter().any(|e| e
+                .described()
+                .contains("ExpectedFound(string|dictionary|array, integer)")),
             "mensagem deve indicar tipo esperado; errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );

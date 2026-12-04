@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash e4a2c334
+//! @prompt-hash b8ece0d4
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -148,6 +148,7 @@ pub fn native_text(
             match arg.value {
                 Value::Content(content) => content,
                 Value::Str(text) => Content::text(text.as_str()),
+                Value::Symbol(symbol) => Content::Symbol(symbol.value),
                 Value::None => Content::empty(),
                 other => {
                     return Err(found_diags(
@@ -390,6 +391,47 @@ fn parse_text_lang(value: &Value, span: Span) -> SourceResult<Lang> {
     }
 }
 
+/// The family name of a `(name: .., covers: ..)` font dictionary, as a string.
+pub(in crate::compiler) fn font_family_name(
+    value: &Value,
+    span: Span,
+) -> SourceResult<Value> {
+    let Value::Dict(dict) = value else {
+        return Err(found_diags(span, &["string", "dictionary"], value));
+    };
+    if let Some(key) = dict.keys().find(|key| !matches!(key.as_str(), "name" | "covers"))
+    {
+        return Err(vec![crate::compiler::stdlib::unexpected_key_diag(
+            span,
+            key,
+            &["name", "covers"],
+        )]);
+    }
+    match dict.get("covers") {
+        Some(Value::Regex(regex)) if !regex.is_single_class() => {
+            return Err(vec![key_diag(
+                span,
+                MessageKey::CoverageRegexSingleClass,
+                vec![],
+            )
+            .with_hint(crate::entities::source_result::Message::new(
+                MessageKey::CoverageRegexPerLetter,
+                vec![],
+            ))])
+        }
+        None | Some(Value::Regex(_)) => {}
+        Some(Value::Str(s)) if s.as_str() == "latin-in-cjk" => {}
+        Some(other) => {
+            return Err(found_diags(span, &["\"latin-in-cjk\"", "regex"], other))
+        }
+    }
+    match dict.get("name") {
+        Some(Value::Str(name)) => Ok(Value::Str(name.clone())),
+        Some(other) => Err(found_diags(span, &["string"], other)),
+        None => Err(crate::compiler::stdlib::missing_arg_diags(span, "name")),
+    }
+}
+
 /// **P865** — converte o valor de `font:` para `FontList`.
 /// Aceita string, array de strings, ou dict (forma nomeada ou legada).
 fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
@@ -403,12 +445,22 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
             for item in arr {
                 if let Value::Str(s) = item {
                     families.push(FontFamily::new(s.clone()));
+                } else if let (Value::Dict(_), Value::Str(s)) =
+                    (item, font_family_name(item, span)?)
+                {
+                    families.push(FontFamily::new(s));
                 } else {
                     return Err(found_diags(span, &["string", "dictionary"], item));
                 }
             }
             FontList::new(families)
                 .ok_or_else(|| key_diags(span, MessageKey::FontFallbackEmpty, vec![]))
+        }
+        Value::Dict(d) if d.contains_key("name") => {
+            match font_family_name(value, span)? {
+                Value::Str(s) => Ok(FontList::single(s)),
+                other => Err(found_diags(span, &["string", "dictionary"], &other)),
+            }
         }
         Value::Dict(d) => {
             const NAMED_FIELDS: &[&str] = &["family", "variant", "weight", "style"];
@@ -503,5 +555,67 @@ fn parse_text_edge(value: &Value, span: Span, is_top: bool) -> SourceResult<Valu
         }
         Value::Length(l) => Ok(Value::Length(*l)),
         _ => Err(vec![edge_cast_error(is_top, value, span)]),
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn text_body_accepts_a_symbol() {
+        holds("type(text(sym.diamond.small)) == content");
     }
 }

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 77bed0b3
+Hash do Código: 6a14a789
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -107,3 +107,14 @@ Approved on 2026-12-03 (“Retire os comentários do código. Deve ter jeito mel
 ## Orphan keys (L3 package A)
 
 The keys `QueryResultNotLocatable`, `InvalidSelectorEmpty`, `InvalidSelectorEmptyLabel`, `InvalidSelectorComplex`, `InvalidSelectorUnknownKind` and `GraphAcquisitionFailed` lost their last producer and are removed. The gate `lab/tools/ci/check_message_keys.py` now also fails when a declared key has no producer in non-test code of L1–L4. Approved on 2026-12-03 (“Aprovo A”).
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** New vanilla messages needed keys: `cannot destructure values of {type}` (`lab/typst-original/crates/typst-eval/src/flow.rs:167-169`), `float is not a valid decimal: {repr}` (`lab/typst-original/crates/typst-library/src/foundations/decimal.rs:312-316`), `coverage regex may only use dot, letters, and character classes` with hint `the regex is applied to each letter individually` (`lab/typst-original/crates/typst-library/src/text/mod.rs:1060-1063`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `CannotDestructureValuesOf`, `FloatNotValidDecimal`, `CoverageRegexSingleClass`, `CoverageRegexPerLetter`, with English (vanilla text) and pt-BR catalog entries; no `origin` entries because the text is vanilla.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

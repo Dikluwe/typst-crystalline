@@ -1,5 +1,5 @@
 # Prompt L0 — `Decimal` — fixed-point decimal
-Hash do Código: a041fb52
+Hash do Código: 06b507a1
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/decimal.rs`
@@ -50,3 +50,14 @@ For nominal lint maintenance require L0 first, restricted reseal, lint RED→GRE
 ## Historical record
 
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/decimal.md` preserves the original evidence and chronology.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Vanilla `lab/typst-original/crates/typst-library/src/foundations/decimal.rs:363` converts floats with `from_f64_retain` (`decimal({3.141592653})` is `3.141592653000000012752934707`); base `01_core/src/entities/decimal.rs:39` only had the rounding `from_f64`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `Decimal::from_f64_retain`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

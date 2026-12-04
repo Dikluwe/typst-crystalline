@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/boxed.md
-//! @prompt-hash 879f501d
+//! @prompt-hash cc2948c3
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -13,7 +13,7 @@ use crate::entities::content::Content;
 use crate::entities::corners::Corners;
 use crate::entities::elements::Element;
 use crate::entities::geometry::Stroke;
-use crate::entities::layout_types::{Color, Length};
+use crate::entities::layout_types::Length;
 use crate::entities::sides::Sides;
 use crate::entities::source_result::SourceResult;
 use crate::entities::{layout_types::VAlign, rel::Rel, value::Value};
@@ -32,7 +32,7 @@ pub struct BoxedElem {
     pub outset: Sides<Length>,
     pub radius: Corners<Length>,
     pub clip: bool,
-    pub fill: Option<Color>,
+    pub fill: Option<crate::entities::paint::Paint>,
     pub stroke: Option<Stroke>,
     pub(crate) extra: BoxExtra,
 }

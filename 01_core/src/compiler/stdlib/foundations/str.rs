@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/str.md
-//! @prompt-hash e412a554
+//! @prompt-hash 9e615aa4
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -116,6 +116,19 @@ pub fn native_str(
                 Value::Str(s) => return Ok(Value::Str(s.clone())),
                 Value::Symbol(symbol) => return Ok(Value::Str(symbol.value.clone())),
                 Value::Label(label) => label.0.clone(),
+                Value::Decimal(decimal) if decimal.0.is_sign_negative() => {
+                    format!("\u{2212}{}", decimal.abs())
+                }
+                Value::Decimal(decimal) => decimal.to_string(),
+                Value::Version(version) => version.to_string(),
+                Value::Type(ty) => match ty.name() {
+                    "int" => "integer",
+                    "bool" => "boolean",
+                    "str" => "string",
+                    "relative" => "relative length",
+                    name => name,
+                }
+                .into(),
                 Value::Auto => "auto".into(),
                 Value::Length(l) => format_length(l),
                 Value::Ratio(r) => format!("{}%", r.to_percent()),
@@ -280,5 +293,69 @@ mod tests_p699b_str_bytes {
             "msg: {}",
             crate::compiler::stdlib::calc::described(&e[0]),
         );
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn str_accepts_decimals_versions_and_types() {
+        holds("str(decimal(\"3.140\")) == \"3.140\"");
+        holds("str(version(1, 2)) == \"1.2\"");
+        holds("str(int) == \"integer\"");
     }
 }

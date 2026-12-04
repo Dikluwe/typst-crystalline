@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/vector.md
-//! @prompt-hash a82675ef
+//! @prompt-hash 6199012d
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -106,6 +106,7 @@ pub(crate) fn math_vec_delim(value: &Value, span: Span) -> SourceResult<(char, c
         Value::None => Ok(('\0', '\0')),
         Value::Str(text) => Ok(vec_delim_string(text.as_str())),
         Value::Symbol(symbol) => Ok(vec_delim_string(symbol.value.as_str())),
+        Value::Content(Content::Symbol(symbol)) => Ok(vec_delim_string(symbol.as_str())),
         Value::Array(values) => {
             let left = values.first().and_then(vec_delim_char).unwrap_or('\0');
             let right = values.get(1).and_then(vec_delim_char).unwrap_or(left);

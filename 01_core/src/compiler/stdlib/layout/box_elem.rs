@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/box_elem.md
-//! @prompt-hash 3ad1e38b
+//! @prompt-hash a3c624a5
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -289,15 +289,8 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
     // P247 — fill paralelo block.
     // P726 — `fill: none` aceite (= sem preenchimento, paridade vanilla).
     let fill = match args.named.get("fill") {
-        Some(Value::Color(c)) => Some(c.clone()),
         Some(Value::None) | None => None,
-        Some(other) => {
-            return Err(found_diags(
-                args.span,
-                &["color", "gradient", "tiling", "none"],
-                other,
-            ))
-        }
+        Some(val) => crate::compiler::stdlib::shapes::parse_paint(val, args.span)?,
     };
 
     // P247 — stroke reusa `extract_stroke` paralelo block.
@@ -321,4 +314,67 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
         stroke,
         extra: BoxExtra::default(),
     })
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn box_fill_accepts_gradients_and_tilings() {
+        holds("type(box(fill: gradient.linear(red, blue))) == content");
+        holds("type(box(fill: tiling(size: (5pt, 5pt))[x])) == content");
+    }
 }

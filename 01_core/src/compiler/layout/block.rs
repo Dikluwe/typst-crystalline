@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash edb0170e
+//! @prompt-hash b1cf3890
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -730,6 +730,7 @@ pub(super) fn layout_frame<M: FontMetrics, S: ImageSizer>(
             entry.0[0] += 1;
         }
         let prepared_stroke = super::tiling::resolve_stroke(layouter, stroke.as_ref());
+        let prepared_fill = super::tiling::resolve_paint(layouter, fill.as_ref());
         layouter.regions.current.current_items.insert(
             items_before,
             FrameItem::Shape {
@@ -737,7 +738,7 @@ pub(super) fn layout_frame<M: FontMetrics, S: ImageSizer>(
                 kind: shape_kind,
                 width: outer_w,
                 height: outer_h,
-                fill: fill.clone().map(crate::entities::frame_paint::FramePaint::Solid),
+                fill: prepared_fill,
                 stroke: prepared_stroke,
                 // P273.6 — Block's own shape; gradient relative=parent
                 // resolve para contentor outer (saved_parent_bbox foi
@@ -1392,7 +1393,8 @@ mod issue_8790_tests {
                 else {
                     unreachable!()
                 };
-                Arc::make_mut(&mut e).fill = Some(Color::rgb(i, 0, 0));
+                Arc::make_mut(&mut e).fill =
+                    Some(crate::entities::paint::Paint::Solid(Color::rgb(i, 0, 0)));
                 Content::Block(e)
             })
             .collect()

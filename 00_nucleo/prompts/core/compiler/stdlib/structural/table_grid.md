@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: 8598f8cb
+Hash do Código: c30a9d46
 
 
 
@@ -225,3 +225,14 @@ Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`Gri
 Batch `batch4`: a test reads a diagnostic through `described` because `panic` is keyed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch5`: the table track tests assert the `ExpectedFound` and `NumberMustBePositive` keys now produced by the shared grid track casting. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/structural/table_grid.rs:669-690,1646-1670` accepted only uniform lengths for a cell inset and rejected `auto` for `breakable`, `fill` and `align` of `grid.cell` (`expected boolean or auto, found auto`). Vanilla `lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:843,862` takes `Smart<Sides<Option<Rel<Length>>>>` and `Smart<bool>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** A cell inset accepts relative lengths and a side dictionary (missing sides are zero; folding with the grid inset is not modelled, a visual difference noted for the `*-folding` sections); `auto` leaves `breakable`, `fill`, `align` and `inset` unset.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

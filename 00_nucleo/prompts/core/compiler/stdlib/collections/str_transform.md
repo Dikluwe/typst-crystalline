@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/str_transform — String transformations
-Hash do Código: 09689d45
+Hash do Código: 66b8f756
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/str_transform.rs`
@@ -42,3 +42,14 @@ warning suppression for the correction.
 ## Diagnostic catalog migration (ADR-0133)
 
 The collection methods (array, dictionary, string, bytes and `arguments`) report keyed messages: `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed`, `NumberMustBePositive`, `NumberMustBeAtLeastZero` and the new `ArrayIsEmpty`, `StringIsEmpty`, `SumOfEmptyArray`, `ProductOfEmptyArray`, `ArrayIndexOutOfBounds`, `ArrayIndexOutOfBoundsNoDefault`, `ByteIndexOutOfBounds`, `ByteIndexOutOfBoundsNoDefault`, `StringIndexOutOfBounds`, `StringIndexOutOfBoundsNoDefault`, `StringIndexNotCharBoundary`, `EndCountExclusive`, `CannotAdd`, `ValueTooLarge`, `ZipSecondArrayLength`, `ZipArrayLength`, `ExpectedPairsFound`, `ExpectedKeyStringFound`, `ExpectedPairLength`, `DictMissingKey`, `DictMissingKeyNoDefault`, `NoPositionalArgumentNoDefault`, `NoNamedArgumentNoDefault`, `TypeHasNoMethod`, `Expected`, `ExpectedStartOrEnd` and `ExpectedExactlyOneCharacter`. Messages that were Portuguese now carry the vanilla text. Errors of the language's own operators (`join`, `compare`, `+`) are carried as `External` until their owners migrate. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/collections/str_transform.rs:33-50` (`replace`), `:53-118` (`trim`) and `:121-127` (`split`) accepted only string patterns and a string replacement; `split()` without a pattern returned the whole string. Vanilla `lab/typst-original/crates/typst-library/src/foundations/str.rs:501-563` replaces string or regex matches with a string or with a function called on the match dictionary (`start`, `end`, `text`, `captures`), `:569-650` trims regex matches at the start and end runs, and `:660-676` splits at whitespace without a pattern and at regex matches. Probe: `#"a".replace(regex("a"), "b")` — vanilla ok, crystalline `expected string, found regex`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Vanilla semantics for all three, including the function replacement (whose result must be a string, else `expected string, found {type}`), regex trimming and whitespace splitting. A bad replacement reports `expected string or function`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

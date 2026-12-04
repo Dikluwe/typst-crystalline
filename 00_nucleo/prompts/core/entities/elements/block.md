@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/block` — `BlockElem`
-Hash do Código: c8252bf7
+Hash do Código: 09249616
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -133,3 +133,14 @@ Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-packa
 Add one crate-private optional outline shape. A Block with an outline is the language's
 rect, square, circle or ellipse with a body: identity, fields, representation and
 selectors report that element, never block. Expose its public element name.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/entities/elements/block.rs:60` stored `fill: Option<Color>`, so gradients and tilings could not be represented. Vanilla `lab/typst-original/crates/typst-library/src/layout/container.rs:302`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `fill: Option<Paint>`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

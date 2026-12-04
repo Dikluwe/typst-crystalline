@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: 9df0e8ae
+Hash do Código: b083965f
 
 
 **Layer:** L1
@@ -559,3 +559,14 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Cell observation compares `side_strokes` next to `stroke` for grid cells, table cells, their resolved form and their properties.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The observation relation over `CurveSegment` must stay exhaustive after the derived segments were added.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Derived segments compare their controls and points; `CurveControl` compares by equality.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

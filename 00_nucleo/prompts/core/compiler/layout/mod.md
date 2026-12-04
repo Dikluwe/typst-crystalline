@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 9f791a31
+Hash do Código: 633a80e3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -944,3 +944,14 @@ without a line marker; every other occurrence keeps its marker. Locator
 gating is unchanged.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The stdlib curve constructor needs `layout::curve::derived_segment`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `mod curve` is visible in `crate::compiler`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

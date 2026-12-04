@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: ce5c9a7c
+Hash do Código: 8561330e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -410,3 +410,14 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 When the body ends in another region, the backing covers the part in the final region from the top of its content and is inserted at that region's start; a fixed height does not move the cursor back to the earlier region.
 
 Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstream-suite-panics-2026-11-26.pt-BR.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/layout/block.rs:740` emitted the backing fill as a solid color. With `fill: Option<Paint>` the fill must go through the paint boundary like shapes (`01_core/src/compiler/layout/tiling.rs:57`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The fill is prepared with `tiling::resolve_paint` before the shape is inserted.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

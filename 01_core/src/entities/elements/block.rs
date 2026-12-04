@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/block.md
-//! @prompt-hash 4f0b8f9f
+//! @prompt-hash 14f32918
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -14,7 +14,7 @@ use crate::entities::content::Content;
 use crate::entities::corners::Corners;
 use crate::entities::elements::Element;
 use crate::entities::geometry::Stroke;
-use crate::entities::layout_types::{Color, Length};
+use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::sides::Sides;
 use crate::entities::source_result::SourceResult;
@@ -57,7 +57,7 @@ pub struct BlockElem {
     pub outset: Sides<Length>,
     pub radius: Corners<Length>,
     pub clip: bool,
-    pub fill: Option<Color>,
+    pub fill: Option<crate::entities::paint::Paint>,
     pub stroke: Option<Stroke>,
     pub spacing: Option<Length>,
     pub above: Option<Length>,

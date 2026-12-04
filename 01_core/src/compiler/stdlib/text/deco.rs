@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/deco.md
-//! @prompt-hash 455dfd2c
+//! @prompt-hash 5b91fdb6
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -58,7 +58,13 @@ fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult
                 // Apenas Color (paint puro) — Stroke rico vanilla é
                 // scope-out per diagnóstico §A.1. `none` desactiva default.
                 stroke = match value {
-                    Value::None => None,
+                    Value::None | Value::Auto | Value::Length(_) => None,
+                    Value::Stroke(s) => match &s.paint {
+                        crate::entities::paint::Paint::Solid(c) if s.specified.paint => {
+                            Some(c.clone())
+                        }
+                        _ => None,
+                    },
                     v => match parse_color(v) {
                         Some(c) => Some(c),
                         None => {
@@ -228,4 +234,68 @@ pub fn native_highlight(
     }
 
     Ok(Value::Content(Content::highlight_full(body, fill, radius, extent)))
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn decoration_stroke_accepts_strokes_and_lengths() {
+        holds("type(underline(stroke: aqua + 4pt)[x]) == content");
+        holds("type(strike(stroke: 10pt)[x]) == content");
+        holds("type(overline(stroke: auto)[x]) == content");
+    }
 }

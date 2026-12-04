@@ -1,5 +1,5 @@
 # L0 — boxed
-Hash do Código: 1a377ce8
+Hash do Código: b566ac03
 
 
 **Layer:** L1
@@ -792,3 +792,14 @@ keeps its constructor-only effect.
 Test literals carry layout presence bits.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/layout/boxed.rs:465,675,696` emitted the box fill as a solid color. With `fill: Option<Paint>` it goes through `tiling::resolve_paint`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Gradients and tilings are prepared like shape fills; the per-side stroke outline keeps the paint unchanged.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

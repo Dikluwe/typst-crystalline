@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections.md
-//! @prompt-hash 85407a8c
+//! @prompt-hash b4aa915b
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -80,8 +80,8 @@ use self::str_access::{
     str_last, str_len, str_slice,
 };
 use self::str_search::{
-    str_contains, str_ends_with, str_find, str_match, str_matches, str_position,
-    str_starts_with,
+    match_dict, str_contains, str_ends_with, str_find, str_match, str_matches,
+    str_position, str_starts_with,
 };
 use self::str_transform::{
     str_normalize, str_repeat, str_replace, str_rev, str_split, str_to_lower,
@@ -89,8 +89,8 @@ use self::str_transform::{
 };
 use self::validation::{
     array_no_args, dict_no_args, ensure_no_args, expect_one_dict, expect_one_func,
-    expect_one_int, expect_one_str, expect_str_value, expect_two_str, optional_default,
-    str_no_args, type_as_callable,
+    expect_one_int, expect_one_pattern, expect_one_str, expect_str_value,
+    optional_default, str_no_args, type_as_callable, StrPattern,
 };
 #[cfg(test)]
 use crate::entities::regex::Regex;
@@ -237,7 +237,7 @@ pub(crate) fn try_dispatch_collection_method_with(
             "starts-with" => bind_args!(args, str_starts_with(s, args)),
             "ends-with" => bind_args!(args, str_ends_with(s, args)),
             "find" => bind_args!(args, str_find(s, args)),
-            "replace" => bind_args!(args, str_replace(s, args)),
+            "replace" => bind_args!(args, str_replace(s, args, scopes, ctx, engine)),
             "trim" => bind_args!(args, str_trim_dispatch(s, args)),
             "split" => bind_args!(args, str_split(s, args)),
             "repeat" => bind_args!(args, str_repeat(s, args)),

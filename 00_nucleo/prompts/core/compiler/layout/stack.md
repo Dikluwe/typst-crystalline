@@ -1,5 +1,5 @@
 # L0 — stack
-Hash do Código: a8534428
+Hash do Código: ee45a268
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/block-inline-region.toml sha256:029c2929c9e294efceb796a5358a6f425f02ae91c519314080f413374f4f4403
@@ -433,3 +433,14 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Migrate legacy image literals to the approved optional format/SVG metadata; do not synthesize original source. Preserve format on reconstruction, existing frame geometry and raster behavior.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/layout/stack.rs:128-235` laid out every child as a frame and put only the length `spacing` between frames. Vanilla `lab/typst-original/crates/typst-layout/src/stack.rs:55-100,198-216,303-330` treats `h` in a horizontal stack and `v` in a vertical stack as spacing, defers `spacing` around them, and shares the remaining main-axis size among fractions (`Fr::share`, negative remainder treated as zero), expanding the stack to the full width.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Spacing children are absolute or fractional advances before the next frame (trailing spacing counts at the end); in a horizontal stack with a finite width fractions share the remainder and the stack takes the full width. Vertical fractional spacing stays zero because stack children are laid out with unbounded height (visual difference noted for `issue-1240-stack-v-fr`).
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash 6f6c7f9e
+//! @prompt-hash fbe3f783
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -503,6 +503,13 @@ fn eval_expr_inner(
         Expr::Binary(binary) => {
             let lhs = eval_expr(binary.lhs(), scopes, ctx, engine)?;
             let rhs = eval_expr(binary.rhs(), scopes, ctx, engine)?;
+            if let (BinOp::In | BinOp::NotIn, Value::Str(name), Value::Module(module)) =
+                (binary.op(), &lhs, &rhs)
+            {
+                let found = module.scope().get(name).is_some()
+                    && bindings::module_field_gate(&rhs, name, ctx.features).is_none();
+                return Ok(Value::Bool(found == (binary.op() == BinOp::In)));
+            }
             operators::eval_binary_op(binary.op(), lhs, rhs)
                 .map_err(|msg| message_diags(binary.span(), msg))
         }
@@ -1347,5 +1354,70 @@ mod v16_c_effect_tests {
             .expect("escape and literal controls");
         assert_eq!(module.scope().get("escaped"), Some(&Value::Str("symbol".into())));
         assert_eq!(module.scope().get("literal"), Some(&Value::Str("text".into())));
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn in_operator_reads_module_bindings_and_regexes() {
+        holds("\"sys\" in std");
+        holds("\"system\" not in std");
+        holds("\"html\" not in std");
+        holds("regex(\"\\\\d\") in \"a1\"");
     }
 }

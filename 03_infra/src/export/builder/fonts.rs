@@ -1749,6 +1749,12 @@ mod r10_bitmap_text_tests {
             let end = start + stable[start..].find(']').unwrap();
             stable.replace_range(start..end, "");
         }
+        for key in ["/CreationDate (", "/ModDate ("] {
+            if let Some(start) = stable.find(key) {
+                let end = start + stable[start..].find(')').unwrap();
+                stable.replace_range(start..end, "");
+            }
+        }
         (order, stable.into_bytes())
     }
 

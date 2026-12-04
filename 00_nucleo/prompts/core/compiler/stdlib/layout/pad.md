@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/pad — padding
-Hash do Código: 1a8c6ab5
+Hash do Código: 550f26d6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/pad.rs`
@@ -21,3 +21,14 @@ The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at 
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `pad` reports `ExpectedFound` and `MissingArgument` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/layout/pad.rs:29-34` required the first positional argument to be the body, so `pad(10pt)[x]` and `pad(50%)[]` failed with `expected content, found length/ratio`. Vanilla `lab/typst-original/crates/typst-library/src/layout/pad.rs:20-25` reads `rest` from `args.named("rest").or(args.find())`, the first positional relative length.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The first positional length, ratio or relative length is `rest` unless `rest` is named; the body is the remaining positional (content, string, symbol or none). Ratios truncate to zero as in `extract_length` (existing scope-out).
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

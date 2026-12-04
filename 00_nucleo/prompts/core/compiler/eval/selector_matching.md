@@ -1,5 +1,5 @@
 # L0 — compiler/eval/selector_matching
-Hash do Código: ef6d4ee5
+Hash do Código: 3446c9dd
 
 
 
@@ -560,3 +560,14 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 ## Diagnostic catalog migration (ADR-0133)
 
 Unsupported selectors in a show rule are `UnsupportedShowSelectorKind`, `UnsupportedShowWhereBase` and `UnsupportedShowSelector`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** The element identity of a curve segment must cover the derived segments.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Derived cubic and quadratic segments are `curve.cubic` and `curve.quad`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

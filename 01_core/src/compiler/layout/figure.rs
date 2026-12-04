@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/figure.md
-//! @prompt-hash 7cd9638d
+//! @prompt-hash c500f37e
 //! @layer L1
 //! @updated 2026-06-26
 
@@ -1116,7 +1116,9 @@ mod readiness_frame_geometry {
         );
         let Content::Block(block) = body else { unreachable!() };
         let mut block = (*block).clone();
-        block.fill = Some(crate::entities::layout_types::Color::rgb(0, 0, 0));
+        block.fill = Some(crate::entities::paint::Paint::Solid(
+            crate::entities::layout_types::Color::rgb(0, 0, 0),
+        ));
         let (out, _, center) = render(Content::Block(Arc::new(block)), "CAP", 0.65);
         assert_eq!(out.shapes.len(), 1, "{out:?}");
         assert!((out.shapes[0].0 - (center - 40.0)).abs() < 1e-8, "{out:?}");
@@ -1156,7 +1158,9 @@ mod readiness_frame_geometry {
         );
         let Content::Block(block) = body else { unreachable!() };
         let mut block = (*block).clone();
-        block.fill = Some(crate::entities::layout_types::Color::rgb(0, 0, 0));
+        block.fill = Some(crate::entities::paint::Paint::Solid(
+            crate::entities::layout_types::Color::rgb(0, 0, 0),
+        ));
         let body = Content::align(
             crate::entities::layout_types::Align2D::from_string("left"),
             Content::Block(Arc::new(block)),
@@ -1191,8 +1195,9 @@ mod issue_8890_tests {
             false,
         );
         let Content::Block(mut body) = body else { unreachable!() };
-        Arc::make_mut(&mut body).fill =
-            Some(crate::entities::layout_types::Color::rgb(11, 22, 33));
+        Arc::make_mut(&mut body).fill = Some(crate::entities::paint::Paint::Solid(
+            crate::entities::layout_types::Color::rgb(11, 22, 33),
+        ));
         let Content::Figure(mut e) =
             Content::figure(Content::Block(body), None, None, None)
         else {

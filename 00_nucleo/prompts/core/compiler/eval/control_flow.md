@@ -1,5 +1,5 @@
 # L0 — compiler/eval/control_flow
-Hash do Código: b3caa1e3
+Hash do Código: bf7a39fa
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -90,3 +90,14 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 ## Diagnostic catalog migration (ADR-0133)
 
 Conditions and loops report `ExpectedFound(boolean, ...)` and `CannotLoopOver`; a failed join reports the operators messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/control_flow.rs:124` rejected every iterable other than array, dictionary and none with `cannot loop over {type}`. Vanilla `lab/typst-original/crates/typst-eval/src/flow.rs:153-170` iterates the grapheme clusters of a string and the integers of bytes for a plain or placeholder pattern, and reports `cannot destructure values of {type}` for a destructuring pattern. Probe: `#for c in "ab" [#c]` — vanilla ok, crystalline `cannot loop over string` (suite `scripting/for.typ:for-loop-integrated`, `scripting/destructuring.typ:issue-3275-*`, `layout/stack.typ:stack-fr`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** A string iterates its grapheme clusters and bytes iterate integers, through the same body as arrays. A destructuring pattern over a string or bytes is the keyed error `CannotDestructureValuesOf` (vanilla text). The language test `value_cast_parity_tests` in the owner covers both.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

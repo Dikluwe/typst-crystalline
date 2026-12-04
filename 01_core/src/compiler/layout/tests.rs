@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 0d5b0158
+//! @prompt-hash dea7f849
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -11062,7 +11062,7 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(0.0)),
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
-                fill: Some(Color::rgb(200, 50, 50)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(200, 50, 50))),
                 stroke: None,
                 spacing: None,
                 above: None,
@@ -11154,7 +11154,9 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(0.0)),
                 radius: Corners::uniform(Length::pt(5.0)),
                 clip: false,
-                fill: Some(Color::rgb(100, 100, 100)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
+                    100, 100, 100,
+                ))),
                 stroke: None,
                 spacing: None,
                 above: None,
@@ -11200,7 +11202,7 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(10.0)),
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
-                fill: Some(Color::rgb(50, 50, 50)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(50, 50, 50))),
                 stroke: None,
                 spacing: None,
                 above: None,
@@ -11294,7 +11296,9 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(0.0)),
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
-                fill: Some(Color::rgb(70, 140, 210)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
+                    70, 140, 210,
+                ))),
                 stroke: None,
             },
         ));
@@ -11503,7 +11507,9 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(5.0)),
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
-                fill: Some(Color::rgb(100, 200, 50)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
+                    100, 200, 50,
+                ))),
                 stroke: None,
                 spacing: None,
                 above: None,
@@ -12126,7 +12132,9 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(0.0)),
                 radius: Corners::uniform(Length::ZERO),
                 clip: true,
-                fill: Some(Color::rgb(150, 50, 200)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
+                    150, 50, 200,
+                ))),
                 stroke: None,
             },
         ));
@@ -13042,7 +13050,9 @@ mod tests_show_rule_integration {
                 outset: Sides::uniform(Length::pt(2.0)),   // P231+P247
                 radius: Corners::uniform(Length::pt(2.0)), // P242
                 clip: true,                                // P242
-                fill: Some(Color::rgb(200, 200, 200)),     // P247
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
+                    200, 200, 200,
+                ))), // P247
                 stroke: Some(Stroke {
                     paint: Paint::Solid(Color::rgb(0, 0, 0)),
                     thickness: crate::entities::layout_types::Length::pt(1.0),
@@ -18775,7 +18785,7 @@ mod p273_7_boxed_parent_bbox {
                 outset: Sides::uniform(Length::ZERO),
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
-                fill: Some(Color::rgb(255, 0, 0)),
+                fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(255, 0, 0))),
                 stroke: None,
             },
         ));
@@ -25959,12 +25969,14 @@ mod paint_root_transport {
             Content::Block(e) => {
                 let e = Arc::make_mut(e);
                 e.clip = clip;
-                e.fill = Some(Color::rgb(0, 0, 255));
+                e.fill =
+                    Some(crate::entities::paint::Paint::Solid(Color::rgb(0, 0, 255)));
             }
             Content::Boxed(e) => {
                 let e = Arc::make_mut(e);
                 e.clip = clip;
-                e.fill = Some(Color::rgb(0, 0, 255));
+                e.fill =
+                    Some(crate::entities::paint::Paint::Solid(Color::rgb(0, 0, 255)));
             }
             _ => unreachable!(),
         }

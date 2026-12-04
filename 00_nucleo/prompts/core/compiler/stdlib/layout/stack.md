@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stack — stack
-Hash do Código: dc7bdf3c
+Hash do Código: 8c898f3c
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/stack.rs`
@@ -45,3 +45,14 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `stack` reports `ExpectedFound` and `UnexpectedNamedArgument` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/layout/stack.rs:38-67` took `spacing` as a length and children as content or strings, so `spacing: 1fr`, `none`, and positional `1fr`/`20%`/lengths failed (message `expected relative length, fraction, or none, found fraction`). Vanilla `lab/typst-original/crates/typst-library/src/layout/stack.rs:46,69-95` takes `spacing: Option<Spacing>` and children that are spacing or content (symbols included).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Positional fractions become fractional horizontal spacing children, positional lengths and relatives become `h` (horizontal) or `v` (vertical) spacing children, and a fractional `spacing` is inserted between consecutive non-spacing children, the vanilla deferred-spacing rule. The ratio part of a relative length truncates to zero as in `extract_length` (existing P475 scope-out).
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

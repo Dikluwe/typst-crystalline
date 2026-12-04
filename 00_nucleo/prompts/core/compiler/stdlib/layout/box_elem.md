@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/box_elem — box
-Hash do Código: 3f3ffbf7
+Hash do Código: d22fa041
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -33,3 +33,14 @@ that applies declarations and resolves relative parts against given region sizes
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `box` reports `ExpectedFound`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedTopHorizonBottomFound` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/layout/box_elem.rs:289-300` accepted only a color fill. Vanilla `lab/typst-original/crates/typst-library/src/layout/container.rs:84` has `fill: Option<Paint>`. Probe: `#box(fill: gradient.linear(red, blue))[x]`, suite `visualize/tiling.typ:tiling-small`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The fill is any paint through the shared `parse_paint`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

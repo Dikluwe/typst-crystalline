@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/arithmetic
-Hash do Código: 41188937
+Hash do Código: e29a8dd2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/arithmetic.rs`
@@ -270,3 +270,14 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 ## Diagnostic catalog migration (ADR-0133)
 
 Arithmetic errors are keyed: `CannotDivideByZero`, `NumberTooLarge`, `ValueTooLarge`, `NumberMustBeAtLeastZero`, `CannotRepeatArray`, `CannotRepeatString`, `ResultOutOfRange`, the alignment sums (`CannotAddTwoHorizontalAlignments` and its siblings) and `CannotSubtract` for mixed datetime kinds. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/operators/arithmetic.rs:418-442` built a stroke from a length and a color or gradient only. Vanilla `lab/typst-original/crates/typst-library/src/foundations/ops.rs:144-153` also pairs a length with a tiling. Probe: `stroke: 7.5pt + tiling(...)` — crystalline `cannot add length and tiling` (suite `visualize/tiling.typ:tiling-stroke*`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `length + tiling` and `tiling + length` give a stroke whose paint and thickness are specified, like the color form.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

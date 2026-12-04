@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/selector_matching.md
-//! @prompt-hash 1377e0fd
+//! @prompt-hash fcef1543
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -474,10 +474,12 @@ pub(crate) fn native_element_matches(content: &Content, function: &Func) -> bool
                     crate::entities::elements::curve::CurveSegment::Line(_) => {
                         native!(native_curve_line)
                     }
-                    crate::entities::elements::curve::CurveSegment::Cubic(_, _, _) => {
+                    crate::entities::elements::curve::CurveSegment::Cubic(_, _, _)
+                    | crate::entities::elements::curve::CurveSegment::CubicDerived(..) => {
                         native!(native_curve_cubic)
                     }
-                    crate::entities::elements::curve::CurveSegment::Quad(_, _) => {
+                    crate::entities::elements::curve::CurveSegment::Quad(_, _)
+                    | crate::entities::elements::curve::CurveSegment::QuadDerived(..) => {
                         native!(native_curve_quad)
                     }
                     crate::entities::elements::curve::CurveSegment::Close(_) => {

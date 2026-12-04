@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash 00d8e8c4
+//! @prompt-hash 61d4738f
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -677,6 +677,20 @@ fn extract_inset_value(
         Value::Length(l) => Ok(Sides::uniform(*l)),
         Value::Float(f) => Ok(Sides::uniform(Length::pt(*f))),
         Value::Int(n) => Ok(Sides::uniform(Length::pt(*n as f64))),
+        Value::Relative(_) | Value::Ratio(_) => Ok(Sides::uniform(
+            crate::compiler::stdlib::layout::extract_length(val).unwrap_or(Length::ZERO),
+        )),
+        Value::Dict(_) if crate::entities::elements::table_cell::TableCellProperties::style_inset(val).is_some() => {
+            let sides =
+                crate::entities::elements::table_cell::TableCellProperties::style_inset(val)
+                    .unwrap_or_else(|| Sides::uniform(None));
+            Ok(Sides::new(
+                sides.left.unwrap_or(Length::ZERO),
+                sides.top.unwrap_or(Length::ZERO),
+                sides.right.unwrap_or(Length::ZERO),
+                sides.bottom.unwrap_or(Length::ZERO),
+            ))
+        }
         other => Err(vec![key_diag(
             Span::detached(),
             MessageKey::UniformLengthExpected,
@@ -1632,7 +1646,7 @@ pub fn native_grid_cell(
             }
             "fill" => match value {
                 Value::Color(c) => fill = Some(c.clone()),
-                Value::None => fill = None,
+                Value::None | Value::Auto => fill = None,
                 other => {
                     return Err(vec![found_diag(
                         Span::detached(),
@@ -1644,10 +1658,13 @@ pub fn native_grid_cell(
             // P235 — align/inset/breakable per-cell (override Grid-level
             // via .or() resolution; pattern N=2 → 3 cumulativo atinge
             // limiar formalização).
+            "align" if matches!(value, Value::Auto) => align = None,
             "align" => align = Some(extract_align_value(value, "grid_cell", "align")?),
+            "inset" if matches!(value, Value::Auto) => inset = None,
             "inset" => inset = Some(extract_inset_value(value, "grid_cell", "inset")?),
             "breakable" => match value {
                 Value::Bool(b) => breakable = Some(*b),
+                Value::Auto => breakable = None,
                 other => {
                     return Err(vec![found_diag(
                         Span::detached(),
@@ -2563,5 +2580,69 @@ mod declarative_alignment_tests {
     fn table_declarative_hidden_table_does_not_visit_cells() {
         let module=run("#show table: it=>[HIDDEN]\n#show table.cell: it=>panic(\"CELL\")\n#table(columns:2,align:(left,right),[A],[B])").expect("hidden cells must not run");
         assert_eq!(module.content().unwrap().plain_text().trim(), "HIDDEN");
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    fn holds(expression: &str) {
+        assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn cell_inset_dictionary_and_auto_fields() {
+        holds("type(grid.cell(inset: (top: 0pt))[a]) == content");
+        holds("type(table.cell(inset: (bottom: 0pt))[a]) == content");
+        holds("type(grid.cell(breakable: auto, fill: auto, align: auto)[a]) == content");
     }
 }

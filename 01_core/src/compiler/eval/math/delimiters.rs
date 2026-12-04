@@ -1,12 +1,15 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/delimiters.md
-//! @prompt-hash 5aa71109
+//! @prompt-hash 915db58c
 //! @layer L1
 //! @updated 2026-10-16
 
 use super::*;
 
 pub(super) fn parse_delim_val(val: &Value) -> Option<(char, char)> {
+    if let Value::Content(Content::Symbol(symbol)) = val {
+        return Some(parse_delim_str(symbol.as_str()));
+    }
     match val {
         Value::Str(s) => Some(parse_delim_str(s.as_str())),
         Value::Symbol(s) => Some(parse_delim_str(s.value.as_str())),
@@ -244,5 +247,65 @@ mod v16_math_value_tests {
         ] {
             assert_eq!(parse_delim_char(&value), expected, "{value:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn math_delimiters_accept_symbols_written_in_math() {
+        assert!(matches!(evaluate("$mat(delim: paren.l, 1)$"), Value::Content(_)));
+        assert!(matches!(evaluate("$vec(delim: bar.v, a)$"), Value::Content(_)));
+        assert!(matches!(evaluate("$cases(delim: bar.v, a)$"), Value::Content(_)));
     }
 }

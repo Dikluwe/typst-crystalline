@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/title
-Hash do Código: 47f81c86
+Hash do Código: 973a29f9
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/title.rs`
@@ -21,3 +21,14 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`DocumentTitleNotSet`, `TrySetDocumentTitle`, `TryTitleBody`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/structural/title.rs:35-53` rejected `title(auto)`. Vanilla `lab/typst-original/crates/typst-library/src/model/title.rs:45` has `body: Smart<Content>`, `auto` meaning the document title.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `auto` is the omitted body: the document title, or the existing `DocumentTitleNotSet` error.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/curve
-Hash do Código: 12ff25f3
+Hash do Código: a3726f75
 
 ## Ownership and evidence
 
@@ -97,3 +97,14 @@ Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstr
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `curve` and its segment constructors report `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `Expected`, `CurveInfiniteSize` and the Crystalline-only `CurveUnknownSegmentKind`, `CurveNeedsSegment`, `CurveSegmentPoints` and `CurveSegmentPoint` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/shapes/curve.rs:371-408` required explicit control points, so `curve.cubic(auto, ..)`, `curve.cubic(none, ..)` and `curve.quad(auto|none, ..)` failed with `expected array, found auto/none`. Vanilla `lab/typst-original/crates/typst-library/src/visualize/curve.rs:253,328` and `lab/typst-original/crates/typst-layout/src/shapes.rs:80-104,214-240,288-300`: `auto` mirrors the previous control, `none` uses the start point (cubic start), the end point (cubic end, quadratic).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** Derived controls are kept as `CubicDerived`/`QuadDerived` segments and resolved by the shared `layout::curve::derived_segment`; explicit controls keep the previous segments. `relative: true` remains unmodelled (existing behavior; visual difference noted).
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

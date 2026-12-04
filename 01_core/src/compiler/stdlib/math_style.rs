@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/math_style.md
-//! @prompt-hash d5ef7d71
+//! @prompt-hash e8ddb275
 //! @layer L1
 //! @updated 2026-08-31
 //!
@@ -89,6 +89,8 @@ fn wrap_math_style(
         // `MathMatrix`), não para `Content::Text` — ver nota em
         // `00_nucleo/prompts/core/compiler/stdlib/math_style.md`.
         Some(Value::Str(s)) => Content::MathText(s.as_str().into()),
+        Some(Value::Symbol(symbol)) => Content::Symbol(symbol.value.clone()),
+        Some(Value::None) => Content::Empty,
         Some(other) => return Err(found_diags(diagnostic_span, &["content"], other)),
         // **P811** — paridade vanilla medida (`$ frak() $` →
         // `error: missing argument: body`). Antes: `Content::Empty`
@@ -249,3 +251,65 @@ pub fn native_upright(
 // Tests para as funções math style ficam em `stdlib::mod.rs` per
 // pattern P308 — todos os tests de submódulos stdlib partilham
 // `NullWorld`/`null_ctx!`/`test_file_id` definidos no `mod` parent.
+
+#[cfg(test)]
+mod value_cast_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn math_styles_and_operators_accept_symbols() {
+        assert!(matches!(
+            evaluate("{ let c = symbol(\"U\"); $bb(#c) op(#sym.slash)$ }"),
+            Value::Content(_)
+        ));
+        assert!(matches!(evaluate("$underbrace(#sym.slash)$"), Value::Content(_)));
+    }
+}

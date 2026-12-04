@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/show — Show rule evaluation
-Hash do Código: 0a0e14e4
+Hash do Código: 0131b5c9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -414,3 +414,14 @@ Approved on 2026-11-24: `00_nucleo/diagnostics/lists-package-2026-11-24.pt-BR.md
 ## Diagnostic catalog migration (ADR-0133)
 
 Show rules report `OnlyElementFunctionsAsSelectors`, `TextSelectorEmpty`, `ExpectedFound`, `ShowRuleNeedsSelector` and the warnings `ShowPageUnsupported` and `ShowParSetBlockNoEffect`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/eval/rules/show.rs:112-415` accepted no symbol selector and `capture_show_transformation` (`:443-457`) no symbol replacement. Vanilla `lab/typst-original/crates/typst-library/src/foundations/selector.rs:353-363, 470-500` turns a symbol into a text selector (via the string cast) and the transformation casts to content, which accepts a symbol (`lab/typst-original/crates/typst-library/src/foundations/value.rs:644-649`). Probes: `#show sym.tack: ...`, `#show "_": sym.space.nobreak.narrow`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** A symbol selector is the text selector of its current text; a symbol transformation is its symbol content.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

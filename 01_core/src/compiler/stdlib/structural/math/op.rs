@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/op.md
-//! @prompt-hash 97bd1731
+//! @prompt-hash 6920d1d4
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -34,6 +34,7 @@ pub fn native_op(
     let text = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(Value::Symbol(symbol)) => Content::Symbol(symbol.value.clone()),
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }

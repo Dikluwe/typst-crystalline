@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/boxed` — `BoxedElem`
-Hash do Código: e9478fb7
+Hash do Código: f39e5bcb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -94,3 +94,14 @@ Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-packa
 Add one crate-private record with relative parts, aligned baseline, side strokes and
 lexical named arguments, neutral by default; it takes part in equality, hash and
 observation.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/entities/elements/boxed.rs:35` stored `fill: Option<Color>`. Vanilla `lab/typst-original/crates/typst-library/src/layout/container.rs:84`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `fill: Option<Paint>`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

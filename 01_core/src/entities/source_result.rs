@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 21569610
+//! @prompt-hash 08f3d051
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -155,6 +155,7 @@ message_keys! {
     TryUnaryRepresentation,
     InvalidCodepoint,
     InvalidDecimal,
+    FloatNotValidDecimal,
     InvalidDurationString,
     InvalidVersionString,
     TypeHasNoConstructor,
@@ -314,6 +315,8 @@ message_keys! {
     TrySetRelativeAuto,
     FontWeightOutOfRange,
     FontFallbackEmpty,
+    CoverageRegexSingleClass,
+    CoverageRegexPerLetter,
     FontDictFamilyMissing,
     ArrayItemContainsComma,
     ArrayItemContainsSpace,
@@ -366,6 +369,7 @@ message_keys! {
     TryCreatingNewWithField,
     NoAccessibleFields,
     CannotDestructure,
+    CannotDestructureValuesOf,
     CannotDestructureNamedFromArray,
     CannotDestructureUnnamedFromDict,
     CannotAssignToExpression,

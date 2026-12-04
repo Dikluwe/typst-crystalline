@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: 747f6f24
+Hash do Código: 47a0a919
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -33,3 +33,14 @@ default. Admit a declared value only if that same parser accepts it.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `block` and `pagebreak(to:)` report `ExpectedFound`, `Expected`, `UnexpectedArgument`, `UnexpectedNamedArgument` and the Crystalline-only `NegativeUnsupported` as keyed messages, with the accepted types of the pinned vanilla. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/layout/block.rs:150-161` accepted only a color fill, reporting `expected color, gradient, tiling, or none, found gradient`. Vanilla `lab/typst-original/crates/typst-library/src/layout/container.rs:302` has `fill: Option<Paint>`. Probe: `#block(fill: gradient.linear(red, purple, space: oklch))` (suite `visualize/gradient.typ:*`).
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** The fill is any paint through the shared `parse_paint`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

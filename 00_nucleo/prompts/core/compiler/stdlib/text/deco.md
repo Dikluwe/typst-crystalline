@@ -1,5 +1,5 @@
 # L0 — stdlib/text/deco
-Hash do Código: 584abf90
+Hash do Código: 7f47ff2c
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/deco.rs`
@@ -23,3 +23,14 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `underline`, `strike`, `overline` and `highlight` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, and the crystalline-only `NamedArgumentUnsupported` for `evade` and `background`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Value-cast parity (2026-12-04)
+
+**Measurement.** Base `01_core/src/compiler/stdlib/text/deco.rs:57-80` accepted only a color stroke, failing on `stroke: aqua + 4pt` and `stroke: 10pt` with self-contradicting messages. Vanilla `lab/typst-original/crates/typst-library/src/text/deco.rs:27,96` has `stroke: Smart<Stroke>`.
+
+Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `lab/typst-original/target/release/typst` and the baseline crystalline binary `/dev/shm/pkgA/typst-base`, as listed in `/dev/shm/pkgA/sections.tsv` (upstream suite sections that only crystalline rejects).
+
+**Decided behavior.** `auto`, a length or a stroke are accepted; the paint of a stroke with a solid specified paint is kept. Thickness is not represented by the decoration element (the layout owner is outside this change), a visual difference noted for `text/deco.typ:strike-with`.
+
+Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.

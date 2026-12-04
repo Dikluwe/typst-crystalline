@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/coordinates.md
-//! @prompt-hash f9e4ed83
+//! @prompt-hash c02e56c8
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -126,6 +126,8 @@ pub(super) fn extract_curve_length(
         Value::Length(l) => Ok(*l),
         Value::Float(f) => Ok(Length::pt(*f)),
         Value::Int(i) => Ok(Length::pt(*i as f64)),
+        Value::Relative(r) => Ok(r.abs),
+        Value::Ratio(_) => Ok(Length::ZERO),
         other => {
             let _ = (fn_name, arg_name, coord);
             Err(found_diags(Span::detached(), &["relative length"], other))
