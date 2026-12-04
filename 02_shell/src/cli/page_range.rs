@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/page_range.md
-//! @prompt-hash 8df646ec
+//! @prompt-hash cb606d43
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -24,13 +24,23 @@ use crate::catalog::Locale;
 pub(super) struct PageRangeArg(pub(super) PageRange);
 
 /// An argument value the command line rejects: a keyed message that clap shows
-/// through `Display`, in English (ADR-0133).
+/// through `Display`, in the locale the parser was built for (ADR-0133;
+/// English through `FromStr`, which has no locale).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ArgumentError(MessageKey);
+pub struct ArgumentError {
+    key: MessageKey,
+    locale: Locale,
+}
+
+impl ArgumentError {
+    fn new(key: MessageKey, locale: Locale) -> Self {
+        Self { key, locale }
+    }
+}
 
 impl std::fmt::Display for ArgumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&crate::catalog::render_message(&Message::plain(self.0), Locale::En))
+        f.write_str(&crate::catalog::render_message(&Message::plain(self.key), self.locale))
     }
 }
 
@@ -40,41 +50,51 @@ impl FromStr for PageRangeArg {
     type Err = ArgumentError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::parse(value, Locale::En)
+    }
+}
+
+impl PageRangeArg {
+    /// Parse one `--pages` token; an error message is rendered in `locale`.
+    pub(super) fn parse(value: &str, locale: Locale) -> Result<Self, ArgumentError> {
         match value.split('-').map(str::trim).collect::<Vec<_>>().as_slice() {
-            [] | [""] => Err(ArgumentError(MessageKey::PageRangeEmpty)),
+            [] | [""] => Err(ArgumentError::new(MessageKey::PageRangeEmpty, locale)),
             [single_page] => {
-                let page_number = pages_arg_parse_page_number(single_page)?;
+                let page_number = pages_arg_parse_page_number(single_page, locale)?;
                 Ok(PageRangeArg(PageRange::at(page_number)))
             }
-            ["", ""] => Err(ArgumentError(MessageKey::PageRangeNeedsBound)),
+            ["", ""] => Err(ArgumentError::new(MessageKey::PageRangeNeedsBound, locale)),
             [start, ""] => Ok(PageRangeArg(PageRange {
-                start: Some(pages_arg_parse_page_number(start)?),
+                start: Some(pages_arg_parse_page_number(start, locale)?),
                 end: None,
             })),
             ["", end] => Ok(PageRangeArg(PageRange {
                 start: None,
-                end: Some(pages_arg_parse_page_number(end)?),
+                end: Some(pages_arg_parse_page_number(end, locale)?),
             })),
             [start, end] => {
-                let start = pages_arg_parse_page_number(start)?;
-                let end = pages_arg_parse_page_number(end)?;
+                let start = pages_arg_parse_page_number(start, locale)?;
+                let end = pages_arg_parse_page_number(end, locale)?;
                 if start > end {
-                    Err(ArgumentError(MessageKey::PageRangeEndBeforeStart))
+                    Err(ArgumentError::new(MessageKey::PageRangeEndBeforeStart, locale))
                 } else {
                     Ok(PageRangeArg(PageRange { start: Some(start), end: Some(end) }))
                 }
             }
-            [_, _, _, ..] => Err(ArgumentError(MessageKey::PageRangeSingleHyphen)),
+            [_, _, _, ..] => Err(ArgumentError::new(MessageKey::PageRangeSingleHyphen, locale)),
         }
     }
 }
 
 /// Espelha `parse_page_number` do vanilla (`typst-cli/src/args.rs:806-813`).
-fn pages_arg_parse_page_number(value: &str) -> Result<NonZeroUsize, ArgumentError> {
+fn pages_arg_parse_page_number(
+    value: &str,
+    locale: Locale,
+) -> Result<NonZeroUsize, ArgumentError> {
     if value == "0" {
-        Err(ArgumentError(MessageKey::PageNumbersStartAtOne))
+        Err(ArgumentError::new(MessageKey::PageNumbersStartAtOne, locale))
     } else {
         NonZeroUsize::from_str(value)
-            .map_err(|_| ArgumentError(MessageKey::InvalidPageNumber))
+            .map_err(|_| ArgumentError::new(MessageKey::InvalidPageNumber, locale))
     }
 }

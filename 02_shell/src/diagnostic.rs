@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/diagnostic.md
-//! @prompt-hash 4b1f0125
+//! @prompt-hash c736e9c3
 //! @layer L2
 //! @updated 2026-08-23
 //!
@@ -11,7 +11,7 @@ use typst_core::entities::file_id::FileId;
 use typst_core::entities::source::Source;
 use typst_core::entities::source_result::{Message, Severity, SourceDiagnostic};
 
-use crate::catalog::{render_message, Locale};
+use crate::catalog::{render_label, render_message, LabelKey, Locale};
 
 /// A bare report line of the command line itself, without a source:
 /// `error: <message>` or `warning: <message>`, then one ` = hint: <hint>`
@@ -22,15 +22,47 @@ pub fn format_cli_report(
     hints: &[Message],
     locale: Locale,
 ) -> String {
-    let label = match severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-    };
-    let mut out = format!("{label}: {}\n", render_message(message, locale));
+    let mut out = format!(
+        "{}: {}\n",
+        render_label(severity_label(&severity), &[], locale),
+        render_message(message, locale)
+    );
     for hint in hints {
-        out.push_str(&format!(" = hint: {}\n", render_message(hint, locale)));
+        out.push_str(&format!(
+            " = {}: {}\n",
+            render_label(LabelKey::Hint, &[], locale),
+            render_message(hint, locale)
+        ));
     }
     out
+}
+
+/// The catalog label naming a severity.
+fn severity_label(severity: &Severity) -> LabelKey {
+    match severity {
+        Severity::Error => LabelKey::Error,
+        Severity::Warning => LabelKey::Warning,
+    }
+}
+
+/// Replace the English severity name codespan prints, searching from byte
+/// `from`, with the one of `locale`. The English output is returned as is.
+fn localize_severity(
+    mut output: String,
+    from: usize,
+    severity: &Severity,
+    locale: Locale,
+) -> String {
+    let english = render_label(severity_label(severity), &[], Locale::En);
+    let local = render_label(severity_label(severity), &[], locale);
+    if english == local {
+        return output;
+    }
+    if let Some(offset) = output.get(from..).and_then(|rest| rest.find(&english)) {
+        let start = from + offset;
+        output.replace_range(start..start + english.len(), &local);
+    }
+    output
 }
 
 /// A diagnostic's hints rendered in order.
@@ -185,7 +217,21 @@ pub fn format_diagnostic_short(
         ..Default::default()
     };
     match term::emit(&mut buffer, &config, &files, &diagnostic) {
-        Ok(()) => String::from_utf8_lossy(&buffer.into_inner()).into_owned(),
+        Ok(()) => {
+            let rendered = String::from_utf8_lossy(&buffer.into_inner()).into_owned();
+            // The severity name is codespan's own text; find it after the
+            // `path:line:column: ` prefix, which the header alone lacks.
+            let mut header_buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
+            let header = diagnostic.clone().with_labels(Vec::new());
+            let header_len = match term::emit(&mut header_buffer, &config, &files, &header) {
+                Ok(()) => String::from_utf8_lossy(&header_buffer.into_inner()).len(),
+                Err(_) => return rendered,
+            };
+            match rendered.len().checked_sub(header_len) {
+                Some(from) => localize_severity(rendered, from, &diag.severity, locale),
+                None => rendered,
+            }
+        }
         Err(_) => fallback_diagnostic(diag, locale),
     }
 }
@@ -229,16 +275,24 @@ fn format_diagnostic_impl(
         Severity::Warning => Diagnostic::warning(),
     }
     .with_message(render_message(&diag.message, locale))
-    .with_notes(rendered_hints(diag, locale).iter().map(|hint| format!("hint: {hint}")).collect())
+    .with_notes(
+        rendered_hints(diag, locale)
+            .iter()
+            .map(|hint| format!("{}: {hint}", render_label(LabelKey::Hint, &[], locale)))
+            .collect(),
+    )
     .with_labels(label.into_iter().collect());
 
     let mut buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
     let config = term::Config { tab_width: 2, ..Default::default() };
     let mut out = match term::emit(&mut buffer, &config, &files, &diagnostic) {
-        Ok(()) => match String::from_utf8(buffer.into_inner()) {
-            Ok(rendered) => rendered,
-            Err(invalid) => String::from_utf8_lossy(invalid.as_bytes()).into_owned(),
-        },
+        Ok(()) => {
+            let rendered = match String::from_utf8(buffer.into_inner()) {
+                Ok(rendered) => rendered,
+                Err(invalid) => String::from_utf8_lossy(invalid.as_bytes()).into_owned(),
+            };
+            localize_severity(rendered, 0, &diag.severity, locale)
+        }
         Err(_) => fallback_diagnostic(diag, locale),
     };
 
@@ -246,19 +300,19 @@ fn format_diagnostic_impl(
     for point in &diag.trace {
         let kind = match &point.v {
             typst_core::entities::source_result::Tracepoint::Call(Some(name)) => {
-                format!("while calling `{name}`")
+                render_label(LabelKey::TraceCallNamed, &[name.as_str()], locale)
             }
             typst_core::entities::source_result::Tracepoint::Call(None) => {
-                "while calling function".to_string()
+                render_label(LabelKey::TraceCall, &[], locale)
             }
             typst_core::entities::source_result::Tracepoint::Show(name) => {
-                format!("while showing {name} element")
+                render_label(LabelKey::TraceShow, &[name.as_str()], locale)
             }
             typst_core::entities::source_result::Tracepoint::Import(name) => {
-                format!("while importing `{name}`")
+                render_label(LabelKey::TraceImport, &[name.as_str()], locale)
             }
             typst_core::entities::source_result::Tracepoint::Include(name) => {
-                format!("while including `{name}`")
+                render_label(LabelKey::TraceInclude, &[name.as_str()], locale)
             }
         };
         let resolved = point.span.id().and_then(&find).and_then(|item| {
@@ -268,13 +322,23 @@ fn format_diagnostic_impl(
         });
         let Some((item, (line, col))) = resolved else {
             if retain_unresolved {
-                out.push_str(&format!("  {kind} (source unavailable)\n"));
+                out.push_str(&format!(
+                    "  {}\n",
+                    render_label(LabelKey::TraceUnavailable, &[&kind], locale)
+                ));
                 traced = true;
             }
             continue;
         };
         let source = &item.source;
-        out.push_str(&format!("  {kind} at {}:{line}:{col}\n", item.name));
+        out.push_str(&format!(
+            "  {}\n",
+            render_label(
+                LabelKey::TraceAt,
+                &[&kind, &item.name, &line.to_string(), &col.to_string()],
+                locale
+            )
+        ));
 
         let Some(range) = source.span_byte_range(point.span) else { continue };
         let Some(text) = source.text().get(range) else { continue };
@@ -299,13 +363,13 @@ fn format_diagnostic_impl(
 }
 
 fn fallback_diagnostic(diag: &SourceDiagnostic, locale: Locale) -> String {
-    let severity = match diag.severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-    };
-    let mut out = format!("{severity}: {}\n", render_message(&diag.message, locale));
+    let mut out = format!(
+        "{}: {}\n",
+        render_label(severity_label(&diag.severity), &[], locale),
+        render_message(&diag.message, locale)
+    );
     for hint in &rendered_hints(diag, locale) {
-        out.push_str(&format!(" = hint: {hint}\n"));
+        out.push_str(&format!(" = {}: {hint}\n", render_label(LabelKey::Hint, &[], locale)));
     }
     out.push('\n');
     out
@@ -533,5 +597,53 @@ mod tests {
             out
         );
         assert!(!format_diagnostic(&diag, &sources, false, Locale::En).contains("source unavailable"));
+    }
+
+    #[test]
+    fn adr0133_labels_and_traces_follow_the_locale() {
+        let src = source(2, "#f()");
+        let sources = [DiagnosticSource::new(src.clone(), "a.typ")];
+        let mut diag =
+            SourceDiagnostic::error(Span::from_range(src.id(), 1..2), Message::external("boom"))
+                .with_hint(Message::external("keep"));
+        diag.trace
+            .push(Spanned::new(Tracepoint::Call(Some("f".into())), Span::from_range(src.id(), 0..4)));
+        diag.trace
+            .push(Spanned::new(Tracepoint::Call(None), Span::from_range(src.id(), 0..4)));
+        diag.trace.push(Spanned::new(
+            Tracepoint::Show("heading".into()),
+            Span::from_range(src.id(), 0..4),
+        ));
+        let pt = format_diagnostic(&diag, &sources, false, Locale::PtBr);
+        assert!(pt.starts_with("erro: boom\n"), "{pt}");
+        assert!(pt.contains("= dica: keep"), "{pt}");
+        assert!(pt.contains("  ao chamar `f` em a.typ:1:0\n"), "{pt}");
+        assert!(pt.contains("  ao chamar a função em a.typ:1:0\n"), "{pt}");
+        assert!(pt.contains("  ao mostrar o elemento heading em a.typ:1:0\n"), "{pt}");
+        assert!(!pt.contains("while") && !pt.contains("hint"), "{pt}");
+        let colored = format_diagnostic(&diag, &sources, true, Locale::PtBr);
+        assert!(strip_ansi(&colored).starts_with("erro: boom\n"));
+        assert_eq!(strip_ansi(&colored), pt);
+        let short = format_diagnostic_short(&diag, &sources, false, Locale::PtBr);
+        assert_eq!(short, "a.typ:1:1: erro: boom\n");
+        assert_eq!(
+            strip_ansi(&format_diagnostic_short(&diag, &sources, true, Locale::PtBr)),
+            short
+        );
+        let english_short = format_diagnostic_short(&diag, &sources, false, Locale::En);
+        assert_eq!(english_short, "a.typ:1:1: error: boom\n");
+        let warning = SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
+            .with_hint(Message::external("first"));
+        assert_eq!(
+            format_diagnostic(&warning, &[], false, Locale::PtBr),
+            "aviso: careful\n = dica: first\n\n"
+        );
+        assert_eq!(
+            format_cli_report(Severity::Error, &Message::external("x"), &[Message::external("y")], Locale::PtBr),
+            "erro: x\n = dica: y\n"
+        );
+        let unresolved =
+            format_diagnostic_with_unresolved_traces(&diag, &[], false, Locale::PtBr);
+        assert!(unresolved.contains("  ao chamar `f` (fonte indisponível)\n"), "{unresolved}");
     }
 }

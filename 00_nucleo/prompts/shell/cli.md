@@ -1,5 +1,5 @@
 # L0 — Shell CLI parsing and semantic serialization
-Hash do Código: cfa3717d
+Hash do Código: b2d1e262
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli.rs`
@@ -219,3 +219,9 @@ The consumer `02_shell/src/cli.rs` keeps the module declarations and the `pub us
 The split moves code and clauses without changing behavior: the public API, error texts, clap definitions, help output and completions are unchanged. Inline `#[cfg(test)]` modules sit next to the unit they test and need no owner of their own; the tests that exercise the parser, the intents and several units together stay in `cli.rs`. Positions such as `cli.rs:1085` quoted by older clauses refer to the file before this split (HEAD `9345a311c`).
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Localized labels and traces (ADR-0133 §3)
+
+`--pages` value errors follow the locale. `parse()` reads `--locale <v>` / `--locale=<v>` from the raw arguments (last wins, `--` stops), then `TYPST_LOCALE`, then English, and builds the parsing command with `localized_command(locale)`: the `--pages` argument of every subcommand that has it gets a value parser closure capturing that locale, with no global state. Only our message part is localized; clap's wrapper (`invalid value '0' for '--pages <PAGES>':`), help, usage and completions stay English, and `command()` (help and completions) is unchanged. Help of the root and every subcommand and the bash, zsh and fish completions were compared before and after and are identical. An unknown locale value reads as English for the pre-scan and clap reports it as before.
+
+Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

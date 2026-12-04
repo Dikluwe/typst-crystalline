@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: bbaa4364
+Hash do Código: 4b39debf
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`
@@ -166,3 +166,9 @@ The catalog engine (`Locale`, the embedded catalogs, argument rendering, templat
 Every public formatter takes the `Locale` as its last parameter: `format_diagnostic`, `format_diagnostic_short`, `format_diagnostic_with_unresolved_traces` and `format_cli_report`. With `Locale::En` the output is byte-equal to the previous English-only output. Trace kinds (`while calling ...`) and the `error`, `warning` and `hint` labels are the vanilla's English literals and are not translated. To find the text of a key, use `python3 lab/tools/contracts/message_key.py <Key>`.
 
 Approved on 2026-12-03 (“Separe as responsabilidades”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Localized labels and traces (ADR-0133 §3)
+
+Severity names (`error`, `warning`), the hint label (`= hint:` in the human form and the CLI report) and every trace text (`while calling`, `while showing`, `while importing`, `while including`, the ` at path:line:col` position and `(source unavailable)`) come from the catalog `labels` section through `render_label`, in the formatter's `Locale`. English output stays byte-identical, colors included. codespan prints its own English severity name in the header, so for another locale the formatter replaces that name in the rendered buffer: in the human form the first occurrence, in the short form the occurrence after the `path:line:column: ` prefix (located by rendering the header alone). `CliError::report` uses the same hint label for bare hints. Test: labels and traces in pt-BR, in the human, colored, short and unresolved-trace forms.
+
+Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/cli.md
-//! @prompt-hash ac316bfc
+//! @prompt-hash 4f77b4bb
 //! @layer L4
 //! @updated 2026-10-06
 //!
@@ -5513,7 +5513,7 @@ mod message_locale_mode {
     use std::process::Command;
 
     const ENGLISH: &str = "error: missing argument: x\n";
-    const PORTUGUESE: &str = "error: argumento ausente: x\n";
+    const PORTUGUESE: &str = "erro: argumento ausente: x\n";
 
     fn compile(name: &str, args: &[&str], env: Option<&str>) -> (Option<i32>, String) {
         let dir = std::env::temp_dir().join(format!("typst-locale-{name}-{}", std::process::id()));
@@ -5568,7 +5568,7 @@ mod message_locale_mode {
     fn the_short_format_and_the_cli_own_errors_use_the_locale() {
         let (_, short) =
             compile("short", &["--locale", "pt-BR", "--diagnostic-format", "short"], None);
-        assert!(short.contains("main.typ:2:2: error: argumento ausente: x"), "{short}");
+        assert!(short.contains("main.typ:2:2: erro: argumento ausente: x"), "{short}");
         let dir = std::env::temp_dir().join(format!("typst-locale-missing-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let output = Command::new(BIN)
@@ -5579,7 +5579,54 @@ mod message_locale_mode {
             .unwrap();
         fs::remove_dir_all(&dir).unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.starts_with("error: arquivo de entrada não encontrado"), "{stderr}");
+        assert!(stderr.starts_with("erro: arquivo de entrada não encontrado"), "{stderr}");
+    }
+
+    fn run_with(source: &str, name: &str, args: &[&str]) -> (Option<i32>, String) {
+        let dir = std::env::temp_dir().join(format!("typst-locale-{name}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("main.typ"), source).unwrap();
+        let output = Command::new(BIN)
+            .current_dir(&dir)
+            .env("NO_COLOR", "1")
+            .env_remove("TYPST_LOCALE")
+            .arg("compile")
+            .args(args)
+            .args(["main.typ", "out.pdf"])
+            .output()
+            .unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        (output.status.code(), String::from_utf8_lossy(&output.stderr).into_owned())
+    }
+
+    #[test]
+    fn labels_and_traces_follow_the_locale() {
+        let source = "#let f(x) = int(\"99999999999999999999\")\n#f(1)\n";
+        let (_, english) = run_with(source, "labels-en", &[]);
+        assert!(english.starts_with("error: integer value is too large\n"), "{english}");
+        assert!(english.contains("  = hint: try using a floating point number\n"), "{english}");
+        assert!(english.contains("  while calling `f` at main.typ:2:1\n"), "{english}");
+        let (code, pt) = run_with(source, "labels-pt", &["--locale", "pt-BR"]);
+        assert_eq!(code, Some(1));
+        assert!(pt.starts_with("erro: "), "{pt}");
+        assert!(pt.contains("  = dica: tente usar um número de ponto flutuante\n"), "{pt}");
+        assert!(pt.contains("  ao chamar `f` em main.typ:2:1\n"), "{pt}");
+        assert!(!pt.contains("hint") && !pt.contains("while calling"), "{pt}");
+    }
+
+    #[test]
+    fn pages_value_errors_follow_the_locale() {
+        let (code, pt) = run_with("x", "pages-pt", &["--pages", "0", "--locale", "pt-BR"]);
+        assert_eq!(code, Some(2));
+        assert!(
+            pt.contains("invalid value '0' for '--pages <PAGES>': os números de página começam em um"),
+            "{pt}"
+        );
+        let (_, english) = run_with("x", "pages-en", &["--pages", "0"]);
+        assert!(
+            english.contains("invalid value '0' for '--pages <PAGES>': page numbers start at one"),
+            "{english}"
+        );
     }
 
     #[test]

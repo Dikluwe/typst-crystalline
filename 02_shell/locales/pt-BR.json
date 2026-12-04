@@ -890,6 +890,18 @@
     "DetailInFileAt": "{0} em {1}:{2}:{3}",
     "JoinedMessages": "{0}"
   },
+  "labels": {
+    "error": "erro",
+    "warning": "aviso",
+    "hint": "dica",
+    "trace_call_named": "ao chamar `{0}`",
+    "trace_call": "ao chamar a função",
+    "trace_show": "ao mostrar o elemento {0}",
+    "trace_import": "ao importar `{0}`",
+    "trace_include": "ao incluir `{0}`",
+    "trace_at": "{0} em {1}:{2}:{3}",
+    "trace_unavailable": "{0} (fonte indisponível)"
+  },
   "types": {
     "direction": "direção",
     "integer": "inteiro",

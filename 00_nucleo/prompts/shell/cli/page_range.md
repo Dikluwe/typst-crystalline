@@ -1,5 +1,5 @@
 # L0 — Shell CLI `--pages` argument parsing
-Hash do Código: 820c96f2
+Hash do Código: e02e8205
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/page_range.rs`
@@ -26,3 +26,9 @@ Range tokens accept N, A-B, A- and -B, with endpoint whitespace trimmed and posi
 Owner of `02_shell/src/cli/page_range.rs`, split from `00_nucleo/prompts/shell/cli.md` with no behavior change; `ArgumentError` stays reachable as `typst_shell::cli::ArgumentError`.
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Localized labels and traces (ADR-0133 §3)
+
+`ArgumentError` carries the message key and the `Locale`; its `Display` renders in that locale. `PageRangeArg::parse(value, locale)` is the localized parser used by the command built in `shell/cli.md`; `FromStr` stays and parses in English.
+
+Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

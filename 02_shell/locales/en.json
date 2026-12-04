@@ -1781,6 +1781,18 @@
     "DetailInFileAt": 4,
     "JoinedMessages": 1
   },
+  "labels": {
+    "error": "error",
+    "warning": "warning",
+    "hint": "hint",
+    "trace_call_named": "while calling `{0}`",
+    "trace_call": "while calling function",
+    "trace_show": "while showing {0} element",
+    "trace_import": "while importing `{0}`",
+    "trace_include": "while including `{0}`",
+    "trace_at": "{0} at {1}:{2}:{3}",
+    "trace_unavailable": "{0} (source unavailable)"
+  },
   "types": {},
   "conjunction": "or",
   "conjunction_and": "and",

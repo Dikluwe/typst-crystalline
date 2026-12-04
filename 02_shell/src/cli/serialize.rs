@@ -46,7 +46,8 @@ impl CliError {
             crate::diagnostic::format_cli_report(Severity::Error, &self.message, &[], locale);
         for hint in &self.hints {
             out.push_str(&format!(
-                "hint: {}\n",
+                "{}: {}\n",
+                crate::catalog::render_label(crate::catalog::LabelKey::Hint, &[], locale),
                 crate::catalog::render_message(hint, locale)
             ));
         }

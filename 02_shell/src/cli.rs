@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli.md
-//! @prompt-hash 6225c62a
+//! @prompt-hash b03da54f
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -21,7 +21,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use typst_core::entities::source_result::{Message, Severity};
 
 use crate::catalog::Locale;
@@ -52,6 +52,7 @@ use args::{
     resolve_features, CompileCommandArgs, CompletionsArgs, EvalArgs, FontsArgs, InfoArgs,
     InitArgs, QueryArgs, WatchArgs,
 };
+use page_range::PageRangeArg;
 use intent::{compile_intent, parse_inputs, resolve_cert_path};
 use resolve::{display_commit, resolve_colored};
 
@@ -151,7 +152,15 @@ pub enum RunIntent {
 /// em stderr e termina o processo com exit 2. Em sucesso, devolve
 /// `RunIntent` com `output`, `root` e `colored` já resolvidos.
 pub fn parse() -> RunIntent {
-    let args = Args::parse_from(normalize_legacy_args(std::env::args_os()));
+    let argv = normalize_legacy_args(std::env::args_os());
+    // The locale is needed before clap parses, so that the `--pages` value
+    // errors it raises render in it (ADR-0133 section 3).
+    let pre_scanned = scan_locale(&argv, std::env::var_os("TYPST_LOCALE"));
+    let mut command = localized_command(pre_scanned);
+    let mut matches = command.clone().get_matches_from(argv);
+    let args = Args::from_arg_matches_mut(&mut matches)
+        .map_err(|error| error.format(&mut command))
+        .unwrap_or_else(|error| error.exit());
     let colored = resolve_colored(&args.color);
     let cert_path = resolve_cert_path(args.cert_path, std::env::var_os("TYPST_CERT"));
     let locale = Locale::from(args.locale);
@@ -233,6 +242,55 @@ pub fn parse() -> RunIntent {
 /// verdade do parser, incluindo comandos ocultos.
 pub fn command() -> clap::Command {
     Args::command()
+}
+
+/// The locale named by `--locale <v>` / `--locale=<v>` in the raw arguments
+/// (the last one wins, as in clap), else by `TYPST_LOCALE`, else English. An
+/// unknown value reads as English: clap reports it when it parses.
+fn scan_locale(args: &[OsString], environment: Option<OsString>) -> Locale {
+    use clap::ValueEnum;
+    let parse = |value: &std::ffi::OsStr| {
+        value
+            .to_str()
+            .and_then(|text| LocaleArg::from_str(text, true).ok())
+            .map(Locale::from)
+            .unwrap_or_default()
+    };
+    let mut found = None;
+    let mut iter = args.iter().skip(1);
+    while let Some(arg) = iter.next() {
+        let Some(text) = arg.to_str() else { continue };
+        if text == "--" {
+            break;
+        }
+        if text == "--locale" {
+            if let Some(value) = iter.next() {
+                found = Some(parse(value));
+            }
+        } else if let Some(value) = text.strip_prefix("--locale=") {
+            found = Some(parse(std::ffi::OsStr::new(value)));
+        }
+    }
+    found.unwrap_or_else(|| environment.as_deref().map(parse).unwrap_or_default())
+}
+
+/// The parsing command with the `--pages` value parser built for `locale`.
+/// Help and completions come from [`command`], which has no locale.
+fn localized_command(locale: Locale) -> clap::Command {
+    let command = Args::command();
+    let names: Vec<String> =
+        command.get_subcommands().map(|sub| sub.get_name().to_string()).collect();
+    names.into_iter().fold(command, |command, name| {
+        command.mut_subcommand(name, |sub| {
+            if sub.get_arguments().any(|arg| arg.get_id() == "pages") {
+                sub.mut_arg("pages", |arg| {
+                    arg.value_parser(move |value: &str| PageRangeArg::parse(value, locale))
+                })
+            } else {
+                sub
+            }
+        })
+    })
 }
 
 /// Commit completo capturado no build de L2. A saída humana decide se o
@@ -752,6 +810,47 @@ mod tests {
                 "token {token:?}: esperava {expected:?}; erro: {error}"
             );
         }
+    }
+
+    #[test]
+    fn adr0133_scan_locale_reads_the_flag_then_the_environment() {
+        let argv = |items: &[&str]| -> Vec<OsString> { items.iter().map(OsString::from).collect() };
+        let env = |value: &str| Some(OsString::from(value));
+        assert_eq!(scan_locale(&argv(&["typst", "compile", "a.typ"]), None), Locale::En);
+        assert_eq!(scan_locale(&argv(&["typst", "--locale", "pt-BR"]), None), Locale::PtBr);
+        assert_eq!(scan_locale(&argv(&["typst", "--locale=PT-br"]), None), Locale::PtBr);
+        assert_eq!(scan_locale(&argv(&["typst", "a.typ"]), env("pt-BR")), Locale::PtBr);
+        assert_eq!(
+            scan_locale(&argv(&["typst", "--locale=en", "a.typ"]), env("pt-BR")),
+            Locale::En,
+            "the flag wins over the environment"
+        );
+        assert_eq!(
+            scan_locale(&argv(&["typst", "--locale=pt-BR", "--locale", "en"]), None),
+            Locale::En,
+            "the last flag wins"
+        );
+        assert_eq!(scan_locale(&argv(&["typst", "--", "--locale=pt-BR"]), None), Locale::En);
+        assert_eq!(scan_locale(&argv(&["typst", "--locale=xx"]), None), Locale::En);
+    }
+
+    #[test]
+    fn adr0133_pages_errors_follow_the_locale_of_the_command() {
+        let message = |locale: Locale| {
+            localized_command(locale)
+                .try_get_matches_from(["typst", "compile", "in.typ", "--pages=0"])
+                .expect_err("page 0 is rejected")
+                .to_string()
+        };
+        assert!(message(Locale::En).contains("page numbers start at one"), "{}", message(Locale::En));
+        let pt = message(Locale::PtBr);
+        assert!(pt.contains("invalid value '0' for '--pages <PAGES>'"), "{pt}");
+        assert!(pt.contains("os números de página começam em um"), "{pt}");
+        assert!(localized_command(Locale::PtBr)
+            .try_get_matches_from(["typst", "watch", "in.typ", "--pages=3-1"])
+            .expect_err("reversed range is rejected")
+            .to_string()
+            .contains("invalid value '3-1'"));
     }
 
     // ── P1469 (RED — Agente B) — flag `compile --pdf-standard` pública

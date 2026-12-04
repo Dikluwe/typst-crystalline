@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/catalog.md
-//! @prompt-hash 47698998
+//! @prompt-hash 1e05b6d8
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -23,6 +23,7 @@ pub enum Locale {
 /// One locale's catalog, read from its embedded JSON file.
 struct Catalog {
     messages: std::collections::HashMap<String, String>,
+    labels: std::collections::HashMap<String, String>,
     types: std::collections::HashMap<String, String>,
     conjunction: String,
     conjunction_and: String,
@@ -46,6 +47,7 @@ impl Catalog {
         };
         Self {
             messages: table("messages"),
+            labels: table("labels"),
             types: table("types"),
             conjunction: root
                 .get("conjunction")
@@ -155,6 +157,91 @@ fn fill(template: &str, args: &[String]) -> String {
     out
 }
 
+/// A piece of presentation text around a message: severity names, the hint
+/// label and the trace lines. They live in the catalogs' `labels` section,
+/// apart from the message keys, because they are not messages (ADR-0133 §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LabelKey {
+    /// The severity name of an error.
+    Error,
+    /// The severity name of a warning.
+    Warning,
+    /// The label that introduces a hint.
+    Hint,
+    /// `while calling `{0}`` (a named function).
+    TraceCallNamed,
+    /// `while calling function` (an anonymous call).
+    TraceCall,
+    /// `while showing {0} element`.
+    TraceShow,
+    /// `while importing `{0}``.
+    TraceImport,
+    /// `while including `{0}``.
+    TraceInclude,
+    /// `{0} at {1}:{2}:{3}`: a trace line with its position.
+    TraceAt,
+    /// `{0} (source unavailable)`.
+    TraceUnavailable,
+}
+
+impl LabelKey {
+    /// Every label, in catalog order.
+    pub const ALL: [LabelKey; 10] = [
+        LabelKey::Error,
+        LabelKey::Warning,
+        LabelKey::Hint,
+        LabelKey::TraceCallNamed,
+        LabelKey::TraceCall,
+        LabelKey::TraceShow,
+        LabelKey::TraceImport,
+        LabelKey::TraceInclude,
+        LabelKey::TraceAt,
+        LabelKey::TraceUnavailable,
+    ];
+
+    /// The key of the label in the `labels` section.
+    pub fn name(self) -> &'static str {
+        match self {
+            LabelKey::Error => "error",
+            LabelKey::Warning => "warning",
+            LabelKey::Hint => "hint",
+            LabelKey::TraceCallNamed => "trace_call_named",
+            LabelKey::TraceCall => "trace_call",
+            LabelKey::TraceShow => "trace_show",
+            LabelKey::TraceImport => "trace_import",
+            LabelKey::TraceInclude => "trace_include",
+            LabelKey::TraceAt => "trace_at",
+            LabelKey::TraceUnavailable => "trace_unavailable",
+        }
+    }
+
+    /// How many `{n}` placeholders the label's template has.
+    pub fn arity(self) -> usize {
+        match self {
+            LabelKey::Error | LabelKey::Warning | LabelKey::Hint | LabelKey::TraceCall => 0,
+            LabelKey::TraceCallNamed
+            | LabelKey::TraceShow
+            | LabelKey::TraceImport
+            | LabelKey::TraceInclude => 1,
+            LabelKey::TraceUnavailable => 1,
+            LabelKey::TraceAt => 4,
+        }
+    }
+}
+
+/// Render a label for `locale`, filling `{0}`, `{1}`, … from `args`; a label
+/// missing from the locale falls back to English.
+pub fn render_label(label: LabelKey, args: &[&str], locale: Locale) -> String {
+    let name = label.name();
+    let template = catalog(locale)
+        .labels
+        .get(name)
+        .or_else(|| catalog(Locale::En).labels.get(name));
+    let Some(template) = template else { return name.to_string() };
+    let args: Vec<String> = args.iter().map(|arg| (*arg).to_string()).collect();
+    fill(template, &args)
+}
+
 /// Render a keyed message for `locale`; a key missing from the locale falls
 /// back to English.
 pub fn render_message(message: &Message, locale: Locale) -> String {
@@ -258,6 +345,42 @@ mod tests {
                 assert_eq!(placeholders(template), expected, "{locale:?} {name}");
             }
         }
+    }
+
+    #[test]
+    fn adr0133_label_sets_of_the_enumeration_and_the_catalogs_are_equal() {
+        let declared: std::collections::BTreeSet<String> =
+            LabelKey::ALL.iter().map(|label| label.name().to_string()).collect();
+        assert_eq!(declared.len(), LabelKey::ALL.len(), "LabelKey names are unique");
+        let en: serde_json::Value = serde_json::from_str(EN_CATALOG).unwrap();
+        let pt: serde_json::Value = serde_json::from_str(PT_BR_CATALOG).unwrap();
+        assert_eq!(key_set(&en["labels"]), declared, "en.json labels differ from LabelKey::ALL");
+        assert_eq!(key_set(&pt["labels"]), declared, "pt-BR.json labels differ from LabelKey::ALL");
+    }
+
+    #[test]
+    fn adr0133_label_placeholders_match_in_both_locales() {
+        for locale in [Locale::En, Locale::PtBr] {
+            for label in LabelKey::ALL {
+                let template = &catalog(locale).labels[label.name()];
+                let expected: Vec<usize> = (0..label.arity()).collect();
+                assert_eq!(placeholders(template), expected, "{locale:?} {}", label.name());
+            }
+        }
+    }
+
+    #[test]
+    fn adr0133_labels_render_in_both_locales() {
+        assert_eq!(render_label(LabelKey::Error, &[], Locale::En), "error");
+        assert_eq!(render_label(LabelKey::Warning, &[], Locale::PtBr), "aviso");
+        assert_eq!(render_label(LabelKey::Hint, &[], Locale::PtBr), "dica");
+        assert_eq!(render_label(LabelKey::TraceCallNamed, &["f"], Locale::En), "while calling `f`");
+        assert_eq!(render_label(LabelKey::TraceCallNamed, &["f"], Locale::PtBr), "ao chamar `f`");
+        assert_eq!(render_label(LabelKey::TraceCall, &[], Locale::PtBr), "ao chamar a função");
+        assert_eq!(
+            render_label(LabelKey::TraceAt, &["x", "a.typ", "1", "2"], Locale::PtBr),
+            "x em a.typ:1:2"
+        );
     }
 
     #[test]

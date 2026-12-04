@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 5e441631
+Hash do Código: 102ca89a
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`
@@ -390,3 +390,9 @@ Approved on 2026-12-01 (“Aprovo A–C”): `00_nucleo/diagnostics/domain-contr
 Module `message_locale_mode`: the default and `--locale en` keep the English text and are equal to `TYPST_LOCALE=en`; `--locale pt-BR` and `pt-br` and `TYPST_LOCALE=pt-BR` print the Portuguese message with the same source excerpt; the flag overrides the variable; the `short` diagnostic format and the CLI's own errors use the locale; an unknown value, in the flag or the variable, is a clap value error with exit 2.
 
 Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Localized labels and traces (ADR-0133 §3)
+
+Module `message_locale_mode` also covers: `--locale pt-BR` prints `erro:`, the `dica` hint label and the `ao chamar ... em` trace line (English keeps `error:`, `= hint:` and `while calling ... at`); `--pages 0 --locale pt-BR` prints the Portuguese page message inside clap's English wrapper. Existing expectations that start with `error:` under pt-BR now start with `erro:`.
+
+Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.

@@ -1,5 +1,5 @@
 # L0 — Diagnostic message catalog
-Hash do Código: 3df274fc
+Hash do Código: 0cd0d040
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/catalog.rs`
@@ -78,3 +78,9 @@ Batch `finalE` (2026-12-02), External audit: Batch `finalE` adds the rendering o
 Approved on 2026-12-03 (“Autorizo a criar um modo I18n”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Approved on 2026-12-03 (“Separe as responsabilidades”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Localized labels and traces (ADR-0133 §3)
+
+The catalogs carry a `labels` section beside `messages`, because severity names, the hint label and the trace texts are presentation, not messages, and so are not `MessageKey`s. Its keys are `error`, `warning`, `hint`, `trace_call_named` (`while calling `{0}``), `trace_call`, `trace_show`, `trace_import`, `trace_include`, `trace_at` (`{0} at {1}:{2}:{3}`) and `trace_unavailable` (`{0} (source unavailable)`); placeholders are numeric as in `messages`. Public `LabelKey` enumerates them (with `name` and `arity`) and `render_label(label, args, locale) -> String` fills them; a label missing from a locale falls back to English. English is the vanilla text, pt-BR uses `erro`, `aviso`, `dica`, `ao chamar`, `ao mostrar o elemento`, `ao importar`, `ao incluir`, `em` and `fonte indisponível`. Tests: both catalogs have exactly the `LabelKey` keys, their placeholders match the arity, and both locales render.
+
+Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
