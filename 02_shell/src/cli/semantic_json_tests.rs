@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic_json_tests.md
-//! @prompt-hash 49f5c991
+//! @prompt-hash c6606911
 //! @layer L2
 //! @updated 2026-11-10
 

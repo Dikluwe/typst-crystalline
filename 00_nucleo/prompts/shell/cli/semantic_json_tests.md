@@ -6,15 +6,15 @@ Hash do Código: b55b61c1
 
 ## Evidence and scope
 
-The parent serializer at `02_shell/src/cli.rs:2051-2096` currently serializes
+The parent serializer (`02_shell/src/cli.rs:2051-2096` before the ADR-0109 split, now `02_shell/src/cli/serialize.rs`) currently serializes
 through an insertion-ordered JSON tree. Its public JSON, YAML, Raw, field and
 snapshot behavior is observable. C28 independent lab tests cover precision,
 duplicates, writer failure and callers. The private borrowed serializer is
-specified by the current owner `00_nucleo/prompts/shell/cli.md`.
+specified by the current owner `00_nucleo/prompts/shell/cli/serialize.md`.
 
 ## Required regressions
 
-Own a cfg(test) child of cli using private parent APIs, without new public
+Own a cfg(test) child of `cli::serialize` (declared there with a `path` attribute) using private parent APIs, without new public
 bridges, feature flags, runtime probes, external heap meters or product changes.
 Use useful independent lab tests as input, retaining independent goldens plus
 complete equality to the old cfg(test) converter. Verify compact/pretty and LF,
