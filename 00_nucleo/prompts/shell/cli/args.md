@@ -1,5 +1,5 @@
 # L0 — Shell CLI argument structs and value enums
-Hash do Código: 90a5bbe6
+Hash do Código: 73fb1ece
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/args.rs`
@@ -72,3 +72,7 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 Owner of `02_shell/src/cli/args.rs`, split from `00_nucleo/prompts/shell/cli.md` with no behavior change; help text, clap definitions, defaults, environment variables and completions stay byte-identical.
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Test placement (ADR-0109)
+
+The tests of the argument structs, value enums, `--features` and `--font-path` now live in the inline `#[cfg(test)] mod tests` of `02_shell/src/cli/args.rs`: `--pretty`, `--pdf-tagged`, `--no-pdf-tags`, `--html-serialization`, `--format yaml`, `eval --in`, the font-path parser and the features bundle. Approved on 2026-12-03 (“Agora o 3”).

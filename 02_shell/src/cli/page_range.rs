@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/page_range.md
-//! @prompt-hash cb606d43
+//! @prompt-hash 6fab737e
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -96,5 +96,152 @@ fn pages_arg_parse_page_number(
     } else {
         NonZeroUsize::from_str(value)
             .map_err(|_| ArgumentError::new(MessageKey::InvalidPageNumber, locale))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+    use typst_core::entities::document_format_options::{PageRange, PageRanges};
+
+    use crate::catalog::Locale;
+
+    use super::super::args::HtmlSerialization;
+    use super::super::intent::compile_intent;
+    use super::super::test_support::compile_args_for;
+    use super::super::{localized_command, Args};
+
+    fn single_page_ranges(n: usize) -> PageRanges {
+        let p = std::num::NonZeroUsize::new(n).unwrap();
+        PageRanges::new(vec![PageRange { start: Some(p), end: Some(p) }])
+    }
+
+    #[test]
+    fn p1468_pages_absent_is_none_in_args_and_intent() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ"]);
+        assert_eq!(compile.pages, None);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(intent.pages, None);
+    }
+
+    #[test]
+    fn p1468_pages_single_token_parses_single_page_range() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(intent.pages, Some(single_page_ranges(3)));
+    }
+
+    #[test]
+    fn p1468_pages_closed_range_parses_start_and_end() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=2-5"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(
+            intent.pages,
+            Some(PageRanges::new(vec![PageRange {
+                start: Some(std::num::NonZeroUsize::new(2).unwrap()),
+                end: Some(std::num::NonZeroUsize::new(5).unwrap()),
+            }]))
+        );
+    }
+
+    #[test]
+    fn p1468_pages_open_at_end_parses_start_only() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3-"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(
+            intent.pages,
+            Some(PageRanges::new(vec![PageRange {
+                start: Some(std::num::NonZeroUsize::new(3).unwrap()),
+                end: None,
+            }]))
+        );
+    }
+
+    #[test]
+    fn p1468_pages_open_at_start_parses_end_only() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=-2"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(
+            intent.pages,
+            Some(PageRanges::new(vec![PageRange {
+                start: None,
+                end: Some(std::num::NonZeroUsize::new(2).unwrap()),
+            }]))
+        );
+    }
+
+    #[test]
+    fn p1468_pages_multiple_tokens_with_space_are_trimmed() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=1, 2"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(
+            intent.pages,
+            Some(PageRanges::new(vec![
+                PageRange {
+                    start: Some(std::num::NonZeroUsize::new(1).unwrap()),
+                    end: Some(std::num::NonZeroUsize::new(1).unwrap()),
+                },
+                PageRange {
+                    start: Some(std::num::NonZeroUsize::new(2).unwrap()),
+                    end: Some(std::num::NonZeroUsize::new(2).unwrap()),
+                },
+            ]))
+        );
+    }
+
+    #[test]
+    fn p1468_pages_compile_watch_and_alias_all_accept_the_flag() {
+        for command in ["compile", "watch", "w"] {
+            let compile = compile_args_for(&["typst", command, "in.typ", "--pages=2"]);
+            assert!(compile.pages.is_some(), "{command}");
+            let intent =
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            assert_eq!(intent.pages, Some(single_page_ranges(2)), "{command}");
+        }
+    }
+
+    #[test]
+    fn p1468_pages_seven_schema_negatives_use_cli_specific_messages() {
+        let cases = [
+            ("", "page range must not be empty"),
+            ("1--3", "page range must have a single hyphen"),
+            ("-", "page range must have start or end"),
+            ("abc", "not a valid page number"),
+            ("0", "page numbers start at one"),
+            // Mensagem CLI-only, DIFERENTE da versão documental
+            // ("start of page range cannot be larger than end") —
+            // `shell/cli.md` P1468 confirma que são dois pontos de
+            // validação distintos, não o mesmo texto reaproveitado.
+            ("3-1", "page range must end at a page after the start"),
+        ];
+
+        for (token, expected) in cases {
+            let argv = ["typst", "compile", "in.typ", &format!("--pages={token}")];
+            let error = Args::try_parse_from(argv)
+                .expect_err(&format!("token {token:?} deveria falhar"));
+            assert!(
+                error.to_string().contains(expected),
+                "token {token:?}: esperava {expected:?}; erro: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn adr0133_pages_errors_follow_the_locale_of_the_command() {
+        let message = |locale: Locale| {
+            localized_command(locale)
+                .try_get_matches_from(["typst", "compile", "in.typ", "--pages=0"])
+                .expect_err("page 0 is rejected")
+                .to_string()
+        };
+        assert!(message(Locale::En).contains("page numbers start at one"), "{}", message(Locale::En));
+        let pt = message(Locale::PtBr);
+        assert!(pt.contains("invalid value '0' for '--pages <PAGES>'"), "{pt}");
+        assert!(pt.contains("os números de página começam em um"), "{pt}");
+        assert!(localized_command(Locale::PtBr)
+            .try_get_matches_from(["typst", "watch", "in.typ", "--pages=3-1"])
+            .expect_err("reversed range is rejected")
+            .to_string()
+            .contains("invalid value '3-1'"));
     }
 }

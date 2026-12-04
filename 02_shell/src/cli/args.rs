@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/args.md
-//! @prompt-hash 07881a01
+//! @prompt-hash 31c3e77c
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -437,4 +437,321 @@ pub enum EvalFormat {
     Json,
     Yaml,
     Raw,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use clap::Parser;
+
+    use crate::catalog::Locale;
+
+    use super::super::intent::compile_intent;
+    use super::super::{Args, Command};
+    use super::{resolve_features, EvalFormat, HtmlSerialization, QueryFormat, ENV_PATH_SEP};
+
+    fn parsed_pretty(command: &str, spelling: Option<&str>) -> Option<bool> {
+        let mut argv = vec!["typst", command, "p1360.typ"];
+        if let Some(spelling) = spelling {
+            argv.push(spelling);
+        }
+        let parsed =
+            Args::try_parse_from(argv).expect("P1360 accepted spelling must parse");
+        match parsed.command {
+            Command::Compile(args) => args.compile.pretty,
+            Command::Watch(args) => args.compile.pretty,
+            _ => panic!("P1360 test selected an unexpected command"),
+        }
+    }
+
+    #[test]
+    fn p1360_ab_parser_tri_state_compile_watch_and_w() {
+        for command in ["compile", "watch", "w"] {
+            assert_eq!(parsed_pretty(command, None), None, "{command}: absent");
+            assert_eq!(
+                parsed_pretty(command, Some("--pretty")),
+                Some(true),
+                "{command}: bare"
+            );
+            assert_eq!(
+                parsed_pretty(command, Some("--pretty=true")),
+                Some(true),
+                "{command}: true"
+            );
+            assert_eq!(
+                parsed_pretty(command, Some("--pretty=false")),
+                Some(false),
+                "{command}: false"
+            );
+        }
+    }
+
+    #[test]
+    fn p1360_ab_parser_separates_positional_and_rejects_invalid_booleans() {
+        for command in ["compile", "watch", "w"] {
+            let separate = Args::try_parse_from([
+                "typst",
+                command,
+                "p1360.typ",
+                "--pretty",
+                "false",
+            ])
+            .expect(
+                "the token after bare --pretty remains available to positional parsing",
+            );
+            let compile = match separate.command {
+                Command::Compile(args) => args.compile,
+                Command::Watch(args) => args.compile,
+                _ => panic!("P1360 test selected an unexpected command"),
+            };
+            assert_eq!(compile.pretty, Some(true), "{command}: bare --pretty");
+            assert_eq!(
+                compile.output,
+                Some(PathBuf::from("false")),
+                "{command}: the separated token must be the output positional"
+            );
+
+            for invalid in ["--pretty=maybe", "--pretty="] {
+                let error =
+                    Args::try_parse_from(["typst", command, "p1360.typ", invalid])
+                        .expect_err("an invalid explicit boolean must be rejected");
+                assert_eq!(error.exit_code(), 2);
+                let message = error.to_string();
+                assert!(message.contains("--pretty"));
+                if invalid.ends_with("maybe") {
+                    assert!(message.contains("maybe"));
+                }
+                assert!(
+                    message.contains("true") && message.contains("false"),
+                    "diagnostic must expose the boolean domain: {message}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn p1500_empty_slots_preserve_nonempty_order_and_duplicates() {
+        let first = "p1500-first-font-dir";
+        let second = "p1500-second-font-dir";
+        let delimited = format!("{first}{ENV_PATH_SEP}{second}{ENV_PATH_SEP}");
+        let parsed = Args::try_parse_from([
+            "typst",
+            "compile",
+            "p1500.typ",
+            "--font-path",
+            "",
+            "--font-path",
+            delimited.as_str(),
+            "--font-path",
+            first,
+            "--font-path=",
+        ])
+        .expect("P1500: tokens vazios devem parsear");
+        let Command::Compile(args) = parsed.command else {
+            panic!("P1500: compile esperado");
+        };
+        let intent =
+            compile_intent(args.compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(
+            intent.font_paths,
+            vec![PathBuf::from(first), PathBuf::from(second), PathBuf::from(first)]
+        );
+    }
+
+    #[test]
+    fn p1293_c_html_serialization_compile_only_e_default_crystalline() {
+        let omitted = Args::try_parse_from(["typst", "compile", "in.typ"])
+            .expect("default deve parsear");
+        let explicit = Args::try_parse_from([
+            "typst",
+            "compile",
+            "in.typ",
+            "--html-serialization",
+            "vanilla",
+        ])
+        .expect("vanilla deve parsear");
+
+        let Command::Compile(omitted) = omitted.command else { panic!() };
+        let Command::Compile(explicit) = explicit.command else { panic!() };
+        assert_eq!(omitted.html_serialization, HtmlSerialization::Crystalline);
+        assert_eq!(explicit.html_serialization, HtmlSerialization::Vanilla);
+        assert!(Args::try_parse_from([
+            "typst",
+            "compile",
+            "in.typ",
+            "--html-serialization",
+            "other",
+        ])
+        .is_err());
+        assert!(Args::try_parse_from([
+            "typst",
+            "watch",
+            "in.typ",
+            "--html-serialization",
+            "vanilla",
+        ])
+        .is_err());
+        assert!(Args::try_parse_from([
+            "typst",
+            "eval",
+            "1",
+            "--html-serialization",
+            "vanilla",
+        ])
+        .is_err());
+    }
+
+    #[test]
+    fn p1140_6_no_pdf_tags_pertence_a_compile_e_watch() {
+        for command in ["compile", "watch", "w"] {
+            let args =
+                Args::try_parse_from(["typst", command, "in.typ", "--no-pdf-tags"])
+                    .expect("flag deve ser aceite");
+            let compile = match args.command {
+                Command::Compile(args) => args.compile,
+                Command::Watch(args) => args.compile,
+                _ => panic!("comando inesperado"),
+            };
+            assert!(compile.no_pdf_tags);
+            assert!(!compile.compact, "eixos devem permanecer independentes");
+        }
+    }
+
+    #[test]
+    fn p1359_pdf_tagged_tristate_parseia_e_chega_ao_compile_intent() {
+        let cases = [
+            (vec!["typst", "compile", "in.typ", "--pdf-tagged"], Some(true)),
+            (vec!["typst", "compile", "in.typ", "--pdf-tagged=true"], Some(true)),
+            (vec!["typst", "compile", "in.typ", "--pdf-tagged=false"], Some(false)),
+            (vec!["typst", "compile", "in.typ"], None),
+            (vec!["typst", "watch", "in.typ", "--pdf-tagged"], Some(true)),
+            (vec!["typst", "watch", "in.typ", "--pdf-tagged=false"], Some(false)),
+            (vec!["typst", "w", "in.typ", "--pdf-tagged=true"], Some(true)),
+        ];
+
+        for (argv, expected) in cases {
+            let parsed = Args::try_parse_from(argv).expect("forma P1359 deve parsear");
+            let compile = match parsed.command {
+                Command::Compile(args) => args.compile,
+                Command::Watch(args) => args.compile,
+                _ => panic!("comando compile/watch esperado"),
+            };
+            assert_eq!(compile.pdf_tagged, expected);
+            let intent =
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            assert_eq!(intent.pdf_tagged, expected);
+        }
+    }
+
+    #[test]
+    fn p1359_pdf_tagged_exige_equals_e_bool_valido() {
+        let cases = [
+            (
+                vec!["typst", "compile", "in.typ", "out.pdf", "--pdf-tagged", "false"],
+                "unexpected argument 'false'",
+            ),
+            (
+                vec!["typst", "compile", "in.typ", "--pdf-tagged=maybe"],
+                "invalid value 'maybe'",
+            ),
+            (
+                vec!["typst", "compile", "in.typ", "out.pdf", "--pdf-tagged="],
+                "a value is required",
+            ),
+        ];
+
+        for (argv, expected) in cases {
+            let error =
+                Args::try_parse_from(argv).expect_err("forma inválida deve falhar");
+            assert!(
+                error.to_string().contains(expected),
+                "esperava {expected:?}; erro: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn p1285_eval_e_query_aceitam_yaml_com_variantes_distintas() {
+        let eval =
+            Args::try_parse_from(["typst", "eval", "sys.version", "--format", "yaml"])
+                .expect("eval --format yaml deve ser aceite");
+        let Command::Eval(eval) = eval.command else {
+            panic!("comando eval esperado");
+        };
+        assert!(matches!(eval.format, EvalFormat::Yaml));
+
+        let query =
+            Args::try_parse_from(["typst", "query", "-", "metadata", "--format", "yaml"])
+                .expect("query --format yaml deve ser aceite");
+        let Command::Query(query) = query.command else {
+            panic!("comando query esperado");
+        };
+        assert!(matches!(query.format, QueryFormat::Yaml));
+    }
+
+    #[test]
+    fn p1401_eval_in_transporta_path_e_hifen() {
+        for input in ["doc.typ", "-"] {
+            let parsed = Args::try_parse_from([
+                "typst",
+                "eval",
+                "query(heading).len()",
+                "--in",
+                input,
+            ])
+            .expect("eval --in deve parsear");
+            let Command::Eval(eval) = parsed.command else {
+                panic!("eval esperado");
+            };
+            assert_eq!(eval.input.as_deref(), Some(Path::new(input)));
+        }
+    }
+
+    #[test]
+    fn p1484_bundle_cli_compile_watch_eval_e_combinacoes() {
+        use typst_core::entities::compiler_features::Feature;
+        for command in ["compile", "watch"] {
+            let parsed = Args::try_parse_from([
+                "typst",
+                command,
+                "in.typ",
+                "--features",
+                "html,bundle,a11y-extras,bundle",
+            ])
+            .expect("features combinadas devem parsear");
+            let args = match parsed.command {
+                Command::Compile(args) => args.compile,
+                Command::Watch(args) => args.compile,
+                _ => panic!("compile/watch esperado"),
+            };
+            let intent =
+                compile_intent(args, HtmlSerialization::Crystalline, false, None, Locale::En);
+            assert!(intent.features.contains(Feature::Bundle), "{command}");
+            assert!(intent.features.contains(Feature::Html), "{command}");
+            assert!(intent.features.contains(Feature::A11yExtras), "{command}");
+        }
+        let parsed = Args::try_parse_from([
+            "typst",
+            "eval",
+            "type(asset)",
+            "--features",
+            "bundle",
+        ])
+        .expect("eval --features bundle deve parsear");
+        let Command::Eval(args) = parsed.command else { panic!("eval esperado") };
+        let features = resolve_features(&args.features);
+        assert!(features.contains(Feature::Bundle));
+        assert!(!features.contains(Feature::Html));
+        assert!(!features.contains(Feature::A11yExtras));
+        assert!(!resolve_features(&[]).contains(Feature::Bundle));
+        assert!(Args::try_parse_from([
+            "typst",
+            "eval",
+            "type(asset)",
+            "--features",
+            "unknown",
+        ])
+        .is_err());
+    }
 }

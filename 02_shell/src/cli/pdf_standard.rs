@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/pdf_standard.md
-//! @prompt-hash 4811d45a
+//! @prompt-hash 4af796a8
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -75,6 +75,85 @@ impl From<PdfStandardArg> for PdfStandard {
             PdfStandardArg::A4f => PdfStandard::A4f,
             PdfStandardArg::A4e => PdfStandard::A4e,
             PdfStandardArg::Ua1 => PdfStandard::Ua1,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+    use typst_core::entities::document_format_options::PdfStandard;
+
+    use crate::catalog::Locale;
+
+    use super::super::args::HtmlSerialization;
+    use super::super::intent::compile_intent;
+    use super::super::test_support::compile_args_for;
+    use super::super::Args;
+
+    #[test]
+    fn p1469_pdf_standard_absent_is_empty_in_args_and_intent() {
+        let compile = compile_args_for(&["typst", "compile", "in.typ"]);
+        assert!(compile.pdf_standard.is_empty());
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert!(intent.pdf_standard.is_empty());
+    }
+
+    #[test]
+    fn p1469_pdf_standard_single_name_parses_to_one_element() {
+        let compile =
+            compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b"]);
+        assert_eq!(compile.pdf_standard.len(), 1);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b]);
+    }
+
+    #[test]
+    fn p1469_pdf_standard_multiple_names_comma_separated_parses_in_order() {
+        let compile =
+            compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b,ua-1"]);
+        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b, PdfStandard::Ua1]);
+    }
+
+    #[test]
+    fn p1469_pdf_standard_all_seventeen_names_are_individually_valid_clap_values() {
+        for name in [
+            "1.4", "1.5", "1.6", "1.7", "2.0", "a-1b", "a-1a", "a-2b", "a-2u", "a-2a",
+            "a-3b", "a-3u", "a-3a", "a-4", "a-4f", "a-4e", "ua-1",
+        ] {
+            let argv = ["typst", "compile", "in.typ", &format!("--pdf-standard={name}")];
+            Args::try_parse_from(argv)
+                .unwrap_or_else(|e| panic!("nome {name:?} deveria parsear: {e}"));
+        }
+    }
+
+    #[test]
+    fn p1469_pdf_standard_invalid_name_uses_clap_native_message_with_possible_values() {
+        let error =
+            Args::try_parse_from(["typst", "compile", "in.typ", "--pdf-standard=3.0"])
+                .expect_err("nome inválido deve falhar");
+        let rendered = error.to_string();
+        assert!(
+            rendered.contains("invalid value '3.0'"),
+            "erro deve nomear o valor inválido (mensagem nativa do clap): {rendered}"
+        );
+        assert!(
+            rendered.contains("possible values"),
+            "erro deve listar os valores possíveis (comportamento nativo do clap, \
+             não replicado manualmente): {rendered}"
+        );
+    }
+
+    #[test]
+    fn p1469_pdf_standard_compile_watch_and_alias_all_accept_the_flag() {
+        for command in ["compile", "watch", "w"] {
+            let compile =
+                compile_args_for(&["typst", command, "in.typ", "--pdf-standard=a-4"]);
+            assert_eq!(compile.pdf_standard.len(), 1, "{command}");
+            let intent =
+                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            assert_eq!(intent.pdf_standard, vec![PdfStandard::A4], "{command}");
         }
     }
 }

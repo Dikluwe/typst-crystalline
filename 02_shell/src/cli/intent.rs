@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/intent.md
-//! @prompt-hash 15a68b4d
+//! @prompt-hash 19f57744
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -494,5 +494,20 @@ mod warnings_cli_hint_tests {
         query.field = None;
         query.input = PathBuf::from("pasta Ω/a b.typ");
         assert_eq!(hint_text(&query), "use `typst eval 'query(heading.where(body: [it'\\''s Ω]))' --in pasta Ω/a b.typ` instead");
+    }
+
+    #[test]
+    fn p1137_cert_flag_vence_env_e_env_e_fallback() {
+        assert_eq!(
+            resolve_cert_path(
+                Some(PathBuf::from("flag.pem")),
+                Some(OsString::from("env.pem")),
+            ),
+            Some(PathBuf::from("flag.pem")),
+        );
+        assert_eq!(
+            resolve_cert_path(None, Some(OsString::from("env.pem"))),
+            Some(PathBuf::from("env.pem")),
+        );
     }
 }

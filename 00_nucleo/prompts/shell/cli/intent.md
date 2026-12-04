@@ -1,5 +1,5 @@
 # L0 — Shell CLI intent carriers and argument translation
-Hash do Código: b1924305
+Hash do Código: 3324017b
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/intent.rs`
@@ -98,3 +98,7 @@ remain unchanged. Use only received data and pure utilities.
 Owner of `02_shell/src/cli/intent.rs`, split from `00_nucleo/prompts/shell/cli.md` with no behavior change; every intent type and `query_deprecation_hint` stay reachable at `typst_shell::cli::`.
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Test placement (ADR-0109)
+
+The test of `--cert` resolution (`resolve_cert_path`) now lives in the existing inline `#[cfg(test)] mod tests` of `02_shell/src/cli/intent.rs`. Approved on 2026-12-03 (“Agora o 3”).

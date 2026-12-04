@@ -1,5 +1,5 @@
 # L0 — Shell CLI parsing and semantic serialization
-Hash do Código: b2d1e262
+Hash do Código: 321f7dd5
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli.rs`
@@ -225,3 +225,7 @@ Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-01
 `--pages` value errors follow the locale. `parse()` reads `--locale <v>` / `--locale=<v>` from the raw arguments (last wins, `--` stops), then `TYPST_LOCALE`, then English, and builds the parsing command with `localized_command(locale)`: the `--pages` argument of every subcommand that has it gets a value parser closure capturing that locale, with no global state. Only our message part is localized; clap's wrapper (`invalid value '0' for '--pages <PAGES>':`), help, usage and completions stay English, and `command()` (help and completions) is unchanged. Help of the root and every subcommand and the bash, zsh and fish completions were compared before and after and are identical. An unknown locale value reads as English for the pre-scan and clap reports it as before.
 
 Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Test placement (ADR-0109)
+
+The tests of the root itself stay in `02_shell/src/cli.rs`: legacy-argument normalization, the locale pre-scan (`scan_locale`), the completion-shell domain and the argument-error stderr exit; the tests of the unit files moved to their owners, and the helper they share, `compile_args_for`, lives once in the `#[cfg(test)] pub(super) mod test_support` of `cli.rs`. Approved on 2026-12-03 (“Agora o 3”).

@@ -1,5 +1,5 @@
 # L0 — Shell CLI `--pdf-standard` argument values
-Hash do Código: c4753ab8
+Hash do Código: 1db8bec2
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/pdf_standard.rs`
@@ -25,3 +25,7 @@ This is a language/selection contract, not certification that every selected arc
 Owner of `02_shell/src/cli/pdf_standard.rs`, split from `00_nucleo/prompts/shell/cli.md` with no behavior change.
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Test placement (ADR-0109)
+
+The `--pdf-standard` tests now live in the inline `#[cfg(test)] mod tests` of `02_shell/src/cli/pdf_standard.rs`. Approved on 2026-12-03 (“Agora o 3”).
