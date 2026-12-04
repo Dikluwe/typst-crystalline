@@ -54,25 +54,25 @@ fn expected_found<T>(span: Span, accepted: &[&str], found: &Value) -> SourceResu
 /// first parameter not given when too few, otherwise an unexpected argument.
 fn arity_fail<T>(span: Span, given: usize, names: &[&str]) -> SourceResult<T> {
     match names.get(given) {
-        Some(name) => {
-            fail(span, MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())])
-        }
+        Some(name) => fail(
+            span,
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name((*name).into())],
+        ),
         None => fail(span, MessageKey::UnexpectedArgument, vec![]),
     }
 }
 
 /// The language's error for reading a counter outside `context`, with its hints.
 fn context_required(span: Span) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
-        span,
-        Message::new(MessageKey::ContextRequired, vec![]),
-    )
-    .with_hint(Message::new(MessageKey::TryWrappingInContext, vec![]))
-    .with_hint(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
+    vec![SourceDiagnostic::error(span, Message::new(MessageKey::ContextRequired, vec![]))
+        .with_hint(Message::new(MessageKey::TryWrappingInContext, vec![]))
+        .with_hint(Message::new(MessageKey::ContextShouldWrapDependents, vec![]))]
 }
 
 /// The types a counter key accepts, in the language's order.
-const COUNTER_KEY_TYPES: &[&str] = &["string", "label", "function", "location", "selector"];
+const COUNTER_KEY_TYPES: &[&str] =
+    &["string", "label", "function", "location", "selector"];
 
 /// `counter(selector)` → `Value::Counter`.
 pub fn native_counter(
@@ -183,14 +183,20 @@ pub fn counter_update(key: CounterKey, value: Value) -> SourceResult<Value> {
                             vec![],
                         )
                     }
-                    other => return expected_found(Span::detached(), &["integer"], &other),
+                    other => {
+                        return expected_found(Span::detached(), &["integer"], &other)
+                    }
                 }
             }
             CounterAction::Set(state)
         }
         Value::Func(func) => CounterAction::Func(func),
         other => {
-            return expected_found(Span::detached(), &["integer", "array", "function"], &other)
+            return expected_found(
+                Span::detached(),
+                &["integer", "array", "function"],
+                &other,
+            )
         }
     };
     Ok(Value::Content(Content::counter_update(key, action)))
@@ -277,7 +283,9 @@ fn native_counter_step_static(
     }
     let level = match level.unwrap_or(Value::Int(1)) {
         Value::Int(i) if i > 0 => NonZeroUsize::new(i as usize).unwrap(),
-        Value::Int(_) => return fail(args.span, MessageKey::NumberMustBePositive, vec![]),
+        Value::Int(_) => {
+            return fail(args.span, MessageKey::NumberMustBePositive, vec![])
+        }
         other => return expected_found(args.span, &["integer"], &other),
     };
     Ok(counter_step(counter.key, level))
@@ -339,9 +347,11 @@ fn native_counter_at_static(
         Value::Location(location) => {
             counter_at_location_owned(&counter, *location, ctx, scopes, engine, args.span)
         }
-        other => {
-            expected_found(args.span, &["label", "function", "location", "selector"], other)
-        }
+        other => expected_found(
+            args.span,
+            &["label", "function", "location", "selector"],
+            other,
+        ),
     }
 }
 
@@ -564,7 +574,10 @@ pub fn native_counter_display(
     super::expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [Value::Str(key)] => Ok(Value::Content(
-            crate::entities::content::Content::counter_display_callback(key.to_string(), None),
+            crate::entities::content::Content::counter_display_callback(
+                key.to_string(),
+                None,
+            ),
         )),
         [Value::Str(key), Value::Func(callback)] => Ok(Value::Content(
             crate::entities::content::Content::counter_display_callback(

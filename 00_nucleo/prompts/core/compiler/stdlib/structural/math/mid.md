@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/mid
-Hash do Código: f94df5a6
+Hash do Código: 5b5daad9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/mid.rs`

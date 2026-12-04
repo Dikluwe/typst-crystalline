@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/matrix
-Hash do Código: 43071bf8
+Hash do Código: 4771ee0f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/matrix.rs`

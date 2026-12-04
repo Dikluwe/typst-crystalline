@@ -216,11 +216,7 @@ mod circle_origin_tests {
     fn circle_origin_name_validation_still_precedes_radius() {
         let mut args = named(Value::Bool(true));
         args.named.insert("unrecognized".into(), Value::None);
-        assert_diagnostic(
-            args,
-            at(1),
-            "UnexpectedNamedArgument(unrecognized)",
-        );
+        assert_diagnostic(args, at(1), "UnexpectedNamedArgument(unrecognized)");
     }
 
     #[test]

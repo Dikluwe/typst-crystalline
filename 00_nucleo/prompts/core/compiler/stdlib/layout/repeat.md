@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/repeat — repeat
-Hash do Código: b3c33a1d
+Hash do Código: 36a2c19e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/repeat.rs`

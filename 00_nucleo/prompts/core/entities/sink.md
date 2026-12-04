@@ -1,5 +1,5 @@
 # Prompt L0 — Sink
-Hash do Código: 23ecf6d1
+Hash do Código: 778d8ba4
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/sink.rs`

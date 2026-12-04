@@ -1,5 +1,5 @@
 # L0 — Public math fraction integration controls
-Hash do Código: 3b0873d5
+Hash do Código: 5d05c5f4
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_public_controls.rs`

@@ -1,5 +1,5 @@
 # L0 — stdlib/color/mix
-Hash do Código: b8778ad6
+Hash do Código: 4ff2524e
 
 ## Ownership and evidence
 

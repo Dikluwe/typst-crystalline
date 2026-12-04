@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/state
-Hash do Código: e17771f6
+Hash do Código: c4636eb1
 
 ## Ownership and evidence
 

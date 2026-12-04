@@ -16,10 +16,10 @@ use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
 
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{key_diag, key_diags};
 use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::compiler::stdlib::{key_diag, key_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };

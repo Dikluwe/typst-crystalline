@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: 29e67399
+Hash do Código: a40a4363
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/page — page e geometria
-Hash do Código: eddc2313
+Hash do Código: 48dd4cfb
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/page.rs`

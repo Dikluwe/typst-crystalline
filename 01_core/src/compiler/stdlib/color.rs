@@ -16,6 +16,10 @@ use ecow::EcoString;
 use std::sync::Arc;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    arity_diags, found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
+};
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::color::{ColorSpaceError, SpotColor, SpotColorant};
 use crate::entities::file_id::FileId;
@@ -26,13 +30,8 @@ use crate::entities::scope::Scope;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
-use crate::compiler::stdlib::{
-    arity_diags, found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
-    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
-};
 use crate::entities::span::Span;
 use crate::entities::value::{Type, Value};
-
 
 mod alpha;
 mod arguments;
@@ -463,10 +462,7 @@ mod p1473_tests {
 
     #[test]
     fn p1473_color_spot_missing_fallback() {
-        assert_eq!(
-            expect_err_message(r#"color.spot("X")"#),
-            "MissingArgument(fallback)"
-        );
+        assert_eq!(expect_err_message(r#"color.spot("X")"#), "MissingArgument(fallback)");
     }
 
     #[test]
@@ -604,10 +600,7 @@ mod p1473_tests {
             expect_err_message(&format!("{a}.transparentize(20%)")),
             "SpotNoAlpha"
         );
-        assert_eq!(
-            expect_err_message(&format!("{a}.opacify(20%)")),
-            "SpotNoAlpha"
-        );
+        assert_eq!(expect_err_message(&format!("{a}.opacify(20%)")), "SpotNoAlpha");
         assert_eq!(
             expect_err_message(&format!("{a}.rotate(90deg)")),
             "CannotConvertProcessToSpot"

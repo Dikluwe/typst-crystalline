@@ -22,12 +22,8 @@ pub fn native_html_elem(
         [Value::Str(_), other] => {
             return Err(found_diags(args.span, &["content"], other))
         }
-        [other, ..] => {
-            return Err(found_diags(args.span, &["string"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "tag"))
-        }
+        [other, ..] => return Err(found_diags(args.span, &["string"], other)),
+        [] => return Err(missing_arg_diags(args.span, "tag")),
     };
     validate_name(&tag, "tag", args.span)?;
 
@@ -44,9 +40,7 @@ pub fn native_html_elem(
             }
             Some(attrs)
         }
-        Some(other) => {
-            return Err(found_diags(args.span, &["dictionary"], other))
-        }
+        Some(other) => return Err(found_diags(args.span, &["dictionary"], other)),
     };
 
     Ok(Value::Content(Content::HtmlElem(Arc::new(HtmlElem::new(

@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection
-Hash do Código: 73e28318
+Hash do Código: b5a9cdd0
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content.rs`

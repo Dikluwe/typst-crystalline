@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/str_transform — String transformations
-Hash do Código: ac233d2d
+Hash do Código: 09689d45
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/str_transform.rs`

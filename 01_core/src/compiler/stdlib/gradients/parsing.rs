@@ -26,9 +26,9 @@ pub(super) fn parse_relative_named(
     match args.named.get("relative") {
         None => Ok(None),
         Some(Value::Str(s)) => match s.as_str() {
-            "self"   => Ok(Some(RelativeTo::Self_)),
+            "self" => Ok(Some(RelativeTo::Self_)),
             "parent" => Ok(Some(RelativeTo::Parent)),
-            "auto"   => Ok(None),
+            "auto" => Ok(None),
             _ => Err(vec![expected_diag(Span::detached(), RELATIVE_VALUES)]),
         },
         Some(other) => Err(found_diags(Span::detached(), RELATIVE_VALUES, other)),
@@ -57,14 +57,14 @@ pub(super) fn parse_space_named(args: &Args, _fn_name: &str) -> SourceResult<Col
             _ => Err(vec![expected_diag(args.span, super::super::color::COLOR_SPACES)]),
         },
         Some(Value::Str(s)) => match s.as_str() {
-            "oklab"      => Ok(ColorSpace::Oklab),
-            "oklch"      => Ok(ColorSpace::Oklch),
-            "srgb"       => Ok(ColorSpace::Srgb),
-            "luma"       => Ok(ColorSpace::Luma),
+            "oklab" => Ok(ColorSpace::Oklab),
+            "oklch" => Ok(ColorSpace::Oklch),
+            "srgb" => Ok(ColorSpace::Srgb),
+            "luma" => Ok(ColorSpace::Luma),
             "linear-rgb" => Ok(ColorSpace::LinearRgb),
-            "hsl"        => Ok(ColorSpace::Hsl),
-            "hsv"        => Ok(ColorSpace::Hsv),
-            "cmyk"       => Ok(ColorSpace::Cmyk),
+            "hsl" => Ok(ColorSpace::Hsl),
+            "hsv" => Ok(ColorSpace::Hsv),
+            "cmyk" => Ok(ColorSpace::Cmyk),
             _ => Err(vec![found_diag(args.span, SPACE_VALUES, &Value::Str(s.clone()))]),
         },
         Some(other) => Err(found_diags(args.span, SPACE_VALUES, other)),
@@ -96,11 +96,9 @@ pub(super) fn convert_stops_to_space(
     args: &Args,
 ) -> SourceResult<()> {
     for stop in stops {
-        stop.color = stop
-            .color
-            .clone()
-            .to_space(space.clone())
-            .map_err(|error| super::super::color::color_space_diagnostic(args.span, error))?;
+        stop.color = stop.color.clone().to_space(space.clone()).map_err(|error| {
+            super::super::color::color_space_diagnostic(args.span, error)
+        })?;
     }
     Ok(())
 }
@@ -118,13 +116,17 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
             Value::Array(arr) if arr.len() == 2 => {
                 let c = match &arr[0] {
                     Value::Color(c) => c.clone(),
-                    other => return Err(found_diags(Span::detached(), &["color"], other)),
+                    other => {
+                        return Err(found_diags(Span::detached(), &["color"], other))
+                    }
                 };
                 let r = match &arr[1] {
                     Value::Ratio(r) => *r,
                     Value::Float(f) => Ratio(*f),
                     Value::Int(i64v) => Ratio(*i64v as f64),
-                    other => return Err(found_diags(Span::detached(), &["ratio"], other)),
+                    other => {
+                        return Err(found_diags(Span::detached(), &["ratio"], other))
+                    }
                 };
                 if r.0 < 0.0 || r.0 > 1.0 {
                     return Err(key_diags(
@@ -135,7 +137,13 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
                 }
                 GradientStop::new(c, r)
             }
-            other => return Err(vec![found_diag(Span::detached(), &["color", "array"], &other)]),
+            other => {
+                return Err(vec![found_diag(
+                    Span::detached(),
+                    &["color", "array"],
+                    other,
+                )])
+            }
         };
         stops.push(stop);
     }
@@ -151,7 +159,11 @@ pub(super) fn parse_stops(items: &[Value]) -> SourceResult<Vec<GradientStop>> {
         }
         let offsets: Vec<_> = stops.iter().map(|stop| stop.offset.unwrap().0).collect();
         if offsets.windows(2).any(|pair| pair[1] < pair[0]) {
-            return Err(vec![key_diag(Span::detached(), MessageKey::GradientOffsetsMonotonic, vec![])]);
+            return Err(vec![key_diag(
+                Span::detached(),
+                MessageKey::GradientOffsetsMonotonic,
+                vec![],
+            )]);
         }
         if offsets.first().copied() != Some(0.0) {
             return Err(vec![key_diag(

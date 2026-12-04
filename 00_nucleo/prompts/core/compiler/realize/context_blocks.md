@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_blocks
-Hash do Código: 0d0145c9
+Hash do Código: 2d3eac9b
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_blocks.rs`

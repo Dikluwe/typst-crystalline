@@ -17,9 +17,11 @@
 //! - `pdf.artifact(body, kind:)` preserva o corpo e transporta uma das
 //!   12 classes de artefacto até à marcação do stream PDF.
 
-#[cfg(test)]
-use crate::entities::source_result::described;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diags, key_diags, message_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::compiler_features::{Feature, Features};
 use crate::entities::content::Content;
@@ -28,10 +30,8 @@ use crate::entities::elements::pdf_attach::{AttachedFileRelationship, PdfAttachE
 use crate::entities::elements::table_cell::{TableCellKind, TableHeaderScope};
 use crate::entities::file_id::FileId;
 use crate::entities::func::{FormatElementKind, Func, NativeFunc};
-use crate::compiler::stdlib::{
-    expected_diag, message_diags, found_diags, key_diags, missing_arg_diags,
-    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
-};
+#[cfg(test)]
+use crate::entities::source_result::described;
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -98,9 +98,7 @@ pub(crate) fn native_pdf_table_summary(
     let summary = match args.named.get("summary") {
         None => None,
         Some(Value::Str(value)) => Some(value.clone()),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["string"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["string"], other)),
     };
     let Some(table) = args.items.first() else {
         return Err(missing_arg_diags(Span::detached(), "table"));
@@ -133,24 +131,22 @@ pub(crate) fn native_pdf_header_cell(
             if *value > 0 && *value <= u32::MAX as i64 {
                 *value as u32
             } else {
-                return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
+                return Err(key_diags(
+                    Span::detached(),
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                ));
             }
         }
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["integer"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["integer"], other)),
     };
     let scope = match args.named.get("scope") {
         None => TableHeaderScope::Column,
         Some(Value::Str(value)) if value.as_str() == "both" => TableHeaderScope::Both,
         Some(Value::Str(value)) if value.as_str() == "column" => TableHeaderScope::Column,
         Some(Value::Str(value)) if value.as_str() == "row" => TableHeaderScope::Row,
-        Some(Value::Str(_)) => {
-            return Err(vec![expected_diag(Span::detached(), SCOPES)])
-        }
-        Some(other) => {
-            return Err(found_diags(Span::detached(), SCOPES, other))
-        }
+        Some(Value::Str(_)) => return Err(vec![expected_diag(Span::detached(), SCOPES)]),
+        Some(other) => return Err(found_diags(Span::detached(), SCOPES, other)),
     };
     let Some(value) = args.items.first() else {
         return Err(missing_arg_diags(Span::detached(), "cell"));
@@ -210,9 +206,7 @@ pub(crate) fn native_pdf_attach(
     }
     let data = match args.items.get(1) {
         Some(Value::Bytes(bytes)) => std::sync::Arc::new(bytes.as_slice().to_vec()),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["bytes"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["bytes"], other)),
         None => world
             .read_bytes(current_file, path.as_str())
             .map_err(|message| message_diags(args.span, message))?,
@@ -220,13 +214,10 @@ pub(crate) fn native_pdf_attach(
     let relationship = match args.named.get("relationship") {
         None | Some(Value::None) => None,
         Some(Value::Str(value)) => Some(
-            AttachedFileRelationship::parse(value).ok_or_else(|| {
-                vec![expected_diag(args.span, RELATIONSHIPS)]
-            })?,
+            AttachedFileRelationship::parse(value)
+                .ok_or_else(|| vec![expected_diag(args.span, RELATIONSHIPS)])?,
         ),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), RELATIONSHIPS, other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), RELATIONSHIPS, other)),
     };
     let mime_type = match args.named.get("mime-type") {
         None | Some(Value::None) => None,
@@ -401,8 +392,12 @@ mod tests_p826 {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
+            Err(crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            )))
         }
     }
 
@@ -685,7 +680,8 @@ mod p1471_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "pdf() em {features:?}: {errors:?}");
             assert_eq!(
-                described(&errors[0]), "CannotBeConstructedManually",
+                described(&errors[0]),
+                "CannotBeConstructedManually",
                 "pdf() em {features:?}"
             );
         }

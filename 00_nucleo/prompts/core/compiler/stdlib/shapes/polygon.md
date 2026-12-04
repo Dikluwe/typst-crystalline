@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/polygon
-Hash do Código: 81093186
+Hash do Código: 0cea0798
 
 ## Ownership and evidence
 

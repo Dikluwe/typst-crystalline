@@ -4,12 +4,12 @@
 //! @layer L1
 //! @updated 2026-08-23
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::expect_no_named;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::regex::Regex;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -28,7 +28,10 @@ pub fn native_regex(
             Ok(re) => Ok(Value::Regex(re)),
             Err(e) => Err(vec![SourceDiagnostic::error(
                 args.span,
-                Message::new(MessageKey::External, vec![MessageArg::External(e.text().to_string())]),
+                Message::new(
+                    MessageKey::External,
+                    vec![MessageArg::External(e.text().to_string())],
+                ),
             )]),
         },
         [other] => Err(vec![SourceDiagnostic::error(
@@ -43,7 +46,10 @@ pub fn native_regex(
         )]),
         [] => Err(vec![SourceDiagnostic::error(
             args.span,
-            Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("regex".into())]),
+            Message::new(
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name("regex".into())],
+            ),
         )]),
         _ => Err(vec![SourceDiagnostic::error(
             args.span,

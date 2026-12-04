@@ -381,10 +381,7 @@ fn resolved_frame_is_inserted_once_without_text_escape() {
     use typst_core::entities::html::HtmlFrameElem;
     let frame =
         Content::HtmlFrame(Arc::new(HtmlFrameElem { body: Content::text("frame") }));
-    assert_eq!(
-        export_html(&frame).unwrap_err().described(),
-        "HtmlFrameMustBeResolved"
-    );
+    assert_eq!(export_html(&frame).unwrap_err().described(), "HtmlFrameMustBeResolved");
     let calls = Cell::new(0);
     let resolver =
         |_: &HtmlFrameElem, _: &typst_core::entities::style_chain::StyleChain| {
@@ -431,11 +428,8 @@ fn semantic_table_preserves_header_spans_and_cell_escaping() {
         breakable: None,
         kind: TableCellKind::Auto,
     }));
-    let mut table = Content::table(
-        vec![TrackSizing::Auto, TrackSizing::Auto],
-        vec![],
-        vec![cell],
-    );
+    let mut table =
+        Content::table(vec![TrackSizing::Auto, TrackSizing::Auto], vec![], vec![cell]);
     let Content::Table(element) = &mut table else { unreachable!() };
     let element: &mut TableElem = Arc::make_mut(element);
     element.header =

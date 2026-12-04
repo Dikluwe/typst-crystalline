@@ -442,7 +442,11 @@ pub(super) fn textual_encoder_args(
             .iter()
             .find(|argument| argument.name.as_deref() == Some("value"))
         {
-            return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("value".into())])
+            return Err(vec![key_diag(
+                argument.span,
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name("value".into())],
+            )
             .with_hint(Message::new(
                 MessageKey::TryRemovingName,
                 vec![MessageArg::Name("value".into())],
@@ -452,7 +456,11 @@ pub(super) fn textual_encoder_args(
     };
     let argument = occurrences.remove(index);
     if toml && !matches!(argument.value, Value::Dict(_)) {
-        return Err(vec![found_diag(argument.value_span, &["dictionary"], &argument.value)]);
+        return Err(vec![found_diag(
+            argument.value_span,
+            &["dictionary"],
+            &argument.value,
+        )]);
     }
     let mut pretty = true;
     if allow_pretty {
@@ -461,7 +469,11 @@ pub(super) fn textual_encoder_args(
                 match &occurrence.value {
                     Value::Bool(value) => pretty = *value,
                     value => {
-                        return Err(vec![found_diag(occurrence.value_span, &["boolean"], &value)])
+                        return Err(vec![found_diag(
+                            occurrence.value_span,
+                            &["boolean"],
+                            value,
+                        )])
                     }
                 }
             }

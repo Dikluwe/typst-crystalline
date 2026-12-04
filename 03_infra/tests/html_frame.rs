@@ -43,11 +43,20 @@ fn compile(source_text: &str, features: Features) -> Result<String, String> {
     std::fs::write(dir.path().join("main.typ"), source_text).unwrap();
     let world = SystemWorld::new(dir.path(), "main.typ").unwrap();
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features_and_serialization(&world, &source, features, typst_infra::export::HtmlSerializationMode::Crystalline)
-        .0
-        .map_err(|errors| {
-            errors.iter().map(|error| error.message.debug_description()).collect::<Vec<_>>().join("\n")
-        })
+    compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        features,
+        typst_infra::export::HtmlSerializationMode::Crystalline,
+    )
+    .0
+    .map_err(|errors| {
+        errors
+            .iter()
+            .map(|error| error.message.debug_description())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
 }
 
 fn html(source: &str) -> String {
@@ -93,9 +102,7 @@ fn svg_projection(document: &str) -> (Vec<f64>, f64, f64, bool, bool) {
 #[test]
 fn p1424_html_feature_binding_e_assinatura_publica() {
     let off = compile("#html.frame([x])", Features::default()).unwrap_err();
-    assert!(
-        off.contains("HtmlExportRequiresFeatureFlag")
-    );
+    assert!(off.contains("HtmlExportRequiresFeatureFlag"));
 
     let repr = html("#repr(html.frame)");
     assert!(repr.contains("<body><p>frame</p></body>"), "repr inesperado: {repr}");
@@ -178,7 +185,8 @@ fn p1424_html_literal_sem_frame_e_unresolved_fail_closed() {
     let error = typst_infra::export::export_html(&unresolved)
         .expect_err("exporter sem resolvedor não pode omitir HtmlFrame");
     assert!(
-        error.message.key == typst_core::entities::source_result::MessageKey::HtmlFrameMustBeResolved,
+        error.message.key
+            == typst_core::entities::source_result::MessageKey::HtmlFrameMustBeResolved,
         "diagnóstico explícito ausente: {error:?}"
     );
 }

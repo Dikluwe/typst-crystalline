@@ -1,5 +1,5 @@
 # L0 — introspect/labelled
-Hash do Código: 44371e11
+Hash do Código: 53673a96
 
 ```text
 ```

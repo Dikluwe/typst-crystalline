@@ -31,9 +31,7 @@ pub(super) fn native_typed_html_raw(
         [] => None,
         [Value::Str(body)] => Some(Content::text(body.clone())),
         [other] => return type_error(args.span, &["string"], other),
-        [_, ..] => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [_, ..] => return Err(unexpected_arg_diags(args.span)),
     };
     let attrs = collect_typed_attrs(specific_attrs, args)?;
     Ok(Value::Content(Content::HtmlElem(Arc::new(HtmlElem::new(
@@ -56,9 +54,7 @@ pub(super) fn native_typed_html_impl(
         [] => None,
         [Value::Content(body)] => Some(body.clone()),
         [other] => return type_error(args.span, &["content"], other),
-        [_, ..] => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [_, ..] => return Err(unexpected_arg_diags(args.span)),
     };
 
     let attrs = collect_typed_attrs(specific_attrs, args)?;

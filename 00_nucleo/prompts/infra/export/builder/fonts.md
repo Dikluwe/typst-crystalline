@@ -1,5 +1,5 @@
 # L0 — builder/fonts
-Hash do Código: 983fa57e
+Hash do Código: f0189d4b
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/fonts.rs`

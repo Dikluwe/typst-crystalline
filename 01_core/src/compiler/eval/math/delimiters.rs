@@ -128,7 +128,11 @@ pub(super) fn apply_syntax_vec_option(
         }
         "align" => {
             let Value::Align(value) = value else {
-                return Err(vec![found_name_diag(span, &["alignment"], type_name(value))]);
+                return Err(vec![found_name_diag(
+                    span,
+                    &["alignment"],
+                    type_name(value),
+                )]);
             };
             let Some(horizontal) = value.h.filter(|_| value.v.is_none()) else {
                 return Err(key_diags(

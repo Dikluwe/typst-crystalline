@@ -30,9 +30,8 @@ pub(super) fn dispatch_math_attachment(
             for arg in call.args().items() {
                 match arg {
                     Arg::Pos(e) => pos_args.push(e),
-                    Arg::Named(n) => {
-                        errors.push(unexpected_named_diag(n.name().span(), n.name().as_str()))
-                    }
+                    Arg::Named(n) => errors
+                        .push(unexpected_named_diag(n.name().span(), n.name().as_str())),
                     Arg::Spread(_) => {}
                 }
             }
@@ -98,9 +97,8 @@ pub(super) fn dispatch_math_attachment(
                     // **P992b** — named arg desconhecido é erro
                     // (`unexpected argument: foo`, vanilla medido) —
                     // antes `_ => {}` silencioso.
-                    Arg::Named(n) => {
-                        errors.push(unexpected_named_diag(n.name().span(), n.name().as_str()))
-                    }
+                    Arg::Named(n) => errors
+                        .push(unexpected_named_diag(n.name().span(), n.name().as_str())),
                     Arg::Spread(_) => {}
                 }
             }

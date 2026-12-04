@@ -4,12 +4,12 @@
 //! @layer L1
 //! @updated 2026-08-24
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::bytes::Bytes;
 use crate::entities::file_id::FileId;
 use crate::entities::func::{Func, FuncRepr};
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -132,9 +132,7 @@ fn unary(args: &Args) -> Result<i64, Vec<SourceDiagnostic>> {
     match args.items.as_slice() {
         [Value::Int(value)] => Ok(*value),
         [] => Err(missing(args, "self")),
-        [other] => {
-            Err(expected(args, &["integer"], other))
-        }
+        [other] => Err(expected(args, &["integer"], other)),
         _ => Err(unexpected(args)),
     }
 }
@@ -148,9 +146,7 @@ fn binary(args: &Args) -> Result<(i64, i64), Vec<SourceDiagnostic>> {
         [other, ..] if !matches!(other, Value::Int(_)) => {
             Err(expected(args, &["integer"], other))
         }
-        [Value::Int(_), other] => {
-            Err(expected(args, &["integer"], other))
-        }
+        [Value::Int(_), other] => Err(expected(args, &["integer"], other)),
         _ => Err(unexpected(args)),
     }
 }
@@ -195,14 +191,12 @@ fn shift_args(
     let logical = match args.named.get("logical") {
         None => false,
         Some(Value::Bool(value)) => *value,
-        Some(other) => {
-            return Err(expected(args, &["boolean"], other))
-        }
+        Some(other) => return Err(expected(args, &["boolean"], other)),
     };
     let positional = positional_view(args);
     let (value, shift) = binary(&positional)?;
-    let shift =
-        u32::try_from(shift).map_err(|_| error(args, MessageKey::NumberMustBeAtLeastZero, vec![]))?;
+    let shift = u32::try_from(shift)
+        .map_err(|_| error(args, MessageKey::NumberMustBeAtLeastZero, vec![]))?;
     Ok((value, shift, logical))
 }
 
@@ -258,9 +252,7 @@ native!(native_int_from_bytes, |args: &Args| {
     let bytes = match args.items.as_slice() {
         [Value::Bytes(bytes)] => bytes.as_slice(),
         [] => return Err(missing(args, "bytes")),
-        [other] => {
-            return Err(expected(args, &["bytes"], other))
-        }
+        [other] => return Err(expected(args, &["bytes"], other)),
         _ => return Err(unexpected(args)),
     };
     if bytes.len() > 8 {
@@ -272,9 +264,7 @@ native!(native_int_from_bytes, |args: &Args| {
     let signed = match args.named.get("signed") {
         None => true,
         Some(Value::Bool(value)) => *value,
-        Some(other) => {
-            return Err(expected(args, &["boolean"], other))
-        }
+        Some(other) => return Err(expected(args, &["boolean"], other)),
     };
     let order = endian(args)?;
     let mut buf = [0_u8; 8];
@@ -312,9 +302,7 @@ native!(native_int_to_bytes, |args: &Args| {
         None => 8,
         Some(Value::Int(value)) => usize::try_from(*value)
             .map_err(|_| error(args, MessageKey::NumberMustBeAtLeastZero, vec![]))?,
-        Some(other) => {
-            return Err(expected(args, &["integer"], other))
-        }
+        Some(other) => return Err(expected(args, &["integer"], other)),
     };
     let order = endian(args)?;
     let array = match order {

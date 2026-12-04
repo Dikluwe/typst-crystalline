@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/accent
-Hash do Código: 69f2b681
+Hash do Código: 16d3bff6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/selected-symbol-accent-call.toml sha256:c6ef1be7fbad9f9513c172b144b3dbe314ba24a6d4c8c09a26a9bca6c6f8b48b

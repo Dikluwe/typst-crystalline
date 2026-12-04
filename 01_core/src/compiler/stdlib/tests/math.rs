@@ -147,7 +147,10 @@ fn p1291_native_cancel_named_angle_cross_e_desconhecido() {
     unknown.named.insert("nope".into(), Value::Bool(true));
     let error = native_cancel(&mut ctx, &unknown, &null_world(), test_file_id())
         .expect_err("named desconhecido deve continuar rejeitado");
-    assert_eq!(crate::entities::source_result::described(&error[0]), "UnexpectedNamedArgument(nope)");
+    assert_eq!(
+        crate::entities::source_result::described(&error[0]),
+        "UnexpectedNamedArgument(nope)"
+    );
 }
 
 #[test]

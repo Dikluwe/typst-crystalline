@@ -469,7 +469,10 @@ impl<S: ImageSizer> ImageSizer for RecordingSizer<S> {
         source: &crate::entities::svg_image::SvgSource,
         families: Option<&crate::entities::font_list::FontList>,
         fallback: bool,
-    ) -> Result<crate::entities::svg_image::PreparedSvg, crate::entities::source_result::Message> {
+    ) -> Result<
+        crate::entities::svg_image::PreparedSvg,
+        crate::entities::source_result::Message,
+    > {
         self.journal.decline("image prepare_svg");
         self.inner.prepare_svg(data, source, families, fallback)
     }

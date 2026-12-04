@@ -1,5 +1,5 @@
 # L0 — compiler/introspect/from_tags/counter_updates
-Hash do Código: 755dce2c
+Hash do Código: 47ec5b71
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde

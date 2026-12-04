@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 88b9f599
+Hash do Código: e1789716
 
 
 

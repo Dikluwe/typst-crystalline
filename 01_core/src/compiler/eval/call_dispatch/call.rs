@@ -34,9 +34,9 @@ pub(super) fn resolve_callee<'a>(
             }
             if let Some(receiver) = cached_receiver.as_ref() {
                 let receiver = receiver.clone();
-                if let Some(error) = bindings::get_rule_callee_error(
-                    &receiver, access, false, ctx, engine,
-                ) {
+                if let Some(error) =
+                    bindings::get_rule_callee_error(&receiver, access, false, ctx, engine)
+                {
                     return Err(error);
                 }
             }
@@ -285,8 +285,14 @@ pub(in crate::compiler::eval) fn eval_func_call(
                             },
                         );
                     }
-                    let result = super::apply::apply_func(func, args, scopes, ctx, engine);
-                    return trace_call(result, Some(access.field().as_str()), call.span(), engine);
+                    let result =
+                        super::apply::apply_func(func, args, scopes, ctx, engine);
+                    return trace_call(
+                        result,
+                        Some(access.field().as_str()),
+                        call.span(),
+                        engine,
+                    );
                 }
                 if let Some(err) = bindings::field_callee_error(target, access) {
                     return Err(err);
@@ -392,10 +398,12 @@ mod call_once_tests {
             _current_file: FileId,
             path: &str,
         ) -> Result<Source, crate::entities::source_result::Message> {
-            self.files
-                .get(path)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
     }
 
@@ -461,7 +469,11 @@ mod call_once_tests {
             let expr = format!("({receiver}).__missing(panic(\"argument executed\"))");
             let (result, _) = eval_expression(&world, &expr);
             let errors = result.unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{expr}");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                message,
+                "{expr}"
+            );
             if receiver == "array" {
                 let source = Source::new_with_parser(
                     world.main(),
@@ -676,7 +688,10 @@ mod call_once_tests {
                     engine,
                 )
                 .unwrap_err();
-                assert_eq!(crate::entities::source_result::described(&errors[0]), expected);
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    expected
+                );
                 if !callable {
                     assert_eq!(errors[0].span, call.callee().span());
                 }
@@ -767,11 +782,17 @@ mod borrowed_len_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
+        fn include_source(
+            &self,
+            _: FileId,
+            path: &str,
+        ) -> Result<Source, crate::entities::source_result::Message> {
             if path == "rows.typ" {
                 Ok(self.module.clone())
             } else {
-                Err(crate::entities::source_result::Message::external(format!("missing fixture: {path}")))
+                Err(crate::entities::source_result::Message::external(format!(
+                    "missing fixture: {path}"
+                )))
             }
         }
     }
@@ -795,7 +816,11 @@ mod borrowed_len_tests {
         assert!(warnings.is_empty(), "{expression}: {warnings:?}");
         let errors = result.expect_err(expression);
         assert_eq!(errors.len(), 1, "{expression}: {errors:?}");
-        assert_eq!(crate::entities::source_result::described(&errors[0]), expected, "{expression}");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            expected,
+            "{expression}"
+        );
     }
 
     #[test]
@@ -973,11 +998,7 @@ mod borrowed_len_tests {
             "{let html=(1,2);html.len()}",
             "VariableFeatureNotEnabled(html, html)",
         );
-        error(
-            &world,
-            "asset.len()",
-            "VariableFeatureNotEnabled(asset, bundle)",
-        );
+        error(&world, "asset.len()", "VariableFeatureNotEnabled(asset, bundle)");
         check("{let asset=(1,2);asset.len()==2}");
     }
 
@@ -1005,11 +1026,7 @@ mod borrowed_len_tests {
         let world = LenWorld::new();
         error(&world, "{let a=(1,2);a.len(unused:1)}", "UnexpectedNamedArgument(unused)");
         assert_eq!(evaluate(&world, "{let a=(1,2);a.len()}"), Value::Int(2));
-        error(
-            &world,
-            "{let a=(1,2);a.len(panic(\"control\"))}",
-            "PanickedWith(control)",
-        );
+        error(&world, "{let a=(1,2);a.len(panic(\"control\"))}", "PanickedWith(control)");
         assert_eq!(evaluate(&world, "{let d=(:);d.len()}"), Value::Int(0));
     }
 }

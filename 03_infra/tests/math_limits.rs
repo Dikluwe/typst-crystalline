@@ -40,15 +40,20 @@ fn compile(source_text: &str) -> Result<String, String> {
     std::fs::write(dir.path().join("main.typ"), source_text).unwrap();
     let world = SystemWorld::new(dir.path(), "main.typ").unwrap();
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features_and_serialization(&world, &source, Features::html(), typst_infra::export::HtmlSerializationMode::Crystalline)
-        .0
-        .map_err(|errors| {
-            errors
-                .into_iter()
-                .map(|error| error.message.debug_description())
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
+    compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        Features::html(),
+        typst_infra::export::HtmlSerializationMode::Crystalline,
+    )
+    .0
+    .map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|error| error.message.debug_description())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
 }
 
 fn html(source: &str) -> String {

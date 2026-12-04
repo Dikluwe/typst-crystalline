@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/ty
-Hash do Código: e3bb0874
+Hash do Código: bcc51e74
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/ty.rs`

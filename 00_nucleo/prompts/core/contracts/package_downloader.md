@@ -1,5 +1,5 @@
 # L0 — Package download boundary
-Hash do Código: 5117b3d6
+Hash do Código: 0cb89600
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/contracts/package_downloader.rs`

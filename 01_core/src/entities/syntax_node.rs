@@ -84,7 +84,8 @@ mod tests {
 
     #[test]
     fn hint_on_error_node() {
-        let mut node = SyntaxNode::error(SyntaxError::new(m(MessageKey::UnclosedString)), "x");
+        let mut node =
+            SyntaxNode::error(SyntaxError::new(m(MessageKey::UnclosedString)), "x");
         node.hint(m(MessageKey::TryRemovingHash));
         assert_eq!(node.errors()[0].hints.len(), 1);
         assert_eq!(node.errors()[0].hints[0], m(MessageKey::TryRemovingHash));

@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/cbor
-Hash do Código: 082a5a09
+Hash do Código: 3e4acec7
 
 ## Ownership and evidence
 

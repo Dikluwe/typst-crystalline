@@ -40,7 +40,8 @@ pub fn process_png_for_pdf(raw_data: &[u8]) -> Result<PdfImagePayload, Message> 
             width,
             height,
             color_space: "/DeviceRGB",
-            rgb_data_compressed: compress_zlib(img.to_rgb8().as_raw()).map_err(library)?,
+            rgb_data_compressed: compress_zlib(img.to_rgb8().as_raw())
+                .map_err(library)?,
             alpha_data_compressed: None,
         });
     }
@@ -79,21 +80,20 @@ pub(in crate::export) fn decode_raster_image(
     if super::detect_image_format(raw_data) != super::ImageFormat::WebP {
         return image::load_from_memory(raw_data).map_err(library);
     }
-    let mut decoder = image_webp::WebPDecoder::new(std::io::Cursor::new(raw_data))
-        .map_err(library)?;
+    let mut decoder =
+        image_webp::WebPDecoder::new(std::io::Cursor::new(raw_data)).map_err(library)?;
     let mut limits = image::io::Limits::default();
     if let Some(maximum) = limits.max_alloc {
         decoder.set_memory_limit(usize::try_from(maximum).unwrap_or(usize::MAX));
     }
     let (width, height) = decoder.dimensions();
     let alpha = decoder.has_alpha();
-    let required =
-        decoder.output_buffer_size().ok_or_else(|| Message::plain(MessageKey::ImageWebpBufferTooLarge))?;
+    let required = decoder
+        .output_buffer_size()
+        .ok_or_else(|| Message::plain(MessageKey::ImageWebpBufferTooLarge))?;
     limits.reserve(required as u64).map_err(library)?;
     let mut pixels = Vec::new();
-    pixels
-        .try_reserve_exact(required)
-        .map_err(library)?;
+    pixels.try_reserve_exact(required).map_err(library)?;
     pixels.resize(required, 0);
     decoder.read_image(&mut pixels).map_err(library)?;
     if alpha {

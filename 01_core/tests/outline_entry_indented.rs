@@ -330,8 +330,12 @@ mod tests {
             Some(typst_core::entities::source_result::Message::new(
                 typst_core::entities::source_result::MessageKey::ExpectedFound,
                 vec![
-                    typst_core::entities::source_result::MessageArg::Types(vec!["length".into()]),
-                    typst_core::entities::source_result::MessageArg::Type("integer".into()),
+                    typst_core::entities::source_result::MessageArg::Types(vec![
+                        "length".into()
+                    ]),
+                    typst_core::entities::source_result::MessageArg::Type(
+                        "integer".into()
+                    ),
                 ],
             ))
         );

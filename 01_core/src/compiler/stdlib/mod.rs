@@ -115,8 +115,8 @@ pub use crate::compiler::stdlib::counter::{
     native_counter_step,
 };
 pub use crate::compiler::stdlib::label::native_label;
-pub(crate) use crate::compiler::stdlib::numbering::{numbering_level, numbering_text};
 pub use crate::compiler::stdlib::numbering::{native_numbering, realize_numbering};
+pub(crate) use crate::compiler::stdlib::numbering::{numbering_level, numbering_text};
 pub use crate::compiler::stdlib::panic::native_panic;
 pub use crate::compiler::stdlib::r#ref::native_ref;
 pub use crate::compiler::stdlib::state::{
@@ -141,7 +141,8 @@ pub(in crate::compiler) use layout::{
 pub(in crate::compiler) use shapes::frame as shape_frame;
 pub(in crate::compiler) use structural::lists as list_like;
 pub(in crate::compiler) use structural::{
-    declare_table, declared_table, insert_table_declarations, table_alignment, table_alignment_at,
+    declare_table, declared_table, insert_table_declarations, table_alignment,
+    table_alignment_at,
 };
 
 pub use crate::compiler::stdlib::structural::{
@@ -165,8 +166,9 @@ pub use crate::compiler::stdlib::text::{
 };
 // P387 (ADR-0111) — data import.
 pub(crate) use crate::compiler::stdlib::layout::{
-    declare_layout, declared_length, declared_outline, effective_layout, layout_given, with_given, extract_gutters, extract_stroke, grid_cell_fields, cell_stroke_value, stroke_sides, specified_stroke,
-    grid_field, grid_fields,
+    cell_stroke_value, declare_layout, declared_length, declared_outline,
+    effective_layout, extract_gutters, extract_stroke, grid_cell_fields, grid_field,
+    grid_fields, layout_given, specified_stroke, stroke_sides, with_given,
     GRID_PROPERTIES,
 };
 pub use crate::compiler::stdlib::layout::{
@@ -175,11 +177,11 @@ pub use crate::compiler::stdlib::layout::{
     native_linebreak, native_measure, native_pad, native_page, native_pagebreak,
     native_place, native_repeat, native_stack, native_stroke, native_v,
 };
+pub(in crate::compiler) use crate::compiler::stdlib::loading::not_valid_utf8_diags;
 pub use crate::compiler::stdlib::loading::{
     native_cbor, native_cbor_encode, native_csv, native_json, native_read, native_toml,
     native_xml, native_yaml,
 };
-pub(in crate::compiler) use crate::compiler::stdlib::loading::not_valid_utf8_diags;
 pub(crate) use crate::compiler::stdlib::loading::{
     native_json_encode, native_toml_encode, native_yaml_encode,
 };
@@ -253,12 +255,18 @@ pub(in crate::compiler) fn key_diags(
 }
 
 /// An error of an already keyed `message`.
-pub(in crate::compiler) fn message_diag(span: Span, message: Message) -> SourceDiagnostic {
+pub(in crate::compiler) fn message_diag(
+    span: Span,
+    message: Message,
+) -> SourceDiagnostic {
     SourceDiagnostic::error(span, message)
 }
 
 /// [`message_diag`] as the diagnostics list of a result.
-pub(in crate::compiler) fn message_diags(span: Span, message: Message) -> Vec<SourceDiagnostic> {
+pub(in crate::compiler) fn message_diags(
+    span: Span,
+    message: Message,
+) -> Vec<SourceDiagnostic> {
     vec![message_diag(span, message)]
 }
 
@@ -310,8 +318,9 @@ pub(in crate::compiler) fn found_length_diags(
 ) -> Vec<SourceDiagnostic> {
     let diagnostic = found_diag(span, accepted, found);
     vec![match found {
-        Value::Int(i) if accepted.contains(&"length") => diagnostic
-            .with_hint(Message::new(MessageKey::TryLengthUnit, vec![MessageArg::Int(*i)])),
+        Value::Int(i) if accepted.contains(&"length") => diagnostic.with_hint(
+            Message::new(MessageKey::TryLengthUnit, vec![MessageArg::Int(*i)]),
+        ),
         _ => diagnostic,
     }]
 }
@@ -330,7 +339,10 @@ pub(in crate::compiler) fn found_text_diag(
 }
 
 /// `expected {accepted}`.
-pub(in crate::compiler) fn expected_diag(span: Span, accepted: &[&str]) -> SourceDiagnostic {
+pub(in crate::compiler) fn expected_diag(
+    span: Span,
+    accepted: &[&str],
+) -> SourceDiagnostic {
     key_diag(span, MessageKey::Expected, vec![types_arg(accepted)])
 }
 
@@ -345,7 +357,10 @@ pub(in crate::compiler) fn unexpected_arg_diags(span: Span) -> Vec<SourceDiagnos
 }
 
 /// `unexpected argument: {name}`.
-pub(in crate::compiler) fn unexpected_named_diag(span: Span, name: &str) -> SourceDiagnostic {
+pub(in crate::compiler) fn unexpected_named_diag(
+    span: Span,
+    name: &str,
+) -> SourceDiagnostic {
     key_diag(
         span,
         MessageKey::UnexpectedNamedArgument,
@@ -367,12 +382,18 @@ pub(in crate::compiler) fn missing_arg_diag(span: Span, name: &str) -> SourceDia
 }
 
 /// [`missing_arg_diag`] as the diagnostics list of a result.
-pub(in crate::compiler) fn missing_arg_diags(span: Span, name: &str) -> Vec<SourceDiagnostic> {
+pub(in crate::compiler) fn missing_arg_diags(
+    span: Span,
+    name: &str,
+) -> Vec<SourceDiagnostic> {
     vec![missing_arg_diag(span, name)]
 }
 
 /// ``the argument `{name}` is positional`` with the hint ``try removing `{name}:` ``.
-pub(in crate::compiler) fn positional_named_diag(span: Span, name: &str) -> SourceDiagnostic {
+pub(in crate::compiler) fn positional_named_diag(
+    span: Span,
+    name: &str,
+) -> SourceDiagnostic {
     key_diag(span, MessageKey::PositionalNamed, vec![MessageArg::Name(name.to_string())])
         .with_hint(Message::new(
             MessageKey::TryRemovingName,
@@ -381,8 +402,15 @@ pub(in crate::compiler) fn positional_named_diag(span: Span, name: &str) -> Sour
 }
 
 /// `duplicate argument: {name}`.
-pub(in crate::compiler) fn duplicate_arg_diag(span: Span, name: &str) -> SourceDiagnostic {
-    key_diag(span, MessageKey::DuplicateArgument, vec![MessageArg::Name(name.to_string())])
+pub(in crate::compiler) fn duplicate_arg_diag(
+    span: Span,
+    name: &str,
+) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::DuplicateArgument,
+        vec![MessageArg::Name(name.to_string())],
+    )
 }
 
 /// Words the catalog quotes and joins with the locale's "and".
@@ -401,11 +429,7 @@ pub(in crate::compiler) fn unexpected_key_diag(
     if valid.is_empty() {
         return key_diag(span, MessageKey::UnexpectedKey, vec![key_arg]);
     }
-    key_diag(
-        span,
-        MessageKey::UnexpectedKeyValid,
-        vec![key_arg, quoted_and(valid)],
-    )
+    key_diag(span, MessageKey::UnexpectedKeyValid, vec![key_arg, quoted_and(valid)])
 }
 
 /// `unexpected key(s) {keys}, valid keys are {valid}`: the singular or the
@@ -427,7 +451,11 @@ pub(in crate::compiler) fn unexpected_keys_diag(
 
 /// Crystalline-only: ``negative values are not supported for `{name}` ``.
 pub(in crate::compiler) fn negative_diag(span: Span, name: &str) -> SourceDiagnostic {
-    key_diag(span, MessageKey::NegativeUnsupported, vec![MessageArg::Name(name.to_string())])
+    key_diag(
+        span,
+        MessageKey::NegativeUnsupported,
+        vec![MessageArg::Name(name.to_string())],
+    )
 }
 
 /// The language's error for a function that needs `context`, with its hints.

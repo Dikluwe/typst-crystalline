@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/html
-Hash do Código: b15397dd
+Hash do Código: 2eb79150
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/html.rs`

@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/vector
-Hash do Código: 345085cf
+Hash do Código: 4979c58c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/vector.rs`

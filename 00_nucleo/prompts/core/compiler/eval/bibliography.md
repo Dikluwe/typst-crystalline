@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bibliography
-Hash do Código: b0abc4d9
+Hash do Código: 191ee1fe
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bibliography.rs`

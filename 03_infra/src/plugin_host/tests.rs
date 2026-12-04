@@ -244,7 +244,10 @@ fn msg_01_modulo_sem_memory() {
 fn msg_02_wasm_invalido() {
     let garbage = b"\x00asm\x01\x00\x00\x00\xff\xff";
     let e = host().load(garbage).unwrap_err();
-    assert_eq!(e.message.key, typst_core::entities::source_result::MessageKey::FailedToLoadWasmModule);
+    assert_eq!(
+        e.message.key,
+        typst_core::entities::source_result::MessageKey::FailedToLoadWasmModule
+    );
 }
 
 #[test]
@@ -256,10 +259,7 @@ fn msg_03_param_nao_i32() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(
-        e.message.debug_description(),
-        "PluginParamNotI32(f)"
-    );
+    assert_eq!(e.message.debug_description(), "PluginParamNotI32(f)");
 }
 
 #[test]
@@ -271,10 +271,7 @@ fn msg_04_resultado_nao_um_i32() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(
-        e.message.debug_description(),
-        "PluginResultNotOneI32(f)"
-    );
+    assert_eq!(e.message.debug_description(), "PluginResultNotOneI32(f)");
 }
 
 #[test]
@@ -311,7 +308,10 @@ fn msg_06_trap() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(e.message.key, typst_core::entities::source_result::MessageKey::PluginPanicked);
+    assert_eq!(
+        e.message.key,
+        typst_core::entities::source_result::MessageKey::PluginPanicked
+    );
 }
 
 #[test]
@@ -375,10 +375,7 @@ fn msg_09_erro_nao_utf8() {
     let h = host();
     let id = h.load(&w.build()).unwrap();
     let e = h.call(id, "f", &[]).unwrap_err();
-    assert_eq!(
-        e.message.debug_description(),
-        "PluginErroredNoMessage"
-    );
+    assert_eq!(e.message.debug_description(), "PluginErroredNoMessage");
 }
 
 #[test]

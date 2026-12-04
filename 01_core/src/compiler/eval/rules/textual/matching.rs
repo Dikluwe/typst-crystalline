@@ -663,8 +663,8 @@ fn has_real_text(content: &Content) -> bool {
 #[cfg(test)]
 mod v16_whitespace_tests {
     use super::*;
-    use crate::entities::span::Span;
     use crate::entities::content::{LocatedContent, RealizedContent};
+    use crate::entities::span::Span;
     use crate::entities::{file_id::FileId, location::Location};
     fn carriers(body: Content) -> Vec<Content> {
         let span = Span::from_range(

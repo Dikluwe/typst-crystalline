@@ -31,14 +31,10 @@ pub fn native_pagebreak(
         match key.as_str() {
             "weak" => match value {
                 Value::Bool(b) => weak = *b,
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
             "to" => to = Some(extract_parity(value)?),
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 

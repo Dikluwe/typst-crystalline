@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/attach
-Hash do Código: 9c755868
+Hash do Código: 2af0e56f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/attach.rs`

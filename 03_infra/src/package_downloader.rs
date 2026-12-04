@@ -141,7 +141,9 @@ impl HttpPackageDownloader {
                 }
                 data
             }
-            Err(_) => return Err(Message::plain(MessageKey::FailedToDownloadPackageIndex)),
+            Err(_) => {
+                return Err(Message::plain(MessageKey::FailedToDownloadPackageIndex))
+            }
         };
 
         let latest = serde_json::from_slice::<Vec<serde_json::Value>>(&data)
@@ -293,7 +295,7 @@ mod tests {
     use std::net::{SocketAddr, TcpListener};
     use std::thread;
     use typst_core::entities::package_spec::{PackageSpec, PackageVersion};
-use typst_core::entities::source_result::{Message, MessageKey};
+    use typst_core::entities::source_result::{Message, MessageKey};
 
     #[test]
     fn package_url_format() {

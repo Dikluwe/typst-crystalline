@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/read
-Hash do Código: 70a743d9
+Hash do Código: 53f60c07
 
 ## Ownership and evidence
 

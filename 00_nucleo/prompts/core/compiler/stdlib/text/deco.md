@@ -1,5 +1,5 @@
 # L0 — stdlib/text/deco
-Hash do Código: 9c63be05
+Hash do Código: 584abf90
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/deco.rs`

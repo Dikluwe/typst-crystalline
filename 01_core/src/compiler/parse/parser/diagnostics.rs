@@ -28,10 +28,8 @@ impl Parser<'_> {
         for node in self.nodes.drain(from..to) {
             s.push_str(node.into_text().as_str());
         }
-        self.nodes.insert(
-            from,
-            SyntaxNode::error(SyntaxError::new(message), s.as_str()),
-        );
+        self.nodes
+            .insert(from, SyntaxNode::error(SyntaxError::new(message), s.as_str()));
     }
 
     /// Consume the given `kind` or produce an error.
@@ -58,7 +56,8 @@ impl Parser<'_> {
         kind: SyntaxKind,
     ) {
         if !self.eat_if(kind) {
-            self.nodes[open.0].convert_to_error(Message::plain(MessageKey::UnclosedDelimiter));
+            self.nodes[open.0]
+                .convert_to_error(Message::plain(MessageKey::UnclosedDelimiter));
         }
     }
 

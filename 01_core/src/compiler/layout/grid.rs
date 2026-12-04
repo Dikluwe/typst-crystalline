@@ -186,17 +186,19 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     e: &GridElem,
 ) {
     // Elements built outside the constructor carry one uniform gutter.
-    let legacy: Vec<_> =
-        e.gutter.map(|abs| crate::entities::rel::Rel { rel: 0.0, abs }).into_iter().collect();
+    let legacy: Vec<_> = e
+        .gutter
+        .map(|abs| crate::entities::rel::Rel { rel: 0.0, abs })
+        .into_iter()
+        .collect();
     let (column_gutter, row_gutter) = match &e.spec {
         Some(spec) => (spec.column_gutter.as_slice(), spec.row_gutter.as_slice()),
         None => (legacy.as_slice(), legacy.as_slice()),
     };
     // Children kept in document order carry their own row groups.
-    let ordered = e
-        .cells
-        .iter()
-        .any(|c| matches!(c.source_body(), Content::GridHeader(_) | Content::GridFooter(_)));
+    let ordered = e.cells.iter().any(|c| {
+        matches!(c.source_body(), Content::GridHeader(_) | Content::GridFooter(_))
+    });
     let mut header_groups = Vec::new();
     let mut footer_group = None;
     let mut positioned = Vec::new();
@@ -209,7 +211,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                     Content::GridFooter(footer) => Some(footer.repeat),
                     _ => None,
                 });
-                footer_group = repeat.filter(|_| footer_start < rows).map(|r| (footer_start, r));
+                footer_group =
+                    repeat.filter(|_| footer_start < rows).map(|r| (footer_start, r));
                 header_groups = groups;
                 positioned = placed.into_iter().map(positioned_cell).collect();
             }
@@ -339,9 +342,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             .as_ref()
             .is_some_and(|routes| routes.len() != combined_cells.len())
         {
-            self.layout_errors.push(
-                crate::entities::source_result::SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionMismatch, vec![])),
-            );
+            self.layout_errors
+                .push(crate::entities::source_result::SourceDiagnostic::error(
+                self.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::GridProjectionMismatch,
+                    vec![],
+                ),
+            ));
             self.cell_align = saved_cell_align;
             return;
         }
@@ -402,7 +410,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let column_gaps: Vec<f64> = (0..num_cols.saturating_sub(1))
             .map(|i| GridSpec::gutter_at(column_gutter, i, size, available_width))
             .collect();
-        let tracks_available = (available_width - column_gaps.iter().sum::<f64>()).max(0.0);
+        let tracks_available =
+            (available_width - column_gaps.iter().sum::<f64>()).max(0.0);
         let (resolved_widths, mut col_starts) =
             self.resolve_grid_columns(&cols, cells, measurement, tracks_available);
         let mut shift = 0.0;
@@ -410,7 +419,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             *start += shift;
             shift += column_gaps.get(index).copied().unwrap_or(0.0);
         }
-        let region_height = self.regions.current.height - self.page_config.margin.vertical();
+        let region_height =
+            self.regions.current.height - self.page_config.margin.vertical();
         let row_gaps: Vec<f64> = (0..row_tracks.len().max(cells.len()))
             .map(|i| GridSpec::gutter_at(row_gutter, i, size, region_height))
             .collect();
@@ -464,7 +474,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 Err(diagnostics) => {
                     self.layout_errors.extend(diagnostics);
                     self.cell_align = saved_cell_align;
-        self.grid_row_gaps = saved_row_gaps;
+                    self.grid_row_gaps = saved_row_gaps;
                     return;
                 }
             }
@@ -482,7 +492,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                             crate::entities::source_result::SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridCellSourceIndexOutside, vec![])),
                         );
                         self.cell_align = saved_cell_align;
-        self.grid_row_gaps = saved_row_gaps;
+                        self.grid_row_gaps = saved_row_gaps;
                         return;
                     };
                     route.clone()
@@ -515,16 +525,16 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 _ => {
                     let font = self.style.size.0;
                     let mut tallest: f64 = 0.0;
-                    for placed in placed_cells
-                        .iter()
-                        .filter(|p| p.row == row_idx && p.rowspan == 1)
+                    for placed in
+                        placed_cells.iter().filter(|p| p.row == row_idx && p.rowspan == 1)
                     {
                         let (body, own_inset) = match &placed.body {
                             Content::GridCell(cell) => (&cell.body, cell.inset),
                             other => (other, None),
                         };
                         let pad = own_inset.unwrap_or(inset);
-                        let last = (placed.col + placed.colspan.max(1) - 1).min(num_cols - 1);
+                        let last =
+                            (placed.col + placed.colspan.max(1) - 1).min(num_cols - 1);
                         let width = col_starts[last] + resolved_widths[last]
                             - col_starts[placed.col]
                             - pad.left.resolve_pt(font)
@@ -532,7 +542,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                         let (_, height) =
                             self.measure_content_constrained(body, width.max(0.0));
                         tallest = tallest.max(
-                            height + pad.top.resolve_pt(font) + pad.bottom.resolve_pt(font),
+                            height
+                                + pad.top.resolve_pt(font)
+                                + pad.bottom.resolve_pt(font),
                         );
                     }
                     tallest
@@ -564,7 +576,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             header_groups
         };
         let footer_group = footer_group.or_else(|| {
-            footer.and_then(|f| row_groups::footer_range(f, num_cols, num_rows_produced_final))
+            footer.and_then(|f| {
+                row_groups::footer_range(f, num_cols, num_rows_produced_final)
+            })
         });
         let emitted_row_starts =
             self.emit_grid_cells_planned(cell_emission::GridEmissionInput {

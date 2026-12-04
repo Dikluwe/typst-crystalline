@@ -79,7 +79,7 @@ pub(super) fn eval_set_text(
                 // não existem no vanilla; o vanilla usa `weight: "bold"` e
                 // `style: "italic"`. Rejeitar para manter a linguagem alinhada.
                 "bold" | "italic" => {
-                                        return Err(unexpected_named_diags(name_span, &key));
+                    return Err(unexpected_named_diags(name_span, &key));
                 }
                 "size" => {
                     // P816 (achado #3c de P810): tipo errado deixa de ser
@@ -115,7 +115,11 @@ pub(super) fn eval_set_text(
                         // Tiling needs a prepared cell; it has no text carrier.
                     }
                     other => {
-                        return Err(found_diags(value_span, &["color", "gradient", "tiling"], &other))
+                        return Err(found_diags(
+                            value_span,
+                            &["color", "gradient", "tiling"],
+                            &other,
+                        ))
                     }
                 },
                 "weight" => {
@@ -129,7 +133,7 @@ pub(super) fn eval_set_text(
                                     .styles
                                     .push_custom("text.weight", Value::Int(w as i64));
                             } else {
-                                                                return Err(key_diags(
+                                return Err(key_diags(
                                     span,
                                     MessageKey::FontWeightOutOfRange,
                                     vec![],
@@ -143,7 +147,7 @@ pub(super) fn eval_set_text(
                                     Value::Int(fw.to_number() as i64),
                                 );
                             } else {
-                                                                return Err(vec![expected_diag(
+                                return Err(vec![expected_diag(
                                     span,
                                     &[
                                         "integer",
@@ -182,7 +186,7 @@ pub(super) fn eval_set_text(
                                     .push_custom("text.style", Value::Str(s.clone()));
                             }
                             _ => {
-                                                                return Err(vec![expected_diag(
+                                return Err(vec![expected_diag(
                                     span,
                                     &["\"normal\"", "\"italic\"", "\"oblique\""],
                                 )]);
@@ -229,7 +233,7 @@ pub(super) fn eval_set_text(
                                     Value::Str(lang.as_str().into()),
                                 );
                             }
-                                                        Err(_) => {
+                            Err(_) => {
                                 return Err(key_diags(
                                     value_span,
                                     MessageKey::ExpectedLanguageCode,
@@ -263,7 +267,7 @@ pub(super) fn eval_set_text(
                                                 node.get()?,
                                             )));
                                         } else {
-                                                                                        return Err(vec![expected_diag(
+                                            return Err(vec![expected_diag(
                                                 span,
                                                 &["string", "dictionary"],
                                             )]);
@@ -271,7 +275,7 @@ pub(super) fn eval_set_text(
                                     }
                                 }
                                 if items.is_empty() {
-                                                                        return Err(key_diags(
+                                    return Err(key_diags(
                                         span,
                                         MessageKey::FontFallbackEmpty,
                                         vec![],
@@ -303,7 +307,7 @@ pub(super) fn eval_set_text(
                                 }
                             }
                             _ => {
-                                                                return Err(vec![expected_diag(
+                                return Err(vec![expected_diag(
                                     span,
                                     &["string", "dictionary", "array"],
                                 )]);
@@ -318,16 +322,23 @@ pub(super) fn eval_set_text(
                                         .iter()
                                         .all(|item| matches!(item, Value::Str(_)))
                                 {
-                                                                        return Err(if items.is_empty() {
-                                        key_diags(span, MessageKey::FontFallbackEmpty, vec![])
+                                    return Err(if items.is_empty() {
+                                        key_diags(
+                                            span,
+                                            MessageKey::FontFallbackEmpty,
+                                            vec![],
+                                        )
                                     } else {
-                                        vec![expected_diag(span, &["string", "dictionary"])]
+                                        vec![expected_diag(
+                                            span,
+                                            &["string", "dictionary"],
+                                        )]
                                     });
                                 }
                                 items.clone()
                             }
                             _ => {
-                                                                return Err(found_diags(
+                                return Err(found_diags(
                                     span,
                                     &["string", "dictionary", "array"],
                                     &val,
@@ -438,7 +449,7 @@ pub(super) fn eval_set_text(
                             .collect()
                     };
                     for family in missing_families {
-                                                engine.sink.warn_diagnostic(SourceDiagnostic::warning(
+                        engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                             span,
                             Message::new(
                                 MessageKey::UnknownFontFamily,
@@ -454,7 +465,7 @@ pub(super) fn eval_set_text(
                         return Err(found_diags(value_span, &["boolean"], &val));
                     }
                     *engine.styles = engine.styles.push_custom("text.fallback", val);
-                                        engine.sink.warn_diagnostic(SourceDiagnostic::warning(
+                    engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         name_span,
                         Message::new(MessageKey::TextFallbackSvgOnly, vec![]),
                     ));
@@ -506,7 +517,7 @@ pub(super) fn eval_set_text(
                         *engine.styles = engine.styles.push_custom(key, value);
                     }
                     if pagination {
-                                                engine.sink.warn_diagnostic(
+                        engine.sink.warn_diagnostic(
                             SourceDiagnostic::warning(
                                 value_span,
                                 Message::new(MessageKey::TextCostsPartial, vec![]),
@@ -545,11 +556,11 @@ pub(super) fn eval_set_text(
                 "dir" => {
                     if let Value::Dir(dir) = val {
                         if dir.is_vertical() {
-                                                    return Err(key_diags(
-                            value_span,
-                            MessageKey::TextDirectionHorizontal,
-                            vec![],
-                        ));
+                            return Err(key_diags(
+                                value_span,
+                                MessageKey::TextDirectionHorizontal,
+                                vec![],
+                            ));
                         }
                         *engine.styles =
                             engine.styles.push_custom("text.dir", Value::Dir(dir));
@@ -567,9 +578,15 @@ pub(super) fn eval_set_text(
                     // `stroke`, `baseline`) mantêm o warning de scope-out
                     // do Passo 107 (encerra DEBT-49, hint ADR-0040).
                     if !VANILLA_TEXT_SET_PROPS.contains(&key.as_str()) {
-                                                return Err(unexpected_named_diags(name_span, &key));
+                        return Err(unexpected_named_diags(name_span, &key));
                     }
-                    warn_unsupported_property(engine, name_span, "text", &key, Some("0040"));
+                    warn_unsupported_property(
+                        engine,
+                        name_span,
+                        "text",
+                        &key,
+                        Some("0040"),
+                    );
                 }
             }
         }
@@ -635,7 +652,11 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
+        fn include_source(
+            &self,
+            _: FileId,
+            _: &str,
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(

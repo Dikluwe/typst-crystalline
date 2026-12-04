@@ -1,5 +1,5 @@
 # L0 — compiler/eval/font_dict
-Hash do Código: 83d721e2
+Hash do Código: 4dd2f588
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/font_dict.rs`

@@ -479,7 +479,9 @@ mod batch_c_selector_tests {
         ] {
             let errors = evaluate(&format!("#let s = {expression}")).unwrap_err();
             assert!(
-                errors.iter().any(|error| error.described().starts_with("NotLocatable")),
+                errors
+                    .iter()
+                    .any(|error| error.described().starts_with("NotLocatable")),
                 "{expression}: {errors:?}"
             );
         }

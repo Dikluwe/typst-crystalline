@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/linear
-Hash do Código: de31cfc7
+Hash do Código: bee26baa
 
 ## Ownership and evidence
 

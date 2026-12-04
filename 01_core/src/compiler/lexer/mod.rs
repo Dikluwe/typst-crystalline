@@ -5,9 +5,9 @@
 //! @updated 2026-03-23
 
 use crate::compiler::lexer::scanner::Scanner;
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_mode::SyntaxMode;
-use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 use unicode_ident::{is_xid_continue, is_xid_start};
 
@@ -136,7 +136,8 @@ impl Lexer<'_> {
             Some('/') if self.s.eat_if('/') => self.line_comment(),
             Some('/') if self.s.eat_if('*') => self.block_comment(),
             Some('*') if self.s.eat_if('/') => {
-                let error = self.error(Message::plain(MessageKey::UnexpectedEndOfBlockComment));
+                let error =
+                    self.error(Message::plain(MessageKey::UnexpectedEndOfBlockComment));
                 self.hint(Message::plain(MessageKey::EscapeStarOrOpenComment));
                 error
             }

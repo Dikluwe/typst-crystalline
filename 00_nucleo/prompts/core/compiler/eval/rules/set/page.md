@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/page — Page settings and geometry transport
-Hash do Código: 85514d3e
+Hash do Código: 554d2f04
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/set/page.rs`

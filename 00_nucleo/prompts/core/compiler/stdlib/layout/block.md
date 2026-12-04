@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: 13db8fa8
+Hash do Código: ae1f4981
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db

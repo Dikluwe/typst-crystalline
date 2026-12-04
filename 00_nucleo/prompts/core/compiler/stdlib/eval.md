@@ -1,5 +1,5 @@
 # L0 — stdlib/eval
-Hash do Código: 228fc2a1
+Hash do Código: f5644dd6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/eval.rs`

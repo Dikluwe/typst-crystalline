@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/foundations/regex_constructor
-Hash do Código: e9eb9b47
+Hash do Código: 0320200d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/regex_constructor.rs`

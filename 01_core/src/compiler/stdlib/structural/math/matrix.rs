@@ -7,6 +7,9 @@
 //! Opções, leitura de linhas e construção semântica de `math.mat`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    duplicate_arg_diag, found_diag, found_text_diag, key_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_matrix::{MathMatrixAugment, MathMatrixExplicit};
@@ -14,7 +17,6 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{HAlign, Length};
 use crate::entities::rel::Rel;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, found_text_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -191,9 +193,7 @@ pub(crate) fn apply_math_matrix_option(
             options.column_gap = math_matrix_rel(value, span)?;
             options.explicit.column_gap |= explicit;
         }
-        other => {
-            return Err(vec![unexpected_named_diag(span, &other)])
-        }
+        other => return Err(vec![unexpected_named_diag(span, other)]),
     }
     Ok(())
 }
@@ -254,12 +254,12 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(*name))
             .count();
         if count > 1 {
-            return Err(vec![duplicate_arg_diag(args.span, &name)]);
+            return Err(vec![duplicate_arg_diag(args.span, name)]);
         }
     }
     for name in args.named.keys() {
         if !NAMES.contains(&name.as_str()) {
-            return Err(vec![unexpected_named_diag(args.span, &name)]);
+            return Err(vec![unexpected_named_diag(args.span, name)]);
         }
     }
 
@@ -309,9 +309,8 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
                 (true, false, Value::Array(values)) => {
                     Ok(values.iter().map(math_matrix_cell).collect::<Vec<_>>())
                 }
-                (false, true, _) => math_matrix_delimited_row(value).ok_or_else(|| {
-                    vec![found_diag(args.span, &["array"], value)]
-                }),
+                (false, true, _) => math_matrix_delimited_row(value)
+                    .ok_or_else(|| vec![found_diag(args.span, &["array"], value)]),
                 _ => Err(vec![found_diag(args.span, &["array"], value)]),
             })
             .collect::<SourceResult<Vec<_>>>()?
@@ -323,19 +322,20 @@ pub(crate) fn math_matrix_content(args: &Args) -> SourceResult<Content> {
         row.resize(columns, Content::Empty);
     }
 
-    let validate = |offsets: &[i64], dimension: usize, kind: MessageKey| -> SourceResult<()> {
-        if let Some(offset) = offsets
-            .iter()
-            .find(|offset| offset.unsigned_abs() as usize > dimension)
-        {
-            return Err(vec![key_diag(
-                args.span,
-                kind,
-                vec![MessageArg::Int(*offset), MessageArg::Int(dimension as i64)],
-            )]);
-        }
-        Ok(())
-    };
+    let validate =
+        |offsets: &[i64], dimension: usize, kind: MessageKey| -> SourceResult<()> {
+            if let Some(offset) = offsets
+                .iter()
+                .find(|offset| offset.unsigned_abs() as usize > dimension)
+            {
+                return Err(vec![key_diag(
+                    args.span,
+                    kind,
+                    vec![MessageArg::Int(*offset), MessageArg::Int(dimension as i64)],
+                )]);
+            }
+            Ok(())
+        };
     if (array_mode || delimited_mode)
         && !args.span.is_detached()
         && !rows.is_empty()

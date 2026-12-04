@@ -14,7 +14,6 @@
 //! Depende de `super::` para os submódulos extraídos
 //! (fonts, gradients, images, stream).
 
-use typst_core::entities::source_result::Message;
 use super::build_icc_profile_stream;
 use super::build_page_stream;
 use super::pattern_resources_for_page;
@@ -32,6 +31,7 @@ use typst_core::entities::document_format_options::PageRanges;
 use typst_core::entities::document_format_options::PdfAccessibility;
 use typst_core::entities::document_format_options::PdfStandards;
 use typst_core::entities::layout_types::PagedDocument;
+use typst_core::entities::source_result::Message;
 use typst_core::entities::source_result::SourceDiagnostic;
 use typst_core::entities::span::Span;
 
@@ -178,7 +178,8 @@ impl PdfBuilder {
     }
 
     pub(super) fn warn(&mut self, message: Message) {
-        self.warnings.push(SourceDiagnostic::warning(Span::detached(), message));
+        self.warnings
+            .push(SourceDiagnostic::warning(Span::detached(), message));
     }
 
     pub(super) fn build(

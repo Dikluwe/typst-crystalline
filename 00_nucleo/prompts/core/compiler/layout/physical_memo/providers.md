@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/physical_memo/providers
-Hash do Código: 3d61e44c
+Hash do Código: 04ffdeeb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e

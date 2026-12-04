@@ -7,6 +7,10 @@
 //! Aliases, casts e construção semântica de `math.accent`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    arity_diags, duplicate_arg_diag, found_diag, key_diag, missing_arg_diag,
+    positional_named_diag, unexpected_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::content::Content;
 use crate::entities::elements::math_accent::MathAccentExplicit;
@@ -15,10 +19,8 @@ use crate::entities::func::Func;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::source_result::{MessageKey, SourceResult};
-use crate::compiler::stdlib::{arity_diags, duplicate_arg_diag, found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
-
 
 const ACCENT_ALIASES: &[(char, &[&str])] = &[
     ('\u{0300}', &["`"]),
@@ -133,9 +135,7 @@ fn math_accent_char(value: &Value, span: Span) -> SourceResult<char> {
         Value::Content(content @ Content::Source(_)) => {
             math_accent_char(&Value::Content(content.source_body().clone()), span)
         }
-        _ => {
-            Err(vec![key_diag(span, MessageKey::ExpectedSingleCodepointSymbol, vec![])])
-        }
+        _ => Err(vec![key_diag(span, MessageKey::ExpectedSingleCodepointSymbol, vec![])]),
     }
 }
 
@@ -151,7 +151,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
         .iter()
         .find(|(name, _)| !matches!(name.as_str(), "size" | "dotless"))
     {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
     for name in ["size", "dotless"] {
         let count = args
@@ -160,7 +160,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(name))
             .count();
         if count > 1 {
-            return Err(vec![duplicate_arg_diag(args.span, &name)]);
+            return Err(vec![duplicate_arg_diag(args.span, name)]);
         }
     }
     let [base, accent] = args.items.as_slice() else {
@@ -185,9 +185,7 @@ pub(crate) fn math_accent_content(args: &Args) -> SourceResult<Content> {
         explicit.dotless = true;
         dotless = match value {
             Value::Bool(value) => *value,
-            other => {
-                return Err(vec![found_diag(args.span, &["boolean"], other)])
-            }
+            other => return Err(vec![found_diag(args.span, &["boolean"], other)]),
         };
     }
     Ok(Content::math_accent_full(

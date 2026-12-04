@@ -11,11 +11,11 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::{MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -48,7 +48,15 @@ pub fn native_heading(
         (Some(Value::Int(n)), Some(body_arg)) => {
             let level = *n as u8;
             if level == 0 || level > 6 {
-                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    if *n < 1 {
+                        MessageKey::NumberMustBePositive
+                    } else {
+                        MessageKey::HeadingLevelTooLarge
+                    },
+                    vec![],
+                )]);
             }
             let body = match body_arg {
                 Value::Content(c) => c.clone(),
@@ -63,7 +71,15 @@ pub fn native_heading(
             // Apenas level fornecido — falta body.
             let level = *n as u8;
             if level == 0 || level > 6 {
-                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    if *n < 1 {
+                        MessageKey::NumberMustBePositive
+                    } else {
+                        MessageKey::HeadingLevelTooLarge
+                    },
+                    vec![],
+                )]);
             }
             return Err(vec![missing_arg_diag(Span::detached(), "body")]);
         }
@@ -77,9 +93,7 @@ pub fn native_heading(
             match args.named.get("body") {
                 Some(Value::Content(c)) => (1, c.clone()),
                 Some(Value::Str(s)) => (1, Content::text(s.as_str())),
-                _ => {
-                    return Err(vec![missing_arg_diag(Span::detached(), "body")])
-                }
+                _ => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
             }
         }
     };
@@ -90,7 +104,15 @@ pub fn native_heading(
     let named_level = match args.named.get("level") {
         Some(Value::Int(n)) => {
             if *n < 1 || *n > 6 {
-                return Err(vec![key_diag(Span::detached(), if *n < 1 { MessageKey::NumberMustBePositive } else { MessageKey::HeadingLevelTooLarge }, vec![])]);
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    if *n < 1 {
+                        MessageKey::NumberMustBePositive
+                    } else {
+                        MessageKey::HeadingLevelTooLarge
+                    },
+                    vec![],
+                )]);
             }
             Some(*n as u8)
         }
@@ -105,7 +127,11 @@ pub fn native_heading(
         Some(Value::Str(s)) => Some(s.clone()),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["string", "function", "none"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["string", "function", "none"],
+                other,
+            )])
         }
     };
 
@@ -190,7 +216,11 @@ pub fn native_heading(
                 | Value::Content(_)
                 | Value::Func(_)
         ) {
-            return Err(vec![found_diag(args.span, &["content", "function", "auto"], value)]);
+            return Err(vec![found_diag(
+                args.span,
+                &["content", "function", "auto"],
+                value,
+            )]);
         }
         styles = styles
             .push_custom("heading.supplement", value.clone())

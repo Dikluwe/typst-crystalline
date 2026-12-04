@@ -26,7 +26,10 @@ fn own(key: MessageKey) -> Message {
 /// Prepares an SVG as PDF objects. The error is the detail of
 /// `failed to prepare SVG PDF (...)`: a library's own text (`External`), or a
 /// keyed message when the compiler finds the backend's output inconsistent.
-pub(in crate::export) fn prepare(data: &[u8], start: usize) -> Result<SvgBundle, Message> {
+pub(in crate::export) fn prepare(
+    data: &[u8],
+    start: usize,
+) -> Result<SvgBundle, Message> {
     // Render data is already self-contained: never enable default path resolvers here.
     let mut opts = svg2pdf::usvg::Options::default();
     opts.image_href_resolver.resolve_string = Box::new(|_, _| None);
@@ -43,7 +46,10 @@ pub(in crate::export) fn prepare(data: &[u8], start: usize) -> Result<SvgBundle,
         .enumerate()
         .map(|(i, id)| (id, Ref::new((start + i) as i32)))
         .collect();
-    let root = ids.get(&root).ok_or_else(|| own(MessageKey::SvgPdfNoRootObject))?.get() as usize;
+    let root = ids
+        .get(&root)
+        .ok_or_else(|| own(MessageKey::SvgPdfNoRootObject))?
+        .get() as usize;
     let mut missing = false;
     let chunk = chunk.renumber(|r| match ids.get(&r) {
         Some(id) => *id,
@@ -75,8 +81,10 @@ pub(in crate::export) fn prepare(data: &[u8], start: usize) -> Result<SvgBundle,
         .map_err(library)?
         .parse::<usize>()
         .map_err(library)?;
-    let text = std::str::from_utf8(pdf.get(xref..).ok_or_else(|| own(MessageKey::SvgPdfXrefOutOfRange))?)
-        .map_err(library)?;
+    let text = std::str::from_utf8(
+        pdf.get(xref..).ok_or_else(|| own(MessageKey::SvgPdfXrefOutOfRange))?,
+    )
+    .map_err(library)?;
     let mut lines = text.lines();
     if lines.next() != Some("xref") {
         return Err(own(MessageKey::SvgBackendXrefUnsupported));
@@ -102,10 +110,7 @@ pub(in crate::export) fn prepare(data: &[u8], start: usize) -> Result<SvgBundle,
                 return Err(own(MessageKey::SvgBackendXrefEntryInvalid));
             }
             if entry[2] == "n" {
-                offsets.push((
-                    first + i,
-                    entry[0].parse::<usize>().map_err(library)?,
-                ));
+                offsets.push((first + i, entry[0].parse::<usize>().map_err(library)?));
             }
         }
     }
@@ -113,7 +118,9 @@ pub(in crate::export) fn prepare(data: &[u8], start: usize) -> Result<SvgBundle,
     let mut objects = Vec::new();
     for (index, (id, at)) in offsets.iter().enumerate() {
         let end = offsets.get(index + 1).map_or(xref, |(_, at)| *at);
-        let bytes = pdf.get(*at..end).ok_or_else(|| own(MessageKey::SvgBackendObjectBoundaryInvalid))?;
+        let bytes = pdf
+            .get(*at..end)
+            .ok_or_else(|| own(MessageKey::SvgBackendObjectBoundaryInvalid))?;
         let header = format!("{id} 0 obj\n");
         let body = bytes
             .strip_prefix(header.as_bytes())

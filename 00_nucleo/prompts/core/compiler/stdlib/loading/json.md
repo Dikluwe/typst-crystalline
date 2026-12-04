@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/json
-Hash do Código: ea4537c7
+Hash do Código: 95f5c1de
 
 ## Ownership and evidence
 

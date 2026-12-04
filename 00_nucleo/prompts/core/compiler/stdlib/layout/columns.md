@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/columns — columns e colbreak
-Hash do Código: e1d54ac6
+Hash do Código: 772f80f1
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/columns.rs`

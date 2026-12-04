@@ -19,13 +19,14 @@ pub(crate) fn extract_parity(value: &Value) -> SourceResult<Parity> {
         Value::Str(s) => match s.as_str() {
             "even" => Ok(Parity::Even),
             "odd" => Ok(Parity::Odd),
-            _ => Err(vec![expected_diag(Span::detached(), &["\"even\"", "\"odd\"", "none"])]),
+            _ => Err(vec![expected_diag(
+                Span::detached(),
+                &["\"even\"", "\"odd\"", "none"],
+            )]),
         },
-        other => Err(found_diags(
-            Span::detached(),
-            &["\"even\"", "\"odd\"", "none"],
-            other,
-        )),
+        other => {
+            Err(found_diags(Span::detached(), &["\"even\"", "\"odd\"", "none"], other))
+        }
     }
 }
 
@@ -75,11 +76,17 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             }
             "height" => {
                 height = Some(extract_block_height(value).ok_or_else(|| {
-                    found_diags(args.span, &["auto", "relative length", "fraction"], value)
+                    found_diags(
+                        args.span,
+                        &["auto", "relative length", "fraction"],
+                        value,
+                    )
                 })?);
             }
             // **P475** — inset: Length | Relative | Dict per-side.
-            "inset" => { inset_val = Some(value); }
+            "inset" => {
+                inset_val = Some(value);
+            }
             "breakable" => match value {
                 Value::Bool(b) => breakable = *b,
                 other => return Err(found_diags(args.span, &["boolean"], other)),
@@ -87,8 +94,8 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             // P231 — aceitar outset/radius/clip (parsing pós-loop).
             // P247 — aceitar fill/stroke (parsing pós-loop paralelo).
             // P250 — aceitar spacing/above/below/sticky (parsing pós-loop).
-            "outset" | "radius" | "clip" | "fill" | "stroke"
-                | "spacing" | "above" | "below" | "sticky" => {},
+            "outset" | "radius" | "clip" | "fill" | "stroke" | "spacing" | "above"
+            | "below" | "sticky" => {}
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
@@ -203,7 +210,8 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             },
         };
     }
-    Ok(BlockElem { shape: None,
+    Ok(BlockElem {
+        shape: None,
         body,
         width,
         height,
@@ -277,7 +285,8 @@ fn single(name: &str, value: Value) -> Args {
 pub(crate) fn declare_sides(value: &Value, inherited: Option<&Value>) -> Option<Value> {
     let sides = TableCellProperties::style_inset(value)?;
     let base = inherited.and_then(TableCellProperties::style_inset);
-    let side = |new: Option<Length>, pick: fn(&Sides<Option<Length>>) -> Option<Length>| {
+    let side = |new: Option<Length>,
+                pick: fn(&Sides<Option<Length>>) -> Option<Length>| {
         new.or_else(|| base.as_ref().and_then(pick))
     };
     let mut dict = indexmap::IndexMap::default();

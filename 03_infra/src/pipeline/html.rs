@@ -6,8 +6,8 @@
 //!
 //! Orquestra o target semântico HTML e suas ilhas html.frame. Conserva o gate de features, a precedência de pretty, o target causal e a preparação contextual. Fornece posições intrínsecas à sessão seletiva sem criar paginação global HTML.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 pub fn compile_to_html_string_with_features_and_serialization(
     world: &dyn World,
@@ -41,12 +41,12 @@ pub fn compile_to_html_string_with_features_and_serialization_and_pretty_overrid
                 Message::plain(MessageKey::HtmlExportRequiresFeatureFlag),
             )
             .with_hint(Message::plain(MessageKey::HtmlExportUnderDevelopment))
-            .with_hint(
-                Message::new(
-                    MessageKey::SeeIssueForMoreInformation,
-                    vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
-                ),
-            )]),
+            .with_hint(Message::new(
+                MessageKey::SeeIssueForMoreInformation,
+                vec![MessageArg::Text(
+                    "https://github.com/typst/typst/issues/5512".into(),
+                )],
+            ))]),
             vec![],
         );
     }

@@ -7,6 +7,7 @@
 //! Constructor, casts e opções da nativa `math.vec`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, found_text_diag, unexpected_named_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_vec::MathVecExplicit;
@@ -14,10 +15,8 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{HAlign, Length};
 use crate::entities::rel::Rel;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, found_text_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
-
 
 /// Valores cascatiáveis do construtor canónico de `math.vec`.
 #[derive(Debug, Clone, Copy)]
@@ -112,7 +111,9 @@ pub(crate) fn math_vec_delim(value: &Value, span: Span) -> SourceResult<(char, c
             let right = values.get(1).and_then(vec_delim_char).unwrap_or(left);
             Ok((left, right))
         }
-        other => Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)]),
+        other => {
+            Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)])
+        }
     }
 }
 
@@ -148,15 +149,11 @@ pub(crate) fn apply_math_vec_option(
                 Value::Relative(gap) => *gap,
                 Value::Ratio(gap) => Rel { rel: gap.get(), abs: Length::ZERO },
                 Value::Length(gap) => Rel { rel: 0.0, abs: *gap },
-                other => {
-                    return Err(vec![found_diag(span, &["relative length"], other)])
-                }
+                other => return Err(vec![found_diag(span, &["relative length"], other)]),
             };
             options.explicit.gap |= explicit;
         }
-        other => {
-            return Err(vec![unexpected_named_diag(span, &other)])
-        }
+        other => return Err(vec![unexpected_named_diag(span, other)]),
     }
     Ok(())
 }

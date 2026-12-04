@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/color — color constructors
-Hash do Código: 587cc84d
+Hash do Código: 8c3a1f64
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/foundations/color.rs`

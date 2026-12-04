@@ -15,16 +15,18 @@ pub fn native_gradient_linear(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
-            .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::GradientTwoStops,
+            vec![],
+        )
+        .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let angle = match args.named.get("angle") {
         Some(Value::Angle(a)) => *a,
         Some(Value::Float(f)) => Angle::rad(*f),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["angle"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["angle"], other)),
         None => match args.named.get("dir") {
             Some(Value::Dir(Dir::LTR)) | None => Angle::rad(0.0),
             Some(Value::Dir(Dir::RTL)) => Angle::deg(180.0),

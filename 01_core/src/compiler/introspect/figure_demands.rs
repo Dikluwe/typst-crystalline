@@ -619,7 +619,8 @@ mod tests {
                 .err()
                 .unwrap();
         assert_eq!(
-            errors[0].described(), "FigureCounterSnapshotUnverified",
+            errors[0].described(),
+            "FigureCounterSnapshotUnverified",
             "nested Figure cannot borrow parent identity"
         );
     }

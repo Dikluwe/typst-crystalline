@@ -1,5 +1,5 @@
 # L0 — stdlib/gradients — gradient façade
-Hash do Código: 411b00b4
+Hash do Código: deeb5424
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/gradients.rs`

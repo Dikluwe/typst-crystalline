@@ -1,5 +1,5 @@
 # L0 — Human source diagnostics
-Hash do Código: 4b39debf
+Hash do Código: b4f2b9a9
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/diagnostic.rs`

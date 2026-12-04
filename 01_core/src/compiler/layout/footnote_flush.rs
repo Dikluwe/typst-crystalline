@@ -418,7 +418,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             let force_emit = measured.is_empty()
                 && ((!frame.source_lines && frame.height > full_avail) || terminal_force);
             if force_emit {
-                self.layout_warnings.push(crate::entities::source_result::Message::new(
+                self.layout_warnings
+                    .push(crate::entities::source_result::Message::new(
                     crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight,
                     vec![crate::entities::source_result::MessageArg::Int(n as i64)],
                 ));

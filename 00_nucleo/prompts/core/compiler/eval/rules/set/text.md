@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: bb7bcc83
+Hash do Código: 20598396
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165

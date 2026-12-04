@@ -79,10 +79,7 @@ pub(super) fn shape(shape: &ShapeElem, fields: &mut Fields) {
         ),
     ]);
     if let Some(stroke) = &shape.stroke {
-        fields.push((
-            "stroke".into(),
-            value_to_semantic(&Value::from(stroke.clone())),
-        ));
+        fields.push(("stroke".into(), value_to_semantic(&Value::from(stroke.clone()))));
     }
 }
 

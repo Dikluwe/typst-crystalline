@@ -7,6 +7,9 @@
 //! Delimitadores, opções e construção semântica de `math.cases`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    duplicate_arg_diag, found_diag, key_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_cases::MathCasesExplicit;
@@ -14,10 +17,8 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
-
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MathCasesOptions {
@@ -49,10 +50,18 @@ fn math_cases_delim_char(value: &Value, span: Span) -> SourceResult<Option<char>
     };
     let mut chars = text.chars();
     let Some(character) = chars.next() else {
-        return Err(vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]);
+        return Err(vec![key_diag(
+            span,
+            MessageKey::ExpectedExactlyOneCharacter,
+            vec![],
+        )]);
     };
     if chars.next().is_some() {
-        return Err(vec![key_diag(span, MessageKey::ExpectedExactlyOneCharacter, vec![])]);
+        return Err(vec![key_diag(
+            span,
+            MessageKey::ExpectedExactlyOneCharacter,
+            vec![],
+        )]);
     }
     if !matches!(
         crate::entities::math_class::default_math_class(character),
@@ -117,7 +126,9 @@ pub(crate) fn math_cases_delim(
             };
             Ok((math_cases_delim_char(left, span)?, math_cases_delim_char(right, span)?))
         }
-        other => Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)]),
+        other => {
+            Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)])
+        }
     }
 }
 
@@ -145,15 +156,11 @@ pub(crate) fn apply_math_cases_option(
                 Value::Relative(gap) => *gap,
                 Value::Ratio(gap) => Rel { rel: gap.get(), abs: Length::ZERO },
                 Value::Length(gap) => Rel { rel: 0.0, abs: *gap },
-                other => {
-                    return Err(vec![found_diag(span, &["relative length"], other)])
-                }
+                other => return Err(vec![found_diag(span, &["relative length"], other)]),
             };
             options.explicit.gap |= explicit;
         }
-        other => {
-            return Err(vec![unexpected_named_diag(span, &other)])
-        }
+        other => return Err(vec![unexpected_named_diag(span, other)]),
     }
     Ok(())
 }
@@ -181,7 +188,7 @@ pub(crate) fn math_cases_content(args: &Args) -> SourceResult<Content> {
             .filter(|occurrence| occurrence.name.as_deref() == Some(name))
             .count();
         if count > 1 {
-            return Err(vec![duplicate_arg_diag(args.span, &name)]);
+            return Err(vec![duplicate_arg_diag(args.span, name)]);
         }
     }
     let mut options = MathCasesOptions::default();

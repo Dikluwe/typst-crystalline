@@ -1,5 +1,5 @@
 # L0 — Shell CLI argument structs and value enums
-Hash do Código: 73fb1ece
+Hash do Código: 3b6a1e02
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/args.rs`

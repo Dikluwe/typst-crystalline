@@ -26,7 +26,9 @@ use std::sync::Arc;
 use ecow::EcoString;
 
 use crate::entities::content::Content;
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 

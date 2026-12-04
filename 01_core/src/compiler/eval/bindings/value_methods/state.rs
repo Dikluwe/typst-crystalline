@@ -60,7 +60,10 @@ pub(in crate::compiler::eval) fn eval_state_method(
         _ => Err(key_diags(
             span,
             MessageKey::TypeHasNoMethod,
-            vec![MessageArg::Type("state".to_string()), MessageArg::Name(method.to_string())],
+            vec![
+                MessageArg::Type("state".to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
         )),
     }
 }
@@ -118,7 +121,9 @@ fn state_at_dispatch(
                     let loc = resolve_label(&label, ctx)?;
                     state_at_location(state, loc, ctx, engine, span)
                 }
-                Value::Str(_) => Err(key_diags(span, MessageKey::TextNotLocatable, vec![])),
+                Value::Str(_) => {
+                    Err(key_diags(span, MessageKey::TextNotLocatable, vec![]))
+                }
                 other => Err(found_diags(
                     span,
                     &["label", "function", "location", "selector"],

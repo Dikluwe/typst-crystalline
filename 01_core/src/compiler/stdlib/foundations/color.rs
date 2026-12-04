@@ -7,11 +7,11 @@
 //! Construtores de cor: rgb, luma, oklab, oklch, linear_rgb, cmyk, hsl, hsv.
 //! Fatiado de `foundations.rs` no Passo 1032.
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Color, ColorSpace, Length};
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -90,11 +90,12 @@ pub fn native_rgb(
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
         [Value::Str(s)] => parse_hex_color(s.as_str()),
-        [Value::Color(color)] => {
-            Ok(Value::Color(color.clone().to_space(ColorSpace::Srgb).map_err(|_| {
-                plain(args.span, MessageKey::CannotConvertColor)
-            })?))
-        }
+        [Value::Color(color)] => Ok(Value::Color(
+            color
+                .clone()
+                .to_space(ColorSpace::Srgb)
+                .map_err(|_| plain(args.span, MessageKey::CannotConvertColor))?,
+        )),
         [r, g, b] => Ok(Value::Color(Color::srgb_f32(
             luma_component(r, positional_span(args, 0))?,
             luma_component(g, positional_span(args, 1))?,
@@ -107,7 +108,11 @@ pub fn native_rgb(
             luma_component(b, positional_span(args, 2))?,
             luma_component(a, positional_span(args, 3))?,
         ))),
-        _ => Err(arity_error(args, &["red component", "green component", "blue component"], 4)),
+        _ => Err(arity_error(
+            args,
+            &["red component", "green component", "blue component"],
+            4,
+        )),
     }
 }
 
@@ -178,11 +183,12 @@ pub fn native_luma(
             vec![MessageArg::Name("lightness component".into())],
         )
         .with_hint(Message::new(MessageKey::TryWritingWhiteOrLuma, vec![]))]),
-        [Value::Color(color)] => {
-            Ok(Value::Color(color.clone().to_space(ColorSpace::Luma).map_err(|_| {
-                plain(args.span, MessageKey::CannotConvertColor)
-            })?))
-        }
+        [Value::Color(color)] => Ok(Value::Color(
+            color
+                .clone()
+                .to_space(ColorSpace::Luma)
+                .map_err(|_| plain(args.span, MessageKey::CannotConvertColor))?,
+        )),
         [lightness] => Ok(Value::Color(Color::Luma {
             l: luma_component(lightness, positional_span(args, 0))?,
             a: 1.0,
@@ -361,7 +367,11 @@ pub fn native_linear_rgb(
             luma_component(b, positional_span(args, 2))?,
             luma_component(a, positional_span(args, 3))?,
         ))),
-        _ => Err(arity_error(args, &["red component", "green component", "blue component"], 4)),
+        _ => Err(arity_error(
+            args,
+            &["red component", "green component", "blue component"],
+            4,
+        )),
     }
 }
 
@@ -659,8 +669,12 @@ mod tests_p703_rgb_hex {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
+            Err(crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            )))
         }
     }
 
@@ -966,8 +980,12 @@ mod tests_p705_luma_ratio {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
+            Err(crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            )))
         }
     }
 
@@ -1051,7 +1069,9 @@ mod tests_p705_luma_ratio {
     fn ratio_fora_de_gama_propaga_erro() {
         for value in [1.5, -0.2] {
             assert_eq!(
-                described(&p1358_error(Args::positional(vec![Value::Ratio(Ratio(value))]))),
+                described(&p1358_error(Args::positional(vec![Value::Ratio(Ratio(
+                    value
+                ))]))),
                 "RatioOutOfRange"
             );
         }
@@ -1176,10 +1196,7 @@ mod tests_p705_luma_ratio {
     #[test]
     fn p1358_component_propaga_tipo_e_ranges() {
         for (items, expected) in [
-            (
-                vec![Value::Str("invalid".into())],
-                "ExpectedFound(integer|ratio, string)",
-            ),
+            (vec![Value::Str("invalid".into())], "ExpectedFound(integer|ratio, string)"),
             (vec![Value::Int(-1)], "NumberOutOfRange(0, 255)"),
             (vec![Value::Int(256)], "NumberOutOfRange(0, 255)"),
             (vec![Value::Ratio(Ratio(-0.01))], "RatioOutOfRange"),

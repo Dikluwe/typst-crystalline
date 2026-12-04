@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/underover
-Hash do Código: 71084c9c
+Hash do Código: 46f13a13
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/underover.rs`

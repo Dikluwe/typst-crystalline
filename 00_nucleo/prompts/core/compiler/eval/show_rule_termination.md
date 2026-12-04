@@ -1,5 +1,5 @@
 # L0 — compiler/eval/show_rule_termination
-Hash do Código: b8fa0bfa
+Hash do Código: 9d9ea99c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/table/cell-occurrence.toml sha256:bba33b336e651ccd6d41f88b0e16449932d0a986de1ee2cc3c1fdf5c8fb8c6dc

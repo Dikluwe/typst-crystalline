@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/heading
-Hash do Código: 08828424
+Hash do Código: 249c048b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/heading-constructor-supplement.toml sha256:af78eb902348b843414064edfa2fd67612f8eb8ffba669f804dcf1d1be8f1da4

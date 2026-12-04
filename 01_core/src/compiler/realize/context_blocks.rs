@@ -71,7 +71,11 @@ fn collect_context_blocks_into(
     chain: &StyleChain,
     map: &mut HashMap<u64, (Arc<ContextBlockElem>, StyleChain)>,
 ) {
-    if let Some(child) = crate::compiler::realize::reference_supplements::prepared_reference_supplement(content) {
+    if let Some(child) =
+        crate::compiler::realize::reference_supplements::prepared_reference_supplement(
+            content,
+        )
+    {
         collect_context_blocks_into(child, chain, map);
         return;
     }
@@ -404,7 +408,8 @@ mod tests {
             ))]),
         );
         let cell = Content::table_cell(inner, None, None, None, None);
-        let mut table = match Content::table(vec![TrackSizing::Auto], vec![], vec![cell]) {
+        let mut table = match Content::table(vec![TrackSizing::Auto], vec![], vec![cell])
+        {
             Content::Table(table) => table.as_ref().clone(),
             _ => unreachable!(),
         };

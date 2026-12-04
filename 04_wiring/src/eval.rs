@@ -6,11 +6,11 @@
 
 use super::diagnostics::prepare_with_primary;
 use super::diagnostics::{self, write_error, write_stderr};
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use typst_core::contracts::world::World;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_infra::world::SystemWorld;
 use typst_shell::cli::{self, EvalIntent};
 
@@ -19,7 +19,9 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     let html = intent.target == typst_shell::cli::EvalTarget::Html;
     // ref: lab/typst-original/crates/typst-cli/src/eval.rs
     if html
-        && !intent.features.contains(typst_core::entities::compiler_features::Feature::Html)
+        && !intent
+            .features
+            .contains(typst_core::entities::compiler_features::Feature::Html)
     {
         write_error(
             locale,
@@ -28,7 +30,9 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                 Message::plain(MessageKey::HtmlExportUnderDevelopment),
                 Message::new(
                     MessageKey::SeeIssueForMoreInformation,
-                    vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
+                    vec![MessageArg::Text(
+                        "https://github.com/typst/typst/issues/5512".into(),
+                    )],
                 ),
             ],
         )?;
@@ -65,7 +69,10 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
             if let Err(error) = std::io::stdin().lock().read_to_string(&mut text) {
                 write_error(
                     locale,
-                    &Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]),
+                    &Message::new(
+                        MessageKey::FailedToReadStdin,
+                        vec![diagnostics::os_error(&error)],
+                    ),
                     &[],
                 )?;
                 return Ok(ExitCode::from(2));
@@ -75,7 +82,10 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                 Err(error) => {
                     write_error(
                         locale,
-                        &Message::new(MessageKey::FailedToAcquireCwd, vec![diagnostics::os_error(&error)]),
+                        &Message::new(
+                            MessageKey::FailedToAcquireCwd,
+                            vec![diagnostics::os_error(&error)],
+                        ),
                         &[],
                     )?;
                     return Ok(ExitCode::from(2));
@@ -135,7 +145,9 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
                         | typst_infra::world::SystemWorldError::OutsideRoot => {
                             (1, error.message())
                         }
-                        typst_infra::world::SystemWorldError::Io(_) => (2, error.message()),
+                        typst_infra::world::SystemWorldError::Io(_) => {
+                            (2, error.message())
+                        }
                     };
                     write_error(locale, &message, &[])?;
                     return Ok(ExitCode::from(code));
@@ -225,7 +237,10 @@ pub(super) fn run_eval(intent: EvalIntent) -> std::io::Result<ExitCode> {
     if let Err(error) = std::io::stdout().lock().write_all(&bytes) {
         write_error(
             locale,
-            &Message::new(MessageKey::FailedToWriteEvalOutput, vec![diagnostics::os_error(&error)]),
+            &Message::new(
+                MessageKey::FailedToWriteEvalOutput,
+                vec![diagnostics::os_error(&error)],
+            ),
             &[],
         )?;
         return Ok(ExitCode::from(2));

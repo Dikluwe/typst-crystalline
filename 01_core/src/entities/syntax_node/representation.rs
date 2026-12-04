@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use super::{NumberingResult, SyntaxError, Unnumberable};
 use crate::entities::file_id::FileId;
+use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::span::Span;
 use crate::entities::syntax_kind::SyntaxKind;
-use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_text::SyntaxText;
 
 #[path = "linked.rs"]
@@ -639,7 +639,10 @@ mod tests {
                 SyntaxKind::Markup,
                 vec![SyntaxNode::leaf(SyntaxKind::Text, "x")],
             ),
-            SyntaxNode::error(SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])), "x"),
+            SyntaxNode::error(
+                SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])),
+                "x",
+            ),
         ];
         let expected = [[true, false, false], [false, true, false], [false, false, true]];
         for (i, left) in nodes.iter().enumerate() {
@@ -662,7 +665,10 @@ mod tests {
                 SyntaxKind::Markup,
                 vec![SyntaxNode::leaf(SyntaxKind::Text, "x")],
             ),
-            SyntaxNode::error(SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])), "x"),
+            SyntaxNode::error(
+                SyntaxError::new(Message::new(MessageKey::UnclosedString, vec![])),
+                "x",
+            ),
         ];
         let id = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
         let first_span = Span::from_number(id, 7).unwrap();
@@ -724,7 +730,9 @@ mod tests {
         let mut message = error.clone();
         message.message = Message::new(MessageKey::UnclosedLabel, vec![]);
         let mut hinted = error.clone();
-        hinted.hints.push(Message::new(MessageKey::TryUsingDecimalNumber, vec![]));
+        hinted
+            .hints
+            .push(Message::new(MessageKey::TryUsingDecimalNumber, vec![]));
         for changed in [
             SyntaxNode::error(category, "x"),
             SyntaxNode::error(message, "x"),
@@ -744,7 +752,8 @@ mod tests {
             vec![SyntaxNode::leaf(SyntaxKind::Text, "a")],
         );
         let mut clone = original.clone();
-        clone.children_mut()[0].convert_to_error(Message::plain(MessageKey::UnclosedString));
+        clone.children_mut()[0]
+            .convert_to_error(Message::plain(MessageKey::UnclosedString));
         clone.update_parent(1, 1, 1, 1);
         let NodeKind::Inner(inner) = &clone.0 else { panic!("expected inner") };
         assert_eq!(inner.len, 1);

@@ -1806,10 +1806,7 @@ mod integration {
         let module = do_eval(&world, &source).unwrap();
         let doc = layout(module.content().expect("deve ter content"));
         assert_eq!(doc.layout_errors.len(), 1);
-        assert_eq!(
-            doc.layout_errors[0].described().as_str(),
-            "TileSizeExplicit"
-        );
+        assert_eq!(doc.layout_errors[0].described().as_str(), "TileSizeExplicit");
     }
 
     #[test]
@@ -1837,7 +1834,7 @@ mod integration {
         let source = world.source(world.main()).unwrap();
         let errors = do_eval(&world, &source).expect_err("asset sem bundle deve falhar");
         assert_eq!(errors.len(), 1);
-        use typst_core::entities::source_result::{MessageKey, MessageArg};
+        use typst_core::entities::source_result::{MessageArg, MessageKey};
         let message = &errors[0].message;
         assert_eq!(message.key, MessageKey::VariableFeatureNotEnabled);
         assert_eq!(
@@ -1845,7 +1842,10 @@ mod integration {
             [MessageArg::Name("asset".into()), MessageArg::Name("bundle".into())]
         );
         let hints: Vec<_> = errors[0].hints.iter().map(|hint| hint.key).collect();
-        assert_eq!(hints, [MessageKey::TryEnablingFeature, MessageKey::SeeCompilerFeatures]);
+        assert_eq!(
+            hints,
+            [MessageKey::TryEnablingFeature, MessageKey::SeeCompilerFeatures]
+        );
     }
 
     // ── Passo 398 — read binário + Value::Bytes ───────────────────────────────
@@ -3072,8 +3072,9 @@ mod integration {
         let (result, _warnings) = do_eval_with_sink(&world, &source);
         let errs = result.expect_err("propriedade inexistente deve falhar o eval");
         assert!(
-            errs.iter()
-                .any(|e| e.described().contains("UnexpectedNamedArgument(nonexistent-prop)")),
+            errs.iter().any(|e| e
+                .described()
+                .contains("UnexpectedNamedArgument(nonexistent-prop)")),
             "errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -3095,8 +3096,10 @@ mod integration {
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
-            errs.iter()
-                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(12)"))),
+            errs.iter().any(|e| e
+                .described_hints()
+                .iter()
+                .any(|h| h.contains("TryLengthUnit(12)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -3113,9 +3116,9 @@ mod integration {
         let (result, warnings) = do_eval_with_sink(&world, &source);
         assert!(result.is_ok(), "fonte desconhecida é warning, não erro");
         assert!(
-            warnings
-                .iter()
-                .any(|d| d.described().contains("UnknownFontFamily(familiaquenaoexiste)")),
+            warnings.iter().any(|d| d
+                .described()
+                .contains("UnknownFontFamily(familiaquenaoexiste)")),
             "warning vanilla esperado; warnings: {:?}",
             warnings.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -4446,15 +4449,9 @@ mod integration {
         // `state.at(1)` → "expected label, function, location, or selector,
         // found integer"; `state.final(1)` → "unexpected argument".
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.at()");
-        assert!(
-            errs.iter().any(|m| m.contains("MissingArgument")),
-            "errs: {errs:?}"
-        );
+        assert!(errs.iter().any(|m| m.contains("MissingArgument")), "errs: {errs:?}");
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.at(1)");
-        assert!(
-            errs.iter().any(|m| m.contains("ExpectedFound")),
-            "errs: {errs:?}"
-        );
+        assert!(errs.iter().any(|m| m.contains("ExpectedFound")), "errs: {errs:?}");
         let errs = p844_expand_errors("#let s = state(\"s\", 0)\n#context s.final(1)");
         assert!(errs.iter().any(|m| m.contains("UnexpectedArgument")), "errs: {errs:?}");
     }
@@ -4503,8 +4500,7 @@ mod integration {
         // "only element functions can be used as selectors".
         let errs = p844_expand_errors("#context query((x) => x)");
         assert!(
-            errs.iter()
-                .any(|m| m == "OnlyElementFunctionsAsSelectors"),
+            errs.iter().any(|m| m == "OnlyElementFunctionsAsSelectors"),
             "errs: {errs:?}"
         );
     }
@@ -4716,7 +4712,13 @@ mod integration {
     ) -> Result<String, Vec<typst_core::entities::source_result::SourceDiagnostic>> {
         let (world, _dir) = world_from_str(source_text);
         let source = world.source(world.main()).unwrap();
-        crate::pipeline::compile_to_html_string_with_features_and_serialization(&world, &source, features, crate::export::HtmlSerializationMode::Crystalline).0
+        crate::pipeline::compile_to_html_string_with_features_and_serialization(
+            &world,
+            &source,
+            features,
+            crate::export::HtmlSerializationMode::Crystalline,
+        )
+        .0
     }
 
     #[test]
@@ -4770,19 +4772,18 @@ mod integration {
         .expect_err("feature HTML ausente deve impedir a compilação");
 
         assert!(
-            errors.iter().any(|error| error.described().contains(
-                "HtmlExportRequiresFeatureFlag"
-            )),
+            errors
+                .iter()
+                .any(|error| error.described().contains("HtmlExportRequiresFeatureFlag")),
             "diagnóstico público da feature ausente não foi preservado: {errors:?}"
         );
         assert!(
-            errors
-                .iter()
-                .all(|error| !error.described().contains("p1421 closure não deve executar")),
+            errors.iter().all(|error| !error
+                .described()
+                .contains("p1421 closure não deve executar")),
             "a closure contextual executou antes do gate de feature: {errors:?}"
         );
     }
-
 
     #[test]
     fn p1421_erro_contextual_impede_artefato_html() {
@@ -4834,10 +4835,9 @@ mod integration {
             crate::export::PdfTags::Enabled,
         );
         let errs = result.expect_err("ref a label inexistente deve errar");
-        let found = errs.iter().any(|d| {
-            d.described()
-                .contains("LabelDoesNotExist(naoexiste1984)")
-        });
+        let found = errs
+            .iter()
+            .any(|d| d.described().contains("LabelDoesNotExist(naoexiste1984)"));
         assert!(found, "erro ausente: {errs:?}");
     }
 
@@ -6343,13 +6343,17 @@ mod integration {
             &self,
             id: typst_core::entities::file_id::FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
+        ) -> Result<
+            typst_core::entities::path::RootedPath,
+            typst_core::entities::source_result::Message,
+        > {
             self.inner.resolve_path(id, path)
         }
         fn read_path(
             &self,
             path: &typst_core::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message>
+        {
             self.inner.read_path(path)
         }
         fn include_path(
@@ -6362,7 +6366,8 @@ mod integration {
             &self,
             id: typst_core::entities::file_id::FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, typst_core::entities::source_result::Message>
+        {
             self.inner.read_bytes(id, path)
         }
         fn resolve_package(

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 92062531
+Hash do Código: 77bed0b3
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`

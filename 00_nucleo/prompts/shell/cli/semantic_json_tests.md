@@ -1,5 +1,5 @@
 # L0 — Regression tests for borrowed semantic JSON emission
-Hash do Código: b55b61c1
+Hash do Código: 37315fcc
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic_json_tests.rs`

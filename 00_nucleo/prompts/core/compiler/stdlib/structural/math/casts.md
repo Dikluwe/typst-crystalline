@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/casts
-Hash do Código: 2a80f143
+Hash do Código: d4a1bd74
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/casts.rs`

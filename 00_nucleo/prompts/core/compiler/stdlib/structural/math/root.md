@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/root
-Hash do Código: ae6aecfe
+Hash do Código: a81024b6
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/root.rs`

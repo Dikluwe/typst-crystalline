@@ -1,5 +1,5 @@
 # L0 — infra/system-world/cache
-Hash do Código: 21f5fe54
+Hash do Código: 2594d6fb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb

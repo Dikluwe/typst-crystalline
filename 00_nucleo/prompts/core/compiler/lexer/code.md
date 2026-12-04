@@ -1,5 +1,5 @@
 # L0 — lexer/code
-Hash do Código: c85a85bc
+Hash do Código: 413cb015
 
 
 Núcleos Tekt:

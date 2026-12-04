@@ -124,7 +124,8 @@ pub use outline::{
 pub use par::{native_par, native_par_line, native_parbreak};
 pub use quote::native_quote;
 pub(in crate::compiler) use table_grid::{
-    declare_table, declared_table, insert_table_declarations, table_alignment, table_alignment_at,
+    declare_table, declared_table, insert_table_declarations, table_alignment,
+    table_alignment_at,
 };
 
 pub use table_grid::{
@@ -245,9 +246,15 @@ mod tests {
             Value::Content(Content::Parbreak),
         );
         let positional = call(&Args::positional(vec![Value::Int(1)])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&positional[0]), "UnexpectedArgument");
+        assert_eq!(
+            crate::entities::source_result::described(&positional[0]),
+            "UnexpectedArgument"
+        );
         let named = call(&named_args(&[("foo", Value::Bool(true))])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&named[0]), "UnexpectedNamedArgument(foo)");
+        assert_eq!(
+            crate::entities::source_result::described(&named[0]),
+            "UnexpectedNamedArgument(foo)"
+        );
     }
 
     fn document_args(named: &[(&str, Value)]) -> Args {
@@ -373,11 +380,17 @@ mod tests {
     #[test]
     fn native_document_requires_path_and_body_and_preserves_metadata_defaults() {
         let missing_path = call_document(Args::positional(vec![])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&missing_path[0]), "MissingArgument(path)");
+        assert_eq!(
+            crate::entities::source_result::described(&missing_path[0]),
+            "MissingArgument(path)"
+        );
         let missing_body =
             call_document(Args::positional(vec![Value::Str("a.pdf".into())]))
                 .unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&missing_body[0]), "MissingArgument(body)");
+        assert_eq!(
+            crate::entities::source_result::described(&missing_body[0]),
+            "MissingArgument(body)"
+        );
 
         let v = call_document(document_args(&[])).unwrap();
         let Value::Content(Content::Document { title, author, date, keywords, .. }) = v
@@ -394,14 +407,20 @@ mod tests {
     fn native_document_rejects_unknown_named() {
         let errors =
             call_document(document_args(&[("foo", Value::Str("x".into()))])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "UnexpectedNamedArgument(foo)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "UnexpectedNamedArgument(foo)"
+        );
     }
 
     #[test]
     fn native_document_rejects_bad_author_type() {
         let errors =
             call_document(document_args(&[("author", Value::Int(1))])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "ExpectedFound(string|array, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(string|array, integer)"
+        );
     }
 
     #[test]
@@ -424,7 +443,10 @@ mod tests {
         args.named.insert("path".into(), Value::Str("other.ttf".into()));
         args.items.push(Value::Str("payload".into()));
         let errors = call_asset(args).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "PositionalNamed(path)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "PositionalNamed(path)"
+        );
     }
 
     #[test]
@@ -433,7 +455,10 @@ mod tests {
             Args::positional(vec![Value::Str("x".into()), Value::Str("payload".into())]);
         args.named.insert("kind".into(), Value::Str("custom".into()));
         let errors = call_asset(args).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "UnexpectedNamedArgument(kind)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "UnexpectedNamedArgument(kind)"
+        );
     }
 
     #[test]
@@ -453,16 +478,25 @@ mod tests {
     #[test]
     fn native_asset_rejects_missing_path_data_and_bad_path_type() {
         let missing_path = call_asset(Args::positional(vec![])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&missing_path[0]), "MissingArgument(path)");
+        assert_eq!(
+            crate::entities::source_result::described(&missing_path[0]),
+            "MissingArgument(path)"
+        );
         let missing_data =
             call_asset(Args::positional(vec![Value::Str("x".into())])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&missing_data[0]), "MissingArgument(data)");
+        assert_eq!(
+            crate::entities::source_result::described(&missing_data[0]),
+            "MissingArgument(data)"
+        );
         let bad_path = call_asset(Args::positional(vec![
             Value::Int(1),
             Value::Str("payload".into()),
         ]))
         .unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&bad_path[0]), "ExpectedFound(string, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&bad_path[0]),
+            "ExpectedFound(string, integer)"
+        );
     }
 
     fn call_heading(args: Args) -> SourceResult<Value> {
@@ -540,14 +574,20 @@ mod tests {
     fn p806_par_sem_body_erro_literal_vanilla() {
         let args = Args::positional(vec![]);
         let err = call_par(args).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&err[0]), "MissingArgument(body)");
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            "MissingArgument(body)"
+        );
     }
 
     #[test]
     fn p806_par_tipo_errado_erro_expected_content() {
         let args = Args::positional(vec![Value::Int(5)]);
         let err = call_par(args).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&err[0]), "ExpectedFound(content, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            "ExpectedFound(content, integer)"
+        );
     }
 
     #[test]
@@ -555,7 +595,10 @@ mod tests {
         let mut args = Args::positional(vec![Value::Content(Content::text("abc"))]);
         args.named.insert("foo".into(), Value::Int(1));
         let err = call_par(args).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&err[0]), "UnexpectedNamedArgument(foo)");
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            "UnexpectedNamedArgument(foo)"
+        );
     }
 
     #[test]

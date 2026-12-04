@@ -16,7 +16,10 @@ pub trait ImageSizer {
         _source: &crate::entities::svg_image::SvgSource,
         _families: Option<&crate::entities::font_list::FontList>,
         _fallback: bool,
-    ) -> Result<crate::entities::svg_image::PreparedSvg, crate::entities::source_result::Message> {
+    ) -> Result<
+        crate::entities::svg_image::PreparedSvg,
+        crate::entities::source_result::Message,
+    > {
         Err(crate::entities::source_result::Message::plain(
             crate::entities::source_result::MessageKey::SvgPreparationUnavailable,
         ))

@@ -611,11 +611,9 @@ impl EvalContext {
                 ),
                 None => Message::new(MessageKey::PageCounterDidNotConverge, vec![]),
             };
-            let mut diagnostic = SourceDiagnostic::warning(read.span, message)
-                .with_hint(Message::new(
-                    MessageKey::ObservedValues,
-                    vec![MessageArg::Text(hint)],
-                ));
+            let mut diagnostic = SourceDiagnostic::warning(read.span, message).with_hint(
+                Message::new(MessageKey::ObservedValues, vec![MessageArg::Text(hint)]),
+            );
             if !counter {
                 diagnostic = diagnostic
                     .with_hint(Message::new(MessageKey::SeeStateConvergence, vec![]));

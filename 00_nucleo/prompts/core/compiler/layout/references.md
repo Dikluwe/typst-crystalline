@@ -1,5 +1,5 @@
 # L0 — references
-Hash do Código: f648930b
+Hash do Código: dcd5fa1f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-numbering.toml sha256:35a0a18aa4a83222cca7b82e79a77ec9bf254700b7e133b68d34e9907c4e5cad

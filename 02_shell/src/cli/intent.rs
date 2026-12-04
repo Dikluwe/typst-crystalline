@@ -16,10 +16,12 @@ use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::catalog::Locale;
 
 use super::args::{
-    CompileArgs, CompletionShell, DepsFormat, DiagnosticFormat, EvalFormat, EvalTarget,
-    HtmlSerialization, InfoFormat, OutputFormat, QueryFormat, resolve_features,
+    resolve_features, CompileArgs, CompletionShell, DepsFormat, DiagnosticFormat,
+    EvalFormat, EvalTarget, HtmlSerialization, InfoFormat, OutputFormat, QueryFormat,
 };
-use super::resolve::{resolve_output_format_with, resolve_output_with, resolve_root_with};
+use super::resolve::{
+    resolve_output_format_with, resolve_output_with, resolve_root_with,
+};
 use super::{exit_argument_error, Args};
 
 /// Intenção de execução — output puro de L2 para L4 (ADR-0049).
@@ -323,7 +325,10 @@ pub(super) fn parse_inputs(raw: &[String], locale: Locale) -> Vec<(String, Strin
     inputs
 }
 
-pub(super) fn resolve_cert_path(flag: Option<PathBuf>, env: Option<OsString>) -> Option<PathBuf> {
+pub(super) fn resolve_cert_path(
+    flag: Option<PathBuf>,
+    env: Option<OsString>,
+) -> Option<PathBuf> {
     flag.or_else(|| env.map(PathBuf::from))
 }
 
@@ -466,10 +471,7 @@ mod warnings_cli_hint_tests {
     #[test]
     fn specific_hint_covers_cardinality_field_repr_and_shell_quotes() {
         let mut query = intent();
-        assert_eq!(
-            hint_text(&query),
-            "use `typst eval 'query(heading)'` instead"
-        );
+        assert_eq!(hint_text(&query), "use `typst eval 'query(heading)'` instead");
         query.one = true;
         assert_eq!(
             hint_text(&query),

@@ -1,5 +1,5 @@
 # L0 — Shell CLI intent carriers and argument translation
-Hash do Código: 3324017b
+Hash do Código: 2e45035b
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/intent.rs`

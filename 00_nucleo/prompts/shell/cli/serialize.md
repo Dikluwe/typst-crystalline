@@ -1,5 +1,5 @@
 # L0 — Shell CLI eval/query serialization
-Hash do Código: a3515efa
+Hash do Código: 94a78ff8
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/serialize.rs`

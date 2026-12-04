@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/op
-Hash do Código: 1619d366
+Hash do Código: 436e7eae
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/op.rs`

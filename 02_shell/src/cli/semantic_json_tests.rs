@@ -195,15 +195,20 @@ fn public_snapshots_field_one_yaml_and_raw_contracts() {
     );
     assert_eq!(
         serialize_query(&[empty.clone(), known.clone()], Some("missing"), true, false)
-            .unwrap_err().report(crate::catalog::Locale::En),
+            .unwrap_err()
+            .report(crate::catalog::Locale::En),
         "error: expected exactly one element, found 2\n"
     );
     assert_eq!(
-        serialize_query(&[], Some("missing"), true, false).unwrap_err().report(crate::catalog::Locale::En),
+        serialize_query(&[], Some("missing"), true, false)
+            .unwrap_err()
+            .report(crate::catalog::Locale::En),
         "error: expected exactly one element, found 0\n"
     );
     assert_eq!(
-        serialize_query(&[empty], Some("text"), true, false).unwrap_err().report(crate::catalog::Locale::En),
+        serialize_query(&[empty], Some("text"), true, false)
+            .unwrap_err()
+            .report(crate::catalog::Locale::En),
         "error: no such field found for element\n"
     );
     assert_eq!(

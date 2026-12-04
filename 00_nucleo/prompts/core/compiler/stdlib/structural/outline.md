@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/outline — outline constructors and Entry surface
-Hash do Código: a741d55b
+Hash do Código: 02ce7d33
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/outline.rs`

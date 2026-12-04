@@ -10,6 +10,10 @@
 use std::sync::Arc;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, key_diag, key_diags, missing_arg_diags,
+    negative_diag, unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::corners::Corners;
@@ -19,10 +23,6 @@ use crate::entities::file_id::FileId;
 use crate::entities::geometry::{FillRule, PathItem, ShapeKind, Stroke};
 use crate::entities::layout_types::{Color, Length, Point, Pt};
 use crate::entities::paint::Paint;
-use crate::compiler::stdlib::{
-    missing_arg_diags, found_diags, found_length_diags, key_diag, key_diags, negative_diag, unexpected_arg_diags,
-    unexpected_key_diag, unexpected_named_diags,
-};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -48,8 +48,8 @@ pub use self::line::native_line;
 use self::paint::parse_shape_stroke;
 pub(super) use self::paint::{parse_color, parse_paint};
 pub use self::polygon::{native_polygon, native_polygon_regular};
-pub use self::rect::{native_rect, native_square};
 pub(super) use self::rect::rect_side_strokes as box_strokes;
+pub use self::rect::{native_rect, native_square};
 
 #[cfg(test)]
 mod atomization_test_support {

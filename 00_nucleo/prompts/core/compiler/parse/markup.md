@@ -1,5 +1,5 @@
 # L0 — parse/markup
-Hash do Código: 2ad6cd8e
+Hash do Código: e90cad5f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/parse/core.toml sha256:b6a95a7684745e45903417a81eabc019a17eb3b8fab9fe246e8840978d5d42c8

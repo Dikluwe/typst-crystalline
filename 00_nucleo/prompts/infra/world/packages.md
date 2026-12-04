@@ -1,5 +1,5 @@
 # L0 — infra/system-world/packages
-Hash do Código: 67b58b87
+Hash do Código: d219398c
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/packages.rs`

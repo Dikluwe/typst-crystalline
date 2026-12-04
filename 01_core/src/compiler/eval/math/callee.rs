@@ -74,7 +74,8 @@ pub(super) fn eval_math_callee(
                 // P820 — símbolo depreciado (ex.: `join`): resolve, mas com
                 // warning verbatim do vanilla (span na raiz — medido
                 // `$join.r$` → warning @1:1).
-                if let Some(message) = crate::compiler::stdlib::sym::sym_deprecation(name) {
+                if let Some(message) = crate::compiler::stdlib::sym::sym_deprecation(name)
+                {
                     engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                         ident.span(),
                         message,

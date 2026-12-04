@@ -133,7 +133,10 @@ impl ImageSizer for SvgImageSizer<'_> {
             return Err(errors.fold(first, |joined, next| {
                 Message::new(
                     MessageKey::ErrorsJoined,
-                    vec![MessageArg::Nested(Box::new(joined)), MessageArg::Nested(Box::new(next))],
+                    vec![
+                        MessageArg::Nested(Box::new(joined)),
+                        MessageArg::Nested(Box::new(next)),
+                    ],
                 )
             }));
         }
@@ -159,7 +162,12 @@ fn bounded_xml(data: &[u8]) -> Result<Vec<u8>, Message> {
         flate2::read::MultiGzDecoder::new(data)
             .take((MAX_DATA + 1) as u64)
             .read_to_end(&mut bytes)
-            .map_err(|e| Message::new(MessageKey::SvgInvalidSvgz, vec![MessageArg::External(e.to_string())]))?;
+            .map_err(|e| {
+                Message::new(
+                    MessageKey::SvgInvalidSvgz,
+                    vec![MessageArg::External(e.to_string())],
+                )
+            })?;
         bytes
     } else {
         data.to_vec()
@@ -205,13 +213,19 @@ fn prepare_tree(
     {
         return Err(Message::plain(MessageKey::SvgAggregateLimit));
     }
-    let text =
-        std::str::from_utf8(&xml).map_err(|e| Message::new(MessageKey::SvgInvalidUtf8, vec![MessageArg::External(e.to_string())]))?;
+    let text = std::str::from_utf8(&xml).map_err(|e| {
+        Message::new(
+            MessageKey::SvgInvalidUtf8,
+            vec![MessageArg::External(e.to_string())],
+        )
+    })?;
     let parsed = usvg::roxmltree::Document::parse_with_options(
         text,
         usvg::roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() },
     )
-    .map_err(|e| Message::new(MessageKey::SvgInvalidXml, vec![MessageArg::External(e.to_string())]))?;
+    .map_err(|e| {
+        Message::new(MessageKey::SvgInvalidXml, vec![MessageArg::External(e.to_string())])
+    })?;
     if parsed.root_element().tag_name().name() != "svg"
         || parsed.root_element().tag_name().namespace()
             != Some("http://www.w3.org/2000/svg")
@@ -380,7 +394,10 @@ fn prepare_tree(
                                     vec![
                                         MessageArg::Repr(format!("\"{href}\"")),
                                         MessageArg::Name(
-                                            if matches!(path.root(), VirtualRoot::Package(_)) {
+                                            if matches!(
+                                                path.root(),
+                                                VirtualRoot::Package(_)
+                                            ) {
                                                 "package"
                                             } else {
                                                 "project"
@@ -389,7 +406,9 @@ fn prepare_tree(
                                         ),
                                     ],
                                 ),
-                                PathError::Backslash => Message::plain(MessageKey::PathBackslash),
+                                PathError::Backslash => {
+                                    Message::plain(MessageKey::PathBackslash)
+                                }
                             };
                             Message::new(
                                 MessageKey::SvgInvalidResourcePath,
@@ -422,7 +441,9 @@ fn prepare_tree(
             }
         }
     });
-    usvg::Tree::from_xmltree(&parsed, &opts).map_err(|e| Message::new(MessageKey::SvgInvalid, vec![MessageArg::External(e.to_string())]))
+    usvg::Tree::from_xmltree(&parsed, &opts).map_err(|e| {
+        Message::new(MessageKey::SvgInvalid, vec![MessageArg::External(e.to_string())])
+    })
 }
 
 fn resource_kind(
@@ -450,7 +471,9 @@ fn resource_kind(
         ImageFormat::Svg => {
             usvg::ImageKind::SVG(prepare_tree(ctx, data, origin, parents, depth)?)
         }
-        ImageFormat::Unknown => return Err(Message::plain(MessageKey::SvgUnsupportedImageResource)),
+        ImageFormat::Unknown => {
+            return Err(Message::plain(MessageKey::SvgUnsupportedImageResource))
+        }
     })
 }
 
@@ -514,18 +537,28 @@ mod tests {
         fn file(&self, _: FileId) -> FileResult<Bytes> {
             panic!("byte SVG preparation must not read source files")
         }
-        fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, typst_core::entities::source_result::Message> {
+        fn resolve_path(
+            &self,
+            _: FileId,
+            path: &str,
+        ) -> Result<RootedPath, typst_core::entities::source_result::Message> {
             Ok(RootedPath::new(
                 VirtualRoot::Project,
-                VirtualPath::new(path).map_err(|e| typst_core::entities::source_result::Message::external(format!("{e:?}")))?,
+                VirtualPath::new(path).map_err(|e| {
+                    typst_core::entities::source_result::Message::external(format!(
+                        "{e:?}"
+                    ))
+                })?,
             ))
         }
-        fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
+        fn read_path(
+            &self,
+            path: &RootedPath,
+        ) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
             self.reads.fetch_add(1, Ordering::Relaxed);
-            self.files
-                .get(path.vpath().get_with_slash())
-                .cloned()
-                .ok_or_else(|| typst_core::entities::source_result::Message::external("missing resource"))
+            self.files.get(path.vpath().get_with_slash()).cloned().ok_or_else(|| {
+                typst_core::entities::source_result::Message::external("missing resource")
+            })
         }
         fn font(&self, index: usize) -> Option<Font> {
             self.fonts.get(index)?.get()

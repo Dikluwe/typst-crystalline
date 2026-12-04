@@ -499,7 +499,10 @@ fn p1430_cascata_nao_fabrica_explicitude_e_explicit_override() {
     ] {
         let errors = eval(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "{source}: {errors:?}"
         );
     }

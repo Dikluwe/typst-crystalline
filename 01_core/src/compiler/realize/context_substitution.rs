@@ -236,12 +236,15 @@ fn substitute_context_blocks_if_changed(
 
     macro_rules! body {
         ($variant:ident, $elem:expr, $chain:expr) => {{
-            let body = substitute_context_blocks_if_changed(&$elem.body, resolved, $chain)?;
+            let body =
+                substitute_context_blocks_if_changed(&$elem.body, resolved, $chain)?;
             let mut elem = (**$elem).clone();
             elem.body = body;
             return Some(Content::$variant(Arc::new(elem)));
         }};
-        ($variant:ident, $elem:expr) => { body!($variant, $elem, chain) };
+        ($variant:ident, $elem:expr) => {
+            body!($variant, $elem, chain)
+        };
     }
     match content {
         Content::Source(e) => body!(Source, e),
@@ -249,7 +252,8 @@ fn substitute_context_blocks_if_changed(
             body!(Located, e)
         }
         Content::Realized(e) => {
-            let visual = substitute_context_blocks_if_changed(&e.visual, resolved, chain)?;
+            let visual =
+                substitute_context_blocks_if_changed(&e.visual, resolved, chain)?;
             let mut elem = (**e).clone();
             elem.visual = visual;
             return Some(Content::Realized(Arc::new(elem)));
@@ -342,8 +346,12 @@ fn substitute_context_blocks_if_changed(
             let body = substitute_context_blocks_if_changed(body, resolved, chain)?;
             return Some(Content::SmallCaps { body: Box::new(body) });
         }
-        Content::Empty | Content::Text(..) | Content::Space
-        | Content::SpaceFromNewline | Content::Parbreak | Content::Ref(..) => return None,
+        Content::Empty
+        | Content::Text(..)
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Parbreak
+        | Content::Ref(..) => return None,
         // These nodes delegate descendant substitution to the existing
         // generic mapper. Located(ContextBlock) deliberately retains its marker.
         Content::Located(..)
@@ -624,7 +632,9 @@ mod tests {
             vec![Content::Source(prefix.clone()), Content::text(" suffix")].into();
         let unchanged =
             substitute_context_blocks(Content::Sequence(parts.clone()), &HashMap::new());
-        let Content::Sequence(unchanged) = unchanged else { panic!("sequence must survive") };
+        let Content::Sequence(unchanged) = unchanged else {
+            panic!("sequence must survive")
+        };
         assert!(Arc::ptr_eq(&parts, &unchanged));
 
         let block = Content::ContextBlock(Arc::new(ContextBlockElem {
@@ -639,7 +649,9 @@ mod tests {
         assert_eq!(changed.plain_text(), "prefix replacement");
         let Content::Sequence(changed) = changed else { panic!("sequence must survive") };
         assert!(!Arc::ptr_eq(&parts, &changed));
-        let Content::Source(retained) = &changed[0] else { panic!("source must survive") };
+        let Content::Source(retained) = &changed[0] else {
+            panic!("source must survive")
+        };
         assert!(Arc::ptr_eq(&prefix, retained));
     }
 
@@ -664,7 +676,10 @@ mod tests {
         for _ in 0..4 {
             out = substitute_context_blocks(out, &resolved);
             let Content::Heading(h) = &out else { panic!("heading morphology") };
-            assert!(Arc::ptr_eq(&owner, h), "certified source heading must retain its owner");
+            assert!(
+                Arc::ptr_eq(&owner, h),
+                "certified source heading must retain its owner"
+            );
             assert_eq!(
                 (h.level, h.outlined, h.bookmarked, h.set_fields),
                 (3, false, Some(true), 7)
@@ -709,11 +724,18 @@ mod tests {
             deep,
             Content::heading(1, Content::text("nested")),
         ] {
-            let Content::Heading(owner) = Content::heading(1, body) else { unreachable!() };
-            let out =
-                substitute_context_blocks(Content::Heading(owner.clone()), &HashMap::new());
+            let Content::Heading(owner) = Content::heading(1, body) else {
+                unreachable!()
+            };
+            let out = substitute_context_blocks(
+                Content::Heading(owner.clone()),
+                &HashMap::new(),
+            );
             let Content::Heading(mapped) = out else { unreachable!() };
-            assert!(!Arc::ptr_eq(&owner, &mapped), "uncertified heading must keep fallback");
+            assert!(
+                !Arc::ptr_eq(&owner, &mapped),
+                "uncertified heading must keep fallback"
+            );
         }
     }
 }

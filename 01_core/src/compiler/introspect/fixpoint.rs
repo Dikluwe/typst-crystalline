@@ -355,7 +355,9 @@ mod tests {
             run_fixpoint(&mut engine, &mut ctx, |_eng, _ctx| {
                 Err(vec![SourceDiagnostic::error(
                     Span::detached(),
-                    crate::entities::source_result::Message::external("test error".to_string()),
+                    crate::entities::source_result::Message::external(
+                        "test error".to_string(),
+                    ),
                 )])
             })
         });
@@ -384,7 +386,9 @@ mod tests {
         ) -> SourceResult<Value> {
             Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                crate::entities::source_result::Message::external("state update callback error".to_string()),
+                crate::entities::source_result::Message::external(
+                    "state update callback error".to_string(),
+                ),
             )])
         }
 

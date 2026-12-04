@@ -99,7 +99,15 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             .first()
             .is_some_and(|first| targets.iter().any(|target| target != first))
         {
-            layouter.layout_errors.push(SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelOccursMultiple, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
+            layouter.layout_errors.push(SourceDiagnostic::error(
+                layouter.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::LabelOccursMultiple,
+                    vec![crate::entities::source_result::MessageArg::Name(
+                        elem.name.to_string(),
+                    )],
+                ),
+            ));
             return;
         }
     }
@@ -109,7 +117,15 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             || layouter.introspector.counter_key_for_label(&target_label).is_some()
             || layouter.prior_label_page(&target_label).is_some();
         if !known && !layouter.exact_runtime_page_store().is_empty() {
-            layouter.layout_errors.push(SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
+            layouter.layout_errors.push(SourceDiagnostic::error(
+                layouter.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::LabelDoesNotExist,
+                    vec![crate::entities::source_result::MessageArg::Name(
+                        elem.name.to_string(),
+                    )],
+                ),
+            ));
             return;
         }
         let Some(page_number) = layouter.prior_label_page(&target_label) else {
@@ -155,7 +171,13 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
     // emitem Tag) e ficariam escondidos pela verificação de `known`.
     match layouter.introspector.unreferencable_label_kind(&target_label) {
         Some(crate::entities::label_kind::UnreferencableKind::Raw) => {
-            layouter.layout_errors.push(SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceRaw, vec![])));
+            layouter.layout_errors.push(SourceDiagnostic::error(
+                layouter.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::CannotReferenceRaw,
+                    vec![],
+                ),
+            ));
             return;
         }
         Some(
@@ -169,7 +191,13 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         }
         Some(crate::entities::label_kind::UnreferencableKind::Text)
         | Some(crate::entities::label_kind::UnreferencableKind::Other) => {
-            layouter.layout_errors.push(SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::CannotReferenceText, vec![])));
+            layouter.layout_errors.push(SourceDiagnostic::error(
+                layouter.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::CannotReferenceText,
+                    vec![],
+                ),
+            ));
             return;
         }
         None => {}
@@ -184,7 +212,15 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
         || layouter.introspector.resolved_label_for(&target_label).is_some()
         || layouter.introspector.query_by_label(&target_label).is_some();
     if !known {
-        layouter.layout_errors.push(SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::LabelDoesNotExist, vec![crate::entities::source_result::MessageArg::Name(elem.name.to_string())])));
+        layouter.layout_errors.push(SourceDiagnostic::error(
+            layouter.current_source_span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::LabelDoesNotExist,
+                vec![crate::entities::source_result::MessageArg::Name(
+                    elem.name.to_string(),
+                )],
+            ),
+        ));
         return;
     }
     let heading_key = CounterKey::Selector(Selector::Kind(ElementKind::Heading));

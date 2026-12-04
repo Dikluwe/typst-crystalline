@@ -1,5 +1,5 @@
 # L0 — stdlib/html/frame
-Hash do Código: a6ff89b9
+Hash do Código: 8671ae12
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/format-native-identity.toml sha256:a933254df6e90a505910759d443fe8b06f2646e2d4a9949bc179326fc9c5c329

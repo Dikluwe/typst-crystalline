@@ -15,9 +15,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::Value;
-use typst_infra::watch::{
-    snapshot, wait_for_change_since, WatchSnapshot,
-};
+use typst_infra::watch::{snapshot, wait_for_change_since, WatchSnapshot};
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
 
@@ -124,9 +122,7 @@ fn wait_for_change_since_retorna_com_pseudo_ficheiro_mutavel_sem_race_de_prontid
     let (returned_tx, returned_rx) = mpsc::channel();
     let waiter = thread::spawn(move || {
         wait_for_change_since(snapshot(&[changing]), Duration::from_millis(5));
-        returned_tx
-            .send(())
-            .expect("receptor do teste deve permanecer vivo");
+        returned_tx.send(()).expect("receptor do teste deve permanecer vivo");
     });
 
     returned_rx

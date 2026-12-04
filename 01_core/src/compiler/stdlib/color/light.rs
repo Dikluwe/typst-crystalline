@@ -23,11 +23,7 @@ pub(crate) fn native_color_lighten(
             let a = extract_ratio_arg(amount, "color.lighten", "amount")?;
             Ok(Value::Color(c.lighten(a)))
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "factor"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "factor"])),
     }
 }
 
@@ -48,11 +44,7 @@ pub(crate) fn native_color_darken(
             let a = extract_ratio_arg(amount, "color.darken", "amount")?;
             Ok(Value::Color(c.darken(a)))
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "factor"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "factor"])),
     }
 }
 

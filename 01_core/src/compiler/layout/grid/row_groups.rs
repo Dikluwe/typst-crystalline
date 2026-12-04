@@ -270,7 +270,13 @@ pub(super) fn planned_sources(
     use super::super::page_running_requests::Cursor;
     use crate::compiler::introspect::page_running::PlanEdge;
     fn invalid() -> Vec<crate::entities::source_result::SourceDiagnostic> {
-        vec![crate::entities::source_result::SourceDiagnostic::error(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridProjectionInvalid, vec![]))]
+        vec![crate::entities::source_result::SourceDiagnostic::error(
+            crate::entities::span::Span::detached(),
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::GridProjectionInvalid,
+                vec![],
+            ),
+        )]
     }
     fn child(
         cursor: &Cursor,
@@ -914,19 +920,33 @@ pub(in crate::compiler) fn ordered_groups(
         };
         match item.source_body() {
             Content::TableHeader(header) => {
-                push_group(&mut cells, &mut groups, Some((header.level, header.repeat)), &header.body, footer_seen)
-                    .map_err(fail)?;
+                push_group(
+                    &mut cells,
+                    &mut groups,
+                    Some((header.level, header.repeat)),
+                    &header.body,
+                    footer_seen,
+                )
+                .map_err(fail)?;
             }
             Content::GridHeader(header) => {
-                push_group(&mut cells, &mut groups, Some((header.level, header.repeat)), &header.body, footer_seen)
-                    .map_err(fail)?;
+                push_group(
+                    &mut cells,
+                    &mut groups,
+                    Some((header.level, header.repeat)),
+                    &header.body,
+                    footer_seen,
+                )
+                .map_err(fail)?;
             }
             Content::TableFooter(footer) => {
-                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen).map_err(fail)?;
+                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen)
+                    .map_err(fail)?;
                 footer_seen = true;
             }
             Content::GridFooter(footer) => {
-                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen).map_err(fail)?;
+                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen)
+                    .map_err(fail)?;
                 footer_seen = true;
             }
             Content::TableHLine(_) | Content::TableVLine(_) => {

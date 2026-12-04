@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods
-Hash do Código: 9d239687
+Hash do Código: ceed8e0c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/bindings/value_methods.rs`

@@ -10,9 +10,9 @@
 
 use std::ops::Range;
 
+use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_mode::SyntaxMode;
-use crate::entities::source_result::{Message, MessageKey};
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 use crate::entities::syntax_set::SyntaxSet;
 use crate::syntax_set;

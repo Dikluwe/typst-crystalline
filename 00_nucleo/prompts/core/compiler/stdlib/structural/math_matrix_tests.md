@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/math_matrix_tests
-Hash do Código: 1348e1ec
+Hash do Código: 9a5c05b0
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/math_matrix_tests.rs`

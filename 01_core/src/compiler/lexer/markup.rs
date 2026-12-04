@@ -10,8 +10,8 @@
 use unicode_script::{Script, UnicodeScript};
 
 use crate::compiler::lexer::scanner::Scanner;
-use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
+use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 
 use super::{
@@ -122,7 +122,8 @@ impl Lexer<'_> {
                 Some('`') => found += 1,
                 Some(_) => found = 0,
                 None => {
-                    let msg = SyntaxError::new(Message::plain(MessageKey::UnclosedRawText));
+                    let msg =
+                        SyntaxError::new(Message::plain(MessageKey::UnclosedRawText));
                     let error = SyntaxNode::error(msg, self.s.from(start));
                     return (SyntaxKind::Error, error);
                 }

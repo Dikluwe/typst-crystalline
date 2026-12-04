@@ -217,53 +217,62 @@ fn apply_show_rules_inner(
                     }
 
                     match &rule.transform {
-                            Transformation::Func(func) => {
-                                let argument=if let Content::TableCell(c)=work {
-                                    if c.stage().is_some() {Content::TableCell(Arc::new(c.guarded(rule.id)))} else {work.clone()}
-                                } else if let Content::Terms(e) = work {
-                                    let mut guarded = e.as_ref().clone();
-                                    guarded.guards.push(rule.id);
-                                    Content::Terms(Arc::new(guarded))
-                                } else {work.clone()};
-                                let argument = crate::compiler::realize::reference_supplements::preserve_origin(&argument, engine.styles);
-                                let args = Args::positional(vec![Value::Content(argument)]);
-                                engine.active_guards.push(rule.id);
-                                let old_defer=ctx.defer_show_rules;
-                                if root_only || single_step || matches!(work,Content::TableCell(c) if c.stage().is_some()) {ctx.defer_show_rules=true;}
-                                let call_result = call_dispatch::apply_func(
-                                    func.clone(),
-                                    args,
-                                    &mut scopes,
-                                    ctx,
-                                    engine,
-                                );
-                                ctx.defer_show_rules=old_defer;
-                                engine.active_guards.pop();
-                                let produced = match call_result? {
-                                    Value::Content(c) => c,
-                                    Value::Str(s) => Content::text(s.as_str()),
-                                    other => {
-                                        return Err(vec![show_return_error(&other)])
-                                    }
-                                };
-                                return Ok(Some((produced, rule.id)));
+                        Transformation::Func(func) => {
+                            let argument = if let Content::TableCell(c) = work {
+                                if c.stage().is_some() {
+                                    Content::TableCell(Arc::new(c.guarded(rule.id)))
+                                } else {
+                                    work.clone()
+                                }
+                            } else if let Content::Terms(e) = work {
+                                let mut guarded = e.as_ref().clone();
+                                guarded.guards.push(rule.id);
+                                Content::Terms(Arc::new(guarded))
+                            } else {
+                                work.clone()
+                            };
+                            let argument = crate::compiler::realize::reference_supplements::preserve_origin(&argument, engine.styles);
+                            let args = Args::positional(vec![Value::Content(argument)]);
+                            engine.active_guards.push(rule.id);
+                            let old_defer = ctx.defer_show_rules;
+                            if root_only
+                                || single_step
+                                || matches!(work,Content::TableCell(c) if c.stage().is_some())
+                            {
+                                ctx.defer_show_rules = true;
                             }
-                            Transformation::Content(c) => {
-                                return Ok(Some((c.clone(), rule.id)));
-                            }
-                            // `Str` só é válida sobre `Selector::Text` (tratada no loop
-                            // de texto). Sobre NodeKind/DynKind é erro — paridade com o
-                            // comportamento anterior ("recebeu str").
-                            Transformation::Str(_) => {
-                                return Err(key_diags(
-                                    Span::detached(),
-                                    MessageKey::ShowRuleTypeSelectorNeedsFunction,
-                                    vec![],
-                                ))
-                            }
-                            // Saltado acima; inalcançável.
-                            Transformation::Style(_) => continue,
+                            let call_result = call_dispatch::apply_func(
+                                func.clone(),
+                                args,
+                                &mut scopes,
+                                ctx,
+                                engine,
+                            );
+                            ctx.defer_show_rules = old_defer;
+                            engine.active_guards.pop();
+                            let produced = match call_result? {
+                                Value::Content(c) => c,
+                                Value::Str(s) => Content::text(s.as_str()),
+                                other => return Err(vec![show_return_error(&other)]),
+                            };
+                            return Ok(Some((produced, rule.id)));
                         }
+                        Transformation::Content(c) => {
+                            return Ok(Some((c.clone(), rule.id)));
+                        }
+                        // `Str` só é válida sobre `Selector::Text` (tratada no loop
+                        // de texto). Sobre NodeKind/DynKind é erro — paridade com o
+                        // comportamento anterior ("recebeu str").
+                        Transformation::Str(_) => {
+                            return Err(key_diags(
+                                Span::detached(),
+                                MessageKey::ShowRuleTypeSelectorNeedsFunction,
+                                vec![],
+                            ))
+                        }
+                        // Saltado acima; inalcançável.
+                        Transformation::Style(_) => continue,
+                    }
                 }
                 Ok(None)
             };
@@ -581,7 +590,8 @@ fn raw_show_set_overrides(delta: &crate::entities::style_chain::StyleDelta) -> S
     for (key, value) in &delta.custom {
         if key.as_str() == "text.size" {
             raw_overrides = raw_overrides.push_custom("raw.block.size", value.clone());
-        } else if matches!(key.as_str(), "block.above" | "block.below" | "block.spacing") {
+        } else if matches!(key.as_str(), "block.above" | "block.below" | "block.spacing")
+        {
             raw_overrides = raw_overrides.push_custom(key.clone(), value.clone());
         }
     }
@@ -669,35 +679,37 @@ fn realize_occurrence(
             }
             let result = (|| {
                 let produced = match &rule.transform {
-                Transformation::Func(func) => {
-                    let mut scopes = Scopes::new(None);
-                    let previous_defer = ctx.defer_show_rules;
-                    if root_only { ctx.defer_show_rules = true; }
-                    let result = call_dispatch::apply_func(
-                        func.clone(),
-                        Args::positional(vec![Value::Content(node.clone())]),
-                        &mut scopes,
-                        ctx,
-                        engine,
-                    );
-                    ctx.defer_show_rules = previous_defer;
-                    match result? {
-                        Value::Content(content) => content,
-                        Value::Str(text) => Content::text(text.as_str()),
-                        Value::None => Content::Empty,
-                        other => return Err(vec![show_return_error(&other)]),
+                    Transformation::Func(func) => {
+                        let mut scopes = Scopes::new(None);
+                        let previous_defer = ctx.defer_show_rules;
+                        if root_only {
+                            ctx.defer_show_rules = true;
+                        }
+                        let result = call_dispatch::apply_func(
+                            func.clone(),
+                            Args::positional(vec![Value::Content(node.clone())]),
+                            &mut scopes,
+                            ctx,
+                            engine,
+                        );
+                        ctx.defer_show_rules = previous_defer;
+                        match result? {
+                            Value::Content(content) => content,
+                            Value::Str(text) => Content::text(text.as_str()),
+                            Value::None => Content::Empty,
+                            other => return Err(vec![show_return_error(&other)]),
+                        }
                     }
-                }
-                Transformation::Content(content) => content.clone(),
-                Transformation::Str(_) => {
-                    return Err(key_diags(
-                        Span::detached(),
-                        MessageKey::ShowRuleTypeSelectorNeedsFunction,
-                        vec![],
-                    ))
-                }
-                Transformation::Style(_) => unreachable!(),
-            };
+                    Transformation::Content(content) => content.clone(),
+                    Transformation::Str(_) => {
+                        return Err(key_diags(
+                            Span::detached(),
+                            MessageKey::ShowRuleTypeSelectorNeedsFunction,
+                            vec![],
+                        ))
+                    }
+                    Transformation::Style(_) => unreachable!(),
+                };
                 if root_only {
                     Ok(produced)
                 } else {

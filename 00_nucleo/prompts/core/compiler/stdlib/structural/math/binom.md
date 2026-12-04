@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/binom
-Hash do Código: d1e518d2
+Hash do Código: 11111d2d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/binom.rs`

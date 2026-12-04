@@ -8,7 +8,9 @@ use crate::entities::content::Content;
 use crate::entities::elements::figure::{FigureKind, FigureSupplement};
 use crate::entities::elements::grid::{GridChildOrder, GridElem};
 use crate::entities::func::{Func, FuncRepr};
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -28,7 +30,10 @@ pub(in crate::compiler) fn kind_from_value(
         {
             return Ok(Some(FigureKind::Element(function.clone())));
         }
-        return Err(vec![SourceDiagnostic::error(span, Message::new(MessageKey::ExpectedElement, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            Message::new(MessageKey::ExpectedElement, vec![]),
+        )]);
     }
     if let Value::Type(ty) = value {
         let message = match ty {
@@ -71,9 +76,7 @@ pub(in crate::compiler) fn kind_from_value(
             | crate::entities::value::Type::Alignment
             | crate::entities::value::Type::Gradient
             | crate::entities::value::Type::Direction
-            | crate::entities::value::Type::Location => {
-                no_constructor(ty.name())
-            }
+            | crate::entities::value::Type::Location => no_constructor(ty.name()),
         };
         return Err(vec![SourceDiagnostic::error(span, message)]);
     }
@@ -84,7 +87,10 @@ pub(in crate::compiler) fn kind_from_value(
         let message = if callable {
             Message::new(MessageKey::ExpectedElement, vec![])
         } else {
-            Message::new(MessageKey::SymbolNotCallable, vec![MessageArg::Text(value.to_string())])
+            Message::new(
+                MessageKey::SymbolNotCallable,
+                vec![MessageArg::Text(value.to_string())],
+            )
         };
         return Err(vec![SourceDiagnostic::error(span, message)]);
     }
@@ -97,7 +103,10 @@ pub(in crate::compiler) fn kind_from_value(
 
 /// The error of a type that does not have a constructor.
 fn no_constructor(name: &str) -> Message {
-    Message::new(MessageKey::TypeHasNoConstructor, vec![MessageArg::Type(name.to_string())])
+    Message::new(
+        MessageKey::TypeHasNoConstructor,
+        vec![MessageArg::Type(name.to_string())],
+    )
 }
 
 pub(in crate::compiler) fn infer(body: &Content) -> SourceResult<FigureKind> {
@@ -619,7 +628,13 @@ fn validate_grid(grid: &GridElem, span: Span) -> SourceResult<()> {
         .any(|seen| !seen);
     invalid |= header != grid.header.is_some() || footer != grid.footer.is_some();
     if invalid {
-        Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::GridSourceOrderInvalid, vec![]))])
+        Err(vec![SourceDiagnostic::error(
+            span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::GridSourceOrderInvalid,
+                vec![],
+            ),
+        )])
     } else {
         Ok(())
     }
@@ -643,7 +658,8 @@ mod tests {
         FigureKind::Element(Func::native("image", crate::compiler::stdlib::native_image))
     }
     fn grid() -> GridElem {
-        GridElem { spec: None,
+        GridElem {
+            spec: None,
             columns: vec![],
             rows: vec![],
             cells: vec![Content::raw("raw", None, false)],

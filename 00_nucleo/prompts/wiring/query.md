@@ -1,5 +1,5 @@
 # L0 — wiring/query
-Hash do Código: c539a0e3
+Hash do Código: fd47f3bf
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/query.rs`

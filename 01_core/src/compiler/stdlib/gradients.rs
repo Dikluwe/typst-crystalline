@@ -17,6 +17,10 @@
 //! default). Interpolação L1 via `Linear::sample(t)`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, found_diags, key_diag, key_diags,
+    missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::axes::Axes;
 use crate::entities::color::{Color, ColorSpace};
@@ -27,10 +31,6 @@ use crate::entities::gradient::{Gradient, GradientStop};
 use crate::entities::layout_types::{Angle, Ratio};
 use crate::entities::source_result::{
     Message, MessageKey, SourceDiagnostic, SourceResult,
-};
-use crate::compiler::stdlib::{
-    arity_diags, expected_diag, found_diag, found_diags, key_diag, key_diags,
-    missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
 };
 use crate::entities::span::Span;
 use crate::entities::value::Value;

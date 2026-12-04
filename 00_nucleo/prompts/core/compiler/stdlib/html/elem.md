@@ -1,5 +1,5 @@
 # L0 — stdlib/html/elem
-Hash do Código: 1b359a9b
+Hash do Código: aadccc11
 
 ## Ownership and evidence
 

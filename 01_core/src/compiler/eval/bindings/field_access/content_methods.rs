@@ -4,8 +4,8 @@
 //! @layer L1
 //! @updated 2026-10-07
 
-use crate::entities::elements::terms::ListKind;
 use super::*;
+use crate::entities::elements::terms::ListKind;
 
 // ── P829 — métodos de `content`: func/has/at/fields/location ───────────────
 
@@ -59,7 +59,14 @@ pub(super) fn content_field(
         return match fields.into_iter().find(|(name, _)| *name == field) {
             Some((_, value)) => ContentField::Set(value),
             None if [
-                "x", "y", "colspan", "rowspan", "fill", "align", "inset", "stroke",
+                "x",
+                "y",
+                "colspan",
+                "rowspan",
+                "fill",
+                "align",
+                "inset",
+                "stroke",
                 "breakable",
             ]
             .contains(&field) =>
@@ -900,7 +907,9 @@ pub(crate) fn native_sequence(
             | Value::Dir(..)
             | Value::Path(..)
             | Value::Type(..)
-            | Value::SpotColorant(..)) => Err(found_diags(value_span, &["content"], other)),
+            | Value::SpotColorant(..)) => {
+                Err(found_diags(value_span, &["content"], other))
+            }
         })
         .collect::<SourceResult<_>>()?;
     let extra = if let Some(items) = occurrences {
@@ -1004,14 +1013,12 @@ pub(super) fn content_elem_func(c: &crate::entities::content::Content) -> Value 
                 crate::compiler::stdlib::native_skew
             }
         },
-        Content::Block(block) if block.shape.is_some() => {
-            match block.outline_name() {
-                Some("square") => crate::compiler::stdlib::native_square,
-                Some("circle") => crate::compiler::stdlib::native_circle,
-                Some("ellipse") => crate::compiler::stdlib::native_ellipse,
-                _ => crate::compiler::stdlib::native_rect,
-            }
-        }
+        Content::Block(block) if block.shape.is_some() => match block.outline_name() {
+            Some("square") => crate::compiler::stdlib::native_square,
+            Some("circle") => crate::compiler::stdlib::native_circle,
+            Some("ellipse") => crate::compiler::stdlib::native_ellipse,
+            _ => crate::compiler::stdlib::native_rect,
+        },
         Content::ListItem(_) => crate::compiler::stdlib::native_list_item,
         Content::EnumItem(_) => crate::compiler::stdlib::native_enum_item,
         Content::TermItem(_) => crate::compiler::stdlib::native_terms_item,

@@ -1,5 +1,5 @@
 # L0 — infra/plugin_host
-Hash do Código: 0f326c38
+Hash do Código: 1ccc6091
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/plugin_host.rs`

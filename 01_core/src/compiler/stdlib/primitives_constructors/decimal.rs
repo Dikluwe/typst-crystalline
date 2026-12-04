@@ -35,7 +35,9 @@ pub fn native_decimal(
     match args.items.as_slice() {
         [Value::Str(s)] => match Decimal::from_str(s) {
             Some(d) => Ok(Value::Decimal(d)),
-            None => fail(MessageKey::InvalidDecimal, vec![MessageArg::Text(s.to_string())]),
+            None => {
+                fail(MessageKey::InvalidDecimal, vec![MessageArg::Text(s.to_string())])
+            }
         },
         [other] => fail(
             MessageKey::ExpectedFound,

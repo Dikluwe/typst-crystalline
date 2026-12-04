@@ -34,7 +34,7 @@ pub(super) fn array_sorted(
             Some(Value::Type(ty)) => type_as_callable(*ty).map(Some).ok_or_else(|| {
                 vec![found_name_diag(args.span, &["function"], ty.name())]
             }),
-            Some(other) => Err(vec![found_diag(args.span, &["function"], &other)]),
+            Some(other) => Err(vec![found_diag(args.span, &["function"], other)]),
         }
     };
     let key = callable("key")?;
@@ -127,9 +127,7 @@ pub(super) fn array_filter(
         match result {
             Value::Bool(true) => out.push(v),
             Value::Bool(false) => {}
-            other => {
-                return Err(vec![found_diag(span, &["boolean"], &other)])
-            }
+            other => return Err(vec![found_diag(span, &["boolean"], &other)]),
         }
     }
     Ok(Value::Array(out))
@@ -172,9 +170,7 @@ pub(super) fn array_find(
         match result {
             Value::Bool(true) => return Ok(v),
             Value::Bool(false) => {}
-            other => {
-                return Err(vec![found_diag(span, &["boolean"], &other)])
-            }
+            other => return Err(vec![found_diag(span, &["boolean"], &other)]),
         }
     }
     Ok(Value::None)
@@ -217,9 +213,7 @@ pub(super) fn array_any(
         match result {
             Value::Bool(true) => return Ok(Value::Bool(true)),
             Value::Bool(false) => {}
-            other => {
-                return Err(vec![found_diag(span, &["boolean"], &other)])
-            }
+            other => return Err(vec![found_diag(span, &["boolean"], &other)]),
         }
     }
     Ok(Value::Bool(false))
@@ -271,9 +265,7 @@ pub(super) fn array_dedup(
         None => None,
         Some(Value::Func(func)) => Some(func.clone()),
         Some(Value::Type(t)) => type_as_callable(*t),
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["function"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["function"], other)]),
     };
     if key.is_none() {
         return Ok(array_dedup_values(arr));

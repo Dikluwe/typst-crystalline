@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/operators/mod
-Hash do Código: 62117c5c
+Hash do Código: 5a777e7e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/mod.rs`

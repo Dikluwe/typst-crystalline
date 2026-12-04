@@ -37,7 +37,10 @@ pub(crate) fn warn_unsupported_property(
             span,
             Message::new(
                 MessageKey::SetPropertyUnsupported,
-                vec![MessageArg::Text(target.to_string()), MessageArg::Text(field.to_string())],
+                vec![
+                    MessageArg::Text(target.to_string()),
+                    MessageArg::Text(field.to_string()),
+                ],
             ),
         )
         .with_hint(hint),
@@ -419,7 +422,10 @@ mod issue_8973_tests {
             ("#set math.lr(size:1em,size:2em)\nx", "DuplicateArgument(size)"),
             ("#set math.lr(size:1em,nope:2em)\nx", "UnexpectedNamedArgument(nope)"),
         ] {
-            assert_eq!(evaluate(source).0.expect_err("invalid rule")[0].described(), message);
+            assert_eq!(
+                evaluate(source).0.expect_err("invalid rule")[0].described(),
+                message
+            );
         }
     }
 }

@@ -28,8 +28,13 @@ const DASH_ACCEPTED: [&str; 14] = [
 
 /// ``expected "a", "b", or auto`` (with ``, found {type}`` when `found` is
 /// given): the language's error for a keyword argument of a stroke.
-fn choice_error(span: Span, choices: &[&str], found: Option<&Value>) -> Vec<SourceDiagnostic> {
-    let mut accepted: Vec<String> = choices.iter().map(|choice| format!("{choice:?}")).collect();
+fn choice_error(
+    span: Span,
+    choices: &[&str],
+    found: Option<&Value>,
+) -> Vec<SourceDiagnostic> {
+    let mut accepted: Vec<String> =
+        choices.iter().map(|choice| format!("{choice:?}")).collect();
     accepted.push("auto".into());
     let types = MessageArg::Types(accepted);
     match found {
@@ -109,12 +114,8 @@ pub fn native_stroke(
     let paint = paint.unwrap_or(Paint::Solid(Color::rgb(0, 0, 0)));
 
     let thickness = match args.named.get("thickness") {
-        Some(val) => {
-            let len = extract_length(val).ok_or_else(|| {
-                found_length_diags(args.span, &["length", "auto"], val)
-            })?;
-            len
-        }
+        Some(val) => extract_length(val)
+            .ok_or_else(|| found_length_diags(args.span, &["length", "auto"], val))?,
         None => Length::pt(1.0),
     };
 
@@ -245,12 +246,16 @@ pub fn native_stroke(
     {
         return Err(match args.named.get("dash") {
             Some(Value::Str(_)) => vec![expected_diag(args.span, &DASH_ACCEPTED)],
-            Some(Value::Array(values)) => match values.iter().find(|item| dash_item(item).is_none())
+            Some(Value::Array(values)) => match values
+                .iter()
+                .find(|item| dash_item(item).is_none())
             {
                 Some(item) if !matches!(item, Value::Length(_)) => {
                     found_length_diags(args.span, &["\"dot\"", "length"], item)
                 }
-                _ => found_diags(args.span, &DASH_ACCEPTED, &Value::Array(values.clone())),
+                _ => {
+                    found_diags(args.span, &DASH_ACCEPTED, &Value::Array(values.clone()))
+                }
             },
             Some(other) => found_diags(args.span, &DASH_ACCEPTED, other),
             None => unexpected_arg_diags(args.span),
@@ -318,8 +323,12 @@ pub(crate) fn positional_stroke(
             "dash.array" => vec!["array"],
             "dash.phase" => vec!["length"],
             "thickness" => vec!["length", "auto"],
-            "cap" => return choice_error(span, &["butt", "round", "square"], Some(value)),
-            "join" => return choice_error(span, &["miter", "round", "bevel"], Some(value)),
+            "cap" => {
+                return choice_error(span, &["butt", "round", "square"], Some(value))
+            }
+            "join" => {
+                return choice_error(span, &["miter", "round", "bevel"], Some(value))
+            }
             _ => vec!["float", "auto"],
         };
         found_length_diags(span, &accepted, value)
@@ -369,7 +378,11 @@ pub(crate) fn positional_stroke(
             Value::Dict(dict) => {
                 for key in dict.keys() {
                     if !["array", "phase"].contains(&key.as_str()) {
-                        return Err(vec![unexpected_key_diag(span, key, &["array", "phase"])]);
+                        return Err(vec![unexpected_key_diag(
+                            span,
+                            key,
+                            &["array", "phase"],
+                        )]);
                     }
                 }
                 let array = match dict.get("array") {
@@ -453,7 +466,13 @@ pub(crate) fn positional_stroke(
                         "butt" => LineCap::Butt,
                         "round" => LineCap::Round,
                         "square" => LineCap::Square,
-                        _ => return Err(choice_error(span, &["butt", "round", "square"], None)),
+                        _ => {
+                            return Err(choice_error(
+                                span,
+                                &["butt", "round", "square"],
+                                None,
+                            ))
+                        }
                     };
                     stroke.specified.cap = true;
                 }
@@ -466,7 +485,13 @@ pub(crate) fn positional_stroke(
                         "miter" => LineJoin::Miter,
                         "round" => LineJoin::Round,
                         "bevel" => LineJoin::Bevel,
-                        _ => return Err(choice_error(span, &["miter", "round", "bevel"], None)),
+                        _ => {
+                            return Err(choice_error(
+                                span,
+                                &["miter", "round", "bevel"],
+                                None,
+                            ))
+                        }
                     };
                     stroke.specified.join = true;
                 }

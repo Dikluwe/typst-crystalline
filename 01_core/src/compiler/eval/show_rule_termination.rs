@@ -132,12 +132,10 @@ pub(crate) fn show_rule_depth_exceeded_error(
     cycle: bool,
     full_error: bool,
 ) -> SourceDiagnostic {
-    let mut diag = SourceDiagnostic::error(
-        span,
-        Message::new(MessageKey::MaxShowRuleDepth, vec![]),
-    )
-    .with_hint(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
-    .with_hint(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]));
+    let mut diag =
+        SourceDiagnostic::error(span, Message::new(MessageKey::MaxShowRuleDepth, vec![]))
+            .with_hint(Message::new(MessageKey::MaybeShowRuleMatchesOwnOutput, vec![]))
+            .with_hint(Message::new(MessageKey::MaybeTooDeeplyNested, vec![]));
 
     if full_error {
         diag = diag.with_hint(Message::new(

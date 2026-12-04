@@ -23,7 +23,9 @@ pub(super) mod plan;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use hayagriva::archive::ArchivedStyle;
 use hayagriva::citationberg;
@@ -355,7 +357,10 @@ fn bib_entry_to_hayagriva(entry: &BibEntry) -> SourceResult<Entry> {
             Span::detached(),
             Message::new(
                 MessageKey::FailedToParse,
-                vec![MessageArg::Text("YAML".into()), MessageArg::External(e.to_string())],
+                vec![
+                    MessageArg::Text("YAML".into()),
+                    MessageArg::External(e.to_string()),
+                ],
             ),
         )]
     })?;

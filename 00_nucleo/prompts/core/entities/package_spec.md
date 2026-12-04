@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/package_spec`
-Hash do Código: a63ef300
+Hash do Código: e0c65c1f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/package_spec.rs`

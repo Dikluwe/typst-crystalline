@@ -7,7 +7,9 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use super::context_blocks::{body_context_view, collect_context_blocks, figure_context_supplement};
+use super::context_blocks::{
+    body_context_view, collect_context_blocks, figure_context_supplement,
+};
 use crate::entities::content::Content;
 use crate::entities::elements::context_block::ContextBlockElem;
 use crate::entities::style_chain::StyleChain;
@@ -26,39 +28,108 @@ fn ordered_body_blocks(
     chain: &StyleChain,
 ) -> Option<Vec<(Arc<ContextBlockElem>, StyleChain)>> {
     let mut actual_children = Vec::new();
-    let explicit_children = if let Some(child) = crate::compiler::realize::reference_supplements::prepared_reference_supplement(content) {
+    let explicit_children = if let Some(child) =
+        crate::compiler::realize::reference_supplements::prepared_reference_supplement(
+            content,
+        ) {
         actual_children.push(child);
         true
     } else {
         match content {
             Content::Figure(e) => {
                 actual_children.push(&e.body);
-                if let Some(supplement) = figure_context_supplement(e, chain) { actual_children.push(supplement); }
-                if let Some(caption) = &e.caption { actual_children.push(caption); }
+                if let Some(supplement) = figure_context_supplement(e, chain) {
+                    actual_children.push(supplement);
+                }
+                if let Some(caption) = &e.caption {
+                    actual_children.push(caption);
+                }
                 true
             }
-            Content::Realized(e) => { actual_children.push(&e.visual); true }
-            Content::Source(e) => { actual_children.push(&e.body); true }
-            Content::Located(e) => { actual_children.push(&e.body); true }
+            Content::Realized(e) => {
+                actual_children.push(&e.visual);
+                true
+            }
+            Content::Source(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Located(e) => {
+                actual_children.push(&e.body);
+                true
+            }
             Content::ShowRecipe(e) => return ordered_body_blocks(&e.body, &e.styles),
-            Content::Styled(e) => return ordered_body_blocks(&e.body, &chain.push_styles(&e.styles)),
-            Content::Sequence(parts) | Content::MathSequence(parts) => { actual_children.extend(parts.iter()); true }
-            Content::Strong(e) => { actual_children.push(&e.body); true }
-            Content::Emph(e) => { actual_children.push(&e.body); true }
-            Content::Block(e) => { actual_children.push(&e.body); true }
-            Content::Boxed(e) => { actual_children.push(&e.body); true }
-            Content::Heading(e) => { actual_children.push(&e.body); true }
-            Content::Title(e) => { actual_children.push(&e.body); true }
-            Content::ListItem(e) => { actual_children.push(&e.body); true }
-            Content::EnumItem(e) => { actual_children.push(&e.body); true }
-            Content::Link(e) => { actual_children.push(&e.body); true }
-            Content::Columns(e) => { actual_children.push(&e.body); true }
-            Content::Align(e) => { actual_children.push(&e.body); true }
-            Content::Place(e) => { actual_children.push(&e.body); true }
-            Content::Repeat(e) => { actual_children.push(&e.body); true }
-            Content::Transform(e) => { actual_children.push(&e.body); true }
-            Content::Label(e) => { actual_children.push(&e.body); true }
-            Content::Par { body } | Content::SmallCaps { body } => { actual_children.push(body); true }
+            Content::Styled(e) => {
+                return ordered_body_blocks(&e.body, &chain.push_styles(&e.styles))
+            }
+            Content::Sequence(parts) | Content::MathSequence(parts) => {
+                actual_children.extend(parts.iter());
+                true
+            }
+            Content::Strong(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Emph(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Block(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Boxed(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Heading(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Title(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::ListItem(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::EnumItem(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Link(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Columns(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Align(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Place(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Repeat(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Transform(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Label(e) => {
+                actual_children.push(&e.body);
+                true
+            }
+            Content::Par { body } | Content::SmallCaps { body } => {
+                actual_children.push(body);
+                true
+            }
             // These current variants delegate to the existing generic actual-
             // member traversal below; they are not classified as empty leaves.
             Content::Empty
@@ -70,7 +141,8 @@ fn ordered_body_blocks(
             | Content::HtmlFrame(..)
             | Content::Raw(..)
             | Content::Equation(..)
-            | Content::Symbol(..) | Content::MathIdent(..)
+            | Content::Symbol(..)
+            | Content::MathIdent(..)
             | Content::MathText(..)
             | Content::MathFrac(..)
             | Content::MathAttach(..)
@@ -459,11 +531,11 @@ fn ordered_body_blocks(
 mod ordered_blocks_tests {
     use super::*;
     use crate::compiler::realize::context_substitution::substitute_context_blocks;
-    use crate::entities::value::Value;
-    use std::collections::HashMap;
     use crate::entities::content::RealizedContent;
     use crate::entities::func::Func;
     use crate::entities::layout_types::TrackSizing;
+    use crate::entities::value::Value;
+    use std::collections::HashMap;
 
     fn block(id: u64) -> Content {
         Content::ContextBlock(Arc::new(ContextBlockElem {

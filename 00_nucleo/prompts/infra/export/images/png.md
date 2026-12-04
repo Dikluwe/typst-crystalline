@@ -1,5 +1,5 @@
 # L0 — images/png
-Hash do Código: 09d026bd
+Hash do Código: 59c03732
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/images/png.rs`

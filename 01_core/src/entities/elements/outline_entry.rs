@@ -174,7 +174,10 @@ mod tests {
             OutlineEntryElem::new(1, Content::strong(Content::text("H")), None, false);
         assert_eq!(
             entry.body().unwrap_err(),
-            Message::new(MessageKey::CannotOutline, vec![MessageArg::Text("strong".into())])
+            Message::new(
+                MessageKey::CannotOutline,
+                vec![MessageArg::Text("strong".into())]
+            )
         );
     }
 
@@ -229,7 +232,10 @@ mod tests {
         );
         assert_eq!(
             entry.body().unwrap_err(),
-            Message::new(MessageKey::CannotOutline, vec![MessageArg::Text("strong".into())])
+            Message::new(
+                MessageKey::CannotOutline,
+                vec![MessageArg::Text("strong".into())]
+            )
         );
     }
     #[test]

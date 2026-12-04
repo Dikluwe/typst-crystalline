@@ -187,7 +187,10 @@ fn parse_value(src: &str, start: usize) -> Result<(String, usize), BibTeXError> 
         b'"' => parse_quoted(src, pos),
         byte if byte.is_ascii_digit() => parse_number(src, pos),
         b'-' => parse_number(src, pos),
-        _ => Err(BibTeXError::new(MessageKey::BibtexInvalidValue, vec![MessageArg::Int(pos as i64)])),
+        _ => Err(BibTeXError::new(
+            MessageKey::BibtexInvalidValue,
+            vec![MessageArg::Int(pos as i64)],
+        )),
     }
 }
 
@@ -247,24 +250,30 @@ fn build_entry(
 ) -> Result<BibEntry, BibTeXError> {
     let get = |name: &str| fields.get(name).cloned();
 
-    let title = get("title")
-        .ok_or_else(|| BibTeXError::new(
+    let title = get("title").ok_or_else(|| {
+        BibTeXError::new(
             MessageKey::BibtexMissingField,
             vec![MessageArg::Text(key.to_string()), MessageArg::Name("title".into())],
-        ))?;
-    let author_raw = get("author")
-        .ok_or_else(|| BibTeXError::new(
+        )
+    })?;
+    let author_raw = get("author").ok_or_else(|| {
+        BibTeXError::new(
             MessageKey::BibtexMissingField,
             vec![MessageArg::Text(key.to_string()), MessageArg::Name("author".into())],
-        ))?;
-    let year_str = get("year")
-        .ok_or_else(|| BibTeXError::new(
+        )
+    })?;
+    let year_str = get("year").ok_or_else(|| {
+        BibTeXError::new(
             MessageKey::BibtexMissingField,
             vec![MessageArg::Text(key.to_string()), MessageArg::Name("year".into())],
-        ))?;
-    let year = year_str
-        .parse::<u32>()
-        .map_err(|_| BibTeXError::new(MessageKey::BibtexInvalidYear, vec![MessageArg::Text(key.to_string())]))?;
+        )
+    })?;
+    let year = year_str.parse::<u32>().map_err(|_| {
+        BibTeXError::new(
+            MessageKey::BibtexInvalidYear,
+            vec![MessageArg::Text(key.to_string())],
+        )
+    })?;
 
     let author = parse_authors(&author_raw);
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_lines
-Hash do Código: 593e4e49
+Hash do Código: d0bdce9a
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/table_lines.rs`

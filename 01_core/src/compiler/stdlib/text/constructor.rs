@@ -15,6 +15,10 @@ use crate::compiler::eval::rules::{
     edge_cast_error, expected_length_error, VANILLA_TEXT_SET_PROPS,
 };
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diags, key_diag, key_diags, message_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
@@ -22,10 +26,6 @@ use crate::entities::font_book::FontWeight;
 use crate::entities::font_list::{FontFamily, FontList};
 use crate::entities::lang::Lang;
 use crate::entities::layout_types::Length;
-use crate::compiler::stdlib::{
-    expected_diag, found_diags, key_diag, key_diags, message_diags, missing_arg_diags,
-    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
-};
 use crate::entities::source_result::{Message, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::style::{Style, Styles};
@@ -94,7 +94,10 @@ pub fn native_text(
             match &arg.value {
                 Value::Color(color) => styles.push(Style::Fill(color.clone().into())),
                 Value::Gradient(gradient) => {
-                    reject_self_relative(gradient, argument_span(arg.value_span, args.span))?;
+                    reject_self_relative(
+                        gradient,
+                        argument_span(arg.value_span, args.span),
+                    )?;
                     styles.push(Style::Fill(gradient.clone().into()));
                 }
                 Value::Tiling(_) => {
@@ -257,9 +260,7 @@ pub fn native_text(
                     Value::Bool(_) => {
                         styles = styles.push_custom("text.overhang", value.clone())
                     }
-                    other => {
-                        return Err(found_diags(span, &["boolean"], other))
-                    }
+                    other => return Err(found_diags(span, &["boolean"], other)),
                 }
             }
             "hyphenate" => {
@@ -277,9 +278,7 @@ pub fn native_text(
                     Value::Bool(_) | Value::Auto => {
                         styles = styles.push_custom("text.hyphenate", value.clone())
                     }
-                    other => {
-                        return Err(found_diags(span, &["boolean", "auto"], other))
-                    }
+                    other => return Err(found_diags(span, &["boolean", "auto"], other)),
                 }
             }
             "dir" => {
@@ -417,15 +416,15 @@ fn parse_text_font(value: &Value, span: Span) -> SourceResult<FontList> {
             if is_named {
                 let family = d
                     .get("family")
-                    .ok_or_else(|| key_diags(span, MessageKey::FontDictFamilyMissing, vec![]))?
+                    .ok_or_else(|| {
+                        key_diags(span, MessageKey::FontDictFamilyMissing, vec![])
+                    })?
                     .clone();
                 let name_pattern = match family {
                     Value::Str(s) => {
                         crate::entities::font_list::FontNamePattern::Literal(s)
                     }
-                    other => {
-                        return Err(found_diags(span, &["string"], &other))
-                    }
+                    other => return Err(found_diags(span, &["string"], &other)),
                 };
                 let variant = match d.get("variant") {
                     Some(Value::Str(s)) => Some(s.clone()),

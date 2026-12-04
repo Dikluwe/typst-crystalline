@@ -13,12 +13,12 @@
 use ecow::EcoString;
 
 use crate::compiler::scopes::Scopes;
-use crate::entities::args::Args;
-use crate::entities::engine::Engine;
 use crate::compiler::stdlib::{
     found_name_diag, key_diag, key_diags, missing_arg_diags, unexpected_arg_diags,
     unexpected_named_diags,
 };
+use crate::entities::args::Args;
+use crate::entities::engine::Engine;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -122,7 +122,11 @@ pub(super) fn call_method_access<'a>(
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["integer"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 let len = arr.len() as i64;
@@ -149,7 +153,11 @@ pub(super) fn call_method_access<'a>(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["string"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 match dict.get_mut(key.as_str()) {
@@ -216,16 +224,14 @@ pub(in crate::compiler::eval) fn try_eval_mutating_method(
         // dict não tem push/pop, e dicts deliberadamente não resolvem campos
         // como métodos (vanilla `call.rs:233-238`) — mesma mensagem que o
         // fall-through do vanilla produz, sem a maquinaria.
-        Value::Dict(_) if !is_dict_mutating_method(method.as_str()) => {
-            Err(key_diags(
-                span,
-                MessageKey::TypeHasNoMethod,
-                vec![
-                    MessageArg::Type("dictionary".to_string()),
-                    MessageArg::Name(method.to_string()),
-                ],
-            ))
-        }
+        Value::Dict(_) if !is_dict_mutating_method(method.as_str()) => Err(key_diags(
+            span,
+            MessageKey::TypeHasNoMethod,
+            vec![
+                MessageArg::Type("dictionary".to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
+        )),
         target @ (Value::Array(_) | Value::Dict(_)) => {
             call_method_mut(target, method.as_str(), args, span)
                 .map(MutatingCall::Handled)
@@ -285,7 +291,11 @@ fn call_method_mut(
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["integer"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 let v = expect_positional(&mut args, span, "value")?;
@@ -307,7 +317,11 @@ fn call_method_mut(
                 let index = match expect_positional(&mut args, span, "index")? {
                     Value::Int(i) => i,
                     other => {
-                        return Err(vec![found_name_diag(span, &["integer"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["integer"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 let default = args.remove_named("default");
@@ -335,7 +349,11 @@ fn call_method_mut(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["string"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 let v = expect_positional(&mut args, span, "value")?;
@@ -345,7 +363,11 @@ fn call_method_mut(
                 let key = match expect_positional(&mut args, span, "key")? {
                     Value::Str(s) => s,
                     other => {
-                        return Err(vec![found_name_diag(span, &["string"], vanilla_type_name(&other))]);
+                        return Err(vec![found_name_diag(
+                            span,
+                            &["string"],
+                            vanilla_type_name(&other),
+                        )]);
                     }
                 };
                 let default = args.remove_named("default");

@@ -1,5 +1,5 @@
 # L0 — introspect
-Hash do Código: 590c65ae
+Hash do Código: f7790abc
 
 ```text
 Núcleos Tekt:

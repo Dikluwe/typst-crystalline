@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/annotations
-Hash do Código: d49afced
+Hash do Código: 4ad22a13
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/annotations.rs`

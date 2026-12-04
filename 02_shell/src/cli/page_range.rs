@@ -40,7 +40,10 @@ impl ArgumentError {
 
 impl std::fmt::Display for ArgumentError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&crate::catalog::render_message(&Message::plain(self.key), self.locale))
+        f.write_str(&crate::catalog::render_message(
+            &Message::plain(self.key),
+            self.locale,
+        ))
     }
 }
 
@@ -81,7 +84,9 @@ impl PageRangeArg {
                     Ok(PageRangeArg(PageRange { start: Some(start), end: Some(end) }))
                 }
             }
-            [_, _, _, ..] => Err(ArgumentError::new(MessageKey::PageRangeSingleHyphen, locale)),
+            [_, _, _, ..] => {
+                Err(ArgumentError::new(MessageKey::PageRangeSingleHyphen, locale))
+            }
         }
     }
 }
@@ -120,21 +125,39 @@ mod tests {
     fn p1468_pages_absent_is_none_in_args_and_intent() {
         let compile = compile_args_for(&["typst", "compile", "in.typ"]);
         assert_eq!(compile.pages, None);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(intent.pages, None);
     }
 
     #[test]
     fn p1468_pages_single_token_parses_single_page_range() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(intent.pages, Some(single_page_ranges(3)));
     }
 
     #[test]
     fn p1468_pages_closed_range_parses_start_and_end() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=2-5"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -147,7 +170,13 @@ mod tests {
     #[test]
     fn p1468_pages_open_at_end_parses_start_only() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=3-"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -160,7 +189,13 @@ mod tests {
     #[test]
     fn p1468_pages_open_at_start_parses_end_only() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=-2"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![PageRange {
@@ -173,7 +208,13 @@ mod tests {
     #[test]
     fn p1468_pages_multiple_tokens_with_space_are_trimmed() {
         let compile = compile_args_for(&["typst", "compile", "in.typ", "--pages=1, 2"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(
             intent.pages,
             Some(PageRanges::new(vec![
@@ -194,8 +235,13 @@ mod tests {
         for command in ["compile", "watch", "w"] {
             let compile = compile_args_for(&["typst", command, "in.typ", "--pages=2"]);
             assert!(compile.pages.is_some(), "{command}");
-            let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            let intent = compile_intent(
+                compile,
+                HtmlSerialization::Crystalline,
+                false,
+                None,
+                Locale::En,
+            );
             assert_eq!(intent.pages, Some(single_page_ranges(2)), "{command}");
         }
     }
@@ -234,7 +280,11 @@ mod tests {
                 .expect_err("page 0 is rejected")
                 .to_string()
         };
-        assert!(message(Locale::En).contains("page numbers start at one"), "{}", message(Locale::En));
+        assert!(
+            message(Locale::En).contains("page numbers start at one"),
+            "{}",
+            message(Locale::En)
+        );
         let pt = message(Locale::PtBr);
         assert!(pt.contains("invalid value '0' for '--pages <PAGES>'"), "{pt}");
         assert!(pt.contains("os números de página começam em um"), "{pt}");

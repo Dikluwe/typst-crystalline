@@ -41,15 +41,20 @@ fn compile(source_text: &str) -> Result<String, String> {
     std::fs::write(dir.path().join("main.typ"), source_text).unwrap();
     let world = SystemWorld::new(dir.path(), "main.typ").unwrap();
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features_and_serialization(&world, &source, Features::html(), typst_infra::export::HtmlSerializationMode::Crystalline)
-        .0
-        .map_err(|errors| {
-            errors
-                .into_iter()
-                .map(|error| error.message.debug_description())
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
+    compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        Features::html(),
+        typst_infra::export::HtmlSerializationMode::Crystalline,
+    )
+    .0
+    .map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|error| error.message.debug_description())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
 }
 
 fn html(source: &str) -> String {
@@ -106,7 +111,10 @@ fn p1427_assinatura_publica_rejeita_dezasseis_negativos() {
         ("#math.frac(num: [a], [b])", "PositionalNamed(num)"),
         ("#math.frac([a], denom: [b])", "PositionalNamed(denom)"),
         ("#math.frac([a], [b], foo: 1)", "UnexpectedNamedArgument(foo)"),
-        ("#math.frac([a], [b], style: \"vertical\", style: \"skewed\")", "DuplicateArgument(style)"),
+        (
+            "#math.frac([a], [b], style: \"vertical\", style: \"skewed\")",
+            "DuplicateArgument(style)",
+        ),
         ("#math.frac([a], [b], style: \"diagonal\")", "vertical"),
         ("#math.frac([a], [b], style: 1)", "integer"),
         ("#math.frac(1, [b])", "ExpectedFound(content, integer)"),

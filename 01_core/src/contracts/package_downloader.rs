@@ -90,7 +90,7 @@ impl PackageDownloadError {
 mod tests {
     use super::*;
     use crate::entities::package_spec::{PackageSpec, PackageVersion};
-use crate::entities::source_result::{MessageArg, MessageKey};
+    use crate::entities::source_result::{MessageArg, MessageKey};
 
     #[test]
     fn package_download_error_display_not_found() {

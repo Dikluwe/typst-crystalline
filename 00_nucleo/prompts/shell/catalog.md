@@ -1,5 +1,5 @@
 # L0 — Diagnostic message catalog
-Hash do Código: 0cd0d040
+Hash do Código: d0eb8377
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/catalog.rs`

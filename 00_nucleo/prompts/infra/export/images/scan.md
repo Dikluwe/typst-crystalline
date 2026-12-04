@@ -1,5 +1,5 @@
 # L0 — images/scan
-Hash do Código: 927c224f
+Hash do Código: f1aae6d4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896

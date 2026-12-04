@@ -1,5 +1,5 @@
 # L0 — wiring/tests/cli
-Hash do Código: 170d9fe9
+Hash do Código: 1f09fd92
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/cli.rs`

@@ -6,9 +6,9 @@
 //!
 //! Orquestra o target bundle: entradas ordenadas, paths e colisões, snapshots globais, fronteiras Page por body e exportação por formato. Devolve a coleção completa ou erro; o write continua responsabilidade de L4. Reutiliza helpers de paged, html, pdf, svg e resources sem reconstruir snapshots isolados.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 use typst_core::entities::document_info::DocumentInfo;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Executa a variante runtime do bundle preservando as fronteiras Page dos
 /// bodies; usa um único Engine e devolve os seeds do mesmo walk.
@@ -245,7 +245,9 @@ pub fn compile_to_bundle_files(
                     Some(next) => next,
                     None => {
                         return (
-                            Err(bundle_error(Message::plain(MessageKey::BundlePageOffsetOverflow))),
+                            Err(bundle_error(Message::plain(
+                                MessageKey::BundlePageOffsetOverflow,
+                            ))),
                             warnings,
                             timings,
                         );
@@ -472,11 +474,12 @@ fn bundle_html_visual_content(
                                 MessageArg::Int(i64::from(level)),
                             ],
                         ),
-                    ).with_hint(Message::new(
+                    )
+                    .with_hint(Message::new(
                         MessageKey::HtmlOnlySupportsH1ToH6,
                         vec![MessageArg::Int(i64::from(level))],
                     ))
-                     .with_hint(Message::plain(MessageKey::RestructureDeepHeadings));
+                    .with_hint(Message::plain(MessageKey::RestructureDeepHeadings));
                     if !warnings.iter().any(|old| {
                         old.span == warning.span && old.message == warning.message
                     }) {
@@ -990,12 +993,14 @@ fn localize_bundle_margin_views(
 ) -> SourceResult<typst_core::entities::page_store::PageStore> {
     use typst_core::entities::page_store::PageStore;
 
-    let total = store
-        .total_pages()
-        .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedBundlePageStore)))?;
+    let total = store.total_pages().ok_or_else(|| {
+        bundle_error(Message::plain(MessageKey::MissingRealizedBundlePageStore))
+    })?;
     let count = total.get();
     if offset > count {
-        return Err(bundle_error(Message::plain(MessageKey::BundlePageOffsetExceedsStore)));
+        return Err(bundle_error(Message::plain(
+            MessageKey::BundlePageOffsetExceedsStore,
+        )));
     }
     let page_at = |index: usize| {
         std::num::NonZeroUsize::new(index + 1).expect("page indices start at one")
@@ -1013,25 +1018,18 @@ fn localize_bundle_margin_views(
         let global = if local < count - offset { local + offset } else { local };
         let global_page = page_at(global);
         numberings.push(store.numbering_for_page(local_page).cloned());
-        logical_numbers.push(
-            store
-                .logical_number_for_page(global_page)
-                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber)))?,
-        );
-        numbering_spans.push(
-            store
-                .numbering_span_for_page(local_page)
-                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedPageNumberingSpan)))?,
-        );
+        logical_numbers.push(store.logical_number_for_page(global_page).ok_or_else(
+            || bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber)),
+        )?);
+        numbering_spans.push(store.numbering_span_for_page(local_page).ok_or_else(
+            || bundle_error(Message::plain(MessageKey::MissingRealizedPageNumberingSpan)),
+        )?);
         visible_numberings.push(store.visible_numbering_for_page(global_page).cloned());
         reference_numberings
             .push(store.reference_numbering_for_page(local_page).cloned());
-        supplements.push(
-            store
-                .supplement_for_page(local_page)
-                .cloned()
-                .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedPageSupplement)))?,
-        );
+        supplements.push(store.supplement_for_page(local_page).cloned().ok_or_else(
+            || bundle_error(Message::plain(MessageKey::MissingRealizedPageSupplement)),
+        )?);
     }
     Ok(PageStore::from_realized(
         total,
@@ -1136,8 +1134,8 @@ mod carrier_tests {
 
 #[cfg(test)]
 mod batch_g_html_bundle_tests {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
     use typst_core::entities::{
         compiler_features::{Feature, Features},
         html::HtmlFrameElem,
@@ -1366,16 +1364,10 @@ mod batch_g_html_bundle_tests {
             .expect("standalone Footer body is supported");
         assert!(html.contains("EMITTED-FOOT"));
         assert_eq!(warnings.len(), 1);
-        assert_eq!(
-            warnings[0].described(),
-            "HeadingTransformedToDiv(6, 7)"
-        );
+        assert_eq!(warnings[0].described(), "HeadingTransformedToDiv(6, 7)");
         assert_eq!(
             warnings[0].described_hints(),
-            vec![
-                "HtmlOnlySupportsH1ToH6(7)",
-                "RestructureDeepHeadings",
-            ]
+            vec!["HtmlOnlySupportsH1ToH6(7)", "RestructureDeepHeadings",]
         );
     }
 
@@ -1414,16 +1406,10 @@ mod batch_g_html_bundle_tests {
             .filter(|w| w.described().contains("HeadingTransformedToDiv(6"))
             .collect::<Vec<_>>();
         assert_eq!(deep.len(), 1);
-        assert_eq!(
-            deep[0].described(),
-            "HeadingTransformedToDiv(6, 7)"
-        );
+        assert_eq!(deep[0].described(), "HeadingTransformedToDiv(6, 7)");
         assert_eq!(
             deep[0].described_hints(),
-            vec![
-                "HtmlOnlySupportsH1ToH6(7)",
-                "RestructureDeepHeadings",
-            ]
+            vec!["HtmlOnlySupportsH1ToH6(7)", "RestructureDeepHeadings",]
         );
     }
 }

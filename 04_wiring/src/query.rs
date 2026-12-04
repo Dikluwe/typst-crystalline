@@ -6,11 +6,11 @@
 
 use super::diagnostics::prepare;
 use super::diagnostics::{self, write_error, write_stderr};
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey, Severity};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use typst_core::contracts::world::World;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey, Severity};
 use typst_infra::query_helpers::CompiledQueryError;
 use typst_infra::world::{SystemWorld, SystemWorldError};
 use typst_shell::cli::{self, QueryIntent};
@@ -20,7 +20,14 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
     let (world, source) = if intent.input == Path::new("-") {
         let mut text = String::new();
         if let Err(error) = std::io::stdin().lock().read_to_string(&mut text) {
-            write_error(locale, &Message::new(MessageKey::FailedToReadStdin, vec![diagnostics::os_error(&error)]), &[])?;
+            write_error(
+                locale,
+                &Message::new(
+                    MessageKey::FailedToReadStdin,
+                    vec![diagnostics::os_error(&error)],
+                ),
+                &[],
+            )?;
             return Ok(ExitCode::from(2));
         }
         let root = match std::env::current_dir() {
@@ -28,7 +35,10 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
             Err(error) => {
                 write_error(
                     locale,
-                    &Message::new(MessageKey::FailedToDetermineCwd, vec![diagnostics::os_error(&error)]),
+                    &Message::new(
+                        MessageKey::FailedToDetermineCwd,
+                        vec![diagnostics::os_error(&error)],
+                    ),
                     &[],
                 )?;
                 return Ok(ExitCode::from(2));
@@ -168,7 +178,10 @@ pub(super) fn run_query(intent: QueryIntent) -> std::io::Result<ExitCode> {
     if let Err(error) = std::io::stdout().lock().write_all(&bytes) {
         write_error(
             locale,
-            &Message::new(MessageKey::FailedToWriteQueryOutput, vec![diagnostics::os_error(&error)]),
+            &Message::new(
+                MessageKey::FailedToWriteQueryOutput,
+                vec![diagnostics::os_error(&error)],
+            ),
             &[],
         )?;
         return Ok(ExitCode::from(2));
@@ -208,6 +221,8 @@ pub(super) fn write_diagnostic_metadata_error(
 
 /// The messages of several diagnostics on one line, rendered by L2.
 /// The messages of `errors`, for L2 to render joined with `, `.
-fn messages_of(errors: &[typst_core::entities::source_result::SourceDiagnostic]) -> Vec<Message> {
+fn messages_of(
+    errors: &[typst_core::entities::source_result::SourceDiagnostic],
+) -> Vec<Message> {
     errors.iter().map(|error| error.message.clone()).collect()
 }

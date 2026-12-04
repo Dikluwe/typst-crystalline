@@ -86,7 +86,9 @@ impl FromStr for PackageSpec {
 
         // namespace: @name/
         if !sc.eat_if('@') {
-            return Err(PackageSpecError(Message::plain(MessageKey::PackageSpecMissingAt)));
+            return Err(PackageSpecError(Message::plain(
+                MessageKey::PackageSpecMissingAt,
+            )));
         }
         let namespace = sc.eat_until('/');
         if namespace.is_empty() {
@@ -105,7 +107,9 @@ impl FromStr for PackageSpec {
         sc.eat_if('/');
         let name = sc.eat_until(':');
         if name.is_empty() {
-            return Err(PackageSpecError(Message::plain(MessageKey::PackageSpecMissingName)));
+            return Err(PackageSpecError(Message::plain(
+                MessageKey::PackageSpecMissingName,
+            )));
         }
         if !is_ident(name) {
             return Err(PackageSpecError(Message::new(
@@ -255,13 +259,25 @@ mod tests {
     #[test]
     fn package_spec_from_str_err_namespace_invalido() {
         let err = "@pre view/cetz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, Message::new(MessageKey::PackageSpecInvalidNamespace, vec![MessageArg::Text("pre view".into())]));
+        assert_eq!(
+            err.0,
+            Message::new(
+                MessageKey::PackageSpecInvalidNamespace,
+                vec![MessageArg::Text("pre view".into())]
+            )
+        );
     }
 
     #[test]
     fn package_spec_from_str_err_nome_invalido() {
         let err = "@preview/ce tz:0.2.2".parse::<PackageSpec>().unwrap_err();
-        assert_eq!(err.0, Message::new(MessageKey::PackageSpecInvalidName, vec![MessageArg::Text("ce tz".into())]));
+        assert_eq!(
+            err.0,
+            Message::new(
+                MessageKey::PackageSpecInvalidName,
+                vec![MessageArg::Text("ce tz".into())]
+            )
+        );
     }
 
     #[test]
@@ -287,19 +303,37 @@ mod tests {
     #[test]
     fn package_version_from_str_err_non_numeric() {
         let err = "1.x.3".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, Message::new(MessageKey::PackageVersionInvalidComponent, vec![MessageArg::Text("x".into()), MessageArg::Name("minor".into())]));
+        assert_eq!(
+            err.0,
+            Message::new(
+                MessageKey::PackageVersionInvalidComponent,
+                vec![MessageArg::Text("x".into()), MessageArg::Name("minor".into())]
+            )
+        );
     }
 
     #[test]
     fn package_version_from_str_err_too_few_parts() {
         let err = "1.2".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, Message::new(MessageKey::PackageVersionMissingComponent, vec![MessageArg::Name("patch".into())]));
+        assert_eq!(
+            err.0,
+            Message::new(
+                MessageKey::PackageVersionMissingComponent,
+                vec![MessageArg::Name("patch".into())]
+            )
+        );
     }
 
     #[test]
     fn package_version_from_str_err_too_many_parts() {
         let err = "1.2.3.4".parse::<PackageVersion>().unwrap_err();
-        assert_eq!(err.0, Message::new(MessageKey::PackageVersionUnexpectedComponent, vec![MessageArg::Text("4".into())]));
+        assert_eq!(
+            err.0,
+            Message::new(
+                MessageKey::PackageVersionUnexpectedComponent,
+                vec![MessageArg::Text("4".into())]
+            )
+        );
     }
 
     #[test]

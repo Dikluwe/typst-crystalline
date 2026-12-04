@@ -1,5 +1,5 @@
 # L0 — External watch snapshot contract tests
-Hash do Código: 84196521
+Hash do Código: a0b60109
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/watch_snapshot_contract.rs`

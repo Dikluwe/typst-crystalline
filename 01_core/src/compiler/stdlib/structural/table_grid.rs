@@ -14,10 +14,12 @@ use crate::entities::file_id::FileId;
 use ecow::EcoString;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, key_diag, missing_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -65,7 +67,10 @@ pub fn native_table(
         if !crate::compiler::stdlib::layout::GRID_PROPERTIES.contains(&key.as_str())
             && key.as_str() != "caption"
         {
-            return Err(vec![unexpected_named_diag(crate::compiler::stdlib::layout::named_value_span(args, key), key)]);
+            return Err(vec![unexpected_named_diag(
+                crate::compiler::stdlib::layout::named_value_span(args, key),
+                key,
+            )]);
         }
     }
     let value_span = |name: &str| {
@@ -163,7 +168,9 @@ pub fn native_table(
         let classified = match v {
             Value::Content(c) => Value::Content(c.source_body().clone()),
             Value::None => Value::Content(Content::Empty),
-            Value::Symbol(symbol) => Value::Content(Content::Symbol(symbol.value.clone())),
+            Value::Symbol(symbol) => {
+                Value::Content(Content::Symbol(symbol.value.clone()))
+            }
             other => other.clone(),
         };
         match &classified {
@@ -198,17 +205,33 @@ pub fn native_table(
             }
             // Grid lines package — grid lines are not table lines.
             Value::Content(Content::GridHLine(_)) => {
-                return Err(vec![key_diag(v_span(v), MessageKey::GridHlineAsTableLine, vec![])]);
+                return Err(vec![key_diag(
+                    v_span(v),
+                    MessageKey::GridHlineAsTableLine,
+                    vec![],
+                )]);
             }
             Value::Content(Content::GridVLine(_)) => {
-                return Err(vec![key_diag(v_span(v), MessageKey::GridVlineAsTableLine, vec![])]);
+                return Err(vec![key_diag(
+                    v_span(v),
+                    MessageKey::GridVlineAsTableLine,
+                    vec![],
+                )]);
             }
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
             Value::Content(Content::GridHeader(_)) => {
-                return Err(vec![key_diag(v_span(v), MessageKey::GridHeaderAsTableHeader, vec![])]);
+                return Err(vec![key_diag(
+                    v_span(v),
+                    MessageKey::GridHeaderAsTableHeader,
+                    vec![],
+                )]);
             }
             Value::Content(Content::GridFooter(_)) => {
-                return Err(vec![key_diag(v_span(v), MessageKey::GridFooterAsTableFooter, vec![])]);
+                return Err(vec![key_diag(
+                    v_span(v),
+                    MessageKey::GridFooterAsTableFooter,
+                    vec![],
+                )]);
             }
             Value::Content(c @ Content::TableHeader(_)) => {
                 if ordered_items.is_some() {
@@ -219,7 +242,11 @@ pub fn native_table(
                     let current_levels = table_header_levels(c);
                     if previous_levels.iter().any(|level| current_levels.contains(level))
                     {
-                        return Err(vec![key_diag(Span::detached(), MessageKey::TableHeaderLevelDuplicate, vec![])]);
+                        return Err(vec![key_diag(
+                            Span::detached(),
+                            MessageKey::TableHeaderLevelDuplicate,
+                            vec![],
+                        )]);
                     }
                     let (previous_body, previous_repeat) = match previous {
                         Content::TableHeader(group) => (group.body.clone(), group.repeat),
@@ -238,7 +265,11 @@ pub fn native_table(
             }
             Value::Content(c @ Content::TableFooter(_)) => {
                 if footer.is_some() {
-                    return Err(vec![key_diag(Span::detached(), MessageKey::MoreThanOneFooter, vec![])]);
+                    return Err(vec![key_diag(
+                        Span::detached(),
+                        MessageKey::MoreThanOneFooter,
+                        vec![],
+                    )]);
                 }
                 footer = Some(c.clone());
             }
@@ -249,7 +280,11 @@ pub fn native_table(
                 // (hline/vline) depois do footer são aceites (medido no
                 // vanilla — sonda P822).
                 if footer.is_some() {
-                    return Err(vec![key_diag(Span::detached(), MessageKey::FooterMustEndAtLastRow, vec![])]);
+                    return Err(vec![key_diag(
+                        Span::detached(),
+                        MessageKey::FooterMustEndAtLastRow,
+                        vec![],
+                    )]);
                 }
                 children.push(if let Value::Content(original) = v {
                     original.clone()
@@ -265,7 +300,11 @@ pub fn native_table(
             Value::Str(s) => {
                 // P822 — mesma validação do braço Content acima.
                 if footer.is_some() {
-                    return Err(vec![key_diag(Span::detached(), MessageKey::FooterMustEndAtLastRow, vec![])]);
+                    return Err(vec![key_diag(
+                        Span::detached(),
+                        MessageKey::FooterMustEndAtLastRow,
+                        vec![],
+                    )]);
                 }
                 children.push(Content::text(s.as_str()));
                 col += 1;
@@ -387,9 +426,11 @@ pub fn native_table(
             None => crate::entities::sides::Sides::uniform(
                 crate::entities::layout_types::Length::pt(5.0),
             ),
-            Some(Value::Array(_) | Value::Func(_)) => crate::entities::sides::Sides::uniform(
-                crate::entities::layout_types::Length::pt(5.0),
-            ),
+            Some(Value::Array(_) | Value::Func(_)) => {
+                crate::entities::sides::Sides::uniform(
+                    crate::entities::layout_types::Length::pt(5.0),
+                )
+            }
             Some(other) => {
                 let sides =
                     crate::entities::elements::table_cell::TableCellProperties::style_inset(
@@ -444,7 +485,9 @@ pub fn native_table(
                 .iter()
                 .filter(|(name, _)| !args.named.contains_key(*name))
                 .fold(omitted::NATIVE, |bits, (_, bit)| bits | bit),
-            spec: Some(std::sync::Arc::new(crate::compiler::stdlib::layout::grid_spec(args)?)),
+            spec: Some(std::sync::Arc::new(crate::compiler::stdlib::layout::grid_spec(
+                args,
+            )?)),
         },
     ))))
 }
@@ -542,8 +585,7 @@ pub(in crate::compiler) fn declared_table(
                 base,
                 Some(&default_hline_stroke()),
             ));
-        } else if let (Some(stroke), true) =
-            (&e.stroke, e.omitted & omitted::NATIVE != 0)
+        } else if let (Some(stroke), true) = (&e.stroke, e.omitted & omitted::NATIVE != 0)
         {
             out.stroke = Some(TableCellProperties::fold_stroke(stroke, Some(base)));
         }
@@ -633,14 +675,16 @@ fn extract_inset_value(
     use crate::entities::sides::Sides;
     match val {
         Value::Length(l) => Ok(Sides::uniform(*l)),
-        Value::Float(f)  => Ok(Sides::uniform(Length::pt(*f))),
-        Value::Int(n)    => Ok(Sides::uniform(Length::pt(*n as f64))),
+        Value::Float(f) => Ok(Sides::uniform(Length::pt(*f))),
+        Value::Int(n) => Ok(Sides::uniform(Length::pt(*n as f64))),
         other => Err(vec![key_diag(
             Span::detached(),
             MessageKey::UniformLengthExpected,
             vec![MessageArg::Type(
-                crate::compiler::eval::operators::error_formatting::vanilla_type_name(other)
-                    .to_string(),
+                crate::compiler::eval::operators::error_formatting::vanilla_type_name(
+                    other,
+                )
+                .to_string(),
             )],
         )]),
     }
@@ -658,8 +702,10 @@ pub fn native_table_cell(
 ) -> SourceResult<Value> {
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
-        Some(Value::Str(s))     => Content::text(s.as_str()),
-        Some(other) => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
+        Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(other) => {
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
+        }
         None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
@@ -670,7 +716,9 @@ pub fn native_table_cell(
 
     let mut stroke: Option<crate::entities::geometry::Stroke> = None;
     // Grid lines package — a sides dictionary is the cell own per-side stroke.
-    let mut side_strokes: Option<std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>> = None;
+    let mut side_strokes: Option<
+        std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>,
+    > = None;
     let mut fill: Option<crate::entities::layout_types::Color> = None;
     // P235 — 3 named args algorítmicos paralelo GridCell.
     let mut align: Option<crate::entities::layout_types::Align2D> = None;
@@ -704,45 +752,130 @@ pub fn native_table_cell(
                 let cast = match value {
                     Value::Auto if smart => None,
                     Value::Int(n) if *n >= if smart { 0 } else { 1 } => Some(*n as usize),
-                    Value::Int(_) => return Err(vec![key_diag(
-                        span,
-                        if smart {
-                            MessageKey::NumberMustBeAtLeastZero
+                    Value::Int(_) => {
+                        return Err(vec![key_diag(
+                            span,
+                            if smart {
+                                MessageKey::NumberMustBeAtLeastZero
+                            } else {
+                                MessageKey::NumberMustBePositive
+                            },
+                            vec![],
+                        )])
+                    }
+                    _ => {
+                        return Err(expected(if smart {
+                            &["integer", "auto"][..]
                         } else {
-                            MessageKey::NumberMustBePositive
-                        },
-                        vec![],
-                    )]),
-                    _ => return Err(expected(if smart { &["integer", "auto"][..] } else { &["integer"][..] })),
+                            &["integer"][..]
+                        }))
+                    }
                 };
                 match key.as_str() {
-                    "x" => { x = cast; presence.x = state; }
-                    "y" => { y = cast; presence.y = state; }
-                    "colspan" => { colspan = cast; presence.colspan = true; }
-                    "rowspan" => { rowspan = cast; presence.rowspan = true; }
+                    "x" => {
+                        x = cast;
+                        presence.x = state;
+                    }
+                    "y" => {
+                        y = cast;
+                        presence.y = state;
+                    }
+                    "colspan" => {
+                        colspan = cast;
+                        presence.colspan = true;
+                    }
+                    "rowspan" => {
+                        rowspan = cast;
+                        presence.rowspan = true;
+                    }
                     _ => unreachable!("validated position field"),
                 }
             }
             "stroke" => {
                 presence.stroke = true;
-                if let Some(sides) = crate::compiler::stdlib::layout::stroke_sides(value, "table_cell")
-                    .map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?
+                if let Some(sides) =
+                    crate::compiler::stdlib::layout::stroke_sides(value, "table_cell")
+                        .map_err(|mut errors| {
+                            for error in &mut errors {
+                                error.span = span;
+                            }
+                            errors
+                        })?
                 {
-                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes { own: Some(sides), grid: None }));
+                    side_strokes = Some(std::sync::Arc::new(
+                        crate::entities::elements::table_cell::CellStrokes {
+                            own: Some(sides),
+                            grid: None,
+                        },
+                    ));
                     stroke = None;
                     continue;
                 }
-                stroke = if matches!(value, Value::None) { None }
-                else {
+                stroke = if matches!(value, Value::None) {
+                    None
+                } else {
                     if matches!(value, Value::Auto) {
-                        return Err(expected(&["length", "color", "gradient", "tiling", "dictionary", "stroke", "none"]));
+                        return Err(expected(&[
+                            "length",
+                            "color",
+                            "gradient",
+                            "tiling",
+                            "dictionary",
+                            "stroke",
+                            "none",
+                        ]));
                     }
-                    let mut parsed = crate::compiler::stdlib::layout::extract_stroke(value, "table_cell", "stroke")
-                        .map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?;
+                    let mut parsed = crate::compiler::stdlib::layout::extract_stroke(
+                        value,
+                        "table_cell",
+                        "stroke",
+                    )
+                    .map_err(|mut errors| {
+                        for error in &mut errors {
+                            error.span = span;
+                        }
+                        errors
+                    })?;
                     match value {
                         Value::Length(_) => parsed.specified.thickness = true,
                         Value::Color(_) => parsed.specified.paint = true,
-                        Value::None | Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Auto | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => {}
+                        Value::None
+                        | Value::Bool(_)
+                        | Value::Int(_)
+                        | Value::Float(_)
+                        | Value::Str(_)
+                        | Value::Array(_)
+                        | Value::Dict(_)
+                        | Value::Module(_)
+                        | Value::Datetime(_)
+                        | Value::Func(_)
+                        | Value::Content(_)
+                        | Value::LocatedContent(_, _)
+                        | Value::Auto
+                        | Value::Relative(_)
+                        | Value::Ratio(_)
+                        | Value::Angle(_)
+                        | Value::Stroke(_)
+                        | Value::Fraction(_)
+                        | Value::Align(_)
+                        | Value::Location(_)
+                        | Value::Gradient(_)
+                        | Value::Regex(_)
+                        | Value::Tiling(_)
+                        | Value::Bytes(_)
+                        | Value::Decimal(_)
+                        | Value::Duration(_)
+                        | Value::Version(_)
+                        | Value::Selector(_)
+                        | Value::Symbol(_)
+                        | Value::Args(_)
+                        | Value::State(_)
+                        | Value::Counter(_)
+                        | Value::Label(_)
+                        | Value::Dir(_)
+                        | Value::Path(_)
+                        | Value::Type(_)
+                        | Value::SpotColorant(_) => {}
                     }
                     Some(parsed)
                 };
@@ -752,7 +885,11 @@ pub fn native_table_cell(
                 fill = match value {
                     Value::Auto | Value::None => None,
                     Value::Color(c) => Some(c.clone()),
-                    _ => return Err(expected(&["color", "gradient", "tiling", "none", "auto"])),
+                    _ => {
+                        return Err(expected(&[
+                            "color", "gradient", "tiling", "none", "auto",
+                        ]))
+                    }
                 };
             }
             "align" => {
@@ -760,15 +897,102 @@ pub fn native_table_cell(
                 align = match value {
                     Value::Auto => None,
                     Value::None => return Err(expected(&["alignment", "auto"])),
-                    Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Length(_) | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Color(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => Some(extract_align_value(value, "table_cell", "align").map_err(|mut errors| { for error in &mut errors { error.span = span; } errors })?),
+                    Value::Bool(_)
+                    | Value::Int(_)
+                    | Value::Float(_)
+                    | Value::Str(_)
+                    | Value::Array(_)
+                    | Value::Dict(_)
+                    | Value::Module(_)
+                    | Value::Datetime(_)
+                    | Value::Func(_)
+                    | Value::Content(_)
+                    | Value::LocatedContent(_, _)
+                    | Value::Length(_)
+                    | Value::Relative(_)
+                    | Value::Ratio(_)
+                    | Value::Angle(_)
+                    | Value::Color(_)
+                    | Value::Stroke(_)
+                    | Value::Fraction(_)
+                    | Value::Align(_)
+                    | Value::Location(_)
+                    | Value::Gradient(_)
+                    | Value::Regex(_)
+                    | Value::Tiling(_)
+                    | Value::Bytes(_)
+                    | Value::Decimal(_)
+                    | Value::Duration(_)
+                    | Value::Version(_)
+                    | Value::Selector(_)
+                    | Value::Symbol(_)
+                    | Value::Args(_)
+                    | Value::State(_)
+                    | Value::Counter(_)
+                    | Value::Label(_)
+                    | Value::Dir(_)
+                    | Value::Path(_)
+                    | Value::Type(_)
+                    | Value::SpotColorant(_) => {
+                        Some(extract_align_value(value, "table_cell", "align").map_err(
+                            |mut errors| {
+                                for error in &mut errors {
+                                    error.span = span;
+                                }
+                                errors
+                            },
+                        )?)
+                    }
                 };
             }
             "inset" => {
                 presence.inset = state;
                 inset = match value {
                     Value::Auto => None,
-                    Value::None => return Err(expected(&["relative length", "dictionary", "auto"])),
-                    Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) | Value::Array(_) | Value::Dict(_) | Value::Module(_) | Value::Datetime(_) | Value::Func(_) | Value::Content(_) | Value::LocatedContent(_, _) | Value::Length(_) | Value::Relative(_) | Value::Ratio(_) | Value::Angle(_) | Value::Color(_) | Value::Stroke(_) | Value::Fraction(_) | Value::Align(_) | Value::Location(_) | Value::Gradient(_) | Value::Regex(_) | Value::Tiling(_) | Value::Bytes(_) | Value::Decimal(_) | Value::Duration(_) | Value::Version(_) | Value::Selector(_) | Value::Symbol(_) | Value::Args(_) | Value::State(_) | Value::Counter(_) | Value::Label(_) | Value::Dir(_) | Value::Path(_) | Value::Type(_) | Value::SpotColorant(_) => Some(extract_inset_value(value, "table_cell", "inset").map_err(|_| expected(&["relative length", "dictionary", "auto"]))?),
+                    Value::None => {
+                        return Err(expected(&["relative length", "dictionary", "auto"]))
+                    }
+                    Value::Bool(_)
+                    | Value::Int(_)
+                    | Value::Float(_)
+                    | Value::Str(_)
+                    | Value::Array(_)
+                    | Value::Dict(_)
+                    | Value::Module(_)
+                    | Value::Datetime(_)
+                    | Value::Func(_)
+                    | Value::Content(_)
+                    | Value::LocatedContent(_, _)
+                    | Value::Length(_)
+                    | Value::Relative(_)
+                    | Value::Ratio(_)
+                    | Value::Angle(_)
+                    | Value::Color(_)
+                    | Value::Stroke(_)
+                    | Value::Fraction(_)
+                    | Value::Align(_)
+                    | Value::Location(_)
+                    | Value::Gradient(_)
+                    | Value::Regex(_)
+                    | Value::Tiling(_)
+                    | Value::Bytes(_)
+                    | Value::Decimal(_)
+                    | Value::Duration(_)
+                    | Value::Version(_)
+                    | Value::Selector(_)
+                    | Value::Symbol(_)
+                    | Value::Args(_)
+                    | Value::State(_)
+                    | Value::Counter(_)
+                    | Value::Label(_)
+                    | Value::Dir(_)
+                    | Value::Path(_)
+                    | Value::Type(_)
+                    | Value::SpotColorant(_) => {
+                        Some(extract_inset_value(value, "table_cell", "inset").map_err(
+                            |_| expected(&["relative length", "dictionary", "auto"]),
+                        )?)
+                    }
                 };
             }
             "breakable" => {
@@ -779,7 +1003,7 @@ pub fn native_table_cell(
                     _ => return Err(expected(&["boolean", "auto"])),
                 };
             }
-            other => return Err(vec![unexpected_named_diag(span, &other)]),
+            other => return Err(vec![unexpected_named_diag(span, other)]),
         }
     }
 
@@ -1049,7 +1273,7 @@ pub fn native_table_header(
 
     for key in args.named.keys() {
         if !["repeat", "level"].contains(&key.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
 
@@ -1063,7 +1287,11 @@ pub fn native_table_header(
 
 /// `level` of a grid or table header: a positive integer, default 1.
 fn v_span(value: &Value) -> Span {
-    if let Value::Content(content) = value { content.source_span() } else { Span::detached() }
+    if let Value::Content(content) = value {
+        content.source_span()
+    } else {
+        Span::detached()
+    }
 }
 
 fn header_level(args: &Args) -> SourceResult<u32> {
@@ -1073,7 +1301,11 @@ fn header_level(args: &Args) -> SourceResult<u32> {
             if *value > 0 && *value <= u32::MAX as i64 {
                 *value as u32
             } else {
-                return Err(vec![key_diag(Span::detached(), MessageKey::NumberMustBePositive, vec![])]);
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                )]);
             }
         }
         Some(other) => {
@@ -1296,7 +1528,7 @@ pub fn native_table_footer(
 
     for key in args.named.keys() {
         if !["repeat"].contains(&key.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
 
@@ -1327,8 +1559,10 @@ pub fn native_grid_cell(
 ) -> SourceResult<Value> {
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
-        Some(Value::Str(s))     => Content::text(s.as_str()),
-        Some(other) => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
+        Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(other) => {
+            return Err(vec![found_diag(Span::detached(), &["content"], other)])
+        }
         None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
@@ -1338,7 +1572,9 @@ pub fn native_grid_cell(
     let mut rowspan: Option<usize> = None;
     let mut stroke: Option<crate::entities::geometry::Stroke> = None;
     // Grid lines package — a sides dictionary is the cell own per-side stroke.
-    let mut side_strokes: Option<std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>> = None;
+    let mut side_strokes: Option<
+        std::sync::Arc<crate::entities::elements::table_cell::CellStrokes>,
+    > = None;
     let mut fill: Option<crate::entities::layout_types::Color> = None;
     // P235 — 3 named args algorítmicos.
     let mut align: Option<crate::entities::layout_types::Align2D> = None;
@@ -1351,32 +1587,59 @@ pub fn native_grid_cell(
         match key.as_str() {
             "x" => x = extract_usize_or_none_min(value, "grid_cell", "x", 0)?,
             "y" => y = extract_usize_or_none_min(value, "grid_cell", "y", 0)?,
-            "colspan" => colspan = extract_usize_or_none_min(value, "grid_cell", "colspan", 1)?,
-            "rowspan" => rowspan = extract_usize_or_none_min(value, "grid_cell", "rowspan", 1)?,
+            "colspan" => {
+                colspan = extract_usize_or_none_min(value, "grid_cell", "colspan", 1)?
+            }
+            "rowspan" => {
+                rowspan = extract_usize_or_none_min(value, "grid_cell", "rowspan", 1)?
+            }
             // P230 — stroke/fill per-cell (override Grid-level via .or()).
             // Reuso `extract_stroke` helper P227 (N=1 → 2 cumulativo).
             // P726 — `stroke: none` / `fill: none` aceites (= omitido, paridade vanilla).
             "stroke" => {
-                if let Some(sides) = crate::compiler::stdlib::layout::stroke_sides(value, "grid_cell")? {
-                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes { own: Some(sides), grid: None }));
+                if let Some(sides) =
+                    crate::compiler::stdlib::layout::stroke_sides(value, "grid_cell")?
+                {
+                    side_strokes = Some(std::sync::Arc::new(
+                        crate::entities::elements::table_cell::CellStrokes {
+                            own: Some(sides),
+                            grid: None,
+                        },
+                    ));
                     stroke = None;
                 } else if matches!(value, Value::None) {
                     // Grid lines package — `none` removes every side of the cell.
-                    side_strokes = Some(std::sync::Arc::new(crate::entities::elements::table_cell::CellStrokes {
-                        own: Some(crate::entities::sides::Sides::new(Some(None), Some(None), Some(None), Some(None))),
-                        grid: None,
-                    }));
+                    side_strokes = Some(std::sync::Arc::new(
+                        crate::entities::elements::table_cell::CellStrokes {
+                            own: Some(crate::entities::sides::Sides::new(
+                                Some(None),
+                                Some(None),
+                                Some(None),
+                                Some(None),
+                            )),
+                            grid: None,
+                        },
+                    ));
                     stroke = None;
                 } else {
                     // Grid lines package — keep which fields were given, so
                     // that the stroke folds like the language.
-                    stroke = Some(crate::compiler::stdlib::layout::specified_stroke(value, "grid_cell")?);
+                    stroke = Some(crate::compiler::stdlib::layout::specified_stroke(
+                        value,
+                        "grid_cell",
+                    )?);
                 }
             }
             "fill" => match value {
                 Value::Color(c) => fill = Some(c.clone()),
                 Value::None => fill = None,
-                other => return Err(vec![found_diag(Span::detached(), &["color", "gradient", "tiling", "none", "auto"], other)]),
+                other => {
+                    return Err(vec![found_diag(
+                        Span::detached(),
+                        &["color", "gradient", "tiling", "none", "auto"],
+                        other,
+                    )])
+                }
             },
             // P235 — align/inset/breakable per-cell (override Grid-level
             // via .or() resolution; pattern N=2 → 3 cumulativo atinge
@@ -1385,9 +1648,15 @@ pub fn native_grid_cell(
             "inset" => inset = Some(extract_inset_value(value, "grid_cell", "inset")?),
             "breakable" => match value {
                 Value::Bool(b) => breakable = Some(*b),
-                other => return Err(vec![found_diag(Span::detached(), &["boolean", "auto"], other)]),
+                other => {
+                    return Err(vec![found_diag(
+                        Span::detached(),
+                        &["boolean", "auto"],
+                        other,
+                    )])
+                }
             },
-            other => return Err(vec![unexpected_named_diag(Span::detached(), &other)]),
+            other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
 
@@ -1439,7 +1708,7 @@ pub fn native_grid_header(
         };
         match &classified {
             Value::Content(c) => cell_values.push(c.clone()),
-            Value::Str(s)     => cell_values.push(Content::text(s.as_str())),
+            Value::Str(s) => cell_values.push(Content::text(s.as_str())),
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
@@ -1447,7 +1716,7 @@ pub fn native_grid_header(
 
     for key in args.named.keys() {
         if !["repeat", "level"].contains(&key.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
 
@@ -1480,7 +1749,7 @@ pub fn native_grid_footer(
         };
         match &classified {
             Value::Content(c) => cell_values.push(c.clone()),
-            Value::Str(s)     => cell_values.push(Content::text(s.as_str())),
+            Value::Str(s) => cell_values.push(Content::text(s.as_str())),
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
@@ -1488,7 +1757,7 @@ pub fn native_grid_footer(
 
     for key in args.named.keys() {
         if !["repeat"].contains(&key.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
 
@@ -1548,7 +1817,9 @@ pub(in crate::compiler) fn table_alignment(
             | Value::Dir(..)
             | Value::Path(..)
             | Value::Type(..)
-            | Value::SpotColorant(..)) => Err(vec![found_diag(span, &["alignment", "auto"], other)]),
+            | Value::SpotColorant(..)) => {
+                Err(vec![found_diag(span, &["alignment", "auto"], other)])
+            }
         }
     }
     match value {
@@ -1595,7 +1866,11 @@ pub(in crate::compiler) fn table_alignment(
         | Value::Dir(..)
         | Value::Path(..)
         | Value::Type(..)
-        | Value::SpotColorant(..)) => Err(vec![found_diag(span, &["alignment", "auto", "array", "function"], other)]),
+        | Value::SpotColorant(..)) => Err(vec![found_diag(
+            span,
+            &["alignment", "auto", "array", "function"],
+            other,
+        )]),
     }
 }
 
@@ -2241,9 +2516,9 @@ mod declarative_alignment_tests {
     fn table_declarative_none_is_rejected() {
         let errors = run("#table(align:none,[A])").expect_err("runtime none must reject");
         assert!(
-            errors
-                .iter()
-                .any(|e| crate::entities::source_result::described(&e).contains("ExpectedFound") && crate::entities::source_result::described(&e).contains("none")),
+            errors.iter().any(|e| crate::entities::source_result::described(e)
+                .contains("ExpectedFound")
+                && crate::entities::source_result::described(e).contains("none")),
             "{errors:?}"
         );
     }
@@ -2255,7 +2530,10 @@ mod declarative_alignment_tests {
             .expect_err("unused invalid style must reject");
         let error = errors
             .iter()
-            .find(|e| crate::entities::source_result::described(&e).contains("ExpectedFound(alignment|auto, boolean)"))
+            .find(|e| {
+                crate::entities::source_result::described(e)
+                    .contains("ExpectedFound(alignment|auto, boolean)")
+            })
             .unwrap_or_else(|| panic!("{errors:?}"));
         let start = text.find("(left,true)").unwrap();
         assert_eq!(
@@ -2270,7 +2548,12 @@ mod declarative_alignment_tests {
             .expect("no table, no call");
         let errors = run("#set table(align:(x,y)=>panic(\"CALLED\"))\n#table[A]")
             .expect_err("the function runs for the cell");
-        assert!(errors.iter().any(|e| crate::entities::source_result::described(e).contains("CALLED")), "{errors:?}");
+        assert!(
+            errors
+                .iter()
+                .any(|e| crate::entities::source_result::described(e).contains("CALLED")),
+            "{errors:?}"
+        );
     }
     #[test]
     fn table_declarative_set_evaluates_argument_once() {

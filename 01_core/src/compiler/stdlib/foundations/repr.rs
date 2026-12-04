@@ -25,9 +25,10 @@ use crate::compiler::stdlib::expect_no_named;
 /// first parameter not given when too few, otherwise an unexpected argument.
 fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
     let message = match names.get(given) {
-        Some(name) => {
-            Message::new(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())])
-        }
+        Some(name) => Message::new(
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name((*name).into())],
+        ),
         None => Message::new(MessageKey::UnexpectedArgument, vec![]),
     };
     vec![SourceDiagnostic::error(Span::detached(), message)]

@@ -19,14 +19,10 @@ pub(in crate::compiler) fn native_html_frame(
         return Err(unexpected_named_diags(args.span, name));
     }
     let body = match args.items.as_slice() {
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
+        [] => return Err(missing_arg_diags(args.span, "body")),
         [Value::Content(body)] => body.clone(),
         [other] => return type_error(args.span, &["content"], other),
-        [_, ..] => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [_, ..] => return Err(unexpected_arg_diags(args.span)),
     };
     Ok(Value::Content(Content::HtmlFrame(Arc::new(HtmlFrameElem { body }))))
 }

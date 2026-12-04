@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/error_formatting
-Hash do Código: f82c9b3d
+Hash do Código: 91c96164
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/error_formatting.rs`

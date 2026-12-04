@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/stdlib_snapshot/tests
-Hash do Código: c88eb48d
+Hash do Código: 29065f9a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8

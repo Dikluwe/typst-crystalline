@@ -50,7 +50,9 @@ pub(super) fn record_derived_occurrence(
     slot: usize,
 ) {
     let Some(host) = host else { return };
-    let (Ok(slot), true) = (u32::try_from(slot), host.as_u128() < 1 << 39) else { return };
+    let (Ok(slot), true) = (u32::try_from(slot), host.as_u128() < 1 << 39) else {
+        return;
+    };
     if slot >= 1 << 24 {
         return;
     }
@@ -87,7 +89,9 @@ pub(super) fn laid_out_by_math(content: &Content) -> bool {
 }
 
 /// The term item under transparent carriers, if `content` is one.
-fn term_item(content: &Content) -> Option<&crate::entities::elements::term_item::TermItemElem> {
+fn term_item(
+    content: &Content,
+) -> Option<&crate::entities::elements::term_item::TermItemElem> {
     match content {
         Content::TermItem(e) => Some(e),
         Content::Source(e) => term_item(&e.body),

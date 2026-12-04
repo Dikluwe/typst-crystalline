@@ -143,7 +143,11 @@ impl World for MockWorld {
     fn today(&self, _: Option<crate::entities::duration::Duration>) -> Option<Datetime> {
         panic!("unexpected date request")
     }
-    fn include_source(&self, current: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
+    fn include_source(
+        &self,
+        current: FileId,
+        path: &str,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         if self.record_observations {
             self.resolutions.lock().unwrap().push((current, path.to_owned()));
         }
@@ -156,22 +160,37 @@ impl World for MockWorld {
             .unwrap_or_else(|| panic!("unexpected include: {path}"))
             .clone())
     }
-    fn resolve_path(&self, _: FileId, path: &str) -> Result<RootedPath, crate::entities::source_result::Message> {
+    fn resolve_path(
+        &self,
+        _: FileId,
+        path: &str,
+    ) -> Result<RootedPath, crate::entities::source_result::Message> {
         Ok(RootedPath::new(
             VirtualRoot::Project,
-            VirtualPath::new(path).map_err(|e| crate::entities::source_result::Message::external(format!("{e:?}")))?,
+            VirtualPath::new(path).map_err(|e| {
+                crate::entities::source_result::Message::external(format!("{e:?}"))
+            })?,
         ))
     }
-    fn include_path(&self, path: &RootedPath) -> Result<Source, crate::entities::source_result::Message> {
+    fn include_path(
+        &self,
+        path: &RootedPath,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         self.include_source(
             self.main.id(),
             path.vpath().get_with_slash().trim_start_matches('/'),
         )
     }
-    fn read_path(&self, _: &RootedPath) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
+    fn read_path(
+        &self,
+        _: &RootedPath,
+    ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         panic!("unexpected read_path request")
     }
-    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, crate::entities::source_result::Message> {
+    fn resolve_package(
+        &self,
+        spec: &PackageSpec,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         self.packages.lock().unwrap().push(spec.to_string());
         self.files
             .get("package.typ")
@@ -388,9 +407,11 @@ fn registry_bindings_do_not_leak_into_imports_or_other_evaluations() {
     );
     let (result, _) =
         evaluate_registry(&imported, Features::empty(), EvalTarget::Paged, &registry);
-    assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("customprobe"));
+    assert!(crate::entities::source_result::described(&result.unwrap_err()[0])
+        .contains("customprobe"));
     let (result, _) = evaluate(&root, Features::empty(), EvalTarget::Paged);
-    assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("customprobe"));
+    assert!(crate::entities::source_result::described(&result.unwrap_err()[0])
+        .contains("customprobe"));
 }
 
 fn feature_case(
@@ -417,14 +438,13 @@ fn feature_case(
         let errors = result.unwrap_err();
         assert_eq!(errors.len(), 1);
         let error = &errors[0];
-        assert_eq!(error.described(), format!("FieldFeatureNotEnabled({field}, {label})"));
+        assert_eq!(
+            error.described(),
+            format!("FieldFeatureNotEnabled({field}, {label})")
+        );
         assert_eq!(
             error.described_hints(),
-            [
-                format!("TryEnablingFeature({label})"),
-                "SeeCompilerFeatures"
-                    .to_owned()
-            ]
+            [format!("TryEnablingFeature({label})"), "SeeCompilerFeatures".to_owned()]
         );
         assert_eq!(error.span.id(), Some(world.files["child.typ"].id()));
         assert_eq!(
@@ -468,13 +488,21 @@ fn disabled_builtin_gates_precede_argument_effects_in_imports() {
             MockWorld::new("#import \"child.typ\" as child", &[("child.typ", &child)]);
         let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
         let errors = result.unwrap_err();
-        assert!(!crate::entities::source_result::described(&errors[0]).contains("ARGUMENT RAN"), "{access}");
         assert!(
-            crate::entities::source_result::described(&errors[0]).contains("FieldFeatureNotEnabled"),
+            !crate::entities::source_result::described(&errors[0])
+                .contains("ARGUMENT RAN"),
+            "{access}"
+        );
+        assert!(
+            crate::entities::source_result::described(&errors[0])
+                .contains("FieldFeatureNotEnabled"),
             "{access}: {errors:?}"
         );
         let (result, _) = evaluate(&world, flags(7), EvalTarget::Paged);
-        assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "PanickedWith(ARGUMENT RAN)");
+        assert_eq!(
+            crate::entities::source_result::described(&result.unwrap_err()[0]),
+            "PanickedWith(ARGUMENT RAN)"
+        );
     }
 }
 
@@ -498,7 +526,11 @@ fn syntax_failure_and_nested_trace_preserve_the_original_source() {
         assert_eq!(error.described(), source_error.message.to_string());
         assert_eq!(
             error.described_hints(),
-            source_error.hints.iter().map(|hint| hint.to_string()).collect::<Vec<_>>()
+            source_error
+                .hints
+                .iter()
+                .map(|hint| hint.to_string())
+                .collect::<Vec<_>>()
         );
         assert_eq!(error.span, source_error.span);
         assert_eq!(
@@ -528,7 +560,10 @@ fn cyclic_import_remains_an_error_instead_of_becoming_a_cached_module() {
         &[("child.typ", "#import \"main.typ\" as parent")],
     );
     let (result, _) = evaluate(&world, Features::empty(), EvalTarget::Paged);
-    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "CyclicImport");
+    assert_eq!(
+        crate::entities::source_result::described(&result.unwrap_err()[0]),
+        "CyclicImport"
+    );
     assert_eq!(world.input_calls.load(Ordering::SeqCst), 2);
 }
 
@@ -1301,7 +1336,10 @@ fn full_error_diagnostics_and_causal_trace_survive_repeated_fresh_roots() {
         let errors = result.unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].severity, Severity::Error);
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(causal)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "PanickedWith(causal)"
+        );
         assert!(errors[0].described_hints().is_empty());
         assert_eq!(errors[0].span.id(), Some(world.files["leaf.typ"].id()));
         assert_eq!(

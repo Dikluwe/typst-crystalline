@@ -8,12 +8,15 @@
 
 use super::casts::p1293_math_content;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag,
+    unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_attach::MathAttachSlot;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -52,12 +55,8 @@ pub(crate) fn math_attach_from_args(args: &Args) -> SourceResult<Content> {
         [] if args.named.contains_key("base") => {
             return Err(vec![positional_named_diag(args.span, "base")])
         }
-        [] => {
-            return Err(vec![missing_arg_diag(args.span, "base")])
-        }
-        _ => {
-            return Err(vec![unexpected_arg_diag(args.span)])
-        }
+        [] => return Err(vec![missing_arg_diag(args.span, "base")]),
+        _ => return Err(vec![unexpected_arg_diag(args.span)]),
     };
 
     let mut t = MathAttachSlot::Omitted;
@@ -74,12 +73,8 @@ pub(crate) fn math_attach_from_args(args: &Args) -> SourceResult<Content> {
             "bl" => bl = p1293_math_attach_slot(value, args.span)?,
             "tr" => tr = p1293_math_attach_slot(value, args.span)?,
             "br" => br = p1293_math_attach_slot(value, args.span)?,
-            "base" => {
-                return Err(vec![positional_named_diag(args.span, "base")])
-            }
-            other => {
-                return Err(vec![unexpected_named_diag(args.span, &other)])
-            }
+            "base" => return Err(vec![positional_named_diag(args.span, "base")]),
+            other => return Err(vec![unexpected_named_diag(args.span, other)]),
         }
     }
 

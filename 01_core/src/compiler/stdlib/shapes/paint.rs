@@ -17,16 +17,8 @@ pub(in crate::compiler::stdlib) fn parse_color(val: &Value) -> Option<Color> {
 }
 
 /// What a stroke accepts, in the language's order.
-pub(crate) const STROKE_ACCEPTED: [&str; 8] = [
-    "length",
-    "color",
-    "gradient",
-    "tiling",
-    "dictionary",
-    "stroke",
-    "none",
-    "auto",
-];
+pub(crate) const STROKE_ACCEPTED: [&str; 8] =
+    ["length", "color", "gradient", "tiling", "dictionary", "stroke", "none", "auto"];
 
 /// Converte um `Value` em `Paint` (fill de shape).
 pub(in crate::compiler::stdlib) fn parse_paint(
@@ -82,9 +74,16 @@ pub(super) fn path_paint(
                 Value::Str(_) => key_diags(
                     span("fill-rule"),
                     MessageKey::Expected,
-                    vec![MessageArg::Types(vec!["\"non-zero\"".into(), "\"even-odd\"".into()])],
+                    vec![MessageArg::Types(vec![
+                        "\"non-zero\"".into(),
+                        "\"even-odd\"".into(),
+                    ])],
                 ),
-                _ => found_diags(span("fill-rule"), &["\"non-zero\"", "\"even-odd\""], other),
+                _ => found_diags(
+                    span("fill-rule"),
+                    &["\"non-zero\"", "\"even-odd\""],
+                    other,
+                ),
             });
         }
     };

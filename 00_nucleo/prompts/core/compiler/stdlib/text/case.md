@@ -1,5 +1,5 @@
 # L0 — stdlib/text/case
-Hash do Código: 980fcca7
+Hash do Código: 45119148
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/case.rs`

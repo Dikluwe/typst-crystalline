@@ -7,11 +7,14 @@
 //! Comportamento de `math.limits` na camada stdlib.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag,
+    unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// `scripts(body)` — força attachments laterais reutilizando o constructor
@@ -23,7 +26,7 @@ pub(in crate::compiler) fn native_math_scripts(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     if let Some((name, _)) = args.named.iter().next() {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
 
     match args.items.as_slice() {
@@ -53,25 +56,19 @@ pub(in crate::compiler) fn native_math_limits(
     let inline_explicit = args.named.contains_key("inline");
     let inline = match args.named.get("inline") {
         Some(Value::Bool(value)) => *value,
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["boolean"], other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["boolean"], other)]),
         None => true,
     };
 
     if let Some((name, _)) = args.named.iter().find(|(name, _)| name.as_str() != "inline")
     {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
 
     let body = match args.items.as_slice() {
         [body] => super::casts::math_lr_content_value(body, args.span)?,
-        [] => {
-            return Err(vec![missing_arg_diag(args.span, "body")])
-        }
-        _ => {
-            return Err(vec![unexpected_arg_diag(args.span)])
-        }
+        [] => return Err(vec![missing_arg_diag(args.span, "body")]),
+        _ => return Err(vec![unexpected_arg_diag(args.span)]),
     };
 
     Ok(Value::Content(Content::math_limits_override(body, true, inline, inline_explicit)))

@@ -7,12 +7,12 @@
 use ecow::EcoString;
 use time::error::{Format, InvalidFormatDescription};
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::duration::Duration;
 use crate::entities::file_id::FileId;
 use crate::entities::func::Func;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -224,11 +224,9 @@ fn invalid_description_error(
 ) -> Vec<SourceDiagnostic> {
     let index = |index: usize| MessageArg::Int(index as i64);
     match failure {
-        InvalidFormatDescription::UnclosedOpeningBracket { index: at, .. } => error(
-            args,
-            MessageKey::DatetimeParseUnclosedBracket,
-            vec![index(at)],
-        ),
+        InvalidFormatDescription::UnclosedOpeningBracket { index: at, .. } => {
+            error(args, MessageKey::DatetimeParseUnclosedBracket, vec![index(at)])
+        }
         InvalidFormatDescription::InvalidComponentName { name, index: at, .. } => error(
             args,
             MessageKey::DatetimeParseInvalidComponentName,
@@ -244,11 +242,9 @@ fn invalid_description_error(
             MessageKey::DatetimeParseExpected,
             vec![MessageArg::External(what.to_string()), index(at)],
         ),
-        InvalidFormatDescription::MissingComponentName { index: at, .. } => error(
-            args,
-            MessageKey::DatetimeParseMissingComponentName,
-            vec![index(at)],
-        ),
+        InvalidFormatDescription::MissingComponentName { index: at, .. } => {
+            error(args, MessageKey::DatetimeParseMissingComponentName, vec![index(at)])
+        }
         InvalidFormatDescription::MissingRequiredModifier { name, index: at, .. } => {
             error(
                 args,
@@ -256,17 +252,15 @@ fn invalid_description_error(
                 vec![MessageArg::External(name.to_string()), index(at)],
             )
         }
-        InvalidFormatDescription::NotSupported { context, what, index: at, .. } => {
-            error(
-                args,
-                MessageKey::DatetimeParseNotSupported,
-                vec![
-                    MessageArg::External(what.to_string()),
-                    MessageArg::External(context.to_string()),
-                    index(at),
-                ],
-            )
-        }
+        InvalidFormatDescription::NotSupported { context, what, index: at, .. } => error(
+            args,
+            MessageKey::DatetimeParseNotSupported,
+            vec![
+                MessageArg::External(what.to_string()),
+                MessageArg::External(context.to_string()),
+                index(at),
+            ],
+        ),
         err => error(
             args,
             MessageKey::DatetimeParseFailed,

@@ -12,7 +12,9 @@ use crate::entities::gradient::RelativeTo;
 use crate::entities::image_sizer::ImageSizer;
 use crate::entities::layout_types::{Frame, Length, Point, Pt, Rect, Size};
 use crate::entities::paint::Paint;
-use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::tiling::{Tiling, TilingBody, TilingRelative};
 use crate::entities::value::Value;
@@ -120,9 +122,7 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
         }
         TilingBody::Color(_) | TilingBody::Gradient(_) => {
             let Some(size) = explicit else {
-                return Err(cell_error(
-                    MessageKey::TileSizeExplicit,
-                ));
+                return Err(cell_error(MessageKey::TileSizeExplicit));
             };
             let paint = match &tiling.body {
                 TilingBody::Color(color) => Paint::Solid(color.clone()),
@@ -196,8 +196,17 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
         return Err(cell_error(MessageKey::TileSizeNonZero));
     }
     if size.width.0 <= 0.0 || size.height.0 <= 0.0 {
-        return Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TileSizeZero, vec![]))
-        .with_hint(crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TrySettingTileSize, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::TileSizeZero,
+                vec![],
+            ),
+        )
+        .with_hint(crate::entities::source_result::Message::new(
+            crate::entities::source_result::MessageKey::TrySettingTileSize,
+            vec![],
+        ))]);
     }
     let offset = validate_placement(tiling, size, spacing)?;
     // Locatable elements parity (2026-12-04): the checkpoint discarded the
@@ -216,7 +225,9 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
 }
 
 /// The items without the position markers a discarded layout left behind.
-fn without_position_markers(items: Vec<crate::entities::layout_types::FrameItem>) -> Vec<crate::entities::layout_types::FrameItem> {
+fn without_position_markers(
+    items: Vec<crate::entities::layout_types::FrameItem>,
+) -> Vec<crate::entities::layout_types::FrameItem> {
     items
         .into_iter()
         .filter(|item| !super::page_running_requests::is_position_marker(item))
@@ -225,7 +236,10 @@ fn without_position_markers(items: Vec<crate::entities::layout_types::FrameItem>
                 crate::entities::layout_types::FrameItem::Group { items, .. }
                 | crate::entities::layout_types::FrameItem::Semantic { items, .. }
                 | crate::entities::layout_types::FrameItem::Link { items, .. }
-                | crate::entities::layout_types::FrameItem::TextReplacement { items, .. } => {
+                | crate::entities::layout_types::FrameItem::TextReplacement {
+                    items,
+                    ..
+                } => {
                     *items = without_position_markers(std::mem::take(items));
                 }
                 crate::entities::layout_types::FrameItem::Text { .. }
@@ -301,10 +315,7 @@ mod preparation_regressions {
             let paint = resolve_paint(layout, Some(&Paint::Tiling(tile)));
             assert!(paint.is_none());
             assert_eq!(layout.layout_errors.len(), 1);
-            assert_eq!(
-                layout.layout_errors[0].described(),
-                "TileSizeNonZero"
-            );
+            assert_eq!(layout.layout_errors[0].described(), "TileSizeNonZero");
         });
     }
 
@@ -469,7 +480,10 @@ mod preparation_regressions {
     #[test]
     fn tiling_preparation_body_diagnostic_is_returned_without_consuming_prior_errors() {
         with_layout(|layout| {
-            let prior = SourceDiagnostic::error(Span::detached(), Message::external("outer error"));
+            let prior = SourceDiagnostic::error(
+                Span::detached(),
+                Message::external("outer error"),
+            );
             layout.layout_errors.push(prior.clone());
             let body =
                 Content::Ref(Arc::new(crate::entities::elements::r#ref::RefElem {
@@ -575,10 +589,7 @@ mod preparation_regressions {
                 |t| t.spacing = Some(Size { width: Pt(-8.0), height: Pt(0.0) }),
                 "TilePitchPositive",
             ),
-            (
-                |t| t.offset.x.abs = Length::em(1.0),
-                "TileOffsetNotFontRelative",
-            ),
+            (|t| t.offset.x.abs = Length::em(1.0), "TileOffsetNotFontRelative"),
             (|t| t.offset.x.rel = f64::NAN, "TileOffsetFinite"),
             (|t| t.offset.x.rel = f64::MAX, "TileOffsetFinite"),
             (|t| t.angle = Angle::rad(f64::INFINITY), "TileAngleFinite"),

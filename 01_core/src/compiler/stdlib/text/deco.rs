@@ -11,14 +11,14 @@
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::shapes::parse_color;
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, key_diags, missing_arg_diags, unexpected_arg_diags,
+    unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Color, Length};
-use crate::compiler::stdlib::{
-    found_diags, found_length_diags, key_diags, missing_arg_diags,
-    unexpected_arg_diags, unexpected_named_diags,
-};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
@@ -43,15 +43,9 @@ fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
-        [other] => {
-            return Err(found_diags(args.span, &["content"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
-        _ => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [other] => return Err(found_diags(args.span, &["content"], other)),
+        [] => return Err(missing_arg_diags(args.span, "body")),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
 
     let mut stroke: Option<Color> = None;
@@ -92,7 +86,11 @@ fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult
                     Value::Int(i) => Some(Length::pt(*i as f64)),
                     Value::Float(f) => Some(Length::pt(*f)),
                     other => {
-                        return Err(found_length_diags(args.span, &["length", "auto"], other))
+                        return Err(found_length_diags(
+                            args.span,
+                            &["length", "auto"],
+                            other,
+                        ))
                     }
                 };
             }
@@ -110,11 +108,13 @@ fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult
             // P284 §A.1 scope-out: erros amigáveis para parâmetros vanilla
             // adiados, em vez de "argumento inesperado" genérico.
             "evade" | "background" => {
-                return Err(key_diags(args.span, MessageKey::NamedArgumentUnsupported, vec![MessageArg::Name(key.to_string())]));
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::NamedArgumentUnsupported,
+                    vec![MessageArg::Name(key.to_string())],
+                ));
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
@@ -176,15 +176,9 @@ pub fn native_highlight(
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
-        [other] => {
-            return Err(found_diags(args.span, &["content"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
-        _ => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [other] => return Err(found_diags(args.span, &["content"], other)),
+        [] => return Err(missing_arg_diags(args.span, "body")),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
 
     let mut fill: Option<Color> = Some(default_highlight_color());
@@ -212,7 +206,11 @@ pub fn native_highlight(
                     Value::None => None,
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(found_diags(args.span, &["relative length", "dictionary"], other))
+                        return Err(found_diags(
+                            args.span,
+                            &["relative length", "dictionary"],
+                            other,
+                        ))
                     }
                 };
             }
@@ -225,9 +223,7 @@ pub fn native_highlight(
                     }
                 };
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 

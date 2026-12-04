@@ -1,5 +1,5 @@
 # L0 — public html module and feature gate
-Hash do Código: 58d07182
+Hash do Código: 22f73755
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/format-native-identity.toml sha256:a933254df6e90a505910759d443fe8b06f2646e2d4a9949bc179326fc9c5c329

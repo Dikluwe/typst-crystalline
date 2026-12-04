@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/selector
-Hash do Código: b580681c
+Hash do Código: 69d7a5ea
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648

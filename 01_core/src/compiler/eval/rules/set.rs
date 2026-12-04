@@ -77,12 +77,14 @@ fn record_declared(
 fn rereadable(node: &crate::entities::syntax_node::SyntaxNode) -> bool {
     use crate::entities::syntax_kind::SyntaxKind;
     let mutating = match node.kind() {
-        SyntaxKind::PlusEq | SyntaxKind::HyphEq | SyntaxKind::StarEq | SyntaxKind::SlashEq => true,
+        SyntaxKind::PlusEq
+        | SyntaxKind::HyphEq
+        | SyntaxKind::StarEq
+        | SyntaxKind::SlashEq => true,
         SyntaxKind::Binary => node.children().any(|child| child.kind() == SyntaxKind::Eq),
-        SyntaxKind::FieldAccess => node
-            .children()
-            .last()
-            .is_some_and(|field| matches!(field.text_str(), "push" | "pop" | "insert" | "remove")),
+        SyntaxKind::FieldAccess => node.children().last().is_some_and(|field| {
+            matches!(field.text_str(), "push" | "pop" | "insert" | "remove")
+        }),
         _ => false,
     };
     !mutating && node.children().all(rereadable)
@@ -171,9 +173,7 @@ fn apply_set_rule(
         match eval_expr(set.target(), scopes, ctx, engine)? {
             Value::Func(function) => Some(function),
             Value::Type(_) => return Err(not_an_element(&set)),
-            other => {
-                return Err(found_diags(set.target().span(), &["function"], &other))
-            }
+            other => return Err(found_diags(set.target().span(), &["function"], &other)),
         }
     } else {
         None
@@ -242,9 +242,7 @@ fn apply_set_rule(
                         return Err(found_diags(arg.value_span, &["content"], value))
                     }
                 },
-                _ => {
-                    return Err(unexpected_named_diags(arg.span, name))
-                }
+                _ => return Err(unexpected_named_diags(arg.span, name)),
             };
             styles = styles.push_custom(format!("footnote.entry.{name}"), value);
         }
@@ -358,12 +356,8 @@ fn apply_set_rule(
                     "x" | "y" | "colspan" | "rowspan" | "fill" | "stroke" | "align"
                     | "inset" | "breakable",
                 ) => {}
-                Some(name) => {
-                    return Err(unexpected_named_diags(occurrence.span, name))
-                }
-                None => {
-                    return Err(unexpected_arg_diags(occurrence.span))
-                }
+                Some(name) => return Err(unexpected_named_diags(occurrence.span, name)),
+                None => return Err(unexpected_arg_diags(occurrence.span)),
             }
         }
         // Valores da linguagem que a célula ainda não consome.
@@ -490,13 +484,12 @@ fn apply_set_rule(
         )?;
         schema::check("heading", &args)?;
         for arg in args.occurrence_sequence() {
-            if !matches!(
-                arg.name.as_deref(),
-                Some("numbering" | "supplement" | "offset")
-            ) || matches!(
-                (arg.name.as_deref(), &arg.value),
-                (Some("numbering"), Value::Func(_))
-            ) {
+            if !matches!(arg.name.as_deref(), Some("numbering" | "supplement" | "offset"))
+                || matches!(
+                    (arg.name.as_deref(), &arg.value),
+                    (Some("numbering"), Value::Func(_))
+                )
+            {
                 warn_no_effect(engine, "heading", &arg, args.span);
             }
         }
@@ -558,10 +551,16 @@ fn apply_set_rule(
             };
             let key = named.name().as_str();
             if key != "pretty" {
-                return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                return Err(unexpected_named_diags(
+                    named.name().to_untyped().span(),
+                    key,
+                ));
             }
             if seen_pretty {
-                return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
+                return Err(vec![duplicate_arg_diag(
+                    named.name().to_untyped().span(),
+                    "pretty",
+                )]);
             }
             seen_pretty = true;
 
@@ -584,10 +583,16 @@ fn apply_set_rule(
                 };
                 let key = named.name().as_str();
                 if key != "pretty" {
-                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                    return Err(unexpected_named_diags(
+                        named.name().to_untyped().span(),
+                        key,
+                    ));
                 }
                 if seen_pretty {
-                    return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
+                    return Err(vec![duplicate_arg_diag(
+                        named.name().to_untyped().span(),
+                        "pretty",
+                    )]);
                 }
                 seen_pretty = true;
 
@@ -610,10 +615,16 @@ fn apply_set_rule(
                 };
                 let key = named.name().as_str();
                 if key != "ppi" {
-                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                    return Err(unexpected_named_diags(
+                        named.name().to_untyped().span(),
+                        key,
+                    ));
                 }
                 if ppi.is_some() {
-                    return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "ppi")]);
+                    return Err(vec![duplicate_arg_diag(
+                        named.name().to_untyped().span(),
+                        "ppi",
+                    )]);
                 }
 
                 let value = eval_expr(named.expr(), scopes, ctx, engine)?;
@@ -649,30 +660,47 @@ fn apply_set_rule(
                     && key != "pages"
                     && key != "standard"
                 {
-                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                    return Err(unexpected_named_diags(
+                        named.name().to_untyped().span(),
+                        key,
+                    ));
                 }
 
                 if key == "tagged" {
                     if seen_tagged {
-                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "tagged")]);
+                        return Err(vec![duplicate_arg_diag(
+                            named.name().to_untyped().span(),
+                            "tagged",
+                        )]);
                     }
                     seen_tagged = true;
 
                     let value = eval_expr(named.expr(), scopes, ctx, engine)?;
                     if !matches!(value, Value::Auto | Value::Bool(_)) {
-                        return Err(found_diags(named.expr().span(), &["boolean", "auto"], &value));
+                        return Err(found_diags(
+                            named.expr().span(),
+                            &["boolean", "auto"],
+                            &value,
+                        ));
                     }
                     *engine.styles =
                         engine.styles.push_custom("format.pdf.tagged", value);
                 } else if key == "pretty" {
                     if seen_pretty {
-                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pretty")]);
+                        return Err(vec![duplicate_arg_diag(
+                            named.name().to_untyped().span(),
+                            "pretty",
+                        )]);
                     }
                     seen_pretty = true;
 
                     let value = eval_expr(named.expr(), scopes, ctx, engine)?;
                     let Value::Bool(pretty) = value else {
-                        return Err(found_diags(named.expr().span(), &["boolean"], &value));
+                        return Err(found_diags(
+                            named.expr().span(),
+                            &["boolean"],
+                            &value,
+                        ));
                     };
                     *engine.styles = engine
                         .styles
@@ -684,7 +712,10 @@ fn apply_set_rule(
                     // como recebido — a conversão para `PageRanges` tipado é
                     // feita por `compiler/layout/format_options.rs`.
                     if seen_pages {
-                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "pages")]);
+                        return Err(vec![duplicate_arg_diag(
+                            named.name().to_untyped().span(),
+                            "pages",
+                        )]);
                     }
                     seen_pages = true;
 
@@ -719,7 +750,10 @@ fn apply_set_rule(
                     // `pages`): a única forma de "documento não decide" é a
                     // ausência do named.
                     if seen_standard {
-                        return Err(vec![duplicate_arg_diag(named.name().to_untyped().span(), "standard")]);
+                        return Err(vec![duplicate_arg_diag(
+                            named.name().to_untyped().span(),
+                            "standard",
+                        )]);
                     }
                     seen_standard = true;
 
@@ -842,12 +876,18 @@ fn apply_set_rule(
                         Value::Str(scope)
                             if matches!(scope.as_str(), "document" | "page") => {}
                         Value::Str(_) => {
-                            return Err(vec![expected_diag(span, &["\"document\"", "\"page\""])]);
+                            return Err(vec![expected_diag(
+                                span,
+                                &["\"document\"", "\"page\""],
+                            )]);
                         }
                         _ => return Err(vec![type_mismatch("string", &value, span)]),
                     },
                     _ => {
-                        return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                        return Err(unexpected_named_diags(
+                            named.name().to_untyped().span(),
+                            key,
+                        ));
                     }
                 }
                 *engine.styles =
@@ -864,7 +904,10 @@ fn apply_set_rule(
                 };
                 let key = named.name().as_str();
                 if key != "fill" {
-                    return Err(unexpected_named_diags(named.name().to_untyped().span(), key));
+                    return Err(unexpected_named_diags(
+                        named.name().to_untyped().span(),
+                        key,
+                    ));
                 }
                 let value = match eval_expr(named.expr(), scopes, ctx, engine)? {
                     Value::Str(text) => Value::Content(Content::text(text.as_str())),
@@ -1095,7 +1138,12 @@ fn apply_set_rule(
             if let Some(name) = arg.name.as_deref() {
                 if !matches!(
                     name,
-                    "kind" | "supplement" | "numbering" | "placement" | "gap" | "outlined"
+                    "kind"
+                        | "supplement"
+                        | "numbering"
+                        | "placement"
+                        | "gap"
+                        | "outlined"
                 ) {
                     warn_no_effect(engine, "figure", &arg, args.span);
                     continue;
@@ -1127,7 +1175,11 @@ fn apply_set_rule(
                     "numbering" => {
                         if !matches!(value, Value::Str(_) | Value::Func(_) | Value::None)
                         {
-                            return Err(found_diags(span, &["string", "function", "none"], &value));
+                            return Err(found_diags(
+                                span,
+                                &["string", "function", "none"],
+                                &value,
+                            ));
                         }
                     }
                     "gap" | "outlined" => {}
@@ -1174,7 +1226,9 @@ fn apply_set_rule(
         let mut styles = engine.styles.clone();
         for arg in args.occurrence_sequence() {
             match arg.name.as_deref() {
-                Some(name) if crate::compiler::stdlib::GRID_PROPERTIES.contains(&name) => {
+                Some(name)
+                    if crate::compiler::stdlib::GRID_PROPERTIES.contains(&name) =>
+                {
                     styles = styles.push_custom(format!("grid.{name}"), arg.value);
                 }
                 _ => warn_no_effect(engine, "grid", &arg, args.span),
@@ -1297,12 +1351,17 @@ fn apply_set_rule(
                                 engine.sink.warn_diagnostic(
                                     SourceDiagnostic::warning(
                                         arg.value_span,
-                                        Message::new(MessageKey::ParGlobalSelectionPartial, vec![]),
+                                        Message::new(
+                                            MessageKey::ParGlobalSelectionPartial,
+                                            vec![],
+                                        ),
                                     )
-                                    .with_hint(Message::new(
-                                        MessageKey::ParGlobalSelectionHint,
-                                        vec![],
-                                    )),
+                                    .with_hint(
+                                        Message::new(
+                                            MessageKey::ParGlobalSelectionHint,
+                                            vec![],
+                                        ),
+                                    ),
                                 );
                             }
                         }
@@ -1485,7 +1544,10 @@ fn warn_no_effect(
     engine.sink.warn_diagnostic(
         SourceDiagnostic::warning(
             arg.span.or(span),
-            Message::new(MessageKey::SetPropertyNoEffect, vec![MessageArg::Text(property)]),
+            Message::new(
+                MessageKey::SetPropertyNoEffect,
+                vec![MessageArg::Text(property)],
+            ),
         )
         .with_hint(Message::new(MessageKey::SetDeclarationIgnored, vec![])),
     );
@@ -1542,7 +1604,11 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
+        fn include_source(
+            &self,
+            _: FileId,
+            _: &str,
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(

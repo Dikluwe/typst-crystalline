@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/divider
-Hash do Código: dfc950c5
+Hash do Código: f376881d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/divider.rs`

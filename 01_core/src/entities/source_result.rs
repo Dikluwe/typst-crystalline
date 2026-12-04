@@ -1048,7 +1048,10 @@ impl Message {
     /// library's or the OS's own text. The compiler's own text needs a key
     /// (the `check_message_keys.py` gate rejects a literal here in L3 and L4).
     pub fn external(text: impl Into<String>) -> Self {
-        Self { key: MessageKey::External, args: vec![MessageArg::External(text.into())] }
+        Self {
+            key: MessageKey::External,
+            args: vec![MessageArg::External(text.into())],
+        }
     }
 }
 
@@ -1076,12 +1079,24 @@ pub struct SourceDiagnostic {
 impl SourceDiagnostic {
     /// An error with `message` (ADR-0133).
     pub fn error(span: Span, message: Message) -> Self {
-        Self { severity: Severity::Error, span, message, hints: vec![], trace: vec![] }
+        Self {
+            severity: Severity::Error,
+            span,
+            message,
+            hints: vec![],
+            trace: vec![],
+        }
     }
 
     /// A warning with `message` (ADR-0133).
     pub fn warning(span: Span, message: Message) -> Self {
-        Self { severity: Severity::Warning, span, message, hints: vec![], trace: vec![] }
+        Self {
+            severity: Severity::Warning,
+            span,
+            message,
+            hints: vec![],
+            trace: vec![],
+        }
     }
 
     /// Adds a hint (ADR-0133).
@@ -1115,7 +1130,8 @@ impl SourceDiagnostic {
 #[cfg(test)]
 impl PartialEq<&str> for Message {
     fn eq(&self, other: &&str) -> bool {
-        self.to_string() == *other
+        let described = self.to_string();
+        described == *other
     }
 }
 
@@ -1178,7 +1194,10 @@ mod tests {
     fn with_multiple_hints() {
         let d = SourceDiagnostic::error(Span::detached(), missing("e"))
             .with_hint(Message::plain(MessageKey::TryUsingFloat))
-            .with_hint(Message::new(MessageKey::TryRemovingName, vec![MessageArg::Name("x".into())]));
+            .with_hint(Message::new(
+                MessageKey::TryRemovingName,
+                vec![MessageArg::Name("x".into())],
+            ));
         assert_eq!(d.described_hints(), vec!["TryUsingFloat", "TryRemovingName(x)"]);
     }
 

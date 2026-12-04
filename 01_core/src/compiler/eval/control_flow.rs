@@ -9,10 +9,10 @@
 //! simplificadas no Passo 109 (ADR-0044) via `Engine<'_>`.
 
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{found_diags, key_diags, message_diags};
 use crate::entities::ast::code::{Conditional, ForLoop, WhileLoop};
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
-use crate::compiler::stdlib::{found_diags, key_diags, message_diags};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 
@@ -64,7 +64,8 @@ pub(super) fn eval_while(
                 let value = eval_expr(loop_expr.body(), scopes, ctx, engine)?;
                 let joined = operators::join(output, value);
                 scopes.exit();
-                output = joined.map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
+                output =
+                    joined.map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
 
                 match ctx.flow {
                     Some(FlowEvent::Break(_)) => {
@@ -78,7 +79,11 @@ pub(super) fn eval_while(
             }
             Value::Bool(false) => break,
             other => {
-                return Err(found_diags(loop_expr.condition().span(), &["boolean"], &other));
+                return Err(found_diags(
+                    loop_expr.condition().span(),
+                    &["boolean"],
+                    &other,
+                ));
             }
         }
     }
@@ -170,8 +175,7 @@ fn run_for_loop(
         let value = eval_expr(loop_expr.body(), scopes, ctx, engine)?;
         let joined = operators::join(output, value);
         scopes.exit();
-        output = joined
-            .map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
+        output = joined.map_err(|msg| message_diags(loop_expr.body().span(), msg))?;
 
         match ctx.flow {
             Some(FlowEvent::Break(_)) => {

@@ -662,7 +662,7 @@ fn p1431_offsets_fora_da_dimensao_sao_diagnosticos() {
         let errors = evaluate(source).unwrap_err();
         let message = errors
             .iter()
-            .map(|e| crate::entities::source_result::described(e))
+            .map(crate::entities::source_result::described)
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(

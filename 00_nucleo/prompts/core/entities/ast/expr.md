@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/ast/expr`
-Hash do Código: 7d3ce1cd
+Hash do Código: 9e660747
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/ast/expr.rs`

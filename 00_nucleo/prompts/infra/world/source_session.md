@@ -1,5 +1,5 @@
 # L0 — infra/system-world/source_session
-Hash do Código: 7a0a1278
+Hash do Código: 867fe0bf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/watch-source-generation.toml sha256:c7f9b3d18b112b1d725e082b7da75b886bf7120346ffbca911c236ea65c52986

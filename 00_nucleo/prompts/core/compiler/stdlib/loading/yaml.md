@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/yaml
-Hash do Código: 091e8982
+Hash do Código: f0fd6df6
 
 ## Ownership and evidence
 

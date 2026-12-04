@@ -330,7 +330,9 @@ pub fn native_state_display(
                 Some(callback.clone()),
             )))
         }
-        [Value::Str(_), other] => Err(found_diags(Span::detached(), &["function"], other)),
+        [Value::Str(_), other] => {
+            Err(found_diags(Span::detached(), &["function"], other))
+        }
         [other, ..] => Err(found_diags(Span::detached(), &["string"], other)),
         items => Err(arity_diags(Span::detached(), items.len(), &["key"])),
     }
@@ -417,9 +419,8 @@ pub(crate) fn replay_context_read(
             if !ctx.in_context {
                 return Err(context_required_diags(span));
             }
-            let location = ctx
-                .current_location
-                .ok_or_else(|| context_required_diags(span))?;
+            let location =
+                ctx.current_location.ok_or_else(|| context_required_diags(span))?;
             read_state(state, Some(location), ctx, engine)
         }
         Read::StateResolveLabel { label } => {

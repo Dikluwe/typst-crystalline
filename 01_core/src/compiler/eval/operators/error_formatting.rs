@@ -61,11 +61,15 @@ pub(crate) fn unary_mismatch(op: UnOp, operand: &Value) -> Message {
             | Value::LocatedContent(_, _)
             | Value::Array(_)
             | Value::Dict(_)
-            | Value::Datetime(_) => Message::new(MessageKey::CannotApplyUnaryPlus, vec![kind]),
+            | Value::Datetime(_) => {
+                Message::new(MessageKey::CannotApplyUnaryPlus, vec![kind])
+            }
             _other => generic(kind),
         },
         UnOp::Neg => match operand {
-            Value::Datetime(_) => Message::new(MessageKey::CannotApplyUnaryMinus, vec![kind]),
+            Value::Datetime(_) => {
+                Message::new(MessageKey::CannotApplyUnaryMinus, vec![kind])
+            }
             _other => generic(kind),
         },
         UnOp::Not => generic(kind),

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: 0a856701
+Hash do Código: f9359271
 
 
 

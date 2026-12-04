@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/coordinates
-Hash do Código: 82776cbf
+Hash do Código: c35edb58
 
 ## Ownership and evidence
 

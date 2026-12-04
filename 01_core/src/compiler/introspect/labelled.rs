@@ -234,7 +234,9 @@ pub(super) fn located_reference_original(
 fn native_occurrence(intr: &TagIntrospector, location: Location) -> bool {
     intr.elements.get(&location).is_some_and(|entry| {
         matches!(
-            crate::compiler::introspect::extract_payload::extract_payload(entry.content()),
+            crate::compiler::introspect::extract_payload::extract_payload(
+                entry.content()
+            ),
             Some(ElementPayload::NativeElement)
         )
     })
@@ -390,7 +392,10 @@ pub(super) fn walk_label(
         // P856 — se o body não registou a label em nenhum caminho
         // referenciável, regista-a como não referenciável.
         let native = !known_before
-            && intr.labels.lookup(&label).is_some_and(|loc| native_occurrence(intr, loc))
+            && intr
+                .labels
+                .lookup(&label)
+                .is_some_and(|loc| native_occurrence(intr, loc))
             && !intr.unreferencable_labels.contains_key(&label);
         if (!known_before && !known_after) || native {
             let kind = classify_unreferencable_body(&e.body);

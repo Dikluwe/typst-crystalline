@@ -16,24 +16,20 @@ pub(super) fn array_rev(arr: Vec<Value>) -> Value {
 pub(super) fn array_zip(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     for name in args.named.keys() {
         if name != "exact" {
-            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
+            return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
         }
     }
     let exact = match args.named.get("exact") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["boolean"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["boolean"], other)]),
     };
     let mut arrays = Vec::with_capacity(args.items.len() + 1);
     arrays.push(arr);
     for value in args.items {
         match value {
             Value::Array(array) => arrays.push(array),
-            other => {
-                return Err(vec![found_diag(args.span, &["array"], &other)])
-            }
+            other => return Err(vec![found_diag(args.span, &["array"], &other)]),
         }
     }
     let first_len = arrays[0].len();
@@ -88,9 +84,7 @@ pub(super) fn array_enumerate(arr: Vec<Value>, args: Args) -> SourceResult<Value
     let start = match args.items.first() {
         None => 0,
         Some(Value::Int(value)) => *value,
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["integer"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["integer"], other)]),
     };
     Ok(Value::Array(
         arr.into_iter()
@@ -103,19 +97,21 @@ pub(super) fn array_enumerate(arr: Vec<Value>, args: Args) -> SourceResult<Value
 pub(super) fn array_chunks(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     for name in args.named.keys() {
         if name != "exact" {
-            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
+            return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
         }
     }
     let exact = match args.named.get("exact") {
         None | Some(Value::Bool(false)) => false,
         Some(Value::Bool(true)) => true,
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["boolean"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["boolean"], other)]),
     };
     let n = expect_one_int(args, "array.chunks()")?;
     if n <= 0 {
-        return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::NumberMustBePositive,
+            vec![],
+        ));
     }
     let n = n as usize;
     let chunks: Vec<Value> = arr
@@ -129,7 +125,11 @@ pub(super) fn array_chunks(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 pub(super) fn array_windows(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let n = expect_one_int(args, "array.windows()")?;
     if n <= 0 {
-        return Err(key_diags(Span::detached(), MessageKey::NumberMustBePositive, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::NumberMustBePositive,
+            vec![],
+        ));
     }
     let n = n as usize;
     let windows: Vec<Value> = arr.windows(n).map(|w| Value::Array(w.to_vec())).collect();

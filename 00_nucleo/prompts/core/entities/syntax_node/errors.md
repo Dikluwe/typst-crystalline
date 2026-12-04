@@ -1,5 +1,5 @@
 # L0 — entities/syntax-node/errors
-Hash do Código: cf500eaa
+Hash do Código: 8d7b8118
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node/errors.rs`

@@ -11,11 +11,11 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, key_diag, unexpected_named_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::{Message, MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, key_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -45,7 +45,9 @@ pub fn native_title(
         match args.items.first() {
             Some(Value::Content(c)) => Some(Ok(c.clone())),
             Some(Value::Str(s)) => Some(Ok(Content::text(s.as_str()))),
-            Some(other) => Some(Err(vec![found_diag(Span::detached(), &["content"], other)])),
+            Some(other) => {
+                Some(Err(vec![found_diag(Span::detached(), &["content"], other)]))
+            }
             None => None,
         }
     };

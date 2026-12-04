@@ -18,7 +18,11 @@ pub(super) const DEC_NUM_ARG: &[&str] = &["integer", "float", "decimal"];
 pub(super) const INT_ARG: &[&str] = &["integer"];
 
 /// A keyed error (ADR-0133) at `span`.
-pub(super) fn keyed(span: Span, key: MessageKey, args: Vec<MessageArg>) -> SourceDiagnostic {
+pub(super) fn keyed(
+    span: Span,
+    key: MessageKey,
+    args: Vec<MessageArg>,
+) -> SourceDiagnostic {
     SourceDiagnostic::error(span, Message::new(key, args))
 }
 
@@ -33,13 +37,19 @@ pub(super) fn keyed_err<T>(key: MessageKey) -> SourceResult<T> {
 }
 
 /// A keyed error of `key` with `args`, at no particular span.
-pub(super) fn keyed_err_args<T>(key: MessageKey, args: Vec<MessageArg>) -> SourceResult<T> {
+pub(super) fn keyed_err_args<T>(
+    key: MessageKey,
+    args: Vec<MessageArg>,
+) -> SourceResult<T> {
     Err(vec![keyed(Span::detached(), key, args)])
 }
 
 /// `unexpected argument: {name}` for a named argument the function does not take.
 pub(super) fn unexpected_named<T>(name: &str) -> SourceResult<T> {
-    keyed_err_args(MessageKey::UnexpectedNamedArgument, vec![MessageArg::Name(name.into())])
+    keyed_err_args(
+        MessageKey::UnexpectedNamedArgument,
+        vec![MessageArg::Name(name.into())],
+    )
 }
 
 /// `expected {accepted}, found {type of found}` at `span`.
@@ -153,7 +163,9 @@ impl DecNum {
             Value::Int(i) => Ok(Self::Int(*i)),
             Value::Float(f) => Ok(Self::Float(*f)),
             Value::Decimal(d) => Ok(Self::Decimal(*d)),
-            other => Err(expected_found(positional_span(args, positional), DEC_NUM_ARG, other)),
+            other => {
+                Err(expected_found(positional_span(args, positional), DEC_NUM_ARG, other))
+            }
         }
     }
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/casting — dimension and side conversions
-Hash do Código: 9e6a9f1e
+Hash do Código: 8d01d9fe
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/casting.rs`

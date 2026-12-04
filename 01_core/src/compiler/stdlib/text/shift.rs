@@ -10,14 +10,14 @@
 //! forma B: a lógica vive no ficheiro da unidade, o hub é só fronteira.
 
 use crate::compiler::eval::EvalContext;
-use crate::entities::args::Args;
-use crate::entities::content::Content;
-use crate::entities::file_id::FileId;
-use crate::entities::layout_types::Length;
 use crate::compiler::stdlib::{
     found_diags, found_length_diags, missing_arg_diags, unexpected_arg_diags,
     unexpected_named_diags,
 };
+use crate::entities::args::Args;
+use crate::entities::content::Content;
+use crate::entities::file_id::FileId;
+use crate::entities::layout_types::Length;
 use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
@@ -38,15 +38,9 @@ pub fn native_subscript(
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
-        [other] => {
-            return Err(found_diags(args.span, &["content"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
-        _ => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [other] => return Err(found_diags(args.span, &["content"], other)),
+        [] => return Err(missing_arg_diags(args.span, "body")),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
     let mut size: Option<Length> = None;
     for (key, value) in args.named.iter() {
@@ -55,13 +49,15 @@ pub fn native_subscript(
                 size = match value {
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(found_length_diags(args.span, &["length", "auto"], other))
+                        return Err(found_length_diags(
+                            args.span,
+                            &["length", "auto"],
+                            other,
+                        ))
                     }
                 };
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
     Ok(Value::Content(Content::sub_with_size(body, size)))
@@ -78,15 +74,9 @@ pub fn native_superscript(
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
-        [other] => {
-            return Err(found_diags(args.span, &["content"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
-        _ => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [other] => return Err(found_diags(args.span, &["content"], other)),
+        [] => return Err(missing_arg_diags(args.span, "body")),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
     let mut size: Option<Length> = None;
     for (key, value) in args.named.iter() {
@@ -95,13 +85,15 @@ pub fn native_superscript(
                 size = match value {
                     Value::Length(l) => Some(*l),
                     other => {
-                        return Err(found_length_diags(args.span, &["length", "auto"], other))
+                        return Err(found_length_diags(
+                            args.span,
+                            &["length", "auto"],
+                            other,
+                        ))
                     }
                 };
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
     Ok(Value::Content(Content::superscript_with_size(body, size)))

@@ -13,10 +13,13 @@ use crate::entities::file_id::FileId;
 use ecow::EcoString;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_name_diag, key_diag, missing_arg_diags, positional_named_diag,
+    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_name_diag, key_diag, missing_arg_diags, positional_named_diag, unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -48,13 +51,21 @@ pub fn native_document(
     let path = match &args.items[0] {
         Value::Str(path) => normalize_bundle_path(path)?,
         other => {
-            return Err(vec![found_name_diag(Span::detached(), &["string"], diagnostic_type_name(other))])
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["string"],
+                diagnostic_type_name(other),
+            )])
         }
     };
     let body = match &args.items[1] {
         Value::Content(body) => body.clone(),
         other => {
-            return Err(vec![found_name_diag(Span::detached(), &["content"], diagnostic_type_name(other))])
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["content"],
+                diagnostic_type_name(other),
+            )])
         }
     };
     if ctx.target != crate::compiler::eval::EvalTarget::Bundle {
@@ -66,13 +77,21 @@ pub fn native_document(
         None => None,
         Some(Value::Func(func)) => func.name().map(EcoString::from),
         Some(other) => {
-            return Err(vec![found_name_diag(Span::detached(), &DOCUMENT_FORMATS, diagnostic_type_name(other))])
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &DOCUMENT_FORMATS,
+                diagnostic_type_name(other),
+            )])
         }
     };
     let title = match args.named.get("title") {
         Some(Value::Content(title)) => Some(title.clone()),
         Some(other) => {
-            return Err(vec![found_name_diag(Span::detached(), &["content"], diagnostic_type_name(other))])
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["content"],
+                diagnostic_type_name(other),
+            )])
         }
         None => None,
     };
@@ -83,7 +102,11 @@ pub fn native_document(
     let date = match args.named.get("date") {
         Some(Value::Datetime(date)) => Some(*date),
         Some(other) => {
-            return Err(vec![found_name_diag(Span::detached(), &["datetime"], diagnostic_type_name(other))])
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["datetime"],
+                diagnostic_type_name(other),
+            )])
         }
         None => None,
     };
@@ -189,11 +212,15 @@ fn diagnostic_type_name(value: &Value) -> &str {
 
 fn normalize_bundle_path(path: &str) -> SourceResult<EcoString> {
     if path.contains('\\') {
-        return Err(vec![key_diag(Span::detached(), MessageKey::PathContainsBackslash, vec![])
-            .with_hint(Message::new(
-                MessageKey::UseForwardSlashes,
-                vec![MessageArg::Text(path.replace('\\', "/"))],
-            ))]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::PathContainsBackslash,
+            vec![],
+        )
+        .with_hint(Message::new(
+            MessageKey::UseForwardSlashes,
+            vec![MessageArg::Text(path.replace('\\', "/"))],
+        ))]);
     }
     let mut components = Vec::new();
     for component in path.split('/') {
@@ -212,7 +239,11 @@ fn normalize_bundle_path(path: &str) -> SourceResult<EcoString> {
         }
     }
     if components.is_empty() {
-        return Err(vec![key_diag(Span::detached(), MessageKey::PathNoComponents, vec![])]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::PathNoComponents,
+            vec![],
+        )]);
     }
     Ok(EcoString::from(format!("/{}", components.join("/"))))
 }
@@ -224,10 +255,18 @@ fn extract_string_list(value: &Value, _field: &str) -> SourceResult<Vec<EcoStrin
             .iter()
             .map(|v| match v {
                 Value::Str(s) => Ok(s.clone()),
-                other => Err(vec![found_name_diag(Span::detached(), &["string", "array"], diagnostic_type_name(other))]),
+                other => Err(vec![found_name_diag(
+                    Span::detached(),
+                    &["string", "array"],
+                    diagnostic_type_name(other),
+                )]),
             })
             .collect::<Result<Vec<_>, _>>(),
-        other => Err(vec![found_name_diag(Span::detached(), &["string", "array"], diagnostic_type_name(other))]),
+        other => Err(vec![found_name_diag(
+            Span::detached(),
+            &["string", "array"],
+            diagnostic_type_name(other),
+        )]),
     }
 }
 

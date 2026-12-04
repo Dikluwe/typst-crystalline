@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/round
-Hash do Código: c57e3b5d
+Hash do Código: 7af2a346
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/round.rs`

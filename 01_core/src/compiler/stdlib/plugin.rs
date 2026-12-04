@@ -148,9 +148,9 @@ pub fn native_plugin_transition(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entities::span::Span;
     use crate::contracts::plugin_host::{PluginError, PluginHost, PluginModuleId};
     use crate::entities::bytes::Bytes;
+    use crate::entities::span::Span;
     use ecow::EcoString;
     use std::collections::HashMap;
     use std::num::NonZeroU16;
@@ -205,16 +205,25 @@ mod tests {
             self.files.get(path).cloned().ok_or_else(|| {
                 // P819 — o contrato de `read_bytes` mudou: a mensagem é o
                 // `Display` do `FileError` do vanilla (propagada verbatim).
-                crate::entities::source_result::Message::external(format!("file not found (searched at {})", path))
+                crate::entities::source_result::Message::external(format!(
+                    "file not found (searched at {})",
+                    path
+                ))
             })
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
-            let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
+            let vpath = crate::entities::path::VirtualPath::new(path).map_err(|e| {
+                crate::entities::source_result::Message::external(format!(
+                    "path inválido: {e:?}"
+                ))
+            })?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -225,10 +234,11 @@ mod tests {
             path: &crate::entities::path::RootedPath,
         ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             let key = path.vpath().get_with_slash().trim_start_matches('/');
-            self.files
-                .get(key)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("file not found (searched at {key})")))
+            self.files.get(key).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "file not found (searched at {key})"
+                ))
+            })
         }
     }
 
@@ -366,11 +376,7 @@ mod tests {
         let world = MockWorld::default();
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2, 3]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert!(
-            described(&e[0]) == "PluginsUnsupported",
-            "msg: {}",
-            described(&e[0]),
-        );
+        assert!(described(&e[0]) == "PluginsUnsupported", "msg: {}", described(&e[0]),);
     }
 
     #[test]
@@ -405,7 +411,10 @@ mod tests {
         let world = WorldWithHost::new(Arc::clone(&host));
         let args = Args::positional(vec![Value::Bytes(Bytes::new(vec![0, 1, 2]))]);
         let e = native_plugin(&mut EvalContext::new(), &args, &world, fid()).unwrap_err();
-        assert_eq!(described(&e[0]).as_str(), "External(plugin does not export its memory)");
+        assert_eq!(
+            described(&e[0]).as_str(),
+            "External(plugin does not export its memory)"
+        );
     }
 
     #[test]
@@ -420,7 +429,11 @@ mod tests {
             "msg: {}",
             described(&e[0]),
         );
-        assert!(!described(&e[0]).contains("unknown variable"), "msg: {}", described(&e[0]));
+        assert!(
+            !described(&e[0]).contains("unknown variable"),
+            "msg: {}",
+            described(&e[0])
+        );
     }
 
     #[test]

@@ -77,7 +77,10 @@ pub(in crate::compiler::eval) fn eval_color_method(
         _ => Err(key_diags(
             span,
             MessageKey::TypeHasNoMethod,
-            vec![MessageArg::Type("color".to_string()), MessageArg::Name(method.to_string())],
+            vec![
+                MessageArg::Type("color".to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
         )),
     }
 }

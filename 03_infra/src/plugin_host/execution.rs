@@ -8,9 +8,9 @@ use super::snapshot::{restore_memory, snapshot_memory};
 use super::typst_env::{CallData, MemoryError};
 use super::{PluginEntry, WasmiPluginHost};
 use std::sync::{atomic::Ordering, Arc};
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::contracts::plugin_host::{PluginError, PluginModuleId};
 use typst_core::entities::bytes::Bytes;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 pub(super) fn call(
     host: &WasmiPluginHost,
@@ -166,13 +166,13 @@ fn run_call(
     match code {
         wasmi::Val::I32(0) => Ok(Bytes::new(output)),
         wasmi::Val::I32(1) => match std::str::from_utf8(&output) {
-            Ok(message) => {
-                Err(PluginError::new(Message::new(
-                    MessageKey::PluginErroredWith,
-                    vec![MessageArg::External(message.to_string())],
-                )))
+            Ok(message) => Err(PluginError::new(Message::new(
+                MessageKey::PluginErroredWith,
+                vec![MessageArg::External(message.to_string())],
+            ))),
+            Err(_) => {
+                Err(PluginError::new(Message::plain(MessageKey::PluginErroredNoMessage)))
             }
-            Err(_) => Err(PluginError::new(Message::plain(MessageKey::PluginErroredNoMessage))),
         },
         _ => Err(PluginError::new(Message::plain(MessageKey::PluginProtocolViolated))),
     }

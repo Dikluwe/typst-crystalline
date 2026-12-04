@@ -13,14 +13,13 @@ use super::*;
 pub fn decode_toml(bytes: &[u8]) -> SourceResult<Value> {
     let s = std::str::from_utf8(bytes)
         .map_err(|_| key_diags(Span::detached(), MessageKey::DataNotValidUtf8, vec![]))?;
-    let v: ::toml::Value =
-        ::toml::from_str(s).map_err(|e| {
-            key_diags(
-                Span::detached(),
-                MessageKey::FailedToParse,
-                vec![MessageArg::Name("TOML".into()), MessageArg::External(e.to_string())],
-            )
-        })?;
+    let v: ::toml::Value = ::toml::from_str(s).map_err(|e| {
+        key_diags(
+            Span::detached(),
+            MessageKey::FailedToParse,
+            vec![MessageArg::Name("TOML".into()), MessageArg::External(e.to_string())],
+        )
+    })?;
     Ok(toml_to_value(v))
 }
 

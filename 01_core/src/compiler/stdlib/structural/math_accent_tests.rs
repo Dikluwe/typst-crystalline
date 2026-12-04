@@ -495,7 +495,9 @@ fn p1429_rotas_bare_qualificada_e_wrappers_convergem() {
     ] {
         let errors = eval(source).unwrap_err();
         assert!(
-            errors.iter().any(|e| crate::entities::source_result::described(&e).contains(fragment)),
+            errors
+                .iter()
+                .any(|e| crate::entities::source_result::described(e).contains(fragment)),
             "{source}: {errors:?}"
         );
     }

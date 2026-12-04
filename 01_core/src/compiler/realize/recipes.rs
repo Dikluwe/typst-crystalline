@@ -552,7 +552,10 @@ fn container(node: &Content) -> Option<&crate::entities::elements::terms::TermsE
 /// Locatable elements parity (2026-12-04): a set wrapped in its occurrence.
 fn located_container(
     node: &Content,
-) -> Option<(crate::entities::location::Location, &crate::entities::elements::terms::TermsElem)> {
+) -> Option<(
+    crate::entities::location::Location,
+    &crate::entities::elements::terms::TermsElem,
+)> {
     if let Content::Located(located) = node.source_body() {
         container(&located.body).map(|set| (located.location, set))
     } else {
@@ -697,7 +700,10 @@ fn styled_body(
 }
 
 /// Marca as regras no próprio conjunto que a regra de estilo envolveu.
-fn guard_container(content: Content, guards: &[crate::entities::show::RuleId]) -> Content {
+fn guard_container(
+    content: Content,
+    guards: &[crate::entities::show::RuleId],
+) -> Content {
     if let Content::Styled(styled) = &content {
         return Content::styled(
             guard_container(styled.body.clone(), guards),
@@ -706,7 +712,9 @@ fn guard_container(content: Content, guards: &[crate::entities::show::RuleId]) -
     }
     let Content::Terms(e) = &content else { return content };
     let mut guarded = e.as_ref().clone();
-    guarded.guards.extend(guards.iter().filter(|id| !e.guards.contains(id)));
+    guarded
+        .guards
+        .extend(guards.iter().filter(|id| !e.guards.contains(id)));
     Content::Terms(Arc::new(guarded))
 }
 

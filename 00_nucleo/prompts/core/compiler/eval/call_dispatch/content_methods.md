@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/content_methods
-Hash do Código: d6b8fe4f
+Hash do Código: 0a78a4ba
 
 
 Núcleos Tekt:

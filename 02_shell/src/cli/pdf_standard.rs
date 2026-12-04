@@ -95,7 +95,13 @@ mod tests {
     fn p1469_pdf_standard_absent_is_empty_in_args_and_intent() {
         let compile = compile_args_for(&["typst", "compile", "in.typ"]);
         assert!(compile.pdf_standard.is_empty());
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert!(intent.pdf_standard.is_empty());
     }
 
@@ -104,7 +110,13 @@ mod tests {
         let compile =
             compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b"]);
         assert_eq!(compile.pdf_standard.len(), 1);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b]);
     }
 
@@ -112,7 +124,13 @@ mod tests {
     fn p1469_pdf_standard_multiple_names_comma_separated_parses_in_order() {
         let compile =
             compile_args_for(&["typst", "compile", "in.typ", "--pdf-standard=a-2b,ua-1"]);
-        let intent = compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(intent.pdf_standard, vec![PdfStandard::A2b, PdfStandard::Ua1]);
     }
 
@@ -151,8 +169,13 @@ mod tests {
             let compile =
                 compile_args_for(&["typst", command, "in.typ", "--pdf-standard=a-4"]);
             assert_eq!(compile.pdf_standard.len(), 1, "{command}");
-            let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            let intent = compile_intent(
+                compile,
+                HtmlSerialization::Crystalline,
+                false,
+                None,
+                Locale::En,
+            );
             assert_eq!(intent.pdf_standard, vec![PdfStandard::A4], "{command}");
         }
     }

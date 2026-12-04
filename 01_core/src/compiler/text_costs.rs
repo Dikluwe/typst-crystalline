@@ -5,10 +5,7 @@
 //! @updated 2026-09-28
 
 use crate::entities::{
-    source_result::SourceResult,
-    span::Span,
-    style_chain::StyleChain,
-    value::Value,
+    source_result::SourceResult, span::Span, style_chain::StyleChain, value::Value,
 };
 
 // Pinned inline/linebreak.rs:29-30. Configuration scales these algorithm defaults.
@@ -38,14 +35,22 @@ pub(super) fn parse(
     span: Span,
 ) -> SourceResult<Vec<(&'static str, Value)>> {
     let Value::Dict(dict) = value else {
-        return Err(vec![crate::compiler::stdlib::found_diag(span, &["dictionary"], value)]);
+        return Err(vec![crate::compiler::stdlib::found_diag(
+            span,
+            &["dictionary"],
+            value,
+        )]);
     };
     let mut entries = Vec::new();
     // Source cast validates recognized fields in this order, before unknown keys.
     for (name, channel) in FIELDS {
         if let Some(value) = dict.get(name) {
             if !matches!(value, Value::Ratio(_)) {
-                return Err(vec![crate::compiler::stdlib::found_diag(span, &["ratio"], value)]);
+                return Err(vec![crate::compiler::stdlib::found_diag(
+                    span,
+                    &["ratio"],
+                    value,
+                )]);
             }
             entries.push((channel, value.clone()));
         }
@@ -57,7 +62,9 @@ pub(super) fn parse(
         .collect();
     if !unknown.is_empty() {
         let expected: Vec<&str> = FIELDS.iter().map(|(name, _)| *name).collect();
-        return Err(vec![crate::compiler::stdlib::unexpected_keys_diag(span, &unknown, &expected)]);
+        return Err(vec![crate::compiler::stdlib::unexpected_keys_diag(
+            span, &unknown, &expected,
+        )]);
     }
     Ok(entries)
 }
@@ -132,7 +139,9 @@ mod tests {
     #[test]
     fn custom_costs_unknown_keys_keep_insertion_order_and_complete_list() {
         let v = dict(&[("a", Value::Ratio(Ratio(1.0))), ("b", Value::Ratio(Ratio(1.0)))]);
-        assert_eq!(parse(&v,Span::detached()).unwrap_err()[0].described(),
-            "UnexpectedKeysValid(a&b, hyphenation&runt&widow&orphan)");
+        assert_eq!(
+            parse(&v, Span::detached()).unwrap_err()[0].described(),
+            "UnexpectedKeysValid(a&b, hyphenation&runt&widow&orphan)"
+        );
     }
 }

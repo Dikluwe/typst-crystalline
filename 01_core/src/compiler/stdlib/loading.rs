@@ -13,19 +13,19 @@
 //! compõem os dois estratos. Paridade é com o `Value` de saída (ADR-0107), não
 //! com a mecânica do parser.
 
-#[cfg(test)]
-use crate::entities::source_result::described;
 use crate::compiler::eval::EvalContext;
-use crate::entities::args::Args;
-use crate::entities::bytes::Bytes;
-use crate::entities::file_id::FileId;
-use crate::entities::source_result::{
-    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
-};
 use crate::compiler::stdlib::{
     arity_diags, expected_diag, found_diag, found_diags, key_diag, key_diags,
     missing_arg_diag, missing_arg_diags, unexpected_arg_diag, unexpected_named_diag,
     unexpected_named_diags,
+};
+use crate::entities::args::Args;
+use crate::entities::bytes::Bytes;
+use crate::entities::file_id::FileId;
+#[cfg(test)]
+use crate::entities::source_result::described;
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -205,7 +205,11 @@ mod tests {
                 native_csv(&mut EvalContext::new(), &args, &world, tfid()).unwrap_err();
             assert_eq!(
                 described(&e[0]),
-                if extra { "UnexpectedArgument" } else { "UnexpectedNamedArgument(zeta)" }
+                if extra {
+                    "UnexpectedArgument"
+                } else {
+                    "UnexpectedNamedArgument(zeta)"
+                }
             );
             assert!(e[0].span.is_detached());
         }
@@ -315,7 +319,13 @@ mod tests {
                         } else {
                             let errors = result.unwrap_err();
                             assert_eq!(errors.len(), 1);
-                            assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, {})", csv_in_desc(cause, &expected_path, position)));
+                            assert_eq!(
+                                described(&errors[0]),
+                                format!(
+                                    "FailedToParse(CSV, {})",
+                                    csv_in_desc(cause, expected_path, position)
+                                )
+                            );
                             assert_eq!(errors[0].span, origin);
                             assert_eq!(
                                 errors[0].severity,
@@ -498,7 +508,10 @@ mod tests {
                 } else {
                     "found 1 instead of 2 fields in line 2"
                 };
-                assert_eq!(described(&pure[0]), format!("FailedToParse(CSV, {})", csv_cause_desc(cause)));
+                assert_eq!(
+                    described(&pure[0]),
+                    format!("FailedToParse(CSV, {})", csv_cause_desc(cause))
+                );
                 assert!(pure[0].span.is_detached());
                 for source in [
                     Value::Str("data.csv".into()),
@@ -537,10 +550,7 @@ mod tests {
             ] {
                 let errors = decode_csv(data, delimiter, mode).unwrap_err();
                 assert_eq!(errors.len(), 1);
-                assert_eq!(
-                    described(&errors[0]),
-                    "FailedToParse(CSV, FileInvalidUtf8)"
-                );
+                assert_eq!(described(&errors[0]), "FailedToParse(CSV, FileInvalidUtf8)");
                 assert!(errors[0].span.is_detached());
                 assert!(errors[0].hints.is_empty());
                 assert!(errors[0].trace.is_empty());
@@ -574,7 +584,10 @@ mod tests {
                 assert_eq!(errors.len(), 1);
                 assert_eq!(
                     described(&errors[0]),
-                    format!("FailedToParse(CSV, {})", csv_at_desc("file is not valid UTF-8", position))
+                    format!(
+                        "FailedToParse(CSV, {})",
+                        csv_at_desc("file is not valid UTF-8", position)
+                    )
                 );
                 assert_eq!(errors[0].span, expected_span);
                 assert!(errors[0].hints.is_empty());
@@ -621,7 +634,10 @@ mod tests {
             for data in [b"a,b\n\xff".as_slice(), b"a,b\n1,2,\xff".as_slice()] {
                 let errors = decode_csv(data, b',', mode).unwrap_err();
                 let found = if data == b"a,b\n\xff" { 1 } else { 3 };
-                assert_eq!(described(&errors[0]), format!("FailedToParse(CSV, CsvUnequalLengths({found}, 2, 2))"));
+                assert_eq!(
+                    described(&errors[0]),
+                    format!("FailedToParse(CSV, CsvUnequalLengths({found}, 2, 2))")
+                );
             }
         }
         let data = "café,字\né,λ".as_bytes();
@@ -684,20 +700,17 @@ mod tests {
                 let actual = native_csv(&mut EvalContext::new(), &args, &world, tfid())
                     .unwrap_err();
                 assert_eq!(actual.len(), before.len());
-                assert_eq!(
-                    described(&actual[0]),
-                    {
-                        let before = described(&before[0]);
-                        let cause = before
-                            .strip_prefix("FailedToParse(CSV, ")
-                            .and_then(|text| text.strip_suffix(')'))
-                            .unwrap();
-                        let (line, column) = position.split_once(':').unwrap();
-                        format!(
-                            "FailedToParse(CSV, DetailAtPosition({cause}, {line}, {column}))"
-                        )
-                    }
-                );
+                assert_eq!(described(&actual[0]), {
+                    let before = described(&before[0]);
+                    let cause = before
+                        .strip_prefix("FailedToParse(CSV, ")
+                        .and_then(|text| text.strip_suffix(')'))
+                        .unwrap();
+                    let (line, column) = position.split_once(':').unwrap();
+                    format!(
+                        "FailedToParse(CSV, DetailAtPosition({cause}, {line}, {column}))"
+                    )
+                });
                 assert_eq!(actual[0].span, origin);
                 assert!(before[0].span.is_detached());
             }
@@ -782,9 +795,13 @@ mod tests {
             ] {
                 let errors = decode_csv(data.as_bytes(), delimiter, mode).unwrap_err();
                 assert_eq!(errors.len(), 1);
-                assert_eq!(described(&errors[0]), format!(
-                    "FailedToParse(CSV, CsvUnequalLengths({found}, 2, {ordinal}))"
-                ), "input: {data:?}");
+                assert_eq!(
+                    described(&errors[0]),
+                    format!(
+                        "FailedToParse(CSV, CsvUnequalLengths({found}, 2, {ordinal}))"
+                    ),
+                    "input: {data:?}"
+                );
                 assert!(errors[0].span.is_detached());
             }
         }
@@ -1431,10 +1448,7 @@ mod tests {
         }
         let errors =
             resolve_data(&Args::positional(vec![]), &world, tfid(), "json").unwrap_err();
-        assert_eq!(
-            described(&errors[0]),
-            "MissingArgument(source)"
-        );
+        assert_eq!(described(&errors[0]), "MissingArgument(source)");
         assert!(errors[0].span.is_detached());
     }
 
@@ -1589,7 +1603,7 @@ mod tests {
         // Antes: `flexible(true)` aceitava em silêncio (P786 B1). Vanilla:
         // `FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))`.
         let e = decode_csv(b"a,b\n1,2,3\n", b',', RowType::Array).unwrap_err();
-        let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = e.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))"),
             "mensagem inesperada: {msg}"
@@ -1600,7 +1614,7 @@ mod tests {
     fn p787_csv_linha_malformada_dictionary_rejeitada() {
         // Modo dictionary: a validação é contra o nº de chaves do cabeçalho.
         let e = decode_csv(b"a;b\n1;2;3\n", b';', RowType::Dictionary).unwrap_err();
-        let msg = e.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = e.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))"),
             "mensagem inesperada: {msg}"
@@ -1723,20 +1737,28 @@ mod tests {
             path: &str,
         ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             assert!(!self.forbid_io, "unexpected World::read_bytes");
-            self.files
-                .get(path)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
         fn resolve_path(
             &self,
             current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
             assert!(!self.forbid_io, "unexpected World::resolve_path");
             self.resolved.lock().unwrap().push((current_file, path.to_string()));
-            let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
+            let vpath = crate::entities::path::VirtualPath::new(path).map_err(|e| {
+                crate::entities::source_result::Message::external(format!(
+                    "path inválido: {e:?}"
+                ))
+            })?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -1749,10 +1771,11 @@ mod tests {
             assert!(!self.forbid_io, "unexpected World::read_path");
             self.read_paths.lock().unwrap().push(path.clone());
             let key = path.vpath().get_with_slash().trim_start_matches('/');
-            self.files
-                .get(key)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
+            self.files.get(key).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {key}"
+                ))
+            })
         }
     }
 
@@ -1793,10 +1816,7 @@ mod tests {
             FileId::from_raw(NonZeroU16::new(1).unwrap()),
         )
         .unwrap_err();
-        assert_eq!(
-            described(&e[0]).to_string(),
-            "FileNotValidUtf8(/logo.png, 1, 1)"
-        );
+        assert_eq!(described(&e[0]).to_string(), "FileNotValidUtf8(/logo.png, 1, 1)");
     }
 
     // ── P824 — read(): named `encoding:` (paridade vanilla read.rs:24-47) ───
@@ -1888,10 +1908,7 @@ mod tests {
         let e =
             native_read(&mut EvalContext::new(), &mock_args("latin1.txt"), &world, fid)
                 .unwrap_err();
-        assert_eq!(
-            described(&e[0]).to_string(),
-            "FileNotValidUtf8(/latin1.txt, 1, 1)"
-        );
+        assert_eq!(described(&e[0]).to_string(), "FileNotValidUtf8(/latin1.txt, 1, 1)");
         let e = native_read(
             &mut EvalContext::new(),
             &mock_args("multilinha.txt"),
@@ -1911,10 +1928,7 @@ mod tests {
             fid,
         )
         .unwrap_err();
-        assert_eq!(
-            described(&e[0]).to_string(),
-            "FileNotValidUtf8(/latin1.txt, 1, 1)"
-        );
+        assert_eq!(described(&e[0]).to_string(), "FileNotValidUtf8(/latin1.txt, 1, 1)");
     }
 
     #[test]

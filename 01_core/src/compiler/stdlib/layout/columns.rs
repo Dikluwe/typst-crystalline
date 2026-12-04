@@ -50,17 +50,14 @@ pub fn native_columns(
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "gutter" => {
-                let len = extract_length(value).ok_or_else(|| {
-                    found_diags(args.span, &["relative length"], value)
-                })?;
+                let len = extract_length(value)
+                    .ok_or_else(|| found_diags(args.span, &["relative length"], value))?;
                 if len.abs.0 < 0.0 || len.em < 0.0 {
                     return Err(vec![negative_diag(args.span, "gutter")]);
                 }
                 gutter = Some(len);
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
@@ -97,13 +94,9 @@ pub fn native_colbreak(
         match key.as_str() {
             "weak" => match value {
                 Value::Bool(b) => weak = *b,
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 

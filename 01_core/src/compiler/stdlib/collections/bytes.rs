@@ -35,7 +35,7 @@ pub(super) fn unexpected_named(
             let span = call_spans
                 .map(|spans| spans.named_or(name.as_str(), args.span))
                 .unwrap_or(args.span);
-            unexpected_named_diag(span, &name.to_string())
+            unexpected_named_diag(span, name.as_ref())
         })
 }
 
@@ -68,9 +68,13 @@ pub(super) fn bytes_at(
     let index = match index_value {
         Value::Int(index) => *index,
         other => {
-            return Err(vec![found_diag(call_spans
+            return Err(vec![found_diag(
+                call_spans
                     .map(|spans| spans.positional_or(0, args.span))
-                    .unwrap_or(args.span), &["integer"], &other)])
+                    .unwrap_or(args.span),
+                &["integer"],
+                other,
+            )])
         }
     };
     if args.items.len() > 1 {
@@ -113,18 +117,26 @@ pub(super) fn bytes_slice(
     let start = match start_value {
         Value::Int(start) => *start,
         other => {
-            return Err(vec![found_diag(call_spans
+            return Err(vec![found_diag(
+                call_spans
                     .map(|spans| spans.positional_or(0, args.span))
-                    .unwrap_or(args.span), &["integer"], &other)])
+                    .unwrap_or(args.span),
+                &["integer"],
+                other,
+            )])
         }
     };
     let end = match args.items.get(1) {
         None | Some(Value::None) => None,
         Some(Value::Int(end)) => Some(*end),
         Some(other) => {
-            return Err(vec![found_diag(call_spans
+            return Err(vec![found_diag(
+                call_spans
                     .map(|spans| spans.positional_or(1, args.span))
-                    .unwrap_or(args.span), &["integer", "none"], &other)])
+                    .unwrap_or(args.span),
+                &["integer", "none"],
+                other,
+            )])
         }
     };
     if args.items.len() > 2 {
@@ -140,9 +152,13 @@ pub(super) fn bytes_slice(
         None => None,
         Some(Value::Int(count)) => Some(*count),
         Some(other) => {
-            return Err(vec![found_diag(call_spans
+            return Err(vec![found_diag(
+                call_spans
                     .map(|spans| spans.named_or("count", args.span))
-                    .unwrap_or(args.span), &["integer"], &other)])
+                    .unwrap_or(args.span),
+                &["integer"],
+                other,
+            )])
         }
     };
 

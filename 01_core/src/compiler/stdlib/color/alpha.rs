@@ -25,14 +25,12 @@ pub(crate) fn native_color_transparentize(
             }
             match c.transparentize(f) {
                 Some(t) => Ok(Value::Color(t)),
-                None => Err(vec![key_diag(Span::detached(), MessageKey::CmykNoAlpha, vec![])]),
+                None => {
+                    Err(vec![key_diag(Span::detached(), MessageKey::CmykNoAlpha, vec![])])
+                }
             }
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "scale"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "scale"])),
     }
 }
 
@@ -55,14 +53,12 @@ pub(crate) fn native_color_opacify(
             }
             match c.opacify(f) {
                 Some(o) => Ok(Value::Color(o)),
-                None => Err(vec![key_diag(Span::detached(), MessageKey::CmykNoAlpha, vec![])]),
+                None => {
+                    Err(vec![key_diag(Span::detached(), MessageKey::CmykNoAlpha, vec![])])
+                }
             }
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "scale"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "scale"])),
     }
 }
 

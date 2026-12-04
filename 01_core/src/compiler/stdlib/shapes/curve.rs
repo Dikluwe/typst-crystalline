@@ -177,9 +177,7 @@ pub fn native_curve(
             {
                 a
             }
-            _ => {
-                return Err(found_diags(args.span, &["content"], val))
-            }
+            _ => return Err(found_diags(args.span, &["content"], val)),
         };
 
         let kind = match &arr[0] {
@@ -192,9 +190,8 @@ pub fn native_curve(
                 if arr.len() != 2 {
                     return Err(segment_points(args.span, i, "move", 1));
                 }
-                let (x, y) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    segment_point(args.span, i, "move", "point")
-                })?;
+                let (x, y) = extract_coordinate(&arr[1])
+                    .ok_or_else(|| segment_point(args.span, i, "move", "point"))?;
                 let target = Point { x: Pt(x), y: Pt(y) };
                 path_items.push(PathItem::MoveTo(target));
                 last_point = target;
@@ -203,9 +200,8 @@ pub fn native_curve(
                 if arr.len() != 2 {
                     return Err(segment_points(args.span, i, "line", 1));
                 }
-                let (x, y) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    segment_point(args.span, i, "line", "point")
-                })?;
+                let (x, y) = extract_coordinate(&arr[1])
+                    .ok_or_else(|| segment_point(args.span, i, "line", "point"))?;
                 let target = Point { x: Pt(x), y: Pt(y) };
                 path_items.push(PathItem::LineTo(target));
                 last_point = target;
@@ -217,12 +213,10 @@ pub fn native_curve(
                 let (c1x, c1y) = extract_coordinate(&arr[1]).ok_or_else(|| {
                     segment_point(args.span, i, "cubic", "control-start")
                 })?;
-                let (c2x, c2y) = extract_coordinate(&arr[2]).ok_or_else(|| {
-                    segment_point(args.span, i, "cubic", "control-end")
-                })?;
-                let (ex, ey) = extract_coordinate(&arr[3]).ok_or_else(|| {
-                    segment_point(args.span, i, "cubic", "end")
-                })?;
+                let (c2x, c2y) = extract_coordinate(&arr[2])
+                    .ok_or_else(|| segment_point(args.span, i, "cubic", "control-end"))?;
+                let (ex, ey) = extract_coordinate(&arr[3])
+                    .ok_or_else(|| segment_point(args.span, i, "cubic", "end"))?;
                 let end = Point { x: Pt(ex), y: Pt(ey) };
                 path_items.push(PathItem::CubicTo(
                     Point { x: Pt(c1x), y: Pt(c1y) },
@@ -244,12 +238,10 @@ pub fn native_curve(
                 if arr.len() != 3 {
                     return Err(segment_points(args.span, i, "quadratic", 2));
                 }
-                let (qx, qy) = extract_coordinate(&arr[1]).ok_or_else(|| {
-                    segment_point(args.span, i, "quadratic", "control")
-                })?;
-                let (ex, ey) = extract_coordinate(&arr[2]).ok_or_else(|| {
-                    segment_point(args.span, i, "quadratic", "end")
-                })?;
+                let (qx, qy) = extract_coordinate(&arr[1])
+                    .ok_or_else(|| segment_point(args.span, i, "quadratic", "control"))?;
+                let (ex, ey) = extract_coordinate(&arr[2])
+                    .ok_or_else(|| segment_point(args.span, i, "quadratic", "end"))?;
                 let p0x = last_point.x.0;
                 let p0y = last_point.y.0;
                 let c1x = (p0x + 2.0 * qx) / 3.0;
@@ -311,7 +303,12 @@ pub fn native_curve(
 }
 
 /// Crystalline-only: a legacy tuple segment with the wrong number of points.
-fn segment_points(span: Span, index: usize, kind: &str, points: i64) -> Vec<SourceDiagnostic> {
+fn segment_points(
+    span: Span,
+    index: usize,
+    kind: &str,
+    points: i64,
+) -> Vec<SourceDiagnostic> {
     key_diags(
         span,
         MessageKey::CurveSegmentPoints,
@@ -325,7 +322,12 @@ fn segment_points(span: Span, index: usize, kind: &str, points: i64) -> Vec<Sour
 
 /// Crystalline-only: a legacy tuple segment with a point that is not a
 /// coordinate.
-fn segment_point(span: Span, index: usize, kind: &str, point: &str) -> Vec<SourceDiagnostic> {
+fn segment_point(
+    span: Span,
+    index: usize,
+    kind: &str,
+    point: &str,
+) -> Vec<SourceDiagnostic> {
     key_diags(
         span,
         MessageKey::CurveSegmentPoint,

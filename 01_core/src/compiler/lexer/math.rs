@@ -11,8 +11,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::entities::math_class::default_math_class;
 use crate::entities::math_class::MathClass;
-use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
+use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::{SyntaxError, SyntaxNode};
 
 use super::scanner::Scanner;

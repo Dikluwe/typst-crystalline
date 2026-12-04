@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/integer
-Hash do Código: 1ff2b8b9
+Hash do Código: 6bc53ad5
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/integer.rs`

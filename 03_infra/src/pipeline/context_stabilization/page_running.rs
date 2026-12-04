@@ -4,21 +4,21 @@
 //! @layer L3
 //! @updated 2026-10-21
 
-use typst_core::entities::source_result::{Message, MessageKey};
 use super::*;
 use std::num::NonZeroUsize;
 use typst_core::compiler::introspect::page_running::{
     introspect_with_page_running, prepare_page_running_body, PageRunningIndexInput,
 };
 use typst_core::compiler::layout::{
-    physical_memo::{self, PhysicalLayoutSession}, PageRunningBody, PageRunningDocument,
-    PageRunningKey, PageRunningLayoutInputs, PageRunningRequest,
-    PageRunningResolution, PageRunningTrace, SealedPageRunning,
+    physical_memo::{self, PhysicalLayoutSession},
+    PageRunningBody, PageRunningDocument, PageRunningKey, PageRunningLayoutInputs,
+    PageRunningRequest, PageRunningResolution, PageRunningTrace, SealedPageRunning,
 };
 use typst_core::compiler::realize::page_running::{
     bind_page_running_content, realize_page_running,
 };
 use typst_core::compiler::realize::physical_content::same_running_capture;
+use typst_core::entities::source_result::{Message, MessageKey};
 
 struct Contribution {
     key: PageRunningKey,
@@ -1066,7 +1066,9 @@ impl Session<'_> {
             .map(|step| {
                 step.document.map(|material| match material {
                     PhysicalDocument::Owned(document) => document,
-                    PhysicalDocument::Shared(_) => unreachable!("Bundle uses owned layout"),
+                    PhysicalDocument::Shared(_) => {
+                        unreachable!("Bundle uses owned layout")
+                    }
                 })
             })
             .collect();
@@ -1182,7 +1184,9 @@ impl Session<'_> {
                     &self.running.physical,
                 )
                 .into_result()
-                .map(|complete| (complete.trace, Some(PhysicalDocument::Owned(complete.document))))
+                .map(|complete| {
+                    (complete.trace, Some(PhysicalDocument::Owned(complete.document)))
+                })
             };
             match &outcome {
                 Ok(_) => {

@@ -11,14 +11,13 @@ use super::*;
 // ─────────────────────────────────────────────────────────────────────────────
 
 pub fn decode_json(bytes: &[u8]) -> SourceResult<Value> {
-    let v: serde_json::Value =
-        serde_json::from_slice(bytes).map_err(|e| {
-            key_diags(
-                Span::detached(),
-                MessageKey::FailedToParse,
-                vec![MessageArg::Name("JSON".into()), MessageArg::External(e.to_string())],
-            )
-        })?;
+    let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| {
+        key_diags(
+            Span::detached(),
+            MessageKey::FailedToParse,
+            vec![MessageArg::Name("JSON".into()), MessageArg::External(e.to_string())],
+        )
+    })?;
     Ok(json_to_value(v))
 }
 

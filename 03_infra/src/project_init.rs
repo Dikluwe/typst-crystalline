@@ -7,10 +7,10 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use typst_core::contracts::package_downloader::PackageDownloader;
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::package_spec::{
     PackageSpec, PackageVersion, VersionlessPackageSpec,
 };
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 use crate::package_downloader::HttpPackageDownloader;
 
@@ -28,7 +28,10 @@ pub fn initialize(
     let (spec, package_dir) = resolve_package(template, custom_ca)?;
     let destination = destination.unwrap_or_else(|| PathBuf::from(&spec.name));
     if destination.exists() {
-        return Err(Message::new(MessageKey::DestinationAlreadyExists, vec![MessageArg::Text(destination.display().to_string())]));
+        return Err(Message::new(
+            MessageKey::DestinationAlreadyExists,
+            vec![MessageArg::Text(destination.display().to_string())],
+        ));
     }
 
     let manifest_path = package_dir.join("typst.toml");
@@ -68,7 +71,10 @@ pub fn initialize(
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if !parent.is_dir() {
-        return Err(Message::new(MessageKey::DestinationParentMissing, vec![MessageArg::Text(parent.display().to_string())]));
+        return Err(Message::new(
+            MessageKey::DestinationParentMissing,
+            vec![MessageArg::Text(parent.display().to_string())],
+        ));
     }
     let leaf = destination
         .file_name()
@@ -80,11 +86,19 @@ pub fn initialize(
         fastrand::u32(..),
     ));
     let guard = StagingGuard(staging.clone());
-    fs::create_dir(&staging)
-        .map_err(|error| Message::new(MessageKey::FailedToCreateStaging, vec![MessageArg::External(error.to_string())]))?;
+    fs::create_dir(&staging).map_err(|error| {
+        Message::new(
+            MessageKey::FailedToCreateStaging,
+            vec![MessageArg::External(error.to_string())],
+        )
+    })?;
     copy_tree(&source, &staging)?;
-    fs::rename(&staging, &destination)
-        .map_err(|error| Message::new(MessageKey::FailedToFinalizeProject, vec![MessageArg::External(error.to_string())]))?;
+    fs::rename(&staging, &destination).map_err(|error| {
+        Message::new(
+            MessageKey::FailedToFinalizeProject,
+            vec![MessageArg::External(error.to_string())],
+        )
+    })?;
     std::mem::forget(guard);
 
     Ok(InitResult {
@@ -128,7 +142,10 @@ fn resolve_package(
         let directory = downloader.download(&spec).map_err(|error| error.message())?;
         return Ok((spec, directory));
     }
-    Err(Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]))
+    Err(Message::new(
+        MessageKey::PackageNotFound,
+        vec![MessageArg::Text(spec.to_string())],
+    ))
 }
 
 fn latest_version(
@@ -141,7 +158,12 @@ fn latest_version(
         return HttpPackageDownloader::new(cache)
             .with_custom_ca(custom_ca)
             .latest_version(&spec.name)?
-            .ok_or_else(|| Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]));
+            .ok_or_else(|| {
+                Message::new(
+                    MessageKey::PackageNotFound,
+                    vec![MessageArg::Text(spec.to_string())],
+                )
+            });
     }
     let data = package_data_root()
         .ok_or_else(|| Message::plain(MessageKey::PackageDataUnavailable))?;
@@ -159,7 +181,12 @@ fn latest_version(
             }
         }
     }
-    latest.ok_or_else(|| Message::new(MessageKey::PackageNotFound, vec![MessageArg::Text(spec.to_string())]))
+    latest.ok_or_else(|| {
+        Message::new(
+            MessageKey::PackageNotFound,
+            vec![MessageArg::Text(spec.to_string())],
+        )
+    })
 }
 
 fn validate_identity(manifest: &toml::Value, spec: &PackageSpec) -> Result<(), Message> {
@@ -181,10 +208,12 @@ fn relative_path(
     table: &toml::map::Map<String, toml::Value>,
     key: &str,
 ) -> Result<PathBuf, Message> {
-    let value = table
-        .get(key)
-        .and_then(toml::Value::as_str)
-        .ok_or_else(|| Message::new(MessageKey::TemplateFieldMissing, vec![MessageArg::Name(key.to_string())]))?;
+    let value = table.get(key).and_then(toml::Value::as_str).ok_or_else(|| {
+        Message::new(
+            MessageKey::TemplateFieldMissing,
+            vec![MessageArg::Name(key.to_string())],
+        )
+    })?;
     let path = PathBuf::from(value);
     if path.as_os_str().is_empty()
         || path.is_absolute()
@@ -195,7 +224,10 @@ fn relative_path(
             )
         })
     {
-        return Err(Message::new(MessageKey::TemplateFieldNotRelative, vec![MessageArg::Name(key.to_string())]));
+        return Err(Message::new(
+            MessageKey::TemplateFieldNotRelative,
+            vec![MessageArg::Name(key.to_string())],
+        ));
     }
     Ok(path)
 }
@@ -216,8 +248,9 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<(), Message> {
         if kind.is_symlink() {
             return Err(Message::plain(MessageKey::TemplateHasSymlink));
         } else if kind.is_dir() {
-            fs::create_dir(&target)
-                .map_err(|error| external(error, MessageKey::FailedToCreateTemplateDirectory))?;
+            fs::create_dir(&target).map_err(|error| {
+                external(error, MessageKey::FailedToCreateTemplateDirectory)
+            })?;
             copy_tree(&entry.path(), &target)?;
         } else if kind.is_file() {
             fs::copy(entry.path(), target)

@@ -6,8 +6,8 @@
 //!
 //! Possui coleta ordenada e resolução das fontes do documento, fallback por família, variações explícitas e instanciação de fontes variáveis. Recursa pelos containers e pelas camadas marginais existentes, preservando a chave completa e os diagnósticos vigentes.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Match the dependency guard to the instancing owner's filtered axis requests.
 pub(super) fn requires_font_instancing(
@@ -255,8 +255,8 @@ pub(super) fn resolve_font(
 
 #[cfg(test)]
 mod instancer_gate_tests {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
 
     #[test]
     fn matching_axis_has_one_shared_diagnostic_and_unknown_axis_skips_probe() {

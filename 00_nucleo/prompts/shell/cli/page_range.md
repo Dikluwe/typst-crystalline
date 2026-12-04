@@ -1,5 +1,5 @@
 # L0 — Shell CLI `--pages` argument parsing
-Hash do Código: daa17776
+Hash do Código: ec794dc1
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/page_range.rs`

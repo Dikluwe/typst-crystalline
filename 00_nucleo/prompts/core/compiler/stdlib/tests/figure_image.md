@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/figure_image
-Hash do Código: 574531b8
+Hash do Código: aa590bef
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/figure_image.rs`

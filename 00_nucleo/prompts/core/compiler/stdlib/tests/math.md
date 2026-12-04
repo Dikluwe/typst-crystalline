@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/math
-Hash do Código: 3179baad
+Hash do Código: 7798377b
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/math.rs`

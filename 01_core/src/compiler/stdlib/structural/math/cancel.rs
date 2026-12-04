@@ -7,6 +7,9 @@
 //! Cast e construção semântica de `math.cancel`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::math_cancel::{MathCancelAngle, MathCancelExplicit};
@@ -14,7 +17,6 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// `cancel(body)` — emite `Content::MathCancel { body }`.
@@ -27,9 +29,7 @@ pub fn native_cancel(
 ) -> SourceResult<Value> {
     let body = match args.items.as_slice() {
         [body] => super::casts::math_lr_content_value(body, args.span)?,
-        [] => {
-            return Err(vec![missing_arg_diag(args.span, "body")])
-        }
+        [] => return Err(vec![missing_arg_diag(args.span, "body")]),
         _ => return Err(vec![unexpected_arg_diag(args.span)]),
     };
 
@@ -51,7 +51,11 @@ pub fn native_cancel(
                         length = Rel { rel: value.get(), abs: Length::ZERO }
                     }
                     other => {
-                        return Err(vec![found_diag(args.span, &["relative length"], other)])
+                        return Err(vec![found_diag(
+                            args.span,
+                            &["relative length"],
+                            other,
+                        )])
                     }
                 }
             }
@@ -80,7 +84,11 @@ pub fn native_cancel(
                     Value::Angle(value) => angle = MathCancelAngle::Angle(*value),
                     Value::Func(value) => angle = MathCancelAngle::Func(value.clone()),
                     other => {
-                        return Err(vec![found_diag(args.span, &["angle", "function", "auto"], other)])
+                        return Err(vec![found_diag(
+                            args.span,
+                            &["angle", "function", "auto"],
+                            other,
+                        )])
                     }
                 }
             }
@@ -110,9 +118,7 @@ pub fn native_cancel(
                     }
                 }
             }
-            other => {
-                return Err(vec![unexpected_named_diag(args.span, &other)])
-            }
+            other => return Err(vec![unexpected_named_diag(args.span, other)]),
         }
     }
 

@@ -36,7 +36,10 @@ fn extremum(args: &Args, goal: Ordering) -> SourceResult<Value> {
     let mut result = first;
     for (index, value) in rest.iter().enumerate() {
         let ordering = compare(value, result).map_err(|message| {
-            crate::compiler::stdlib::message_diags(positional_span(args, index + 1), message)
+            crate::compiler::stdlib::message_diags(
+                positional_span(args, index + 1),
+                message,
+            )
         })?;
         if ordering == goal {
             result = value;

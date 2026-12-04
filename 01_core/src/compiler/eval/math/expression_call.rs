@@ -50,7 +50,9 @@ pub(super) fn eval_math_func_call(
                     ctx,
                     engine,
                 )?;
-                return Ok(super::value_to_display_content(result).unwrap_or(Content::Empty));
+                return Ok(
+                    super::value_to_display_content(result).unwrap_or(Content::Empty)
+                );
             }
             if let Value::Func(func) = value {
                 let mut args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
@@ -61,11 +63,20 @@ pub(super) fn eval_math_func_call(
                 );
                 return match apply_func(func, args, scopes, ctx, engine)? {
                     Value::Content(content) => Ok(content),
-                    other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
+                    other => {
+                        Ok(super::value_to_display_content(other)
+                            .unwrap_or(Content::Empty))
+                    }
                 };
             }
 
-            let parens = unparse_math_args(scopes, ctx, engine, call.args(), call.callee().to_untyped())?;
+            let parens = unparse_math_args(
+                scopes,
+                ctx,
+                engine,
+                call.args(),
+                call.callee().to_untyped(),
+            )?;
             let base = super::value_to_display_content(value).unwrap_or(Content::Empty);
             return Ok(Content::MathSequence(std::sync::Arc::from(vec![base, parens])));
         }
@@ -146,10 +157,18 @@ pub(super) fn eval_math_func_call(
                 }
             }
             let Value::Func(func) = callee_value else {
-                let parens =
-                    unparse_math_args(scopes, ctx, engine, call.args(), call.callee().to_untyped())?;
-                let base = super::value_to_display_content(callee_value).unwrap_or(Content::Empty);
-                return Ok(Content::MathSequence(std::sync::Arc::from(vec![base, parens])));
+                let parens = unparse_math_args(
+                    scopes,
+                    ctx,
+                    engine,
+                    call.args(),
+                    call.callee().to_untyped(),
+                )?;
+                let base = super::value_to_display_content(callee_value)
+                    .unwrap_or(Content::Empty);
+                return Ok(Content::MathSequence(std::sync::Arc::from(vec![
+                    base, parens,
+                ])));
             };
             let mut args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
             super::call_dispatch::transport_native_call_span(
@@ -159,7 +178,9 @@ pub(super) fn eval_math_func_call(
             );
             return match apply_func(func, args, scopes, ctx, engine)? {
                 Value::Content(c) => Ok(c),
-                other => Ok(super::value_to_display_content(other).unwrap_or(Content::Empty)),
+                other => {
+                    Ok(super::value_to_display_content(other).unwrap_or(Content::Empty))
+                }
             };
         }
     };
@@ -361,7 +382,12 @@ mod readiness_math_code_tests {
         ] {
             let errors = evaluate(&format!("#let markaccent=sym.arrow.l\n{tail}"))
                 .expect_err(expected);
-            assert!(errors.iter().any(|e| crate::entities::source_result::described(&e) == expected), "{errors:?}");
+            assert!(
+                errors
+                    .iter()
+                    .any(|e| crate::entities::source_result::described(e) == expected),
+                "{errors:?}"
+            );
         }
     }
 
@@ -390,7 +416,9 @@ mod readiness_math_code_tests {
             assert!(accent_nodes(&module).is_empty(), "{source}");
         }
         let errors = evaluate("#sym.beta(panic(\"ARG_EFFECT\"))").unwrap_err();
-        assert!(errors.iter().any(|e| e.described() == "ExpectedFound(function, symbol)"));
+        assert!(errors
+            .iter()
+            .any(|e| e.described() == "ExpectedFound(function, symbol)"));
         assert!(!errors.iter().any(|e| e.described().contains("ARG_EFFECT")));
     }
 }

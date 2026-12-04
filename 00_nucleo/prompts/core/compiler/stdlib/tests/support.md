@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/support
-Hash do Código: 693b5f01
+Hash do Código: 12acd299
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/support.rs`

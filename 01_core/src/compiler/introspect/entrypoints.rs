@@ -141,7 +141,13 @@ pub fn introspect_bundle_documents_with_runtime_targets_and_starts(
     ctx: &mut EvalContext,
 ) -> SourceResult<(TagIntrospector, Vec<LocatorSeed>)> {
     if bodies.len() != targets.len() {
-        return Err(vec![crate::entities::source_result::SourceDiagnostic::error(crate::entities::span::Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::BundleTargetCountMismatch, vec![]))]);
+        return Err(vec![crate::entities::source_result::SourceDiagnostic::error(
+            crate::entities::span::Span::detached(),
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::BundleTargetCountMismatch,
+                vec![],
+            ),
+        )]);
     }
     let keys = bodies
         .iter()

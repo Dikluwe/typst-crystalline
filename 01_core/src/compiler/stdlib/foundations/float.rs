@@ -130,14 +130,21 @@ impl FloatCallArgs {
         {
             return Err(vec![SourceDiagnostic::error(
                 self.anchor(arg.span),
-                Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
+                Message::new(
+                    MessageKey::PositionalNamed,
+                    vec![MessageArg::Name(name.into())],
+                ),
             )
             .with_hint(Message::new(
                 MessageKey::TryRemovingName,
                 vec![MessageArg::Name(name.into())],
             ))]);
         }
-        Err(keyed(self.span, MessageKey::MissingArgument, vec![MessageArg::Name(name.into())]))
+        Err(keyed(
+            self.span,
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name(name.into())],
+        ))
     }
 
     fn named<T>(
@@ -165,7 +172,9 @@ impl FloatCallArgs {
                     MessageKey::UnexpectedNamedArgument,
                     vec![MessageArg::Name(name.to_string())],
                 ),
-                None => keyed(self.anchor(arg.span), MessageKey::UnexpectedArgument, vec![]),
+                None => {
+                    keyed(self.anchor(arg.span), MessageKey::UnexpectedArgument, vec![])
+                }
             });
         }
         Ok(())
@@ -244,9 +253,7 @@ fn native_from_bytes(
                 f64::from_le_bytes(buffer)
             }
         }
-        _ => {
-            return Err(keyed(call.span, MessageKey::BytesLengthFourOrEight, vec![]))
-        }
+        _ => return Err(keyed(call.span, MessageKey::BytesLengthFourOrEight, vec![])),
     };
     Ok(Value::Float(value))
 }
@@ -278,9 +285,7 @@ fn native_to_bytes(
                 value.to_le_bytes().to_vec()
             }
         }
-        _ => {
-            return Err(keyed(call.span, MessageKey::SizeFourOrEight, vec![]))
-        }
+        _ => return Err(keyed(call.span, MessageKey::SizeFourOrEight, vec![])),
     };
     Ok(Value::Bytes(Bytes::new(bytes)))
 }
@@ -481,7 +486,11 @@ mod tests_p1293_is_nan {
             let world = NullWorld::default();
             let (result, _) = eval_expression(&world, expression);
             let errors = result.unwrap_err();
-            assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), message, "{expression}");
+            assert_eq!(
+                crate::compiler::stdlib::calc::described(&errors[0]),
+                message,
+                "{expression}"
+            );
             assert_eq!(
                 errors[0].hints.iter().map(|m| m.key.name()).collect::<Vec<_>>(),
                 hint.into_iter().collect::<Vec<_>>()
@@ -580,20 +589,32 @@ mod tests_p1293_is_nan {
     #[test]
     fn p1293_is_nan_fecha_aridade_named_e_tipo() {
         let missing = call_static(Args::positional(vec![])).unwrap_err();
-        assert_eq!(crate::compiler::stdlib::calc::described(&missing[0]), "MissingArgument(self)");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&missing[0]),
+            "MissingArgument(self)"
+        );
 
         let extra =
             call_static(Args::positional(vec![Value::Float(0.0), Value::Float(1.0)]))
                 .unwrap_err();
-        assert_eq!(crate::compiler::stdlib::calc::described(&extra[0]), "UnexpectedArgument");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&extra[0]),
+            "UnexpectedArgument"
+        );
 
         let mut named = Args::positional(vec![Value::Float(0.0)]);
         named.named.insert("other".into(), Value::Bool(true));
         let named = call_static(named).unwrap_err();
-        assert_eq!(crate::compiler::stdlib::calc::described(&named[0]), "UnexpectedNamedArgument(other)");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&named[0]),
+            "UnexpectedNamedArgument(other)"
+        );
 
         let invalid = call_static(Args::positional(vec![Value::Bool(true)])).unwrap_err();
-        assert_eq!(crate::compiler::stdlib::calc::described(&invalid[0]), "ExpectedFound(float, boolean)");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&invalid[0]),
+            "ExpectedFound(float, boolean)"
+        );
     }
 
     #[test]

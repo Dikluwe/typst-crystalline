@@ -19,10 +19,10 @@ use super::*;
 use crate::compiler::layout::FixedMetrics;
 use crate::entities::elements::math_attach::MathAttachSlot;
 use crate::entities::introspector::Introspector;
+use crate::entities::source_result::{Message, MessageKey};
 use ecow::EcoString;
 use indexmap::IndexMap;
 use rustc_hash::FxBuildHasher;
-use crate::entities::source_result::{Message, MessageKey};
 
 #[test]
 fn default_contract_eval_context_preserves_settings_budget_and_isolation() {
@@ -481,14 +481,15 @@ mod regressions {
         ] {
             let world = MockWorld::new(src);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), expected, "{src}");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                expected,
+                "{src}"
+            );
             let range = world.source.span_byte_range(errors[0].span).unwrap();
             assert_eq!(&src[range], token, "{src}");
             if expected == "ExpectedFound(length, integer)" {
-                assert_eq!(
-                    errors[0].described_hints(),
-                    ["TryLengthUnit(12)"]
-                );
+                assert_eq!(errors[0].described_hints(), ["TryLengthUnit(12)"]);
             }
             if expected == "PositionalNamed(body)" {
                 assert_eq!(errors[0].described_hints(), ["TryRemovingName(body)"]);
@@ -561,20 +562,29 @@ mod regressions {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
             self.reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            self.files
-                .get(path)
-                .map(std::sync::Arc::clone)
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).map(std::sync::Arc::clone).ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
-            let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
+            let vpath = crate::entities::path::VirtualPath::new(path).map_err(|e| {
+                crate::entities::source_result::Message::external(format!(
+                    "path inválido: {e:?}"
+                ))
+            })?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -583,13 +593,15 @@ mod regressions {
         fn read_path(
             &self,
             path: &crate::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
             self.reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let key = path.vpath().get_with_slash().trim_start_matches('/');
-            self.files
-                .get(key)
-                .map(std::sync::Arc::clone)
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
+            self.files.get(key).map(std::sync::Arc::clone).ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {key}"
+                ))
+            })
         }
     }
 
@@ -1599,7 +1611,8 @@ mod regressions {
         assert!(
             !diags
                 .iter()
-                .any(|d| d.described().contains("math.mat") && d.described().contains("gap")),
+                .any(|d| d.described().contains("math.mat")
+                    && d.described().contains("gap")),
             "math.mat(gap:) implementado não pode emitir aviso: {diags:?}"
         );
         assert!(
@@ -2774,10 +2787,7 @@ mod regressions {
         assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
             err[0].described_hints(),
-            [
-                "MaybeShowRuleMatchesOwnOutput",
-                "MaybeTooDeeplyNested"
-            ]
+            ["MaybeShowRuleMatchesOwnOutput", "MaybeTooDeeplyNested"]
         );
     }
 
@@ -2791,10 +2801,7 @@ mod regressions {
         assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
             err[0].described_hints(),
-            [
-                "MaybeShowRuleMatchesOwnOutput",
-                "MaybeTooDeeplyNested"
-            ]
+            ["MaybeShowRuleMatchesOwnOutput", "MaybeTooDeeplyNested"]
         );
     }
 
@@ -2808,10 +2815,7 @@ mod regressions {
         assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert_eq!(
             err[0].described_hints(),
-            [
-                "MaybeShowRuleMatchesOwnOutput",
-                "MaybeTooDeeplyNested"
-            ]
+            ["MaybeShowRuleMatchesOwnOutput", "MaybeTooDeeplyNested"]
         );
     }
 
@@ -2823,7 +2827,10 @@ mod regressions {
         let err =
             eval_for_test_full_error(&world, &world.source).expect_err("cycle rejects");
         assert_eq!(err[0].described(), "MaxShowRuleDepth");
-        assert!(err[0].described_hints().iter().any(|h| h.contains("ShowRuleRecursionCyclic")));
+        assert!(err[0]
+            .described_hints()
+            .iter()
+            .any(|h| h.contains("ShowRuleRecursionCyclic")));
     }
 
     #[test]
@@ -2836,7 +2843,10 @@ mod regressions {
         let err = eval_for_test_full_error(&world, &src).expect_err("divergente erra");
         assert_eq!(err[0].described(), "MaxShowRuleDepth");
         assert!(
-            err[0].described_hints().iter().any(|h| h.contains("ShowRuleRecursionNonConvergent")),
+            err[0]
+                .described_hints()
+                .iter()
+                .any(|h| h.contains("ShowRuleRecursionNonConvergent")),
             "3º hint classifica NÃO-CONVERGENTE: {:?}",
             err[0].described_hints()
         );
@@ -3268,7 +3278,8 @@ mod regressions {
         let err = eval_for_test(&world, &world.source)
             .expect_err("assert.eq(1, 2) deve abortar a avaliação");
         assert!(
-            crate::entities::source_result::described(&err[0]).contains("EqualityAssertionFailed"),
+            crate::entities::source_result::described(&err[0])
+                .contains("EqualityAssertionFailed"),
             "mensagem vanilla esperada: {:?}",
             crate::entities::source_result::described(&err[0])
         );
@@ -3983,7 +3994,8 @@ mod regressions {
         let err =
             eval_for_test(&world, &src).expect_err("`.pre` já não existe em version");
         assert!(
-            err.iter().any(|d| d.described().contains("DoesNotContainField(version")),
+            err.iter()
+                .any(|d| d.described().contains("DoesNotContainField(version")),
             "esperava 'version does not contain field'; recebido: {:?}",
             err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -3996,7 +4008,8 @@ mod regressions {
         let err =
             eval_for_test(&world, &src).expect_err("`.build` já não existe em version");
         assert!(
-            err.iter().any(|d| d.described().contains("DoesNotContainField(version")),
+            err.iter()
+                .any(|d| d.described().contains("DoesNotContainField(version")),
             "esperava 'version does not contain field'; recebido: {:?}",
             err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -4062,9 +4075,8 @@ mod regressions {
         // paridade vanilla ao carácter (ADR-0108, excepção — mecânica é o
         // observável em mensagens de erro; vanilla `version.rs:124-127`).
         assert!(
-            err.iter().any(
-                |d| described(d) == "VersionComponentOutOfBounds(-10, 3)"
-            ),
+            err.iter()
+                .any(|d| described(d) == "VersionComponentOutOfBounds(-10, 3)"),
             "recebido: {:?}",
             err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -4962,7 +4974,8 @@ mod regressions {
             .contains("ExpectedFound(`start`|`left`|`right`|`end`, center)"));
         let integer = p729_eval("#math.equation(number-align: 1, [x])")
             .expect_err("int não é alignment");
-        assert!(crate::entities::source_result::described(&integer[0]).contains("ExpectedFound(alignment, integer)"));
+        assert!(crate::entities::source_result::described(&integer[0])
+            .contains("ExpectedFound(alignment, integer)"));
     }
 
     #[test]
@@ -5048,9 +5061,11 @@ mod regressions {
     #[test]
     fn p11405_equation_alt_rejeita_tipo_e_set_transporta() {
         let content = p729_eval("#math.equation(alt: [x], [x])").unwrap_err();
-        assert!(crate::entities::source_result::described(&content[0]).contains("ExpectedFound(string|none, content)"));
+        assert!(crate::entities::source_result::described(&content[0])
+            .contains("ExpectedFound(string|none, content)"));
         let integer = p729_eval("#math.equation(alt: 1, [x])").unwrap_err();
-        assert!(crate::entities::source_result::described(&integer[0]).contains("ExpectedFound(string|none, integer)"));
+        assert!(crate::entities::source_result::described(&integer[0])
+            .contains("ExpectedFound(string|none, integer)"));
 
         let m = p729_eval("#set math.equation(alt: \"set description\")\n$ x $").unwrap();
         let content = m.content().expect("content");
@@ -6182,7 +6197,10 @@ mod regressions {
             match (current_file == self.main.id(), path) {
                 (true, "other.typ") => Ok(self.other.clone()),
                 (false, "main.typ") => Ok(self.main.clone()),
-                _ => Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path))),
+                _ => Err(crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))),
             }
         }
     }
@@ -6260,10 +6278,12 @@ mod regressions {
             _current_file: FileId,
             path: &str,
         ) -> Result<Source, crate::entities::source_result::Message> {
-            self.files
-                .get(path)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
     }
 
@@ -6492,7 +6512,8 @@ mod regressions {
         let err = eval_for_test(&world, &src).expect_err("fonte não-módulo deve errar");
         assert!(
             err.iter()
-                .any(|d| d.described() == "ExpectedFound(path|module|function|type, integer)"),
+                .any(|d| d.described()
+                    == "ExpectedFound(path|module|function|type, integer)"),
             "esperava erro de fonte não-módulo; recebido: {:?}",
             err.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -6726,10 +6747,7 @@ mod regressions {
         assert_eq!(result.unwrap().scope().get("result"), Some(&Value::Int(3)));
         let diagnostics = sink.into_diagnostics();
         assert_eq!(diagnostics.len(), 1);
-        assert_eq!(
-            diagnostics[0].described(),
-            "ReturnDiscardsContent"
-        );
+        assert_eq!(diagnostics[0].described(), "ReturnDiscardsContent");
     }
 
     #[test]
@@ -6802,7 +6820,10 @@ mod regressions {
                 let (result, sink) = eval_for_test_keep_sink(&world, &world.source);
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1, "{input}");
-                assert_eq!(errors[0].described(), format!("ExpectedFound(boolean, {kind})"));
+                assert_eq!(
+                    errors[0].described(),
+                    format!("ExpectedFound(boolean, {kind})")
+                );
                 assert_eq!(
                     errors[0].severity,
                     crate::entities::source_result::Severity::Error
@@ -6825,7 +6846,10 @@ mod regressions {
                 "{prefix}(size:panic(\"ARG\")) if panic(\"COND\");OK"
             ));
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(COND)");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                "PanickedWith(COND)"
+            );
         }
     }
 
@@ -6871,7 +6895,10 @@ mod regressions {
                 let world =
                     MockWorld::new(&format!("#set {target}:panic(\"ARG\")){suffix};OK"));
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(ARG)");
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    "PanickedWith(ARG)"
+                );
             }
         }
     }
@@ -6886,7 +6913,10 @@ mod regressions {
             if suffix == " if false" {
                 assert_eq!(result.unwrap().content().unwrap().plain_text(), "OK");
             } else {
-                assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]), "PanickedWith(ARG)");
+                assert_eq!(
+                    crate::entities::source_result::described(&result.unwrap_err()[0]),
+                    "PanickedWith(ARG)"
+                );
             }
         }
     }
@@ -7056,8 +7086,9 @@ mod regressions {
         assert!(result.is_err(), "propriedade inexistente deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter()
-                .any(|e| e.described().contains("UnexpectedNamedArgument(nonexistent-prop)")),
+            errs.iter().any(|e| e
+                .described()
+                .contains("UnexpectedNamedArgument(nonexistent-prop)")),
             "errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -7102,8 +7133,10 @@ mod regressions {
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
-            errs.iter()
-                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(12)"))),
+            errs.iter().any(|e| e
+                .described_hints()
+                .iter()
+                .any(|h| h.contains("TryLengthUnit(12)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -7211,8 +7244,10 @@ mod regressions {
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
         assert!(
-            errs.iter()
-                .any(|e| e.described_hints().iter().any(|h| h.contains("TryLengthUnit(3)"))),
+            errs.iter().any(|e| e
+                .described_hints()
+                .iter()
+                .any(|h| h.contains("TryLengthUnit(3)"))),
             "hint vanilla esperado; errs: {:?}",
             errs
         );
@@ -7241,9 +7276,10 @@ mod regressions {
             assert!(
                 result.is_ok(),
                 "{src_text:?} deve ser aceite: {:?}",
-                result
-                    .err()
-                    .map(|es| es.iter().map(|e| e.described().clone()).collect::<Vec<_>>())
+                result.err().map(|es| es
+                    .iter()
+                    .map(|e| e.described().clone())
+                    .collect::<Vec<_>>())
             );
         }
     }
@@ -7259,9 +7295,9 @@ mod regressions {
         assert!(result.is_ok(), "fonte desconhecida é warning, não erro: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags
-                .iter()
-                .any(|d| d.described().contains("UnknownFontFamily(familiaquenaoexiste)")),
+            diags.iter().any(|d| d
+                .described()
+                .contains("UnknownFontFamily(familiaquenaoexiste)")),
             "warning vanilla esperado (nome lowercased); diagnostics: {:?}",
             diags
         );
@@ -7352,9 +7388,9 @@ mod regressions {
         );
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d
-                .described()
-                .contains("SymbolDeprecated(join, bowtie.big)")),
+            diags
+                .iter()
+                .any(|d| d.described().contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7370,9 +7406,9 @@ mod regressions {
         assert!(result.is_ok(), "join.r deve compilar: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d
-                .described()
-                .contains("SymbolDeprecated(join, bowtie.big)")),
+            diags
+                .iter()
+                .any(|d| d.described().contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7389,9 +7425,9 @@ mod regressions {
         assert!(result.is_ok(), "#sym.join deve compilar: {:?}", result);
         let diags = sink.into_diagnostics();
         assert!(
-            diags.iter().any(|d| d
-                .described()
-                .contains("SymbolDeprecated(join, bowtie.big)")),
+            diags
+                .iter()
+                .any(|d| d.described().contains("SymbolDeprecated(join, bowtie.big)")),
             "warning de depreciação esperado; diagnostics: {:?}",
             diags
         );
@@ -7415,7 +7451,10 @@ mod regressions {
             assert!(result.is_ok(), "{source}: spacebar deve resolver: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
+                diags
+                    .iter()
+                    .filter(|d| d.described() == format!("External({MESSAGE})"))
+                    .count(),
                 1,
                 "{source}: warning exato uma vez: {diags:?}"
             );
@@ -7582,7 +7621,10 @@ mod regressions {
             assert!(result.is_ok(), "{source}: {result:?}");
             let diags = sink.into_diagnostics();
             assert_eq!(
-                diags.iter().filter(|d| d.described() == format!("External({MESSAGE})")).count(),
+                diags
+                    .iter()
+                    .filter(|d| d.described() == format!("External({MESSAGE})"))
+                    .count(),
                 1,
                 "{source}: {diags:?}"
             );
@@ -7845,9 +7887,7 @@ mod regressions {
         assert!(result.is_err(), "lang composto deve emitir erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e
-                .described()
-                .contains("ExpectedLanguageCode")),
+            errs.iter().any(|e| e.described().contains("ExpectedLanguageCode")),
             "mensagem deve ser literal vanilla; errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -7878,9 +7918,7 @@ mod regressions {
         assert!(result.is_err(), "lang inválido deve emitir erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e
-                .described()
-                .contains("ExpectedLanguageCode")),
+            errs.iter().any(|e| e.described().contains("ExpectedLanguageCode")),
             "mensagem deve ser literal vanilla; errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -8040,9 +8078,8 @@ mod regressions {
         assert!(result.is_err(), "int deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e
-                .described()
-                .contains("Expected(string|dictionary|array)")),
+            errs.iter()
+                .any(|e| e.described().contains("Expected(string|dictionary|array)")),
             "mensagem deve indicar tipo esperado; errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -8103,7 +8140,8 @@ mod regressions {
         assert!(result.is_err(), "array com int deve erro; got: {:?}", result);
         let errs = result.unwrap_err();
         assert!(
-            errs.iter().any(|e| e.described().contains("Expected(string|dictionary)")),
+            errs.iter()
+                .any(|e| e.described().contains("Expected(string|dictionary)")),
             "mensagem deve indicar 'only strings'; errs: {:?}",
             errs.iter().map(|e| e.described()).collect::<Vec<_>>()
         );
@@ -9157,9 +9195,7 @@ mod regressions {
         result.expect("label órfã não é erro fatal");
         let diags = sink.into_diagnostics();
         assert!(
-            diags
-                .iter()
-                .any(|d| d.described() == "LabelNotAttached(abc)"),
+            diags.iter().any(|d| d.described() == "LabelNotAttached(abc)"),
             "warning de label órfã ausente; diagnósticos: {:?}",
             diags.iter().map(|d| d.described()).collect::<Vec<_>>()
         );
@@ -9258,10 +9294,7 @@ mod regressions {
         let source = world.source(world.main()).unwrap();
         let (result, sink) = eval_for_test_keep_sink(&world, &source);
         assert_eq!(result.unwrap().content().unwrap().plain_text(), "Alvo");
-        assert_eq!(
-            sink.into_diagnostics()[0].described(),
-            "LabelNotAttached(alvo)"
-        );
+        assert_eq!(sink.into_diagnostics()[0].described(), "LabelNotAttached(alvo)");
     }
 
     #[test]
@@ -9323,10 +9356,7 @@ mod regressions {
                 assert!(result.unwrap().content().unwrap().plain_text().contains("Alvo"));
                 let warnings = sink.into_diagnostics();
                 assert_eq!(warnings.len(), 1, "{input}");
-                assert_eq!(
-                    warnings[0].described(),
-                    "LabelNotAttached(alvo)"
-                );
+                assert_eq!(warnings[0].described(), "LabelNotAttached(alvo)");
                 assert_eq!(
                     warnings[0].severity,
                     crate::entities::source_result::Severity::Warning
@@ -9535,7 +9565,8 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let result = eval_for_test(&world, &src);
         assert!(result.is_err());
-        assert!(crate::entities::source_result::described(&result.unwrap_err()[0]).contains("Matematica falhou"));
+        assert!(crate::entities::source_result::described(&result.unwrap_err()[0])
+            .contains("Matematica falhou"));
     }
 
     #[test]
@@ -9546,7 +9577,9 @@ mod regressions {
         assert!(result.is_err());
         let err = result.unwrap_err();
         assert!(
-            crate::entities::source_result::described(&err[0]).contains("UnexpectedNamedArgument") && crate::entities::source_result::described(&err[0]).contains("bla"),
+            crate::entities::source_result::described(&err[0])
+                .contains("UnexpectedNamedArgument")
+                && crate::entities::source_result::described(&err[0]).contains("bla"),
             "named arg desconhecido deve gerar erro: {:?}",
             crate::entities::source_result::described(&err[0])
         );
@@ -9711,7 +9744,8 @@ mod regressions {
         assert!(result.is_err(), "retornar bool de show rule deve gerar Err");
         let err = result.unwrap_err();
         assert!(
-            err[0].described().contains("Content") || err[0].described().contains("String"),
+            err[0].described().contains("Content")
+                || err[0].described().contains("String"),
             "mensagem deve mencionar tipos aceites: {:?}",
             err[0].described()
         );
@@ -9856,9 +9890,7 @@ mod regressions {
                 panic!("warning do vanilla (texto exacto) esperado: {:?}", diags)
             });
         assert!(
-            diag.described_hints()
-                .iter()
-                .any(|h| h == "TryCustomizePagesSet"),
+            diag.described_hints().iter().any(|h| h == "TryCustomizePagesSet"),
             "hint deve ser idêntico ao vanilla: {:?}",
             diag.described_hints()
         );
@@ -9894,9 +9926,7 @@ mod regressions {
         let diags = sink.into_diagnostics();
         let diag = diags
             .iter()
-            .find(|d| {
-                d.described() == "ShowParSetBlockNoEffect"
-            })
+            .find(|d| d.described() == "ShowParSetBlockNoEffect")
             .unwrap_or_else(|| {
                 panic!("warning do vanilla (texto exacto) esperado: {:?}", diags)
             });
@@ -9906,8 +9936,7 @@ mod regressions {
             diag.described_hints()
         );
         assert!(
-            diag.described_hints().iter().any(|h| h
-                == "ParagraphsNotBlocks"),
+            diag.described_hints().iter().any(|h| h == "ParagraphsNotBlocks"),
             "2º hint idêntico ao vanilla: {:?}",
             diag.described_hints()
         );
@@ -10756,10 +10785,7 @@ mod regressions {
         assert_eq!(diags[0].described(), "NotValidMethodForType(abs, length)");
         assert_eq!(
             diags[0].described_hints(),
-            vec![
-                "TryAccessFieldRemovingArguments(abs, (10pt).abs)"
-                    .to_string()
-            ]
+            vec!["TryAccessFieldRemovingArguments(abs, (10pt).abs)".to_string()]
         );
     }
 
@@ -10784,14 +10810,12 @@ mod regressions {
         // Medido no vanilla como `cannot directly call named argument fields
         // as functions` para campos de `arguments` chamados como função.
         let diags = p815_err("#let f(..args) = args.positional()\n#f(1, 2)");
-        assert_eq!(
-            diags[0].described(),
-            "CannotCallNamedFields"
-        );
+        assert_eq!(diags[0].described(), "CannotCallNamedFields");
         assert_eq!(
             diags[0].described_hints(),
             vec![
-                "TryAccessArgumentRemovingArguments(positional, args.positional)".to_string(),
+                "TryAccessArgumentRemovingArguments(positional, args.positional)"
+                    .to_string(),
                 "NamedArgsNoMethodSyntax".to_string(),
             ]
         );
@@ -10954,30 +10978,21 @@ mod regressions {
     fn p829b_at_unset_sem_default_erro() {
         // Vanilla b3b — verbatim.
         let diags = p829_err("#heading[H].at(\"level\")");
-        assert_eq!(
-            diags[0].described(),
-            "FieldNotKnownYetNoDefault(level, heading)"
-        );
+        assert_eq!(diags[0].described(), "FieldNotKnownYetNoDefault(level, heading)");
     }
 
     #[test]
     fn p829b_at_strong_delta_unset_erro() {
         // Vanilla b3c — `delta` é declarado em strong mas não assente.
         let diags = p829_err("#strong[x].at(\"delta\")");
-        assert_eq!(
-            diags[0].described(),
-            "FieldNotKnownYetNoDefault(delta, strong)"
-        );
+        assert_eq!(diags[0].described(), "FieldNotKnownYetNoDefault(delta, strong)");
     }
 
     #[test]
     fn p829b_at_campo_inexistente_erro() {
         // Vanilla b6 — verbatim.
         let diags = p829_err("#strong[x].at(\"foo\")");
-        assert_eq!(
-            diags[0].described(),
-            "ElementNoFieldNoDefault(strong, foo)"
-        );
+        assert_eq!(diags[0].described(), "ElementNoFieldNoDefault(strong, foo)");
     }
 
     #[test]
@@ -11454,13 +11469,19 @@ mod regressions {
     #[test]
     fn p814_eval_scope_tipo_errado_erro() {
         let diags = p814_eval_err("#eval(\"x\", scope: 5)");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(dictionary, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "ExpectedFound(dictionary, integer)"
+        );
     }
 
     #[test]
     fn p814_eval_mode_invalido_erro() {
         let diags = p814_eval_err("#eval(\"1\", mode: \"wrong\")");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "Expected(\"markup\"|\"math\"|\"code\")");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "Expected(\"markup\"|\"math\"|\"code\")"
+        );
     }
 
     #[test]
@@ -11475,26 +11496,38 @@ mod regressions {
     #[test]
     fn p814_eval_named_desconhecido_erro() {
         let diags = p814_eval_err("#eval(\"1\", foo: 2)");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "UnexpectedNamedArgument(foo)");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "UnexpectedNamedArgument(foo)"
+        );
     }
 
     #[test]
     fn p814_eval_tipo_errado_mensagem_vanilla() {
         // Medido no vanilla (P810): `expected string, found integer`.
         let diags = p814_eval_err("#eval(42)");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(string, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "ExpectedFound(string, integer)"
+        );
     }
 
     #[test]
     fn p814_eval_sem_argumentos_erro() {
         let diags = p814_eval_err("#eval()");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "MissingArgument(source)");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "MissingArgument(source)"
+        );
     }
 
     #[test]
     fn p814_eval_posicional_extra_erro() {
         let diags = p814_eval_err("#eval(\"1\", \"2\")");
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "UnexpectedArgument");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "UnexpectedArgument"
+        );
     }
 
     #[test]
@@ -11505,7 +11538,8 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            crate::entities::source_result::described(&diags[0]).contains("ExpectedThing(expression)"),
+            crate::entities::source_result::described(&diags[0])
+                .contains("ExpectedThing(expression)"),
             "mensagem real do parser, não genérica: {}",
             crate::entities::source_result::described(&diags[0])
         );
@@ -11539,7 +11573,8 @@ mod regressions {
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            crate::entities::source_result::described(&diags[0]).contains("ExpectedThing(expression)"),
+            crate::entities::source_result::described(&diags[0])
+                .contains("ExpectedThing(expression)"),
             "mensagem real do parser: {}",
             diags[0].described()
         );
@@ -11553,7 +11588,10 @@ mod regressions {
         let world = MockWorld::new("#eval(5)");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&diags[0]), "ExpectedFound(string, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&diags[0]),
+            "ExpectedFound(string, integer)"
+        );
         assert_eq!(src.span_to_line_col(diags[0].span), Some((1, 6)));
     }
 
@@ -18177,10 +18215,7 @@ mod regressions {
         assert_eq!(err[0].described(), "UnknownVariable(undef)");
         assert_eq!(
             err[0].described_hints(),
-            vec![
-                "TrySpacedLetters(u n d e f)",
-                "TryQuotedText(undef)",
-            ]
+            vec!["TrySpacedLetters(u n d e f)", "TryQuotedText(undef)",]
         );
     }
 
@@ -18253,14 +18288,14 @@ mod regressions {
     #[test]
     fn p825b_hints_verbatim_vanilla() {
         let err = eval_math_err("$ math.class(\"relation\", \"x\") $");
-        let hints: Vec<String> =
-            err.iter().flat_map(|d| d.described_hints()).collect();
-        for esperado in [
-            "NotAvailableInMath(math)",
-            "TryHashCodeMode(math)",
-            "TryStdModule(math)",
-        ] {
-            assert!(hints.iter().any(|h| h == esperado), "hint em falta {esperado:?}: {hints:?}");
+        let hints: Vec<String> = err.iter().flat_map(|d| d.described_hints()).collect();
+        for esperado in
+            ["NotAvailableInMath(math)", "TryHashCodeMode(math)", "TryStdModule(math)"]
+        {
+            assert!(
+                hints.iter().any(|h| h == esperado),
+                "hint em falta {esperado:?}: {hints:?}"
+            );
         }
     }
 
@@ -18504,11 +18539,7 @@ mod regressions {
             "style invalido como path inexistente deve produzir erro"
         );
         let err = result.unwrap_err();
-        assert!(
-            err[0].described().contains("External"),
-            "{}",
-            err[0].described()
-        );
+        assert!(err[0].described().contains("External"), "{}", err[0].described());
     }
 
     #[test]
@@ -19157,7 +19188,7 @@ mod regressions {
     fn p652_array_sorted_tipo_incompativel_errors() {
         let world = MockWorld::new("#let x = (1, \"a\", 2).sorted()");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("CannotCompare(string, integer)"),
             "mensagem inesperada: {msg}"
@@ -19199,7 +19230,7 @@ mod regressions {
     fn p653_array_sorted_rejeita_positional() {
         let world = MockWorld::new("#let x = (3, 1, 2).sorted(x => -x)");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(msg.contains("UnexpectedArgument"), "mensagem inesperada: {msg}");
     }
 
@@ -19209,7 +19240,7 @@ mod regressions {
         // função chave, não aos elementos originais do array.
         let world = MockWorld::new("#let x = (1, \"a\", 2).sorted(key: x => x)");
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(
             msg.contains("CannotCompare(string, integer)"),
             "mensagem inesperada: {msg}"
@@ -19275,7 +19306,7 @@ mod regressions {
         for source in ["#array.all((1,), x => x)", "#(1,).all(x => x)"] {
             let world = MockWorld::new(source);
             let err = eval_for_test(&world, &world.source).unwrap_err();
-            let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+            let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
             assert!(msg.contains("ExpectedFound(boolean, integer)"), "msg: {msg}");
         }
     }
@@ -19315,7 +19346,7 @@ mod regressions {
         ] {
             let world = MockWorld::new(source);
             let err = eval_for_test(&world, &world.source).unwrap_err();
-            let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+            let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
             assert!(msg.contains(expected), "source: {source}; msg: {msg}");
         }
     }
@@ -19523,7 +19554,10 @@ mod regressions {
     fn p865_text_arg_desconhecido_erro() {
         let world = MockWorld::new("#let x = text(\"hello\", foo: 1)");
         let err = eval_for_test(&world, &world.source).expect_err("foo deve falhar");
-        let msg = err.first().map(|d| crate::entities::source_result::described(d)).unwrap_or_default();
+        let msg = err
+            .first()
+            .map(crate::entities::source_result::described)
+            .unwrap_or_default();
         assert!(
             msg.contains("UnexpectedNamedArgument(foo)"),
             "mensagem deve bater com #set text; obtida: {msg}"
@@ -19534,7 +19568,10 @@ mod regressions {
     fn p865_text_bold_erro() {
         let world = MockWorld::new("#let x = text(\"hello\", bold: true)");
         let err = eval_for_test(&world, &world.source).expect_err("bold deve falhar");
-        let msg = err.first().map(|d| crate::entities::source_result::described(d)).unwrap_or_default();
+        let msg = err
+            .first()
+            .map(crate::entities::source_result::described)
+            .unwrap_or_default();
         assert!(
             msg.contains("UnexpectedNamedArgument(bold)"),
             "mensagem deve bater com #set text; obtida: {msg}"
@@ -20008,7 +20045,10 @@ mod regressions {
     fn figure_v16_plain_output_supplement_error_precedes_caption_demand() {
         let world = MockWorld::new("#figure([A],supplement:it=>panic(\"prepare-me\"))");
         let errors = eval_for_test_keep_sink(&world, &world.source).0.unwrap_err();
-        assert!(errors.iter().any(|error| crate::entities::source_result::described(error).contains("prepare-me")));
+        assert!(errors
+            .iter()
+            .any(|error| crate::entities::source_result::described(error)
+                .contains("prepare-me")));
     }
 
     #[test]
@@ -20859,8 +20899,7 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            err.iter()
-                .any(|d| d.described().contains("ContextRequired")),
+            err.iter().any(|d| d.described().contains("ContextRequired")),
             "esperado erro de gate de context, recebeu {err:?}"
         );
     }
@@ -20873,8 +20912,7 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         assert!(
-            err.iter()
-                .any(|d| d.described().contains("ContextRequired")),
+            err.iter().any(|d| d.described().contains("ContextRequired")),
             "esperado erro de gate de context (forma std.measure), recebeu {err:?}"
         );
     }
@@ -21336,9 +21374,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let msg = err.first().map(described).unwrap_or_default();
         assert!(
-            msg.contains(
-                "ExpectedFound(label|function|location|selector|auto, integer)"
-            ),
+            msg.contains("ExpectedFound(label|function|location|selector|auto, integer)"),
             "mensagem inesperada: {msg}"
         );
     }
@@ -21507,7 +21543,9 @@ mod regressions {
         let diags = sink.into_diagnostics();
         assert!(
             diags.iter().any(|d| d.described().contains("NoTextWithinStars")
-                && d.described_hints().iter().any(|h| h.contains("MultipleStarsNoEffect"))),
+                && d.described_hints()
+                    .iter()
+                    .any(|h| h.contains("MultipleStarsNoEffect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -21534,7 +21572,9 @@ mod regressions {
         let diags = sink.into_diagnostics();
         assert!(
             diags.iter().any(|d| d.described().contains("NoTextWithinUnderscores")
-                && d.described_hints().iter().any(|h| h.contains("MultipleUnderscoresNoEffect"))),
+                && d.described_hints()
+                    .iter()
+                    .any(|h| h.contains("MultipleUnderscoresNoEffect"))),
             "warning ausente ou sem hint: {diags:?}"
         );
     }
@@ -21547,8 +21587,7 @@ mod regressions {
         world.add_file("d.csv", b"a,b\n1,2,3\n".to_vec());
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err.iter().any(|d| {
-            described(&d)
-                .contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))")
+            described(d).contains("FailedToParse(CSV, CsvUnequalLengths(3, 2, 2))")
         });
         assert!(found, "erro de linha malformada ausente: {err:?}");
     }
@@ -21558,9 +21597,7 @@ mod regressions {
         let mut world = MockWorld::new("#csv(\"d.csv\", delimiter: \"é\")");
         world.add_file("d.csv", b"a,b\n1,2\n".to_vec());
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let found = err
-            .iter()
-            .any(|d| described(&d).contains("DelimiterNotAscii"));
+        let found = err.iter().any(|d| described(d).contains("DelimiterNotAscii"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21571,7 +21608,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| described(&d).contains("ExpectedExactlyOneCharacter"));
+            .any(|d| described(d).contains("ExpectedExactlyOneCharacter"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21589,7 +21626,9 @@ mod regressions {
         let mut world = MockWorld::new("#csv(\"d.csv\", row-type: \"dictionary\")");
         world.add_file("d.csv", b"a,b\n1,2\n".to_vec());
         let err = eval_for_test(&world, &world.source).unwrap_err();
-        let found = err.iter().any(|d| described(&d).contains("ExpectedFound(type, string)"));
+        let found = err
+            .iter()
+            .any(|d| described(d).contains("ExpectedFound(type, string)"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21600,7 +21639,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| described(&d).contains("Expected(`array`|`dictionary`)"));
+            .any(|d| described(d).contains("Expected(`array`|`dictionary`)"));
         assert!(found, "mensagem inesperada: {err:?}");
     }
 
@@ -21752,7 +21791,10 @@ mod regressions {
         let src = World::source(&world, World::main(&world)).unwrap();
         let err = eval_for_test(&world, &src).unwrap_err();
         assert!(err[0].described().contains("NotEnoughElementsToDestructure"));
-        assert!(err[0].described_hints().iter().any(|h| h.starts_with("DestructureExpectsCount(2,")));
+        assert!(err[0]
+            .described_hints()
+            .iter()
+            .any(|h| h.starts_with("DestructureExpectsCount(2,")));
     }
 
     #[test]
@@ -22020,7 +22062,10 @@ mod regressions {
         // mutable" com hint.
         let err = p716_eval("#let l = 5pt\n#{ l.abs = 1pt }").unwrap_err();
         assert_eq!(err[0].described(), "FieldsNotYetMutable(length)");
-        assert!(err[0].described_hints().iter().any(|h| h.starts_with("TryCreatingNewWithField")));
+        assert!(err[0]
+            .described_hints()
+            .iter()
+            .any(|h| h.starts_with("TryCreatingNewWithField")));
     }
 
     #[test]
@@ -22155,10 +22200,7 @@ mod regressions {
     fn p717_remove_fora_de_limites_erra_com_sufixo() {
         // Ao contrário do insert, remove tem default: → o erro tem o sufixo.
         let err = p716_eval("#let a = (1, 2, 3)\n#{ a.remove(5) }").unwrap_err();
-        assert_eq!(
-            err[0].described(),
-            "ArrayIndexOutOfBoundsNoDefault(5, 3)"
-        );
+        assert_eq!(err[0].described(), "ArrayIndexOutOfBoundsNoDefault(5, 3)");
     }
 
     #[test]
@@ -22360,8 +22402,14 @@ mod regressions {
         // Todos os itens são spreads de dict — hint sugere criar dict.
         let err = p716_eval("#let a = (..(a: 1), ..(b: 2))").unwrap_err();
         assert_eq!(err[0].described(), "CannotSpreadIntoArray(dictionary)");
-        assert!(err[0].described_hints().iter().any(|h| h.contains("TryAddColonForDictionary")));
-        assert!(err[0].described_hints().iter().any(|h| h.contains("(: ..(a: 1), ..(b: 2))")));
+        assert!(err[0]
+            .described_hints()
+            .iter()
+            .any(|h| h.contains("TryAddColonForDictionary")));
+        assert!(err[0]
+            .described_hints()
+            .iter()
+            .any(|h| h.contains("(: ..(a: 1), ..(b: 2))")));
     }
 
     #[test]
@@ -23371,7 +23419,7 @@ mod regressions {
         let err = p729_eval("#luma(128).saturate(20%)")
             .expect_err("luma.saturate deve ser erro");
         let d = err.first().expect("diagnóstico");
-        assert_eq!(described(&d), "CannotSaturateGrayscale", "msg: {}", described(&d));
+        assert_eq!(described(d), "CannotSaturateGrayscale", "msg: {}", described(d));
         assert!(
             d.hints.iter().any(|h| h.key.name() == "TryConvertingToRgb"),
             "hints: {:?}",
@@ -23456,7 +23504,7 @@ mod regressions {
     fn p744_rotate_space_sem_hue_erro() {
         let err = p729_eval("#red.rotate(90deg, space: rgb)")
             .expect_err("rgb rotate deve erro");
-        let msg = err.first().map(|d| described(&d).to_string()).unwrap_or_default();
+        let msg = err.first().map(|d| described(d).to_string()).unwrap_or_default();
         assert!(msg.contains("HueRotationUnsupported"), "msg: {msg}");
     }
 
@@ -23723,14 +23771,10 @@ mod regressions {
         // (coexiste com o erro "CannotReturnOutsideFunction").
         // Cristalino pré-P740: só o erro, sem warning.
         let (_r, diags) = p740a_eval_com_sink("#{ [conteúdo]; return \"x\" }");
-        let w = diags.iter().find(|d| {
-            d.described() == "ReturnDiscardsContent"
-        });
+        let w = diags.iter().find(|d| d.described() == "ReturnDiscardsContent");
         let w = w.expect("warning de return ausente; diagnostics: {diags:?}");
         assert!(
-            w.described_hints().iter().any(
-                |h| h == "TryOmitReturn"
-            ),
+            w.described_hints().iter().any(|h| h == "TryOmitReturn"),
             "hint base ausente: {:?}",
             w.described_hints()
         );
@@ -23744,9 +23788,7 @@ mod regressions {
         let (_r, diags) = p740a_eval_com_sink(
             "#{ let s = state(\"k\", 0); [txt]; s.update(1); return \"x\" }",
         );
-        let w = diags.iter().find(|d| {
-            d.described() == "ReturnDiscardsContent"
-        });
+        let w = diags.iter().find(|d| d.described() == "ReturnDiscardsContent");
         let w = w.expect("warning de return ausente; diagnostics: {diags:?}");
         assert!(
             w.described_hints()
@@ -24063,7 +24105,10 @@ mod regressions {
         let errors = eval_for_test(&world, &world.source).unwrap_err();
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].described(), "ContextRequired");
-        assert_eq!(errors[0].described_hints(), ["TryWrappingInContext", "ContextShouldWrapDependents"]);
+        assert_eq!(
+            errors[0].described_hints(),
+            ["TryWrappingInContext", "ContextShouldWrapDependents"]
+        );
         let start = world.source.text().find("text.lang").unwrap() + "text.".len();
         assert_eq!(
             world.source.span_byte_range(errors[0].span),
@@ -24143,7 +24188,10 @@ mod regressions {
 
         let diagnostics = sink.into_diagnostics();
         assert!(!diagnostics.is_empty());
-        assert_eq!(crate::entities::source_result::described(&diagnostics[0]), "HebrewCannotRepresentZero");
+        assert_eq!(
+            crate::entities::source_result::described(&diagnostics[0]),
+            "HebrewCannotRepresentZero"
+        );
     }
 
     #[test]
@@ -24303,10 +24351,7 @@ mod regressions {
         assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
-            vec![
-                "TagCharacterCount(0)".to_string(),
-                "TagOccurredAt(0, )".to_string(),
-            ]
+            vec!["TagCharacterCount(0)".to_string(), "TagOccurredAt(0, )".to_string(),]
         );
     }
 
@@ -24316,10 +24361,7 @@ mod regressions {
         let res = eval_variations_p836("#text(variations: (wght: \"bold\"))[x]");
         let err = res.expect_err("valor string deve falhar");
         assert_eq!(err[0].described(), "ExpectedFound(float, string)");
-        assert_eq!(
-            err[0].described_hints(),
-            vec!["TagOccurredAt(0, wght)".to_string()]
-        );
+        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, wght)".to_string()]);
     }
 
     /// P836: char não-ASCII — `tag may contain only printable ASCII
@@ -24345,10 +24387,7 @@ mod regressions {
         let res = eval_variations_p836("#text(variations: (\"w g\": 1))[x]");
         let err = res.expect_err("espaço interior deve falhar");
         assert_eq!(err[0].described(), "TagSpacePadding");
-        assert_eq!(
-            err[0].described_hints(),
-            vec!["TagOccurredAt(0, w g)".to_string()]
-        );
+        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, w g)".to_string()]);
     }
 
     /// P836: valor não-dict — `expected dictionary, found integer`
@@ -24517,14 +24556,8 @@ mod regressions {
 
         #[test]
         fn p843_f4_bytes_fora_de_faixa_erra() {
-            assert_eq!(
-                p843_erro("#let r = bytes((256,))"),
-                "NumberOutOfRange(0, 255)"
-            );
-            assert_eq!(
-                p843_erro("#let r = bytes((-1,))"),
-                "NumberOutOfRange(0, 255)"
-            );
+            assert_eq!(p843_erro("#let r = bytes((256,))"), "NumberOutOfRange(0, 255)");
+            assert_eq!(p843_erro("#let r = bytes((-1,))"), "NumberOutOfRange(0, 255)");
         }
 
         // ── F5 — constructor datetime(...) ─────────────────────────────────────
@@ -24589,10 +24622,7 @@ mod regressions {
                 p843_erro("#let r = datetime(year: 2024, month: 1, day: 1, hour: 14)"),
                 "TimeIncomplete"
             );
-            assert_eq!(
-                p843_erro("#let r = datetime()"),
-                "DateOrTimeMustBeComplete"
-            );
+            assert_eq!(p843_erro("#let r = datetime()"), "DateOrTimeMustBeComplete");
         }
 
         #[test]
@@ -24665,14 +24695,8 @@ mod regressions {
 
         #[test]
         fn p843_f7_assert_eq_ne_nao_regridem() {
-            assert_eq!(
-                p843_erro("#assert.eq(1, 2)"),
-                "EqualityAssertionFailed(1, 2)"
-            );
-            assert_eq!(
-                p843_erro("#assert.ne(1, 1)"),
-                "InequalityAssertionFailed(1, 1)"
-            );
+            assert_eq!(p843_erro("#assert.eq(1, 2)"), "EqualityAssertionFailed(1, 2)");
+            assert_eq!(p843_erro("#assert.ne(1, 1)"), "InequalityAssertionFailed(1, 1)");
         }
 
         // ── #60 — array.join ───────────────────────────────────────────────────
@@ -27030,18 +27054,24 @@ mod regressions {
     fn p1105_attach_named_arg_desconhecido_erro() {
         let errs = eval_math_err("$ attach(A, foo: 1) $");
         assert!(!errs.is_empty(), "esperava erro para named arg 'foo'");
-        assert!(errs.iter().any(|e| crate::entities::source_result::described(&e).contains("UnexpectedNamedArgument(foo)")));
+        assert!(errs.iter().any(|e| crate::entities::source_result::described(e)
+            .contains("UnexpectedNamedArgument(foo)")));
     }
 
     #[test]
     fn p1105_attach_zero_ou_multiplos_args_posicionais_erro() {
         let errs0 = eval_math_err("$ attach() $");
         assert!(!errs0.is_empty(), "esperava erro para 0 args");
-        assert!(errs0.iter().any(|e| crate::entities::source_result::described(&e) == "MissingArgument(base)"));
+        assert!(errs0
+            .iter()
+            .any(|e| crate::entities::source_result::described(e)
+                == "MissingArgument(base)"));
 
         let errs2 = eval_math_err("$ attach(A, B) $");
         assert!(!errs2.is_empty(), "esperava erro para 2 args posicionais");
-        assert!(errs2.iter().any(|e| crate::entities::source_result::described(&e) == "UnexpectedArgument"));
+        assert!(errs2.iter().any(
+            |e| crate::entities::source_result::described(e) == "UnexpectedArgument"
+        ));
     }
 
     #[test]
@@ -27687,7 +27717,11 @@ mod regressions {
                 format!("UnknownVariable({name})")
             };
             let expected_span_start = if under_std { "std.".len() } else { 0 };
-            assert_eq!(diagnostic.described(), expected_message, "{profile}/{expression}");
+            assert_eq!(
+                diagnostic.described(),
+                expected_message,
+                "{profile}/{expression}"
+            );
             assert!(
                 diagnostic.described_hints().is_empty(),
                 "{profile}/{expression}: {:?}",
@@ -27893,8 +27927,10 @@ mod regressions {
                 ));
             }
             if !diagnostic.described_hints().is_empty() {
-                mismatches
-                    .push(format!("hints esperados [], obtidos {:?}", diagnostic.described_hints()));
+                mismatches.push(format!(
+                    "hints esperados [], obtidos {:?}",
+                    diagnostic.described_hints()
+                ));
             }
             let observed_span = source.span_byte_range(diagnostic.span);
             if observed_span != Some(expected_span.clone()) {
@@ -27934,18 +27970,8 @@ mod regressions {
     #[test]
     fn p1301_modulos_independentes_mensagem_vanilla_e_span_field_only() {
         let cases = [
-            (
-                "calc.nope",
-                "repr(type(calc.nope))",
-                "ModuleNoItem(calc, nope)",
-                15..19,
-            ),
-            (
-                "sym.nope",
-                "repr(type(sym.nope))",
-                "ModuleNoItem(sym, nope)",
-                14..18,
-            ),
+            ("calc.nope", "repr(type(calc.nope))", "ModuleNoItem(calc, nope)", 15..19),
+            ("sym.nope", "repr(type(sym.nope))", "ModuleNoItem(sym, nope)", 14..18),
             (
                 "color.map.nope",
                 "repr(type(color.map.nope))",
@@ -28089,18 +28115,14 @@ mod regressions {
         let cases =
             [("data-cell", 14..23), ("header-cell", 14..25), ("table-summary", 14..27)];
         let profiles = [("default", Features::empty()), ("html", Features::html())];
-        let expected_hints = [
-            "TryEnablingFeature(a11y-extras)",
-            "SeeCompilerFeatures",
-        ];
+        let expected_hints = ["TryEnablingFeature(a11y-extras)", "SeeCompilerFeatures"];
         let mut failures = Vec::new();
 
         for (profile, features) in profiles {
             for (field, expected_span) in &cases {
                 let expression = format!("repr(type(pdf.{field}))");
-                let expected_message = format!(
-                    "FieldFeatureNotEnabled({field}, a11y-extras)"
-                );
+                let expected_message =
+                    format!("FieldFeatureNotEnabled({field}, a11y-extras)");
                 let mismatches = p1303_error_mismatches(
                     &expression,
                     features,
@@ -28173,24 +28195,9 @@ mod regressions {
     #[test]
     fn p1303_sentinelas_de_span_module_e_nao_module() {
         let cases = [
-            (
-                "std.nope",
-                "repr(type(std.nope))",
-                "ModuleNoItem(global, nope)",
-                14..18,
-            ),
-            (
-                "calc.nope",
-                "repr(type(calc.nope))",
-                "ModuleNoItem(calc, nope)",
-                15..19,
-            ),
-            (
-                "sym.nope",
-                "repr(type(sym.nope))",
-                "ModuleNoItem(sym, nope)",
-                14..18,
-            ),
+            ("std.nope", "repr(type(std.nope))", "ModuleNoItem(global, nope)", 14..18),
+            ("calc.nope", "repr(type(calc.nope))", "ModuleNoItem(calc, nope)", 15..19),
+            ("sym.nope", "repr(type(sym.nope))", "ModuleNoItem(sym, nope)", 14..18),
             (
                 "color.map.nope",
                 "repr(type(color.map.nope))",
@@ -28275,10 +28282,7 @@ mod regressions {
             "html",
             Features::empty(),
             "VariableFeatureNotEnabled(html, html)",
-            &[
-                "TryEnablingFeature(html)",
-                "SeeCompilerFeatures",
-            ],
+            &["TryEnablingFeature(html)", "SeeCompilerFeatures"],
             0..4,
         );
         assert!(
@@ -28559,7 +28563,8 @@ mod regressions {
                 let (result, side) =
                     eval_expression_with_features(&world(), expression, features);
                 assert_eq!(result.unwrap(), Value::Int(16));
-                let found: Vec<_> = side.iter().map(|d| d.described().to_string()).collect();
+                let found: Vec<_> =
+                    side.iter().map(|d| d.described().to_string()).collect();
                 assert_eq!(found, vec!["UnnecessaryImportRename".to_string()]);
             }
         }
@@ -28609,7 +28614,8 @@ mod regressions {
                         world().main(),
                         expression.to_string(),
                         crate::compiler::parse::parse_code,
-                    ).expect("valid Source test fixture");
+                    )
+                    .expect("valid Source test fixture");
                     let (result, side) =
                         eval_expression_with_features(&world(), expression, features);
                     assert_warnings(expression, &side, &[]);
@@ -28618,7 +28624,11 @@ mod regressions {
                     assert_eq!(errors[0].described(), message);
                     assert_eq!(errors[0].severity, Severity::Error);
                     assert_eq!(
-                        errors[0].described_hints().iter().map(|h| h.as_str()).collect::<Vec<_>>(),
+                        errors[0]
+                            .described_hints()
+                            .iter()
+                            .map(|h| h.as_str())
+                            .collect::<Vec<_>>(),
                         hints
                     );
                     assert!(errors[0].trace.is_empty());
@@ -29858,7 +29868,8 @@ mod regressions {
                     let diagnostics = result.expect_err(expression);
                     assert_eq!(diagnostics.len(), 1, "{profile}/{expression}");
                     assert_eq!(
-                        diagnostics[0].described(), *message,
+                        diagnostics[0].described(),
+                        *message,
                         "{profile}/{expression}"
                     );
                     assert_eq!(
@@ -30077,8 +30088,7 @@ mod regressions {
                         let start =
                             source_text.rfind(field).expect("fixed fixture field");
                         let expected = start..start + field.len();
-                        let message =
-                            format!("ModuleNoItem({name}, {field})");
+                        let message = format!("ModuleNoItem({name}, {field})");
                         let (result, side) =
                             eval_expression_with_features(&world, expression, features);
                         if !side.is_empty() {
@@ -30267,13 +30277,8 @@ mod regressions {
                         let mismatches = p1303_error_mismatches(
                             &expression,
                             features,
-                            &format!(
-                                "FieldFeatureNotEnabled({field}, a11y-extras)"
-                            ),
-                            &[
-                                "TryEnablingFeature(a11y-extras)",
-                                "SeeCompilerFeatures",
-                            ],
+                            &format!("FieldFeatureNotEnabled({field}, a11y-extras)"),
+                            &["TryEnablingFeature(a11y-extras)", "SeeCompilerFeatures"],
                             14..14 + field.len(),
                         );
                         assert!(
@@ -30283,12 +30288,7 @@ mod regressions {
                     }
                 }
                 for (expression, message, hints, range) in [
-                    (
-                        "repr(type((:).nope))",
-                        "DictMissingKey(\"nope\")",
-                        &[][..],
-                        14..18,
-                    ),
+                    ("repr(type((:).nope))", "DictMissingKey(\"nope\")", &[][..], 14..18),
                     (
                         "repr(type(float(\"NaN\").is-nan))",
                         "CannotAccessFieldsOnType(float)",
@@ -30367,16 +30367,18 @@ mod regressions {
                     error.severity,
                     crate::entities::source_result::Severity::Error
                 );
-                assert_eq!(described(&error), message, "{profile}/{expression}");
+                assert_eq!(described(error), message, "{profile}/{expression}");
                 assert_eq!(
                     error
                         .hints
                         .iter()
                         .map(|hint| {
                             match hint.args.first() {
-                                Some(crate::entities::source_result::MessageArg::Name(
-                                    name,
-                                )) => format!("{}({name})", hint.key.name()),
+                                Some(
+                                    crate::entities::source_result::MessageArg::Name(
+                                        name,
+                                    ),
+                                ) => format!("{}({name})", hint.key.name()),
                                 _ => hint.key.name().to_string(),
                             }
                         })
@@ -30620,13 +30622,7 @@ mod regressions {
         #[test]
         fn p1307_toml_none_field_omitted_but_array_rejected() {
             string_all("toml.encode((x: none))", "");
-            error_all(
-                "toml.encode((x: (none,)))",
-                "UnsupportedNone",
-                &[],
-                12..24,
-                &[],
-            );
+            error_all("toml.encode((x: (none,)))", "UnsupportedNone", &[], 12..24, &[]);
             error_all(
                 "toml.encode(1)",
                 "ExpectedFound(dictionary, integer)",
@@ -30845,7 +30841,10 @@ mod regressions {
         ) {
             for (profile, features) in p1300_profiles() {
                 let world = MissingSourceWorld(MockWorld::new(""));
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
+                assert!(matches!(
+                    world.source(world.main()),
+                    Err(FileError::NotFound(_))
+                ));
                 let source = Source::new_with_parser(
                     world.main(),
                     expression.into(),
@@ -30862,8 +30861,11 @@ mod regressions {
                     error.severity,
                     crate::entities::source_result::Severity::Error
                 );
-                assert_eq!(described(&error), message, "{profile}/{expression}");
-                assert!(error.described_hints().is_empty(), "{profile}/{expression}: {error:?}");
+                assert_eq!(described(error), message, "{profile}/{expression}");
+                assert!(
+                    error.described_hints().is_empty(),
+                    "{profile}/{expression}: {error:?}"
+                );
                 assert_eq!(
                     source.span_byte_range(error.span),
                     range,
@@ -31194,7 +31196,11 @@ mod regressions {
             ) -> Option<Datetime> {
                 self.0.today(offset)
             }
-            fn include_source(&self, file: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
+            fn include_source(
+                &self,
+                file: FileId,
+                path: &str,
+            ) -> Result<Source, crate::entities::source_result::Message> {
                 self.0.include_source(file, path)
             }
             fn inputs(&self) -> crate::contracts::world::SysInputs {
@@ -31242,7 +31248,10 @@ mod regressions {
                         Value::Str("preserved".into())
                     ])
                 );
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
+                assert!(matches!(
+                    world.source(world.main()),
+                    Err(FileError::NotFound(_))
+                ));
                 assert_eq!(
                     world.inputs().get("audit").map(|s| s.as_str()),
                     Some("preserved")
@@ -31274,7 +31283,7 @@ mod regressions {
                 let errors = result.expect_err(expression);
                 assert_eq!(errors.len(), 1);
                 let error = &errors[0];
-                assert_eq!(described(&error), "ExpectedFound(boolean, string)");
+                assert_eq!(described(error), "ExpectedFound(boolean, string)");
                 assert!(error.described_hints().is_empty());
                 assert_eq!(error.span.id(), Some(external.id()));
                 assert_eq!(external.span_byte_range(error.span), Some(16..23));
@@ -31286,7 +31295,10 @@ mod regressions {
                         "filter".into()
                     ))
                 );
-                assert!(matches!(world.source(world.main()), Err(FileError::NotFound(_))));
+                assert!(matches!(
+                    world.source(world.main()),
+                    Err(FileError::NotFound(_))
+                ));
             }
         }
     }
@@ -31313,16 +31325,8 @@ mod regressions {
     #[test]
     fn p1484_asset_default_gate_and_local_shadowing_red() {
         for (expression, message, span) in [
-            (
-                "asset",
-                "VariableFeatureNotEnabled(asset, bundle)",
-                0..5,
-            ),
-            (
-                "std.asset",
-                "FieldFeatureNotEnabled(asset, bundle)",
-                4..9,
-            ),
+            ("asset", "VariableFeatureNotEnabled(asset, bundle)", 0..5),
+            ("std.asset", "FieldFeatureNotEnabled(asset, bundle)", 4..9),
         ] {
             let observation = p1303_observe(expression, Features::empty());
             assert!(observation.lateral.is_empty(), "{expression}: {observation:?}");
@@ -31346,10 +31350,7 @@ mod regressions {
         let P1303Outcome::Failure(errors) = alias.outcome else {
             panic!("alias de std efetivo deve conservar o gate");
         };
-        assert_eq!(
-            errors[0].message,
-            "FieldFeatureNotEnabled(asset, bundle)"
-        );
+        assert_eq!(errors[0].message, "FieldFeatureNotEnabled(asset, bundle)");
     }
     #[test]
     fn p1485_asset_oito_perfis_e_aliases() {
@@ -31365,18 +31366,9 @@ mod regressions {
                 features.enable(Feature::Bundle);
             }
             for (expression, gated) in [
-                (
-                    "asset",
-                    "VariableFeatureNotEnabled(asset, bundle)",
-                ),
-                (
-                    "std.asset",
-                    "FieldFeatureNotEnabled(asset, bundle)",
-                ),
-                (
-                    "format.bundle",
-                    "FieldFeatureNotEnabled(bundle, bundle)",
-                ),
+                ("asset", "VariableFeatureNotEnabled(asset, bundle)"),
+                ("std.asset", "FieldFeatureNotEnabled(asset, bundle)"),
+                ("format.bundle", "FieldFeatureNotEnabled(bundle, bundle)"),
             ] {
                 let observation = p1303_observe(expression, features);
                 assert!(observation.lateral.is_empty(), "mask {mask}: {observation:?}");
@@ -31596,10 +31588,7 @@ mod regressions {
         for (value, expected) in [
             ("1", "ExpectedFound(dictionary, integer)"),
             ("(runt:1,hyphenation:false)", "ExpectedFound(ratio, boolean)"),
-            (
-                "(other:100%)",
-                "UnexpectedKeyValid(other, hyphenation&runt&widow&orphan)",
-            ),
+            ("(other:100%)", "UnexpectedKeyValid(other, hyphenation&runt&widow&orphan)"),
         ] {
             let (result, _) = break_policy_eval(&format!("#set text(costs:{value})\nx"));
             let err = result.unwrap_err();
@@ -31635,13 +31624,8 @@ mod regressions {
         for source in ["#set text(hyphenate: 1)\nx", "#text(hyphenate: 1)[x]"] {
             let (result, _) = break_policy_eval(source);
             let err = result.expect_err(source);
-            // The set rule's own message is still text; the constructor's is keyed.
             let described = crate::entities::source_result::described(&err[0]);
-            assert!(
-                described == "ExpectedFound(boolean|auto, integer)"
-                    || described == "ExpectedFound(boolean|auto, integer)",
-                "{source}: {described}"
-            );
+            assert_eq!(described, "ExpectedFound(boolean|auto, integer)", "{source}");
             assert!(!err[0].span.is_detached(), "diagnostic lost its causal source");
         }
     }
@@ -31650,7 +31634,8 @@ mod regressions {
     fn break_policy_rejects_invalid_justify_in_set_and_constructor() {
         for source in ["#set par(justify: 1)\nx", "#par(justify: 1)[x]"] {
             let (result, _) = break_policy_eval(source);
-            let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
+            let message =
+                crate::entities::source_result::described(&result.expect_err(source)[0]);
             assert_eq!(message, "ExpectedFound(boolean, integer)", "{source}");
         }
     }
@@ -31661,12 +31646,9 @@ mod regressions {
             ["#set par(linebreaks: \"nonsense\")\nx", "#par(linebreaks: \"nonsense\")[x]"]
         {
             let (result, _) = break_policy_eval(source);
-            let message = crate::entities::source_result::described(&result.expect_err(source)[0]);
-            assert!(
-                message == "Expected(\"simple\"|\"optimized\"|auto)"
-                    || message == "Expected(\"simple\"|\"optimized\"|auto)",
-                "{source}: {message}"
-            );
+            let message =
+                crate::entities::source_result::described(&result.expect_err(source)[0]);
+            assert_eq!(message, "Expected(\"simple\"|\"optimized\"|auto)", "{source}");
         }
     }
 
@@ -32069,7 +32051,8 @@ mod regressions {
                     assert!(w
                         .described_hints()
                         .iter()
-                        .any(|h| h == "MultipleStarsNoEffect" || h == "MultipleUnderscoresNoEffect"));
+                        .any(|h| h == "MultipleStarsNoEffect"
+                            || h == "MultipleUnderscoresNoEffect"));
                     world.source.span_byte_range(w.span).unwrap()
                 })
                 .collect::<Vec<_>>();
@@ -32212,9 +32195,7 @@ mod regressions {
     fn d08b3_table_order_rejects_later_explicit_collision() {
         let world = MockWorld::new("#table(columns:2,[a],table.cell(x:0,y:0,[b]))");
         let errors = eval_for_test(&world, &world.source).unwrap_err();
-        assert!(errors
-            .iter()
-            .any(|e| e.described() == "SecondCellAtPosition(0, 0)"));
+        assert!(errors.iter().any(|e| e.described() == "SecondCellAtPosition(0, 0)"));
     }
 
     #[test]
@@ -32251,18 +32232,12 @@ mod regressions {
     #[test]
     fn d08b3_table_auto_origin_does_not_hide_span_errors() {
         for (src, message) in [
-            (
-                "#table(columns:2,[a],table.cell(colspan:2)[b])",
-                "CellColspanExceeds",
-            ),
+            ("#table(columns:2,[a],table.cell(colspan:2)[b])", "CellColspanExceeds"),
             (
                 "#table(columns:2,table.cell(x:0,y:1)[a],table.cell(rowspan:2)[b])",
                 "CellSpansPlacedCell(0, 1)",
             ),
-            (
-                "#table(columns:1,[a],table.cell(y:0)[b])",
-                "CellRowFull(0)",
-            ),
+            ("#table(columns:1,[a],table.cell(y:0)[b])", "CellRowFull(0)"),
         ] {
             let world = MockWorld::new(src);
             let e = eval_for_test(&world, &world.source).unwrap_err();
@@ -32394,10 +32369,8 @@ mod regressions {
                 "#show table.cell: it=>table.cell(it.body)\n{body}"
             ));
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            let error = errors
-                .iter()
-                .find(|e| e.described() == "MaxShowRuleDepth")
-                .unwrap();
+            let error =
+                errors.iter().find(|e| e.described() == "MaxShowRuleDepth").unwrap();
             assert!(!error.span.is_detached());
         }
     }
@@ -32427,10 +32400,8 @@ mod regressions {
             };
             let world = MockWorld::new(&src);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            let error = errors
-                .iter()
-                .find(|e| e.described() == "MaxShowRuleDepth")
-                .unwrap();
+            let error =
+                errors.iter().find(|e| e.described() == "MaxShowRuleDepth").unwrap();
             assert_eq!(
                 world.source.span_byte_range(error.span),
                 Some(start..start + expression.len()),
@@ -32494,7 +32465,13 @@ mod regressions {
         let world =
             MockWorld::new("#set table.cell(x:-1,fill:panic(\"FIELD\"))\n#table.cell[a]");
         let errors = eval_for_test(&world, &world.source).unwrap_err();
-        assert!(errors.iter().any(|e| crate::entities::source_result::described(e) == "PanickedWith(FIELD)"), "{errors:?}");
+        assert!(
+            errors
+                .iter()
+                .any(|e| crate::entities::source_result::described(e)
+                    == "PanickedWith(FIELD)"),
+            "{errors:?}"
+        );
     }
 
     #[test]
@@ -32528,7 +32505,12 @@ mod regressions {
         ] {
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert!(errors.iter().any(|e| crate::entities::source_result::described(&e) == message), "{errors:?}");
+            assert!(
+                errors
+                    .iter()
+                    .any(|e| crate::entities::source_result::described(e) == message),
+                "{errors:?}"
+            );
         }
     }
 
@@ -32657,18 +32639,9 @@ mod regressions {
     #[test]
     fn raw_presence_unknown_field_errors_are_specific() {
         for (field, expected) in [
-            (
-                "block",
-                "FieldNotKnownYetNoDefault(block, raw)",
-            ),
-            (
-                "lang",
-                "FieldNotKnownYetNoDefault(lang, raw)",
-            ),
-            (
-                "missing",
-                "ElementNoFieldNoDefault(raw, missing)",
-            ),
+            ("block", "FieldNotKnownYetNoDefault(block, raw)"),
+            ("lang", "FieldNotKnownYetNoDefault(lang, raw)"),
+            ("missing", "ElementNoFieldNoDefault(raw, missing)"),
         ] {
             let world = MockWorld::new(&format!("#raw(\"x\").at(\"{field}\")"));
             let errors = eval_for_test(&world, &world.source).unwrap_err();
@@ -32717,10 +32690,7 @@ mod regressions {
         fn sequence_reflection_unknown_field_uses_language_identity() {
             for (source, message) in [
                 (r#"#[].missing"#, "ElementNoField(sequence, missing)"),
-                (
-                    r#"#[].at("missing")"#,
-                    "ElementNoFieldNoDefault(sequence, missing)",
-                ),
+                (r#"#[].at("missing")"#, "ElementNoFieldNoDefault(sequence, missing)"),
                 (r#"#[X].children"#, "ElementNoField(text, children)"),
             ] {
                 let world = MockWorld::new(source);
@@ -32784,10 +32754,17 @@ mod regressions {
                 let source = format!("#let f=[].func()\n#{call}");
                 let world = MockWorld::new(&source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{source}: {errors:?}");
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    message,
+                    "{source}: {errors:?}"
+                );
                 assert!(!errors[0].span.is_detached(), "{errors:?}");
                 if call == "f(children:12)" {
-                    assert_eq!(errors[0].described_hints(), vec!["TryRemovingName(children)"]);
+                    assert_eq!(
+                        errors[0].described_hints(),
+                        vec!["TryRemovingName(children)"]
+                    );
                 }
             }
         }
@@ -32804,18 +32781,9 @@ mod regressions {
             }
             for (source, message) in [
                 ("#counter([].func())", "NotLocatable(sequence)"),
-                (
-                    "#[].func().where(missing:1)",
-                    "ElementWhereNoField(sequence, missing)",
-                ),
-                (
-                    "#selector([].func().with(()))",
-                    "OnlyElementFunctionsAsSelectors",
-                ),
-                (
-                    "#[].func().with(()).where()",
-                    "WhereOnlyOnElementFunctions",
-                ),
+                ("#[].func().where(missing:1)", "ElementWhereNoField(sequence, missing)"),
+                ("#selector([].func().with(()))", "OnlyElementFunctionsAsSelectors"),
+                ("#[].func().with(()).where()", "WhereOnlyOnElementFunctions"),
                 (
                     "#let sequence=()=>[]\n#selector(sequence)",
                     "OnlyElementFunctionsAsSelectors",
@@ -32841,15 +32809,16 @@ mod regressions {
                 ("set f(())", "UnexpectedArgument"),
                 ("set f(x:1)", "UnexpectedNamedArgument(x)"),
                 ("set f(children:panic(\"BAD\"))", "PanickedWith(BAD)"),
-                (
-                    "let g=f.with(());set g()",
-                    "OnlyElementFunctionsInSetRules",
-                ),
+                ("let g=f.with(());set g()", "OnlyElementFunctionsInSetRules"),
             ] {
                 let source = format!("#let f=[].func()\n#{{{rule}}}");
                 let world = MockWorld::new(&source);
                 let errors = eval_for_test(&world, &world.source).unwrap_err();
-                assert_eq!(crate::entities::source_result::described(&errors[0]), message, "{source}: {errors:?}");
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    message,
+                    "{source}: {errors:?}"
+                );
             }
         }
 
@@ -32889,7 +32858,10 @@ mod regressions {
             let world =
                 MockWorld::new("#let f=[].func()\n#show f:it=>panic(\"X\")\n#([A]+[B])");
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(X)");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                "PanickedWith(X)"
+            );
             assert!(!errors[0].span.is_detached());
         }
 
@@ -32986,10 +32958,7 @@ mod regressions {
                 "#let f=[].func()\n#let n=0\n#show f:it=>{n+=1;[Y]}\n#([A]+[B])",
             );
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(
-                errors[0].described(),
-                "CapturedReadOnlyFunction"
-            );
+            assert_eq!(errors[0].described(), "CapturedReadOnlyFunction");
             assert!(!errors[0].span.is_detached());
             let world = MockWorld::new(
                 "#let f=[].func()\n#show f:it=>f(it.children)\n#([A]+[B])",
@@ -33108,10 +33077,7 @@ mod regressions {
                     let range = world.source.span_byte_range(errors[0].span).unwrap();
                     assert_eq!(&source[range], literal, "{source}");
                     if literal == "1" {
-                        assert_eq!(
-                            errors[0].described_hints(),
-                            ["TryLengthUnit(1)"]
-                        );
+                        assert_eq!(errors[0].described_hints(), ["TryLengthUnit(1)"]);
                     }
                 }
             }
@@ -33130,7 +33096,9 @@ mod regressions {
             }
             let world = MockWorld::new("#par(hanging-indent:1em)");
             assert_eq!(
-                crate::entities::source_result::described(&eval_for_test(&world, &world.source).unwrap_err()[0]),
+                crate::entities::source_result::described(
+                    &eval_for_test(&world, &world.source).unwrap_err()[0]
+                ),
                 "MissingArgument(body)"
             );
         }
@@ -33573,7 +33541,11 @@ mod regressions {
                 "#show \"A\":it=>panic(\"LATER\")\n#show \"Z\":it=>panic(\"FIRST\")\nZA";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(FIRST)", "{source}");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                "PanickedWith(FIRST)",
+                "{source}"
+            );
             assert!(!errors[0].span.is_detached(), "{errors:?}");
         }
         #[test]
@@ -33581,7 +33553,11 @@ mod regressions {
             let source = "#show regex(\"A\"):it=>panic(\"LATER\")\n#show regex(\"Z\"):it=>panic(\"FIRST\")\nZA";
             let world = MockWorld::new(source);
             let errors = eval_for_test(&world, &world.source).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(FIRST)", "{source}");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                "PanickedWith(FIRST)",
+                "{source}"
+            );
             assert!(!errors[0].span.is_detached(), "{errors:?}");
         }
         #[test]
@@ -34199,9 +34175,9 @@ mod regressions {
         fn eval_result(source: &str) -> Result<(), Vec<String>> {
             let world = MockWorld::new(source);
             let src = World::source(&world, World::main(&world)).unwrap();
-            eval_for_test(&world, &src)
-                .map(|_| ())
-                .map_err(|errors| errors.iter().map(|d| crate::entities::source_result::described(d)).collect())
+            eval_for_test(&world, &src).map(|_| ()).map_err(|errors| {
+                errors.iter().map(crate::entities::source_result::described).collect()
+            })
         }
 
         fn fails_with(source: &str, message: &str) {
@@ -34211,7 +34187,8 @@ mod regressions {
 
         #[test]
         fn content_repeats_by_an_integer() {
-            eval_result(r#"#assert.eq(repr([a] * 3), "sequence([a], [a], [a])")"#).unwrap();
+            eval_result(r#"#assert.eq(repr([a] * 3), "sequence([a], [a], [a])")"#)
+                .unwrap();
             eval_result(r#"#assert.eq(repr(2 * [b]), "sequence([b], [b])")"#).unwrap();
             fails_with("#([a] * -1)", "NumberMustBeAtLeastZero");
         }
@@ -34222,25 +34199,17 @@ mod regressions {
             fails_with("#grid(table.footer[a])", "TableFooterAsGridFooter");
             fails_with("#table(grid.header[a])", "GridHeaderAsTableHeader");
             fails_with("#table(grid.footer[a])", "GridFooterAsTableFooter");
-            fails_with(
-                "#grid.header(grid.header[a])",
-                "GridHeaderInGroup",
-            );
-            fails_with(
-                "#table.footer(table.header[a])",
-                "TableHeaderInGroup",
-            );
-            fails_with(
-                "#grid.header(grid.footer[a])",
-                "GridFooterInGroup",
-            );
+            fails_with("#grid.header(grid.header[a])", "GridHeaderInGroup");
+            fails_with("#table.footer(table.header[a])", "TableHeaderInGroup");
+            fails_with("#grid.header(grid.footer[a])", "GridFooterInGroup");
         }
 
         #[test]
         fn headers_take_levels_and_may_be_empty_or_repeated() {
             eval_result("#grid(grid.header(level: 2, [a]), [b])").unwrap();
             eval_result("#grid(grid.header([a]), [b], grid.header([c]), [d])").unwrap();
-            eval_result("#table(table.header([a]), [b], table.header([c]), [d])").unwrap();
+            eval_result("#table(table.header([a]), [b], table.header([c]), [d])")
+                .unwrap();
             eval_result("#table(table.header(), [a], table.footer())").unwrap();
             eval_result("#grid(grid.header(), [a], grid.footer())").unwrap();
         }

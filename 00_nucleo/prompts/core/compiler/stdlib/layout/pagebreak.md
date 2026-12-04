@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/pagebreak — pagebreak
-Hash do Código: 001aad97
+Hash do Código: 13fda201
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/pagebreak.rs`

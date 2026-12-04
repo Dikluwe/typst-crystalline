@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/modifiers
-Hash do Código: 650aa14e
+Hash do Código: 9ea44149
 
 ## Ownership and evidence
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/plugin — WASM plugin language builtins
-Hash do Código: b9ad303e
+Hash do Código: 5d780ea9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/plugin.rs`

@@ -72,7 +72,9 @@ fn parse_box(args: &Args) -> SourceResult<BoxedElem> {
                 return Err(key_diags(
                     args.span,
                     MessageKey::ExpectedTopHorizonBottomFound,
-                    vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(&value))],
+                    vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(
+                        &value,
+                    ))],
                 ));
             };
             extra.align = Some(vertical);
@@ -83,7 +85,9 @@ fn parse_box(args: &Args) -> SourceResult<BoxedElem> {
         }
     }
     for name in ["inset", "outset"] {
-        let Some(partial) = args.named.get(name).and_then(partial_sides) else { continue };
+        let Some(partial) = args.named.get(name).and_then(partial_sides) else {
+            continue;
+        };
         let zero = Rel::default;
         let sides = Sides::new(
             partial.left.unwrap_or_else(zero),
@@ -111,7 +115,8 @@ fn parse_box(args: &Args) -> SourceResult<BoxedElem> {
         if extra.strokes.is_some() {
             args.named.shift_remove("stroke");
         } else {
-            let stroke = crate::compiler::stdlib::layout::positional_stroke(value, detached)?;
+            let stroke =
+                crate::compiler::stdlib::layout::positional_stroke(value, detached)?;
             args.named.insert("stroke".into(), Value::from(stroke));
         }
     }
@@ -211,9 +216,14 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "width" => {
-                let (absolute, fractional) = extract_box_width(value).ok_or_else(|| {
-                    found_diags(args.span, &["auto", "relative length", "fraction"], value)
-                })?;
+                let (absolute, fractional) =
+                    extract_box_width(value).ok_or_else(|| {
+                        found_diags(
+                            args.span,
+                            &["auto", "relative length", "fraction"],
+                            value,
+                        )
+                    })?;
                 width = absolute;
                 width_fraction = fractional;
             }
@@ -223,7 +233,9 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
                 })?);
             }
             // **P475** — inset: Length | Relative | Dict per-side.
-            "inset" => { inset_val = Some(value); }
+            "inset" => {
+                inset_val = Some(value);
+            }
             "baseline" => {
                 baseline = extract_length(value).ok_or_else(|| {
                     found_diags(
@@ -235,7 +247,7 @@ fn parse_absolute_box(args: &Args) -> SourceResult<BoxedElem> {
             }
             // P231 — aceitar outset/radius/clip (parsing pós-loop paridade block).
             // P247 — aceitar fill/stroke paralelo block.
-            "outset" | "radius" | "clip" | "fill" | "stroke" => {},
+            "outset" | "radius" | "clip" | "fill" | "stroke" => {}
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }

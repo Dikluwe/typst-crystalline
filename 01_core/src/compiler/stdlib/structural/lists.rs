@@ -11,18 +11,21 @@
 
 use crate::entities::file_id::FileId;
 
-pub(crate) use crate::compiler::stdlib::shape_frame::Named;
 use crate::compiler::eval::EvalContext;
+pub(crate) use crate::compiler::stdlib::shape_frame::Named;
+use crate::compiler::stdlib::{
+    found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag,
+    unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::terms::{ListKind, TermsElem};
 use crate::entities::layout_types::{Align2D, HAlign, Length};
-use crate::entities::style_chain::StyleChain;
-use std::sync::Arc;
 use crate::entities::source_result::{MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
+use crate::entities::style_chain::StyleChain;
 use crate::entities::value::Value;
+use std::sync::Arc;
 
 // ── Sentinelas e construtores de nós estruturais (Passo 69) ─────────────────
 
@@ -59,9 +62,7 @@ pub fn native_enum(
 /// Nomes declaráveis, na ordem de `fields()`.
 pub(crate) fn names(kind: ListKind) -> &'static [&'static str] {
     match kind {
-        ListKind::Terms => {
-            &["tight", "separator", "indent", "hanging-indent", "spacing"]
-        }
+        ListKind::Terms => &["tight", "separator", "indent", "hanging-indent", "spacing"],
         ListKind::List => {
             &["tight", "marker", "indent", "body-indent", "spacing", "marker-align"]
         }
@@ -96,10 +97,9 @@ pub(crate) fn default(kind: ListKind, name: &str) -> Value {
                 .map(|marker| Value::Content(Content::text(marker)))
                 .collect(),
         ),
-        "marker-align" | "number-align" => Value::Align(Align2D {
-            h: Some(HAlign::End),
-            v: None,
-        }),
+        "marker-align" | "number-align" => {
+            Value::Align(Align2D { h: Some(HAlign::End), v: None })
+        }
         "separator" if kind == ListKind::Terms => Value::Content(separator()),
         _ => Value::Auto,
     }
@@ -594,18 +594,12 @@ mod p1473_tests {
 
     #[test]
     fn p1473_terms_item_missing_description() {
-        assert_eq!(
-            expect_err_message("terms.item([t])"),
-            "MissingArgument(description)"
-        );
+        assert_eq!(expect_err_message("terms.item([t])"), "MissingArgument(description)");
     }
 
     #[test]
     fn p1473_terms_item_extra_positional() {
-        assert_eq!(
-            expect_err_message("terms.item([t], [d], [e])"),
-            "UnexpectedArgument"
-        );
+        assert_eq!(expect_err_message("terms.item([t], [d], [e])"), "UnexpectedArgument");
     }
 
     // ── `terms()` ganha forma posicional (P1473) ────────────────────────

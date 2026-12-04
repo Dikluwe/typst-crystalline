@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 0e0f9944
+Hash do Código: 585f9d78
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the

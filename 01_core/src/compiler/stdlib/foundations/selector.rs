@@ -6,6 +6,7 @@
 
 use std::ptr::fn_addr_eq;
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::structural::native_math_equation;
 use crate::compiler::stdlib::{
@@ -17,7 +18,6 @@ use crate::entities::element_kind::ElementKind;
 use crate::entities::file_id::FileId;
 use crate::entities::label::Label;
 use crate::entities::selector::Selector;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -70,7 +70,9 @@ pub fn native_selector(
                 crate::compiler::eval::bindings::native_element_fields(f)
                     .map(|_| Value::Selector(Selector::NativeElement(f.clone())))
             })
-            .ok_or_else(|| plain(value_span, MessageKey::OnlyElementFunctionsAsSelectors)),
+            .ok_or_else(|| {
+                plain(value_span, MessageKey::OnlyElementFunctionsAsSelectors)
+            }),
         [other] => Err(expected_found(
             &["string", "function", "label", "regex", "location", "selector"],
             other,
@@ -104,7 +106,10 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
     match names.get(given) {
         Some(name) => vec![SourceDiagnostic::error(
             Span::detached(),
-            Message::new(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())]),
+            Message::new(
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name((*name).into())],
+            ),
         )],
         None => plain(Span::detached(), MessageKey::UnexpectedArgument),
     }
@@ -114,7 +119,10 @@ fn arity_error(given: usize, names: &[&str]) -> Vec<SourceDiagnostic> {
 fn unknown_kind(kind: &str) -> Vec<SourceDiagnostic> {
     vec![SourceDiagnostic::error(
         Span::detached(),
-        Message::new(MessageKey::UnknownSelectorKind, vec![MessageArg::Text(kind.to_string())]),
+        Message::new(
+            MessageKey::UnknownSelectorKind,
+            vec![MessageArg::Text(kind.to_string())],
+        ),
     )]
 }
 
@@ -150,7 +158,8 @@ pub(crate) fn element_kind_of_native_func(
     }
 }
 
-pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {    match items {
+pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {
+    match items {
         [Value::Func(f)] if is_table_cell(f) => Ok(Selector::NativeElement(f.clone())),
         [Value::Str(s)]
             if matches!(
@@ -168,9 +177,16 @@ pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {   
         [Value::Label(label)] => Ok(Selector::Label(label.clone())),
         [Value::Func(f)] => element_kind_of_native_func(f)
             .map(Selector::Kind)
-            .or_else(|| crate::compiler::eval::bindings::native_element_fields(f).map(|_| Selector::NativeElement(f.clone())))
-            .ok_or_else(|| plain(Span::detached(), MessageKey::OnlyElementFunctionsAsSelectors)),
-        [other] => Err(expected_found(&["label", "function", "location", "selector"], other)),
+            .or_else(|| {
+                crate::compiler::eval::bindings::native_element_fields(f)
+                    .map(|_| Selector::NativeElement(f.clone()))
+            })
+            .ok_or_else(|| {
+                plain(Span::detached(), MessageKey::OnlyElementFunctionsAsSelectors)
+            }),
+        [other] => {
+            Err(expected_found(&["label", "function", "location", "selector"], other))
+        }
         [] | [_, _, ..] => Err(arity_error(items.len(), &["target"])),
     }
 }
@@ -205,7 +221,10 @@ mod tests {
         let error = native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
             .unwrap_err();
         assert_eq!(error[0].span, value_span);
-        assert_eq!(crate::compiler::stdlib::calc::described(&error[0]), "OnlyElementFunctionsAsSelectors");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&error[0]),
+            "OnlyElementFunctionsAsSelectors"
+        );
     }
 
     #[test]
@@ -424,9 +443,10 @@ mod tests {
     fn p1285_native_selector_distingue_tres_diagnosticos_de_vazio() {
         fn message(value: Value) -> String {
             let args = Args::positional(vec![value]);
-            let diagnostic = native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
-                .unwrap_err()
-                .remove(0);
+            let diagnostic =
+                native_selector(&mut ctx(), &args, &NullWorld::default(), tfid())
+                    .unwrap_err()
+                    .remove(0);
             crate::compiler::stdlib::calc::described(&diagnostic)
         }
 
@@ -487,7 +507,10 @@ mod batch_f_tests {
         for len in [0, 2, 3, 16] {
             let errors = parse_selector_arg(&vec![Value::Int(7); len]).unwrap_err();
             let expected = if len == 0 {
-                Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("target".into())])
+                Message::new(
+                    MessageKey::MissingArgument,
+                    vec![MessageArg::Name("target".into())],
+                )
             } else {
                 Message::new(MessageKey::UnexpectedArgument, vec![])
             };
@@ -542,13 +565,12 @@ mod batch_f_tests {
             parse_selector_arg(&[Value::Str("heading".into())]).unwrap(),
             Selector::Kind(ElementKind::Heading)
         );
-        let errors = parse_selector_arg(
-            &[Value::Func(crate::entities::func::Func::native(
+        let errors =
+            parse_selector_arg(&[Value::Func(crate::entities::func::Func::native(
                 "heading",
                 crate::compiler::stdlib::native_int,
-            ))],
-        )
-        .unwrap_err();
+            ))])
+            .unwrap_err();
         assert_eq!(
             Some(errors[0].message.key),
             Some(MessageKey::OnlyElementFunctionsAsSelectors)

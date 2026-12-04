@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stack — stack
-Hash do Código: a67fdd3f
+Hash do Código: dc7bdf3c
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/stack.rs`

@@ -527,7 +527,10 @@ pub fn sym_deprecation(name: &str) -> Option<Message> {
     SYM_DEPRECATED.iter().find(|(n, _)| *n == name).map(|(n, instead)| {
         Message::new(
             MessageKey::SymbolDeprecated,
-            vec![MessageArg::Name((*n).to_string()), MessageArg::Name((*instead).to_string())],
+            vec![
+                MessageArg::Name((*n).to_string()),
+                MessageArg::Name((*instead).to_string()),
+            ],
         )
     })
 }
@@ -905,7 +908,10 @@ mod tests {
             sym_deprecation("join"),
             Some(Message::new(
                 MessageKey::SymbolDeprecated,
-                vec![MessageArg::Name("join".into()), MessageArg::Name("bowtie.big".into())],
+                vec![
+                    MessageArg::Name("join".into()),
+                    MessageArg::Name("bowtie.big".into())
+                ],
             ))
         );
     }
@@ -1210,7 +1216,10 @@ mod p1496_tests {
             sym_deprecation("join"),
             Some(Message::new(
                 MessageKey::SymbolDeprecated,
-                vec![MessageArg::Name("join".into()), MessageArg::Name("bowtie.big".into())],
+                vec![
+                    MessageArg::Name("join".into()),
+                    MessageArg::Name("bowtie.big".into())
+                ],
             ))
         );
         assert_eq!(sym_deprecation("tack"), None);

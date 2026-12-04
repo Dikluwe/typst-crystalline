@@ -112,7 +112,11 @@ pub trait World: Send + Sync {
     /// Carregar um ficheiro Typst incluído via `#include` (Passo 75, DEBT-25).
     /// Resolve `path` relativamente ao directório do ficheiro `current_file`.
     /// Implementação por omissão: retorna Err — MockWorlds sem filesystem.
-    fn include_source(&self, current_file: FileId, path: &str) -> Result<Source, Message> {
+    fn include_source(
+        &self,
+        current_file: FileId,
+        path: &str,
+    ) -> Result<Source, Message> {
         let _ = (current_file, path);
         Err(Message::plain(MessageKey::WorldIncludeUnsupported))
     }

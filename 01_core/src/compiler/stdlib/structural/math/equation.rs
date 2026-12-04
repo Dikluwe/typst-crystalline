@@ -7,12 +7,15 @@
 //! Casts e construção semântica de `math.equation`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, found_name_diag, found_text_diag, missing_arg_diag, unexpected_arg_diag,
+    unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Align2D, HAlign};
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, found_name_diag, found_text_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::style::Styles;
 use crate::entities::value::Value;
@@ -56,7 +59,11 @@ pub(crate) fn equation_supplement(value: &Value, span: Span) -> SourceResult<Val
                 "str" => "string",
                 name => name,
             };
-            Err(vec![found_name_diag(span, &["content", "function", "none", "auto"], found)])
+            Err(vec![found_name_diag(
+                span,
+                &["content", "function", "none", "auto"],
+                found,
+            )])
         }
     }
 }
@@ -85,12 +92,8 @@ pub fn native_math_equation(
 ) -> SourceResult<Value> {
     let body = match args.items.as_slice() {
         [body] => super::casts::math_lr_content_value(body, args.span)?,
-        [] => {
-            return Err(vec![missing_arg_diag(args.span, "body")])
-        }
-        _ => {
-            return Err(vec![unexpected_arg_diag(args.span)])
-        }
+        [] => return Err(vec![missing_arg_diag(args.span, "body")]),
+        _ => return Err(vec![unexpected_arg_diag(args.span)]),
     };
 
     let mut block = false;
@@ -102,16 +105,18 @@ pub fn native_math_equation(
         match name.as_str() {
             "block" => match value {
                 Value::Bool(value) => block = *value,
-                other => {
-                    return Err(vec![found_diag(args.span, &["boolean"], other)])
-                }
+                other => return Err(vec![found_diag(args.span, &["boolean"], other)]),
             },
             "numbering" => match value {
                 Value::Str(_) | Value::Func(_) | Value::None => {
                     numbering = Some(value.clone());
                 }
                 other => {
-                    return Err(vec![found_diag(args.span, &["string", "function", "none"], other)])
+                    return Err(vec![found_diag(
+                        args.span,
+                        &["string", "function", "none"],
+                        other,
+                    )])
                 }
             },
             "number-align" => {
@@ -124,9 +129,7 @@ pub fn native_math_equation(
             "alt" => {
                 alt = Some(equation_alt(value, args.span)?);
             }
-            other => {
-                return Err(vec![unexpected_named_diag(args.span, &other)])
-            }
+            other => return Err(vec![unexpected_named_diag(args.span, other)]),
         }
     }
 
@@ -166,7 +169,10 @@ mod tests {
         assert!(matches!(supplement, Value::Content(Content::Text(_))));
         let error = equation_alt(&Value::Content(Content::text("Eq")), Span::detached())
             .unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&error[0]), "ExpectedFound(string|none, content)");
+        assert_eq!(
+            crate::entities::source_result::described(&error[0]),
+            "ExpectedFound(string|none, content)"
+        );
     }
 }
 

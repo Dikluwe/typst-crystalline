@@ -8,11 +8,13 @@
 
 use super::casts::p1293_math_content;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    missing_arg_diag, positional_named_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{missing_arg_diag, positional_named_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// Construtor puro canônico da fração sem barra de `binom`.
@@ -51,7 +53,7 @@ pub(crate) fn math_binom_from_args(args: &Args) -> SourceResult<Content> {
         if name.as_str() == "upper" {
             return Err(vec![positional_named_diag(args.span, "upper")]);
         }
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
 
     let upper = p1293_math_content(upper, args.span)?;

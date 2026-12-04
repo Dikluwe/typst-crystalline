@@ -1,5 +1,5 @@
 # L0 — state object and methods
-Hash do Código: 629b9be5
+Hash do Código: dd176d72
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/state/language-semantics.toml sha256:58a1e343cd346a842c0e0a2760c8b7438e89054b228d00a1b4972019320996e5

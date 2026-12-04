@@ -28,9 +28,10 @@ impl FlowEvent {
     /// Return an error stating that this control flow is forbidden.
     pub fn forbidden(&self) -> SourceDiagnostic {
         match *self {
-            Self::Break(span) => {
-                SourceDiagnostic::error(span, Message::new(MessageKey::CannotBreakOutsideLoop, vec![]))
-            }
+            Self::Break(span) => SourceDiagnostic::error(
+                span,
+                Message::new(MessageKey::CannotBreakOutsideLoop, vec![]),
+            ),
             Self::Continue(span) => SourceDiagnostic::error(
                 span,
                 Message::new(MessageKey::CannotContinueOutsideLoop, vec![]),

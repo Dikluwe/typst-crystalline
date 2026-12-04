@@ -1,5 +1,5 @@
 # L0 — lexer/mod
-Hash do Código: 852e0783
+Hash do Código: f00cd897
 
 
 Núcleos Tekt:

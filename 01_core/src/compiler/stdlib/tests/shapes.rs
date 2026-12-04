@@ -106,9 +106,13 @@ fn square_size_1cm_produz_rect_lados_iguais() {
     use crate::entities::geometry::ShapeKind;
     null_ctx!(ctx);
     let w = Value::Length(Length::pt(Length::PT_PER_CM));
-    let result =
-        native_square(&mut ctx, &pn(vec![], "size", w.clone()), &null_world(), test_file_id())
-            .unwrap();
+    let result = native_square(
+        &mut ctx,
+        &pn(vec![], "size", w.clone()),
+        &null_world(),
+        test_file_id(),
+    )
+    .unwrap();
     if let Value::Content(Content::Shape(e)) = result {
         assert!(matches!(e.kind, ShapeKind::Rect));
         assert_eq!(e.width.as_deref(), Some(&w));
@@ -156,13 +160,8 @@ fn square_sem_cores_tem_stroke_preta_1pt() {
     use crate::entities::geometry::ShapeKind;
     use crate::entities::paint::Paint;
     null_ctx!(ctx);
-    let result = native_square(
-        &mut ctx,
-        &p(vec![]),
-        &null_world(),
-        test_file_id(),
-    )
-    .unwrap();
+    let result =
+        native_square(&mut ctx, &p(vec![]), &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Shape(e)) = result {
         assert!(matches!(e.kind, ShapeKind::Rect));
         assert!(e.fill.is_none(), "square sem fill deve ter fill: None");
@@ -874,7 +873,9 @@ fn p803_curve_arg_nao_content_erro_paridade_vanilla() {
     let err = native_curve(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
     let msg = format!("{:?}", err);
     assert!(
-        msg.contains("ExpectedFound") && msg.contains("\"content\"") && msg.contains("\"array\""),
+        msg.contains("ExpectedFound")
+            && msg.contains("\"content\"")
+            && msg.contains("\"array\""),
         "mensagem deve ser a do vanilla, obtido: {msg}"
     );
     // Controlo genérico: não-array, não-content → mesmo padrão.

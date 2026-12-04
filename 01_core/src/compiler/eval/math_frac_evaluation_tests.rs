@@ -248,7 +248,10 @@ fn p1427_frac_bare_e_slash_convergem_no_carrier() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "{source}: {errors:?}"
         );
     }

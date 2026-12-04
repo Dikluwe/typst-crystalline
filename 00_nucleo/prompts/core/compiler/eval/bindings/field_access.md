@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access
-Hash do Código: 91876bba
+Hash do Código: c27d24ff
 
 
 **Layer:** L1

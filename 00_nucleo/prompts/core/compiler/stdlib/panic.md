@@ -1,5 +1,5 @@
 # L0 — stdlib/panic
-Hash do Código: 639156f2
+Hash do Código: 443ef22f
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/panic.rs`

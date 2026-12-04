@@ -1,5 +1,5 @@
 # L0 — html/encoding
-Hash do Código: a0a94151
+Hash do Código: 22bae79d
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/html/encoding.rs`

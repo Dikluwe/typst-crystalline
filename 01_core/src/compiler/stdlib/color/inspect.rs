@@ -20,9 +20,7 @@ pub(crate) fn native_color_components(
 
     let alpha = match args.named.get("alpha") {
         Some(Value::Bool(b)) => *b,
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["boolean"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["boolean"], other)),
         None => true,
     };
     for key in args.named.keys() {
@@ -50,11 +48,7 @@ pub(crate) fn native_color_components(
                 .collect();
             Ok(Value::Array(items))
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self"])),
     }
 }
 
@@ -96,11 +90,7 @@ pub(crate) fn native_color_space(
             };
             Ok(value)
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self"])),
     }
 }
 
@@ -119,11 +109,7 @@ pub(crate) fn native_color_to_hex(
             let c = extract_color_arg(col, "color.to-hex", "col")?;
             Ok(Value::Str(c.to_hex().into()))
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self"])),
     }
 }
 

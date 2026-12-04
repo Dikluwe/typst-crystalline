@@ -1,5 +1,5 @@
 # L0 — Shell CLI parsing and semantic serialization
-Hash do Código: 321f7dd5
+Hash do Código: 1b5b80a5
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli.rs`

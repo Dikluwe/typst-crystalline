@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/math_cases_evaluation_tests
-Hash do Código: b608109f
+Hash do Código: ebbcbac0
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/eval/math_cases_evaluation_tests.rs`

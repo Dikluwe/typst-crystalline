@@ -15,8 +15,8 @@ use std::str::FromStr;
 
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
-    duplicate_arg_diag, expected_diag, found_diags, key_diags,
-    unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
+    duplicate_arg_diag, expected_diag, found_diags, key_diags, unexpected_arg_diags,
+    unexpected_key_diag, unexpected_named_diags,
 };
 use crate::entities::args::Args;
 use crate::entities::ast::code::{SetRule, ShowRule as ShowRuleNode};
@@ -72,9 +72,9 @@ use self::math_set::eval_set_math_rule;
 use self::math_set::warn_unsupported_property;
 use self::math_set::warn_unsupported_target;
 pub use self::outline::realize_outlines;
-use self::pdf::{pdf_expected, pdf_expected_found};
 pub(crate) use self::pdf::pdf_standards_conflict_diagnostic;
 use self::pdf::validate_pdf_page_range_element;
+use self::pdf::{pdf_expected, pdf_expected_found};
 pub(crate) use self::realize::{realize_node, realize_paragraphs};
 pub(super) use self::set::eval_set_rule;
 pub(in crate::compiler::eval) use self::set::schema as set_schema;
@@ -643,7 +643,9 @@ mod tests {
     fn p1467_unknown_named_argument_is_rejected() {
         let errors = eval_err("#set format.pdf(nope: 1)\nHello");
         assert!(
-            errors.iter().any(|e| e.described().contains("UnexpectedNamedArgument(nope)")),
+            errors
+                .iter()
+                .any(|e| e.described().contains("UnexpectedNamedArgument(nope)")),
             "{errors:?}"
         );
     }
@@ -843,7 +845,9 @@ mod tests {
     fn p1468_pages_duplicate_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: 1, pages: 2)\nHello");
         assert!(
-            errors.iter().any(|e| e.described().contains("DuplicateArgument(pages)")),
+            errors
+                .iter()
+                .any(|e| e.described().contains("DuplicateArgument(pages)")),
             "{errors:?}"
         );
     }
@@ -852,9 +856,7 @@ mod tests {
     fn p1468_pages_dict_empty_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: (:))\nHello");
         assert!(
-            errors
-                .iter()
-                .any(|e| e.described().contains("PageRangeEmpty")),
+            errors.iter().any(|e| e.described().contains("PageRangeEmpty")),
             "{errors:?}"
         );
     }
@@ -863,9 +865,9 @@ mod tests {
     fn p1468_pages_dict_extra_key_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: (from: 1, extra: 2))\nHello");
         assert!(
-            errors.iter().any(|e| e.described().contains(
-                "UnexpectedKeyValid(extra, from&to)"
-            )),
+            errors
+                .iter()
+                .any(|e| e.described().contains("UnexpectedKeyValid(extra, from&to)")),
             "{errors:?}"
         );
     }
@@ -874,9 +876,9 @@ mod tests {
     fn p1468_pages_dict_from_greater_than_to_is_rejected() {
         let errors = eval_err("#set format.pdf(pages: (from: 5, to: 2))\nHello");
         assert!(
-            errors.iter().any(|e| e
-                .described()
-                .contains("PageRangeStartAfterEnd")),
+            errors
+                .iter()
+                .any(|e| e.described().contains("PageRangeStartAfterEnd")),
             "{errors:?}"
         );
     }
@@ -1045,8 +1047,9 @@ mod tests {
     fn p1469_standard_conflict_two_versions_uses_exact_message() {
         let errors = eval_err("#set format.pdf(standard: (\"1.4\", \"1.7\"))\nHello");
         assert!(
-            errors.iter().any(|e| e.described()
-                == "PdfConflictingVersions(PDF 1.4, PDF 1.7)"),
+            errors
+                .iter()
+                .any(|e| e.described() == "PdfConflictingVersions(PDF 1.4, PDF 1.7)"),
             "{errors:?}"
         );
     }
@@ -1055,9 +1058,7 @@ mod tests {
     fn p1469_standard_conflict_two_archival_uses_exact_message() {
         let errors = eval_err("#set format.pdf(standard: (\"a-1b\", \"a-2b\"))\nHello");
         assert!(
-            errors
-                .iter()
-                .any(|e| e.described() == "PdfMultipleArchival"),
+            errors.iter().any(|e| e.described() == "PdfMultipleArchival"),
             "{errors:?}"
         );
     }
@@ -1068,9 +1069,7 @@ mod tests {
         // única forma de produzir este conflito.
         let errors = eval_err("#set format.pdf(standard: (\"ua-1\", \"ua-1\"))\nHello");
         assert!(
-            errors
-                .iter()
-                .any(|e| e.described() == "PdfMultipleAccessibility"),
+            errors.iter().any(|e| e.described() == "PdfMultipleAccessibility"),
             "{errors:?}"
         );
     }
@@ -1097,10 +1096,13 @@ mod tests {
                 .any(|e| e.described() == "PdfVersionOutOfRange(PDF 2.0, PDF/UA-1)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
+        let hints: Vec<_> =
+            errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
-            hints.iter().any(|h| h.as_str()
-                == "PdfRequiresVersionBetween(PDF/UA-1, PDF 1.4, PDF 1.7)"),
+            hints
+                .iter()
+                .any(|h| h.as_str()
+                    == "PdfRequiresVersionBetween(PDF/UA-1, PDF 1.4, PDF 1.7)"),
             "{hints:?}"
         );
 
@@ -1112,7 +1114,8 @@ mod tests {
                 .any(|e| e.described() == "PdfVersionOutOfRange(PDF 1.7, PDF/A-1b)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
+        let hints: Vec<_> =
+            errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
             hints
                 .iter()
@@ -1132,9 +1135,12 @@ mod tests {
                 .any(|e| e.described() == "PdfVersionOutOfRange(PDF 1.7, PDF/A-4)"),
             "{errors:?}"
         );
-        let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
+        let hints: Vec<_> =
+            errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
         assert!(
-            hints.iter().any(|h| h.as_str() == "PdfRequiresVersion(PDF/A-4, PDF 2.0)"),
+            hints
+                .iter()
+                .any(|h| h.as_str() == "PdfRequiresVersion(PDF/A-4, PDF 2.0)"),
             "{hints:?}"
         );
     }
@@ -1144,9 +1150,7 @@ mod tests {
         let errors = eval_err("#set format.pdf(standard: none)\nHello");
         assert!(
             errors.iter().any(|e| e.described()
-                == format!(
-                    "ExpectedFound({STANDARD_SEVENTEEN_NAMES_PIPE}|array, none)"
-                )),
+                == format!("ExpectedFound({STANDARD_SEVENTEEN_NAMES_PIPE}|array, none)")),
             "{errors:?}"
         );
     }
@@ -1188,7 +1192,10 @@ mod tests {
                 == format!("Expected({STANDARD_SEVENTEEN_NAMES_PIPE}|array)")),
             "{errors:?}"
         );
-        assert!(!errors.iter().any(|e| e.described().contains("found string")), "{errors:?}");
+        assert!(
+            !errors.iter().any(|e| e.described().contains("found string")),
+            "{errors:?}"
+        );
     }
 
     #[test]

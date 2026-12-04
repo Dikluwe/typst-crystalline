@@ -10,11 +10,13 @@
 //! forma B: a lógica vive no ficheiro da unidade, o hub é só fronteira.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diags, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::smartquote::SmartQuoteElem;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{found_diags, unexpected_arg_diags, unexpected_named_diags};
 use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
@@ -39,30 +41,22 @@ pub fn native_smartquote(
         match key.as_str() {
             "double" => match value {
                 Value::Bool(b) => double = Some(*b),
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
             "enabled" => match value {
                 Value::Bool(b) => enabled = Some(*b),
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
             "alternative" => match value {
                 Value::Bool(value) => alternative = Some(*value),
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
             "quotes" => {
                 quotes = Some(crate::compiler::lang::quotes::parse_smartquote_quotes(
                     value, args.span,
                 )?);
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 

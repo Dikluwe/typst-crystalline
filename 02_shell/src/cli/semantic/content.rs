@@ -21,7 +21,6 @@ use super::{value_to_semantic, SemanticValue};
 
 type Fields = Vec<(String, SemanticValue)>;
 
-
 pub(super) fn content_to_semantic(
     content: &typst_core::entities::content::Content,
 ) -> SemanticValue {
@@ -201,11 +200,16 @@ pub(super) fn content_to_semantic(
         Content::Styled(styled) => structure::styled(styled, &mut fields),
         // Locatable elements parity (2026-12-04).
         Content::Link(..) => structure::declared(content, &["dest", "body"], &mut fields),
-        Content::Ref(..) => structure::declared(content, &["target", "supplement"], &mut fields),
-        Content::Underline(..) | Content::Strike(..) | Content::Overline(..) | Content::Footnote(..) => {
-            structure::declared(content, &["body"], &mut fields)
+        Content::Ref(..) => {
+            structure::declared(content, &["target", "supplement"], &mut fields)
         }
-        Content::FootnoteEntry(..) => structure::declared(content, &["note"], &mut fields),
+        Content::Underline(..)
+        | Content::Strike(..)
+        | Content::Overline(..)
+        | Content::Footnote(..) => structure::declared(content, &["body"], &mut fields),
+        Content::FootnoteEntry(..) => {
+            structure::declared(content, &["note"], &mut fields)
+        }
         Content::Terms(terms) => structure::children(terms.children(), &mut fields),
         Content::MathStretch(..)
         | Content::MathLr(..)
@@ -439,7 +443,7 @@ pub(super) fn content_semantic_func_name(
 #[cfg(test)]
 mod content_serialization_regressions {
     use super::*;
-    use crate::cli::{EvalFormat, serialize_eval, serialize_query};
+    use crate::cli::{serialize_eval, serialize_query, EvalFormat};
     use typst_core::entities::content::Content;
     use typst_core::entities::file_id::FileId;
     use typst_core::entities::span::Span;
@@ -553,10 +557,12 @@ mod content_serialization_regressions {
 #[cfg(test)]
 mod v16_e_serialization_tests {
     use super::*;
-    use typst_core::entities::elements::math_attach::MathAttachSlot;
     use crate::catalog::Locale;
-    use crate::cli::{EvalFormat, QueryFormat, serialize_eval, serialize_query_with_format};
+    use crate::cli::{
+        serialize_eval, serialize_query_with_format, EvalFormat, QueryFormat,
+    };
     use std::sync::Arc;
+    use typst_core::entities::elements::math_attach::MathAttachSlot;
     use typst_core::entities::{
         content::{
             Content, LocatedContent, RealizedContent, ShowRecipeContent, SourceContent,
@@ -737,7 +743,8 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(Locale::En),
+                .unwrap_err()
+                .report(Locale::En),
                 "error: no such field found for element\n"
             );
             let result = serialize_query_with_format(
@@ -894,12 +901,14 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(Locale::En),
+                .unwrap_err()
+                .report(Locale::En),
                 "error: expected exactly one element, found 2\n"
             );
             assert_eq!(
                 serialize_query_with_format(&[], Some("missing"), true, false, format)
-                    .unwrap_err().report(Locale::En),
+                    .unwrap_err()
+                    .report(Locale::En),
                 "error: expected exactly one element, found 0\n"
             );
             assert_eq!(
@@ -910,7 +919,8 @@ mod v16_e_serialization_tests {
                     false,
                     format
                 )
-                .unwrap_err().report(Locale::En),
+                .unwrap_err()
+                .report(Locale::En),
                 "error: no such field found for element\n"
             );
         }

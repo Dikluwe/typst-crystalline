@@ -19,16 +19,19 @@ use std::path::Path;
 
 use hayagriva::citationberg::IndependentStyle;
 
+use crate::compiler::stdlib::{key_diags, message_diags};
 use crate::contracts::world::World;
 use crate::entities::bib_entry::BibEntry;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{key_diags, message_diags};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 
 /// `failed to parse {format} ({detail})`; the detail is a parsing library's own
 /// text (`External`) or this repository's keyed parser error (`Nested`).
-fn failed_to_parse(format: &str, detail: MessageArg) -> Vec<crate::entities::source_result::SourceDiagnostic> {
+fn failed_to_parse(
+    format: &str,
+    detail: MessageArg,
+) -> Vec<crate::entities::source_result::SourceDiagnostic> {
     key_diags(
         Span::detached(),
         MessageKey::FailedToParse,
@@ -70,8 +73,9 @@ pub fn parse_bibliography(content: &str, path: &str) -> SourceResult<Vec<BibEntr
     let library: hayagriva::Library = match ext.as_str() {
         "bib" => {
             // **P450** — parser BibTeX custom minimal.
-            return crate::compiler::eval::bibtex::parse_bibtex(content)
-                .map_err(|e| failed_to_parse("BibLaTeX", MessageArg::Nested(Box::new(e.message))));
+            return crate::compiler::eval::bibtex::parse_bibtex(content).map_err(|e| {
+                failed_to_parse("BibLaTeX", MessageArg::Nested(Box::new(e.message)))
+            });
         }
         "yaml" | "yml" => hayagriva::io::from_yaml_str(content)
             .map_err(|e| failed_to_parse("YAML", MessageArg::External(e.to_string())))?,
@@ -139,7 +143,11 @@ fn hay_entry_to_bib_entry(entry: hayagriva::Entry) -> SourceResult<BibEntry> {
 
     // P644: chave vazia é erro, não omissão silenciosa.
     if key.is_empty() {
-        return Err(key_diags(Span::detached(), MessageKey::BibliographyEmptyKey, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::BibliographyEmptyKey,
+            vec![],
+        ));
     }
 
     // Autor: primeiro autor disponível (authors > editors > organization).
@@ -354,16 +362,25 @@ smith2024:
             path: &str,
         ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             self.files.get(path).cloned().ok_or_else(|| {
-                crate::entities::source_result::Message::external(format!("failed to read CSL style file '{}': not found", path))
+                crate::entities::source_result::Message::external(format!(
+                    "failed to read CSL style file '{}': not found",
+                    path
+                ))
             })
         }
         fn resolve_path(
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
-            let vpath = crate::entities::path::VirtualPath::new(path)
-                .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
+            let vpath = crate::entities::path::VirtualPath::new(path).map_err(|e| {
+                crate::entities::source_result::Message::external(format!(
+                    "path inválido: {e:?}"
+                ))
+            })?;
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
                 vpath,
@@ -375,7 +392,9 @@ smith2024:
         ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             let key = path.vpath().get_with_slash().trim_start_matches('/');
             self.files.get(key).cloned().ok_or_else(|| {
-                crate::entities::source_result::Message::external(format!("failed to read CSL style file '{key}': not found"))
+                crate::entities::source_result::Message::external(format!(
+                    "failed to read CSL style file '{key}': not found"
+                ))
             })
         }
     }
@@ -411,11 +430,7 @@ smith2024:
     fn p420_resolve_style_custom_path_nao_encontrado() {
         let world = MockWorldFs::new();
         let err = resolve_style(&world, world.main(), "nao-existe.csl").unwrap_err();
-        assert!(
-            err[0].described().contains("External"),
-            "{}",
-            err[0].described()
-        );
+        assert!(err[0].described().contains("External"), "{}", err[0].described());
     }
 
     #[test]
@@ -435,7 +450,11 @@ smith2024:
         let mut world = MockWorldFs::new();
         world.add_file("bad-encoding.csl", vec![0xFF, 0xFE]);
         let err = resolve_style(&world, world.main(), "bad-encoding.csl").unwrap_err();
-        assert!(err[0].described().contains("FileNotValidUtf8"), "{}", err[0].described());
+        assert!(
+            err[0].described().contains("FileNotValidUtf8"),
+            "{}",
+            err[0].described()
+        );
     }
 
     // ── P644 — entradas bibliográficas omitidas silenciosamente ───────────────

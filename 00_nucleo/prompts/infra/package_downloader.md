@@ -1,5 +1,5 @@
 # L0 — HTTP preview package downloader
-Hash do Código: 55a664ad
+Hash do Código: 4b88fe34
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/package_downloader.rs`

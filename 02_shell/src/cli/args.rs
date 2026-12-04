@@ -110,7 +110,12 @@ pub enum EvalTarget {
 #[derive(Debug, clap::Args)]
 pub(super) struct WorldOptionArgs {
     /// How to print diagnostics.
-    #[arg(long = "diagnostic-format", env = "TYPST_DIAGNOSTIC_FORMAT", value_enum, default_value_t)]
+    #[arg(
+        long = "diagnostic-format",
+        env = "TYPST_DIAGNOSTIC_FORMAT",
+        value_enum,
+        default_value_t
+    )]
     pub(super) diagnostic_format: DiagnosticFormat,
     /// Ensures system fonts won't be searched.
     #[arg(long = "ignore-system-fonts", env = "TYPST_IGNORE_SYSTEM_FONTS")]
@@ -119,7 +124,11 @@ pub(super) struct WorldOptionArgs {
     #[arg(long = "ignore-embedded-fonts", env = "TYPST_IGNORE_EMBEDDED_FONTS")]
     pub(super) ignore_embedded_fonts: bool,
     /// The document's creation date as a UNIX timestamp.
-    #[arg(long = "creation-timestamp", env = "SOURCE_DATE_EPOCH", value_name = "UNIX_TIMESTAMP")]
+    #[arg(
+        long = "creation-timestamp",
+        env = "SOURCE_DATE_EPOCH",
+        value_name = "UNIX_TIMESTAMP"
+    )]
     pub(super) creation_timestamp: Option<i64>,
     /// Number of parallel jobs; accepted for compatibility.
     #[arg(long = "jobs", short = 'j', value_name = "JOBS")]
@@ -449,7 +458,9 @@ mod tests {
 
     use super::super::intent::compile_intent;
     use super::super::{Args, Command};
-    use super::{resolve_features, EvalFormat, HtmlSerialization, QueryFormat, ENV_PATH_SEP};
+    use super::{
+        resolve_features, EvalFormat, HtmlSerialization, QueryFormat, ENV_PATH_SEP,
+    };
 
     fn parsed_pretty(command: &str, spelling: Option<&str>) -> Option<bool> {
         let mut argv = vec!["typst", command, "p1360.typ"];
@@ -551,8 +562,13 @@ mod tests {
         let Command::Compile(args) = parsed.command else {
             panic!("P1500: compile esperado");
         };
-        let intent =
-            compile_intent(args.compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+        let intent = compile_intent(
+            args.compile,
+            HtmlSerialization::Crystalline,
+            false,
+            None,
+            Locale::En,
+        );
         assert_eq!(
             intent.font_paths,
             vec![PathBuf::from(first), PathBuf::from(second), PathBuf::from(first)]
@@ -638,8 +654,13 @@ mod tests {
                 _ => panic!("comando compile/watch esperado"),
             };
             assert_eq!(compile.pdf_tagged, expected);
-            let intent =
-                compile_intent(compile, HtmlSerialization::Crystalline, false, None, Locale::En);
+            let intent = compile_intent(
+                compile,
+                HtmlSerialization::Crystalline,
+                false,
+                None,
+                Locale::En,
+            );
             assert_eq!(intent.pdf_tagged, expected);
         }
     }
@@ -725,8 +746,13 @@ mod tests {
                 Command::Watch(args) => args.compile,
                 _ => panic!("compile/watch esperado"),
             };
-            let intent =
-                compile_intent(args, HtmlSerialization::Crystalline, false, None, Locale::En);
+            let intent = compile_intent(
+                args,
+                HtmlSerialization::Crystalline,
+                false,
+                None,
+                Locale::En,
+            );
             assert!(intent.features.contains(Feature::Bundle), "{command}");
             assert!(intent.features.contains(Feature::Html), "{command}");
             assert!(intent.features.contains(Feature::A11yExtras), "{command}");

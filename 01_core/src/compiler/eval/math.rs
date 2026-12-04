@@ -10,6 +10,10 @@
 use ecow::EcoString;
 
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{
+    found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diag,
+};
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::ast::expr::{Arg, Args as AstArgs, ArrayItem, Expr};
 use crate::entities::ast::math::{Math, MathTextKind};
@@ -17,10 +21,6 @@ use crate::entities::ast::AstNode;
 use crate::entities::content::Content;
 use crate::entities::elements::math_attach::MathAttachSlot;
 use crate::entities::engine::Engine;
-use crate::compiler::stdlib::{
-    found_diags, found_name_diag, key_diag, key_diags, missing_arg_diags,
-    unexpected_arg_diags, unexpected_named_diag,
-};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };

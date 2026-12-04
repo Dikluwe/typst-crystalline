@@ -96,9 +96,7 @@ pub(super) fn native(origin: ShapeOrigin, args: &Args) -> SourceResult<Value> {
         };
         match content {
             Some(content) => body = content,
-            None => {
-                return Err(unexpected_arg_diags(arg.span.or(args.span)))
-            }
+            None => return Err(unexpected_arg_diags(arg.span.or(args.span))),
         }
     }
     let named = normalize(origin, args)?;
@@ -132,7 +130,11 @@ fn normalize(origin: ShapeOrigin, args: &Args) -> SourceResult<Named> {
     } else if matches!(value, Value::Auto) {
         return Ok(named);
     } else {
-        return Err(found_length_diags(value_span(args, name), &["length", "auto"], &value));
+        return Err(found_length_diags(
+            value_span(args, name),
+            &["length", "auto"],
+            &value,
+        ));
     };
     for other in ["width", "height"] {
         if named.contains_key(other) {
@@ -312,9 +314,8 @@ fn sides(
     span: Span,
 ) -> SourceResult<Sides<Rel<Length>>> {
     let Some(value) = value else { return Ok(Sides::uniform(default)) };
-    let partial = partial_sides(value).ok_or_else(|| {
-        found_diags(span, &["relative length", "dictionary"], value)
-    })?;
+    let partial = partial_sides(value)
+        .ok_or_else(|| found_diags(span, &["relative length", "dictionary"], value))?;
     Ok(Sides::new(
         partial.left.unwrap_or(default),
         partial.top.unwrap_or(default),

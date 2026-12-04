@@ -1,5 +1,5 @@
 # L0 — infra/system-world/tests
-Hash do Código: 43aefadf
+Hash do Código: 5dbdd5fb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/expression-source-identity.toml sha256:a54eea6def2bac71520060ddf084fc434983bb1ca20eb59dde942a0778a130cb

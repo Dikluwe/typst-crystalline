@@ -1,5 +1,5 @@
 # L0 — stdlib/math_style — mathematical style constructors
-Hash do Código: 62f6a799
+Hash do Código: 97981c18
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/math_style.rs`

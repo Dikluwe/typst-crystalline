@@ -1012,7 +1012,10 @@ fn p833_validate_png_corrompido_erro_formato_vanilla() {
     data.extend_from_slice(b"lixo-corrompido");
     let err = crate::export::validate_document_images(&doc_com_imagem(data))
         .expect_err("PNG corrompido deve falhar a validação");
-    assert_eq!(err.key, typst_core::entities::source_result::MessageKey::FailedToDecodeImage);
+    assert_eq!(
+        err.key,
+        typst_core::entities::source_result::MessageKey::FailedToDecodeImage
+    );
     assert!(
         matches!(
             err.args.as_slice(),

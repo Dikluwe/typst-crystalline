@@ -16,16 +16,18 @@ pub(super) fn array_len(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 
 pub(super) fn array_first(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
-    arr.first().cloned().or(default).ok_or_else(|| {
-        vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])]
-    })
+    arr.first()
+        .cloned()
+        .or(default)
+        .ok_or_else(|| vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])])
 }
 
 pub(super) fn array_last(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
-    arr.last().cloned().or(default).ok_or_else(|| {
-        vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])]
-    })
+    arr.last()
+        .cloned()
+        .or(default)
+        .ok_or_else(|| vec![key_diag(args.span, MessageKey::ArrayIsEmpty, vec![])])
 }
 
 /// `array.at(index, default: value)` — P714. Paridade com o vanilla
@@ -74,9 +76,9 @@ pub(super) fn array_slice(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let mut positional = args.items.iter();
     let start = match positional.next() {
         None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
-        Some(value) => value.cast_int().ok_or_else(|| {
-            vec![found_diag(Span::detached(), &["integer"], value)]
-        })?,
+        Some(value) => value
+            .cast_int()
+            .ok_or_else(|| vec![found_diag(Span::detached(), &["integer"], value)])?,
     };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());
@@ -84,7 +86,11 @@ pub(super) fn array_slice(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let end = end_positional.or(end_named);
 
     if end.is_some() && count.is_some() {
-        return Err(vec![key_diag(Span::detached(), MessageKey::EndCountExclusive, vec![])]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::EndCountExclusive,
+            vec![],
+        )]);
     }
 
     let len = arr.len() as i64;

@@ -165,7 +165,8 @@ fn apply_counter_func_at(
     let current = intr.counters.value_at(key, loc).unwrap_or(&[0]);
     let inputs = current.iter().map(|value| Value::Int(*value as i64)).collect();
     let result = apply_func(func.clone(), Args::positional(inputs), scopes, ctx, engine)?;
-    let state = counter_state_from_value(result, crate::entities::span::Span::detached())?;
+    let state =
+        counter_state_from_value(result, crate::entities::span::Span::detached())?;
     intr.counters.apply_at(key.clone(), CounterUpdate::Set(state), loc);
     Ok(())
 }
@@ -390,7 +391,9 @@ fn counter_state_from_value(
     use crate::entities::value::Value;
     let component = |value: &Value| match value {
         Value::Int(n) if *n >= 0 => Ok(*n as usize),
-        Value::Int(_) => Err(key_diags(span, MessageKey::NumberMustBeAtLeastZero, vec![])),
+        Value::Int(_) => {
+            Err(key_diags(span, MessageKey::NumberMustBeAtLeastZero, vec![]))
+        }
         other => Err(vec![found_diag(span, &["integer"], other)]),
     };
     match &value {

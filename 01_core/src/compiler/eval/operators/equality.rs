@@ -20,7 +20,11 @@ use super::error_formatting::binary_mismatch;
 
 /// Avalia `==`/`!=`/`in`/`not in` com a semântica da linguagem (ADR-0025:
 /// distinta do `PartialEq` derivado, que fica para o Rust).
-pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, crate::entities::source_result::Message> {
+pub(crate) fn apply_binary(
+    op: BinOp,
+    lhs: Value,
+    rhs: Value,
+) -> Result<Value, crate::entities::source_result::Message> {
     match (op, lhs, rhs) {
         // ── Comparações ──────────────────────────────────────────────────────
         // ADR-0025: coerção Int↔Float em Eq/Neq e ordenação, como no original.
@@ -119,7 +123,10 @@ pub(crate) fn values_eq(a: &Value, b: &Value) -> bool {
             x.items.len() == y.items.len()
                 && x.items.iter().zip(y.items.iter()).all(|(u, v)| values_eq(u, v))
                 && x.named.len() == y.named.len()
-                && x.named.iter().zip(y.named.iter()).all(|((k, u), (l, v))| k == l && values_eq(u, v))
+                && x.named
+                    .iter()
+                    .zip(y.named.iter())
+                    .all(|((k, u), (l, v))| k == l && values_eq(u, v))
         }
         (Value::Dict(x), Value::Dict(y)) => {
             x.len() == y.len()
@@ -1050,7 +1057,10 @@ mod batch_g_context_tests {
 
 /// Strokes are equal when the components they give are equal; how a stroke was
 /// built and its layout overhang are not part of the value.
-fn stroke_eq(x: &crate::entities::geometry::Stroke, y: &crate::entities::geometry::Stroke) -> bool {
+fn stroke_eq(
+    x: &crate::entities::geometry::Stroke,
+    y: &crate::entities::geometry::Stroke,
+) -> bool {
     let (a, b) = (&x.specified, &y.specified);
     let none = crate::entities::geometry::StrokeFields::default();
     if *a == none || *b == none {

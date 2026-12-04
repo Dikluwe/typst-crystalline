@@ -12,7 +12,9 @@
 //! o enum. ~845 linhas aceitas como custo de coesão do vocabulário
 //! sintáctico tipado.
 
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 
 use crate::entities::ast::code::{
     Conditional, Contextual, DestructAssignment, ForLoop, FuncReturn, LetBinding,

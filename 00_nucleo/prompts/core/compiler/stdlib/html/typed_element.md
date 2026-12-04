@@ -1,5 +1,5 @@
 # L0 — stdlib/html/typed_element
-Hash do Código: e65d500b
+Hash do Código: 1614e619
 
 ## Ownership and evidence
 

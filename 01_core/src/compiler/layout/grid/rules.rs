@@ -40,10 +40,19 @@ pub(super) fn emit_explicit_rules<
     for h in hlines {
         let y = h.row();
         let message = if y > num_rows_produced_final {
-            Some((Message::new(MessageKey::HLineInvalidRow, vec![MessageArg::Int(y as i64)]), None))
+            Some((
+                Message::new(
+                    MessageKey::HLineInvalidRow,
+                    vec![MessageArg::Int(y as i64)],
+                ),
+                None,
+            ))
         } else if y == num_rows_produced_final && h.position() == "bottom" {
             Some((
-                Message::new(MessageKey::HLineBottomBorder, vec![MessageArg::Int(y as i64)]),
+                Message::new(
+                    MessageKey::HLineBottomBorder,
+                    vec![MessageArg::Int(y as i64)],
+                ),
                 Some(Message::new(MessageKey::TryHLinePosition, vec![])),
             ))
         } else {
@@ -64,7 +73,13 @@ pub(super) fn emit_explicit_rules<
     for v in vlines {
         let x = v.col();
         let message = if x > num_cols {
-            Some((Message::new(MessageKey::VLineInvalidColumn, vec![MessageArg::Int(x as i64)]), None))
+            Some((
+                Message::new(
+                    MessageKey::VLineInvalidColumn,
+                    vec![MessageArg::Int(x as i64)],
+                ),
+                None,
+            ))
         } else if x == num_cols && after(v.position()) {
             Some((
                 Message::new(MessageKey::VLineEndBorder, vec![MessageArg::Int(x as i64)]),

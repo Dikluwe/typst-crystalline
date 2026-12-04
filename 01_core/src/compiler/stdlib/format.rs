@@ -7,13 +7,13 @@
 use std::sync::Arc;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::key_diags;
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::func::{FormatElementKind, Func, NativeFunc};
 use crate::entities::module::Module;
 use crate::entities::scope::Scope;
-use crate::compiler::stdlib::key_diags;
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;

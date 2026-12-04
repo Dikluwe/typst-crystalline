@@ -12,7 +12,9 @@ use rustc_hash::FxHasher;
 
 use crate::compiler::parse::parse;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::syntax_node::{LinkedNode, SyntaxNode};
 

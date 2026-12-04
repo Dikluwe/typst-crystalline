@@ -1,5 +1,5 @@
 # L0 — stdlib/color/transform
-Hash do Código: 71d41035
+Hash do Código: ff6c54d8
 
 ## Ownership and evidence
 

@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/norm
-Hash do Código: 65af0cdd
+Hash do Código: 1221dd00
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/norm.rs`

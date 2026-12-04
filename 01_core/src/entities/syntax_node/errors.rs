@@ -96,7 +96,10 @@ mod tests {
 
     #[test]
     fn constructors_keep_all_categories_and_detached_defaults() {
-        assert_eq!(SyntaxError::new(msg(MessageKey::UnclosedString)).kind, SyntaxErrorKind::Other);
+        assert_eq!(
+            SyntaxError::new(msg(MessageKey::UnclosedString)).kind,
+            SyntaxErrorKind::Other
+        );
         for kind in [
             SyntaxErrorKind::Other,
             SyntaxErrorKind::InvalidHexNumber,

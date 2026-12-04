@@ -1,5 +1,5 @@
 # L0 — compiler/realize/physical_content
-Hash do Código: c74d1826
+Hash do Código: 66cb1c78
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/physical_content.rs`

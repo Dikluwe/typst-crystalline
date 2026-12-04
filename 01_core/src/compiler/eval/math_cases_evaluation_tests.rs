@@ -240,7 +240,10 @@ fn p1430_delimitadores_malformados_sao_rejeitados() {
         args.named.insert("delim".into(), value);
         let errors = direct_result(args).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "expected {fragment:?}: {errors:?}"
         );
     }
@@ -289,7 +292,7 @@ fn p1430_ordem_de_avaliacao_propaga_primeiro_erro() {
         );
         let messages = errors
             .iter()
-            .map(|error| crate::entities::source_result::described(error))
+            .map(crate::entities::source_result::described)
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(messages.contains(expected), "{source}: {messages}");
@@ -345,7 +348,10 @@ fn p1430_bare_rejeita_invalidos_sem_ignorar_ocorrencias() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "{source}: {errors:?}"
         );
     }

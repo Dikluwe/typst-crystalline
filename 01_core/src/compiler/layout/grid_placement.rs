@@ -43,10 +43,16 @@ fn at(key: MessageKey, line_or_row: usize, column_or_row: usize) -> Message {
 }
 
 /// `cell would conflict with header also spanning row {row}` with its hint.
-pub(super) fn header_conflict_diag(span: crate::entities::span::Span, row: usize) -> SourceDiagnostic {
+pub(super) fn header_conflict_diag(
+    span: crate::entities::span::Span,
+    row: usize,
+) -> SourceDiagnostic {
     SourceDiagnostic::error(
         span,
-        Message::new(MessageKey::CellConflictsWithHeader, vec![MessageArg::Int(row as i64)]),
+        Message::new(
+            MessageKey::CellConflictsWithHeader,
+            vec![MessageArg::Int(row as i64)],
+        ),
     )
     .with_hint(plain(MessageKey::TryMovingCellOrHeader))
 }
@@ -111,7 +117,8 @@ pub(crate) fn place_grid_cells(
     let mut taken = vec![vec![false; num_cols]; rows];
     for (_, p) in &placed {
         for row in taken.iter_mut().take(p.row + p.rowspan).skip(p.row) {
-            for slot in row.iter_mut().take((p.col + p.colspan).min(num_cols)).skip(p.col) {
+            for slot in row.iter_mut().take((p.col + p.colspan).min(num_cols)).skip(p.col)
+            {
                 *slot = true;
             }
         }
@@ -395,7 +402,10 @@ fn place_indexed(
             group.start = usize::MAX;
             group.end = 0;
             cursor = row.checked_mul(num_cols).ok_or_else(|| {
-                vec![SourceDiagnostic::error(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
+                vec![SourceDiagnostic::error(
+                    Span::detached(),
+                    plain(MessageKey::CellPositionTooLarge),
+                )]
             })?;
         }
         let group_index = groups
@@ -540,11 +550,17 @@ fn place_indexed(
                 let c = col + col_offset;
                 if used {
                     let diag = if r == row && c == col {
-                        SourceDiagnostic::error(span, at(MessageKey::SecondCellAtPosition, c, r))
-                            .with_hint(plain(MessageKey::TrySpecifyingCellOrder))
+                        SourceDiagnostic::error(
+                            span,
+                            at(MessageKey::SecondCellAtPosition, c, r),
+                        )
+                        .with_hint(plain(MessageKey::TrySpecifyingCellOrder))
                     } else {
-                        SourceDiagnostic::error(span, at(MessageKey::CellSpansPlacedCell, c, r))
-                            .with_hint(plain(MessageKey::TrySpecifyingOrderOrSpan))
+                        SourceDiagnostic::error(
+                            span,
+                            at(MessageKey::CellSpansPlacedCell, c, r),
+                        )
+                        .with_hint(plain(MessageKey::TrySpecifyingOrderOrSpan))
                     };
                     return Err(vec![diag]);
                 }
@@ -617,7 +633,10 @@ fn place_indexed(
         occupied
             .try_reserve(minimum_rows.saturating_sub(occupied.len()))
             .map_err(|_| {
-                vec![SourceDiagnostic::error(Span::detached(), plain(MessageKey::CellPositionTooLarge))]
+                vec![SourceDiagnostic::error(
+                    Span::detached(),
+                    plain(MessageKey::CellPositionTooLarge),
+                )]
             })?;
         ensure_rows(&mut occupied, minimum_rows, num_cols);
         for (row, line) in occupied.iter().enumerate() {
@@ -920,7 +939,8 @@ mod tests {
         ];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].described(), "SecondCellAtPosition(0, 0)",
+            err[0].described(),
+            "SecondCellAtPosition(0, 0)",
             "paridade vanilla resolve.rs:1502"
         );
         assert_eq!(
@@ -940,15 +960,13 @@ mod tests {
         ];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].described(), "CellSpansPlacedCell(1, 0)",
+            err[0].described(),
+            "CellSpansPlacedCell(1, 0)",
             "paridade vanilla resolve.rs:1524-1526"
         );
         assert_eq!(
             err[0].described_hints(),
-            vec![
-                "TrySpecifyingOrderOrSpan"
-                    .to_string()
-            ],
+            vec!["TrySpecifyingOrderOrSpan".to_string()],
             "hint em paridade vanilla resolve.rs:1527-1528"
         );
     }
@@ -960,7 +978,8 @@ mod tests {
         let cells = vec![p822_cell(Some(5), Some(0), None, None)];
         let err = place_cells(&cells, 2).unwrap_err();
         assert_eq!(
-            err[0].described(), "CellInvalidColumn(5)",
+            err[0].described(),
+            "CellInvalidColumn(5)",
             "paridade vanilla resolve.rs:2223"
         );
         assert!(err[0].described_hints().is_empty(), "vanilla não emite hint aqui");
@@ -978,8 +997,7 @@ mod tests {
         );
         assert_eq!(
             err[0].described_hints(),
-            vec!["TryPlacingCellElsewhere"
-                .to_string()],
+            vec!["TryPlacingCellElsewhere".to_string()],
             "hint em paridade vanilla resolve.rs:1416-1417"
         );
     }
@@ -995,8 +1013,7 @@ mod tests {
         );
         assert_eq!(
             err[0].described_hints(),
-            vec!["TryPlacingCellElsewhere"
-                .to_string()],
+            vec!["TryPlacingCellElsewhere".to_string()],
             "hint em paridade vanilla resolve.rs:1416-1417"
         );
     }
@@ -1085,10 +1102,7 @@ mod v16_d_boundaries {
             Content::table_cell(Content::text("table"), Some(0), Some(0), None, None);
         let errors =
             place_table_cells(&[Content::text("auto"), explicit], 2, 0).unwrap_err();
-        assert_eq!(
-            errors[0].described().as_str(),
-            "SecondCellAtPosition(0, 0)"
-        );
+        assert_eq!(errors[0].described().as_str(), "SecondCellAtPosition(0, 0)");
         assert!(!errors[0].described_hints().is_empty());
     }
     #[test]

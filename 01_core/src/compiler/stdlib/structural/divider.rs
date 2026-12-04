@@ -11,11 +11,11 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::unexpected_arg_diag;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{unexpected_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 

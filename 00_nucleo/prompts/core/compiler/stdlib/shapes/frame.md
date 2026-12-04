@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/frame
-Hash do Código: 896a2bc2
+Hash do Código: ba7bd906
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db

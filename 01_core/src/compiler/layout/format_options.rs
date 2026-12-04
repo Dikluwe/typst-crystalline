@@ -28,7 +28,11 @@ const PDF_STANDARD_KEY: &str = "format.pdf.standard";
 
 /// An internal-state failure: the stored option `key` does not hold the
 /// accepted `accepted` types (Crystalline-only; no valid document reaches it).
-fn internal_expected(accepted: &[&str], found: MessageArg, key: &str) -> SourceDiagnostic {
+fn internal_expected(
+    accepted: &[&str],
+    found: MessageArg,
+    key: &str,
+) -> SourceDiagnostic {
     SourceDiagnostic::error(
         Span::detached(),
         Message::new(
@@ -153,21 +157,33 @@ fn explicit_pdf_standard_values(styles: &Styles) -> impl Iterator<Item = &Value>
 fn validate_svg_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), SVG_PRETTY_KEY)]),
+        other => Err(vec![internal_expected(
+            &["boolean"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            SVG_PRETTY_KEY,
+        )]),
     }
 }
 
 fn validate_png_ppi(value: &Value) -> SourceResult<f64> {
     match value {
         Value::Float(value) => Ok(*value),
-        other => Err(vec![internal_expected(&["float"], MessageArg::Type(typst_type_name(other).to_string()), PNG_PPI_KEY)]),
+        other => Err(vec![internal_expected(
+            &["float"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            PNG_PPI_KEY,
+        )]),
     }
 }
 
 fn validate_html_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), HTML_PRETTY_KEY)]),
+        other => Err(vec![internal_expected(
+            &["boolean"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            HTML_PRETTY_KEY,
+        )]),
     }
 }
 
@@ -175,14 +191,22 @@ fn validate_pdf_tagged(value: &Value) -> SourceResult<PdfTagged> {
     match value {
         Value::Auto => Ok(PdfTagged::Auto),
         Value::Bool(value) => Ok(PdfTagged::Explicit(*value)),
-        other => Err(vec![internal_expected(&["boolean", "auto"], MessageArg::Type(typst_type_name(other).to_string()), PDF_TAGGED_KEY)]),
+        other => Err(vec![internal_expected(
+            &["boolean", "auto"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            PDF_TAGGED_KEY,
+        )]),
     }
 }
 
 fn validate_pdf_pretty(value: &Value) -> SourceResult<bool> {
     match value {
         Value::Bool(value) => Ok(*value),
-        other => Err(vec![internal_expected(&["boolean"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PRETTY_KEY)]),
+        other => Err(vec![internal_expected(
+            &["boolean"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            PDF_PRETTY_KEY,
+        )]),
     }
 }
 
@@ -193,10 +217,18 @@ fn validate_pdf_pretty(value: &Value) -> SourceResult<bool> {
 /// impossível, falha fechada, nunca um novo diagnóstico de schema.
 fn pdf_page_number_from_i64(nr: i64) -> SourceResult<NonZeroUsize> {
     if nr < 1 {
-        return Err(vec![internal_expected(&["positive integer"], MessageArg::Repr(nr.to_string()), PDF_PAGES_KEY)]);
+        return Err(vec![internal_expected(
+            &["positive integer"],
+            MessageArg::Repr(nr.to_string()),
+            PDF_PAGES_KEY,
+        )]);
     }
     usize::try_from(nr).ok().and_then(NonZeroUsize::new).ok_or_else(|| {
-        vec![internal_expected(&["positive integer"], MessageArg::Repr(nr.to_string()), PDF_PAGES_KEY)]
+        vec![internal_expected(
+            &["positive integer"],
+            MessageArg::Repr(nr.to_string()),
+            PDF_PAGES_KEY,
+        )]
     })
 }
 
@@ -208,14 +240,22 @@ fn pdf_page_range_from_value(value: &Value) -> SourceResult<PageRange> {
                 match dict.get(key) {
                     None => Ok(None),
                     Some(Value::Int(nr)) => Ok(Some(pdf_page_number_from_i64(*nr)?)),
-                    Some(other) => Err(vec![internal_expected(&["integer"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
+                    Some(other) => Err(vec![internal_expected(
+                        &["integer"],
+                        MessageArg::Type(typst_type_name(other).to_string()),
+                        PDF_PAGES_KEY,
+                    )]),
                 }
             };
             let start = parse_bound("from")?;
             let end = parse_bound("to")?;
             Ok(PageRange { start, end })
         }
-        other => Err(vec![internal_expected(&["integer", "dictionary"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
+        other => Err(vec![internal_expected(
+            &["integer", "dictionary"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            PDF_PAGES_KEY,
+        )]),
     }
 }
 
@@ -237,7 +277,11 @@ fn validate_pdf_pages(value: &Value) -> SourceResult<Option<PageRanges>> {
             }
             Ok(Some(PageRanges::new(ranges)))
         }
-        other => Err(vec![internal_expected(&["integer", "dictionary", "array", "none"], MessageArg::Type(typst_type_name(other).to_string()), PDF_PAGES_KEY)]),
+        other => Err(vec![internal_expected(
+            &["integer", "dictionary", "array", "none"],
+            MessageArg::Type(typst_type_name(other).to_string()),
+            PDF_PAGES_KEY,
+        )]),
     }
 }
 
@@ -251,16 +295,27 @@ fn validate_pdf_pages(value: &Value) -> SourceResult<Option<PageRanges>> {
 /// P1469).
 fn validate_pdf_standard(value: &Value) -> SourceResult<PdfStandards> {
     let Value::Array(items) = value else {
-        return Err(vec![internal_expected(&["array"], MessageArg::Type(typst_type_name(value).to_string()), PDF_STANDARD_KEY)]);
+        return Err(vec![internal_expected(
+            &["array"],
+            MessageArg::Type(typst_type_name(value).to_string()),
+            PDF_STANDARD_KEY,
+        )]);
     };
 
     let mut names = Vec::with_capacity(items.len());
     for item in items {
         let Value::Str(name) = item else {
-            return Err(vec![internal_expected(&["string"], MessageArg::Type(typst_type_name(item).to_string()), PDF_STANDARD_KEY)]);
+            return Err(vec![internal_expected(
+                &["string"],
+                MessageArg::Type(typst_type_name(item).to_string()),
+                PDF_STANDARD_KEY,
+            )]);
         };
         let Some(standard) = pdf_standard_from_name(name.as_str()) else {
-            return Err(vec![internal_key(MessageKey::InternalPdfStandardUnrecognized, PDF_STANDARD_KEY)]);
+            return Err(vec![internal_key(
+                MessageKey::InternalPdfStandardUnrecognized,
+                PDF_STANDARD_KEY,
+            )]);
         };
         names.push(standard);
     }
@@ -468,7 +523,9 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
+        assert!(errors[0]
+            .described()
+            .contains("InternalOptionExpected(boolean, integer"));
     }
 
     #[test]
@@ -499,7 +556,9 @@ mod tests {
 
         let invalid = html_pretty(Content::Empty, Value::Int(1));
         let errors = collect_document_format_options(&invalid).unwrap_err();
-        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
+        assert!(errors[0]
+            .described()
+            .contains("InternalOptionExpected(boolean, integer"));
         assert!(errors[0].described().contains(HTML_PRETTY_KEY));
     }
 
@@ -627,7 +686,9 @@ mod tests {
 
         let errors = collect_document_format_options(&content).unwrap_err();
 
-        assert!(errors[0].described().contains("InternalOptionExpected(boolean, integer"));
+        assert!(errors[0]
+            .described()
+            .contains("InternalOptionExpected(boolean, integer"));
         assert!(errors[0].described().contains(PDF_PRETTY_KEY));
     }
 
@@ -1118,7 +1179,8 @@ mod tests {
 
         assert!(errors[0].described().contains(PDF_STANDARD_KEY), "{errors:?}");
         assert!(
-            errors[0].described().contains("integer") || errors[0].described().contains("string"),
+            errors[0].described().contains("integer")
+                || errors[0].described().contains("string"),
             "mensagem deve nomear o tipo interno inesperado: {errors:?}"
         );
     }

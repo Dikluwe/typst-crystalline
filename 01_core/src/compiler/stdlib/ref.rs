@@ -7,13 +7,11 @@
 //! `ref(name, supplement: ?)` — referência cruzada resolvida no layout (P462).
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{arity_diags, expected_diag, found_diag, found_diags};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{
-    arity_diags, expected_diag, found_diag, found_diags,
-};
 use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -43,12 +41,8 @@ pub fn native_ref(
             ))])
         }
         Some(Value::Label(label)) => label.0.as_str().into(),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["label"], other))
-        }
-        None => {
-            return Err(arity_diags(Span::detached(), 0, &["target"]))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["label"], other)),
+        None => return Err(arity_diags(Span::detached(), 0, &["target"])),
     };
 
     let supplement = match args.named.get("supplement") {
@@ -78,7 +72,7 @@ pub fn native_ref(
             return Err(match other {
                 Value::Str(_) => vec![expected_diag(Span::detached(), accepted)],
                 other => vec![found_diag(Span::detached(), accepted, other)],
-            })
+            });
         }
     };
 

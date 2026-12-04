@@ -6,8 +6,8 @@
 //!
 //! Possui as fachadas SVG, o contexto de destinos por página e a associação de fontes de glifos. Compila pelo caminho paginado comum, conserva pretty, primeira página, identidade de fontes e Unknown nos casos sem associação comprovada.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Pipeline completo `Source` → string SVG (primeira página).
 pub fn compile_to_svg_string(
@@ -163,32 +163,49 @@ pub fn compile_to_svg_output_files(
         &mut timings,
     );
     let result = document.and_then(|document| {
-        let selected: Vec<_> = document.pages.iter().enumerate().filter(|(index, _)| {
-            pages_override.as_ref().is_none_or(|pages| {
-                pages.includes_page(std::num::NonZeroUsize::new(index + 1).unwrap())
+        let selected: Vec<_> = document
+            .pages
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| {
+                pages_override.as_ref().is_none_or(|pages| {
+                    pages.includes_page(std::num::NonZeroUsize::new(index + 1).unwrap())
+                })
             })
-        }).collect();
+            .collect();
         let indexable = page_template(output, selected.len())?;
-        if selected.is_empty() { return Ok(Vec::new()); }
-        let fonts = resolve_export_fonts(&document, world).map_err(|error| vec![error])?;
+        if selected.is_empty() {
+            return Ok(Vec::new());
+        }
+        let fonts =
+            resolve_export_fonts(&document, world).map_err(|error| vec![error])?;
         let options = crate::export::SvgOptions {
             pretty: resolve_svg_pretty(pretty_override, &document),
             ..Default::default()
         };
         let start = Instant::now();
         let total = document.pages.len();
-        let outputs = selected.into_iter().map(|(index, page)| {
-            let physical = index + 1;
-            let destination = page_destination(output, indexable, physical, total);
-            let destinations = svg_destination_context_for_page(&document, physical);
-            let glyph_fonts = svg_glyph_font_context_for_page(page, world);
-            let svg = if fonts.is_empty() {
-                export_svg_with_context(page, &options, &destinations)
-            } else {
-                export_svg_with_fonts_and_contexts(page, &options, &fonts, &destinations, &glyph_fonts)
-            };
-            (destination, svg.into_bytes())
-        }).collect();
+        let outputs = selected
+            .into_iter()
+            .map(|(index, page)| {
+                let physical = index + 1;
+                let destination = page_destination(output, indexable, physical, total);
+                let destinations = svg_destination_context_for_page(&document, physical);
+                let glyph_fonts = svg_glyph_font_context_for_page(page, world);
+                let svg = if fonts.is_empty() {
+                    export_svg_with_context(page, &options, &destinations)
+                } else {
+                    export_svg_with_fonts_and_contexts(
+                        page,
+                        &options,
+                        &fonts,
+                        &destinations,
+                        &glyph_fonts,
+                    )
+                };
+                (destination, svg.into_bytes())
+            })
+            .collect();
         timings.render_ms = duration_ms(start.elapsed());
         Ok(outputs)
     });
@@ -318,8 +335,8 @@ mod p1462_tests {
 
 #[cfg(test)]
 mod remaining_svg_output_tests {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
     use std::num::NonZeroUsize;
     use std::path::Path;
     use typst_core::entities::document_format_options::{PageRange, PageRanges};
@@ -371,7 +388,8 @@ mod remaining_svg_output_tests {
             ("out-{t}.svg", "CannotExportMultipleImagesWithoutTemplate({p}, {0p})"),
             ("-", "CannotExportMultipleImagesToStdout"),
         ] {
-            let errors = outputs(path, None).expect_err("multiple outputs need a valid destination");
+            let errors = outputs(path, None)
+                .expect_err("multiple outputs need a valid destination");
             assert_eq!(errors.len(), 1);
             assert_eq!(errors[0].described(), message);
         }

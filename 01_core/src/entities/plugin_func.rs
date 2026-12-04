@@ -414,7 +414,10 @@ mod tests {
                 return Err(PluginError::external(self.tag));
             }
             if name == "identity_missing" {
-                return Err(PluginError::external(format!("{} missing export", self.tag)));
+                return Err(PluginError::external(format!(
+                    "{} missing export",
+                    self.tag
+                )));
             }
             let mut out = format!("{}:{}:", self.tag, module.0).into_bytes();
             for arg in args {
@@ -434,7 +437,10 @@ mod tests {
                 return Err(PluginError::external(self.tag));
             }
             if name == "identity_missing" {
-                return Err(PluginError::external(format!("{} missing export", self.tag)));
+                return Err(PluginError::external(format!(
+                    "{} missing export",
+                    self.tag
+                )));
             }
             Ok(PluginModuleId(module.0 + 100))
         }

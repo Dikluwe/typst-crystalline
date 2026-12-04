@@ -10,11 +10,11 @@
 //! Extraído de `stdlib/structural.rs` no P847 (um ficheiro, um prompt).
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diags, key_diags};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{found_diags, key_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };

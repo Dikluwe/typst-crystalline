@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/plugin_func` — callable PluginFunc and memoization
-Hash do Código: f73051ae
+Hash do Código: c5d79e29
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/plugin_func.rs`

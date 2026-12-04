@@ -26,7 +26,10 @@ fn version_required(args: &mut Args, name: &str) -> SourceResult<ArgOccurrence> 
     if let Some(arg) = occurrences.iter().find(|arg| arg.name.as_deref() == Some(name)) {
         return Err(vec![SourceDiagnostic::error(
             version_anchor(arg.span, args.span),
-            Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.into())]),
+            Message::new(
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name(name.into())],
+            ),
         )
         .with_hint(Message::new(
             MessageKey::TryRemovingName,
@@ -136,7 +139,12 @@ pub(crate) fn dispatch_version_method(
 
 /// `unexpected argument: {name}` for the first named argument.
 fn named_error(args: &Args) -> SourceResult<Value> {
-    let name = args.named.keys().next().map(|name| name.to_string()).unwrap_or_default();
+    let name = args
+        .named
+        .keys()
+        .next()
+        .map(|name| name.to_string())
+        .unwrap_or_default();
     fail(
         Span::detached(),
         MessageKey::UnexpectedNamedArgument,
@@ -211,12 +219,11 @@ pub fn native_version(
         args.items.iter().collect()
     };
 
-    let accepted: &[&str] =
-        if matches!(args.items.as_slice(), [Value::Array(_)]) {
-            &["integer"]
-        } else {
-            &["integer", "array"]
-        };
+    let accepted: &[&str] = if matches!(args.items.as_slice(), [Value::Array(_)]) {
+        &["integer"]
+    } else {
+        &["integer", "array"]
+    };
     let mut components = Vec::with_capacity(components_values.len());
     for v in components_values.iter() {
         components.push(as_nonneg_int(v, accepted)?);
@@ -244,16 +251,17 @@ mod tests {
         }
         for (expression, message) in [
             ("version.at(version())", "MissingArgument(index)"),
-            (
-                "version.at(version(),-1)",
-                "VersionComponentOutOfBounds(-1, 0)",
-            ),
+            ("version.at(version(),-1)", "VersionComponentOutOfBounds(-1, 0)"),
             ("version.at(version(1),index:0)", "PositionalNamed(index)"),
             ("version(1).at(0,other:1)", "UnexpectedNamedArgument(other)"),
             ("version.at(version(1),0.0)", "ExpectedFound(integer, float)"),
         ] {
             let (result, _) = eval_expression(&world, expression);
-            assert_eq!(crate::compiler::stdlib::calc::described(&result.unwrap_err()[0]), message, "{expression}");
+            assert_eq!(
+                crate::compiler::stdlib::calc::described(&result.unwrap_err()[0]),
+                message,
+                "{expression}"
+            );
         }
     }
 

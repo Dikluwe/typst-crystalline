@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/curve
-Hash do Código: 2aff5843
+Hash do Código: 12ff25f3
 
 ## Ownership and evidence
 

@@ -1,5 +1,5 @@
 # L0 — core/entities/syntax_node
-Hash do Código: 86774db8
+Hash do Código: b78bbef6
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node.rs`

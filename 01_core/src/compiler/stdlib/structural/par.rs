@@ -12,12 +12,15 @@
 
 use crate::compiler::eval::rules::expected_length_error;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_arg_diag,
+    unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::source_result::{MessageKey, SourceResult};
-use crate::compiler::stdlib::{expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -49,7 +52,7 @@ pub fn native_parbreak(
     }
 
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
 
     Ok(Value::Content(Content::Parbreak))
@@ -116,9 +119,7 @@ pub fn native_par(
                     Value::Bool(_) => {
                         styles = styles.push_custom("par.justify", value.clone())
                     }
-                    other => {
-                        return Err(vec![found_diag(span, &["boolean"], other)])
-                    }
+                    other => return Err(vec![found_diag(span, &["boolean"], other)]),
                 }
             }
             "linebreaks" => {
@@ -137,9 +138,7 @@ pub fn native_par(
                     Value::Auto => {}
                     Value::Str(name)
                         if matches!(name.as_str(), "simple" | "optimized") => {}
-                    Value::Str(_) => {
-                        return Err(vec![expected_diag(span, &expected)])
-                    }
+                    Value::Str(_) => return Err(vec![expected_diag(span, &expected)]),
                     other => return Err(vec![found_diag(span, &expected, other)]),
                 }
                 styles = styles.push_custom("par.linebreaks", value.clone());
@@ -171,9 +170,7 @@ pub fn native_par(
                 }
             }
             "first-line-indent" | "justification-limits" => {}
-            other => {
-                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
-            }
+            other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
 
@@ -302,6 +299,9 @@ mod v16_paragraph_spacing_tests {
     fn v16_paragraph_spacing_body_error_precedes_option_error() {
         let mut args = Args::positional(vec![Value::Bool(true)]);
         args.named.insert("spacing".into(), Value::None);
-        assert!(crate::entities::source_result::described(&invoke(&args).unwrap_err()[0]).starts_with("ExpectedFound(content"));
+        assert!(crate::entities::source_result::described(
+            &invoke(&args).unwrap_err()[0]
+        )
+        .starts_with("ExpectedFound(content"));
     }
 }

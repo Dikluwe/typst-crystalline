@@ -1,5 +1,5 @@
 # L0 — stdlib/label
-Hash do Código: 68a30748
+Hash do Código: 6914967e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/label.rs`

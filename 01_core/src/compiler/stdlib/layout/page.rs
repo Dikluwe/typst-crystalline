@@ -26,28 +26,121 @@ const MARGIN_KEYS: [&str; 9] =
 
 /// The paper sizes the language knows, in its order.
 const PAPER_NAMES: [&str; 107] = [
-    "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "iso-b1",
-    "iso-b2", "iso-b3", "iso-b4", "iso-b5", "iso-b6", "iso-b7", "iso-b8", "iso-c3", "iso-c4",
-    "iso-c5", "iso-c6", "iso-c7", "iso-c8", "din-d3", "din-d4", "din-d5", "din-d6", "din-d7",
-    "din-d8", "sis-g5", "sis-e5", "ansi-a", "ansi-b", "ansi-c", "ansi-d", "ansi-e", "arch-a",
-    "arch-b", "arch-c", "arch-d", "arch-e1", "arch-e", "jis-b0", "jis-b1", "jis-b2", "jis-b3",
-    "jis-b4", "jis-b5", "jis-b6", "jis-b7", "jis-b8", "jis-b9", "jis-b10", "jis-b11", "sac-d0",
-    "sac-d1", "sac-d2", "sac-d3", "sac-d4", "sac-d5", "sac-d6", "iso-id-1", "iso-id-2",
-    "iso-id-3", "asia-f4", "jp-shiroku-ban-4", "jp-shiroku-ban-5", "jp-shiroku-ban-6",
-    "jp-kiku-4", "jp-kiku-5", "jp-business-card", "cn-business-card", "eu-business-card",
-    "fr-tellière", "fr-couronne-écriture", "fr-couronne-édition", "fr-raisin", "fr-carré",
-    "fr-jésus", "uk-brief", "uk-draft", "uk-foolscap", "uk-quarto", "uk-crown", "uk-book-a",
-    "uk-book-b", "us-letter", "us-legal", "us-tabloid", "us-executive", "us-foolscap-folio",
-    "us-statement", "us-ledger", "us-oficio", "us-gov-letter", "us-gov-legal",
-    "us-business-card", "us-digest", "us-trade", "newspaper-compact", "newspaper-berliner",
-    "newspaper-broadsheet", "presentation-16-9", "presentation-4-3",
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
+    "a7",
+    "a8",
+    "a9",
+    "a10",
+    "a11",
+    "iso-b1",
+    "iso-b2",
+    "iso-b3",
+    "iso-b4",
+    "iso-b5",
+    "iso-b6",
+    "iso-b7",
+    "iso-b8",
+    "iso-c3",
+    "iso-c4",
+    "iso-c5",
+    "iso-c6",
+    "iso-c7",
+    "iso-c8",
+    "din-d3",
+    "din-d4",
+    "din-d5",
+    "din-d6",
+    "din-d7",
+    "din-d8",
+    "sis-g5",
+    "sis-e5",
+    "ansi-a",
+    "ansi-b",
+    "ansi-c",
+    "ansi-d",
+    "ansi-e",
+    "arch-a",
+    "arch-b",
+    "arch-c",
+    "arch-d",
+    "arch-e1",
+    "arch-e",
+    "jis-b0",
+    "jis-b1",
+    "jis-b2",
+    "jis-b3",
+    "jis-b4",
+    "jis-b5",
+    "jis-b6",
+    "jis-b7",
+    "jis-b8",
+    "jis-b9",
+    "jis-b10",
+    "jis-b11",
+    "sac-d0",
+    "sac-d1",
+    "sac-d2",
+    "sac-d3",
+    "sac-d4",
+    "sac-d5",
+    "sac-d6",
+    "iso-id-1",
+    "iso-id-2",
+    "iso-id-3",
+    "asia-f4",
+    "jp-shiroku-ban-4",
+    "jp-shiroku-ban-5",
+    "jp-shiroku-ban-6",
+    "jp-kiku-4",
+    "jp-kiku-5",
+    "jp-business-card",
+    "cn-business-card",
+    "eu-business-card",
+    "fr-tellière",
+    "fr-couronne-écriture",
+    "fr-couronne-édition",
+    "fr-raisin",
+    "fr-carré",
+    "fr-jésus",
+    "uk-brief",
+    "uk-draft",
+    "uk-foolscap",
+    "uk-quarto",
+    "uk-crown",
+    "uk-book-a",
+    "uk-book-b",
+    "us-letter",
+    "us-legal",
+    "us-tabloid",
+    "us-executive",
+    "us-foolscap-folio",
+    "us-statement",
+    "us-ledger",
+    "us-oficio",
+    "us-gov-letter",
+    "us-gov-legal",
+    "us-business-card",
+    "us-digest",
+    "us-trade",
+    "newspaper-compact",
+    "newspaper-berliner",
+    "newspaper-broadsheet",
+    "presentation-16-9",
+    "presentation-4-3",
 ];
 
 /// The language's error for a paper that is not a known size: ``expected
 /// "a0", ..., or "presentation-4-3"``, followed by `found {type}` for a value
 /// that is not a string.
 fn paper_error(span: Span, found: Option<&Value>) -> Vec<SourceDiagnostic> {
-    let accepted = MessageArg::Types(PAPER_NAMES.iter().map(|name| format!("{name:?}")).collect());
+    let accepted =
+        MessageArg::Types(PAPER_NAMES.iter().map(|name| format!("{name:?}")).collect());
     match found {
         None => key_diags(span, MessageKey::Expected, vec![accepted]),
         Some(value) => key_diags(
@@ -132,9 +225,9 @@ pub fn native_page(
     };
 
     let named_paper = match args.named.get("paper") {
-        Some(Value::Str(name)) => Some(
-            Paper::from_name(name).ok_or_else(|| paper_error(args.span, None))?,
-        ),
+        Some(Value::Str(name)) => {
+            Some(Paper::from_name(name).ok_or_else(|| paper_error(args.span, None))?)
+        }
         Some(other) => return Err(paper_error(args.span, Some(other))),
         None => None,
     };
@@ -199,7 +292,11 @@ pub fn native_page(
             let logical = dict.get("inside").is_some() || dict.get("outside").is_some();
             let physical = dict.get("left").is_some() || dict.get("right").is_some();
             if logical && physical {
-                return Err(key_diags(args.span, MessageKey::InsideOutsideExclusive, vec![]));
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::InsideOutsideExclusive,
+                    vec![],
+                ));
             }
             let field = |key: &str| -> SourceResult<Option<f64>> {
                 dict.get(key).map(&absolute).transpose().map(Option::flatten)
@@ -252,7 +349,11 @@ pub fn native_page(
             let logical = dict.get("inside").is_some() || dict.get("outside").is_some();
             let physical = dict.get("left").is_some() || dict.get("right").is_some();
             if logical && physical {
-                return Err(key_diags(args.span, MessageKey::InsideOutsideExclusive, vec![]));
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::InsideOutsideExclusive,
+                    vec![],
+                ));
             }
             let field = |key: &str| -> SourceResult<Option<Rel<Length>>> {
                 dict.get(key).map(&rel).transpose()
@@ -374,7 +475,9 @@ pub fn native_page(
                 vertical,
             })
         }
-        Some(other) => return Err(vec![page_type_error(args.span, &["alignment"], other)]),
+        Some(other) => {
+            return Err(vec![page_type_error(args.span, &["alignment"], other)])
+        }
         None => None,
     };
     let marginal = |name: &str| -> SourceResult<Option<PageMarginal>> {

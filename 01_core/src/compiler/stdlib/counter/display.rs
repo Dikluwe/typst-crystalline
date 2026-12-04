@@ -18,10 +18,10 @@ pub(super) fn render(
 ) -> SourceResult<Value> {
     ctx.mark_filtered_counter_read(&counter.key);
     let requested = args.named.get("at").unwrap_or(&Value::Auto);
-    if matches!(requested, Value::Auto) {
-        if !ctx.in_context || ctx.current_location.is_none() {
-            return Err(context_required(span));
-        }
+    if matches!(requested, Value::Auto)
+        && (!ctx.in_context || ctx.current_location.is_none())
+    {
+        return Err(context_required(span));
     }
     let location = match resolve_counter_location(requested, ctx, span)? {
         Value::Location(location) => location,
@@ -333,10 +333,7 @@ mod batch_f_tests {
                 Span::detached(),
             )
             .unwrap_err();
-            assert_eq!(
-                Some(errors[0].message.key),
-                Some(MessageKey::ContextRequired)
-            );
+            assert_eq!(Some(errors[0].message.key), Some(MessageKey::ContextRequired));
         });
     }
 }

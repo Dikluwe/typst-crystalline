@@ -1890,7 +1890,10 @@ mod change_aware_tests {
             if let Content::Text(text) = node {
                 seen.push(text.to_string());
                 if text.as_str() == "b" {
-                    return Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::external("stop"))]);
+                    return Err(vec![SourceDiagnostic::error(
+                        Span::detached(),
+                        crate::entities::source_result::Message::external("stop"),
+                    )]);
                 }
             }
             Ok(None)

@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/csv
-Hash do Código: deace2a1
+Hash do Código: 35fc597a
 
 ## Ownership and evidence
 

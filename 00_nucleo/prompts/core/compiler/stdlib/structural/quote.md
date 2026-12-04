@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/quote
-Hash do Código: 28949d0d
+Hash do Código: e3054031
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/quote.rs`

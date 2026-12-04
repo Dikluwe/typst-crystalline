@@ -420,7 +420,9 @@ mod locatable_elements_parity_tests {
     use crate::entities::selector::Selector;
     use crate::entities::source::Source;
     use crate::entities::value::Value;
-    use crate::entities::world_types::{Bytes, Datetime, FileError, FileResult, Font, Library};
+    use crate::entities::world_types::{
+        Bytes, Datetime, FileError, FileResult, Font, Library,
+    };
     use std::num::NonZeroU16;
 
     type Native = fn(
@@ -455,7 +457,10 @@ mod locatable_elements_parity_tests {
         fn font(&self, _: usize) -> Option<Font> {
             None
         }
-        fn today(&self, _: Option<crate::entities::duration::Duration>) -> Option<Datetime> {
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
             None
         }
     }
@@ -469,8 +474,10 @@ mod locatable_elements_parity_tests {
             source: Source::new(id, text.to_string()).expect("valid Source test fixture"),
         };
         let module = eval_for_test(&doc, &doc.source).expect("valid document fixture");
-        let content =
-            module.introspection_content().or_else(|| module.content()).expect("content");
+        let content = module
+            .introspection_content()
+            .or_else(|| module.content())
+            .expect("content");
         crate::compiler::introspect::introspect_with_introspector(content)
     }
 
@@ -552,7 +559,8 @@ mod locatable_elements_parity_tests {
                 "{content:?}"
             );
         }
-        let plain = Content::styled(Content::text("x"), crate::entities::style::Styles::new());
+        let plain =
+            Content::styled(Content::text("x"), crate::entities::style::Styles::new());
         assert!(!is_locatable(&plain));
         assert!(extract_payload(&plain).is_none());
     }
@@ -593,15 +601,33 @@ mod locatable_elements_parity_tests {
         assert_eq!(bodies, ["s", "t"], "the term of a term list is its own strong");
         // Vanilla order of the same union (measured with the pinned oracle).
         let names = [
-            "title", "heading", "emph", "strong", "link", "underline", "highlight", "raw",
-            "list", "enum", "terms", "strong", "quote", "figure.caption", "ref", "footnote",
-            "footnote.entry", "divider",
+            "title",
+            "heading",
+            "emph",
+            "strong",
+            "link",
+            "underline",
+            "highlight",
+            "raw",
+            "list",
+            "enum",
+            "terms",
+            "strong",
+            "quote",
+            "figure.caption",
+            "ref",
+            "footnote",
+            "footnote.entry",
+            "divider",
         ];
         let union = Selector::Or(
             table()
                 .into_iter()
                 .filter(|(name, ..)| {
-                    !matches!(*name, "figure" | "metadata" | "table" | "overline" | "strike")
+                    !matches!(
+                        *name,
+                        "figure" | "metadata" | "table" | "overline" | "strike"
+                    )
                 })
                 .map(|(name, call, _)| select(name, call))
                 .collect(),
@@ -620,7 +646,10 @@ mod locatable_elements_parity_tests {
             "- a\n- b\n\n- c\n\n- d\n  - n1\n  - n2\n- e\n\npara\n\n- f\n#block[\n- g\n- h\n]\n+ x\n+ y\n\n+ z\ntext\n+ w\n/ t1: d1\n/ t2: d2\n",
         );
         let sizes = |name, call| -> Vec<usize> {
-            found(&intr, name, call).into_iter().map(|at| children(&intr, at)).collect()
+            found(&intr, name, call)
+                .into_iter()
+                .map(|at| children(&intr, at))
+                .collect()
         };
         assert_eq!(sizes("list", std_::native_list), [5, 2, 1, 2]);
         assert_eq!(sizes("enum", std_::native_enum), [3, 1]);

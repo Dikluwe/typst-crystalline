@@ -201,7 +201,13 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let width = layouter.last_sub_frame_flow_width.min(fill);
     if !fill.is_finite() || !height.is_finite() {
         layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::RepeatUnbounded, vec![])),
+            crate::entities::source_result::SourceDiagnostic::error(
+                span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::RepeatUnbounded,
+                    vec![],
+                ),
+            ),
         );
         return;
     }
@@ -705,7 +711,8 @@ mod nested_inline_repeat_tests {
             locator::Locator,
         };
         let location = Locator::new().next();
-        let shape = Content::Shape(std::sync::Arc::new(ShapeElem { extra: Default::default(),
+        let shape = Content::Shape(std::sync::Arc::new(ShapeElem {
+            extra: Default::default(),
             origin: ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,

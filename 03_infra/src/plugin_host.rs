@@ -97,8 +97,8 @@ impl WasmiPluginHost {
     /// vanilla; ver L0 "inferência marcada").
     fn lookup(&self, module: PluginModuleId) -> Result<Arc<PluginEntry>, PluginError> {
         let map = self.modules.lock().expect("modules lock");
-        map.get(&module)
-            .cloned()
-            .ok_or_else(|| PluginError::new(Message::plain(MessageKey::PluginModuleNotFound)))
+        map.get(&module).cloned().ok_or_else(|| {
+            PluginError::new(Message::plain(MessageKey::PluginModuleNotFound))
+        })
     }
 }

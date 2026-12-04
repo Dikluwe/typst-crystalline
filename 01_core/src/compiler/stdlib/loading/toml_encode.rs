@@ -121,9 +121,6 @@ mod tests {
         else {
             panic!("keyed diagnostics expected")
         };
-        assert_eq!(
-            diagnostics[0].message.key,
-            MessageKey::UnsupportedNone
-        );
+        assert_eq!(diagnostics[0].message.key, MessageKey::UnsupportedNone);
     }
 }

@@ -139,11 +139,10 @@ fn p1462_pipeline_rejects_nested_format_set_rule() {
     let (result, _) =
         compile_to_paged_document_full_error(&world, &world.source, false, &mut timings);
 
-    assert!(result.unwrap_err().iter().any(|error| {
-        error
-            .described()
-            .contains("FormatRuleInContainer")
-    }));
+    assert!(result
+        .unwrap_err()
+        .iter()
+        .any(|error| { error.described().contains("FormatRuleInContainer") }));
 }
 
 #[test]
@@ -1845,9 +1844,9 @@ fn p1468_resolve_pages_present_with_document_tagged_explicit_true_errors() {
     let errors = resolve_pdf_pages_and_tags(Some(single_page(1)), None, &options)
         .expect_err("documento pede tagged:true + pages deve falhar");
     assert!(
-        errors.iter().any(|e| e
-            .described()
-            .contains("CannotEnableTaggedPdfWithPageRange")),
+        errors
+            .iter()
+            .any(|e| e.described().contains("CannotEnableTaggedPdfWithPageRange")),
         "{errors:?}"
     );
 }
@@ -1866,19 +1865,12 @@ fn p1468_resolve_pages_present_with_auto_tagged_warns_and_disables() {
             .any(|d| d.described().contains("PageRangeDisablesPdfTagging")),
         "{diagnostics:?}"
     );
-    let hints: Vec<_> = diagnostics.iter().flat_map(|d| d.described_hints().into_iter()).collect();
-    assert!(
-        hints
-            .iter()
-            .any(|h| h.contains("ResultingPdfInaccessible")),
-        "{hints:?}"
-    );
-    assert!(
-        hints
-            .iter()
-            .any(|h| h.contains("SetPdfTaggedFalseToSilence")),
-        "{hints:?}"
-    );
+    let hints: Vec<_> = diagnostics
+        .iter()
+        .flat_map(|d| d.described_hints().into_iter())
+        .collect();
+    assert!(hints.iter().any(|h| h.contains("ResultingPdfInaccessible")), "{hints:?}");
+    assert!(hints.iter().any(|h| h.contains("SetPdfTaggedFalseToSilence")), "{hints:?}");
 }
 
 #[test]
@@ -2016,9 +2008,9 @@ fn p1468_pipeline_pages_override_with_document_tagged_true_errors_end_to_end() {
         );
     let errors = result.expect_err("documento pede tagged:true + pages CLI deve falhar");
     assert!(
-        errors.iter().any(|e| e
-            .described()
-            .contains("CannotEnableTaggedPdfWithPageRange")),
+        errors
+            .iter()
+            .any(|e| e.described().contains("CannotEnableTaggedPdfWithPageRange")),
         "{errors:?}"
     );
 }
@@ -2086,12 +2078,13 @@ fn p1469_resolve_standard_accessible_profile_with_document_tagged_explicit_false
     )
     .expect_err("perfil acessível + tagged:false documental deve falhar");
     assert!(
-        errors.iter().any(|e| e
-            .described()
-            .contains("CannotDisableTaggingForStandard")),
+        errors
+            .iter()
+            .any(|e| e.described().contains("CannotDisableTaggingForStandard")),
         "{errors:?}"
     );
-    let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
+    let hints: Vec<_> =
+        errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
     assert!(
         hints.is_empty(),
         "sem `pages` ativo, não deve haver hint de pages: {hints:?}"
@@ -2109,16 +2102,15 @@ fn p1469_resolve_standard_accessible_profile_with_pages_active_errors_with_pages
     )
     .expect_err("perfil acessível + pages ativo deve falhar");
     assert!(
-        errors.iter().any(|e| e
-            .described()
-            .contains("CannotDisableTaggingForStandard")),
+        errors
+            .iter()
+            .any(|e| e.described().contains("CannotDisableTaggingForStandard")),
         "{errors:?}"
     );
-    let hints: Vec<_> = errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
+    let hints: Vec<_> =
+        errors.iter().flat_map(|e| e.described_hints().into_iter()).collect();
     assert!(
-        hints
-            .iter()
-            .any(|h| h.contains("PagesImplyTaggedFalse")),
+        hints.iter().any(|h| h.contains("PagesImplyTaggedFalse")),
         "causa raiz foi `pages`, hint deve aparecer: {hints:?}"
     );
 }
@@ -2203,8 +2195,14 @@ fn p1469_resolve_standard_new_function_with_none_standard_matches_old_resolve_pd
     assert_eq!(old_pages, new_pages);
     assert_eq!(old_tags, new_tags);
     assert_eq!(
-        old_diagnostics.iter().map(|d| d.described().clone()).collect::<Vec<_>>(),
-        new_diagnostics.iter().map(|d| d.described().clone()).collect::<Vec<_>>(),
+        old_diagnostics
+            .iter()
+            .map(|d| d.described().clone())
+            .collect::<Vec<_>>(),
+        new_diagnostics
+            .iter()
+            .map(|d| d.described().clone())
+            .collect::<Vec<_>>(),
     );
     assert_eq!(standards_final, PdfStandards::default());
 }
@@ -2741,7 +2739,7 @@ fn infra_axis_gate_unknown_axis_preserves_bytes() {
     if !variable_font_instancer_available() {
         let error = resolve_export_fonts(&doc_for(*b"wght", 700.0), &world)
             .expect_err("matching axes still require an instancer");
-        assert!(error.described().contains("Python/fontTools"));
+        assert!(error.described().starts_with("VariableFontRequiresInstancing("));
     }
 }
 
@@ -3304,7 +3302,10 @@ fn expression_source_identity_document_program_runs_once() {
             &self,
             file: FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
+        ) -> Result<
+            typst_core::entities::path::RootedPath,
+            typst_core::entities::source_result::Message,
+        > {
             assert_eq!(file, self.main());
             Ok(typst_core::entities::path::RootedPath::new(
                 typst_core::entities::path::VirtualRoot::Project,
@@ -3933,10 +3934,7 @@ See @header."#,
     let errors = compile_query_context(&world, &world.source).0.unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     for error in errors {
-        assert_eq!(
-            error.described(),
-            "LabelOccursMultiple(header)"
-        );
+        assert_eq!(error.described(), "LabelOccursMultiple(header)");
         assert_eq!(error.span.id(), Some(world.source.id()));
     }
 }
@@ -3986,7 +3984,9 @@ BODY"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     let errors = result.expect_err("actual requested header must preserve its panic");
     assert!(
-        errors.iter().any(|error| error.described().contains("RUNNING_FAILURE")),
+        errors
+            .iter()
+            .any(|error| error.described().contains("RUNNING_FAILURE")),
         "{errors:?}"
     );
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -4632,8 +4632,12 @@ fn remaining_html_compile(
     let source = world.source(world.main()).unwrap();
     let mut features = Features::empty();
     features.enable(Feature::Html);
-    let (result, warnings) =
-        compile_to_html_string_with_features_and_serialization(&world, &source, features, crate::export::HtmlSerializationMode::Crystalline);
+    let (result, warnings) = compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        features,
+        crate::export::HtmlSerializationMode::Crystalline,
+    );
     (result, warnings, source)
 }
 
@@ -4712,10 +4716,7 @@ fn remaining_html_page_container_error(text: &str) {
     let errors =
         result.expect_err("a reached page setting inside a container must be refused");
     assert_eq!(errors.len(), 1, "{errors:?}");
-    assert_eq!(
-        errors[0].described(),
-        "PageConfigInContainer"
-    );
+    assert_eq!(errors[0].described(), "PageConfigInContainer");
     let start = text.find("set page(").unwrap();
     let end = text[start..].find('\n').map(|n| start + n).unwrap();
     assert_eq!(source.span_byte_range(errors[0].span), Some(start..end));
@@ -4757,16 +4758,10 @@ fn remaining_html_reused_heading_warning_keeps_first_source_once() {
         source.span_byte_range(headings[0].span),
         Some(start..start + "heading(level:6)[DEEP]".len())
     );
-    assert_eq!(
-        headings[0].described(),
-        "HeadingTransformedToDiv(6, 7)"
-    );
+    assert_eq!(headings[0].described(), "HeadingTransformedToDiv(6, 7)");
     assert_eq!(headings[0].described_hints().len(), 2);
     assert_eq!(headings[0].described_hints()[0], "HtmlOnlySupportsH1ToH6(7)");
-    assert_eq!(
-        headings[0].described_hints()[1],
-        "RestructureDeepHeadings"
-    );
+    assert_eq!(headings[0].described_hints()[1], "RestructureDeepHeadings");
 }
 
 #[test]
@@ -5052,9 +5047,7 @@ fn issue_8935_distinct_note_declarations_still_reject_duplicate_labels() {
             .0
             .expect_err("two actual source notes are still ambiguous");
     assert!(
-        errors
-            .iter()
-            .any(|e| e.described() == "LabelOccursMultiple(same)"),
+        errors.iter().any(|e| e.described() == "LabelOccursMultiple(same)"),
         "{errors:?}"
     );
 }
@@ -5655,9 +5648,7 @@ fn subtree_pdf_session_keeps_asset_guard_after_hit() {
         compile_pdf_in_session(&world, &world.source, options(), &session);
     let errors = result.unwrap_err();
     assert!(
-        errors
-            .iter()
-            .any(|e| e.described() == "AssetsOnlyInBundleTarget"),
+        errors.iter().any(|e| e.described() == "AssetsOnlyInBundleTarget"),
         "{errors:?}"
     );
     assert!(session.evaluation.stats().0 > 0);
@@ -6071,7 +6062,10 @@ fn lab_legacy_certificate_preserves_changing_world_reads() {
             &self,
             id: FileId,
             path: &str,
-        ) -> Result<typst_core::entities::path::RootedPath, typst_core::entities::source_result::Message> {
+        ) -> Result<
+            typst_core::entities::path::RootedPath,
+            typst_core::entities::source_result::Message,
+        > {
             self.base.resolve_path(id, path)
         }
         fn read_path(

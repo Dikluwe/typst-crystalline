@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_substitution
-Hash do Código: 70209682
+Hash do Código: 5bf37a61
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_substitution.rs`

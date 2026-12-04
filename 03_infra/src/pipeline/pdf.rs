@@ -6,8 +6,8 @@
 //!
 //! Possui todas as fachadas PDF, os resolvedores documentais e o dispatch font-aware. Conserva os wrappers de compatibilidade, DocumentID, StreamMode, tagged, pretty, pages, standard, diagnósticos UA-1, attachments e oráculo. Recebe o documento paginado pelo owner próprio.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Pipeline completo `Source` → bytes PDF.
 ///
@@ -247,8 +247,7 @@ pub(super) fn resolve_pdf_pages_tags_and_standards(
                 ),
             );
             if caused_by_pages {
-                diag = diag
-                    .with_hint(Message::plain(MessageKey::PagesImplyTaggedFalse));
+                diag = diag.with_hint(Message::plain(MessageKey::PagesImplyTaggedFalse));
             }
             return Err(vec![diag]);
         }
@@ -313,8 +312,11 @@ pub(super) fn require_ua1_image_alt(
     }
     if doc.pages.iter().any(|page| missing(&page.items)) {
         Some(
-            SourceDiagnostic::error(Span::detached(), Message::plain(MessageKey::PdfUa1MissingAltText))
-                .with_hint(Message::plain(MessageKey::AddAltTextHint)),
+            SourceDiagnostic::error(
+                Span::detached(),
+                Message::plain(MessageKey::PdfUa1MissingAltText),
+            )
+            .with_hint(Message::plain(MessageKey::AddAltTextHint)),
         )
     } else {
         None

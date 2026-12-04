@@ -224,7 +224,13 @@ mod tests {
 
     fn error_contains(text: &str, message: &str) {
         let errors = run(text).0.expect_err("source must fail at measured operation");
-        assert!(errors.iter().any(|error| crate::entities::source_result::described(error).contains(message)), "{errors:?}");
+        assert!(
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(message)),
+            "{errors:?}"
+        );
     }
 
     fn error_origin(text: &str, token: &str, message: &str) {
@@ -233,7 +239,9 @@ mod tests {
             .expect_err("measured argument error");
         let error = errors
             .iter()
-            .find(|error| crate::entities::source_result::described(error).contains(message))
+            .find(|error| {
+                crate::entities::source_result::described(error).contains(message)
+            })
             .unwrap_or_else(|| panic!("causal argument error missing: {errors:?}"));
         let start = text.find(token).unwrap();
         assert_eq!(
@@ -411,7 +419,10 @@ mod tests {
             super::super::tests::eval_for_test(&world, &world.source).unwrap_err();
         let error = errors
             .iter()
-            .find(|x| crate::entities::source_result::described(x).contains("ExpectedFound(boolean"))
+            .find(|x| {
+                crate::entities::source_result::described(x)
+                    .contains("ExpectedFound(boolean")
+            })
             .unwrap_or_else(|| panic!("native alias error missing: {errors:?}"));
         let start = text.find("assert").unwrap();
         assert_eq!(world.source.span_byte_range(error.span), Some(start..start + 6));
@@ -435,8 +446,7 @@ mod tests {
         assert_eq!(
             warnings
                 .iter()
-                .filter(|x| x.described()
-                    == "ReturnDiscardsContent")
+                .filter(|x| x.described() == "ReturnDiscardsContent")
                 .count(),
             1
         );

@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/array_predicate — Array predicates and ordering
-Hash do Código: f23d708f
+Hash do Código: df967402
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/array_predicate.rs`

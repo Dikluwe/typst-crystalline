@@ -1,5 +1,5 @@
 # L0 — wiring/info
-Hash do Código: 08b25071
+Hash do Código: 70ec3778
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/info.rs`

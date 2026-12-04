@@ -155,7 +155,11 @@ fn eval_expr_inner(
                     .features
                     .contains(crate::entities::compiler_features::Feature::Bundle)
                 {
-                    return Err(vec![variable_feature_diag(ident.span(), "asset", "bundle")]);
+                    return Err(vec![variable_feature_diag(
+                        ident.span(),
+                        "asset",
+                        "bundle",
+                    )]);
                 }
             }
             if name == "html"
@@ -420,7 +424,9 @@ fn eval_expr_inner(
                             }
                             output =
                                 operators::join(tail.prefix, Value::Content(content))
-                                    .map_err(|message| message_diags(tail.span, message))?;
+                                    .map_err(|message| {
+                                        message_diags(tail.span, message)
+                                    })?;
                         }
                         CodeTail::Whole { prefix, span, recipe } => {
                             warn_discarded_output(&output, ctx, &mut local_engine);
@@ -1199,16 +1205,19 @@ mod v16_c_effect_tests {
         let (result, sink) =
             super::super::tests::eval_for_test_keep_sink(&world, &world.source);
         let errors = result.expect_err("return outside a function must remain invalid");
-        assert!(errors.iter().any(|e| e.described().contains("CannotReturnOutsideFunction")));
+        assert!(errors
+            .iter()
+            .any(|e| e.described().contains("CannotReturnOutsideFunction")));
         sink.into_diagnostics()
             .into_iter()
-            .find(|d| {
-                d.described() == "ReturnDiscardsContent"
-            })
+            .find(|d| d.described() == "ReturnDiscardsContent")
             .expect("discarded-content warning must coexist with the return error")
     }
     fn has_update_hint(warning: &SourceDiagnostic) -> bool {
-        warning.described_hints().iter().any(|h| h == "StateCounterUpdatesNeedDocument")
+        warning
+            .described_hints()
+            .iter()
+            .any(|h| h == "StateCounterUpdatesNeedDocument")
     }
     #[test]
     fn v16_c_update_hint_follows_content_block() {
@@ -1230,10 +1239,7 @@ mod v16_c_effect_tests {
         let hidden = warning("#{ context { panic(\"EXECUTED\"); state(\"k\",0).update(1) }; return \"x\" }");
         assert!(!has_update_hint(&hidden));
         assert_eq!(hidden.described_hints().len(), 1);
-        assert_eq!(
-            hidden.described_hints()[0],
-            "TryOmitReturn"
-        );
+        assert_eq!(hidden.described_hints()[0], "TryOmitReturn");
     }
     #[test]
     fn v16_c_update_hint_inspects_metadata_content_and_arrays() {

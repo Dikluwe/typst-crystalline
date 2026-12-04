@@ -799,7 +799,7 @@ mod readiness_math_input_tests {
             .expect_err("content is not a relative length");
         assert!(errors
             .iter()
-            .any(|e| crate::entities::source_result::described(&e).contains("ExpectedFound(relative length, content)")));
+            .any(|e| crate::entities::source_result::described(e).contains("ExpectedFound(relative length, content)")));
     }
 
     #[test]
@@ -821,7 +821,7 @@ mod readiness_math_input_tests {
         let errors = evaluate("#math.accent($a$,[̃])").expect_err("prose is not a Symbol");
         assert!(errors
             .iter()
-            .any(|e| crate::entities::source_result::described(&e).contains("ExpectedSingleCodepointSymbol")));
+            .any(|e| crate::entities::source_result::described(e).contains("ExpectedSingleCodepointSymbol")));
     }
     #[test]
     fn readiness_math_input_escape_callback_observes_symbol_value() {

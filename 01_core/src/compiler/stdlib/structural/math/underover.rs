@@ -7,11 +7,11 @@
 //! Comportamento de `math.underover` na camada stdlib.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -30,9 +30,7 @@ pub fn native_underover(
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "base")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "base")]),
     };
 
     // Validar named args só "under"/"over" permitidos.

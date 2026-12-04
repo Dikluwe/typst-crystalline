@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/array_access — Array access
-Hash do Código: 451a5077
+Hash do Código: 0885084f
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/array_access.rs`

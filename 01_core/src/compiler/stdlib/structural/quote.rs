@@ -11,11 +11,11 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -36,9 +36,7 @@ pub fn native_quote(
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "body")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
     let mut attribution: Option<Content> = None;
@@ -53,7 +51,11 @@ pub fn native_quote(
                     Value::Str(s) => Some(Content::text(s.as_str())),
                     Value::None => None,
                     other => {
-                        return Err(vec![found_diag(Span::detached(), &["content", "label", "none"], other)])
+                        return Err(vec![found_diag(
+                            Span::detached(),
+                            &["content", "label", "none"],
+                            other,
+                        )])
                     }
                 };
             }
@@ -66,17 +68,19 @@ pub fn native_quote(
             "quotes" => match value {
                 Value::Bool(b) => quotes = *b,
                 other => {
-                    return Err(vec![found_diag(Span::detached(), &["boolean", "auto"], other)])
+                    return Err(vec![found_diag(
+                        Span::detached(),
+                        &["boolean", "auto"],
+                        other,
+                    )])
                 }
             },
-            other => {
-                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
-            }
+            other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
 
     Ok(crate::compiler::stdlib::with_given(
-Value::Content(Content::quote(body, attribution, block, quotes)),
+        Value::Content(Content::quote(body, attribution, block, quotes)),
         "quote",
         args,
     ))

@@ -7,9 +7,9 @@
 //! Função nativa `panic`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::key_diags;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::key_diags;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::value::Value;
 

@@ -4562,14 +4562,21 @@ mod cli_options_package {
     fn short_diagnostics_follow_the_language() {
         let dir = project("short");
         for (args, env) in [
-            (&["compile", "err.typ", "o.pdf", "--diagnostic-format", "short"][..], &[][..]),
+            (
+                &["compile", "err.typ", "o.pdf", "--diagnostic-format", "short"][..],
+                &[][..],
+            ),
             (&["compile", "err.typ", "o.pdf"], &[("TYPST_DIAGNOSTIC_FORMAT", "short")]),
         ] {
             let output = run(&dir, args, env);
             assert_eq!(output.status.code(), Some(1));
-            assert_eq!(stderr(&output), "err.typ:2:2: error: cannot add integer and string\n");
+            assert_eq!(
+                stderr(&output),
+                "err.typ:2:2: error: cannot add integer and string\n"
+            );
         }
-        let output = run(&dir, &["eval", "1 + \"a\"", "--diagnostic-format", "short"], &[]);
+        let output =
+            run(&dir, &["eval", "1 + \"a\"", "--diagnostic-format", "short"], &[]);
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr(&output).ends_with(": error: cannot add integer and string\n"));
         fs::remove_dir_all(dir).unwrap();
@@ -4584,21 +4591,38 @@ mod cli_options_package {
             fs::read_to_string(dir.join("d.json")).unwrap(),
             r#"{"inputs":["dep.typ","lib.typ"],"outputs":["o.pdf"]}"#
         );
-        run(&dir, &["compile", "dep.typ", "o.pdf", "--deps", "d.d", "--deps-format", "make"], &[]);
-        assert_eq!(fs::read_to_string(dir.join("d.d")).unwrap(), "o.pdf: dep.typ lib.typ\n");
-        run(&dir, &["compile", "dep.typ", "o.pdf", "--deps", "d.z", "--deps-format", "zero"], &[]);
+        run(
+            &dir,
+            &["compile", "dep.typ", "o.pdf", "--deps", "d.d", "--deps-format", "make"],
+            &[],
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("d.d")).unwrap(),
+            "o.pdf: dep.typ lib.typ\n"
+        );
+        run(
+            &dir,
+            &["compile", "dep.typ", "o.pdf", "--deps", "d.z", "--deps-format", "zero"],
+            &[],
+        );
         assert_eq!(fs::read(dir.join("d.z")).unwrap(), b"dep.typ\0lib.typ\0");
-        let output = run(&dir, &["compile", "dep.typ", "o.pdf", "--make-deps", "m.d"], &[]);
-        assert!(stderr(&output)
-            .contains("warning: --make-deps is deprecated, use --deps and --deps-format instead"));
-        assert_eq!(fs::read_to_string(dir.join("m.d")).unwrap(), "o.pdf: dep.typ lib.typ\n");
+        let output =
+            run(&dir, &["compile", "dep.typ", "o.pdf", "--make-deps", "m.d"], &[]);
+        assert!(stderr(&output).contains(
+            "warning: --make-deps is deprecated, use --deps and --deps-format instead"
+        ));
+        assert_eq!(
+            fs::read_to_string(dir.join("m.d")).unwrap(),
+            "o.pdf: dep.typ lib.typ\n"
+        );
         let output = run(&dir, &["compile", "err.typ", "o.pdf", "--deps", "f.json"], &[]);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(
             fs::read_to_string(dir.join("f.json")).unwrap(),
             r#"{"inputs":["err.typ"],"outputs":null}"#
         );
-        let output = run(&dir, &["compile", "two.typ", "t-{p}.png", "--deps", "p.json"], &[]);
+        let output =
+            run(&dir, &["compile", "two.typ", "t-{p}.png", "--deps", "p.json"], &[]);
         assert!(output.status.success(), "{}", stderr(&output));
         assert_eq!(
             fs::read_to_string(dir.join("p.json")).unwrap(),
@@ -4612,14 +4636,24 @@ mod cli_options_package {
         let dir = project("accepted");
         let output = run(
             &dir,
-            &["compile", "dep.typ", "o.pdf", "--creation-timestamp", "0", "--jobs", "2",
-              "--ignore-system-fonts", "--ignore-embedded-fonts"],
+            &[
+                "compile",
+                "dep.typ",
+                "o.pdf",
+                "--creation-timestamp",
+                "0",
+                "--jobs",
+                "2",
+                "--ignore-system-fonts",
+                "--ignore-embedded-fonts",
+            ],
             &[],
         );
         assert!(output.status.success(), "{}", stderr(&output));
         let pdf = fs::read(dir.join("o.pdf")).unwrap();
         assert!(String::from_utf8_lossy(&pdf).contains("D:19700101"));
-        let output = run(&dir, &["compile", "dep.typ", "o.pdf"], &[("TYPST_FEATURES", "html")]);
+        let output =
+            run(&dir, &["compile", "dep.typ", "o.pdf"], &[("TYPST_FEATURES", "html")]);
         assert!(output.status.success(), "{}", stderr(&output));
         for args in [
             &["eval", "1+1", "--root", "."][..],
@@ -4629,14 +4663,26 @@ mod cli_options_package {
             let output = run(&dir, args, &[]);
             assert!(output.status.success(), "{args:?}: {}", stderr(&output));
         }
-        let output = run(&dir, &["eval", "sys.inputs.k", "--input", "k=v", "--format", "raw"], &[]);
+        let output = run(
+            &dir,
+            &["eval", "sys.inputs.k", "--input", "k=v", "--format", "raw"],
+            &[],
+        );
         assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "v");
         let output = run(&dir, &["eval", "1+1", "--target", "html"], &[]);
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr(&output)
             .contains("html export is only available when `--features html` is passed"));
-        let output = run(&dir, &["fonts", "--ignore-system-fonts", "--ignore-embedded-fonts"], &[]);
-        assert!(output.status.success() && output.stdout.is_empty(), "{}", stderr(&output));
+        let output = run(
+            &dir,
+            &["fonts", "--ignore-system-fonts", "--ignore-embedded-fonts"],
+            &[],
+        );
+        assert!(
+            output.status.success() && output.stdout.is_empty(),
+            "{}",
+            stderr(&output)
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -4646,8 +4692,14 @@ mod cli_options_package {
         let output = run(&dir, &["compile", "two.typ", "o.pdf", "--pages", "1"], &[]);
         assert!(output.status.success());
         let text = stderr(&output);
-        assert!(text.contains("warning: using `--pages` implies `--pdf-tagged=false`"), "{text}");
-        assert!(text.contains("add `--pdf-tagged=false` to silence this warning"), "{text}");
+        assert!(
+            text.contains("warning: using `--pages` implies `--pdf-tagged=false`"),
+            "{text}"
+        );
+        assert!(
+            text.contains("add `--pdf-tagged=false` to silence this warning"),
+            "{text}"
+        );
         assert!(!text.contains("exporting a page range disables PDF tagging"), "{text}");
         fs::remove_dir_all(dir).unwrap();
     }
@@ -4672,7 +4724,11 @@ mod paths_package {
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>"#,
         )
         .unwrap();
-        fs::write(proj.join("main.typ"), "#image(\"img/a.svg\")\n#read(\"img/a.svg\").len()\n").unwrap();
+        fs::write(
+            proj.join("main.typ"),
+            "#image(\"img/a.svg\")\n#read(\"img/a.svg\").len()\n",
+        )
+        .unwrap();
         fs::write(proj.join("sub/s.typ"), "#image(\"/img/a.svg\")\n").unwrap();
         fs::write(proj.join("sub/up.typ"), "#image(\"../img/a.svg\")\n").unwrap();
         fs::write(base.join("other/o.typ"), "x\n").unwrap();
@@ -4680,11 +4736,20 @@ mod paths_package {
     }
 
     fn run(dir: &Path, args: &[&str]) -> Output {
-        Command::new(BIN).current_dir(dir).args(args).env("NO_COLOR", "1").output().unwrap()
+        Command::new(BIN)
+            .current_dir(dir)
+            .args(args)
+            .env("NO_COLOR", "1")
+            .output()
+            .unwrap()
     }
 
     fn first_error(output: &Output) -> String {
-        String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or_default().to_owned()
+        String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_owned()
     }
 
     #[test]
@@ -4718,14 +4783,26 @@ mod paths_package {
         let base = project("errors");
         let proj = base.join("proj");
         for (dir, args, message) in [
-            (&base, &["compile", "--root", "nope", "proj/main.typ", "o.pdf"][..],
-             "error: root directory not found (searched at nope)"),
-            (&base, &["compile", "--root", "proj", "other/o.typ", "o.pdf"],
-             "error: source file must be contained in project root"),
-            (&base, &["compile", "proj/missing.typ", "o.pdf"],
-             "error: input file not found (searched at proj/missing.typ)"),
-            (&proj, &["compile", "sub/up.typ", "o.pdf"],
-             "error: path `\"../img/a.svg\"` would escape the project root"),
+            (
+                &base,
+                &["compile", "--root", "nope", "proj/main.typ", "o.pdf"][..],
+                "error: root directory not found (searched at nope)",
+            ),
+            (
+                &base,
+                &["compile", "--root", "proj", "other/o.typ", "o.pdf"],
+                "error: source file must be contained in project root",
+            ),
+            (
+                &base,
+                &["compile", "proj/missing.typ", "o.pdf"],
+                "error: input file not found (searched at proj/missing.typ)",
+            ),
+            (
+                &proj,
+                &["compile", "sub/up.typ", "o.pdf"],
+                "error: path `\"../img/a.svg\"` would escape the project root",
+            ),
         ] {
             let output = run(dir, args);
             assert_eq!(output.status.code(), Some(1), "{args:?}");
@@ -4733,10 +4810,34 @@ mod paths_package {
         }
         let missing = proj.join("missing");
         for (source, message) in [
-            ("#image(\"nope.png\")", format!("error: file not found (searched at {})", missing.with_file_name("nope.png").display())),
-            ("#read(\"nope.txt\")", format!("error: file not found (searched at {})", missing.with_file_name("nope.txt").display())),
-            ("#json(\"nope.json\")", format!("error: file not found (searched at {})", missing.with_file_name("nope.json").display())),
-            ("#include \"nope.typ\"", format!("error: file not found (searched at {})", missing.with_file_name("nope.typ").display())),
+            (
+                "#image(\"nope.png\")",
+                format!(
+                    "error: file not found (searched at {})",
+                    missing.with_file_name("nope.png").display()
+                ),
+            ),
+            (
+                "#read(\"nope.txt\")",
+                format!(
+                    "error: file not found (searched at {})",
+                    missing.with_file_name("nope.txt").display()
+                ),
+            ),
+            (
+                "#json(\"nope.json\")",
+                format!(
+                    "error: file not found (searched at {})",
+                    missing.with_file_name("nope.json").display()
+                ),
+            ),
+            (
+                "#include \"nope.typ\"",
+                format!(
+                    "error: file not found (searched at {})",
+                    missing.with_file_name("nope.typ").display()
+                ),
+            ),
             ("#image(\"img\")", "error: failed to load file (is a directory)".to_owned()),
         ] {
             fs::write(proj.join("q.typ"), source).unwrap();
@@ -4765,7 +4866,11 @@ mod import_sources_package {
     }
 
     fn first_error(output: &Output) -> String {
-        String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or_default().to_owned()
+        String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_owned()
     }
 
     #[test]
@@ -4783,8 +4888,16 @@ mod import_sources_package {
             assert!(output.status.success(), "{file}: {}", first_error(&output));
         }
         for (file, text, message) in [
-            ("dir-import.typ", "#import \"folder\"\n", "error: failed to load file (is a directory)"),
-            ("dir-include.typ", "#include \"folder\"\n", "error: failed to load file (is a directory)"),
+            (
+                "dir-import.typ",
+                "#import \"folder\"\n",
+                "error: failed to load file (is a directory)",
+            ),
+            (
+                "dir-include.typ",
+                "#include \"folder\"\n",
+                "error: failed to load file (is a directory)",
+            ),
             ("cycle.typ", "#import \"cycle.typ\"\n", "error: cyclic import"),
         ] {
             let output = run(&dir, file, text);
@@ -4818,7 +4931,11 @@ mod grid_lines_package {
     }
 
     fn first_error(output: &Output) -> String {
-        String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or_default().to_owned()
+        String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_owned()
     }
 
     #[test]
@@ -5348,7 +5465,8 @@ mod domain_contracts_pilot {
 
     #[test]
     fn reference_clauses_follow_the_language() {
-        let dir = std::env::temp_dir().join(format!("tekt-contracts-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("tekt-contracts-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mut failures = Vec::new();
@@ -5502,7 +5620,12 @@ mod domain_contracts_pilot {
             }
         }
         fs::remove_dir_all(dir).unwrap();
-        assert!(failures.is_empty(), "{} clause cases differ:\n{}", failures.len(), failures.join("\n"));
+        assert!(
+            failures.is_empty(),
+            "{} clause cases differ:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
     }
 }
 
@@ -5516,7 +5639,8 @@ mod message_locale_mode {
     const PORTUGUESE: &str = "erro: argumento ausente: x\n";
 
     fn compile(name: &str, args: &[&str], env: Option<&str>) -> (Option<i32>, String) {
-        let dir = std::env::temp_dir().join(format!("typst-locale-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .join(format!("typst-locale-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("main.typ"), "#let f(x) = x\n#f()\n").unwrap();
         let mut command = Command::new(BIN);
@@ -5566,10 +5690,14 @@ mod message_locale_mode {
 
     #[test]
     fn the_short_format_and_the_cli_own_errors_use_the_locale() {
-        let (_, short) =
-            compile("short", &["--locale", "pt-BR", "--diagnostic-format", "short"], None);
+        let (_, short) = compile(
+            "short",
+            &["--locale", "pt-BR", "--diagnostic-format", "short"],
+            None,
+        );
         assert!(short.contains("main.typ:2:2: erro: argumento ausente: x"), "{short}");
-        let dir = std::env::temp_dir().join(format!("typst-locale-missing-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .join(format!("typst-locale-missing-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let output = Command::new(BIN)
             .current_dir(&dir)
@@ -5579,11 +5707,15 @@ mod message_locale_mode {
             .unwrap();
         fs::remove_dir_all(&dir).unwrap();
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.starts_with("erro: arquivo de entrada não encontrado"), "{stderr}");
+        assert!(
+            stderr.starts_with("erro: arquivo de entrada não encontrado"),
+            "{stderr}"
+        );
     }
 
     fn run_with(source: &str, name: &str, args: &[&str]) -> (Option<i32>, String) {
-        let dir = std::env::temp_dir().join(format!("typst-locale-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir()
+            .join(format!("typst-locale-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("main.typ"), source).unwrap();
         let output = Command::new(BIN)
@@ -5604,19 +5736,26 @@ mod message_locale_mode {
         let source = "#let f(x) = int(\"99999999999999999999\")\n#f(1)\n";
         let (_, english) = run_with(source, "labels-en", &[]);
         assert!(english.starts_with("error: integer value is too large\n"), "{english}");
-        assert!(english.contains("  = hint: try using a floating point number\n"), "{english}");
+        assert!(
+            english.contains("  = hint: try using a floating point number\n"),
+            "{english}"
+        );
         assert!(english.contains("  while calling `f` at main.typ:2:1\n"), "{english}");
         let (code, pt) = run_with(source, "labels-pt", &["--locale", "pt-BR"]);
         assert_eq!(code, Some(1));
         assert!(pt.starts_with("erro: "), "{pt}");
-        assert!(pt.contains("  = dica: tente usar um número de ponto flutuante\n"), "{pt}");
+        assert!(
+            pt.contains("  = dica: tente usar um número de ponto flutuante\n"),
+            "{pt}"
+        );
         assert!(pt.contains("  ao chamar `f` em main.typ:2:1\n"), "{pt}");
         assert!(!pt.contains("hint") && !pt.contains("while calling"), "{pt}");
     }
 
     #[test]
     fn pages_value_errors_follow_the_locale() {
-        let (code, pt) = run_with("x", "pages-pt", &["--pages", "0", "--locale", "pt-BR"]);
+        let (code, pt) =
+            run_with("x", "pages-pt", &["--pages", "0", "--locale", "pt-BR"]);
         assert_eq!(code, Some(2));
         assert!(
             pt.contains("invalid value '0' for '--pages <PAGES>': os números de página começam em um"),
@@ -5624,7 +5763,9 @@ mod message_locale_mode {
         );
         let (_, english) = run_with("x", "pages-en", &["--pages", "0"]);
         assert!(
-            english.contains("invalid value '0' for '--pages <PAGES>': page numbers start at one"),
+            english.contains(
+                "invalid value '0' for '--pages <PAGES>': page numbers start at one"
+            ),
             "{english}"
         );
     }
@@ -5633,7 +5774,10 @@ mod message_locale_mode {
     fn an_unknown_locale_is_a_value_error() {
         let (code, stderr) = compile("bad", &["--locale", "fr"], None);
         assert_eq!(code, Some(2));
-        assert!(stderr.contains("invalid value 'fr' for '--locale <LOCALE>'"), "{stderr}");
+        assert!(
+            stderr.contains("invalid value 'fr' for '--locale <LOCALE>'"),
+            "{stderr}"
+        );
         assert!(stderr.contains("[possible values: en, pt-BR]"), "{stderr}");
         let (code, stderr) = compile("bad-env", &[], Some("fr"));
         assert_eq!(code, Some(2));
@@ -5644,11 +5788,17 @@ mod message_locale_mode {
 /// Locatable elements parity (2026-12-04): number of elements of the
 /// top-level JSON array that `typst query` prints.
 fn query_count(input: &PathBuf, selector: &str) -> Result<usize, String> {
-    let result = Command::new(BIN).arg("query").arg(input).arg(selector).output().unwrap();
+    let result = Command::new(BIN)
+        .arg("query")
+        .arg(input)
+        .arg(selector)
+        .output()
+        .unwrap();
     if result.status.code() != Some(0) {
         return Err(String::from_utf8_lossy(&result.stderr).into_owned());
     }
-    let (mut depth, mut count, mut in_string, mut escaped) = (0usize, 0usize, false, false);
+    let (mut depth, mut count, mut in_string, mut escaped) =
+        (0usize, 0usize, false, false);
     for c in String::from_utf8_lossy(&result.stdout).chars() {
         if in_string {
             escaped = !escaped && c == '\\';
@@ -5718,10 +5868,20 @@ fn locatable_elements_query_counts_follow_vanilla() {
 #[test]
 fn locatable_footnote_entry_query_names_the_element_entry() {
     let input = temp_typ("locatable-footnote-entry", "A#footnote[fn]\n");
-    let result = Command::new(BIN).arg("query").arg(&input).arg("footnote.entry").output().unwrap();
+    let result = Command::new(BIN)
+        .arg("query")
+        .arg(&input)
+        .arg("footnote.entry")
+        .output()
+        .unwrap();
     cleanup(&[&input]);
     let stdout = String::from_utf8_lossy(&result.stdout);
-    assert_eq!(result.status.code(), Some(0), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(
+        result.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     assert!(stdout.contains("\"func\":\"entry\""), "{stdout}");
     assert!(!stdout.contains("\"footnote.entry\""), "{stdout}");
 }
@@ -5752,7 +5912,12 @@ fn locatable_elements_show_rule_locations_follow_vanilla() {
         .output()
         .unwrap();
     cleanup(&[&input]);
-    assert_eq!(result.status.code(), Some(0), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(
+        result.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
     assert_eq!(
         String::from_utf8_lossy(&result.stdout).trim(),
         "[[\"link\",2,2],[\"raw\",2,2],[\"underline\",2,2],[\"quote\",2,2],[\"list\",2,2],[\"divider\",3,3],[\"terms\",3,3],[\"title\",3,3]]"

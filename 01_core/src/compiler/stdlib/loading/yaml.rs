@@ -14,12 +14,15 @@ use super::*;
 pub fn decode_yaml(bytes: &[u8]) -> SourceResult<Value> {
     let s = std::str::from_utf8(bytes)
         .map_err(|_| key_diags(Span::detached(), MessageKey::DataNotValidUtf8, vec![]))?;
-    let docs = <saphyr::Yaml as saphyr::LoadableYamlNode>::load_from_str(s)
-        .map_err(|e| {
+    let docs =
+        <saphyr::Yaml as saphyr::LoadableYamlNode>::load_from_str(s).map_err(|e| {
             key_diags(
                 Span::detached(),
                 MessageKey::FailedToParse,
-                vec![MessageArg::Name("YAML".into()), MessageArg::External(e.to_string())],
+                vec![
+                    MessageArg::Name("YAML".into()),
+                    MessageArg::External(e.to_string()),
+                ],
             )
         })?;
     match docs.len() {

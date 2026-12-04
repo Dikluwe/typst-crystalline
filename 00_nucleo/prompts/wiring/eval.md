@@ -1,5 +1,5 @@
 # L0 — wiring/eval
-Hash do Código: 0cb64201
+Hash do Código: aad3f93f
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/eval.rs`

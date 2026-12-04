@@ -1,5 +1,5 @@
 # L0 — wiring/watch
-Hash do Código: 14decafd
+Hash do Código: 98b6c0a4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-product-reuse.toml sha256:69dd4f797e17336227f56e038f9d833a0c6eff81bfc8e6beef4cf268fec27430

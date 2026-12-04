@@ -1,5 +1,5 @@
 # L0 — stdlib/color
-Hash do Código: ee5f25e6
+Hash do Código: 459e3025
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/color.rs`

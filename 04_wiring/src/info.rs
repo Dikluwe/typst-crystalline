@@ -5,9 +5,9 @@
 //! @updated 2026-09-26
 
 use super::diagnostics::{self, write_error};
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use std::io::Write;
 use std::process::ExitCode;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_shell::cli::{self, InfoFormat, InfoIntent};
 
 pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
@@ -33,7 +33,10 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
             "bundle" => features.bundle = true,
             _ => write_error(
                 locale,
-                &Message::new(MessageKey::UnknownRuntimeFeature, vec![MessageArg::Text(feature.to_string())]),
+                &Message::new(
+                    MessageKey::UnknownRuntimeFeature,
+                    vec![MessageArg::Text(feature.to_string())],
+                ),
                 &[],
             )?,
         }
@@ -76,7 +79,10 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
                 Err(error) => {
                     write_error(
                         locale,
-                        &Message::new(MessageKey::FailedToSerializeInfo, vec![MessageArg::External(error.to_string())]),
+                        &Message::new(
+                            MessageKey::FailedToSerializeInfo,
+                            vec![MessageArg::External(error.to_string())],
+                        ),
                         &[],
                     )?;
                     return Ok(ExitCode::from(2));
@@ -88,7 +94,10 @@ pub(super) fn run_info(intent: InfoIntent) -> std::io::Result<ExitCode> {
     if let Err(error) = std::io::stdout().lock().write_all(&output) {
         write_error(
             locale,
-            &Message::new(MessageKey::FailedToWriteInfo, vec![diagnostics::os_error(&error)]),
+            &Message::new(
+                MessageKey::FailedToWriteInfo,
+                vec![diagnostics::os_error(&error)],
+            ),
             &[],
         )?;
         return Ok(ExitCode::from(2));

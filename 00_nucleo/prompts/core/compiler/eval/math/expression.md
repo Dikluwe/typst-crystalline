@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression
-Hash do Código: e0bc1431
+Hash do Código: 80fc265e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9

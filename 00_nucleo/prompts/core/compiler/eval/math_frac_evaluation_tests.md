@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/math_frac_evaluation_tests
-Hash do Código: 55dc120b
+Hash do Código: 1a64e2dd
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/eval/math_frac_evaluation_tests.rs`

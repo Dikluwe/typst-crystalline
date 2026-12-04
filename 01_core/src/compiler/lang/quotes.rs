@@ -14,11 +14,11 @@
 //! region/country (e.g. `pt-BR`); por isso o lookup BCP47 com prefixo
 //! sugerido na spec P155 simplifica para exact match.
 
+use crate::compiler::stdlib::{found_diag, key_diag, unexpected_key_diag};
 use crate::entities::elements::smartquote::{
     SmartQuoteOverrides, SmartQuotePair, SmartQuoteQuotes,
 };
 use crate::entities::lang::Lang;
-use crate::compiler::stdlib::{found_diag, key_diag, unexpected_key_diag};
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -141,11 +141,9 @@ pub fn parse_smartquote_quotes(
                     .flatten(),
             }))
         }
-        other => Err(vec![found_diag(
-            span,
-            &["auto", "string", "array", "dictionary"],
-            other,
-        )]),
+        other => {
+            Err(vec![found_diag(span, &["auto", "string", "array", "dictionary"], other)])
+        }
     }
 }
 

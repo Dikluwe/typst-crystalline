@@ -490,7 +490,10 @@ fn rooted_paths_preserve_origin_and_reject_lexical_escape() {
     let path = world.resolve_path(other, "data.bin").unwrap();
     assert_eq!(world.read_path(&path).unwrap().as_slice(), b"local");
     assert_eq!(
-        world.resolve_path(world.main(), "../outside").unwrap_err().debug_description(),
+        world
+            .resolve_path(world.main(), "../outside")
+            .unwrap_err()
+            .debug_description(),
         "PathEscapesRoot(\"../outside\", project)"
     );
 }
@@ -815,10 +818,7 @@ fn metadata_path_poison_is_not_unknown_identity() {
     let dir = tempdir();
     let world = SystemWorld::for_eval(dir.path());
     poison_source_lock(&world.slots);
-    assert_eq!(
-        world.path_of(world.main()),
-        Err(super::cache::poisoned("source slots"))
-    );
+    assert_eq!(world.path_of(world.main()), Err(super::cache::poisoned("source slots")));
     assert!(world.slots.is_poisoned());
     assert!(world.path_to_id.lock().unwrap().is_empty());
 }

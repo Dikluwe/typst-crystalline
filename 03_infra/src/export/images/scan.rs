@@ -4,11 +4,11 @@
 //! @layer L3
 //! @updated 2026-11-05
 
-use typst_core::entities::source_result::{Message, MessageKey};
 use super::jpeg::jpeg_is_rgb;
 use super::png::process_png_for_pdf;
 use super::{detect_image_format, ImageFormat, ImageRef, ImageXObject};
 use crate::export::tiling::walk_resources as walk_frame_items;
+use typst_core::entities::source_result::{Message, MessageKey};
 mod reader;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -129,9 +129,9 @@ fn validate_image_data(data: &[u8]) -> Result<(), Message> {
         }
         // Unknown: a avaliação (`native_image`) já rejeita com
         // "unknown image format" antes de chegar aqui — nada a validar.
-        ImageFormat::Svg => super::svg::prepare(data, 1)
-            .map(|_| ())
-            .map_err(decode_failure_with),
+        ImageFormat::Svg => {
+            super::svg::prepare(data, 1).map(|_| ()).map_err(decode_failure_with)
+        }
         ImageFormat::Unknown => Ok(()),
     }
 }
@@ -495,10 +495,7 @@ fn process_image_item(
             }
             Err(e) => warnings.push(SourceDiagnostic::warning(
                 Span::detached(),
-                Message::new(
-                    MessageKey::FailedToPrepareSvgPdf,
-                    vec![e.into_arg()],
-                ),
+                Message::new(MessageKey::FailedToPrepareSvgPdf, vec![e.into_arg()]),
             )),
         },
         ImageFormat::Jpeg => {
@@ -613,9 +610,9 @@ pub(in crate::export) fn xobject_resources_for_page(
 
 #[cfg(test)]
 mod tests {
-    use crate::pipeline::tests::Described;
     use super::*;
     use crate::export::images::PdfImagePayload;
+    use crate::pipeline::tests::Described;
     use typst_core::entities::content::Content;
     use typst_core::entities::layout_types::{Point, Pt, TransformMatrix};
 
@@ -1335,7 +1332,10 @@ mod tests {
             crate::export::export_pdf(&malformed, crate::export::StreamMode::Verbose);
         assert!(malformed_export.output.starts_with(b"%PDF-1.7"));
         assert_eq!(malformed_export.warnings.len(), 1);
-        assert_eq!(malformed_export.warnings[0].message.key, MessageKey::FailedToDecodeImage);
+        assert_eq!(
+            malformed_export.warnings[0].message.key,
+            MessageKey::FailedToDecodeImage
+        );
     }
 
     fn identity_png(width: u32, height: u32, rgba: [u8; 4]) -> Vec<u8> {

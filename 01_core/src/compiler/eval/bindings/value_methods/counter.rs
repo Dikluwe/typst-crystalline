@@ -47,7 +47,10 @@ fn parse_counter_display_args(
                 });
             }
             Arg::Named(named) => {
-                return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
+                return Err(vec![unexpected_named_diag(
+                    named.span(),
+                    named.name().as_str(),
+                )]);
             }
             Arg::Pos(expr) if !has_positional => {
                 let value = eval_expr(expr, scopes, ctx, engine)?;
@@ -74,7 +77,11 @@ fn parse_counter_display_args(
                 return Err(unexpected_arg_diags(expr.span()));
             }
             Arg::Spread(spread) => {
-                return Err(key_diags(spread.span(), MessageKey::CounterDisplaySpreadUnsupported, vec![]));
+                return Err(key_diags(
+                    spread.span(),
+                    MessageKey::CounterDisplaySpreadUnsupported,
+                    vec![],
+                ));
             }
         }
     }
@@ -114,7 +121,11 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
                     std::num::NonZeroUsize::new(i as usize).unwrap()
                 }
                 Value::Int(_) => {
-                    return Err(key_diags(span, MessageKey::NumberMustBePositive, vec![]));
+                    return Err(key_diags(
+                        span,
+                        MessageKey::NumberMustBePositive,
+                        vec![],
+                    ));
                 }
                 other => {
                     return Err(found_diags(span, &["integer"], &other));
@@ -208,7 +219,10 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
         _ => Err(key_diags(
             span,
             MessageKey::TypeHasNoMethod,
-            vec![MessageArg::Type("counter".to_string()), MessageArg::Name(method.to_string())],
+            vec![
+                MessageArg::Type("counter".to_string()),
+                MessageArg::Name(method.to_string()),
+            ],
         )),
     }
 }
@@ -248,7 +262,10 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                 }
                 Arg::Pos(expr) => eval_expr(expr, scopes, ctx, engine)?,
                 Arg::Named(named) => {
-                    return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
+                    return Err(vec![unexpected_named_diag(
+                        named.span(),
+                        named.name().as_str(),
+                    )]);
                 }
                 Arg::Spread(spread) => {
                     return Err(unexpected_arg_diags(spread.span()));
@@ -270,10 +287,10 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                     counter_at_location(&counter, location, ctx, scopes, engine, span)
                 }
                 other => Err(found_diags(
-                            span,
-                            &["label", "function", "location", "selector"],
-                            &other,
-                        )),
+                    span,
+                    &["label", "function", "location", "selector"],
+                    &other,
+                )),
             }
         }
         "display" => {
@@ -317,10 +334,17 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                         });
                     }
                     Arg::Named(named) => {
-                        return Err(vec![unexpected_named_diag(named.span(), named.name().as_str())]);
+                        return Err(vec![unexpected_named_diag(
+                            named.span(),
+                            named.name().as_str(),
+                        )]);
                     }
                     Arg::Spread(spread) => {
-                        return Err(key_diags(spread.span(), MessageKey::CounterDisplaySpreadUnsupported, vec![]));
+                        return Err(key_diags(
+                            spread.span(),
+                            MessageKey::CounterDisplaySpreadUnsupported,
+                            vec![],
+                        ));
                     }
                 }
             }

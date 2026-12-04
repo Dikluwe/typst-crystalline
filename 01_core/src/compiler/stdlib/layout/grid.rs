@@ -127,13 +127,15 @@ pub(crate) fn extract_tracks(
         // This is retained RM1 debt, not a malformed-type diagnostic or final
         // relative-track semantics. It must not become a catch-all fallback.
         Some(Value::Ratio(_) | Value::Relative(_)) | None => Ok(vec![]),
-        Some(value) => parse_track_sizing(value).map(|track| vec![track]).ok_or_else(|| {
-            found_diags(
-                span,
-                &["auto", "relative length", "fraction", "integer", "array"],
-                value,
-            )
-        }),
+        Some(value) => {
+            parse_track_sizing(value).map(|track| vec![track]).ok_or_else(|| {
+                found_diags(
+                    span,
+                    &["auto", "relative length", "fraction", "integer", "array"],
+                    value,
+                )
+            })
+        }
     }
 }
 
@@ -173,15 +175,16 @@ pub(crate) fn extract_gutters(
     };
     let error = |value: &Value| {
         found_diags(
-                span,
-                &["auto", "relative length", "fraction", "integer", "array"],
-                value,
-            )
+            span,
+            &["auto", "relative length", "fraction", "integer", "array"],
+            value,
+        )
     };
     match value {
-        Value::Array(items) => {
-            items.iter().map(|item| one(item).ok_or_else(|| error(item))).collect()
-        }
+        Value::Array(items) => items
+            .iter()
+            .map(|item| one(item).ok_or_else(|| error(item)))
+            .collect(),
         Value::Int(count) if *count >= 0 => Ok(vec![zero(); *count as usize]),
         other => one(other).map(|gutter| vec![gutter]).ok_or_else(|| error(other)),
     }
@@ -212,7 +215,9 @@ pub(crate) fn grid_child(args: &Args, index: usize) -> SourceResult<Content> {
         Value::Str(text) => Ok(Content::text(text.as_str())),
         Value::None => Ok(Content::Empty),
         Value::Symbol(symbol) => Ok(Content::Symbol(symbol.value.clone())),
-        other => Err(found_diags(positional_value_span(args, index), &["content"], other)),
+        other => {
+            Err(found_diags(positional_value_span(args, index), &["content"], other))
+        }
     }
 }
 
@@ -247,7 +252,9 @@ pub(crate) fn grid_spec(
     names.dedup();
     spec.named = names
         .into_iter()
-        .filter_map(|name| args.named.get(name.as_str()).map(|value| (name, value.clone())))
+        .filter_map(|name| {
+            args.named.get(name.as_str()).map(|value| (name, value.clone()))
+        })
         .collect();
     Ok(spec)
 }
@@ -273,10 +280,9 @@ const GRID_FIELDS: [&str; 9] = [
 fn track_value(track: &TrackSizing) -> Value {
     match track {
         TrackSizing::Auto => Value::Auto,
-        TrackSizing::Fixed(pt) => Value::Relative(crate::entities::rel::Rel {
-            rel: 0.0,
-            abs: Length::pt(*pt),
-        }),
+        TrackSizing::Fixed(pt) => {
+            Value::Relative(crate::entities::rel::Rel { rel: 0.0, abs: Length::pt(*pt) })
+        }
         TrackSizing::Fraction(fr) => Value::Fraction(*fr),
     }
 }
@@ -343,8 +349,12 @@ fn grid_children(content: &Content) -> Vec<Value> {
                 for item in order {
                     out.push(match item {
                         GridChildOrder::Cell(i) => as_grid_cell(&e.cells[*i]),
-                        GridChildOrder::Header => e.header.clone().unwrap_or(Content::Empty),
-                        GridChildOrder::Footer => e.footer.clone().unwrap_or(Content::Empty),
+                        GridChildOrder::Header => {
+                            e.header.clone().unwrap_or(Content::Empty)
+                        }
+                        GridChildOrder::Footer => {
+                            e.footer.clone().unwrap_or(Content::Empty)
+                        }
                         GridChildOrder::HLine(i) => {
                             Content::GridHLine(std::sync::Arc::new(e.hlines[*i].clone()))
                         }
@@ -358,10 +368,12 @@ fn grid_children(content: &Content) -> Vec<Value> {
         }
     } else if let Content::Table(e) = content {
         match &e.items {
-            Some(items) => out.extend(items.iter().map(|item| match item.source_body() {
-                Content::TableHeader(_) | Content::TableFooter(_) => item.clone(),
-                _ => as_table_cell(item),
-            })),
+            Some(items) => {
+                out.extend(items.iter().map(|item| match item.source_body() {
+                    Content::TableHeader(_) | Content::TableFooter(_) => item.clone(),
+                    _ => as_table_cell(item),
+                }))
+            }
             None => {
                 out.extend(e.header.clone());
                 out.extend(e.children.iter().map(as_table_cell));
@@ -393,8 +405,12 @@ pub(crate) fn grid_field(content: &Content, field: &str) -> Option<Option<Value>
         "children" => Some(Value::Array(grid_children(content))),
         "columns" => named("columns")
             .map(|_| Value::Array(columns.iter().map(track_value).collect())),
-        "rows" => named("rows").map(|_| Value::Array(rows.iter().map(track_value).collect())),
-        "column-gutter" => spec.and_then(|spec| gutter("column-gutter", &spec.column_gutter)),
+        "rows" => {
+            named("rows").map(|_| Value::Array(rows.iter().map(track_value).collect()))
+        }
+        "column-gutter" => {
+            spec.and_then(|spec| gutter("column-gutter", &spec.column_gutter))
+        }
         "row-gutter" => spec.and_then(|spec| gutter("row-gutter", &spec.row_gutter)),
         "inset" => named("inset").map(|value| sides_value(value, relative)),
         "stroke" => named("stroke").map(|value| sides_value(value, Value::clone)),
@@ -410,7 +426,9 @@ pub(crate) fn grid_fields(content: &Content) -> Option<Vec<(&'static str, Value)
     Some(
         GRID_FIELDS
             .iter()
-            .filter_map(|name| grid_field(content, name).flatten().map(|value| (*name, value)))
+            .filter_map(|name| {
+                grid_field(content, name).flatten().map(|value| (*name, value))
+            })
             .collect(),
     )
 }
@@ -436,7 +454,12 @@ pub(crate) fn grid_cell_fields(content: &Content) -> Option<Vec<(&'static str, V
         ("stroke", e.stroke.clone().map(|s| Value::Stroke(std::sync::Arc::new(s)))),
         ("breakable", e.breakable.map(Value::Bool)),
     ];
-    Some(fields.into_iter().filter_map(|(name, value)| value.map(|v| (name, v))).collect())
+    Some(
+        fields
+            .into_iter()
+            .filter_map(|(name, value)| value.map(|v| (name, v)))
+            .collect(),
+    )
 }
 
 /// `grid(columns?, rows?, ...cells)` → `Content::Grid`.
@@ -453,7 +476,8 @@ pub fn native_grid(
     }
     let mut columns =
         extract_tracks(args.named.get("columns"), named_value_span(args, "columns"))?;
-    let mut rows = extract_tracks(args.named.get("rows"), named_value_span(args, "rows"))?;
+    let mut rows =
+        extract_tracks(args.named.get("rows"), named_value_span(args, "rows"))?;
     if columns.is_empty() {
         columns = vec![TrackSizing::Auto];
     }
@@ -480,16 +504,17 @@ pub fn native_grid(
         None | Some(Value::None | Value::Auto) => Sides::uniform(Length::pt(0.0)),
         Some(value) if celled(Some(value)) => Sides::uniform(Length::pt(0.0)),
         Some(value) => {
-            let sides = crate::entities::elements::table_cell::TableCellProperties::style_inset(
-                value,
-            )
-            .ok_or_else(|| {
-                found_diags(
-                    named_value_span(args, "inset"),
-                    &["relative length", "dictionary", "array", "function", "none"],
+            let sides =
+                crate::entities::elements::table_cell::TableCellProperties::style_inset(
                     value,
                 )
-            })?;
+                .ok_or_else(|| {
+                    found_diags(
+                        named_value_span(args, "inset"),
+                        &["relative length", "dictionary", "array", "function", "none"],
+                        value,
+                    )
+                })?;
             Sides::new(
                 sides.left.unwrap_or(Length::ZERO),
                 sides.top.unwrap_or(Length::ZERO),
@@ -772,13 +797,20 @@ mod batch_f_tests {
     #[test]
     fn batch_f_grid_rejects_malformed_scalar_and_nonpositive_counts() {
         for (value, message) in [
-            (Value::None, "ExpectedFound(auto|relative length|fraction|integer|array, none)"),
-            (Value::Str("bad".into()), "ExpectedFound(auto|relative length|fraction|integer|array, string)"),
+            (
+                Value::None,
+                "ExpectedFound(auto|relative length|fraction|integer|array, none)",
+            ),
+            (
+                Value::Str("bad".into()),
+                "ExpectedFound(auto|relative length|fraction|integer|array, string)",
+            ),
             (Value::Int(0), "NumberMustBePositive"),
             (Value::Int(-1), "NumberMustBePositive"),
         ] {
             let errors = call(&named("rows", value)).unwrap_err();
-            assert_eq!(crate::entities::source_result::described(&errors[0]), message); assert_eq!(errors[0].span, at(5));
+            assert_eq!(crate::entities::source_result::described(&errors[0]), message);
+            assert_eq!(errors[0].span, at(5));
         }
     }
     #[test]

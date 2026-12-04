@@ -16,8 +16,8 @@ use rustc_hash::FxBuildHasher;
 
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
-    context_required_diags, found_diags, key_diag, key_diags,
-    message_diags, missing_arg_diags, native_str_from_unicode, positional_named_diag,
+    context_required_diags, found_diags, key_diag, key_diags, message_diags,
+    missing_arg_diags, native_str_from_unicode, positional_named_diag,
     unexpected_arg_diag, unexpected_named_diag,
 };
 use crate::entities::args::Args;
@@ -117,9 +117,7 @@ mod p1324_tests {
                                     f,
                                     field,
                                     span,
-                                    &format!(
-                                        "FunctionNoField({public}, {field})"
-                                    ),
+                                    &format!("FunctionNoField({public}, {field})"),
                                 );
                             }
                         }
@@ -309,10 +307,7 @@ mod tests {
     #[test]
     fn p1311_plain_native_missing_field_names_function() {
         for name in ["csv", "read", "xml", "unlisted-native"] {
-            assert_error(
-                native(name),
-                &format!("FunctionNoField({name}, missing)"),
-            );
+            assert_error(native(name), &format!("FunctionNoField({name}, missing)"));
         }
     }
 
@@ -366,10 +361,7 @@ mod tests {
                         Value::Int(42)
                     );
                 }
-                assert_error(
-                    f.clone(),
-                    "FunctionNoField(same-name, missing)",
-                );
+                assert_error(f.clone(), "FunctionNoField(same-name, missing)");
                 assert_error(
                     f.with(Args::positional(vec![])),
                     "FunctionNoField(same-name, missing)",
@@ -464,7 +456,8 @@ pub(crate) use self::content_methods::{
 };
 pub(in crate::compiler::eval) use self::fields::{
     check_module_field_feature, eval_field_access, eval_field_access_with_target,
-    eval_value_field_access, get_rule_callee_error, module_field_gate, value_scope, NoScope,
+    eval_value_field_access, get_rule_callee_error, module_field_gate, value_scope,
+    NoScope,
 };
 pub(in crate::compiler::eval) use self::identity::warn_deprecated_symbol_binding;
 use self::{content_methods::*, identity::*};
@@ -556,7 +549,11 @@ mod p1325_tests {
             assert_eq!(errors.len(), 1, "{text}");
             let error = &errors[0];
             assert_eq!(error.severity, Severity::Error);
-            assert_eq!(crate::entities::source_result::described(&error), message, "{text}");
+            assert_eq!(
+                crate::entities::source_result::described(error),
+                message,
+                "{text}"
+            );
             assert!(error.hints.is_empty(), "{text}");
             assert!(error.trace.is_empty(), "{text}");
             assert!(sink.into_diagnostics().is_empty(), "{text}");
@@ -728,7 +725,10 @@ mod p1325_located_tests {
                 eval_markup(world.source.root(), &mut scopes, &mut ctx, &mut engine)
                     .unwrap_err();
             assert_eq!(errors.len(), 1);
-            assert_eq!(crate::entities::source_result::described(&errors[0]), "ElementNoField(text, nope)");
+            assert_eq!(
+                crate::entities::source_result::described(&errors[0]),
+                "ElementNoField(text, nope)"
+            );
             assert_eq!(world.source.span_byte_range(errors[0].span), Some(1..text.len()));
             assert!(errors[0].hints.is_empty());
             assert!(errors[0].trace.is_empty());
@@ -829,7 +829,7 @@ mod p1338_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
+            assert_eq!(crate::entities::source_result::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -881,7 +881,10 @@ mod p1338_tests {
                     .unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(crate::entities::source_result::described(&d), "CannotAccessFieldsOnType(array)");
+                    assert_eq!(
+                        crate::entities::source_result::described(d),
+                        "CannotAccessFieldsOnType(array)"
+                    );
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -1083,7 +1086,7 @@ mod p1337_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
+            assert_eq!(crate::entities::source_result::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -1124,7 +1127,10 @@ mod p1337_tests {
                         eval_value_field_access(value.clone(), field, span).unwrap_err();
                     assert_eq!(errors.len(), 1);
                     let d = &errors[0];
-                    assert_eq!(crate::entities::source_result::described(&d), format!("CannotAccessFieldsOnType({name})"));
+                    assert_eq!(
+                        crate::entities::source_result::described(d),
+                        format!("CannotAccessFieldsOnType({name})")
+                    );
                     assert_eq!(d.span, span);
                     assert_eq!(d.severity, Severity::Error);
                     assert!(d.hints.is_empty());
@@ -1287,7 +1293,7 @@ mod p1336_tests {
             assert!(sink.into_diagnostics().is_empty(), "{text}");
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
+            assert_eq!(crate::entities::source_result::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}");
             assert!(d.trace.is_empty(), "{text}");
@@ -1498,7 +1504,7 @@ mod p1326_tests {
             let errors = result.unwrap_err();
             assert_eq!(errors.len(), 1, "{text}");
             let d = &errors[0];
-            assert_eq!(crate::entities::source_result::described(&d), message, "{text}");
+            assert_eq!(crate::entities::source_result::described(d), message, "{text}");
             assert_eq!(d.severity, Severity::Error);
             assert!(d.hints.is_empty(), "{text}: {:?}", d.hints);
             assert!(d.trace.is_empty(), "{text}: {:?}", d.trace);
@@ -1690,10 +1696,8 @@ mod p1471_tests {
                     assert_eq!(errors.len(), 1, "{expr} em {features:?}: {errors:?}");
                     let d = &errors[0];
                     assert_eq!(
-                        crate::entities::source_result::described(&d),
-                        format!(
-                            "FieldFeatureNotEnabled({field}, a11y-extras)"
-                        ),
+                        crate::entities::source_result::described(d),
+                        format!("FieldFeatureNotEnabled({field}, a11y-extras)"),
                         "{expr} em {features:?}"
                     );
                     assert_eq!(d.severity, Severity::Error);
@@ -1701,8 +1705,7 @@ mod p1471_tests {
                         d.described_hints(),
                         vec![
                             "TryEnablingFeature(a11y-extras)".to_string(),
-                            "SeeCompilerFeatures"
-                                .to_string(),
+                            "SeeCompilerFeatures".to_string(),
                         ],
                         "{expr} em {features:?}"
                     );

@@ -129,9 +129,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 || g.end > num_rows_produced_final
                 || (i > 0 && header_groups[i - 1].end > g.start)
         }) {
-            self.layout_errors.push(
-                crate::entities::source_result::SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::TableHeaderRangesInvalid, vec![])),
-            );
+            self.layout_errors
+                .push(crate::entities::source_result::SourceDiagnostic::error(
+                self.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::TableHeaderRangesInvalid,
+                    vec![],
+                ),
+            ));
             return emitted_row_starts;
         }
         let mut active: Vec<usize> = Vec::new();
@@ -204,7 +209,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             if border_boundaries.is_empty() {
                                 border_boundaries.push(*row_start);
                             }
-                            border_boundaries.push(row_start + row_heights[start + offset]);
+                            border_boundaries
+                                .push(row_start + row_heights[start + offset]);
                         }
                     }
                     // The next row now starts in the following region.
@@ -286,13 +292,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     .sum();
                 // Headers that would leave no room for the next row are not
                 // repeated in this region.
-                let repeats = if self.regions.current.cursor_y.0 + repeat_height + required
-                    > self.page_bottom_limit() + 1e-8
-                {
-                    Vec::new()
-                } else {
-                    active.clone()
-                };
+                let repeats =
+                    if self.regions.current.cursor_y.0 + repeat_height + required
+                        > self.page_bottom_limit() + 1e-8
+                    {
+                        Vec::new()
+                    } else {
+                        active.clone()
+                    };
                 for index in &repeats {
                     let group = &header_groups[*index];
                     let source_indices: Vec<_> = placed_cells
@@ -481,7 +488,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             .sum::<f64>()
                         + rows
                             .take(placed.rowspan.max(1) - 1)
-                            .map(|row| self.grid_row_gaps.get(row).copied().unwrap_or(0.0))
+                            .map(|row| {
+                                self.grid_row_gaps.get(row).copied().unwrap_or(0.0)
+                            })
                             .sum::<f64>();
                     if let Some(side) = sides.top {
                         emit_hsegment(self, x0, x1, row_start_y, side);
@@ -560,7 +569,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             self.regions.current.cursor_y = Pt(row_start_y + row_h);
             self.record_flow_placement_end(row_start_y + row_h);
             if row_idx + 1 < num_rows_produced_final {
-                if let Some(gap) = self.grid_row_gaps.get(row_idx).copied().filter(|g| *g != 0.0) {
+                if let Some(gap) =
+                    self.grid_row_gaps.get(row_idx).copied().filter(|g| *g != 0.0)
+                {
                     self.regions.current.cursor_y += Pt(gap);
                 }
             }

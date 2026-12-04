@@ -15,8 +15,8 @@ use typst_core::entities::world_types::{FileError, FileResult};
 use typst_infra::world::SystemWorld;
 use typst_shell::catalog::Locale;
 use typst_shell::diagnostic::{
-    format_cli_report, format_diagnostic, format_diagnostic_short, format_diagnostic_with_unresolved_traces,
-    DiagnosticSource,
+    format_cli_report, format_diagnostic, format_diagnostic_short,
+    format_diagnostic_with_unresolved_traces, DiagnosticSource,
 };
 
 /// Prepare diagnostics before publication, retaining unavailable-source errors.
@@ -48,7 +48,9 @@ pub(super) fn prepare_with_primary(
             let registered_path = world.path_of(id)?;
             let source = match world.source(id) {
                 Ok(source) => source,
-                Err(FileError::NotFound(_)) if registered_path.is_none() => return Ok(None),
+                Err(FileError::NotFound(_)) if registered_path.is_none() => {
+                    return Ok(None)
+                }
                 Err(error) => return Err(error),
             };
             let path = registered_path.unwrap_or_else(|| input.to_path_buf());
@@ -112,7 +114,11 @@ fn format_with_sources(
 
 /// The report of an error the command line writes itself, in `locale`:
 /// `error: <message>` and one ` = hint:` line per hint (ADR-0133).
-pub(super) fn error_report(locale: Locale, message: &Message, hints: &[Message]) -> String {
+pub(super) fn error_report(
+    locale: Locale,
+    message: &Message,
+    hints: &[Message],
+) -> String {
     format_cli_report(Severity::Error, message, hints, locale)
 }
 
@@ -146,7 +152,9 @@ pub(super) fn html_experimental_warning(locale: Locale) -> String {
             Message::plain(MessageKey::DoNotRelyOnProduction),
             Message::new(
                 MessageKey::SeeIssueForMoreInformation,
-                vec![MessageArg::Text("https://github.com/typst/typst/issues/5512".into())],
+                vec![MessageArg::Text(
+                    "https://github.com/typst/typst/issues/5512".into(),
+                )],
             ),
         ],
         locale,
@@ -201,25 +209,30 @@ mod tests {
         let source = Source::detached("original").expect("source fixture");
         let span = Span::from_range(source.id(), 0..8);
         let mut error =
-            SourceDiagnostic::error(span, Message::external("original error")).with_hint(Message::external("original hint"));
+            SourceDiagnostic::error(span, Message::external("original error"))
+                .with_hint(Message::external("original hint"));
         error
             .trace
             .push(Spanned::new(Tracepoint::Call(Some("original_call".into())), span));
-        let warning = SourceDiagnostic::warning(span, Message::external("original warning"));
+        let warning =
+            SourceDiagnostic::warning(span, Message::external("original warning"));
         let diagnostics = vec![error, warning];
         let before = diagnostics.clone();
         let calls = Cell::new(0);
-        let (text, errors) =
-            format_with_sources(source.id(), &diagnostics, false, false, Locale::En, |_| {
+        let (text, errors) = format_with_sources(
+            source.id(),
+            &diagnostics,
+            false,
+            false,
+            Locale::En,
+            |_| {
                 calls.set(calls.get() + 1);
                 Err(FileError::Other(None))
-            });
+            },
+        );
         assert_eq!(diagnostics, before);
         assert_eq!(calls.get(), 2);
-        assert_eq!(
-            errors,
-            vec![FileError::Other(None); 2]
-        );
+        assert_eq!(errors, vec![FileError::Other(None); 2]);
         for original in
             ["original error", "original hint", "original_call", "original warning"]
         {
@@ -236,8 +249,14 @@ mod tests {
             Span::from_range(source.id(), 0..1),
             Message::external("unknown source"),
         )];
-        let (text, errors) =
-            format_with_sources(source.id(), &diagnostics, false, false, Locale::En, |_| Ok(None));
+        let (text, errors) = format_with_sources(
+            source.id(),
+            &diagnostics,
+            false,
+            false,
+            Locale::En,
+            |_| Ok(None),
+        );
         assert!(errors.is_empty());
         assert!(text.contains("unknown source"));
     }
@@ -246,10 +265,18 @@ mod tests {
     fn metadata_primary_and_imported_source_names_preserve_real_origins() {
         let world = SystemWorld::for_stdin("/actual", "original".into());
         let source = world.source(world.main()).expect("stdin fixture");
-        let diagnostics =
-            [SourceDiagnostic::error(Span::from_range(source.id(), 0..1), Message::external("origin"))];
-        let (normal, errors) =
-            prepare(&world, &diagnostics, Path::new("unused.typ"), false, false, Locale::En);
+        let diagnostics = [SourceDiagnostic::error(
+            Span::from_range(source.id(), 0..1),
+            Message::external("origin"),
+        )];
+        let (normal, errors) = prepare(
+            &world,
+            &diagnostics,
+            Path::new("unused.typ"),
+            false,
+            false,
+            Locale::En,
+        );
         assert!(errors.is_empty());
         assert!(normal.contains("actual/<stdin>"));
         assert!(!normal.contains("unused.typ"));
@@ -277,8 +304,14 @@ mod tests {
             Span::from_range(id, 0..1),
             Message::external("original missing-source cause"),
         )];
-        let (text, errors) =
-            prepare(&world, &diagnostics, Path::new("unrelated.typ"), false, false, Locale::En);
+        let (text, errors) = prepare(
+            &world,
+            &diagnostics,
+            Path::new("unrelated.typ"),
+            false,
+            false,
+            Locale::En,
+        );
         assert_eq!(errors, vec![FileError::NotFound(root.join("missing.typ"))]);
         assert!(text.contains("original missing-source cause"));
         assert!(!text.contains("unrelated.typ"));
@@ -291,8 +324,13 @@ mod tests {
         let mut diag = SourceDiagnostic::error(span, Message::external("original"));
         diag.trace.push(Spanned::new(Tracepoint::Call(None), span));
         let calls = Cell::new(0);
-        let (text, errors) =
-            format_with_sources(src.id(), &[diag.clone(), diag.clone()], false, false, Locale::En, |_| {
+        let (text, errors) = format_with_sources(
+            src.id(),
+            &[diag.clone(), diag.clone()],
+            false,
+            false,
+            Locale::En,
+            |_| {
                 let call = calls.get();
                 calls.set(call + 1);
                 if call == 0 {
@@ -300,7 +338,8 @@ mod tests {
                 } else {
                     Ok(None)
                 }
-            });
+            },
+        );
         assert_eq!(errors, vec![FileError::NotFound(Default::default())]);
         assert_eq!(
             text,

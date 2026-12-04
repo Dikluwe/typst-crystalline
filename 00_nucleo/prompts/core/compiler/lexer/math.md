@@ -1,5 +1,5 @@
 # L0 — lexer/math
-Hash do Código: 747f4cde
+Hash do Código: adf8268b
 
 
 Núcleos Tekt:

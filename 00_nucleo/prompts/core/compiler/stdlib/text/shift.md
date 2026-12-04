@@ -1,5 +1,5 @@
 # L0 — stdlib/text/shift
-Hash do Código: 965d9afc
+Hash do Código: a02e6ae6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/shift.rs`

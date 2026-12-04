@@ -1,5 +1,5 @@
 # L0 — introspect/locatable
-Hash do Código: 88827a13
+Hash do Código: 1a027739
 
 
 Núcleos Tekt:

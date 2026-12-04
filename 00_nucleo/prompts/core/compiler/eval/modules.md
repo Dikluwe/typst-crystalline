@@ -1,5 +1,5 @@
 # L0 — compiler/eval/modules
-Hash do Código: 193235a2
+Hash do Código: a8e0579a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8

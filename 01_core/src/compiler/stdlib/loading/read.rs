@@ -21,7 +21,7 @@ fn arg_read_path(args: &Args) -> SourceResult<&Value> {
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![found_diag(span, &["path", "string"], &other)])
+            Err(vec![found_diag(span, &["path", "string"], other)])
         }
         None => Err(missing_arg_diags(Span::detached(), "path")),
     }
@@ -66,7 +66,7 @@ pub(super) fn resolve_data(
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![found_diag(span, &["path", "string", "bytes"], &other)])
+            Err(vec![found_diag(span, &["path", "string", "bytes"], other)])
         }
         None => Err(missing_arg_diags(Span::detached(), "source")),
     }

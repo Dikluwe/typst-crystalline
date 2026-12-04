@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/arguments — Arguments methods
-Hash do Código: 9cd049e2
+Hash do Código: b23b0804
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/arguments.rs`

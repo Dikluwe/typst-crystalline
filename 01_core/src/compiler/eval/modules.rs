@@ -15,6 +15,7 @@ use std::sync::Arc;
 use comemo::TrackedMut;
 
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{found_diags, key_diag, key_diags, message_diags};
 use crate::entities::ast::code::{BareImportError, Imports, ModuleImport, ModuleInclude};
 use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
@@ -23,7 +24,6 @@ use crate::entities::module::Module;
 use crate::entities::package_spec::PackageSpec;
 use crate::entities::show::{RuleId, ShowRule};
 use crate::entities::source::Source;
-use crate::compiler::stdlib::{found_diags, key_diag, key_diags, message_diags};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult, Tracepoint,
 };
@@ -123,8 +123,8 @@ fn import_str(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Module> {
     let (source, name) = if path.starts_with('@') {
-        let spec = PackageSpec::from_str(path)
-            .map_err(|e| message_diags(source_span, e.0))?;
+        let spec =
+            PackageSpec::from_str(path).map_err(|e| message_diags(source_span, e.0))?;
         let source = engine
             .world
             .resolve_package(&spec)
@@ -186,8 +186,9 @@ fn import_loaded(
     .map_err(|errors| {
         trace_source_errors(errors, Tracepoint::Import(trace.clone()), import_span)
     })?;
-    eval_imported_file(source, name, ctx, engine)
-        .map_err(|errors| trace_source_errors(errors, Tracepoint::Import(trace), import_span))
+    eval_imported_file(source, name, ctx, engine).map_err(|errors| {
+        trace_source_errors(errors, Tracepoint::Import(trace), import_span)
+    })
 }
 
 pub(super) fn eval_module_import(
@@ -209,12 +210,14 @@ pub(super) fn eval_module_import(
         _ => eval_expr(source_expr, scopes, ctx, engine)?,
     };
     let (source, loaded) = match value {
-        Value::Str(path) => {
-            (Value::Module(import_str(&path, source_span, import.span(), ctx, engine)?), true)
-        }
-        Value::Path(path) => {
-            (Value::Module(import_path(&path, source_span, import.span(), ctx, engine)?), true)
-        }
+        Value::Str(path) => (
+            Value::Module(import_str(&path, source_span, import.span(), ctx, engine)?),
+            true,
+        ),
+        Value::Path(path) => (
+            Value::Module(import_path(&path, source_span, import.span(), ctx, engine)?),
+            true,
+        ),
         other => {
             match value_scope(&other) {
                 Ok(_) => {}
@@ -274,8 +277,12 @@ pub(super) fn eval_module_import(
                     .with_hint(Message::new(MessageKey::TryNameImportAs, vec![]))]);
                 }
                 Err(BareImportError::PathInvalid | BareImportError::PackageInvalid) => {
-                    return Err(vec![key_diag(source_span, MessageKey::InvalidModuleName, vec![])
-                        .with_hint(Message::new(MessageKey::TryRenameImportAs, vec![]))]);
+                    return Err(vec![key_diag(
+                        source_span,
+                        MessageKey::InvalidModuleName,
+                        vec![],
+                    )
+                    .with_hint(Message::new(MessageKey::TryRenameImportAs, vec![]))]);
                 }
             }
         }
@@ -298,7 +305,8 @@ pub(super) fn eval_module_import(
                     let Ok(current) = value_scope(&owner) else {
                         unreachable!("item paths only descend into scoped values");
                     };
-                    if let Some(feature) = module_field_gate(&owner, field, ctx.features) {
+                    if let Some(feature) = module_field_gate(&owner, field, ctx.features)
+                    {
                         errors.push(
                             key_diag(
                                 component.span(),
@@ -312,12 +320,19 @@ pub(super) fn eval_module_import(
                                 MessageKey::TryEnablingFeature,
                                 vec![MessageArg::Name(feature.to_string())],
                             ))
-                            .with_hint(Message::new(MessageKey::SeeCompilerFeatures, vec![])),
+                            .with_hint(Message::new(
+                                MessageKey::SeeCompilerFeatures,
+                                vec![],
+                            )),
                         );
                         break;
                     }
                     let Some(value) = current.get(field) else {
-                        errors.push(key_diag(component.span(), MessageKey::UnresolvedImport, vec![]));
+                        errors.push(key_diag(
+                            component.span(),
+                            MessageKey::UnresolvedImport,
+                            vec![],
+                        ));
                         break;
                     };
                     if path.peek().is_some() {
@@ -345,7 +360,10 @@ pub(super) fn eval_module_import(
                             if renamed.original_name().get() == renamed.new_name().get() {
                                 engine.sink.warn_diagnostic(SourceDiagnostic::warning(
                                     renamed.new_name().span(),
-                                    Message::new(MessageKey::UnnecessaryImportRename, vec![]),
+                                    Message::new(
+                                        MessageKey::UnnecessaryImportRename,
+                                        vec![],
+                                    ),
                                 ));
                             }
                         }
@@ -426,8 +444,12 @@ pub(super) fn eval_module_include(
         // show rules e o conteúdo é descartado), então incluir um módulo
         // diferiria de incluir o seu ficheiro.
         Value::Module(_) => {
-            return Err(vec![key_diag(path_span, MessageKey::CannotIncludeModule, vec![])
-                .with_hint(Message::new(MessageKey::TryIncludeModuleFile, vec![]))]);
+            return Err(vec![key_diag(
+                path_span,
+                MessageKey::CannotIncludeModule,
+                vec![],
+            )
+            .with_hint(Message::new(MessageKey::TryIncludeModuleFile, vec![]))]);
         }
         other => {
             return Err(found_diags(path_span, &["path", "module"], &other));
@@ -562,21 +584,27 @@ mod import_syntax_tests {
             _current_file: FileId,
             path: &str,
         ) -> Result<Source, crate::entities::source_result::Message> {
-            self.files
-                .get(path)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
 
         fn resolve_path(
             &self,
             _: FileId,
             path: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
             Ok(crate::entities::path::RootedPath::new(
                 crate::entities::path::VirtualRoot::Project,
-                crate::entities::path::VirtualPath::new(path)
-                    .map_err(|e| crate::entities::source_result::Message::external(format!("{e:?}")))?,
+                crate::entities::path::VirtualPath::new(path).map_err(|e| {
+                    crate::entities::source_result::Message::external(format!("{e:?}"))
+                })?,
             ))
         }
         fn include_path(
@@ -791,7 +819,12 @@ mod import_syntax_tests {
                         Some(Value::Module(_))
                     ));
                 } else {
-                    assert_eq!(crate::entities::source_result::described(&result.unwrap_err()[0]),format!("FieldFeatureNotEnabled({field}, {feature})"));
+                    assert_eq!(
+                        crate::entities::source_result::described(
+                            &result.unwrap_err()[0]
+                        ),
+                        format!("FieldFeatureNotEnabled({field}, {feature})")
+                    );
                 }
             }
         }
@@ -826,7 +859,10 @@ mod import_syntax_tests {
         );
         let (result, _) = run(&world, Features::empty(), EvalTarget::Paged);
         let errors = result.unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(runtime executed)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "PanickedWith(runtime executed)"
+        );
         assert!(
             matches!(errors[0].trace.last().map(|t|&t.v),Some(Tracepoint::Import(path)) if path=="bad.typ")
         );
@@ -860,7 +896,11 @@ mod import_syntax_tests {
 
     fn result_of(text: &str) -> Value {
         let (module, _) = eval_ok(text, Features::empty());
-        module.scope().get("r").cloned().unwrap_or_else(|| panic!("{text}: no `r`"))
+        module
+            .scope()
+            .get("r")
+            .cloned()
+            .unwrap_or_else(|| panic!("{text}: no `r`"))
     }
 
     fn errors_of(text: &str, features: Features) -> (Source, Vec<SourceDiagnostic>) {
@@ -872,13 +912,22 @@ mod import_syntax_tests {
     fn first_error(text: &str) -> (String, String) {
         let (main, errors) = errors_of(text, Features::empty());
         let range = main.span_byte_range(errors[0].span).expect("error span in main");
-        (crate::entities::source_result::described(&errors[0]).to_string(), text[range].to_string())
+        (
+            crate::entities::source_result::described(&errors[0]).to_string(),
+            text[range].to_string(),
+        )
     }
 
     #[test]
     fn import_sources_strings_and_paths_load_files_dynamically() {
-        assert_eq!(result_of("#let p = \"m.typ\"\n#import p as q\n#let r = q.v"), Value::Int(1));
-        assert_eq!(result_of("#import \"m\" + \".typ\" as q: v\n#let r = v"), Value::Int(1));
+        assert_eq!(
+            result_of("#let p = \"m.typ\"\n#import p as q\n#let r = q.v"),
+            Value::Int(1)
+        );
+        assert_eq!(
+            result_of("#import \"m\" + \".typ\" as q: v\n#let r = v"),
+            Value::Int(1)
+        );
         assert_eq!(result_of("#import path(\"m.typ\"): v\n#let r = v"), Value::Int(1));
         assert_eq!(result_of("#import \"1.typ\" as one\n#let r = one.v"), Value::Int(3));
         assert_eq!(
@@ -893,20 +942,44 @@ mod import_syntax_tests {
 
     #[test]
     fn import_sources_functions_and_types_expose_their_scopes() {
-        assert_eq!(result_of("#import enum: item\n#let r = item == enum.item"), Value::Bool(true));
-        assert_eq!(result_of("#import enum: *\n#let r = item == enum.item"), Value::Bool(true));
-        assert_eq!(result_of("#import table.cell as c\n#let r = c == table.cell"), Value::Bool(true));
         assert_eq!(
-            result_of("#import array: zip\n#let r = zip((1, 2), (3, 4)) == ((1, 3), (2, 4))"),
+            result_of("#import enum: item\n#let r = item == enum.item"),
             Value::Bool(true)
         );
         assert_eq!(
-            result_of("#import array: *\n#let r = zip((1, 2), (3, 4)) == ((1, 3), (2, 4))"),
+            result_of("#import enum: *\n#let r = item == enum.item"),
             Value::Bool(true)
         );
-        assert_eq!(result_of("#import str: from-unicode\n#let r = from-unicode(97)"), Value::Str("a".into()));
-        assert_eq!(result_of("#import int: max\n#let r = max == int.max"), Value::Bool(true));
-        assert_eq!(result_of("#let d = (e: enum)\n#import d.e: item\n#let r = item == enum.item"), Value::Bool(true));
+        assert_eq!(
+            result_of("#import table.cell as c\n#let r = c == table.cell"),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of(
+                "#import array: zip\n#let r = zip((1, 2), (3, 4)) == ((1, 3), (2, 4))"
+            ),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of(
+                "#import array: *\n#let r = zip((1, 2), (3, 4)) == ((1, 3), (2, 4))"
+            ),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of("#import str: from-unicode\n#let r = from-unicode(97)"),
+            Value::Str("a".into())
+        );
+        assert_eq!(
+            result_of("#import int: max\n#let r = max == int.max"),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of(
+                "#let d = (e: enum)\n#import d.e: item\n#let r = item == enum.item"
+            ),
+            Value::Bool(true)
+        );
     }
 
     #[test]
@@ -931,9 +1004,18 @@ mod import_syntax_tests {
     #[test]
     fn import_sources_items_walk_nested_paths() {
         assert_eq!(result_of("#import std: calc.pow\n#let r = pow(2, 3)"), Value::Int(8));
-        assert_eq!(result_of("#import std: array.zip as z\n#let r = z == array.zip"), Value::Bool(true));
-        assert_eq!(result_of("#import std: grid.cell\n#let r = cell == grid.cell"), Value::Bool(true));
-        assert_eq!(result_of("#import \"m.typ\": n, n.w\n#let r = n.w + w"), Value::Int(4));
+        assert_eq!(
+            result_of("#import std: array.zip as z\n#let r = z == array.zip"),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of("#import std: grid.cell\n#let r = cell == grid.cell"),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            result_of("#import \"m.typ\": n, n.w\n#let r = n.w + w"),
+            Value::Int(4)
+        );
         assert_eq!(
             first_error("#import std: calc.pi.something"),
             ("ExpectedFound(module|function|type, float)".into(), "pi".into())
@@ -942,11 +1024,20 @@ mod import_syntax_tests {
             first_error("#let f(x) = x\n#let d = (f: f)\n#import \"m.typ\": v.x"),
             ("ExpectedFound(module|function|type, integer)".into(), "v".into())
         );
-        assert_eq!(first_error("#import \"m.typ\": nope"), ("UnresolvedImport".into(), "nope".into()));
-        let (main, errors) = errors_of("#import \"m.typ\": nope, v, n.nada", Features::empty());
+        assert_eq!(
+            first_error("#import \"m.typ\": nope"),
+            ("UnresolvedImport".into(), "nope".into())
+        );
+        let (main, errors) =
+            errors_of("#import \"m.typ\": nope, v, n.nada", Features::empty());
         let found: Vec<_> = errors
             .iter()
-            .map(|e| (e.described().to_string(), main.text()[main.span_byte_range(e.span).unwrap()].to_string()))
+            .map(|e| {
+                (
+                    e.described().to_string(),
+                    main.text()[main.span_byte_range(e.span).unwrap()].to_string(),
+                )
+            })
             .collect();
         assert_eq!(
             found,
@@ -959,8 +1050,16 @@ mod import_syntax_tests {
 
     #[test]
     fn import_sources_rename_binds_the_source_with_items() {
-        assert_eq!(result_of("#import \"m.typ\" as mm: v\n#let r = mm.v + v"), Value::Int(2));
-        assert_eq!(result_of("#import enum as e: item\n#let r = e == enum and item == enum.item"), Value::Bool(true));
+        assert_eq!(
+            result_of("#import \"m.typ\" as mm: v\n#let r = mm.v + v"),
+            Value::Int(2)
+        );
+        assert_eq!(
+            result_of(
+                "#import enum as e: item\n#let r = e == enum and item == enum.item"
+            ),
+            Value::Bool(true)
+        );
         let warned = |text: &str| -> Vec<String> {
             let (_, warnings) = eval_ok(text, Features::empty());
             let main = Source::new(
@@ -983,7 +1082,10 @@ mod import_syntax_tests {
     #[test]
     fn import_sources_feature_gated_items_follow_field_access() {
         let (main, errors) = errors_of("#import std: html", Features::empty());
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "ImportFeatureNotEnabled(html, html)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ImportFeatureNotEnabled(html, html)"
+        );
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "html");
         assert_eq!(
             errors[0].described_hints(),
@@ -1005,8 +1107,12 @@ mod import_syntax_tests {
             first_error("#include 1"),
             ("ExpectedFound(path|module, integer)".into(), "1".into())
         );
-        let (main, errors) = errors_of("#import \"m.typ\" as m\n#include m", Features::empty());
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "CannotIncludeModule");
+        let (main, errors) =
+            errors_of("#import \"m.typ\" as m\n#include m", Features::empty());
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "CannotIncludeModule"
+        );
         assert_eq!(errors[0].described_hints(), vec!["TryIncludeModuleFile".to_string()]);
         assert_eq!(&main.text()[main.span_byte_range(errors[0].span).unwrap()], "m");
     }
@@ -1063,7 +1169,11 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
+        fn include_source(
+            &self,
+            _: FileId,
+            _: &str,
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(

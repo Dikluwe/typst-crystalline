@@ -44,16 +44,19 @@ pub use intent::{
 };
 pub use page_range::ArgumentError;
 pub use resolve::{
-    resolve_colored_with, resolve_output_format_with, resolve_output_with, resolve_root_with,
+    resolve_colored_with, resolve_output_format_with, resolve_output_with,
+    resolve_root_with,
 };
-pub use serialize::{serialize_eval, serialize_query, serialize_query_with_format, CliError};
+pub use serialize::{
+    serialize_eval, serialize_query, serialize_query_with_format, CliError,
+};
 
 use args::{
     resolve_features, CompileCommandArgs, CompletionsArgs, EvalArgs, FontsArgs, InfoArgs,
     InitArgs, QueryArgs, WatchArgs,
 };
-use page_range::PageRangeArg;
 use intent::{compile_intent, parse_inputs, resolve_cert_path};
+use page_range::PageRangeArg;
 use resolve::{display_commit, resolve_colored};
 
 // Passo 115 escopo (a): positional `input output`.
@@ -278,13 +281,17 @@ fn scan_locale(args: &[OsString], environment: Option<OsString>) -> Locale {
 /// Help and completions come from [`command`], which has no locale.
 fn localized_command(locale: Locale) -> clap::Command {
     let command = Args::command();
-    let names: Vec<String> =
-        command.get_subcommands().map(|sub| sub.get_name().to_string()).collect();
+    let names: Vec<String> = command
+        .get_subcommands()
+        .map(|sub| sub.get_name().to_string())
+        .collect();
     names.into_iter().fold(command, |command, name| {
         command.mut_subcommand(name, |sub| {
             if sub.get_arguments().any(|arg| arg.get_id() == "pages") {
                 sub.mut_arg("pages", |arg| {
-                    arg.value_parser(move |value: &str| PageRangeArg::parse(value, locale))
+                    arg.value_parser(move |value: &str| {
+                        PageRangeArg::parse(value, locale)
+                    })
                 })
             } else {
                 sub
@@ -308,7 +315,8 @@ fn write_argument_error_to(
 }
 
 fn exit_argument_error(message: &Message, locale: Locale) -> ! {
-    let report = crate::diagnostic::format_cli_report(Severity::Error, message, &[], locale);
+    let report =
+        crate::diagnostic::format_cli_report(Severity::Error, message, &[], locale);
     let stderr = std::io::stderr();
     let mut out = stderr.lock();
     if let Err(_error) = write_argument_error_to(&mut out, &report) {
@@ -349,8 +357,6 @@ fn normalize_legacy_args(args: impl IntoIterator<Item = OsString>) -> Vec<OsStri
     }
     args
 }
-
-
 
 #[cfg(test)]
 pub(super) mod test_support {
@@ -399,10 +405,15 @@ mod tests {
 
     #[test]
     fn adr0133_scan_locale_reads_the_flag_then_the_environment() {
-        let argv = |items: &[&str]| -> Vec<OsString> { items.iter().map(OsString::from).collect() };
+        let argv = |items: &[&str]| -> Vec<OsString> {
+            items.iter().map(OsString::from).collect()
+        };
         let env = |value: &str| Some(OsString::from(value));
         assert_eq!(scan_locale(&argv(&["typst", "compile", "a.typ"]), None), Locale::En);
-        assert_eq!(scan_locale(&argv(&["typst", "--locale", "pt-BR"]), None), Locale::PtBr);
+        assert_eq!(
+            scan_locale(&argv(&["typst", "--locale", "pt-BR"]), None),
+            Locale::PtBr
+        );
         assert_eq!(scan_locale(&argv(&["typst", "--locale=PT-br"]), None), Locale::PtBr);
         assert_eq!(scan_locale(&argv(&["typst", "a.typ"]), env("pt-BR")), Locale::PtBr);
         assert_eq!(
@@ -415,7 +426,10 @@ mod tests {
             Locale::En,
             "the last flag wins"
         );
-        assert_eq!(scan_locale(&argv(&["typst", "--", "--locale=pt-BR"]), None), Locale::En);
+        assert_eq!(
+            scan_locale(&argv(&["typst", "--", "--locale=pt-BR"]), None),
+            Locale::En
+        );
         assert_eq!(scan_locale(&argv(&["typst", "--locale=xx"]), None), Locale::En);
     }
 }
@@ -437,7 +451,6 @@ mod p1501_completion_shell_tests {
         assert_eq!(invalid.exit_code(), 2);
     }
 }
-
 
 #[cfg(test)]
 mod argument_stderr_tests {

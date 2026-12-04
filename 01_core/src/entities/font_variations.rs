@@ -69,8 +69,9 @@ impl FontVariations {
                 Value::Int(n) => *n as f32,
                 Value::Float(f) => *f as f32,
                 other => {
-                    let diag = SourceDiagnostic::error(span, expected_found("float", other))
-                        .with_hint(tag_hint);
+                    let diag =
+                        SourceDiagnostic::error(span, expected_found("float", other))
+                            .with_hint(tag_hint);
                     return Err(vec![diag]);
                 }
             };
@@ -280,10 +281,7 @@ mod tests {
         assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
-            vec![
-                "TagCharacterCount(0)".to_string(),
-                "TagOccurredAt(0, )".to_string(),
-            ]
+            vec!["TagCharacterCount(0)".to_string(), "TagOccurredAt(0, )".to_string(),]
         );
     }
 
@@ -306,10 +304,7 @@ mod tests {
         let v = dict(&[("w g", Value::Int(1))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
         assert_eq!(err[0].described(), "TagSpacePadding");
-        assert_eq!(
-            err[0].described_hints(),
-            vec!["TagOccurredAt(0, w g)".to_string()]
-        );
+        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, w g)".to_string()]);
     }
 
     #[test]
@@ -324,10 +319,7 @@ mod tests {
         let v = dict(&[("wght", Value::Str(EcoString::from("bold")))]);
         let err = FontVariations::from_value(&v, Span::detached()).unwrap_err();
         assert_eq!(err[0].described(), "ExpectedFound(float, string)");
-        assert_eq!(
-            err[0].described_hints(),
-            vec!["TagOccurredAt(0, wght)".to_string()]
-        );
+        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, wght)".to_string()]);
     }
 
     #[test]

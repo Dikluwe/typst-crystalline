@@ -7,14 +7,14 @@
 //! Propriedades configuráveis por elemento e os tipos que cada uma admite.
 
 use crate::compiler::eval::bindings::native_element_fields;
-use crate::entities::args::{ArgOccurrence, Args};
-use crate::entities::func::{Func, FuncRepr};
 use crate::compiler::stdlib::{
     expected_diag, found_length_diags, unexpected_arg_diags, unexpected_named_diags,
 };
-use crate::entities::source_result::SourceResult;
+use crate::entities::args::{ArgOccurrence, Args};
+use crate::entities::func::{Func, FuncRepr};
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
+use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 use ecow::EcoString;
 
@@ -663,16 +663,27 @@ pub(in crate::compiler::eval) fn declarations(
                 }
             }
             ("page", Some("paper") | None, Value::Str(name)) => {
-                if let Some(paper) = crate::entities::page_geometry::Paper::from_name(name) {
+                if let Some(paper) =
+                    crate::entities::page_geometry::Paper::from_name(name)
+                {
                     out.push((key("width"), Value::Length(Length::pt(paper.width_pt()))));
-                    out.push((key("height"), Value::Length(Length::pt(paper.height_pt()))));
+                    out.push((
+                        key("height"),
+                        Value::Length(Length::pt(paper.height_pt())),
+                    ));
                 }
             }
             (_, Some(name), value) => out.push((key(name), value.clone())),
-            ("text", None, value @ (Value::Color(_) | Value::Gradient(_) | Value::Tiling(_))) => {
+            (
+                "text",
+                None,
+                value @ (Value::Color(_) | Value::Gradient(_) | Value::Tiling(_)),
+            ) => {
                 out.push((key("fill"), value.clone()));
             }
-            ("text", None, value @ Value::Length(_)) => out.push((key("size"), value.clone())),
+            ("text", None, value @ Value::Length(_)) => {
+                out.push((key("size"), value.clone()))
+            }
             ("rotate", None, value) => out.push((key("angle"), value.clone())),
             ("scale", None, value) => {
                 out.push((key("x"), value.clone()));
@@ -701,29 +712,50 @@ pub(in crate::compiler::eval) fn get(
     if let ("text", "fill", Some(paint)) = (element, field, engine.styles.fill()) {
         return Some(Ok(match paint {
             crate::entities::paint::Paint::Solid(color) => Value::Color(color),
-            crate::entities::paint::Paint::Gradient(gradient) => Value::Gradient(gradient),
-            crate::entities::paint::Paint::Tiling(tiling) => Value::Tiling(std::sync::Arc::new(tiling)),
+            crate::entities::paint::Paint::Gradient(gradient) => {
+                Value::Gradient(gradient)
+            }
+            crate::entities::paint::Paint::Tiling(tiling) => {
+                Value::Tiling(std::sync::Arc::new(tiling))
+            }
         }));
     }
     let world = engine.world;
     let inputs = world.inputs();
-    let (_, seed) =
-        crate::compiler::eval::stdlib_snapshot::resolve(&ctx.stdlib_snapshot, &inputs, ctx.features);
-    let global = seed.map(|seed| seed.global()).unwrap_or_else(|| world.library().global.clone());
+    let (_, seed) = crate::compiler::eval::stdlib_snapshot::resolve(
+        &ctx.stdlib_snapshot,
+        &inputs,
+        ctx.features,
+    );
+    let global = seed
+        .map(|seed| seed.global())
+        .unwrap_or_else(|| world.library().global.clone());
     let standard = crate::entities::world_types::Library::with_global(global);
     let mut library = crate::compiler::eval::Scopes::new(Some(&standard));
     let mut default = || {
         let args = Args::positional(vec![Value::Str(source.into())]);
         let file = engine.current_file;
-        crate::compiler::stdlib::native_eval(ctx, &args, world, file, &mut library, engine)
+        crate::compiler::stdlib::native_eval(
+            ctx,
+            &args,
+            world,
+            file,
+            &mut library,
+            engine,
+        )
     };
     Some(match read_kind(element, field) {
         _ if declared.is_empty() => default(),
-        ReadKind::Plain => Ok(declared.last().map(|v| plain(element, field, v)).unwrap_or(Value::None)),
+        ReadKind::Plain => Ok(declared
+            .last()
+            .map(|v| plain(element, field, v))
+            .unwrap_or(Value::None)),
         ReadKind::Rel => Ok(declared.last().map(relative).unwrap_or(Value::None)),
         ReadKind::Sides(margin) => default().map(|d| fold_sides(&declared, margin, d)),
         ReadKind::Corners => default().map(|d| fold_corners(&declared, d)),
-        ReadKind::StrokeSides => default().map(|d| fold_stroke_sides(element, &declared, d)),
+        ReadKind::StrokeSides => {
+            default().map(|d| fold_stroke_sides(element, &declared, d))
+        }
         ReadKind::Stroke => Ok(fold_strokes(element, &declared)),
         ReadKind::Baseline => Ok(fold_dicts(declared.iter().map(baseline))),
         ReadKind::FirstLineIndent => Ok(first_line_indent(&declared)),
@@ -755,10 +787,22 @@ enum ReadKind {
 
 fn read_kind(element: &str, field: &str) -> ReadKind {
     const BOXES: &[&str] = &["block", "box", "rect", "square"];
-    const SHAPES: &[&str] = &["block", "box", "rect", "square", "circle", "ellipse", "table", "grid"];
+    const SHAPES: &[&str] =
+        &["block", "box", "rect", "square", "circle", "ellipse", "table", "grid"];
     const STROKES: &[&str] = &[
-        "line", "circle", "ellipse", "polygon", "curve", "grid.hline", "grid.vline",
-        "math.cancel", "text", "highlight", "underline", "overline", "strike",
+        "line",
+        "circle",
+        "ellipse",
+        "polygon",
+        "curve",
+        "grid.hline",
+        "grid.vline",
+        "math.cancel",
+        "text",
+        "highlight",
+        "underline",
+        "overline",
+        "strike",
     ];
     match (element, field) {
         ("box", "baseline") => ReadKind::Baseline,
@@ -771,7 +815,9 @@ fn read_kind(element: &str, field: &str) -> ReadKind {
         ("page", "width" | "height") => ReadKind::Absolute,
         ("block", "above" | "below") => ReadKind::Plain,
         ("page", "margin") => ReadKind::Sides(true),
-        ("text", "spacing") | ("page", "header-ascent" | "footer-descent") => ReadKind::Rel,
+        ("text", "spacing") | ("page", "header-ascent" | "footer-descent") => {
+            ReadKind::Rel
+        }
         (_, "inset" | "outset") if SHAPES.contains(&element) => ReadKind::Sides(false),
         (_, "radius") if BOXES.contains(&element) => ReadKind::Corners,
         (_, "stroke") if BOXES.contains(&element) => ReadKind::StrokeSides,
@@ -811,12 +857,8 @@ fn fold_sides(declared: &[Value], margin: bool, default: Value) -> Value {
         match value {
             Value::Dict(dict) => {
                 raw = None;
-                let groups: [(&str, &[usize]); 4] = [
-                    ("rest", &[0, 1, 2, 3]),
-                    ("x", &[0, 2]),
-                    ("y", &[1, 3]),
-                    ("", &[]),
-                ];
+                let groups: [(&str, &[usize]); 4] =
+                    [("rest", &[0, 1, 2, 3]), ("x", &[0, 2]), ("y", &[1, 3]), ("", &[])];
                 for (group, sides) in groups {
                     if let Some(v) = dict.get(group) {
                         for side in sides {
@@ -830,7 +872,11 @@ fn fold_sides(declared: &[Value], margin: bool, default: Value) -> Value {
                     }
                 }
             }
-            Value::Length(_) | Value::Ratio(_) | Value::Relative(_) | Value::None | Value::Auto => {
+            Value::Length(_)
+            | Value::Ratio(_)
+            | Value::Relative(_)
+            | Value::None
+            | Value::Auto => {
                 raw = None;
                 slots = vec![None; names.len()];
                 for slot in slots.iter_mut().take(4) {
@@ -908,12 +954,14 @@ fn stroke(element: &str, value: &Value) -> Value {
 /// A newer stroke keeps the fields an older one specified and it did not.
 fn fold_stroke(older: Option<&Value>, newer: Value) -> Value {
     match (older, newer) {
-        (Some(Value::Stroke(base)), Value::Stroke(top)) => Value::Stroke(std::sync::Arc::new(
-            crate::entities::elements::table_cell::TableCellProperties::fold_stroke(
-                &top,
-                Some(&base),
-            ),
-        )),
+        (Some(Value::Stroke(base)), Value::Stroke(top)) => {
+            Value::Stroke(std::sync::Arc::new(
+                crate::entities::elements::table_cell::TableCellProperties::fold_stroke(
+                    &top,
+                    Some(&base),
+                ),
+            ))
+        }
         (_, newer) => newer,
     }
 }
@@ -921,7 +969,9 @@ fn fold_stroke(older: Option<&Value>, newer: Value) -> Value {
 fn fold_strokes(element: &str, declared: &[Value]) -> Value {
     declared
         .iter()
-        .fold(None, |acc: Option<Value>, value| Some(fold_stroke(acc.as_ref(), stroke(element, value))))
+        .fold(None, |acc: Option<Value>, value| {
+            Some(fold_stroke(acc.as_ref(), stroke(element, value)))
+        })
         .unwrap_or(Value::None)
 }
 
@@ -962,7 +1012,10 @@ fn fold_stroke_sides(element: &str, declared: &[Value], default: Value) -> Value
 
 fn is_stroke_dict(dict: &Dict) -> bool {
     dict.keys().any(|key| {
-        matches!(key.as_str(), "paint" | "thickness" | "cap" | "join" | "dash" | "miter-limit")
+        matches!(
+            key.as_str(),
+            "paint" | "thickness" | "cap" | "join" | "dash" | "miter-limit"
+        )
     })
 }
 
@@ -1011,7 +1064,8 @@ fn plain(element: &str, field: &str, value: &Value) -> Value {
         .unwrap_or("");
     let Value::Str(text) = value else { return value.clone() };
     let listed = element == "document" && matches!(field, "author" | "keywords");
-    let content = admits_type_name(types, "content") && !admits_type_name(types, "string");
+    let content =
+        admits_type_name(types, "content") && !admits_type_name(types, "string");
     if listed {
         Value::Array(vec![value.clone()])
     } else if content {
@@ -1573,7 +1627,9 @@ mod tests {
             assert_eq!(fold_sides(&[pt(5.0)], false, empty.clone()), rel(5.0));
             let mut left = Dict::default();
             left.insert("left".into(), pt(2.0));
-            let Value::Dict(dict) = fold_sides(&[pt(5.0), Value::Dict(left)], false, empty.clone()) else {
+            let Value::Dict(dict) =
+                fold_sides(&[pt(5.0), Value::Dict(left)], false, empty.clone())
+            else {
                 panic!("sides read as a dictionary");
             };
             let keys: Vec<_> = dict.keys().map(|k| k.as_str()).collect();
@@ -1602,9 +1658,11 @@ mod tests {
             let mut args = Args::positional(vec![]);
             args.named.insert("spacing".into(), pt(3.0));
             args.named.insert("below".into(), pt(1.0));
-            let keys: Vec<_> = declarations("block", &args).into_iter().map(|(k, _)| k).collect();
+            let keys: Vec<_> =
+                declarations("block", &args).into_iter().map(|(k, _)| k).collect();
             assert_eq!(keys, ["block.above", "block.below"]);
-            let paper = declarations("page", &Args::positional(vec![Value::Str("a5".into())]));
+            let paper =
+                declarations("page", &Args::positional(vec![Value::Str("a5".into())]));
             assert_eq!(paper.len(), 2);
             assert_eq!(get_key("root"), "math.root");
         }
@@ -1612,11 +1670,13 @@ mod tests {
         #[test]
         fn text_values_read_in_the_language_form() {
             assert_eq!(weight(&Value::Int(500)), Value::Str("medium".into()));
-            assert_eq!(font(&Value::Str("New Computer Modern".into())), Value::Str("new computer modern".into()));
+            assert_eq!(
+                font(&Value::Str("New Computer Modern".into())),
+                Value::Str("new computer modern".into())
+            );
             assert!(readable("text", "costs"));
             assert!(!readable("block", "spacing"));
             assert!(!readable("heading", "body"));
         }
     }
-
 }

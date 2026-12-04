@@ -7,11 +7,13 @@
 //! Cast e construção semântica de `math.sqrt` e `math.root`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{missing_arg_diag, positional_named_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::value::Value;
 
 /// Construtor puro compartilhado pela função pública e pelo modo math.
@@ -46,7 +48,7 @@ pub fn native_math_root(
         return Err(vec![positional_named_diag(args.span, "radicand")]);
     }
     if let Some((name, _)) = args.named.iter().next() {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
 
     let [index, radicand] = args.items.as_slice() else {

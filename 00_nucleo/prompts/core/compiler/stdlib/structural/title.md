@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/title
-Hash do Código: 90801eba
+Hash do Código: 47f81c86
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/title.rs`

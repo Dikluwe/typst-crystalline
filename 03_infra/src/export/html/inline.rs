@@ -4,7 +4,6 @@
 //! @layer L3
 //! @updated 2026-10-07
 
-use typst_core::entities::source_result::{Message, MessageKey};
 use super::encoding::{escape_attribute, escape_text, raw_text, title_text_with_context};
 use super::table::html_table;
 use super::tags::{RAW_TEXT_TAGS, VOID_TAGS};
@@ -13,6 +12,7 @@ use super::{HtmlFrameResolver, HtmlSerializationMode};
 use typst_core::compiler::lang::quotes::{resolve_smart_quote, SmartQuoteContext};
 use typst_core::entities::content::Content;
 use typst_core::entities::source_result::SourceDiagnostic;
+use typst_core::entities::source_result::{Message, MessageKey};
 use typst_core::entities::span::Span;
 
 // Complete recognition precedes output, so a refused stream cannot partly render.

@@ -1,5 +1,5 @@
 # L0 — stdlib/color/spot
-Hash do Código: e889f72b
+Hash do Código: c1cf9e5c
 
 ## Ownership and evidence
 

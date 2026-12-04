@@ -88,10 +88,12 @@ mod test_support {
             _current_file: FileId,
             path: &str,
         ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            self.files
-                .get(path)
-                .cloned()
-                .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+            self.files.get(path).cloned().ok_or_else(|| {
+                crate::entities::source_result::Message::external(format!(
+                    "ficheiro não encontrado: {}",
+                    path
+                ))
+            })
         }
     }
 

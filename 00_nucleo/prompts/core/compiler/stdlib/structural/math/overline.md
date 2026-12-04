@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/overline
-Hash do Código: 4cb52e8b
+Hash do Código: 01f17114
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/overline.rs`

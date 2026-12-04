@@ -12,7 +12,11 @@ pub(crate) fn eval_element_where(
     args: &Args,
 ) -> SourceResult<Selector> {
     let Some((name, valid, _)) = native_element_fields(function) else {
-        return Err(key_diags(args.span, MessageKey::WhereOnlyOnElementFunctions, vec![]));
+        return Err(key_diags(
+            args.span,
+            MessageKey::WhereOnlyOnElementFunctions,
+            vec![],
+        ));
     };
     // A view mantém a primeira posição e o último valor de cada chave.
     for field in args.named.keys() {
@@ -20,7 +24,10 @@ pub(crate) fn eval_element_where(
             return Err(key_diags(
                 args.span,
                 MessageKey::ElementWhereNoField,
-                vec![MessageArg::Name(name.to_string()), MessageArg::Name(field.to_string())],
+                vec![
+                    MessageArg::Name(name.to_string()),
+                    MessageArg::Name(field.to_string()),
+                ],
             ));
         }
     }

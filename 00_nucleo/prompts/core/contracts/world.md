@@ -1,5 +1,5 @@
 # L0 — Compilation environment contract
-Hash do Código: 016c905b
+Hash do Código: 0043d517
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e

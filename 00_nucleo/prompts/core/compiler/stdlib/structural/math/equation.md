@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/equation
-Hash do Código: 6c1bfaec
+Hash do Código: 697ed8b1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/equation-constructor-origin.toml sha256:947456f05619642c93f67721453e4ad5577557679dbc422a20a48f397ae97ded

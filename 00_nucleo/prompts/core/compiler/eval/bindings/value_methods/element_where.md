@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/element_where
-Hash do Código: b52a1636
+Hash do Código: c88babd6
 
 
 Núcleos Tekt:

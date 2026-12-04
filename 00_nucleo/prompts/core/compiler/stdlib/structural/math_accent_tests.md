@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/math_accent_tests
-Hash do Código: 499ac79e
+Hash do Código: c3faeab4
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/math_accent_tests.rs`

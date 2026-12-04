@@ -1,5 +1,5 @@
 # L0 — stdlib/text/smallcaps
-Hash do Código: 9f4e6fec
+Hash do Código: 92715243
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/smallcaps.rs`

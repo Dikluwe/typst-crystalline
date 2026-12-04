@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/validation — Shared validation and casts
-Hash do Código: 3a4e54a7
+Hash do Código: 20b6930e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/validation.rs`

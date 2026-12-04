@@ -89,7 +89,9 @@ pub(super) fn vertex_component(val: &Value) -> SourceResult<f64> {
 pub(super) fn array_two_items() -> Vec<SourceDiagnostic> {
     key_diags(Span::detached(), MessageKey::ArrayTwoItems, vec![])
         .into_iter()
-        .map(|diagnostic| diagnostic.with_hint(Message::new(MessageKey::ArrayAxesHint, vec![])))
+        .map(|diagnostic| {
+            diagnostic.with_hint(Message::new(MessageKey::ArrayAxesHint, vec![]))
+        })
         .collect()
 }
 

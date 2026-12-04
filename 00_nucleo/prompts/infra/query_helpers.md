@@ -1,5 +1,5 @@
 # L0 — Compiled query helper
-Hash do Código: 23eccac0
+Hash do Código: 6eb5f1e4
 
 
 **Layer:** L3

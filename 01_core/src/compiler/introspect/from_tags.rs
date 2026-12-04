@@ -447,7 +447,10 @@ mod tests {
                 &mut ctx,
             )
             .unwrap_err();
-            assert_eq!(error[0].message, crate::entities::source_result::Message::external("A1_HEADING"));
+            assert_eq!(
+                error[0].message,
+                crate::entities::source_result::Message::external("A1_HEADING")
+            );
         });
     }
 
@@ -550,7 +553,9 @@ mod tests {
         {
             Err(vec![crate::entities::source_result::SourceDiagnostic::error(
                 crate::entities::span::Span::detached(),
-                crate::entities::source_result::Message::external("state update callback error"),
+                crate::entities::source_result::Message::external(
+                    "state update callback error",
+                ),
             )])
         }
         let f = Func::native("err_callback", err_callback);
@@ -573,7 +578,9 @@ mod tests {
         match result {
             Err(diagnostics) => {
                 assert_eq!(diagnostics.len(), 1);
-                assert!(diagnostics[0].described().contains("state update callback error"));
+                assert!(diagnostics[0]
+                    .described()
+                    .contains("state update callback error"));
             }
             Ok(_) => panic!("esperado Err com diagnostics, recebido Ok"),
         }

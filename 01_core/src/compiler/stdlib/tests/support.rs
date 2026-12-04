@@ -55,18 +55,24 @@ impl World for NullWorld {
         _current_file: FileId,
         path: &str,
     ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-        self.files
-            .get(path)
-            .map(std::sync::Arc::clone)
-            .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        self.files.get(path).map(std::sync::Arc::clone).ok_or_else(|| {
+            crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            ))
+        })
     }
     fn resolve_path(
         &self,
         _current_file: FileId,
         path: &str,
-    ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
-        let vpath = crate::entities::path::VirtualPath::new(path)
-            .map_err(|e| crate::entities::source_result::Message::external(format!("path inválido: {e:?}")))?;
+    ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message>
+    {
+        let vpath = crate::entities::path::VirtualPath::new(path).map_err(|e| {
+            crate::entities::source_result::Message::external(format!(
+                "path inválido: {e:?}"
+            ))
+        })?;
         Ok(crate::entities::path::RootedPath::new(
             crate::entities::path::VirtualRoot::Project,
             vpath,
@@ -77,10 +83,11 @@ impl World for NullWorld {
         path: &crate::entities::path::RootedPath,
     ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
         let key = path.vpath().get_with_slash().trim_start_matches('/');
-        self.files
-            .get(key)
-            .map(std::sync::Arc::clone)
-            .ok_or_else(|| crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {key}")))
+        self.files.get(key).map(std::sync::Arc::clone).ok_or_else(|| {
+            crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {key}"
+            ))
+        })
     }
 }
 

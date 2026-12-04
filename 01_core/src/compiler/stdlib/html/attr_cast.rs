@@ -20,7 +20,11 @@ pub(super) fn cast_attr(
         AttrKind::PositiveInt => match value {
             Value::Int(value) if *value > 0 => value.to_string().into(),
             Value::Int(_) => {
-                return Err(vec![key_diag(span, MessageKey::NumberMustBePositive, vec![])])
+                return Err(vec![key_diag(
+                    span,
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                )])
             }
             other => return type_error(span, &["integer"], other),
         },
@@ -61,13 +65,11 @@ pub(super) fn cast_attr(
         AttrKind::NoneEmptyOrEnum(values) => match value {
             Value::None => "".into(),
             Value::Str(value) if values.contains(&value.as_str()) => value.clone(),
-            Value::Str(_) => {
-                return Err(vec![expected_none_or_enum_diag(span, values)])
-            }
+            Value::Str(_) => return Err(vec![expected_none_or_enum_diag(span, values)]),
             other => {
                 let mut accepted = quoted(values);
                 accepted.push("none".into());
-                return Err(vec![found_quoted_diag(span, accepted, other)])
+                return Err(vec![found_quoted_diag(span, accepted, other)]);
             }
         },
         AttrKind::BoolOr(values) => match value {
@@ -77,10 +79,7 @@ pub(super) fn cast_attr(
         AttrKind::BoolOrUndefined => match value {
             Value::Bool(value) => value.to_string().into(),
             Value::None => "undefined".into(),
-            other => return type_error(
-                    span,
-                    &["boolean", "none"],
-                    other),
+            other => return type_error(span, &["boolean", "none"], other),
         },
         AttrKind::NoneOrEnum(values) => match value {
             Value::None => "none".into(),
@@ -136,10 +135,7 @@ pub(super) fn cast_attr(
             Value::Dir(Dir::LTR) => "ltr".into(),
             Value::Dir(Dir::RTL) => "rtl".into(),
             Value::Auto => "auto".into(),
-            other => return type_error(
-                    span,
-                    &["ltr", "rtl", "auto"],
-                    other),
+            other => return type_error(span, &["ltr", "rtl", "auto"], other),
         },
         AttrKind::PresenceOr(values) => match value {
             Value::Bool(true) => "".into(),
@@ -195,9 +191,7 @@ pub(super) fn cast_attr(
             Value::None => "none".into(),
             Value::Auto => "auto".into(),
             Value::Str(value) if value == "metadata" => value.clone(),
-            Value::Str(_) => {
-                return Err(vec![preload_diag(span)])
-            }
+            Value::Str(_) => return Err(vec![preload_diag(span)]),
             other => {
                 return Err(vec![found_quoted_diag(span, preload_accepted(), other)])
             }
@@ -211,10 +205,7 @@ pub(super) fn cast_attr(
         AttrKind::DurationOrDatetime => match value {
             Value::Duration(value) => cast_duration(*value)?.into(),
             Value::Datetime(_) => cast_datetime(value, span)?,
-            other => return type_error(
-                    span,
-                    &["duration", "datetime"],
-                    other),
+            other => return type_error(span, &["duration", "datetime"], other),
         },
         AttrKind::Color => match value {
             Value::Color(value) => value.clone().to_hex().into(),
@@ -227,10 +218,7 @@ pub(super) fn cast_attr(
             Value::Float(value) => value.to_string().into(),
             Value::Int(value) => value.to_string().into(),
             Value::Datetime(_) => cast_datetime(value, span)?,
-            other => return type_error(
-                    span,
-                    &["string", "float", "datetime"],
-                    other),
+            other => return type_error(span, &["string", "float", "datetime"], other),
         },
         AttrKind::PositiveFloatOr(values) => match value {
             Value::Float(_) | Value::Int(_) => {

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/color
-Hash do Código: 0193d72f
+Hash do Código: 60f0266d
 
 ## Ownership and evidence
 

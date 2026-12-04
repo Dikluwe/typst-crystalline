@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/value_methods
-Hash do Código: 259bdf65
+Hash do Código: 324a03b4
 
 ## Ownership and evidence
 

@@ -37,7 +37,13 @@ fn operator_marker(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageOperatorMarkerNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(
+        Span::detached(),
+        crate::entities::source_result::Message::new(
+            crate::entities::source_result::MessageKey::PageOperatorMarkerNotCallable,
+            vec![],
+        ),
+    )])
 }
 
 pub(in crate::compiler) fn operator_capture_token(
@@ -83,7 +89,13 @@ fn context_environment_token(
     _: &dyn crate::contracts::world::World,
     _: crate::entities::file_id::FileId,
 ) -> SourceResult<Value> {
-    Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageContextTokenNotCallable, vec![]))])
+    Err(vec![SourceDiagnostic::error(
+        Span::detached(),
+        crate::entities::source_result::Message::new(
+            crate::entities::source_result::MessageKey::PageContextTokenNotCallable,
+            vec![],
+        ),
+    )])
 }
 
 pub(super) fn insertion_context_styles(styles: &StyleChain) -> StyleChain {
@@ -628,13 +640,31 @@ fn require_frame(
     expected: Option<&Arc<()>>,
 ) -> SourceResult<()> {
     let Some(owner) = super::context_occurrences::allocation_owner(ctx) else {
-        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameRequired, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::PageRunningFrameRequired,
+                vec![],
+            ),
+        )]);
     };
     let Some(expected) = expected else {
-        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningNoAllocationOwner, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::PageRunningNoAllocationOwner,
+                vec![],
+            ),
+        )]);
     };
     if !Arc::ptr_eq(&owner, expected) {
-        return Err(vec![SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningFrameOtherArena, vec![]))]);
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::PageRunningFrameOtherArena,
+                vec![],
+            ),
+        )]);
     }
     Ok(())
 }
@@ -1043,10 +1073,7 @@ mod tests {
         );
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].span, resolution.request.span());
-        assert_eq!(
-            errors[0].described(),
-            "PageRunningFrameOtherArena"
-        );
+        assert_eq!(errors[0].described(), "PageRunningFrameOtherArena");
     }
 
     #[test]
@@ -1061,10 +1088,7 @@ mod tests {
         .expect_err("temporary legacy slots are not an arena frame");
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].span, resolution.request.span());
-        assert_eq!(
-            errors[0].described(),
-            "PageRunningFrameRequired"
-        );
+        assert_eq!(errors[0].described(), "PageRunningFrameRequired");
     }
 
     #[test]

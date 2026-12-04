@@ -22,7 +22,7 @@ mod inline_prefix;
 #[cfg(test)]
 use self::fractional_preflight::fractional_region_remaining;
 use self::fractional_preflight::{
-    FractionalRegionBasis, fractional_block, fractional_preflight, fractional_share,
+    fractional_block, fractional_preflight, fractional_share, FractionalRegionBasis,
 };
 #[cfg(test)]
 use self::inline_prefix::{
@@ -59,9 +59,15 @@ pub(super) fn layout_mixed_source_parts<M: FontMetrics, S: ImageSizer>(
         if let Some(pass) = &mut layouter.page_running_pass {
             pass.invalid = true;
         }
-        layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(layouter.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::SourcePartRouteCountInvalid, vec![])),
-        );
+        layouter
+            .layout_errors
+            .push(crate::entities::source_result::SourceDiagnostic::error(
+            layouter.current_source_span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::SourcePartRouteCountInvalid,
+                vec![],
+            ),
+        ));
         return;
     }
     layout_with_routes(layouter, parts, Some(PartRoutes::Mixed(routes)));
@@ -299,7 +305,9 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
         }
         super::footnote::preflight_carrier(layouter, &parts[part_index..]);
         if distribution.is_none() {
-            if let Some((end, tail)) = try_source_segment(layouter, parts, part_index, planned) {
+            if let Some((end, tail)) =
+                try_source_segment(layouter, parts, part_index, planned)
+            {
                 previous_tail = tail;
                 for _ in part_index + 1..end {
                     let _ = iter.next();
@@ -705,7 +713,9 @@ mod p1375_tests {
     use super::fractional_block;
 
     fn fractional(weight: f64) -> Content {
-        Content::Block(Arc::new(BlockElem { shape: None, omitted: 0,
+        Content::Block(Arc::new(BlockElem {
+            shape: None,
+            omitted: 0,
             body: Content::text("body"),
             width: None,
             height: Some(BlockHeight::Fractional(weight)),
@@ -1095,13 +1105,13 @@ mod template_paragraph_tests {
 mod source_segment_tests {
     use super::*;
     use crate::compiler::layout::{
-        FixedMetrics,
         page_running_requests::{PlannedPass, TraceSection},
         paragraph_session::{MetricIdentity, ParagraphSession},
+        FixedMetrics,
     };
     use crate::compiler::{
         eval::EvalContext,
-        introspect::page_running::{PlanPhase, prepare_page_running_body},
+        introspect::page_running::{prepare_page_running_body, PlanPhase},
         realize::context_occurrences::ContextOccurrenceArena,
     };
     use crate::entities::{

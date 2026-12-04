@@ -221,12 +221,14 @@ pub fn format_diagnostic_short(
             let rendered = String::from_utf8_lossy(&buffer.into_inner()).into_owned();
             // The severity name is codespan's own text; find it after the
             // `path:line:column: ` prefix, which the header alone lacks.
-            let mut header_buffer = if colored { Buffer::ansi() } else { Buffer::no_color() };
+            let mut header_buffer =
+                if colored { Buffer::ansi() } else { Buffer::no_color() };
             let header = diagnostic.clone().with_labels(Vec::new());
-            let header_len = match term::emit(&mut header_buffer, &config, &files, &header) {
-                Ok(()) => String::from_utf8_lossy(&header_buffer.into_inner()).len(),
-                Err(_) => return rendered,
-            };
+            let header_len =
+                match term::emit(&mut header_buffer, &config, &files, &header) {
+                    Ok(()) => String::from_utf8_lossy(&header_buffer.into_inner()).len(),
+                    Err(_) => return rendered,
+                };
             match rendered.len().checked_sub(header_len) {
                 Some(from) => localize_severity(rendered, from, &diag.severity, locale),
                 None => rendered,
@@ -369,7 +371,10 @@ fn fallback_diagnostic(diag: &SourceDiagnostic, locale: Locale) -> String {
         render_message(&diag.message, locale)
     );
     for hint in &rendered_hints(diag, locale) {
-        out.push_str(&format!(" = {}: {hint}\n", render_label(LabelKey::Hint, &[], locale)));
+        out.push_str(&format!(
+            " = {}: {hint}\n",
+            render_label(LabelKey::Hint, &[], locale)
+        ));
     }
     out.push('\n');
     out
@@ -380,8 +385,8 @@ mod tests {
     use std::num::NonZeroU16;
 
     use super::*;
-    use typst_core::entities::source_result::MessageArg;
     use typst_core::entities::file_id::FileId;
+    use typst_core::entities::source_result::MessageArg;
     use typst_core::entities::source_result::{MessageKey, Tracepoint};
     use typst_core::entities::span::{Span, Spanned};
 
@@ -412,7 +417,6 @@ mod tests {
         Message::new(key, args)
     }
 
-
     #[test]
     fn adr0133_diagnostic_is_formatted_with_hints_in_order() {
         let diag = SourceDiagnostic::error(
@@ -437,8 +441,12 @@ mod tests {
             Span::from_range(src.id(), 9..10),
             Message::external("unclosed delimiter"),
         );
-        let out =
-            format_diagnostic(&diag, &[DiagnosticSource::new(src, "input.typ")], false, Locale::En);
+        let out = format_diagnostic(
+            &diag,
+            &[DiagnosticSource::new(src, "input.typ")],
+            false,
+            Locale::En,
+        );
         assert_eq!(
             out,
             "error: unclosed delimiter\n  ┌─ input.typ:1:9\n  │\n1 │ #let x = (\n  │          ^\n\n"
@@ -447,9 +455,10 @@ mod tests {
 
     #[test]
     fn p1139_hints_are_notes() {
-        let diag = SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
-            .with_hint(Message::external("first"))
-            .with_hint(Message::external("second"));
+        let diag =
+            SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
+                .with_hint(Message::external("first"))
+                .with_hint(Message::external("second"));
         let out = format_diagnostic(&diag, &[], false, Locale::En);
         assert_eq!(out, "warning: careful\n = hint: first\n = hint: second\n\n");
     }
@@ -472,7 +481,8 @@ mod tests {
                 DiagnosticSource::new(broken, "broken.typ"),
                 DiagnosticSource::new(caller, "main.typ"),
             ],
-            false, Locale::En,
+            false,
+            Locale::En,
         );
         assert!(out.contains("┌─ broken.typ:1:1"), "{out}");
         assert!(out.contains("while including `broken.typ` at main.typ:1:1"), "{out}");
@@ -487,7 +497,10 @@ mod tests {
     #[test]
     fn p1139_missing_source_is_omitted_without_panic() {
         let src = source(2, "x");
-        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 0..1), Message::external("boom"));
+        let diag = SourceDiagnostic::error(
+            Span::from_range(src.id(), 0..1),
+            Message::external("boom"),
+        );
         assert_eq!(format_diagnostic(&diag, &[], false, Locale::En), "error: boom\n\n");
     }
 
@@ -496,24 +509,38 @@ mod tests {
         let src = source(2, "áx");
         let expected = "error: boom\n = hint: keep\n\n";
         for (start, end) in [(9, 1), (2, 1), (1, 2), (0, 1)] {
-            let diag =
-                SourceDiagnostic::error(Span::from_range(src.id(), start..end), Message::external("boom"))
-                    .with_hint(Message::external("keep"));
+            let diag = SourceDiagnostic::error(
+                Span::from_range(src.id(), start..end),
+                Message::external("boom"),
+            )
+            .with_hint(Message::external("keep"));
             let source = DiagnosticSource::new(src.clone(), "input.typ");
             assert_eq!(
-                format_diagnostic(&diag, std::slice::from_ref(&source), false, Locale::En),
+                format_diagnostic(
+                    &diag,
+                    std::slice::from_ref(&source),
+                    false,
+                    Locale::En
+                ),
                 expected
             );
-            assert_eq!(strip_ansi(&format_diagnostic(&diag, &[source], true, Locale::En)), expected);
+            assert_eq!(
+                strip_ansi(&format_diagnostic(&diag, &[source], true, Locale::En)),
+                expected
+            );
         }
     }
 
     #[test]
     fn p1139_colored_preserves_semantics() {
         let src = source(2, "x");
-        let diag = SourceDiagnostic::warning(Span::from_range(src.id(), 0..1), Message::external("careful"));
+        let diag = SourceDiagnostic::warning(
+            Span::from_range(src.id(), 0..1),
+            Message::external("careful"),
+        );
         let source = DiagnosticSource::new(src, "input.typ");
-        let colored = format_diagnostic(&diag, std::slice::from_ref(&source), true, Locale::En);
+        let colored =
+            format_diagnostic(&diag, std::slice::from_ref(&source), true, Locale::En);
         let plain = format_diagnostic(&diag, &[source], false, Locale::En);
         assert!(colored.contains("\x1b["));
         assert_eq!(strip_ansi(&colored), plain);
@@ -522,9 +549,16 @@ mod tests {
     #[test]
     fn p1139_tab_and_unicode_keep_public_column_and_caret() {
         let src = source(2, "\táx");
-        let diag = SourceDiagnostic::error(Span::from_range(src.id(), 3..4), Message::external("boom"));
-        let out =
-            format_diagnostic(&diag, &[DiagnosticSource::new(src, "input.typ")], false, Locale::En);
+        let diag = SourceDiagnostic::error(
+            Span::from_range(src.id(), 3..4),
+            Message::external("boom"),
+        );
+        let out = format_diagnostic(
+            &diag,
+            &[DiagnosticSource::new(src, "input.typ")],
+            false,
+            Locale::En,
+        );
         assert!(out.contains("input.typ:1:2"), "{out}");
         assert!(out.contains("1 │   áx\n  │    ^"), "{out}");
     }
@@ -532,13 +566,18 @@ mod tests {
     #[test]
     fn p1139_trace_multiline_uses_ellipsis() {
         let src = source(2, "#f(\n  1\n)\n");
-        let mut diag = SourceDiagnostic::error(Span::detached(), Message::external("boom"));
+        let mut diag =
+            SourceDiagnostic::error(Span::detached(), Message::external("boom"));
         diag.trace.push(Spanned::new(
             Tracepoint::Call(Some("f".into())),
             Span::from_range(src.id(), 1..9),
         ));
-        let out =
-            format_diagnostic(&diag, &[DiagnosticSource::new(src, "input.typ")], false, Locale::En);
+        let out = format_diagnostic(
+            &diag,
+            &[DiagnosticSource::new(src, "input.typ")],
+            false,
+            Locale::En,
+        );
         assert!(out.contains("  while calling `f` at input.typ:1:1\n    f(…)\n"));
     }
     #[test]
@@ -546,7 +585,8 @@ mod tests {
         let src = source(2, "x");
         let missing = Span::from_range(src.id(), 0..1);
         let mut diag =
-            SourceDiagnostic::error(Span::detached(), Message::external("boom")).with_hint(Message::external("keep"));
+            SourceDiagnostic::error(Span::detached(), Message::external("boom"))
+                .with_hint(Message::external("keep"));
         for (kind, span) in [
             (Tracepoint::Call(Some("f".into())), missing),
             (Tracepoint::Call(None), Span::detached()),
@@ -557,9 +597,17 @@ mod tests {
             diag.trace.push(Spanned::new(kind, span));
         }
         let expected = "error: boom\n = hint: keep\n\n  while calling `f` (source unavailable)\n  while calling function (source unavailable)\n  while showing heading element (source unavailable)\n  while importing `a.typ` (source unavailable)\n  while including `b.typ` (source unavailable)\n\n";
-        assert_eq!(format_diagnostic_with_unresolved_traces(&diag, &[], false, Locale::En), expected);
         assert_eq!(
-            strip_ansi(&format_diagnostic_with_unresolved_traces(&diag, &[], true, Locale::En)),
+            format_diagnostic_with_unresolved_traces(&diag, &[], false, Locale::En),
+            expected
+        );
+        assert_eq!(
+            strip_ansi(&format_diagnostic_with_unresolved_traces(
+                &diag,
+                &[],
+                true,
+                Locale::En
+            )),
             expected
         );
         assert_eq!(
@@ -572,13 +620,19 @@ mod tests {
     fn unresolved_traces_preserve_mixed_and_invalid_positions() {
         let src = source(2, "x");
         let absent = source(3, "y");
-        let mut diag = SourceDiagnostic::error(Span::detached(), Message::external("boom"));
+        let mut diag =
+            SourceDiagnostic::error(Span::detached(), Message::external("boom"));
         diag.trace
             .push(Spanned::new(Tracepoint::Call(None), Span::from_range(src.id(), 0..1)));
         let sources = [DiagnosticSource::new(src.clone(), "real.typ")];
         for colored in [false, true] {
             assert_eq!(
-                format_diagnostic_with_unresolved_traces(&diag, &sources, colored, Locale::En),
+                format_diagnostic_with_unresolved_traces(
+                    &diag,
+                    &sources,
+                    colored,
+                    Locale::En
+                ),
                 format_diagnostic(&diag, &sources, colored, Locale::En)
             );
         }
@@ -590,24 +644,35 @@ mod tests {
             Tracepoint::Include("invalid".into()),
             Span::from_range(src.id(), 100..101),
         ));
-        let out = format_diagnostic_with_unresolved_traces(&diag, &sources, false, Locale::En);
+        let out =
+            format_diagnostic_with_unresolved_traces(&diag, &sources, false, Locale::En);
         assert_eq!(out, "error: boom\n\n  while calling function at real.typ:1:0\n    x\n  while importing `missing` (source unavailable)\n  while including `invalid` (source unavailable)\n\n");
         assert_eq!(
-            strip_ansi(&format_diagnostic_with_unresolved_traces(&diag, &sources, true, Locale::En)),
+            strip_ansi(&format_diagnostic_with_unresolved_traces(
+                &diag,
+                &sources,
+                true,
+                Locale::En
+            )),
             out
         );
-        assert!(!format_diagnostic(&diag, &sources, false, Locale::En).contains("source unavailable"));
+        assert!(!format_diagnostic(&diag, &sources, false, Locale::En)
+            .contains("source unavailable"));
     }
 
     #[test]
     fn adr0133_labels_and_traces_follow_the_locale() {
         let src = source(2, "#f()");
         let sources = [DiagnosticSource::new(src.clone(), "a.typ")];
-        let mut diag =
-            SourceDiagnostic::error(Span::from_range(src.id(), 1..2), Message::external("boom"))
-                .with_hint(Message::external("keep"));
-        diag.trace
-            .push(Spanned::new(Tracepoint::Call(Some("f".into())), Span::from_range(src.id(), 0..4)));
+        let mut diag = SourceDiagnostic::error(
+            Span::from_range(src.id(), 1..2),
+            Message::external("boom"),
+        )
+        .with_hint(Message::external("keep"));
+        diag.trace.push(Spanned::new(
+            Tracepoint::Call(Some("f".into())),
+            Span::from_range(src.id(), 0..4),
+        ));
         diag.trace
             .push(Spanned::new(Tracepoint::Call(None), Span::from_range(src.id(), 0..4)));
         diag.trace.push(Spanned::new(
@@ -632,18 +697,27 @@ mod tests {
         );
         let english_short = format_diagnostic_short(&diag, &sources, false, Locale::En);
         assert_eq!(english_short, "a.typ:1:1: error: boom\n");
-        let warning = SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
-            .with_hint(Message::external("first"));
+        let warning =
+            SourceDiagnostic::warning(Span::detached(), Message::external("careful"))
+                .with_hint(Message::external("first"));
         assert_eq!(
             format_diagnostic(&warning, &[], false, Locale::PtBr),
             "aviso: careful\n = dica: first\n\n"
         );
         assert_eq!(
-            format_cli_report(Severity::Error, &Message::external("x"), &[Message::external("y")], Locale::PtBr),
+            format_cli_report(
+                Severity::Error,
+                &Message::external("x"),
+                &[Message::external("y")],
+                Locale::PtBr
+            ),
             "erro: x\n = dica: y\n"
         );
         let unresolved =
             format_diagnostic_with_unresolved_traces(&diag, &[], false, Locale::PtBr);
-        assert!(unresolved.contains("  ao chamar `f` (fonte indisponível)\n"), "{unresolved}");
+        assert!(
+            unresolved.contains("  ao chamar `f` (fonte indisponível)\n"),
+            "{unresolved}"
+        );
     }
 }

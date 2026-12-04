@@ -1,5 +1,5 @@
 # L0 — Injected element registry
-Hash do Código: fc5e43f5
+Hash do Código: da23396c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/element_registry.rs`

@@ -124,8 +124,9 @@ impl SystemWorld {
     /// `FileError`, a malformed one is `package manifest is malformed (..)`.
     fn load_package_entrypoint(&self, dir: &Path) -> Result<Source, Message> {
         let manifest_path = dir.join("typst.toml");
-        let text = std::fs::read_to_string(&manifest_path)
-            .map_err(|e| super::cache::file_error_from_io(&e, &manifest_path).message())?;
+        let text = std::fs::read_to_string(&manifest_path).map_err(|e| {
+            super::cache::file_error_from_io(&e, &manifest_path).message()
+        })?;
         let malformed = |reason: Message| {
             Message::new(
                 MessageKey::PackageManifestMalformed,
@@ -145,9 +146,7 @@ impl SystemWorld {
                 ))
             })?;
         let entry_path = dir.join(entrypoint);
-        let id = self
-            .register_file(entry_path)
-            .map_err(|error| error.message())?;
+        let id = self.register_file(entry_path).map_err(|error| error.message())?;
         self.source(id).map_err(|error| error.message())
     }
 

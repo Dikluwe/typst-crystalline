@@ -8,9 +8,9 @@
 //! Os demais comportamentos residem nos módulos filhos.
 
 use super::{
-    expect_no_named, expected_diag, found_diag, found_diags, found_length_diags, key_diag,
-    key_diags, missing_arg_diags, negative_diag, unexpected_arg_diags, unexpected_key_diag,
-    unexpected_named_diags,
+    expect_no_named, expected_diag, found_diag, found_diags, found_length_diags,
+    key_diag, key_diags, missing_arg_diags, negative_diag, unexpected_arg_diags,
+    unexpected_key_diag, unexpected_named_diags,
 };
 use crate::entities::file_id::FileId;
 use ecow::EcoString;
@@ -48,11 +48,11 @@ mod stroke;
 
 pub(super) use self::block::extract_parity;
 pub use self::block::native_block;
-pub(crate) use self::box_elem::{declare_box, declared_box};
 pub(crate) use self::block::{
     declare_block, declare_sides, declare_stroke, declared_block, specified_stroke,
 };
 pub use self::box_elem::native_box;
+pub(crate) use self::box_elem::{declare_box, declared_box};
 pub(super) use self::casting::extract_block_height;
 pub(super) use self::casting::extract_block_width;
 pub(super) use self::casting::extract_box_width;
@@ -60,16 +60,15 @@ pub(crate) use self::casting::extract_corners_length_value;
 pub(super) use self::casting::extract_length;
 pub(super) use self::casting::extract_sides_from_value;
 pub(super) use self::casting::extract_sides_lengths;
-pub(crate) use self::casting::{cell_stroke_value, extract_stroke, stroke_sides};
 pub(super) use self::casting::page_type_error;
+pub(crate) use self::casting::{cell_stroke_value, extract_stroke, stroke_sides};
 pub use self::columns::native_colbreak;
 pub use self::columns::native_columns;
 pub(super) use self::grid::extract_tracks;
 pub use self::grid::native_grid;
 pub(crate) use self::grid::{
     extract_gutters, grid_cell_fields, grid_child, grid_field, grid_fields, grid_spec,
-    named_value_span,
-    GRID_PROPERTIES,
+    named_value_span, GRID_PROPERTIES,
 };
 pub use self::hide::native_hide;
 pub use self::measure::extract_measure_body;
@@ -113,14 +112,20 @@ pub(crate) fn declare_layout(
     if sides.is_empty() {
         Some(vec![(format!("{element}.{name}"), value.clone())])
     } else {
-        Some(sides.iter().map(|side| (format!("pad.{side}"), value.clone())).collect())
+        Some(
+            sides
+                .iter()
+                .map(|side| (format!("pad.{side}"), value.clone()))
+                .collect(),
+        )
     }
 }
 
 /// The `given` bits of a layout element call: one per declared property
 /// named in the call, in the order of `LAYOUT_DECLARED`.
 pub(crate) fn layout_given(element: &str, args: &Args) -> u8 {
-    let Some((_, names)) = LAYOUT_DECLARED.iter().find(|(known, _)| *known == element) else {
+    let Some((_, names)) = LAYOUT_DECLARED.iter().find(|(known, _)| *known == element)
+    else {
         return 0;
     };
     names
@@ -205,7 +210,8 @@ pub(crate) fn effective_layout(
         Content::Stack(e) => {
             let dir = declared_for(chain, "stack", "dir", e.given)
                 .and_then(|value| self::stack::extract_dir(value).ok());
-            let spacing = declared_for(chain, "stack", "spacing", e.given).and_then(as_length);
+            let spacing =
+                declared_for(chain, "stack", "spacing", e.given).and_then(as_length);
             if dir.is_none() && spacing.is_none() {
                 return None;
             }
@@ -216,8 +222,14 @@ pub(crate) fn effective_layout(
         }
         Content::Repeat(e) => {
             let gap = declared_for(chain, "repeat", "gap", e.given).and_then(as_length);
-            let justify = declared_for(chain, "repeat", "justify", e.given)
-                .and_then(|value| if let Value::Bool(justify) = value { Some(*justify) } else { None });
+            let justify =
+                declared_for(chain, "repeat", "justify", e.given).and_then(|value| {
+                    if let Value::Bool(justify) = value {
+                        Some(*justify)
+                    } else {
+                        None
+                    }
+                });
             if gap.is_none() && justify.is_none() {
                 return None;
             }
@@ -227,10 +239,22 @@ pub(crate) fn effective_layout(
             Some(Content::Repeat(std::sync::Arc::new(out)))
         }
         Content::Quote(e) => {
-            let block = declared_for(chain, "quote", "block", e.given)
-                .and_then(|value| if let Value::Bool(value) = value { Some(*value) } else { None });
-            let quotes = declared_for(chain, "quote", "quotes", e.given)
-                .and_then(|value| if let Value::Bool(value) = value { Some(*value) } else { None });
+            let block =
+                declared_for(chain, "quote", "block", e.given).and_then(|value| {
+                    if let Value::Bool(value) = value {
+                        Some(*value)
+                    } else {
+                        None
+                    }
+                });
+            let quotes =
+                declared_for(chain, "quote", "quotes", e.given).and_then(|value| {
+                    if let Value::Bool(value) = value {
+                        Some(*value)
+                    } else {
+                        None
+                    }
+                });
             if block.is_none() && quotes.is_none() {
                 return None;
             }
@@ -396,7 +420,10 @@ mod p1292_flush_tests {
 
         let positional =
             validate_flush_args(&Args::positional(vec![Value::Int(1)])).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&positional[0]), "UnexpectedArgument");
+        assert_eq!(
+            crate::entities::source_result::described(&positional[0]),
+            "UnexpectedArgument"
+        );
 
         let mut named = Args::positional(vec![]);
         named.named.insert("extra".into(), Value::Bool(true));

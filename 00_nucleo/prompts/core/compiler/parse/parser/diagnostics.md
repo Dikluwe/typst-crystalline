@@ -1,5 +1,5 @@
 # L0 — compiler/parse/parser/diagnostics
-Hash do Código: 5dcd36a7
+Hash do Código: ce7fdc1f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/parse/core.toml sha256:b6a95a7684745e45903417a81eabc019a17eb3b8fab9fe246e8840978d5d42c8

@@ -1,5 +1,5 @@
 # L0 — wiring/fonts
-Hash do Código: 742fda0c
+Hash do Código: 6b16d89a
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/src/fonts.rs`

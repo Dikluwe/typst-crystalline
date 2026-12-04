@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/delimiters
-Hash do Código: b1580b19
+Hash do Código: 3fcb40f3
 
 ## Ownership and evidence
 

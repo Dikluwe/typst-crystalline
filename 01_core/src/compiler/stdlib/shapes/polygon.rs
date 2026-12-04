@@ -133,7 +133,11 @@ pub fn native_polygon_regular(
     let vertices: u64 = match args.named.get("vertices") {
         None => 3,
         Some(Value::Int(n)) if *n < 0 => {
-            return Err(key_diags(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![]));
+            return Err(key_diags(
+                Span::detached(),
+                MessageKey::NumberMustBeAtLeastZero,
+                vec![],
+            ));
         }
         Some(Value::Int(n)) => *n as u64,
         Some(other) => {
@@ -207,7 +211,8 @@ pub fn native_polygon_regular(
     let height =
         if max_y > min_y { Some(Box::new(Value::Float(max_y - min_y))) } else { None };
 
-    Ok(Value::Content(Content::Shape(Arc::new(ShapeElem { extra: Default::default(),
+    Ok(Value::Content(Content::Shape(Arc::new(ShapeElem {
+        extra: Default::default(),
         origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
         rect_radius: None,
         rect_stroke: None,
@@ -248,8 +253,13 @@ mod tests {
 
     #[test]
     fn polygon_is_measured_from_the_origin() {
-        let args = Args::positional(vec![vertex(20.0, 20.0), vertex(40.0, 40.0), vertex(20.0, 40.0)]);
-        let Value::Content(Content::Shape(shape)) = call(native_polygon, args).unwrap() else {
+        let args = Args::positional(vec![
+            vertex(20.0, 20.0),
+            vertex(40.0, 40.0),
+            vertex(20.0, 40.0),
+        ]);
+        let Value::Content(Content::Shape(shape)) = call(native_polygon, args).unwrap()
+        else {
             panic!("polygon must be a shape");
         };
         assert_eq!(shape.width.as_deref(), Some(&Value::Float(40.0)));

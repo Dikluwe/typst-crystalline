@@ -9,6 +9,11 @@ use ecow::EcoString;
 
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diags, found_length_diags, key_diag, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diags, unexpected_key_diag,
+    unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::dir::Dir;
@@ -18,10 +23,6 @@ use crate::entities::func::Func;
 use crate::entities::html::{Feature, Features};
 use crate::entities::html::{HtmlAttrs, HtmlBody, HtmlElem, HtmlFrameElem};
 use crate::entities::scope::Scope;
-use crate::compiler::stdlib::{
-    found_diags, found_length_diags, key_diag, key_diags, missing_arg_diags,
-    positional_named_diag, unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
-};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -1179,8 +1180,7 @@ mod p1471_tests {
                     errors[0].described_hints(),
                     vec![
                         "TryEnablingFeature(html)".to_string(),
-                        "SeeCompilerFeatures"
-                            .to_string(),
+                        "SeeCompilerFeatures".to_string(),
                     ],
                     "{expr} em {features:?}"
                 );

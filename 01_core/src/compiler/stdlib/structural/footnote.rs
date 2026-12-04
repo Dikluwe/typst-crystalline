@@ -11,11 +11,13 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{found_diag, missing_arg_diag, unexpected_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -37,9 +39,7 @@ pub fn native_footnote(
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content", "label"], other)])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "body")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
     let mut numbering: Option<EcoString> = None;
@@ -50,12 +50,16 @@ pub fn native_footnote(
                     Value::Str(s) => Some(s.clone()),
                     Value::None => None,
                     _ => {
-                        return Err(vec![found_diag(Span::detached(), &["string", "function"], v)])
+                        return Err(vec![found_diag(
+                            Span::detached(),
+                            &["string", "function"],
+                            v,
+                        )])
                     }
                 };
             }
             other => {
-                return Err(vec![unexpected_named_diag(Span::detached(), &other)]);
+                return Err(vec![unexpected_named_diag(Span::detached(), other)]);
             }
         }
     }
@@ -88,9 +92,7 @@ pub fn native_footnote_entry(
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "note")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "note")]),
     };
     if args.items.len() > 1 {
         return Err(vec![unexpected_arg_diag(Span::detached())]);
@@ -107,7 +109,11 @@ pub fn native_footnote_entry(
                     Value::Content(c) => Some(c.clone()),
                     Value::None => None,
                     other => {
-                        return Err(vec![found_diag(Span::detached(), &["content"], other)]);
+                        return Err(vec![found_diag(
+                            Span::detached(),
+                            &["content"],
+                            other,
+                        )]);
                     }
                 };
             }
@@ -115,7 +121,7 @@ pub fn native_footnote_entry(
             "gap" => gap = Some(extract_entry_length(v)?),
             "indent" => indent = Some(extract_entry_length(v)?),
             other => {
-                return Err(vec![unexpected_named_diag(Span::detached(), &other)]);
+                return Err(vec![unexpected_named_diag(Span::detached(), other)]);
             }
         }
     }

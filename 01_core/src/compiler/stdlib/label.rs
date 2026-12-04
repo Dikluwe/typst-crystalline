@@ -7,11 +7,11 @@
 //! `label(name)` — construtor do valor de linguagem `Label` (P1140.2).
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::label::Label;
-use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -29,9 +29,7 @@ pub fn native_label(
         [Value::Str(_)] => {
             return Err(key_diags(Span::detached(), MessageKey::LabelNameEmpty, vec![]))
         }
-        [other] => {
-            return Err(found_diags(Span::detached(), &["string"], other))
-        }
+        [other] => return Err(found_diags(Span::detached(), &["string"], other)),
         items => return Err(arity_diags(Span::detached(), items.len(), &["name"])),
     };
 

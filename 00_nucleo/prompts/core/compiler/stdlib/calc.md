@@ -1,5 +1,5 @@
 # L0 — stdlib/calc
-Hash do Código: 886e12fb
+Hash do Código: 3db251fa
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/calc.rs`

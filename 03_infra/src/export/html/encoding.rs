@@ -4,10 +4,10 @@
 //! @layer L3
 //! @updated 2026-10-06
 
-use typst_core::entities::source_result::{Message, MessageKey};
 use super::HtmlSerializationMode;
 use typst_core::entities::content::Content;
 use typst_core::entities::source_result::SourceDiagnostic;
+use typst_core::entities::source_result::{Message, MessageKey};
 use typst_core::entities::span::Span;
 
 fn visual_content(mut content: &Content) -> &Content {
@@ -335,8 +335,8 @@ mod carrier_tests {
 
 #[cfg(test)]
 mod batch_g_html_encoding_tests {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
     use std::sync::Arc;
     use typst_core::entities::{
         content::LocatedContent, location::Location, locator::Locator,

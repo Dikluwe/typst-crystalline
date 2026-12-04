@@ -7,11 +7,13 @@
 //! Cast e construção semântica de `math.class`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diag, missing_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{expected_diag, found_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -61,9 +63,7 @@ pub fn native_math_class(
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &CAST_ACCEPTED, other)])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "class")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "class")]),
     };
     if !CAST_DOMAIN.contains(&class_name.as_str()) {
         return Err(vec![expected_diag(Span::detached(), &CAST_ACCEPTED)]);
@@ -74,9 +74,7 @@ pub fn native_math_class(
 
     let body = match args.items.get(1) {
         Some(body) => super::casts::math_lr_content_value(body, Span::detached())?,
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "body")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
     if let Some(k) = args.named.keys().next() {

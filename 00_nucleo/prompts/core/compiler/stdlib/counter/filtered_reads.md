@@ -1,5 +1,5 @@
 # L0 — Filtered counter reads and replay
-Hash do Código: 6bbb52bc
+Hash do Código: fc66ce48
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde

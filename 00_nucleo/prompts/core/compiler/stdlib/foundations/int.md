@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/int
-Hash do Código: b47b163a
+Hash do Código: ed2ebdec
 
 **Baseline**: vanilla ratificado `a51e02804`
 

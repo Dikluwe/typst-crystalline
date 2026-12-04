@@ -11,10 +11,10 @@
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::expect_no_named;
+use crate::compiler::stdlib::{found_diags, missing_arg_diags, unexpected_arg_diags};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{found_diags, missing_arg_diags, unexpected_arg_diags};
 use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
 
@@ -41,15 +41,9 @@ pub fn native_smallcaps(
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
         [Value::Str(s)] => Content::text(s.as_str()),
-        [other] => {
-            return Err(found_diags(args.span, &["content"], other))
-        }
-        [] => {
-            return Err(missing_arg_diags(args.span, "body"))
-        }
-        _ => {
-            return Err(unexpected_arg_diags(args.span))
-        }
+        [other] => return Err(found_diags(args.span, &["content"], other)),
+        [] => return Err(missing_arg_diags(args.span, "body")),
+        _ => return Err(unexpected_arg_diags(args.span)),
     };
 
     Ok(Value::Content(Content::smallcaps(body)))

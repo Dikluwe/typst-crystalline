@@ -6,9 +6,9 @@
 //!
 //! Orquestra a compilação paginada, introspecção runtime, realização de outlines, callbacks math/par.line, PageStore e binding dos números lógicos. Devolve somente candidatos completos, conserva os ciclos e os orçamentos vigentes e passa ao shaping a geração final validada.
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
 use typst_core::compiler::realize::context_blocks::body_context_view;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 
 /// Positive proof for the narrow page-independent subset. Unknown carriers
 /// retain the complete numbering fixpoint; no visual equality is involved.
@@ -99,8 +99,7 @@ pub(super) fn layout_input_certified(
     contextual: &impl Fn(&Content) -> bool,
 ) -> bool {
     let certify = |body: &Content| layout_input_certified(body, contextual);
-    let optional =
-        |body: &Option<Content>| body.as_ref().is_none_or(certify);
+    let optional = |body: &Option<Content>| body.as_ref().is_none_or(certify);
     match content {
         Content::ContextBlock(..) => contextual(content),
         Content::Empty
@@ -123,10 +122,7 @@ pub(super) fn layout_input_certified(
         Content::Emph(elem) => certify(&elem.body),
         Content::Source(elem) => certify(&elem.body),
         Content::Located(elem) => certify(&elem.body),
-        Content::Realized(elem) => {
-            certify(&elem.original)
-                && certify(&elem.visual)
-        }
+        Content::Realized(elem) => certify(&elem.original) && certify(&elem.visual),
         Content::Styled(elem) => {
             let scalar_styles =
                 elem.styles.delta().custom.iter().all(|(key, value)| {
@@ -150,9 +146,9 @@ pub(super) fn layout_input_certified(
                 && optional(&elem.header)
                 && optional(&elem.footer)
         }
-        Content::TableCell(elem) => certify(
-            elem.resolved.as_ref().map_or(&elem.body, |r| &r.visual),
-        ),
+        Content::TableCell(elem) => {
+            certify(elem.resolved.as_ref().map_or(&elem.body, |r| &r.visual))
+        }
         Content::GridCell(elem) => certify(&elem.body),
         Content::SetPage(delta) => {
             let marginal = |value: &Option<
@@ -950,7 +946,9 @@ pub(super) fn compile_paged_in_session(
                         Err(errors) => return Err(errors),
                     };
                 warnings.extend(callback_warnings);
-                let mut legacy_certificate: Option<context_stabilization::LegacyCertificate<'_>> = None;
+                let mut legacy_certificate: Option<
+                    context_stabilization::LegacyCertificate<'_>,
+                > = None;
                 let reuse_initial_layout =
                     initial_layout_independent(&contextual_content)
                         && initial_layout_independent(&realized_content)
@@ -1006,9 +1004,12 @@ pub(super) fn compile_paged_in_session(
                     warnings.extend(numbering_warnings);
                     layout_intr.inject_positions(doc.extracted_positions.clone());
                     layout_intr.inject_pages(store.clone());
-                    if reuse_initial_layout || (doc.pages.iter().all(|p| p.numbering.is_none())
-                        && legacy_certificate.as_ref().is_some_and(|proof|
-                            proof.reusable_for(&layout_intr, &final_realized_content))) {
+                    if reuse_initial_layout
+                        || (doc.pages.iter().all(|p| p.numbering.is_none())
+                            && legacy_certificate.as_ref().is_some_and(|proof| {
+                                proof.reusable_for(&layout_intr, &final_realized_content)
+                            }))
+                    {
                         break;
                     }
                     // Invalid records never overlap a new legacy expansion.
@@ -1016,15 +1017,16 @@ pub(super) fn compile_paged_in_session(
                     // `location.page-numbering()` vive em `context`; a primeira expansão
                     // ocorreu legitimamente sem páginas conhecidas. Reexecutá-la com o
                     // snapshot anterior é parte do fixpoint, não um default falso.
-                    let (expanded, next_certificate) = match context_stabilization::expand_legacy_certified(
-                        contextual_content.clone(),
-                        &layout_intr,
-                        world,
-                        source,
-                    ) {
-                        Ok(expanded) => expanded,
-                        Err(errors) => return Err(errors),
-                    };
+                    let (expanded, next_certificate) =
+                        match context_stabilization::expand_legacy_certified(
+                            contextual_content.clone(),
+                            &layout_intr,
+                            world,
+                            source,
+                        ) {
+                            Ok(expanded) => expanded,
+                            Err(errors) => return Err(errors),
+                        };
                     let (runtime_expanded, runtime_expanded_warnings) =
                         introspect_with_runtime_for_pipeline(&expanded, world, source);
                     runtime_generation_warnings = runtime_expanded_warnings;
@@ -1468,9 +1470,9 @@ pub(super) fn bind_logical_page_numbers(
     offset: usize,
 ) -> SourceResult<()> {
     let total = store.total_pages().map(|count| count.get()).unwrap_or(0);
-    let end = offset
-        .checked_add(doc.pages.len())
-        .ok_or_else(|| bundle_error(Message::plain(MessageKey::BundleRealizedPagesExceedStore)))?;
+    let end = offset.checked_add(doc.pages.len()).ok_or_else(|| {
+        bundle_error(Message::plain(MessageKey::BundleRealizedPagesExceedStore))
+    })?;
     if end > total {
         return Err(bundle_error(Message::new(
             MessageKey::BundleRealizedPagesMismatchAtOffset,
@@ -1484,9 +1486,10 @@ pub(super) fn bind_logical_page_numbers(
     for (index, page) in doc.pages.iter_mut().enumerate() {
         let physical = std::num::NonZeroUsize::new(offset + index + 1)
             .expect("page indices start at one");
-        page.logical_number = store
-            .logical_number_for_page(physical)
-            .ok_or_else(|| bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber)))?;
+        page.logical_number =
+            store.logical_number_for_page(physical).ok_or_else(|| {
+                bundle_error(Message::plain(MessageKey::MissingRealizedLogicalPageNumber))
+            })?;
     }
     Ok(())
 }
@@ -1796,7 +1799,8 @@ mod batch_g_reuse_proof_tests {
         Arc::make_mut(&mut elem).caption =
             Some(Content::heading(1, Content::text("CAPTION")));
         assert!(!initial_layout_independent(&Content::Table(elem)));
-        let grid = GridElem { spec: None,
+        let grid = GridElem {
+            spec: None,
             source_order: None,
             columns: vec![],
             rows: vec![],

@@ -1,5 +1,5 @@
 # L0 — Public fraction representation and provenance tests
-Hash do Código: ef1c3347
+Hash do Código: 8ae0138e
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_representation_provenance.rs`

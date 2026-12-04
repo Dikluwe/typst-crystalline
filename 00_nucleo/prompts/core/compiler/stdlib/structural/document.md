@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/document
-Hash do Código: 4110ecdf
+Hash do Código: ae71b093
 
 
 **Historical ratified vanilla:** `586e1bd43`, not the current parity target. document is independent; asset belongs to typst-bundle/src/format.rs.

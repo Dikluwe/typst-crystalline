@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/lists — list constructors
-Hash do Código: 0c857cb9
+Hash do Código: ceaf6b16
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/lists.rs`

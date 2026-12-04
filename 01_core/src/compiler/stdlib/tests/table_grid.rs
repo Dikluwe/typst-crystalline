@@ -120,7 +120,8 @@ fn p822_native_grid_footer_fora_do_fim_rejeita() {
     let r = native_grid(&mut ctx, &args, &null_world(), test_file_id());
     let err = r.expect_err("footer fora do fim deve falhar");
     assert_eq!(
-        crate::entities::source_result::described(&err[0]), "FooterMustEndAtLastRow",
+        crate::entities::source_result::described(&err[0]),
+        "FooterMustEndAtLastRow",
         "paridade verbatim vanilla resolve.rs:1889"
     );
 }
@@ -140,7 +141,8 @@ fn p822_native_table_footer_fora_do_fim_rejeita() {
     let r = native_table(&mut ctx, &args, &null_world(), test_file_id());
     let err = r.expect_err("footer fora do fim deve falhar");
     assert_eq!(
-        crate::entities::source_result::described(&err[0]), "FooterMustEndAtLastRow",
+        crate::entities::source_result::described(&err[0]),
+        "FooterMustEndAtLastRow",
         "paridade verbatim vanilla resolve.rs:1889"
     );
 }

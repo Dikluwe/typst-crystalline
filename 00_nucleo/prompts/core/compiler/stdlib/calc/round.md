@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/round
-Hash do Código: 03f15b1b
+Hash do Código: 61429d33
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/decimal-rounding.toml sha256:dcf8dc8e474613bab33bbf5dff39124b8711f2facb85b731e5d63363a347e6d3

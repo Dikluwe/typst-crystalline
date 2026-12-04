@@ -1,5 +1,5 @@
 # L0 — sym — Unicode symbol module
-Hash do Código: e44ba7f7
+Hash do Código: 1f399df1
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/sym.rs`

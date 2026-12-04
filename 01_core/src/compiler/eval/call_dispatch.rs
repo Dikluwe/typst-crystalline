@@ -15,6 +15,11 @@ use rustc_hash::FxBuildHasher;
 
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
+    context_required_diags, found_diags, key_diag, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diag, unexpected_arg_diags,
+    unexpected_named_diag,
+};
+use crate::compiler::stdlib::{
     extract_measure_body,
     native_array_bytes,
     native_bytes,
@@ -54,14 +59,9 @@ use crate::entities::bytes::Bytes;
 use crate::entities::engine::Engine;
 use crate::entities::func::{Func, FuncRepr};
 use crate::entities::plugin_func::PluginFunc;
-use crate::compiler::stdlib::{
-    context_required_diags, found_diags, key_diag, key_diags,
-    missing_arg_diags, positional_named_diag, unexpected_arg_diag, unexpected_arg_diags,
-    unexpected_named_diag,
-};
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 use crate::entities::source_result::SourceResult;
 use crate::entities::source_result::Tracepoint;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 use crate::entities::span::{Span, Spanned};
 use crate::entities::value::{Type, Value};
 
@@ -88,8 +88,8 @@ mod value_methods;
 
 pub use self::apply::apply_func;
 pub(super) use self::arguments::{eval_args, transport_native_call_span};
-pub(super) use self::invoke::invoke_resolved_call;
 pub(super) use self::call::eval_func_call;
+pub(super) use self::invoke::invoke_resolved_call;
 pub(super) use self::location::eval_location_method;
 pub(crate) use self::type_fields::p1284_type_field;
 pub(crate) use self::value_methods::take_p1339_self;

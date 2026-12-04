@@ -47,7 +47,8 @@ fn native_assert_rejeita_named_arg_invalido() {
     assert!(result.is_err());
     let err = result.unwrap_err();
     assert!(
-        described(&err[0]).contains("UnexpectedNamedArgument") && described(&err[0]).contains("bla"),
+        described(&err[0]).contains("UnexpectedNamedArgument")
+            && described(&err[0]).contains("bla"),
         "named arg desconhecido deve gerar erro: {:?}",
         described(&err[0])
     );

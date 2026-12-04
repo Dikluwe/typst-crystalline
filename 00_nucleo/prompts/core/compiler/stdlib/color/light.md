@@ -1,5 +1,5 @@
 # L0 — stdlib/color/light
-Hash do Código: 9ecf40c0
+Hash do Código: 81d8d521
 
 ## Ownership and evidence
 

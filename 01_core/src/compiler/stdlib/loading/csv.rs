@@ -82,11 +82,9 @@ fn decode_csv_impl(
                 use crate::entities::path::VirtualRoot;
                 span = origin;
                 let shown = match path.root() {
-                    VirtualRoot::Project => path
-                        .vpath()
-                        .get_with_slash()
-                        .trim_start_matches('/')
-                        .to_string(),
+                    VirtualRoot::Project => {
+                        path.vpath().get_with_slash().trim_start_matches('/').to_string()
+                    }
                     VirtualRoot::Package(package) => {
                         format!("{package}{}", path.vpath().get_with_slash())
                     }
@@ -212,7 +210,7 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
                     occurrences.iter().find(|occurrence| occurrence.name.is_none())
                 })
                 .map_or(Span::detached(), |occurrence| occurrence.value_span);
-            Err(vec![found_diag(span, &["path", "string", "bytes"], &other)])
+            Err(vec![found_diag(span, &["path", "string", "bytes"], other)])
         }
         None => {
             if let Some(argument) = args
@@ -220,7 +218,11 @@ fn arg_csv_source(args: &Args) -> SourceResult<&Value> {
                 .iter()
                 .find(|argument| argument.name.as_deref() == Some("source"))
             {
-                return Err(vec![key_diag(argument.span, MessageKey::PositionalNamed, vec![MessageArg::Name("source".into())])
+                return Err(vec![key_diag(
+                    argument.span,
+                    MessageKey::PositionalNamed,
+                    vec![MessageArg::Name("source".into())],
+                )
                 .with_hint(Message::new(
                     MessageKey::TryRemovingName,
                     vec![MessageArg::Name("source".into())],
@@ -285,9 +287,11 @@ fn csv_delimiter(value: &Value) -> SourceResult<u8> {
             let mut chars = s.chars();
             match (chars.next(), chars.next()) {
                 (Some(c), None) if c.is_ascii() => Ok(c as u8),
-                (Some(_), None) => {
-                    Err(key_diags(Span::detached(), MessageKey::DelimiterNotAscii, vec![]))
-                }
+                (Some(_), None) => Err(key_diags(
+                    Span::detached(),
+                    MessageKey::DelimiterNotAscii,
+                    vec![],
+                )),
                 _ => Err(key_diags(
                     Span::detached(),
                     MessageKey::ExpectedExactlyOneCharacter,

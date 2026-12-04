@@ -76,7 +76,9 @@ pub(in crate::compiler::stdlib) fn color_space_diagnostic(
 ) -> Vec<SourceDiagnostic> {
     let key = match error {
         ColorSpaceError::ProcessToSpot { .. } => MessageKey::CannotConvertProcessToSpot,
-        ColorSpaceError::SpotToOther { .. } => MessageKey::CannotConvertSpotToDifferentSpot,
+        ColorSpaceError::SpotToOther { .. } => {
+            MessageKey::CannotConvertSpotToDifferentSpot
+        }
     };
     key_diags(span, key, vec![])
 }

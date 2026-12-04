@@ -18,8 +18,12 @@ use typst_shell::duration::{format_watch_line, WatchStatus};
 pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Error>> {
     let locale = intent.compile.locale;
     if intent.compile.output == Path::new("-") {
-        diagnostics::write_error(locale, &Message::plain(MessageKey::WatchRequiresFileOutput), &[])
-            .map_err(|error| vec![error])?;
+        diagnostics::write_error(
+            locale,
+            &Message::plain(MessageKey::WatchRequiresFileOutput),
+            &[],
+        )
+        .map_err(|error| vec![error])?;
         return Ok(ExitCode::from(2));
     }
 
@@ -179,8 +183,8 @@ pub(super) fn run_watch(intent: WatchIntent) -> Result<ExitCode, Vec<std::io::Er
             };
 
             if let (Some((path, format)), Ok(inputs)) = (&deps, &deps_inputs) {
-                let outputs =
-                    (exit_code == ExitCode::SUCCESS).then_some(published_outputs.as_slice());
+                let outputs = (exit_code == ExitCode::SUCCESS)
+                    .then_some(published_outputs.as_slice());
                 if let Err(error) = super::compile::write_deps(
                     path,
                     *format,
@@ -647,8 +651,7 @@ mod metadata_tests {
                     .unwrap();
             server.publish_html("previous valid HTTP");
             let called = Cell::new(false);
-            let error =
-                FileError::Other(None);
+            let error = FileError::Other(None);
             let outcome = with_dependencies(
                 Err(error.clone()),
                 &input,
@@ -1116,14 +1119,18 @@ mod page_collection_tests {
             std::fs::write(stage(n), format!("page {n}")).unwrap();
         }
         let armed = typst_infra::watch::arm(&[]);
-        armed.publish_files(&[(stage(1), final_page(1)), (stage(2), final_page(2))]).unwrap();
+        armed
+            .publish_files(&[(stage(1), final_page(1)), (stage(2), final_page(2))])
+            .unwrap();
         assert_eq!(std::fs::read(final_page(2)).unwrap(), b"page 2");
         assert!(!stage(1).exists() && !stage(2).exists());
 
         std::fs::write(stage(1), b"next").unwrap();
         let missing = root.join("missing-parent").join("out.png");
         let armed = typst_infra::watch::arm(&[]);
-        assert!(armed.publish_files(&[(stage(3), missing), (stage(1), final_page(1))]).is_err());
+        assert!(armed
+            .publish_files(&[(stage(3), missing), (stage(1), final_page(1))])
+            .is_err());
         assert!(!stage(1).exists(), "a failed publication removes the remaining pages");
         std::fs::remove_dir_all(root).unwrap();
     }

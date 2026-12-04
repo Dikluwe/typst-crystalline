@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: b048e069
+Hash do Código: 695d9c88
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b

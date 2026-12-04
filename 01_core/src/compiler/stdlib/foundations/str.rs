@@ -9,11 +9,11 @@
 
 use ecow::EcoString;
 
+use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
-use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -42,7 +42,9 @@ fn expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<T> {
 /// first parameter not given when too few, otherwise an unexpected argument.
 fn arity_fail<T>(given: usize, names: &[&str]) -> SourceResult<T> {
     match names.get(given) {
-        Some(name) => fail(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())]),
+        Some(name) => {
+            fail(MessageKey::MissingArgument, vec![MessageArg::Name((*name).into())])
+        }
         None => fail(MessageKey::UnexpectedArgument, vec![]),
     }
 }
@@ -69,7 +71,10 @@ pub fn native_str(
             .find(|k| k.as_str() != "base")
             .map(|k| k.as_str())
             .unwrap_or("?");
-        return fail(MessageKey::UnexpectedNamedArgument, vec![MessageArg::Name(bad.into())]);
+        return fail(
+            MessageKey::UnexpectedNamedArgument,
+            vec![MessageArg::Name(bad.into())],
+        );
     }
 
     match args.items.as_slice() {
@@ -139,7 +144,10 @@ pub fn native_str_from_unicode(
         [Value::Int(i)] => match u32::try_from(*i).ok().and_then(char::from_u32) {
             Some(c) => Ok(Value::Str(EcoString::from(c.to_string()))),
             _ if *i < 0 => fail(MessageKey::NumberMustBeAtLeastZero, vec![]),
-            _ => fail(MessageKey::InvalidCodepoint, vec![MessageArg::Text(format!("{i:#x}"))]),
+            _ => fail(
+                MessageKey::InvalidCodepoint,
+                vec![MessageArg::Text(format!("{i:#x}"))],
+            ),
         },
         [other] => expected_found(&["integer"], other),
         _ => arity_fail(args.items.len(), &["value"]),
@@ -240,8 +248,12 @@ mod tests_p699b_str_bytes {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
+            Err(crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            )))
         }
     }
 

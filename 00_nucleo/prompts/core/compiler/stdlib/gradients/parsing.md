@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/gradients/parsing
-Hash do Código: dead3a93
+Hash do Código: 719ce51f
 
 ## Ownership and evidence
 

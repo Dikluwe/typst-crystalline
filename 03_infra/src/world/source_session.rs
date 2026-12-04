@@ -6,11 +6,7 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
-use typst_core::entities::{
-    file_id::FileId,
-    source::Source,
-    world_types::FileResult,
-};
+use typst_core::entities::{file_id::FileId, source::Source, world_types::FileResult};
 
 const MAX_ENTRIES: usize = 8;
 const MAX_BYTES: usize = 1024 * 1024;

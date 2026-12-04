@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math
-Hash do Código: eb32d19f
+Hash do Código: ee9d66aa
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec

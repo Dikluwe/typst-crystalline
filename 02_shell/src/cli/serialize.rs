@@ -42,8 +42,12 @@ impl CliError {
                 locale,
             );
         }
-        let mut out =
-            crate::diagnostic::format_cli_report(Severity::Error, &self.message, &[], locale);
+        let mut out = crate::diagnostic::format_cli_report(
+            Severity::Error,
+            &self.message,
+            &[],
+            locale,
+        );
         for hint in &self.hints {
             out.push_str(&format!(
                 "{}: {}\n",
@@ -107,9 +111,9 @@ pub fn serialize_query_with_format(
         }
         let value = values.remove(0);
         match field {
-            Some(field) => semantic_field(&value, field)
-                .cloned()
-                .ok_or_else(|| CliError::new(Message::plain(MessageKey::NoSuchFieldForElement)))?,
+            Some(field) => semantic_field(&value, field).cloned().ok_or_else(|| {
+                CliError::new(Message::plain(MessageKey::NoSuchFieldForElement))
+            })?,
             None => value,
         }
     } else {
@@ -187,7 +191,8 @@ impl serde::Serialize for SemanticJson<'_> {
             SemanticValue::Object(fields) => {
                 // Borrow the last value for each key, then emit it at the first
                 // occurrence to preserve insertion-ordered duplicate replacement.
-                let mut last_values = std::collections::HashMap::with_capacity(fields.len());
+                let mut last_values =
+                    std::collections::HashMap::with_capacity(fields.len());
                 for (key, value) in fields {
                     last_values.insert(key.as_str(), value);
                 }
@@ -316,8 +321,8 @@ fn write_yaml_string(value: &str, out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use typst_core::entities::elements::math_attach::MathAttachSlot;
     use crate::cli::EvalFormat;
+    use typst_core::entities::elements::math_attach::MathAttachSlot;
 
     #[test]
     fn p1137_eval_json_inteiro_tem_newline() {
@@ -344,7 +349,10 @@ mod tests {
     #[test]
     fn p1137_eval_raw_inteiro_falha() {
         let error = serialize_eval(&Value::Int(3), EvalFormat::Raw, false).unwrap_err();
-        assert_eq!(error.hints, vec![Message::plain(MessageKey::RawFormatOnlyStringsAndBytes)]);
+        assert_eq!(
+            error.hints,
+            vec![Message::plain(MessageKey::RawFormatOnlyStringsAndBytes)]
+        );
     }
 
     #[test]
@@ -809,11 +817,14 @@ mod tests {
                 true,
                 false
             )
-            .unwrap_err().report(Locale::En),
+            .unwrap_err()
+            .report(Locale::En),
             "error: no such field found for element\n"
         );
         assert_eq!(
-            serialize_query(&[], None, true, false).unwrap_err().report(Locale::En),
+            serialize_query(&[], None, true, false)
+                .unwrap_err()
+                .report(Locale::En),
             "error: expected exactly one element, found 0\n"
         );
     }

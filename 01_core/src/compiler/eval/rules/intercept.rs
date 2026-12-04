@@ -22,8 +22,7 @@ pub(crate) fn offset_heading(
         return content;
     };
     if let Content::Source(source) = &content {
-        return offset_heading(source.body.clone(), styles)
-            .with_source_span(source.span);
+        return offset_heading(source.body.clone(), styles).with_source_span(source.span);
     }
     if let Content::Heading(heading) = &content {
         if let Some(heading) = heading.with_offset(*offset) {
@@ -377,7 +376,11 @@ mod v16_c_structural_tests {
         ) -> Option<Datetime> {
             None
         }
-        fn include_source(&self, _: FileId, _: &str) -> Result<Source, crate::entities::source_result::Message> {
+        fn include_source(
+            &self,
+            _: FileId,
+            _: &str,
+        ) -> Result<Source, crate::entities::source_result::Message> {
             panic!("refused include accessed World")
         }
         fn include_path(

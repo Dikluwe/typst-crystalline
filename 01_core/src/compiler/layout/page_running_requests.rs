@@ -959,7 +959,13 @@ impl<'a, M: super::FontMetrics, S: crate::entities::image_sizer::ImageSizer>
             return Some(parent);
         }
         let Some(packet) = parent.plan.child(parent.packet, edge) else {
-            self.layout_errors.push(SourceDiagnostic::error(self.current_source_span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PlannedSourceChildMissing, vec![])));
+            self.layout_errors.push(SourceDiagnostic::error(
+                self.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::PlannedSourceChildMissing,
+                    vec![],
+                ),
+            ));
             return None;
         };
         Some(Cursor { packet, ..parent })
@@ -1974,7 +1980,7 @@ mod source_certificate_tests {
     use crate::compiler::layout::FixedMetrics;
     use crate::compiler::{
         eval::EvalContext,
-        introspect::page_running::{PlanEdge, prepare_page_running_body},
+        introspect::page_running::{prepare_page_running_body, PlanEdge},
         realize::context_occurrences::ContextOccurrenceArena,
     };
     use crate::entities::{
@@ -2017,8 +2023,7 @@ mod source_certificate_tests {
         f(&mut l, &body);
     }
     #[test]
-    fn source_certificate_accepts_only_current_typed_authority_without_trace_mutation()
-     {
+    fn source_certificate_accepts_only_current_typed_authority_without_trace_mutation() {
         check(Content::text("alpha beta"), |l, body| {
             let Content::Sequence(parts) = body.content() else {
                 panic!("sequence retained")
@@ -2088,15 +2093,14 @@ mod source_certificate_tests {
                     .unwrap();
                 assert!(!l.certifies_pure_source_part(i, parts.len(), None));
                 assert!(l.layout_errors.is_empty());
-                assert!(
-                    l.page_running_pass
-                        .as_ref()
-                        .unwrap()
-                        .trace
-                        .data
-                        .admissions
-                        .is_empty()
-                );
+                assert!(l
+                    .page_running_pass
+                    .as_ref()
+                    .unwrap()
+                    .trace
+                    .data
+                    .admissions
+                    .is_empty());
             });
         }
     }

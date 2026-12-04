@@ -1,5 +1,5 @@
 # L0 — lang/quotes
-Hash do Código: c9a2e64b
+Hash do Código: cf28deab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/lang/defaults.toml sha256:9dda215eac16294572a1775094e5ecf6dc4b1118d9b2e5300e3ce668dcf65494

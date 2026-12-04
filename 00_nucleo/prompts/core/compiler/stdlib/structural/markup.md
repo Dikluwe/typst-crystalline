@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/markup
-Hash do Código: d4c09f06
+Hash do Código: 0482c541
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c

@@ -40,13 +40,15 @@ pub fn native_stack(
             "dir" => dir = extract_dir(value)?,
             "spacing" => {
                 let len = extract_length(value).ok_or_else(|| {
-                    found_diags(args.span, &["relative length", "fraction", "none"], value)
+                    found_diags(
+                        args.span,
+                        &["relative length", "fraction", "none"],
+                        value,
+                    )
                 })?;
                 spacing = Some(len);
             }
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
@@ -67,7 +69,7 @@ pub fn native_stack(
     }
 
     Ok(crate::compiler::stdlib::with_given(
-Value::Content(Content::stack(children, dir, spacing)),
+        Value::Content(Content::stack(children, dir, spacing)),
         "stack",
         args,
     ))

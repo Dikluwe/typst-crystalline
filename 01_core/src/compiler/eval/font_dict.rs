@@ -14,11 +14,11 @@ use rustc_hash::FxBuildHasher;
 
 use crate::compiler::eval::{eval_expr, EvalContext};
 use crate::compiler::scopes::Scopes;
-use crate::entities::ast::expr::{Dict, DictItem, Expr};
-use crate::entities::engine::Engine;
 use crate::compiler::stdlib::{
     expected_diag, found_diags, key_diags, unexpected_key_diag,
 };
+use crate::entities::ast::expr::{Dict, DictItem, Expr};
+use crate::entities::engine::Engine;
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -147,7 +147,11 @@ pub(crate) fn parse_font_dict_legacy<'a>(
                         match eval_expr(Expr::FuncCall(call), scopes, ctx, engine)? {
                             Value::Regex(re) => Value::Regex(re),
                             other => {
-                                return Err(found_diags(span, &["string", "regex"], &other));
+                                return Err(found_diags(
+                                    span,
+                                    &["string", "regex"],
+                                    &other,
+                                ));
                             }
                         }
                     }
@@ -169,7 +173,11 @@ pub(crate) fn parse_font_dict_legacy<'a>(
                 (name_val, variants)
             }
             DictItem::Spread(_) => {
-                return Err(key_diags(span, MessageKey::FontDictSpreadUnsupported, vec![]));
+                return Err(key_diags(
+                    span,
+                    MessageKey::FontDictSpreadUnsupported,
+                    vec![],
+                ));
             }
         };
         let mut entry: IndexMap<EcoString, Value, FxBuildHasher> = IndexMap::default();

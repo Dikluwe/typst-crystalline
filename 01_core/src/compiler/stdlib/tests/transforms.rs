@@ -5,8 +5,8 @@
 //! @updated 2026-09-26
 
 use super::*;
-use crate::entities::source_result::described;
 use crate::entities::layout_types::{Angle, Length, Ratio};
+use crate::entities::source_result::described;
 
 #[test]
 fn typed_transform_identity_does_not_collapse_at_zero() {

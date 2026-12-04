@@ -63,7 +63,11 @@ pub(crate) fn validate_pdf_page_range_element(
             let to_nr = parse_bound(to)?;
             if let (Some(f), Some(t)) = (from_nr, to_nr) {
                 if f > t {
-                    return Err(key_diags(span, MessageKey::PageRangeStartAfterEnd, vec![]));
+                    return Err(key_diags(
+                        span,
+                        MessageKey::PageRangeStartAfterEnd,
+                        vec![],
+                    ));
                 }
             }
             Ok(())

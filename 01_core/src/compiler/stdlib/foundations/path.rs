@@ -4,8 +4,8 @@
 //! @layer L1
 //! @updated 2026-08-24
 
-use crate::compiler::eval::EvalContext;
 use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
+use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{expect_no_named, found_diags, message_diags};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
@@ -57,7 +57,10 @@ pub fn native_path(
         [] => {
             return Err(vec![SourceDiagnostic::error(
                 Span::detached(),
-                Message::new(MessageKey::MissingArgument, vec![MessageArg::Name("path".into())]),
+                Message::new(
+                    MessageKey::MissingArgument,
+                    vec![MessageArg::Name("path".into())],
+                ),
             )])
         }
         _ => {
@@ -69,9 +72,10 @@ pub fn native_path(
     };
     match value {
         Value::Path(path) => Ok(Value::Path(path.clone())),
-        Value::Str(path) => world.resolve_path(current_file, path).map(Value::Path).map_err(
-            |message| vec![SourceDiagnostic::error(Span::detached(), message)],
-        ),
+        Value::Str(path) => world
+            .resolve_path(current_file, path)
+            .map(Value::Path)
+            .map_err(|message| vec![SourceDiagnostic::error(Span::detached(), message)]),
         other => Err(vec![SourceDiagnostic::error(
             Span::detached(),
             Message::new(

@@ -63,10 +63,10 @@ pub(crate) use self::logarithms::{
 };
 pub(crate) use self::norm::calc_norm;
 use self::numeric::{
-    arity_err, coerce_to_f64, decimal_and_float, expected_found,
-    expected_integers, float_to_int, keyed, keyed_err, keyed_list,
-    not_a_real_number, positional_span, reject_nan, too_large, unexpected_named, DecNum,
-    DecNumPair, DEC_NUM_ARG, FLOAT_ARG, INT_ARG, NUM_ARG,
+    arity_err, coerce_to_f64, decimal_and_float, expected_found, expected_integers,
+    float_to_int, keyed, keyed_err, keyed_list, not_a_real_number, positional_span,
+    reject_nan, too_large, unexpected_named, DecNum, DecNumPair, DEC_NUM_ARG, FLOAT_ARG,
+    INT_ARG, NUM_ARG,
 };
 pub(crate) use self::power::{calc_pow, calc_root, calc_sqrt};
 pub(crate) use self::round::{calc_ceil, calc_floor, calc_fract, calc_round, calc_trunc};
@@ -257,7 +257,8 @@ mod p1328_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -646,7 +647,8 @@ mod p1329_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -1111,7 +1113,8 @@ mod p1330_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -1499,7 +1502,8 @@ mod p1331_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -1539,10 +1543,15 @@ mod p1331_tests {
             path: &str,
         ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
+                return Err(crate::entities::source_result::Message::external(
+                    "unknown virtual file in P1331 fixture",
+                ));
             }
-            let vpath = VirtualPath::new(path)
-                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
+            let vpath = VirtualPath::new(path).map_err(|error| {
+                crate::entities::source_result::Message::external(format!(
+                    "invalid virtual path: {error:?}"
+                ))
+            })?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 
@@ -1635,7 +1644,9 @@ mod p1331_tests {
     }
 
     fn rejection(kind: &str) -> String {
-        format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})")
+        format!(
+            "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})"
+        )
     }
 
     fn family_values(features: Features) -> Vec<(Value, &'static str)> {
@@ -2230,7 +2241,9 @@ mod p1332_tests {
             "#import std\n#let café=calc.abs.with([á])\n#café()",
             Some("[á]"),
             "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)",
-            "café()", "abs", true,
+            "café()",
+            "abs",
+            true,
         );
         for (text, message, call) in [
             ("#calc.abs()", "MissingArgument(value)", "calc.abs()"),
@@ -2293,7 +2306,8 @@ mod p1333_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -2333,10 +2347,15 @@ mod p1333_tests {
             path: &str,
         ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
+                return Err(crate::entities::source_result::Message::external(
+                    "unknown virtual file in P1331 fixture",
+                ));
             }
-            let vpath = VirtualPath::new(path)
-                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
+            let vpath = VirtualPath::new(path).map_err(|error| {
+                crate::entities::source_result::Message::external(format!(
+                    "invalid virtual path: {error:?}"
+                ))
+            })?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 
@@ -2429,7 +2448,9 @@ mod p1333_tests {
     }
 
     fn rejection(kind: &str) -> String {
-        format!("ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})")
+        format!(
+            "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, {kind})"
+        )
     }
 
     fn family_values(features: Features) -> Vec<(Value, &'static str)> {
@@ -2720,7 +2741,10 @@ mod p1333_tests {
                 assert!(warnings.is_empty());
                 let errors = result.unwrap_err();
                 assert_eq!(errors.len(), 1);
-                assert_eq!(crate::entities::source_result::described(&errors[0]), "PanickedWith(p1333-eager)");
+                assert_eq!(
+                    crate::entities::source_result::described(&errors[0]),
+                    "PanickedWith(p1333-eager)"
+                );
                 assert_eq!(errors[0].severity, Severity::Error);
                 assert!(errors[0].described_hints().is_empty());
             }
@@ -2757,7 +2781,8 @@ mod p1334_tests {
     };
     use comemo::Track;
 
-    const CONTENT_ERROR: &str = "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
+    const CONTENT_ERROR: &str =
+        "ExpectedFound(integer|float|length|angle|ratio|fraction|decimal, content)";
 
     struct TestWorld {
         source: Source,
@@ -2797,10 +2822,15 @@ mod p1334_tests {
             path: &str,
         ) -> Result<RootedPath, crate::entities::source_result::Message> {
             if current_file != self.main() {
-                return Err(crate::entities::source_result::Message::external("unknown virtual file in P1331 fixture"));
+                return Err(crate::entities::source_result::Message::external(
+                    "unknown virtual file in P1331 fixture",
+                ));
             }
-            let vpath = VirtualPath::new(path)
-                .map_err(|error| crate::entities::source_result::Message::external(format!("invalid virtual path: {error:?}")))?;
+            let vpath = VirtualPath::new(path).map_err(|error| {
+                crate::entities::source_result::Message::external(format!(
+                    "invalid virtual path: {error:?}"
+                ))
+            })?;
             Ok(RootedPath::new(VirtualRoot::Project, vpath))
         }
 
@@ -2947,12 +2977,7 @@ mod p1334_tests {
         let mut synthetic = Args::from_parts(vec![], Default::default(), aggregate);
         synthetic.named.insert("bad".into(), Value::Int(1));
         synthetic.named.insert("value".into(), Value::Bool(false));
-        diagnostic(
-            &synthetic,
-            "PositionalNamed(value)",
-            Span::detached(),
-            true,
-        );
+        diagnostic(&synthetic, "PositionalNamed(value)", Span::detached(), true);
     }
     #[test]
     fn p1334_surplus_joint_order_full_span_and_value_name_has_no_hint() {

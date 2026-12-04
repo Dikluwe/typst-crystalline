@@ -14,13 +14,13 @@ use crate::entities::file_id::FileId;
 use ecow::EcoString;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{found_diag, found_name_diag, found_text_diag, key_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::geometry::Stroke;
 use crate::entities::layout_types::{Align2D, Color, HAlign, VAlign};
 use crate::entities::paint::Paint;
 use crate::entities::source_result::{MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, found_name_diag, found_text_diag, key_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -82,7 +82,11 @@ fn extract_line_range(
                 )])
             }
             other => {
-                return Err(vec![found_diag(Span::detached(), &["integer", "none"], other)])
+                return Err(vec![found_diag(
+                    Span::detached(),
+                    &["integer", "none"],
+                    other,
+                )])
             }
         },
         None => None,
@@ -97,7 +101,9 @@ fn extract_line_range(
 fn hline_position(args: &Args, _fn_name: &str) -> SourceResult<EcoString> {
     let position = match args.named.get("position") {
         Some(Value::Str(s)) => s.clone(),
-        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Top) })) => EcoString::from("top"),
+        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Top) })) => {
+            EcoString::from("top")
+        }
         Some(Value::Align(Align2D { h: None, v: Some(VAlign::Bottom) })) => {
             EcoString::from("bottom")
         }
@@ -170,7 +176,13 @@ pub fn native_grid_hline(
         None => Some(default_hline_stroke()),
     };
     let position = hline_position(args, "grid.hline")?;
-    Ok(Value::Content(Content::grid_hline(start, end, line_track(args, "y")?, stroke, position)))
+    Ok(Value::Content(Content::grid_hline(
+        start,
+        end,
+        line_track(args, "y")?,
+        stroke,
+        position,
+    )))
 }
 
 /// `grid.vline(start, end, stroke, position)` — Passo 512.
@@ -191,7 +203,13 @@ pub fn native_grid_vline(
         None => Some(default_hline_stroke()),
     };
     let position = vline_position(args, "grid.vline")?;
-    Ok(Value::Content(Content::grid_vline(start, end, line_track(args, "x")?, stroke, position)))
+    Ok(Value::Content(Content::grid_vline(
+        start,
+        end,
+        line_track(args, "x")?,
+        stroke,
+        position,
+    )))
 }
 
 /// `table.hline(start, end, stroke, position)` — Passo 512.
@@ -212,7 +230,13 @@ pub fn native_table_hline(
         None => Some(default_hline_stroke()),
     };
     let position = hline_position(args, "table.hline")?;
-    Ok(Value::Content(Content::table_hline(start, end, line_track(args, "y")?, stroke, position)))
+    Ok(Value::Content(Content::table_hline(
+        start,
+        end,
+        line_track(args, "y")?,
+        stroke,
+        position,
+    )))
 }
 
 /// `table.vline(start, end, stroke, position)` — Passo 512.
@@ -233,5 +257,11 @@ pub fn native_table_vline(
         None => Some(default_hline_stroke()),
     };
     let position = vline_position(args, "table.vline")?;
-    Ok(Value::Content(Content::table_vline(start, end, line_track(args, "x")?, stroke, position)))
+    Ok(Value::Content(Content::table_vline(
+        start,
+        end,
+        line_track(args, "x")?,
+        stroke,
+        position,
+    )))
 }

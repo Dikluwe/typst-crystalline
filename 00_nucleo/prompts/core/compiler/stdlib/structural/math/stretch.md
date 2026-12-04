@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/stretch
-Hash do Código: 1e7f5689
+Hash do Código: 6dc8d8f6
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/stretch.rs`

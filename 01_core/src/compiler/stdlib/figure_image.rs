@@ -7,13 +7,13 @@
 //! Funções nativas de composição visual (figure, image).
 //! Extraído de `stdlib.rs` no Passo 96.5 conforme ADR-0037.
 
+use crate::compiler::eval::repr::repr_value;
+use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
     expected_diag, found_diags, key_diags, missing_arg_diags, positional_named_diag,
     unexpected_arg_diag, unexpected_arg_diags, unexpected_named_diag,
     unexpected_named_diags,
 };
-use crate::compiler::eval::repr::repr_value;
-use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::figure_caption::CaptionPosition;
@@ -21,7 +21,9 @@ use crate::entities::file_id::FileId;
 use crate::entities::image_format::{detect_image_format, ImageFormat};
 use crate::entities::layout_types::{Align2D, VAlign};
 use crate::entities::ptr_eq_arc::PtrEqArc;
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
@@ -39,7 +41,10 @@ fn figure_argument_value_span(args: &Args, name: Option<&str>) -> Span {
 
 /// The error of a type that does not have a constructor.
 fn no_constructor(name: &str) -> Message {
-    Message::new(MessageKey::TypeHasNoConstructor, vec![MessageArg::Type(name.to_string())])
+    Message::new(
+        MessageKey::TypeHasNoConstructor,
+        vec![MessageArg::Type(name.to_string())],
+    )
 }
 
 fn caption_content_value(value: &Value, span: Span) -> SourceResult<Content> {
@@ -171,9 +176,7 @@ pub fn native_figure(
                 | crate::entities::value::Type::Alignment
                 | crate::entities::value::Type::Gradient
                 | crate::entities::value::Type::Direction
-                | crate::entities::value::Type::Location => {
-                    no_constructor(ty.name())
-                }
+                | crate::entities::value::Type::Location => no_constructor(ty.name()),
             };
             return Err(vec![SourceDiagnostic::error(value_span(Some("kind")), message)]);
         }
@@ -228,7 +231,11 @@ pub fn native_figure(
             | Value::Path(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(found_diags(value_span(Some("kind")), &["function", "string", "auto"], other));
+            return Err(found_diags(
+                value_span(Some("kind")),
+                &["function", "string", "auto"],
+                other,
+            ));
         }
     };
 
@@ -284,7 +291,11 @@ pub fn native_figure(
             | Value::Type(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(found_diags(value_span(Some("supplement")), &["content", "function", "none", "auto"], value));
+            return Err(found_diags(
+                value_span(Some("supplement")),
+                &["content", "function", "none", "auto"],
+                value,
+            ));
         }
     };
     let numbering = match args.named.get("numbering") {
@@ -330,7 +341,11 @@ pub fn native_figure(
             | Value::Type(..)
             | Value::SpotColorant(..)),
         ) => {
-            return Err(found_diags(value_span(Some("numbering")), &["string", "function", "none"], value));
+            return Err(found_diags(
+                value_span(Some("numbering")),
+                &["string", "function", "none"],
+                value,
+            ));
         }
     };
     let placement = args
@@ -348,7 +363,12 @@ pub fn native_figure(
         if let Some(name) = occurrence.name {
             if !matches!(
                 name.as_str(),
-                "caption" | "kind" | "supplement" | "numbering" | "placement" | "gap"
+                "caption"
+                    | "kind"
+                    | "supplement"
+                    | "numbering"
+                    | "placement"
+                    | "gap"
                     | "outlined"
             ) {
                 let diagnostic = if name.as_str() == "body" {
@@ -399,7 +419,11 @@ pub fn native_figure(
             own = true;
         }
     }
-    Ok(Value::Content(if own { Content::styled(Box::new(figure), styles) } else { figure }))
+    Ok(Value::Content(if own {
+        Content::styled(Box::new(figure), styles)
+    } else {
+        figure
+    }))
 }
 
 // ── P1473 — `figure.caption(body, position?, separator?)` ───────────────────
@@ -501,7 +525,11 @@ pub fn native_image(
         match v {
             Value::Int(i) if *i > 0 => {} // aceite, sem efeito até DEBT-68 reabrir
             Value::Int(_) => {
-                return Err(key_diags(args.span, MessageKey::NumberMustBePositive, vec![]));
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                ));
             }
             other => {
                 return Err(found_diags(args.span, &["integer"], other));
@@ -610,7 +638,10 @@ pub fn native_image(
         .unwrap_or_else(|| EcoString::from("cover"));
 
     if !matches!(fit.as_str(), "contain" | "cover" | "stretch") {
-        return Err(vec![expected_diag(args.span, &["\"cover\"", "\"contain\"", "\"stretch\""])]);
+        return Err(vec![expected_diag(
+            args.span,
+            &["\"cover\"", "\"contain\"", "\"stretch\""],
+        )]);
     }
 
     let alt = match args.named.get("alt") {
@@ -902,7 +933,8 @@ mod p1473_tests {
         )
         .unwrap_err();
         assert_eq!(
-            crate::entities::source_result::described(&errors[0]), "ExpectedElement",
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedElement",
             "names must not impersonate element identity"
         );
     }
@@ -1089,7 +1121,10 @@ mod p1473_tests {
         );
         let errors = native_figure_caption(&mut EvalContext::new(), &args, &world, file)
             .unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&errors[0]), "ExpectedFound(content, integer)");
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "ExpectedFound(content, integer)"
+        );
         assert_eq!(errors[0].span, anchor);
     }
 

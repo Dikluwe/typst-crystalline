@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual/matching
-Hash do Código: 6d6dd5f7
+Hash do Código: 965af603
 
 
 

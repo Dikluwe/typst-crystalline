@@ -1,5 +1,5 @@
 # L0 — entities/content/traversal
-Hash do Código: 07683d39
+Hash do Código: ca9506cf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043

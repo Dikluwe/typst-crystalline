@@ -1,5 +1,5 @@
 # L0 — stdlib/assert
-Hash do Código: cadbbdbf
+Hash do Código: bb9e26c0
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/assert.rs`

@@ -1,5 +1,5 @@
 # L0 — Pure BibTeX parser
-Hash do Código: f032301b
+Hash do Código: 9a6c9e2c
 
 **Layer:** L1 (the owner remains here; filesystem loading belongs to L3)
 **Exclusive consumer:** `01_core/src/compiler/eval/bibtex.rs`

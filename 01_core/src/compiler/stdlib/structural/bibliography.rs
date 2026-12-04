@@ -15,10 +15,12 @@ use std::sync::Arc;
 use crate::entities::file_id::FileId;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -124,8 +126,8 @@ const CITE_STYLES: [&str; 97] = [
 ];
 
 /// The `form` values the language accepts for `cite`, as its message lists them.
-const CITE_FORMS: [&str; 6] = ["\"normal\"", "\"prose\"", "\"full\"", "\"author\"", "\"year\"", "none"];
-
+const CITE_FORMS: [&str; 6] =
+    ["\"normal\"", "\"prose\"", "\"full\"", "\"author\"", "\"year\"", "none"];
 
 // ── Sentinelas e construtores de nós estruturais (Passo 69) ─────────────────
 
@@ -158,7 +160,11 @@ fn extract_bib_entries(
     let arr = match val {
         Some(Value::Array(a)) => a,
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["path", "string", "bytes", "array"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["path", "string", "bytes", "array"],
+                other,
+            )])
         }
         None => return Ok(Vec::new()), // entries vazio aceitável
     };
@@ -177,9 +183,7 @@ fn extract_bib_entries(
             Some(other) => {
                 return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
-            None => {
-                return Err(vec![missing_arg_diag(Span::detached(), "key")])
-            }
+            None => return Err(vec![missing_arg_diag(Span::detached(), "key")]),
         };
 
         let author = match dict.get("author") {
@@ -187,9 +191,7 @@ fn extract_bib_entries(
             Some(other) => {
                 return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
-            None => {
-                return Err(vec![missing_arg_diag(Span::detached(), "author")])
-            }
+            None => return Err(vec![missing_arg_diag(Span::detached(), "author")]),
         };
 
         let title = match dict.get("title") {
@@ -197,22 +199,22 @@ fn extract_bib_entries(
             Some(other) => {
                 return Err(vec![found_diag(Span::detached(), &["string"], other)])
             }
-            None => {
-                return Err(vec![missing_arg_diag(Span::detached(), "title")])
-            }
+            None => return Err(vec![missing_arg_diag(Span::detached(), "title")]),
         };
 
         let year = match dict.get("year") {
             Some(Value::Int(n)) if *n >= 0 => *n as u32,
             Some(Value::Int(_)) => {
-                return Err(vec![key_diag(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![])])
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    MessageKey::NumberMustBeAtLeastZero,
+                    vec![],
+                )])
             }
             Some(other) => {
                 return Err(vec![found_diag(Span::detached(), &["integer"], other)])
             }
-            None => {
-                return Err(vec![missing_arg_diag(Span::detached(), "year")])
-            }
+            None => return Err(vec![missing_arg_diag(Span::detached(), "year")]),
         };
 
         // Passo 159D — fields opcionais. Helper inline para
@@ -220,7 +222,9 @@ fn extract_bib_entries(
         let optional_str = |field: &str| -> SourceResult<Option<String>> {
             match dict.get(field) {
                 Some(Value::Str(s)) => Ok(Some(s.to_string())),
-                Some(other) => Err(vec![found_diag(Span::detached(), &["string"], other)]),
+                Some(other) => {
+                    Err(vec![found_diag(Span::detached(), &["string"], other)])
+                }
                 None => Ok(None),
             }
         };
@@ -299,7 +303,7 @@ pub fn native_bibliography(
     // Validar named args.
     for key in args.named.keys() {
         if !["entries", "title", "style", "locale"].contains(&key.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &key)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
 
@@ -310,8 +314,7 @@ pub fn native_bibliography(
         match first {
             value @ (Value::Str(_) | Value::Path(_)) => {
                 let (rooted, bytes) =
-                    crate::compiler::stdlib::read_path_value(value, world, current_file)
-                        ?;
+                    crate::compiler::stdlib::read_path_value(value, world, current_file)?;
                 let path = rooted.vpath().get_with_slash();
                 let content = std::str::from_utf8(&bytes).map_err(|error| {
                     crate::compiler::stdlib::loading::not_valid_utf8_diags(
@@ -447,20 +450,20 @@ pub fn native_cite(
     let key = match args.items.first() {
         Some(Value::Str(s)) if !s.is_empty() => s.to_string(),
         Some(Value::Str(_)) => {
-            return Err(vec![key_diag(Span::detached(), MessageKey::StringMustNotBeEmpty, vec![])])
+            return Err(vec![key_diag(
+                Span::detached(),
+                MessageKey::StringMustNotBeEmpty,
+                vec![],
+            )])
         }
-        Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["label"], other)])
-        }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "key")])
-        }
+        Some(other) => return Err(vec![found_diag(Span::detached(), &["label"], other)]),
+        None => return Err(vec![missing_arg_diag(Span::detached(), "key")]),
     };
 
     // Validar named args.
     for k in args.named.keys() {
         if !["supplement", "form", "style"].contains(&k.as_str()) {
-            return Err(vec![unexpected_named_diag(Span::detached(), &k)]);
+            return Err(vec![unexpected_named_diag(Span::detached(), k)]);
         }
     }
 
@@ -514,7 +517,11 @@ fn extract_citation_style(
             "numeric" => Ok(Some(CitationStyle::Numeric)),
             "author-date" => Ok(Some(CitationStyle::AuthorDate)),
             "alphabetic" => Ok(Some(CitationStyle::Alphabetic)),
-            other => Err(vec![key_diag(Span::detached(), MessageKey::UnknownStyle, vec![MessageArg::Text(other.to_string())])]),
+            other => Err(vec![key_diag(
+                Span::detached(),
+                MessageKey::UnknownStyle,
+                vec![MessageArg::Text(other.to_string())],
+            )]),
         },
         Some(other) => Err(vec![found_diag(Span::detached(), &CITE_STYLES, other)]),
     }

@@ -1,5 +1,5 @@
 # L0 — stdlib/text/smartquote
-Hash do Código: ea11a724
+Hash do Código: 06e561d7
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/smartquote.rs`

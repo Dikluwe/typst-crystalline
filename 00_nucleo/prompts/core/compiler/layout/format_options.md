@@ -1,5 +1,5 @@
 # L0 — format options
-Hash do Código: 772ff9da
+Hash do Código: f2d868df
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065

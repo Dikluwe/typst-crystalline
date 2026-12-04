@@ -17,7 +17,10 @@ pub(crate) fn calc_exp(
         [v] => {
             let x = coerce_to_f64(v, NUM_ARG)?;
             if x.is_nan() || x == f64::INFINITY {
-                return Err(keyed_list(positional_span(args, 0), MessageKey::ExponentNotNormal));
+                return Err(keyed_list(
+                    positional_span(args, 0),
+                    MessageKey::ExponentNotNormal,
+                ));
             }
             Ok(Value::Float(libm::exp(x)))
         }

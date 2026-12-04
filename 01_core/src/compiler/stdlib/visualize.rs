@@ -13,6 +13,10 @@
 use std::sync::Arc;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    expected_diag, found_diags, found_length_diags, key_diag, key_diags, message_diags,
+    missing_arg_diags,
+};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::axes::Axes;
@@ -22,10 +26,6 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::{Angle, Length, Pt, Size};
 use crate::entities::ptr_eq_arc::PtrEqArc;
 use crate::entities::rel::Rel;
-use crate::compiler::stdlib::{
-    expected_diag, message_diags, found_diags, found_length_diags, key_diag, key_diags,
-    missing_arg_diags,
-};
 use crate::entities::source_result::{
     Message, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -95,7 +95,11 @@ pub fn native_tiling(
 
     // Guarda contra Gradient placeholder (não deveria chegar aqui, mas explícito).
     if matches!(body, TilingBody::Gradient(_)) {
-        return Err(key_diags(Span::detached(), MessageKey::TilingGradientUnsupported, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::TilingGradientUnsupported,
+            vec![],
+        ));
     }
 
     let mut tiling = Tiling::new(body);
@@ -165,10 +169,7 @@ fn extract_angle(value: Option<&Value>) -> SourceResult<Angle> {
 }
 
 /// Extrai `Size` a partir de `Length` ou array `[Length, Length]`.
-fn extract_size(
-    value: Option<&Value>,
-    field: &str,
-) -> SourceResult<Option<Size>> {
+fn extract_size(value: Option<&Value>, field: &str) -> SourceResult<Option<Size>> {
     let value = match value {
         Some(v) => v,
         None => return Ok(None),
@@ -225,10 +226,7 @@ fn absolute_key(field: &str) -> MessageKey {
     }
 }
 
-fn validated_absolute_length(
-    length: Length,
-    field: &str,
-) -> SourceResult<Length> {
+fn validated_absolute_length(length: Length, field: &str) -> SourceResult<Length> {
     if length.em != 0.0 || !length.abs.0.is_finite() {
         return Err(key_diags(Span::detached(), absolute_key(field), vec![]));
     }
@@ -308,7 +306,11 @@ mod tests {
         ) -> Option<crate::entities::world_types::Datetime> {
             None
         }
-        fn read_bytes(&self, _: FileId, _: &str) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
+        fn read_bytes(
+            &self,
+            _: FileId,
+            _: &str,
+        ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
             Err(crate::entities::source_result::Message::external("NullWorld"))
         }
     }

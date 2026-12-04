@@ -9,8 +9,8 @@
 
 use std::num::IntErrorKind;
 
-use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
+use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::SyntaxErrorKind;
 
 use super::{is_id_continue, is_id_start, keyword, Lexer};
@@ -64,10 +64,16 @@ impl Lexer<'_> {
     /// commonly confusing operators.
     fn invalid_char_in_code(&mut self, c: char) -> SyntaxKind {
         let invalid_char = || {
-            Message::new(MessageKey::CharNotValidInCode, vec![MessageArg::Text(c.to_string())])
+            Message::new(
+                MessageKey::CharNotValidInCode,
+                vec![MessageArg::Text(c.to_string())],
+            )
         };
         let invalid_str = |s: &str| {
-            Message::new(MessageKey::StrNotValidInCode, vec![MessageArg::Text(s.to_string())])
+            Message::new(
+                MessageKey::StrNotValidInCode,
+                vec![MessageArg::Text(s.to_string())],
+            )
         };
         match c {
             // Give a custom hint if we immediately follow a hash.

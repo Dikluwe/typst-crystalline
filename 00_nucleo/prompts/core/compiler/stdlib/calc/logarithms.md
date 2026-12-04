@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/logarithms
-Hash do Código: ba755389
+Hash do Código: 6e1c9fb9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/logarithms.rs`

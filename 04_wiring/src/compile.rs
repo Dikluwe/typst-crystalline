@@ -4,7 +4,6 @@
 //! @layer L4
 //! @updated 2026-10-08
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::{diagnostics, Published};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
@@ -15,19 +14,24 @@ use typst_core::entities::document_format_options::{
     PdfAccessibility, PdfArchival, PdfStandard, PdfStandards,
 };
 use typst_core::entities::source_result::SourceDiagnostic;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::world_types::{FileError, FileResult};
 use typst_infra::pipeline::{
     compile_to_bundle_files,
     compile_to_pdf_bytes_full_error_and_document_id_with_features_and_tagged_and_pretty_and_pages_and_standard_override,
     compile_to_pdf_bytes_with_timings_full_error_and_document_id_with_features_and_tagged_and_pretty_and_pages_and_standard_override,
-    compile_to_png_output_files, compile_to_svg_output_files, BundleCompileOptions, BundleFile,
+    compile_to_png_output_files, compile_to_svg_output_files, BundleCompileOptions,
+    BundleFile,
 };
 use typst_infra::world::SystemWorld;
 use typst_shell::cli::{CompileIntent, OutputFormat};
 
 /// `failed to acquire compilation metadata: <reason>` for a file error.
 pub(super) fn metadata_error(error: &FileError) -> Message {
-    Message::new(MessageKey::FailedToAcquireMetadata, vec![diagnostics::file_error(error)])
+    Message::new(
+        MessageKey::FailedToAcquireMetadata,
+        vec![diagnostics::file_error(error)],
+    )
 }
 
 fn report_in_order(
@@ -187,7 +191,11 @@ pub(super) fn run_compile_observed_with_sessions(
 
     if output_format == OutputFormat::Bundle {
         if output == Path::new("-") {
-            diagnostics::write_error(locale, &Message::plain(MessageKey::CannotWriteBundleToStdout), &[])?;
+            diagnostics::write_error(
+                locale,
+                &Message::plain(MessageKey::CannotWriteBundleToStdout),
+                &[],
+            )?;
             return Ok((ExitCode::from(2), Ok(vec![input]), None));
         }
         if !features.contains(typst_core::entities::compiler_features::Feature::Bundle) {
@@ -429,7 +437,9 @@ pub(super) fn run_compile_observed_with_sessions(
                         ),
                     ),
                     typst_infra::world::SystemWorldError::RootNotFound(_)
-                    | typst_infra::world::SystemWorldError::OutsideRoot => (1, error.message()),
+                    | typst_infra::world::SystemWorldError::OutsideRoot => {
+                        (1, error.message())
+                    }
                     typst_infra::world::SystemWorldError::Io(_) => (2, error.message()),
                 };
                 report_in_order(
@@ -442,7 +452,11 @@ pub(super) fn run_compile_observed_with_sessions(
     };
     let all_fonts = include_system_fonts && include_embedded_fonts;
     let world = if !all_fonts {
-        world.with_font_selection(&font_paths, include_system_fonts, include_embedded_fonts)
+        world.with_font_selection(
+            &font_paths,
+            include_system_fonts,
+            include_embedded_fonts,
+        )
     } else if let Some(session) = font_session {
         world.with_font_catalog_session(session, &font_paths)
     } else {
@@ -459,9 +473,7 @@ pub(super) fn run_compile_observed_with_sessions(
         Err(e) => {
             report_in_order(
                 || report_status(ExitCode::from(2), false),
-                || {
-                    diagnostics::write_error(locale, &e.message(), &[])
-                },
+                || diagnostics::write_error(locale, &e.message(), &[]),
             )?;
             let dependencies = world.dependencies();
             if let Err(error) = &dependencies {
@@ -667,7 +679,9 @@ pub(super) fn run_compile_observed_with_sessions(
     };
     let dependencies = world.dependencies();
     let (error_text, mut diagnostic_errors) = match &result {
-        Err(errors) => diagnostics::prepare(&world, errors, &input, colored, short, locale),
+        Err(errors) => {
+            diagnostics::prepare(&world, errors, &input, colored, short, locale)
+        }
         Ok(_) => (String::new(), Vec::new()),
     };
     let warnings: Vec<_> = cli_warnings.into_iter().chain(warnings).collect();
@@ -677,8 +691,8 @@ pub(super) fn run_compile_observed_with_sessions(
     diagnostic_errors.extend(warning_errors);
     let mut operational_error = None;
 
-    let exit_code = match after_metadata(&dependencies, &diagnostic_errors, || {
-        match result {
+    let exit_code =
+        match after_metadata(&dependencies, &diagnostic_errors, || match result {
             Ok(output_bytes) => {
                 let write_result = if let Some(files) = bundle_files.as_ref() {
                     written_outputs.push(output.clone());
@@ -760,29 +774,34 @@ pub(super) fn run_compile_observed_with_sessions(
                     ExitCode::from(1)
                 }
             }
-        }
-    }) {
-        Ok(exit_code) => exit_code,
-        Err(errors) => {
-            operational_error = Some(
-                errors
-                    .iter()
-                    .map(|error| diagnostics::error_report(locale, &metadata_error(error), &[]))
-                    .collect::<String>(),
-            );
-            ExitCode::from(2)
-        }
-    };
+        }) {
+            Ok(exit_code) => exit_code,
+            Err(errors) => {
+                operational_error = Some(
+                    errors
+                        .iter()
+                        .map(|error| {
+                            diagnostics::error_report(locale, &metadata_error(error), &[])
+                        })
+                        .collect::<String>(),
+                );
+                ExitCode::from(2)
+            }
+        };
 
     report_in_order(
         || report_status(exit_code, has_warnings),
         || {
             diagnostics::write_stderr(&error_text)?;
             if emit_html_experimental_warning {
-                diagnostics::write_stderr(&diagnostics::html_experimental_warning(locale))?;
+                diagnostics::write_stderr(&diagnostics::html_experimental_warning(
+                    locale,
+                ))?;
             }
             if output_format == OutputFormat::Bundle {
-                diagnostics::write_stderr(&diagnostics::bundle_experimental_warning(locale))?;
+                diagnostics::write_stderr(&diagnostics::bundle_experimental_warning(
+                    locale,
+                ))?;
             }
             diagnostics::write_stderr(&warning_text)?;
             if let Some(error) = operational_error {
@@ -819,7 +838,8 @@ pub(super) fn run_compile_observed_with_sessions(
     }
 
     if let (Some((path, format)), Ok(inputs)) = (&deps, &dependencies) {
-        let outputs = (exit_code == ExitCode::SUCCESS).then_some(written_outputs.as_slice());
+        let outputs =
+            (exit_code == ExitCode::SUCCESS).then_some(written_outputs.as_slice());
         if let Err(error) = write_deps(path, *format, &root, inputs, outputs) {
             diagnostics::write_error(
                 locale,
@@ -852,9 +872,10 @@ pub(super) fn write_deps(
     use std::io::Write;
     use typst_shell::cli::DepsFormat;
     let current = std::env::current_dir()?;
-    let absolute_root = if root.is_absolute() { root.to_path_buf() } else { current.join(root) };
-    let relative_root =
-        pathdiff::diff_paths(&absolute_root, &current).unwrap_or_else(|| absolute_root.clone());
+    let absolute_root =
+        if root.is_absolute() { root.to_path_buf() } else { current.join(root) };
+    let relative_root = pathdiff::diff_paths(&absolute_root, &current)
+        .unwrap_or_else(|| absolute_root.clone());
     let inputs: Vec<PathBuf> = dependencies
         .iter()
         .map(|dependency| {
@@ -874,9 +895,12 @@ pub(super) fn write_deps(
                     )
                 })
             };
-            let inputs = inputs.iter().map(|p| text(p)).collect::<std::io::Result<Vec<_>>>()?;
+            let inputs =
+                inputs.iter().map(|p| text(p)).collect::<std::io::Result<Vec<_>>>()?;
             let outputs = outputs
-                .map(|outputs| outputs.iter().map(|p| text(p)).collect::<std::io::Result<Vec<_>>>())
+                .map(|outputs| {
+                    outputs.iter().map(|p| text(p)).collect::<std::io::Result<Vec<_>>>()
+                })
                 .transpose()?;
             let list = |items: &[String]| {
                 let items: Vec<_> = items.iter().map(|item| json_string(item)).collect();
@@ -894,7 +918,8 @@ pub(super) fn write_deps(
         }
         DepsFormat::Make => {
             let Some(outputs) = outputs else { return Ok(()) };
-            let targets: Vec<_> = outputs.iter().filter_map(|p| p.to_str()).map(munge).collect();
+            let targets: Vec<_> =
+                outputs.iter().filter_map(|p| p.to_str()).map(munge).collect();
             bytes.extend_from_slice(targets.join(" ").as_bytes());
             bytes.push(b':');
             for input in inputs.iter().filter_map(|p| p.to_str()) {
@@ -976,7 +1001,10 @@ mod tests {
             "\n",
         );
         assert_eq!(
-            super::diagnostics::html_experimental_warning(typst_shell::catalog::Locale::En).as_bytes(),
+            super::diagnostics::html_experimental_warning(
+                typst_shell::catalog::Locale::En
+            )
+            .as_bytes(),
             expected.as_bytes()
         );
     }
@@ -1020,8 +1048,7 @@ mod metadata_tests {
             .join(format!("tekt-metadata-publication-{}", std::process::id()));
         std::fs::write(&path, b"previous valid artifact").expect("destination fixture");
         let called = Cell::new(false);
-        let dependency_error =
-            FileError::Other(None);
+        let dependency_error = FileError::Other(None);
         let source_error = FileError::Other(None);
         for (deps, errors, expected) in [
             (Err(dependency_error.clone()), vec![], vec![dependency_error.clone()]),

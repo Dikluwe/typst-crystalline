@@ -40,7 +40,9 @@ impl Catalog {
                 .map(|object| {
                     object
                         .iter()
-                        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_string())))
+                        .filter_map(|(key, value)| {
+                            Some((key.clone(), value.as_str()?.to_string()))
+                        })
                         .collect()
                 })
                 .unwrap_or_default()
@@ -218,7 +220,10 @@ impl LabelKey {
     /// How many `{n}` placeholders the label's template has.
     pub fn arity(self) -> usize {
         match self {
-            LabelKey::Error | LabelKey::Warning | LabelKey::Hint | LabelKey::TraceCall => 0,
+            LabelKey::Error
+            | LabelKey::Warning
+            | LabelKey::Hint
+            | LabelKey::TraceCall => 0,
             LabelKey::TraceCallNamed
             | LabelKey::TraceShow
             | LabelKey::TraceImport
@@ -252,8 +257,11 @@ pub fn render_message(message: &Message, locale: Locale) -> String {
         .get(name)
         .or_else(|| catalog(Locale::En).messages.get(name));
     let Some(template) = template else { return name.to_string() };
-    let args: Vec<String> =
-        message.args.iter().map(|arg| render_arg(arg, catalog_for_locale, locale)).collect();
+    let args: Vec<String> = message
+        .args
+        .iter()
+        .map(|arg| render_arg(arg, catalog_for_locale, locale))
+        .collect();
     fill(template, &args)
 }
 
@@ -303,9 +311,21 @@ mod tests {
         assert_eq!(declared.len(), MessageKey::ALL.len(), "MessageKey names are unique");
         let en: serde_json::Value = serde_json::from_str(EN_CATALOG).unwrap();
         let pt: serde_json::Value = serde_json::from_str(PT_BR_CATALOG).unwrap();
-        assert_eq!(key_set(&en["messages"]), declared, "en.json messages differ from MessageKey::ALL");
-        assert_eq!(key_set(&en["arity"]), declared, "en.json arity differs from MessageKey::ALL");
-        assert_eq!(key_set(&pt["messages"]), declared, "pt-BR.json messages differ from MessageKey::ALL");
+        assert_eq!(
+            key_set(&en["messages"]),
+            declared,
+            "en.json messages differ from MessageKey::ALL"
+        );
+        assert_eq!(
+            key_set(&en["arity"]),
+            declared,
+            "en.json arity differs from MessageKey::ALL"
+        );
+        assert_eq!(
+            key_set(&pt["messages"]),
+            declared,
+            "pt-BR.json messages differ from MessageKey::ALL"
+        );
     }
 
     #[test]
@@ -354,8 +374,16 @@ mod tests {
         assert_eq!(declared.len(), LabelKey::ALL.len(), "LabelKey names are unique");
         let en: serde_json::Value = serde_json::from_str(EN_CATALOG).unwrap();
         let pt: serde_json::Value = serde_json::from_str(PT_BR_CATALOG).unwrap();
-        assert_eq!(key_set(&en["labels"]), declared, "en.json labels differ from LabelKey::ALL");
-        assert_eq!(key_set(&pt["labels"]), declared, "pt-BR.json labels differ from LabelKey::ALL");
+        assert_eq!(
+            key_set(&en["labels"]),
+            declared,
+            "en.json labels differ from LabelKey::ALL"
+        );
+        assert_eq!(
+            key_set(&pt["labels"]),
+            declared,
+            "pt-BR.json labels differ from LabelKey::ALL"
+        );
     }
 
     #[test]
@@ -364,7 +392,12 @@ mod tests {
             for label in LabelKey::ALL {
                 let template = &catalog(locale).labels[label.name()];
                 let expected: Vec<usize> = (0..label.arity()).collect();
-                assert_eq!(placeholders(template), expected, "{locale:?} {}", label.name());
+                assert_eq!(
+                    placeholders(template),
+                    expected,
+                    "{locale:?} {}",
+                    label.name()
+                );
             }
         }
     }
@@ -374,9 +407,18 @@ mod tests {
         assert_eq!(render_label(LabelKey::Error, &[], Locale::En), "error");
         assert_eq!(render_label(LabelKey::Warning, &[], Locale::PtBr), "aviso");
         assert_eq!(render_label(LabelKey::Hint, &[], Locale::PtBr), "dica");
-        assert_eq!(render_label(LabelKey::TraceCallNamed, &["f"], Locale::En), "while calling `f`");
-        assert_eq!(render_label(LabelKey::TraceCallNamed, &["f"], Locale::PtBr), "ao chamar `f`");
-        assert_eq!(render_label(LabelKey::TraceCall, &[], Locale::PtBr), "ao chamar a função");
+        assert_eq!(
+            render_label(LabelKey::TraceCallNamed, &["f"], Locale::En),
+            "while calling `f`"
+        );
+        assert_eq!(
+            render_label(LabelKey::TraceCallNamed, &["f"], Locale::PtBr),
+            "ao chamar `f`"
+        );
+        assert_eq!(
+            render_label(LabelKey::TraceCall, &[], Locale::PtBr),
+            "ao chamar a função"
+        );
         assert_eq!(
             render_label(LabelKey::TraceAt, &["x", "a.typ", "1", "2"], Locale::PtBr),
             "x em a.typ:1:2"
@@ -402,7 +444,10 @@ mod tests {
             "expected integer, boolean, or string, found length"
         );
         assert_eq!(
-            render(msg(MessageKey::ExpectedFound, vec![Types(vec!["integer".into()]), Type("none".into())])),
+            render(msg(
+                MessageKey::ExpectedFound,
+                vec![Types(vec!["integer".into()]), Type("none".into())]
+            )),
             "expected integer, found none"
         );
         assert_eq!(
@@ -444,7 +489,10 @@ mod tests {
         assert_eq!(
             render(msg(
                 MessageKey::ExpectedFound,
-                vec![Types(vec!["integer".into(), "float".into()]), Type("string".into())]
+                vec![
+                    Types(vec!["integer".into(), "float".into()]),
+                    Type("string".into())
+                ]
             )),
             "esperado inteiro ou float, encontrado texto"
         );
@@ -493,6 +541,9 @@ mod tests {
         let en = catalog(Locale::En);
         let name = MessageKey::TryUsingFloat.name();
         let template = pt.messages.get(name).or_else(|| en.messages.get(name));
-        assert_eq!(template.map(String::as_str), Some("try using a floating point number"));
+        assert_eq!(
+            template.map(String::as_str),
+            Some("try using a floating point number")
+        );
     }
 }

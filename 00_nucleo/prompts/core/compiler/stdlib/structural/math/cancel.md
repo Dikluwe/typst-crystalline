@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/cancel
-Hash do Código: 8f57e03d
+Hash do Código: 18949f15
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/cancel.rs`

@@ -1,5 +1,5 @@
 # L0 — Shared text costs
-Hash do Código: 198bfb10
+Hash do Código: 209a2b27
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-costs.toml sha256:d6c54bdd10c4ee5884a9a46bbdabaad3ffdea3aa0e4ad905411f6b43d1b6286b

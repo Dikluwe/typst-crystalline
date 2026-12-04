@@ -1,5 +1,5 @@
 # L0 — Shell CLI `--pdf-standard` argument values
-Hash do Código: 1db8bec2
+Hash do Código: e9909047
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/pdf_standard.rs`

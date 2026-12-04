@@ -1,5 +1,5 @@
 # L0 — stdlib/color/inspect
-Hash do Código: e99c21b7
+Hash do Código: a45d41ea
 
 ## Ownership and evidence
 

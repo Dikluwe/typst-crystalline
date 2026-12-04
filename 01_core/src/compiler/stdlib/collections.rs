@@ -7,7 +7,6 @@
 //! Despacho exaustivo e catálogo estático dos métodos de coleção.
 //! Os algoritmos residem nos módulos filhos por comportamento.
 
-
 #[cfg(test)]
 use crate::entities::source_result::described;
 use ecow::EcoString;
@@ -21,6 +20,11 @@ use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, found_diags, found_name_diag, key_diag,
+    key_diags, message_diags, missing_arg_diag, unexpected_arg_diag,
+    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
+};
+use crate::compiler::stdlib::{
     native_bytes, native_counter, native_datetime, native_float, native_int,
     native_range, native_state, native_str, native_symbol, native_type,
 };
@@ -30,11 +34,6 @@ use crate::entities::engine::Engine;
 use crate::entities::func::Func;
 use crate::entities::source_result::{
     MessageArg, MessageKey, SourceDiagnostic, SourceResult,
-};
-use crate::compiler::stdlib::{
-    arity_diags, expected_diag, message_diags, found_diag, found_diags,
-    found_name_diag, key_diag, key_diags, missing_arg_diag, unexpected_arg_diag,
-    unexpected_arg_diags, unexpected_named_diag, unexpected_named_diags,
 };
 use crate::entities::span::Span;
 use crate::entities::value::{Type, Value};
@@ -562,7 +561,11 @@ fn static_collection_call(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     if args.named.contains_key("self") {
-        return Err(vec![key_diag(args.span, MessageKey::PositionalNamed, vec![MessageArg::Name("self".into())])]);
+        return Err(vec![key_diag(
+            args.span,
+            MessageKey::PositionalNamed,
+            vec![MessageArg::Name("self".into())],
+        )]);
     }
     let Some(target) = args.items.first() else {
         return Err(vec![missing_arg_diag(args.span, "self")]);
@@ -592,7 +595,10 @@ fn static_collection_call(
         Err(vec![key_diag(
             args.span,
             MessageKey::TypeHasNoMethod,
-            vec![MessageArg::Type(expected.name().into()), MessageArg::Name(method.into())],
+            vec![
+                MessageArg::Type(expected.name().into()),
+                MessageArg::Name(method.into()),
+            ],
         )])
     })
 }
@@ -739,10 +745,7 @@ mod tests {
         );
         let err =
             bytes_at(bytes, make_args(vec![Value::Int(3)], None), None).unwrap_err();
-        assert_eq!(
-            described(&err[0]),
-            "ByteIndexOutOfBoundsNoDefault(3, 3)"
-        );
+        assert_eq!(described(&err[0]), "ByteIndexOutOfBoundsNoDefault(3, 3)");
     }
 
     #[test]

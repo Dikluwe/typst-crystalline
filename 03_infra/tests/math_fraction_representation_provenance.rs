@@ -65,15 +65,20 @@ fn fixture_world_with_case(source_text: &str, case_text: &str) -> (TempDir, Syst
 fn compile(source_text: &str) -> Result<String, String> {
     let (_dir, world) = fixture_world("html", source_text);
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features_and_serialization(&world, &source, Features::html(), typst_infra::export::HtmlSerializationMode::Crystalline)
-        .0
-        .map_err(|errors| {
-            errors
-                .into_iter()
-                .map(|error| error.message.debug_description())
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
+    compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        Features::html(),
+        typst_infra::export::HtmlSerializationMode::Crystalline,
+    )
+    .0
+    .map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|error| error.message.debug_description())
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
 }
 
 fn html(source: &str) -> String {
@@ -397,7 +402,10 @@ fn p1428_controles_rotas_diagnosticos_constantes_e_binom() {
         ("#math.frac(num: [a], [b])", "PositionalNamed(num)"),
         ("#math.frac([a], denom: [b])", "PositionalNamed(denom)"),
         ("#math.frac([a], [b], foo: 1)", "UnexpectedNamedArgument(foo)"),
-        ("#math.frac([a], [b], style: \"vertical\", style: \"skewed\")", "DuplicateArgument(style)"),
+        (
+            "#math.frac([a], [b], style: \"vertical\", style: \"skewed\")",
+            "DuplicateArgument(style)",
+        ),
         ("#math.frac([a], [b], style: \"diagonal\")", "vertical"),
         ("#math.frac([a], [b], style: 1)", "integer"),
         ("#math.frac(1, [b])", "ExpectedFound(content, integer)"),

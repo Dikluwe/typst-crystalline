@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/assertions
-Hash do Código: 616da0b1
+Hash do Código: 56f8e290
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/assertions.rs`

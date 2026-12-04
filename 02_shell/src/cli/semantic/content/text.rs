@@ -37,9 +37,7 @@ pub(super) fn smart_quote(content: &Content, e: &SmartQuoteElem, fields: &mut Fi
         if present {
             fields.push((
                 name.into(),
-                value_to_semantic(
-                    &content.get_field(name).expect("known quote field"),
-                ),
+                value_to_semantic(&content.get_field(name).expect("known quote field")),
             ));
         }
     }
@@ -47,8 +45,8 @@ pub(super) fn smart_quote(content: &Content, e: &SmartQuoteElem, fields: &mut Fi
 
 #[cfg(test)]
 mod smartquote_public_name_tests {
+    use crate::cli::{serialize_eval, EvalFormat};
     use typst_core::entities::value::Value;
-    use crate::cli::{EvalFormat, serialize_eval};
     #[test]
     fn smartquote_public_name_is_canonical() {
         let value =

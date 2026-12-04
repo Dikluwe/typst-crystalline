@@ -340,7 +340,9 @@ impl Content {
                 .or_else(|| child.get_field(f))
             }
             // Locatable elements parity (2026-12-04): highlight's Styled origin.
-            (Content::Styled(styled), "body") if styled.styles.delta().highlight.is_some() => {
+            (Content::Styled(styled), "body")
+                if styled.styles.delta().highlight.is_some() =>
+            {
                 Some(Value::Content(styled.body.clone()))
             }
             // P408: smallcaps expõe `body` para show rules (`it.body`).

@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/math_matrix_evaluation_tests
-Hash do Código: 8d1ce34e
+Hash do Código: b15eb802
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/eval/math_matrix_evaluation_tests.rs`

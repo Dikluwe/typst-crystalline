@@ -673,10 +673,8 @@ mod raw_alignment_scope_tests {
     fn table_declarative_raw_invalid_style_is_not_silently_ignored() {
         let actual = render(Some(Value::Array(vec![Value::Bool(true)])), None, false);
         assert!(
-            actual
-                .1
-                .iter()
-                .any(|e| crate::entities::source_result::described(&e) == "ExpectedFound(alignment|auto, boolean)"),
+            actual.1.iter().any(|e| crate::entities::source_result::described(e)
+                == "ExpectedFound(alignment|auto, boolean)"),
             "{:?}",
             actual.1
         );

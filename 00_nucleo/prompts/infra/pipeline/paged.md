@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/paged
-Hash do Código: 5865d2d5
+Hash do Código: f270c5e6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227

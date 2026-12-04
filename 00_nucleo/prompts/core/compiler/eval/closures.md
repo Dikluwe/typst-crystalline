@@ -1,5 +1,5 @@
 # L0 — compiler/eval/closures
-Hash do Código: 85021a71
+Hash do Código: 8c5a48c0
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/closures.rs`

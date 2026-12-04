@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use typst_core::entities::file_id::FileId;
 use typst_core::entities::source::Source;
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
+use typst_core::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceResult,
+};
 use typst_core::entities::world_types::{Bytes, FileError, FileResult};
 
 /// `Source::new` numbers spans in `2..2^47`, so its only error
@@ -19,7 +21,8 @@ use typst_core::entities::world_types::{Bytes, FileError, FileResult};
 /// keyed (ADR-0133) and L3 cannot render them, so this returns a fixed
 /// `FileError` of its own key instead.
 pub(super) fn source_from_result(result: SourceResult<Source>) -> FileResult<Source> {
-    result.map_err(|_| FileError::Keyed(Message::plain(MessageKey::SourceSpansNotNumbered)))
+    result
+        .map_err(|_| FileError::Keyed(Message::plain(MessageKey::SourceSpansNotNumbered)))
 }
 
 pub(super) fn poisoned(resource: &str) -> FileError {
@@ -138,9 +141,7 @@ impl SystemWorld {
             .ok()
             .and_then(NonZeroU16::new)
             .ok_or_else(counter_exhausted)?;
-        let advanced = next
-            .checked_add(1)
-            .ok_or_else(counter_exhausted)?;
+        let advanced = next.checked_add(1).ok_or_else(counter_exhausted)?;
         let id = FileId::from_raw(raw);
         let mut slots = self.slots.lock().map_err(|_| poisoned("source slots"))?;
         slots.insert(
@@ -165,9 +166,7 @@ impl SystemWorld {
             .and_then(NonZeroU16::new)
             .ok_or_else(counter_exhausted)?;
         let id = FileId::from_raw(raw);
-        let advanced = next
-            .checked_add(1)
-            .ok_or_else(counter_exhausted)?;
+        let advanced = next.checked_add(1).ok_or_else(counter_exhausted)?;
         let bytes = Arc::new(text.as_bytes().to_vec());
         let source = source_from_result(Source::new_with_parser(
             id,

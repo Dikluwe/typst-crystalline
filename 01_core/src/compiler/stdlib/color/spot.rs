@@ -71,7 +71,11 @@ pub(crate) fn native_spot_colorant_construct(
         }
         Some(Value::Color(c)) => c.clone(),
         Some(Value::SpotColorant(_)) => {
-            return Err(vec![found_name_diag(Span::detached(), &["color"], "spot colorant")]);
+            return Err(vec![found_name_diag(
+                Span::detached(),
+                &["color"],
+                "spot colorant",
+            )]);
         }
         Some(other) => return Err(found_diags(Span::detached(), &["color"], other)),
     };
@@ -107,9 +111,7 @@ pub(crate) fn native_spot_tint(
     };
     let tint = match args.items.get(1) {
         Some(Value::Ratio(value)) => *value,
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["ratio"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["ratio"], other)),
         None => return Err(missing_arg_diags(Span::detached(), "value")),
     };
     if args.items.len() > 2 {

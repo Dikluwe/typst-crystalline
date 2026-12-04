@@ -11,9 +11,9 @@
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::expect_no_named;
+use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{arity_diags, found_diags, key_diags};
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::value::Value;
 
@@ -41,9 +41,7 @@ pub fn native_lorem(
 
     let n = match args.items.as_slice() {
         [Value::Int(n)] => *n,
-        [other] => {
-            return Err(found_diags(args.span, &["integer"], other))
-        }
+        [other] => return Err(found_diags(args.span, &["integer"], other)),
         items => return Err(arity_diags(args.span, items.len(), &["words"])),
     };
 

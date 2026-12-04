@@ -1,5 +1,5 @@
 # world_types — World domain interfaces
-Hash do Código: 5fc91f02
+Hash do Código: e50effa8
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/world_types.rs`

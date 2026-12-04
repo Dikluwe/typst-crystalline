@@ -48,9 +48,7 @@ pub(super) fn arguments_at(arguments: Args, args: Args) -> SourceResult<Value> {
                 .and_then(|index| arguments.items.get(index as usize).cloned())
         }
         Value::Str(name) => arguments.named.get(name).cloned(),
-        other => {
-            return Err(vec![found_diag(args.span, &["integer", "string"], &other)])
-        }
+        other => return Err(vec![found_diag(args.span, &["integer", "string"], other)]),
     };
     value.or(default).ok_or_else(|| {
         let diagnostic = match key {
@@ -90,7 +88,11 @@ pub(super) fn arguments_filter(
             Value::Bool(true) => occurrences.push(occurrence),
             Value::Bool(false) => {}
             other => {
-                return Err(vec![found_diag(test.diagnostic_span(), &["boolean"], &other)])
+                return Err(vec![found_diag(
+                    test.diagnostic_span(),
+                    &["boolean"],
+                    &other,
+                )])
             }
         }
     }

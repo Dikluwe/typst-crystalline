@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_attachments
-Hash do Código: 8a2410f5
+Hash do Código: 086b4fb7
 
 ## Ownership and evidence
 

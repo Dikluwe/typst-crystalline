@@ -33,7 +33,11 @@ pub(crate) fn native_color_mix(
                 }
                 Ok(Value::Color(first.clone().mix(second.clone(), weight, space)))
             }
-            _ => Err(key_diags(Span::detached(), MessageKey::MixWeightNeedsTwoColors, vec![])),
+            _ => Err(key_diags(
+                Span::detached(),
+                MessageKey::MixWeightNeedsTwoColors,
+                vec![],
+            )),
         };
     }
 
@@ -42,7 +46,11 @@ pub(crate) fn native_color_mix(
             Value::Color(color) => Ok((color.clone(), 1.0)),
             Value::Array(values) if values.len() == 2 => {
                 let Value::Color(color) = &values[0] else {
-                    return Err(key_diags(Span::detached(), MessageKey::ExpectedColorOrPair, vec![]));
+                    return Err(key_diags(
+                        Span::detached(),
+                        MessageKey::ExpectedColorOrPair,
+                        vec![],
+                    ));
                 };
                 let weight = match &values[1] {
                     Value::Float(value) => *value as f32,
@@ -58,7 +66,9 @@ pub(crate) fn native_color_mix(
                 };
                 Ok((color.clone(), weight))
             }
-            _ => Err(key_diags(Span::detached(), MessageKey::ExpectedColorOrPair, vec![])),
+            _ => {
+                Err(key_diags(Span::detached(), MessageKey::ExpectedColorOrPair, vec![]))
+            }
         }
     }
 
@@ -81,7 +91,11 @@ pub(crate) fn native_color_mix(
         None => {
             let total: f32 = colors.iter().map(|(_, weight)| *weight).sum();
             if total <= 0.0 || colors.is_empty() {
-                Err(key_diags(Span::detached(), MessageKey::MixWeightsNotPositive, vec![]))
+                Err(key_diags(
+                    Span::detached(),
+                    MessageKey::MixWeightsNotPositive,
+                    vec![],
+                ))
             } else {
                 Err(key_diags(Span::detached(), MessageKey::MixTooManyColorsHue, vec![]))
             }

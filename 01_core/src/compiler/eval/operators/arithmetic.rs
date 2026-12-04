@@ -102,9 +102,9 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
 
     match (op, lhs, rhs) {
         // ── Adição ──────────────────────────────────────────────────────────
-        (BinOp::Add, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_add(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
-        }
+        (BinOp::Add, Value::Int(a), Value::Int(b)) => Ok(Value::Int(
+            a.checked_add(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?,
+        )),
         (BinOp::Add, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a + b)),
         (BinOp::Add, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a + b as f64)),
         (BinOp::Add, Value::Int(a), Value::Float(b)) => Ok(Value::Float(a as f64 + b)),
@@ -185,9 +185,9 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
         (BinOp::Add, a @ Value::Args(_), Value::None) => Ok(a),
         (BinOp::Add, Value::None, a @ Value::Args(_)) => Ok(a),
         // ── Subtracção ──────────────────────────────────────────────────────
-        (BinOp::Sub, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_sub(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
-        }
+        (BinOp::Sub, Value::Int(a), Value::Int(b)) => Ok(Value::Int(
+            a.checked_sub(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?,
+        )),
         (BinOp::Sub, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a - b)),
         (BinOp::Sub, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a - b as f64)),
         (BinOp::Sub, Value::Int(a), Value::Float(b)) => Ok(Value::Float(a as f64 - b)),
@@ -218,8 +218,10 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
             .and_then(|nanos| a.shifted(nanos))
             .map(Value::Datetime)
             .ok_or_else(|| plain(MessageKey::ResultOutOfRange)),
-        (BinOp::Sub, Value::Datetime(a), Value::Datetime(b)) => {
-            a.since(&b).map(|nanos| Value::Duration(Duration::from_nanos(nanos))).ok_or_else(|| {
+        (BinOp::Sub, Value::Datetime(a), Value::Datetime(b)) => a
+            .since(&b)
+            .map(|nanos| Value::Duration(Duration::from_nanos(nanos)))
+            .ok_or_else(|| {
                 Message::new(
                     MessageKey::CannotSubtract,
                     vec![
@@ -227,12 +229,11 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
                         MessageArg::Type(a.kind().to_string()),
                     ],
                 )
-            })
-        }
+            }),
         // ── Multiplicação ────────────────────────────────────────────────────
-        (BinOp::Mul, Value::Int(a), Value::Int(b)) => {
-            Ok(Value::Int(a.checked_mul(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
-        }
+        (BinOp::Mul, Value::Int(a), Value::Int(b)) => Ok(Value::Int(
+            a.checked_mul(b).ok_or_else(|| plain(MessageKey::NumberTooLarge))?,
+        )),
         (BinOp::Mul, Value::Float(a), Value::Float(b)) => Ok(Value::Float(a * b)),
         (BinOp::Mul, Value::Float(a), Value::Int(b)) => Ok(Value::Float(a * b as f64)),
         (BinOp::Mul, Value::Int(a), Value::Float(b)) => Ok(Value::Float(a as f64 * b)),
@@ -272,19 +273,17 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
             if n < 0 {
                 return Err(plain(MessageKey::NumberMustBeAtLeastZero));
             }
-            let count = a
-                .len()
-                .checked_mul(n as usize)
-                .ok_or_else(|| {
-                    Message::new(MessageKey::CannotRepeatArray, vec![MessageArg::Int(n)])
-                })?;
+            let count = a.len().checked_mul(n as usize).ok_or_else(|| {
+                Message::new(MessageKey::CannotRepeatArray, vec![MessageArg::Int(n)])
+            })?;
             Ok(Value::Array(a.iter().cloned().cycle().take(count).collect()))
         }
         // ref: lab/typst-original/crates/typst-library/src/foundations/ops.rs:276-277
         // Content repeats as a sequence of copies.
         (BinOp::Mul, Value::Content(c), Value::Int(n))
         | (BinOp::Mul, Value::Int(n), Value::Content(c)) => {
-            let count = usize::try_from(n).map_err(|_| plain(MessageKey::NumberMustBeAtLeastZero))?;
+            let count = usize::try_from(n)
+                .map_err(|_| plain(MessageKey::NumberMustBeAtLeastZero))?;
             Ok(Value::Content(Content::sequence(vec![c; count])))
         }
         // P818-e — Str * Int / Int * Str (paridade `Str::repeat`, vanilla
@@ -298,7 +297,10 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
                 return Err(plain(MessageKey::NumberMustBeAtLeastZero));
             }
             if s.len().checked_mul(n as usize).is_none() {
-                return Err(Message::new(MessageKey::CannotRepeatString, vec![MessageArg::Int(n)]));
+                return Err(Message::new(
+                    MessageKey::CannotRepeatString,
+                    vec![MessageArg::Int(n)],
+                ));
             }
             Ok(Value::Str(s.as_str().repeat(n as usize).into()))
         }
@@ -633,9 +635,9 @@ fn sanitize_length_nan(
 /// (mesma política do original).
 pub(crate) fn eval_unary_op(op: UnOp, operand: Value) -> Result<Value, Message> {
     match (op, operand) {
-        (UnOp::Neg, Value::Int(i)) => {
-            Ok(Value::Int(i.checked_neg().ok_or_else(|| plain(MessageKey::NumberTooLarge))?))
-        }
+        (UnOp::Neg, Value::Int(i)) => Ok(Value::Int(
+            i.checked_neg().ok_or_else(|| plain(MessageKey::NumberTooLarge))?,
+        )),
         (UnOp::Neg, Value::Float(f)) => Ok(Value::Float(-f)),
         // P404 — negação Decimal.
         (UnOp::Neg, Value::Decimal(d)) => Ok(Value::Decimal(Decimal(-d.0))),

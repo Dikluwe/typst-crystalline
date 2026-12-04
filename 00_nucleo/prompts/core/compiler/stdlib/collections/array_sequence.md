@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/array_sequence — Array sequence transformations
-Hash do Código: 6abd248f
+Hash do Código: f2dbf09e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/array_sequence.rs`

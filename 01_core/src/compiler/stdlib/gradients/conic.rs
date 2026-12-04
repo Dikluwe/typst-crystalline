@@ -24,8 +24,12 @@ pub fn native_gradient_conic(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
-            .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::GradientTwoStops,
+            vec![],
+        )
+        .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
     let center = match args.named.get("center") {
@@ -34,18 +38,14 @@ pub fn native_gradient_conic(
             let y = parse_ratio(&arr[1], "gradient.conic", "center.y")?;
             Axes::new(x, y)
         }
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["array"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["array"], other)),
         None => Axes::new(Ratio(0.5), Ratio(0.5)),
     };
 
     let angle = match args.named.get("angle") {
         Some(Value::Angle(a)) => *a,
         Some(Value::Float(f)) => Angle::rad(*f),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["angle"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["angle"], other)),
         None => Angle::rad(0.0),
     };
 

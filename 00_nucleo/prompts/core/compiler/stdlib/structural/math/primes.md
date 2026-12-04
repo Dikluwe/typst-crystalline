@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/primes
-Hash do Código: 573a027b
+Hash do Código: 0fcc5882
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/primes.rs`

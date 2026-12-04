@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/path
-Hash do Código: 50d34f65
+Hash do Código: ca71fa7c
 
 **Vanilla ratificado:** `a51e02804`
 

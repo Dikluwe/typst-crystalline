@@ -134,13 +134,18 @@ pub(in crate::compiler::eval) fn field_callee_error(
                 };
                 err = err.with_hint(Message::new(
                     key,
-                    vec![MessageArg::Name(field.to_string()), MessageArg::Text(full_text.to_string())],
+                    vec![
+                        MessageArg::Name(field.to_string()),
+                        MessageArg::Text(full_text.to_string()),
+                    ],
                 ));
             }
             if is_dict {
-                err = err.with_hint(Message::new(MessageKey::DictKeysNoMethodSyntax, vec![]));
+                err = err
+                    .with_hint(Message::new(MessageKey::DictKeysNoMethodSyntax, vec![]));
             } else if is_named {
-                err = err.with_hint(Message::new(MessageKey::NamedArgsNoMethodSyntax, vec![]));
+                err = err
+                    .with_hint(Message::new(MessageKey::NamedArgsNoMethodSyntax, vec![]));
             }
             Some(vec![err])
         }
@@ -151,9 +156,16 @@ pub(in crate::compiler::eval) fn field_callee_error(
             } else {
                 MessageKey::TypeHasNoMethod
             };
-            let name_arg =
-                if kind == "element" { MessageArg::Name(name) } else { MessageArg::Type(name) };
-            Some(key_diags(span, key, vec![name_arg, MessageArg::Name(field.to_string())]))
+            let name_arg = if kind == "element" {
+                MessageArg::Name(name)
+            } else {
+                MessageArg::Type(name)
+            };
+            Some(key_diags(
+                span,
+                key,
+                vec![name_arg, MessageArg::Name(field.to_string())],
+            ))
         }
     }
 }

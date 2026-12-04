@@ -1,5 +1,5 @@
 # L0 — Project template materialization
-Hash do Código: bd0ff790
+Hash do Código: fb15cb05
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/project_init.rs`

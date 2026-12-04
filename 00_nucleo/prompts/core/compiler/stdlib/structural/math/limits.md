@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/limits
-Hash do Código: 29df6a46
+Hash do Código: d6c4a549
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/math-native-bridges.toml sha256:99bae094b60a12dbe90a88c5e32df53c0422584e53097bdad7892943337ca219

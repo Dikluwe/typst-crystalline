@@ -234,7 +234,10 @@ mod p1339_observer_local_tests {
     #[test]
     fn context_read_records_before_selection_and_preserves_error() {
         let ctx = EvalContext::new();
-        let result = Err(vec![SourceDiagnostic::error(Span::detached(), crate::entities::source_result::Message::external("read failed"))]);
+        let result = Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            crate::entities::source_result::Message::external("read failed"),
+        )]);
         let returned = ctx.observe_context_read(
             ContextReadRequest::Here,
             Span::detached(),
@@ -303,7 +306,8 @@ pub struct EvalContext {
     stdlib_snapshot: RefCell<Option<Arc<stdlib_snapshot::StdlibSnapshot>>>,
     /// The arguments of the set rule being applied, captured from their one
     /// evaluation for get rules: the argument list's span and its values.
-    pub(in crate::compiler::eval) set_args: Option<(Span, Option<crate::entities::args::Args>)>,
+    pub(in crate::compiler::eval) set_args:
+        Option<(Span, Option<crate::entities::args::Args>)>,
     pub target: EvalTarget,
     pub features: crate::entities::compiler_features::Features,
     // ADR-0036 Regra 4: contador monotónico global — limite de segurança
@@ -568,22 +572,43 @@ impl World for ExpressionWorld<'_> {
     fn file(&self, id: FileId) -> FileResult<Bytes> {
         self.inner.file(id)
     }
-    fn resolve_path(&self, file: FileId, path: &str) -> Result<RootedPath, crate::entities::source_result::Message> {
+    fn resolve_path(
+        &self,
+        file: FileId,
+        path: &str,
+    ) -> Result<RootedPath, crate::entities::source_result::Message> {
         self.inner.resolve_path(file, path)
     }
-    fn read_path(&self, path: &RootedPath) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
+    fn read_path(
+        &self,
+        path: &RootedPath,
+    ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         self.inner.read_path(path)
     }
-    fn include_path(&self, path: &RootedPath) -> Result<Source, crate::entities::source_result::Message> {
+    fn include_path(
+        &self,
+        path: &RootedPath,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.include_path(path)
     }
-    fn read_bytes(&self, file: FileId, path: &str) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
+    fn read_bytes(
+        &self,
+        file: FileId,
+        path: &str,
+    ) -> Result<Arc<Vec<u8>>, crate::entities::source_result::Message> {
         self.inner.read_bytes(file, path)
     }
-    fn include_source(&self, file: FileId, path: &str) -> Result<Source, crate::entities::source_result::Message> {
+    fn include_source(
+        &self,
+        file: FileId,
+        path: &str,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.include_source(file, path)
     }
-    fn resolve_package(&self, spec: &PackageSpec) -> Result<Source, crate::entities::source_result::Message> {
+    fn resolve_package(
+        &self,
+        spec: &PackageSpec,
+    ) -> Result<Source, crate::entities::source_result::Message> {
         self.inner.resolve_package(spec)
     }
     fn inputs(&self) -> SysInputs {

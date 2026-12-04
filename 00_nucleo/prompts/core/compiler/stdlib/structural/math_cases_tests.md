@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/math_cases_tests
-Hash do Código: 5d95c44d
+Hash do Código: a11ee469
 
 Layer: L1 (test-only)
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/math_cases_tests.rs`

@@ -88,7 +88,8 @@ impl SystemWorld {
         path: &str,
     ) -> Result<Vec<BibEntry>, Message> {
         let bytes = self.read_bytes(current_file, path)?;
-        let text = std::str::from_utf8(&bytes).map_err(|_| Message::plain(MessageKey::FileInvalidUtf8))?;
+        let text = std::str::from_utf8(&bytes)
+            .map_err(|_| Message::plain(MessageKey::FileInvalidUtf8))?;
         typst_core::compiler::eval::bibtex::parse_bibtex(text).map_err(|e| {
             Message::new(
                 MessageKey::FailedToParse,
@@ -154,7 +155,10 @@ impl SystemWorld {
         self.read_bytes_cached(id).map_err(|error| error.message())
     }
 
-    pub(super) fn world_include_path(&self, path: &RootedPath) -> Result<Source, Message> {
+    pub(super) fn world_include_path(
+        &self,
+        path: &RootedPath,
+    ) -> Result<Source, Message> {
         let full_path = self.realize_rooted(path)?;
         let id = self.register_file(full_path).map_err(|error| error.message())?;
         self.source(id).map_err(|error| error.message())

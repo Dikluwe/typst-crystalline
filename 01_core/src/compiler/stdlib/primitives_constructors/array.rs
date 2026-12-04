@@ -90,7 +90,11 @@ mod tests {
         ] {
             let (result, _) = eval_expression(&world, expression);
             let errors = result.expect_err(expression);
-            assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), message, "{expression}");
+            assert_eq!(
+                crate::compiler::stdlib::calc::described(&errors[0]),
+                message,
+                "{expression}"
+            );
         }
     }
 
@@ -103,7 +107,10 @@ mod tests {
             "{ let a = arguments(bytes((1,)), other: 2); array(..a) }",
         );
         let errors = result.expect_err("spread surplus must fail");
-        assert_eq!(crate::compiler::stdlib::calc::described(&errors[0]), "UnexpectedNamedArgument(other)");
+        assert_eq!(
+            crate::compiler::stdlib::calc::described(&errors[0]),
+            "UnexpectedNamedArgument(other)"
+        );
         assert_eq!(errors[0].trace.len(), 1);
         assert_eq!(errors[0].trace[0].v, Tracepoint::Call(Some("array".into())));
     }

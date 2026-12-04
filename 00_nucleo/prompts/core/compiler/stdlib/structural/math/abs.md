@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/abs
-Hash do Código: c2c87a8f
+Hash do Código: 83012db2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/abs.rs`

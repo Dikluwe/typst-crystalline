@@ -96,7 +96,8 @@ pub(super) fn p1284_static_call(
         ("and" | "or" | "within" | "before" | "after", value)
             if !matches!(value, Value::Selector(_)) =>
         {
-            bindings::value_to_query_selector(value).map_or(value.clone(), Value::Selector)
+            bindings::value_to_query_selector(value)
+                .map_or(value.clone(), Value::Selector)
         }
         (_, value) => value.clone(),
     };
@@ -268,7 +269,10 @@ pub(super) fn dispatch_p1284_value_method(
                     return Err(key_diags(
                         args.span,
                         MessageKey::TypeHasNoMethod,
-                        vec![MessageArg::Type("direction".to_string()), MessageArg::Name(method.to_string())],
+                        vec![
+                            MessageArg::Type("direction".to_string()),
+                            MessageArg::Name(method.to_string()),
+                        ],
                     ));
                 }
             })
@@ -289,7 +293,10 @@ pub(super) fn dispatch_p1284_value_method(
                     return Err(key_diags(
                         args.span,
                         MessageKey::TypeHasNoMethod,
-                        vec![MessageArg::Type("alignment".to_string()), MessageArg::Name(method.to_string())],
+                        vec![
+                            MessageArg::Type("alignment".to_string()),
+                            MessageArg::Name(method.to_string()),
+                        ],
                     ));
                 }
             })
@@ -307,7 +314,10 @@ pub(super) fn dispatch_p1284_value_method(
                     return Err(key_diags(
                         args.span,
                         MessageKey::TypeHasNoMethod,
-                        vec![MessageArg::Type("duration".to_string()), MessageArg::Name(method.to_string())],
+                        vec![
+                            MessageArg::Type("duration".to_string()),
+                            MessageArg::Name(method.to_string()),
+                        ],
                     ));
                 }
             }))
@@ -322,7 +332,8 @@ pub(super) fn dispatch_p1284_value_method(
                 return Ok(Value::Length(Length { abs: Abs(points), em: 0.0 }));
             }
             if length.em != 0.0 {
-                let repr = crate::compiler::eval::repr::repr_value(&Value::Length(length));
+                let repr =
+                    crate::compiler::eval::repr::repr_value(&Value::Length(length));
                 return Err(vec![key_diag(
                     args.span,
                     MessageKey::LengthEmConversion,
@@ -345,7 +356,10 @@ pub(super) fn dispatch_p1284_value_method(
                     return Err(key_diags(
                         args.span,
                         MessageKey::TypeHasNoMethod,
-                        vec![MessageArg::Type("length".to_string()), MessageArg::Name(method.to_string())],
+                        vec![
+                            MessageArg::Type("length".to_string()),
+                            MessageArg::Name(method.to_string()),
+                        ],
                     ));
                 }
             }))
@@ -367,8 +381,8 @@ pub(super) fn dispatch_p1284_value_method(
                                 found_diags(
                                     args.span,
                                     &[
-                                        "string", "function", "label", "regex", "location",
-                                        "selector",
+                                        "string", "function", "label", "regex",
+                                        "location", "selector",
                                     ],
                                     value,
                                 )
@@ -441,7 +455,9 @@ pub(super) fn dispatch_p1284_value_method(
                 "at" => match args.items.as_slice() {
                     [] => Err(missing_arg_diags(args.span, "selector")),
                     [Value::Location(location)] => match args.named.keys().next() {
-                        None => state_at_location(&state, *location, ctx, engine, args.span),
+                        None => {
+                            state_at_location(&state, *location, ctx, engine, args.span)
+                        }
                         Some(name) => Err(vec![unexpected_named_diag(args.span, name)]),
                     },
                     [other] => Err(found_diags(
@@ -482,9 +498,7 @@ pub(in crate::compiler::eval) fn validate_contextual_selector(
 ) -> SourceResult<()> {
     use crate::entities::selector::Selector;
     match selector {
-        Selector::Regex(_) => {
-            Err(key_diags(span, MessageKey::TextNotLocatable, vec![]))
-        }
+        Selector::Regex(_) => Err(key_diags(span, MessageKey::TextNotLocatable, vec![])),
         Selector::NativeElement(_) | Selector::Element { .. } => {
             bindings::validate_element_locatability(selector, span)
         }
@@ -534,11 +548,7 @@ pub(in crate::compiler::eval) fn selector_before_after(
         });
     };
     let boundary = bindings::value_to_query_selector(boundary).ok_or_else(|| {
-        found_diags(
-            args.span,
-            &["label", "function", "location", "selector"],
-            boundary,
-        )
+        found_diags(args.span, &["label", "function", "location", "selector"], boundary)
     })?;
     validate_contextual_selector(&boundary, args.span)?;
     let selector = if method == "before" {

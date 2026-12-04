@@ -289,7 +289,10 @@ fn p1431_augment_ignora_chaves_desconhecidas_do_dicionario() {
 fn p1431_rejeita_modos_tipos_named_e_duplicados() {
     let vertical = Value::Align(Align2D { h: None, v: Some(VAlign::Top) });
     for (args, fragment) in [
-        (Args::positional(vec![row(vec![cv("x")]), cv("y")]), "ExpectedFound(array, content)"),
+        (
+            Args::positional(vec![row(vec![cv("x")]), cv("y")]),
+            "ExpectedFound(array, content)",
+        ),
         (
             named(Args::positional(vec![]), "delim", Value::Int(1)),
             "ExpectedFound(array|none|symbol|string, integer)",
@@ -306,7 +309,10 @@ fn p1431_rejeita_modos_tipos_named_e_duplicados() {
             ),
             "ExpectedDelimiterCount",
         ),
-        (named(Args::positional(vec![]), "delim", Value::Str("[[".into())), "ExpectedExactlyOneCharacter"),
+        (
+            named(Args::positional(vec![]), "delim", Value::Str("[[".into())),
+            "ExpectedExactlyOneCharacter",
+        ),
         (
             named(Args::positional(vec![]), "delim", Value::Str("a".into())),
             "InvalidDelimiter",

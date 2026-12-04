@@ -25,7 +25,11 @@ use crate::entities::world_types::Datetime;
 use crate::compiler::stdlib::expect_no_named;
 
 /// One keyed error (ADR-0133) at the call's arguments.
-fn fail<T>(args: &Args, key: MessageKey, message_args: Vec<MessageArg>) -> SourceResult<T> {
+fn fail<T>(
+    args: &Args,
+    key: MessageKey,
+    message_args: Vec<MessageArg>,
+) -> SourceResult<T> {
     Err(vec![SourceDiagnostic::error(args.span, Message::new(key, message_args))])
 }
 
@@ -59,7 +63,10 @@ fn detached_expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<
 fn invalid_variant_value(value: &str) -> Vec<SourceDiagnostic> {
     vec![SourceDiagnostic::error(
         Span::detached(),
-        Message::new(MessageKey::InvalidVariantValue, vec![MessageArg::Repr(format!("{value:?}"))]),
+        Message::new(
+            MessageKey::InvalidVariantValue,
+            vec![MessageArg::Repr(format!("{value:?}"))],
+        ),
     )
     .with_hint(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))]
 }
@@ -67,14 +74,18 @@ fn invalid_variant_value(value: &str) -> Vec<SourceDiagnostic> {
 /// The types `int` accepts, in the language's order.
 const INT_TYPES: &[&str] = &["integer", "boolean", "float", "decimal", "string"];
 /// The types `float` accepts, in the language's order.
-const FLOAT_TYPES: &[&str] = &["float", "boolean", "integer", "decimal", "ratio", "string"];
+const FLOAT_TYPES: &[&str] =
+    &["float", "boolean", "integer", "decimal", "ratio", "string"];
 
 /// A positional parameter given by name, as the language reports it.
 fn positional_named(args: &Args, names: &[&str]) -> SourceResult<()> {
     match names.iter().find(|name| args.named.contains_key(**name)) {
         Some(name) => Err(vec![SourceDiagnostic::error(
             args.span,
-            Message::new(MessageKey::PositionalNamed, vec![MessageArg::Name(name.to_string())]),
+            Message::new(
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name(name.to_string())],
+            ),
         )
         .with_hint(Message::new(
             MessageKey::TryRemovingName,
@@ -109,7 +120,11 @@ fn leftover(args: &Args, positional: usize, allowed: &[&str]) -> SourceResult<()
 fn first_value<'a>(args: &'a Args, name: &str) -> SourceResult<&'a Value> {
     match args.items.first() {
         Some(value) => Ok(value),
-        None => fail(args, MessageKey::MissingArgument, vec![MessageArg::Name(name.to_string())]),
+        None => fail(
+            args,
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name(name.to_string())],
+        ),
     }
 }
 
@@ -124,7 +139,11 @@ pub fn native_int(
     let value = first_value(args, "value")?;
     if !matches!(
         value,
-        Value::Int(_) | Value::Bool(_) | Value::Float(_) | Value::Decimal(_) | Value::Str(_)
+        Value::Int(_)
+            | Value::Bool(_)
+            | Value::Float(_)
+            | Value::Decimal(_)
+            | Value::Str(_)
     ) {
         return expected_found(args, INT_TYPES, value);
     }
@@ -195,7 +214,8 @@ fn parse_int(args: &Args, text: &str, base: Option<i64>) -> SourceResult<Value> 
     let mut magnitude: u128 = 0;
     for c in digits.chars() {
         let Some(digit) = c.to_digit(radix) else { return invalid() };
-        magnitude = (magnitude * u128::from(radix) + u128::from(digit)).min(u128::from(u64::MAX) + 1);
+        magnitude = (magnitude * u128::from(radix) + u128::from(digit))
+            .min(u128::from(u64::MAX) + 1);
     }
     let overflow = |key: MessageKey| {
         Err(vec![SourceDiagnostic::error(args.span, Message::new(key, vec![]))
@@ -243,9 +263,11 @@ pub fn native_float(
         // The decimal's exact digits, read as the nearest float.
         Value::Decimal(decimal) => match decimal.to_string().parse::<f64>() {
             Ok(f) => Ok(Value::Float(f)),
-            Err(_) => {
-                fail(args, MessageKey::InvalidFloat, vec![MessageArg::Text(decimal.to_string())])
-            }
+            Err(_) => fail(
+                args,
+                MessageKey::InvalidFloat,
+                vec![MessageArg::Text(decimal.to_string())],
+            ),
         },
         Value::Ratio(ratio) => Ok(Value::Float(ratio.0)),
         Value::Str(text) => {
@@ -255,9 +277,11 @@ pub fn native_float(
             };
             match ascii.parse::<f64>() {
                 Ok(f) => Ok(Value::Float(f)),
-                Err(_) => {
-                    fail(args, MessageKey::InvalidFloat, vec![MessageArg::Text(text.to_string())])
-                }
+                Err(_) => fail(
+                    args,
+                    MessageKey::InvalidFloat,
+                    vec![MessageArg::Text(text.to_string())],
+                ),
             }
         }
         other => expected_found(args, FLOAT_TYPES, other),
@@ -334,7 +358,11 @@ pub fn native_bytes(
 ) -> SourceResult<Value> {
     expect_no_named(&args.named)?;
     match args.items.as_slice() {
-        [] => fail(args, MessageKey::MissingArgument, vec![MessageArg::Name("value".into())]),
+        [] => fail(
+            args,
+            MessageKey::MissingArgument,
+            vec![MessageArg::Name("value".into())],
+        ),
         [Value::Str(s)] => Ok(Value::Bytes(Bytes::from(s.as_str().as_bytes().to_vec()))),
         [Value::Array(arr)] => {
             let mut out = Vec::with_capacity(arr.len());
@@ -614,8 +642,12 @@ mod tests_p704_range_step {
             &self,
             _current_file: FileId,
             path: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
-            Err(crate::entities::source_result::Message::external(format!("ficheiro não encontrado: {}", path)))
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
+            Err(crate::entities::source_result::Message::external(format!(
+                "ficheiro não encontrado: {}",
+                path
+            )))
         }
     }
 
@@ -647,8 +679,14 @@ mod tests_p704_range_step {
         let max = Value::Int(i64::MAX);
         let min = Value::Int(i64::MIN);
         let incl = [("inclusive", Value::Bool(true))];
-        assert_eq!(r(vec![Value::Int(2), Value::Int(3)], &[("step", max.clone())]), arr(&[2]));
-        assert_eq!(r(vec![Value::Int(-2), Value::Int(-3)], &[("step", min.clone())]), arr(&[-2]));
+        assert_eq!(
+            r(vec![Value::Int(2), Value::Int(3)], &[("step", max.clone())]),
+            arr(&[2])
+        );
+        assert_eq!(
+            r(vec![Value::Int(-2), Value::Int(-3)], &[("step", min.clone())]),
+            arr(&[-2])
+        );
         let mut named = incl.to_vec();
         named.push(("step", Value::Int(2)));
         assert_eq!(
@@ -751,7 +789,10 @@ mod contract_domain_properties {
     struct Gen(u64);
     impl Gen {
         fn next(&mut self) -> u64 {
-            self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            self.0 = self
+                .0
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             self.0 >> 11
         }
         fn int(&mut self) -> i64 {
@@ -765,7 +806,12 @@ mod contract_domain_properties {
     }
 
     fn call(
-        f: fn(&mut EvalContext, &Args, &dyn crate::contracts::world::World, FileId) -> SourceResult<Value>,
+        f: fn(
+            &mut EvalContext,
+            &Args,
+            &dyn crate::contracts::world::World,
+            FileId,
+        ) -> SourceResult<Value>,
         value: Value,
         named: &[(&str, Value)],
     ) -> SourceResult<Value> {
@@ -827,8 +873,12 @@ mod contract_domain_properties {
             let base = 2 + (gen.next() % 35) as u32;
             let text = in_base(n, base);
             assert_eq!(
-                call(native_int, Value::Str(text.as_str().into()), &[("base", Value::Int(base as i64))])
-                    .unwrap(),
+                call(
+                    native_int,
+                    Value::Str(text.as_str().into()),
+                    &[("base", Value::Int(base as i64))]
+                )
+                .unwrap(),
                 Value::Int(n),
                 "int({text:?}, base: {base})"
             );
@@ -841,7 +891,10 @@ mod contract_domain_properties {
         for _ in 0..2000 {
             let x = f64::from_bits(gen.next() << 11 | gen.next() & 0x7ff);
             if x.is_finite() {
-                assert_eq!(call(native_float, Value::Float(x), &[]).unwrap(), Value::Float(x));
+                assert_eq!(
+                    call(native_float, Value::Float(x), &[]).unwrap(),
+                    Value::Float(x)
+                );
                 let text = language_str(format!("{x}"));
                 assert_eq!(
                     call(native_float, Value::Str(text.as_str().into()), &[]).unwrap(),
@@ -850,7 +903,10 @@ mod contract_domain_properties {
                 );
             }
             let n = gen.int();
-            assert_eq!(call(native_float, Value::Int(n), &[]).unwrap(), Value::Float(n as f64));
+            assert_eq!(
+                call(native_float, Value::Int(n), &[]).unwrap(),
+                Value::Float(n as f64)
+            );
         }
     }
 
@@ -858,7 +914,8 @@ mod contract_domain_properties {
     fn float_decimal_is_the_nearest_float() {
         let mut gen = Gen(4);
         for _ in 0..2000 {
-            let text = format!("{}.{}", gen.int() % 1_000_000_000, gen.next() % 1_000_000);
+            let text =
+                format!("{}.{}", gen.int() % 1_000_000_000, gen.next() % 1_000_000);
             let decimal = crate::entities::decimal::Decimal::from_str(&text).unwrap();
             let expected: f64 = text.parse().unwrap();
             assert_eq!(

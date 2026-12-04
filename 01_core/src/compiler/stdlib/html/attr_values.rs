@@ -40,7 +40,10 @@ pub(super) fn expected_enum_diag(span: Span, values: &[&str]) -> SourceDiagnosti
 }
 
 /// ``expected "a", "b", or none``.
-pub(super) fn expected_none_or_enum_diag(span: Span, values: &[&str]) -> SourceDiagnostic {
+pub(super) fn expected_none_or_enum_diag(
+    span: Span,
+    values: &[&str],
+) -> SourceDiagnostic {
     let mut accepted = quoted(values);
     accepted.push("none".into());
     key_diag(span, MessageKey::Expected, vec![MessageArg::Types(accepted)])
@@ -144,15 +147,21 @@ pub(super) fn cast_datetime(value: &Value, span: Span) -> SourceResult<EcoString
         (Some(date), Some(time)) => Ok(format!("{date}T{time}").into()),
         (Some(date), None) => Ok(date.into()),
         (None, Some(time)) => Ok(time.into()),
-        (None, None) => Err(vec![key_diag(span, MessageKey::DateOrTimeMustBeComplete, vec![])
-            .with_hint(Message::new(
-                MessageKey::AddTimeArguments3,
-                ["hour", "minute", "second"].map(|name| MessageArg::Name(name.into())).to_vec(),
-            ))
-            .with_hint(Message::new(
-                MessageKey::AddDateArguments3,
-                ["year", "month", "day"].map(|name| MessageArg::Name(name.into())).to_vec(),
-            ))]),
+        (None, None) => {
+            Err(vec![key_diag(span, MessageKey::DateOrTimeMustBeComplete, vec![])
+                .with_hint(Message::new(
+                    MessageKey::AddTimeArguments3,
+                    ["hour", "minute", "second"]
+                        .map(|name| MessageArg::Name(name.into()))
+                        .to_vec(),
+                ))
+                .with_hint(Message::new(
+                    MessageKey::AddDateArguments3,
+                    ["year", "month", "day"]
+                        .map(|name| MessageArg::Name(name.into()))
+                        .to_vec(),
+                ))])
+        }
     }
 }
 
@@ -338,7 +347,10 @@ pub(super) fn cast_source_size(value: &Value, span: Span) -> SourceResult<String
                 .into_iter()
                 .map(|diagnostic| {
                     diagnostic
-                        .with_hint(Message::new(MessageKey::CssLengthsUnsupported, vec![]))
+                        .with_hint(Message::new(
+                            MessageKey::CssLengthsUnsupported,
+                            vec![],
+                        ))
                         .with_hint(Message::new(
                             MessageKey::UseHtmlElemRawAttribute,
                             vec![],
@@ -365,7 +377,11 @@ pub(super) fn type_error<T>(
 
 /// ``dictionary does not contain key "{key}"``.
 fn missing_key(span: Span, key: &str) -> Vec<SourceDiagnostic> {
-    key_diags(span, MessageKey::DictMissingKey, vec![MessageArg::Repr(format!("{key:?}"))])
+    key_diags(
+        span,
+        MessageKey::DictMissingKey,
+        vec![MessageArg::Repr(format!("{key:?}"))],
+    )
 }
 
 /// The vanilla's check that a dictionary holds no key besides `valid`.

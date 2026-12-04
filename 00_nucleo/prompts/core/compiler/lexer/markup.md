@@ -1,5 +1,5 @@
 # L0 — lexer/markup
-Hash do Código: 72b8256c
+Hash do Código: e185c04b
 
 
 Núcleos Tekt:

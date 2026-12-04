@@ -15,10 +15,12 @@ use ecow::EcoString;
 use crate::compiler::stdlib::expect_no_named;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    found_diag, key_diag, missing_arg_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{found_diag, key_diag, missing_arg_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -84,9 +86,7 @@ pub fn native_raw(
     for (key, _value) in args.named.iter() {
         match key.as_str() {
             "lang" | "block" | "tab-size" | "align" | "theme" => {}
-            other => {
-                return Err(vec![unexpected_named_diag(Span::detached(), &other)])
-            }
+            other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
 
@@ -142,17 +142,13 @@ pub(crate) fn raw_options(
                     vec![],
                 )])
             }
-            other => {
-                return Err(vec![found_diag(span("tab-size"), &["integer"], other)])
-            }
+            other => return Err(vec![found_diag(span("tab-size"), &["integer"], other)]),
         });
     }
     if let Some(value) = args.named.get("align") {
         options.align = Some(match value {
             Value::Align(Align2D { h: Some(h), v: None }) => *h,
-            other => {
-                return Err(vec![found_diag(span("align"), &["alignment"], other)])
-            }
+            other => return Err(vec![found_diag(span("align"), &["alignment"], other)]),
         });
     }
     if let Some(value) = args.named.get("theme") {
@@ -190,14 +186,20 @@ pub fn native_link(
     let url = match args.items.first() {
         Some(Value::Str(s)) if !s.is_empty() => s.clone(),
         Some(Value::Str(_)) => {
-            return Err(vec![key_diag(Span::detached(), MessageKey::UrlMustNotBeEmpty, vec![])])
+            return Err(vec![key_diag(
+                Span::detached(),
+                MessageKey::UrlMustNotBeEmpty,
+                vec![],
+            )])
         }
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["string", "dictionary", "location", "label"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["string", "dictionary", "location", "label"],
+                other,
+            )])
         }
-        None => {
-            return Err(vec![missing_arg_diag(Span::detached(), "destination")])
-        }
+        None => return Err(vec![missing_arg_diag(Span::detached(), "destination")]),
     };
 
     let body = match args.items.get(1) {

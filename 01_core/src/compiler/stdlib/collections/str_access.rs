@@ -19,9 +19,7 @@ pub(super) fn str_first(s: EcoString, args: Args) -> SourceResult<Value> {
         .next()
         .map(|c| Value::Str(c.to_string().into()))
         .or(default)
-        .ok_or_else(|| {
-            vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])]
-        })
+        .ok_or_else(|| vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])])
 }
 
 pub(super) fn str_last(s: EcoString, args: Args) -> SourceResult<Value> {
@@ -30,9 +28,7 @@ pub(super) fn str_last(s: EcoString, args: Args) -> SourceResult<Value> {
         .last()
         .map(|c| Value::Str(c.to_string().into()))
         .or(default)
-        .ok_or_else(|| {
-            vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])]
-        })
+        .ok_or_else(|| vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])])
 }
 
 pub(super) fn str_at(s: EcoString, args: Args) -> SourceResult<Value> {
@@ -79,9 +75,9 @@ pub(super) fn str_slice(s: EcoString, args: Args) -> SourceResult<Value> {
     let mut positional = args.items.iter();
     let start = match positional.next() {
         None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
-        Some(value) => value.cast_int().ok_or_else(|| {
-            vec![found_diag(Span::detached(), &["integer"], value)]
-        })?,
+        Some(value) => value
+            .cast_int()
+            .ok_or_else(|| vec![found_diag(Span::detached(), &["integer"], value)])?,
     };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());
@@ -164,9 +160,9 @@ pub(super) fn char_slice(s: EcoString, args: Args) -> SourceResult<Value> {
     let mut positional = args.items.iter();
     let start = match positional.next() {
         None => return Err(vec![missing_arg_diag(Span::detached(), "start")]),
-        Some(value) => value.cast_int().ok_or_else(|| {
-            vec![found_diag(Span::detached(), &["integer"], value)]
-        })?,
+        Some(value) => value
+            .cast_int()
+            .ok_or_else(|| vec![found_diag(Span::detached(), &["integer"], value)])?,
     };
     let end_positional = positional.next().and_then(|v| v.cast_int());
     let end_named = args.named.get("end").and_then(|v| v.cast_int());

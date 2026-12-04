@@ -41,7 +41,11 @@ pub(crate) fn plain(key: MessageKey) -> Message {
 /// - Divisão por zero → Err explícito
 /// - `Int == Float` — ADR-0025 Opção B: coerção em eval_binary_op,
 ///   derive(PartialEq) mantido para Rust
-pub(crate) fn eval_binary_op(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
+pub(crate) fn eval_binary_op(
+    op: BinOp,
+    lhs: Value,
+    rhs: Value,
+) -> Result<Value, Message> {
     match op {
         BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::And | BinOp::Or => {
             arithmetic::apply_binary(op, lhs, rhs)

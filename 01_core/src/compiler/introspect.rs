@@ -1866,7 +1866,9 @@ mod tests {
     ) -> crate::entities::source_result::SourceResult<Value> {
         Err(vec![crate::entities::source_result::SourceDiagnostic::error(
             args.span,
-            crate::entities::source_result::Message::external("FIGURE_COUNTER_LATE_ERROR"),
+            crate::entities::source_result::Message::external(
+                "FIGURE_COUNTER_LATE_ERROR",
+            ),
         )])
     }
 
@@ -1927,9 +1929,10 @@ mod tests {
         let errors =
             figure_runtime_content(content, crate::compiler::eval::EvalTarget::Paged)
                 .unwrap_err();
-        assert!(errors
-            .iter()
-            .any(|error| error.message == crate::entities::source_result::Message::external("FIGURE_COUNTER_LATE_ERROR")));
+        assert!(errors.iter().any(|error| error.message
+            == crate::entities::source_result::Message::external(
+                "FIGURE_COUNTER_LATE_ERROR"
+            )));
     }
 
     #[test]
@@ -2037,10 +2040,9 @@ mod tests {
                 .actions()
                 .iter()
                 .filter(|event| event.key.is_none())
-                .filter(|event| intr
-                    .elements
-                    .get(&event.location)
-                    .is_some_and(|entry| crate::compiler::realize::figure::is_figure(entry.content())))
+                .filter(|event| intr.elements.get(&event.location).is_some_and(|entry| {
+                    crate::compiler::realize::figure::is_figure(entry.content())
+                }))
                 .count(),
             1
         );
@@ -2058,10 +2060,7 @@ mod tests {
                 &mut ctx,
             )
             .unwrap_err();
-            assert_eq!(
-                errors[0].described(),
-                "BundleTargetCountMismatch"
-            );
+            assert_eq!(errors[0].described(), "BundleTargetCountMismatch");
             assert!(errors[0].span.is_detached());
             let (intr, starts) =
                 introspect_bundle_documents_with_runtime_targets_and_starts(
@@ -2109,9 +2108,13 @@ mod tests {
         engine.sink.warn_diagnostic(
             crate::entities::source_result::SourceDiagnostic::warning(
                 args.span,
-                crate::entities::source_result::Message::external("FIGURE_COUNTER_RETAINED_WARNING"),
+                crate::entities::source_result::Message::external(
+                    "FIGURE_COUNTER_RETAINED_WARNING",
+                ),
             )
-            .with_hint(crate::entities::source_result::Message::external("original counter hint")),
+            .with_hint(crate::entities::source_result::Message::external(
+                "original counter hint",
+            )),
         );
         figure_double(ctx, args, world, file)
     }
@@ -2188,8 +2191,18 @@ mod tests {
         assert_eq!(discarded.len(), 1);
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].span, source_span);
-        assert_eq!(diagnostics[0].message, crate::entities::source_result::Message::external("FIGURE_COUNTER_RETAINED_WARNING"));
-        assert_eq!(diagnostics[0].hints, vec![crate::entities::source_result::Message::external("original counter hint")]);
+        assert_eq!(
+            diagnostics[0].message,
+            crate::entities::source_result::Message::external(
+                "FIGURE_COUNTER_RETAINED_WARNING"
+            )
+        );
+        assert_eq!(
+            diagnostics[0].hints,
+            vec![crate::entities::source_result::Message::external(
+                "original counter hint"
+            )]
+        );
         assert_eq!(discarded[0].span, diagnostics[0].span);
         assert_eq!(discarded[0].trace, diagnostics[0].trace);
         let (second_retained, second_diagnostics) = figure_runtime_with_warnings(content);
@@ -2275,9 +2288,10 @@ mod tests {
             )
             .unwrap_err();
             assert!(
-                errors
-                    .iter()
-                    .any(|error| error.message == crate::entities::source_result::Message::external("FIGURE_COUNTER_LATE_ERROR")),
+                errors.iter().any(|error| error.message
+                    == crate::entities::source_result::Message::external(
+                        "FIGURE_COUNTER_LATE_ERROR"
+                    )),
                 "all-Paged compatibility wrapper really demands both captions"
             );
         });

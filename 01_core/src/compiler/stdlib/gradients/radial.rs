@@ -23,30 +23,29 @@ pub fn native_gradient_radial(
 ) -> SourceResult<Value> {
     let mut stops = parse_stops(&args.items)?;
     if stops.len() < 2 {
-        return Err(vec![key_diag(Span::detached(), MessageKey::GradientTwoStops, vec![])
-            .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
+        return Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::GradientTwoStops,
+            vec![],
+        )
+        .with_hint(Message::new(MessageKey::TryFillingSingleColor, vec![]))]);
     }
 
-    let center =
-        match args.named.get("center") {
-            Some(Value::Array(arr)) if arr.len() == 2 => {
-                let x = parse_ratio(&arr[0], "gradient.radial", "center.x")?;
-                let y = parse_ratio(&arr[1], "gradient.radial", "center.y")?;
-                Axes::new(x, y)
-            }
-            Some(other) => {
-                return Err(found_diags(Span::detached(), &["array"], other))
-            }
-            None => Axes::new(Ratio(0.5), Ratio(0.5)),
-        };
+    let center = match args.named.get("center") {
+        Some(Value::Array(arr)) if arr.len() == 2 => {
+            let x = parse_ratio(&arr[0], "gradient.radial", "center.x")?;
+            let y = parse_ratio(&arr[1], "gradient.radial", "center.y")?;
+            Axes::new(x, y)
+        }
+        Some(other) => return Err(found_diags(Span::detached(), &["array"], other)),
+        None => Axes::new(Ratio(0.5), Ratio(0.5)),
+    };
 
     let radius = match args.named.get("radius") {
         Some(Value::Ratio(r)) => *r,
         Some(Value::Float(f)) => Ratio(*f),
         Some(Value::Int(i)) => Ratio(*i as f64),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["ratio"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["ratio"], other)),
         None => Ratio(0.5),
     };
     if radius.0 < 0.0 || radius.0 > 1.0 {
@@ -60,9 +59,7 @@ pub fn native_gradient_radial(
             let y = parse_ratio(&arr[1], "gradient.radial", "focal_center.y")?;
             Axes::new(x, y)
         }
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["array"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["array"], other)),
         None => center, // default vanilla: focal_center = center
     };
 
@@ -70,9 +67,7 @@ pub fn native_gradient_radial(
         Some(Value::Ratio(r)) => *r,
         Some(Value::Float(f)) => Ratio(*f),
         Some(Value::Int(i)) => Ratio(*i as f64),
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["ratio"], other))
-        }
+        Some(other) => return Err(found_diags(Span::detached(), &["ratio"], other)),
         None => Ratio(0.0), // default vanilla: focal_radius = 0%
     };
 

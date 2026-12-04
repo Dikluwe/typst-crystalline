@@ -1,5 +1,5 @@
 # L0 — stdlib/calc/extrema
-Hash do Código: b43dcc10
+Hash do Código: d1d45a35
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/calc/extrema.rs`

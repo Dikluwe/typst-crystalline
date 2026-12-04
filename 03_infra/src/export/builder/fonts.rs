@@ -1672,7 +1672,8 @@ mod r10_bitmap_text_tests {
                     y_offset: 0,
                     cluster: 0,
                     char_code: '☃',
-                }].into(),
+                }]
+                .into(),
                 units_per_em: 1000,
                 bidi: None,
                 font: Some(Font::from_data(bytes.to_vec())),
@@ -1739,7 +1740,9 @@ mod r10_bitmap_text_tests {
             .collect::<Vec<_>>()
             .join(" ");
         let mut stable = text.clone();
-        if let (Some(start), Some(end)) = (stable.find("<x:xmpmeta"), stable.find("</x:xmpmeta>")) {
+        if let (Some(start), Some(end)) =
+            (stable.find("<x:xmpmeta"), stable.find("</x:xmpmeta>"))
+        {
             stable.replace_range(start..end, "");
         }
         if let Some(start) = stable.find("/ID [") {
@@ -1806,7 +1809,9 @@ mod r10_bitmap_text_tests {
                 let (order, stable) = bitmap_xobject_order(&pdf);
                 assert_eq!(order, "/Im1 /Im2 /Im3", "export {export}");
                 match &reference {
-                    Some(first) => assert!(first == &stable, "export {export} changed bytes"),
+                    Some(first) => {
+                        assert!(first == &stable, "export {export} changed bytes")
+                    }
                     None => reference = Some(stable),
                 }
             }
@@ -1918,7 +1923,8 @@ mod readiness_unicode_tests {
                         char_code: ch,
                     }
                 })
-                .collect::<Vec<_>>().into(),
+                .collect::<Vec<_>>()
+                .into(),
             units_per_em: upem,
             bidi: None,
             font: Some(font.clone()),
@@ -2076,7 +2082,8 @@ mod readiness_unicode_tests {
                     y_offset: 0,
                     cluster: 0,
                     char_code: ch,
-                }].into(),
+                }]
+                .into(),
                 units_per_em: upem,
                 bidi: None,
                 font: Some(font.clone()),

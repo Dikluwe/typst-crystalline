@@ -1,5 +1,5 @@
 # L0 — infra/plugin_host/execution
-Hash do Código: 64291f46
+Hash do Código: 49341ab6
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/plugin_host/execution.rs`

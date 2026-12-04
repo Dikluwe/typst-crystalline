@@ -8,11 +8,11 @@
 //! Extraído de `stdlib.rs` no Passo 96.5 conforme ADR-0037.
 
 use crate::compiler::eval::EvalContext;
-use crate::entities::args::Args;
-use crate::entities::file_id::FileId;
 use crate::compiler::stdlib::{
     arity_diags, found_diags, key_diag, unexpected_named_diags,
 };
+use crate::entities::args::Args;
+use crate::entities::file_id::FileId;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -94,9 +94,7 @@ fn values_equal(a: &Value, b: &Value) -> bool {
 /// Validação partilhada de `assert.eq`/`assert.ne`: apenas o named arg
 /// `message` é aceite e são obrigatórios 2 argumentos posicionais.
 /// Devolve `(left, right, message)`.
-fn assert_eq_ne_args<'a>(
-    args: &'a Args,
-) -> SourceResult<(&'a Value, &'a Value, Option<String>)> {
+fn assert_eq_ne_args(args: &Args) -> SourceResult<(&Value, &Value, Option<String>)> {
     for key in args.named.keys() {
         if key.as_str() != "message" {
             return Err(unexpected_named_diags(Span::detached(), key));
@@ -198,9 +196,9 @@ pub fn native_assert_ne(
 mod a1_equality_tests {
     use super::*;
     use crate::contracts::world::World;
-    use crate::entities::source_result::described;
     use crate::entities::font_book::FontBook;
     use crate::entities::source::Source;
+    use crate::entities::source_result::described;
     use crate::entities::world_types::{
         Bytes, Datetime, FileError, FileResult, Font, Library,
     };

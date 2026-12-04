@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/str_access — String access and morphology
-Hash do Código: 7982ff8e
+Hash do Código: a431526d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/str_access.rs`

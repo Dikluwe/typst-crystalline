@@ -68,25 +68,34 @@ pub(crate) fn calc_pow(
     }
 
     match (base, exp) {
-        (PowerBase::Int(a), PowerExponent::Int(b)) if b >= 0 => {
-            a.checked_pow(b as u32).map(Value::Int).ok_or_else(|| too_large(args.span))
-        }
-        (PowerBase::Int(a), PowerExponent::Int(b)) => {
+        (PowerBase::Int(a), PowerExponent::Int(b)) if b >= 0 => a
+            .checked_pow(b as u32)
+            .map(Value::Int)
+            .ok_or_else(|| too_large(args.span)),
+        (PowerBase::Int(a), PowerExponent::Int(b)) =>
+        {
             #[allow(clippy::disallowed_methods)]
             reject_nan((a as f64).powi(b as i32), args.span)
         }
-        (PowerBase::Decimal(d), PowerExponent::Int(b)) => d.checked_powi(b).map(Value::Decimal).ok_or_else(|| too_large(args.span)),
-        (PowerBase::Decimal(_), PowerExponent::Float(_)) => Err(decimal_and_float(args.span)),
+        (PowerBase::Decimal(d), PowerExponent::Int(b)) => d
+            .checked_powi(b)
+            .map(Value::Decimal)
+            .ok_or_else(|| too_large(args.span)),
+        (PowerBase::Decimal(_), PowerExponent::Float(_)) => {
+            Err(decimal_and_float(args.span))
+        }
         (PowerBase::Float(b), PowerExponent::Int(e)) => {
             // Preserve the existing floating path for floating bases.
             #[allow(clippy::disallowed_methods)]
             reject_nan(b.powf(e as f64), args.span)
         }
-        (PowerBase::Float(b), PowerExponent::Float(e)) => {
+        (PowerBase::Float(b), PowerExponent::Float(e)) =>
+        {
             #[allow(clippy::disallowed_methods)]
             reject_nan(b.powf(e), args.span)
         }
-        (PowerBase::Int(b), PowerExponent::Float(e)) => {
+        (PowerBase::Int(b), PowerExponent::Float(e)) =>
+        {
             #[allow(clippy::disallowed_methods)]
             reject_nan((b as f64).powf(e), args.span)
         }
@@ -146,7 +155,9 @@ fn power_base(value: &Value, accepted: &[&str]) -> SourceResult<PowerBase> {
         | Value::Dir(_)
         | Value::Path(_)
         | Value::Type(_)
-        | Value::SpotColorant(_) => Err(expected_found(Span::detached(), accepted, value)),
+        | Value::SpotColorant(_) => {
+            Err(expected_found(Span::detached(), accepted, value))
+        }
     }
 }
 
@@ -305,10 +316,7 @@ mod v16_power_tests {
         let diagnostics =
             call(calc_pow, vec![Value::Decimal(Decimal::new(2, 0)), Value::Float(2.0)])
                 .unwrap_err();
-        assert_eq!(
-            super::super::described(&diagnostics[0]),
-            "CannotApplyDecimalFloat"
-        );
+        assert_eq!(super::super::described(&diagnostics[0]), "CannotApplyDecimalFloat");
         assert_eq!(diagnostics[0].hints.len(), 1);
     }
 
@@ -316,7 +324,9 @@ mod v16_power_tests {
     fn v16_power_invalid_arguments() {
         assert!(call(calc_pow, vec![Value::Int(2), Value::None]).is_err());
         assert_eq!(
-            super::super::described(&call(calc_pow, vec![Value::None, Value::None]).unwrap_err()[0]),
+            super::super::described(
+                &call(calc_pow, vec![Value::None, Value::None]).unwrap_err()[0]
+            ),
             "ExpectedFound(integer|float|decimal, none)"
         );
         assert!(call(calc_pow, vec![Value::Int(2)]).is_err());

@@ -109,7 +109,9 @@ pub(crate) fn calc_round(
         // (midpoint away from zero).
         [Value::Decimal(d)] => {
             let digits = digits.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-            d.round_with_digits(digits).map(Value::Decimal).ok_or_else(|| too_large(args.span))
+            d.round_with_digits(digits)
+                .map(Value::Decimal)
+                .ok_or_else(|| too_large(args.span))
         }
         [other] => Err(expected_found(positional_span(args, 0), DEC_NUM_ARG, other)),
         _ => arity_err(args, &["value"]),

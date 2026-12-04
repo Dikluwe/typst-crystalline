@@ -1,5 +1,5 @@
 # L0 — 03_infra/src/svg_image.rs
-Hash do Código: 56b586dd
+Hash do Código: 12248c0e
 
 
 **Status:** Approved by owner 2026-11-01; approval at `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`.

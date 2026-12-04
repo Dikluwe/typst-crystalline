@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_order
-Hash do Código: d97cc8c9
+Hash do Código: 440429bf
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_order.rs`

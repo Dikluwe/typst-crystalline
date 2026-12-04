@@ -47,18 +47,14 @@ pub fn native_repeat(
             }
             "justify" => match value {
                 Value::Bool(b) => justify = *b,
-                other => {
-                    return Err(found_diags(args.span, &["boolean"], other))
-                }
+                other => return Err(found_diags(args.span, &["boolean"], other)),
             },
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
     Ok(crate::compiler::stdlib::with_given(
-Value::Content(Content::repeat(body, gap, justify)),
+        Value::Content(Content::repeat(body, gap, justify)),
         "repeat",
         args,
     ))
@@ -76,7 +72,11 @@ pub(crate) fn extract_count(args: &Args, fn_name: &str) -> SourceResult<usize> {
         Some(Value::Int(n)) => {
             if *n < 1 {
                 let _ = fn_name;
-                return Err(key_diags(args.span, MessageKey::NumberMustBePositive, vec![]));
+                return Err(key_diags(
+                    args.span,
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                ));
             }
             Ok(*n as usize)
         }

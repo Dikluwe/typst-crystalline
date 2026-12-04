@@ -537,7 +537,9 @@ mod p1291_tests {
     fn diagnostic_message(name: &str, args: Args) -> String {
         let diagnostics = call_math(name, args).unwrap_err();
         assert_eq!(diagnostics.len(), 1, "math.{name} must emit one primary diagnostic");
-        crate::entities::source_result::described(&diagnostics.into_iter().next().unwrap())
+        crate::entities::source_result::described(
+            &diagnostics.into_iter().next().unwrap(),
+        )
     }
 
     #[test]
@@ -628,7 +630,10 @@ mod p1291_tests {
         let mut unknown = Args::positional(vec![body()]);
         unknown.named.insert("foo".into(), Value::Int(1));
         let err = call_math("scripts", unknown).unwrap_err();
-        assert_eq!(crate::entities::source_result::described(&err[0]), "UnexpectedNamedArgument(foo)");
+        assert_eq!(
+            crate::entities::source_result::described(&err[0]),
+            "UnexpectedNamedArgument(foo)"
+        );
     }
 
     #[test]
@@ -984,7 +989,11 @@ mod p1291_tests {
             args.span = span;
             let diagnostics = call_math(name, args).unwrap_err();
             assert_eq!(diagnostics.len(), 1, "math.{name}");
-            assert_eq!(crate::entities::source_result::described(&diagnostics[0]), expected, "math.{name}");
+            assert_eq!(
+                crate::entities::source_result::described(&diagnostics[0]),
+                expected,
+                "math.{name}"
+            );
             assert_eq!(diagnostics[0].span, span, "math.{name} selected span");
         };
 
@@ -1273,8 +1282,10 @@ mod p1472_tests {
             (Ok(a), Ok(b)) if a == b => Ok(()),
             (Ok(a), Ok(b)) => Err(format!("Ok diverge: oracle={a:?} actual={b:?}")),
             (Err(a), Err(b)) => {
-                let am: Vec<_> = a.iter().map(|d| crate::entities::source_result::described(d)).collect();
-                let bm: Vec<_> = b.iter().map(|d| crate::entities::source_result::described(d)).collect();
+                let am: Vec<_> =
+                    a.iter().map(crate::entities::source_result::described).collect();
+                let bm: Vec<_> =
+                    b.iter().map(crate::entities::source_result::described).collect();
                 if am == bm {
                     Ok(())
                 } else {

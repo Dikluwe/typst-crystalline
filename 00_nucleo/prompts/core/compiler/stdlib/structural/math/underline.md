@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/underline
-Hash do Código: 0ee42dac
+Hash do Código: 8751584e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/underline.rs`

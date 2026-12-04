@@ -169,9 +169,8 @@ pub(crate) fn extract_sides_from_value(
         let mut y_axis: Option<Length> = None;
         let mut rest: Option<Length> = None;
         for (k, v) in d.iter() {
-            let l = extract_length(v).ok_or_else(|| {
-                found_diags(Span::detached(), &["relative length"], v)
-            })?;
+            let l = extract_length(v)
+                .ok_or_else(|| found_diags(Span::detached(), &["relative length"], v))?;
             let l = reject_neg(l, k.as_str())?;
             match k.as_str() {
                 "left" => left = Some(l),
@@ -242,7 +241,16 @@ pub(crate) fn extract_stroke(
         other => {
             return Err(found_diags(
                 Span::detached(),
-                &["length", "color", "gradient", "tiling", "dictionary", "stroke", "none", "auto"],
+                &[
+                    "length",
+                    "color",
+                    "gradient",
+                    "tiling",
+                    "dictionary",
+                    "stroke",
+                    "none",
+                    "auto",
+                ],
                 other,
             ))
         }

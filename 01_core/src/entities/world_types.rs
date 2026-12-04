@@ -11,7 +11,9 @@ use std::sync::Arc;
 use comemo::{Track, Tracked, Validate};
 
 use super::file_id::FileId;
-use super::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use super::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use super::span::Span;
 
 /// Conteúdo binário de um ficheiro carregado.
@@ -220,9 +222,11 @@ impl Datetime {
         let total = clock.checked_add(nanos)?;
         let days = i64::try_from(total.div_euclid(day_nanos)).ok()?;
         let rest = total.rem_euclid(day_nanos);
-        let (year, month, day) = civil_from_days(days_from_civil(&date).checked_add(days)?);
+        let (year, month, day) =
+            civil_from_days(days_from_civil(&date).checked_add(days)?);
         let month = time::Month::try_from(month).ok()?;
-        let date = time::Date::from_calendar_date(i32::try_from(year).ok()?, month, day).ok()?;
+        let date =
+            time::Date::from_calendar_date(i32::try_from(year).ok()?, month, day).ok()?;
         let time = if self.time.is_none() && rest == 0 {
             None
         } else {
@@ -237,7 +241,9 @@ impl Datetime {
             return None;
         }
         let at = |value: &Self| {
-            value.date.map_or(0, |date| i128::from(days_from_civil(&date)) * NANOS_PER_DAY)
+            value
+                .date
+                .map_or(0, |date| i128::from(days_from_civil(&date)) * NANOS_PER_DAY)
                 + value.time.map_or(0, time_nanos)
         };
         Some(at(self) - at(other))
@@ -247,7 +253,9 @@ impl Datetime {
 const NANOS_PER_DAY: i128 = 86_400 * 1_000_000_000;
 
 fn time_nanos(time: time::Time) -> i128 {
-    (i128::from(time.hour()) * 3600 + i128::from(time.minute()) * 60 + i128::from(time.second()))
+    (i128::from(time.hour()) * 3600
+        + i128::from(time.minute()) * 60
+        + i128::from(time.second()))
         * 1_000_000_000
 }
 
@@ -263,14 +271,16 @@ fn time_from_nanos(nanos: i128) -> Option<time::Time> {
 
 /// Days since 1970-01-01 in the proleptic Gregorian calendar.
 fn days_from_civil(date: &time::Date) -> i64 {
-    let (mut year, month, day) = (i64::from(date.year()), i64::from(date.month() as u8), i64::from(date.day()));
+    let (mut year, month, day) =
+        (i64::from(date.year()), i64::from(date.month() as u8), i64::from(date.day()));
     if month <= 2 {
         year -= 1;
     }
     let era = year.div_euclid(400);
     let year_of_era = year - era * 400;
     let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let day_of_era =
+        year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
 }
 
@@ -279,12 +289,15 @@ fn civil_from_days(days: i64) -> (i64, u8, u8) {
     let days = days + 719_468;
     let era = days.div_euclid(146_097);
     let day_of_era = days - era * 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36_524
+        - day_of_era / 146_096)
+        / 365;
+    let day_of_year =
+        day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let shifted_month = (5 * day_of_year + 2) / 153;
     let day = (day_of_year - (153 * shifted_month + 2) / 5 + 1) as u8;
-    let month = if shifted_month < 10 { shifted_month + 3 } else { shifted_month - 9 } as u8;
+    let month =
+        if shifted_month < 10 { shifted_month + 3 } else { shifted_month - 9 } as u8;
     let year = year_of_era + era * 400 + i64::from(month <= 2);
     (year, month, day)
 }

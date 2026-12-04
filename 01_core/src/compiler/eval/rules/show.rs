@@ -405,7 +405,10 @@ pub(crate) fn eval_show_rule(
                     other => {
                         return Err(found_diags(
                             sel_expr.span(),
-                            &["symbol", "string", "label", "function", "regex", "selector"],
+                            &[
+                                "symbol", "string", "label", "function", "regex",
+                                "selector",
+                            ],
                             &other,
                         ));
                     }
@@ -444,7 +447,11 @@ pub(in crate::compiler::eval) fn capture_show_transformation(
                 Value::Content(c) => Transformation::Content(c),
                 Value::Str(s) => Transformation::Str(s),
                 other => {
-                    return Err(found_diags(expr.span(), &["content", "function"], &other));
+                    return Err(found_diags(
+                        expr.span(),
+                        &["content", "function"],
+                        &other,
+                    ));
                 }
             }
         }

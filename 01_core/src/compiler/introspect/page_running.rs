@@ -471,7 +471,13 @@ fn plan_owns_payload(content: &Content) -> bool {
 }
 
 fn invalid_plan(span: Span) -> Vec<crate::entities::source_result::SourceDiagnostic> {
-    vec![crate::entities::source_result::SourceDiagnostic::error(span, crate::entities::source_result::Message::new(crate::entities::source_result::MessageKey::PageRunningPlanUnverified, vec![]))]
+    vec![crate::entities::source_result::SourceDiagnostic::error(
+        span,
+        crate::entities::source_result::Message::new(
+            crate::entities::source_result::MessageKey::PageRunningPlanUnverified,
+            vec![],
+        ),
+    )]
 }
 
 /// Reserve explicit identities, including dormant operational templates, without
@@ -1915,7 +1921,13 @@ impl Construction {
                 let host = selected_location(node, &self.bibliography_keys);
                 super::walk::record_derived_occurrence(
                     &mut self.intr,
-                    Content::footnote_entry(Content::Footnote(Arc::clone(e)), None, None, None, None),
+                    Content::footnote_entry(
+                        Content::Footnote(Arc::clone(e)),
+                        None,
+                        None,
+                        None,
+                        None,
+                    ),
                     None,
                     host,
                     1,
@@ -1953,8 +1965,14 @@ impl Construction {
                     });
                     if terms.kind == crate::entities::elements::terms::ListKind::Terms {
                         let mut fields = indexmap::IndexMap::default();
-                        fields.insert("delta".into(), crate::entities::value::Value::Int(300));
-                        fields.insert("body".into(), crate::entities::value::Value::Content(item.term.clone()));
+                        fields.insert(
+                            "delta".into(),
+                            crate::entities::value::Value::Int(300),
+                        );
+                        fields.insert(
+                            "body".into(),
+                            crate::entities::value::Value::Content(item.term.clone()),
+                        );
                         super::walk::record_derived_occurrence(
                             &mut self.intr,
                             Content::strong(item.term.clone()),
@@ -2577,10 +2595,8 @@ fn planned_events_are_unique(events: &[PlannedEvent]) -> bool {
 fn event_keys_are_unique<K: Eq + std::hash::Hash>(
     mut keys: impl Iterator<Item = K>,
 ) -> bool {
-    let mut seen = FxHashSet::with_capacity_and_hasher(
-        keys.size_hint().0,
-        Default::default(),
-    );
+    let mut seen =
+        FxHashSet::with_capacity_and_hasher(keys.size_hint().0, Default::default());
     keys.all(|key| seen.insert(key))
 }
 
@@ -3111,7 +3127,8 @@ mod source_plan_tests {
             Content::heading(1, Content::text("FIRST")),
             Content::heading(1, Content::text("SECOND")),
         ];
-        let grid = Content::Grid(Arc::new(GridElem { spec: None,
+        let grid = Content::Grid(Arc::new(GridElem {
+            spec: None,
             source_order: None,
             columns: vec![TrackSizing::Auto],
             rows: vec![],
@@ -4408,7 +4425,6 @@ SECOND
         }
     }
 }
-
 
 #[cfg(test)]
 mod source_plan_query_tests {

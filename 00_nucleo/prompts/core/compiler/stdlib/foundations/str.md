@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/str
-Hash do Código: d40376cc
+Hash do Código: 3c51cb4e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/str.rs`

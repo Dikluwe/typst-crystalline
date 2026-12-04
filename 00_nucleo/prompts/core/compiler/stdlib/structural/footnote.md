@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/footnote — construction
-Hash do Código: 26d474b3
+Hash do Código: 05642b1e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/footnote.rs`

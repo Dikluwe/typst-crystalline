@@ -68,9 +68,9 @@ fn cbor_to_value(v: ciborium::value::Value) -> SourceResult<Value> {
         C::Bool(b) => Ok(Value::Bool(b)),
         C::Integer(i) => {
             let n: i128 = i.into();
-            i64::try_from(n)
-                .map(Value::Int)
-                .map_err(|_| key_diags(Span::detached(), MessageKey::IntegerTooLarge, vec![]))
+            i64::try_from(n).map(Value::Int).map_err(|_| {
+                key_diags(Span::detached(), MessageKey::IntegerTooLarge, vec![])
+            })
         }
         C::Float(f) => Ok(Value::Float(f)),
         C::Text(s) => Ok(Value::Str(s.into())),
@@ -144,17 +144,16 @@ pub fn native_cbor_encode(
         [v] => {
             let cbor_val = value_to_cbor(v);
             let mut buf = Vec::new();
-            ciborium::into_writer(&cbor_val, &mut buf)
-                .map_err(|e| {
-                    key_diags(
-                        Span::detached(),
-                        MessageKey::FailedToEncode,
-                        vec![
-                            MessageArg::Name("CBOR".into()),
-                            MessageArg::External(e.to_string()),
-                        ],
-                    )
-                })?;
+            ciborium::into_writer(&cbor_val, &mut buf).map_err(|e| {
+                key_diags(
+                    Span::detached(),
+                    MessageKey::FailedToEncode,
+                    vec![
+                        MessageArg::Name("CBOR".into()),
+                        MessageArg::External(e.to_string()),
+                    ],
+                )
+            })?;
             Ok(Value::Bytes(Bytes::new(buf)))
         }
         _ => Err(arity_diags(Span::detached(), args.items.len(), &["value"])),

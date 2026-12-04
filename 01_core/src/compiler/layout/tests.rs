@@ -638,7 +638,9 @@ fn p1373_full_height_block_moves_following_line_without_losing_it() {
     use crate::entities::sides::Sides;
 
     let full = |body| {
-        Content::Block(std::sync::Arc::new(BlockElem { shape: None, omitted: 0,
+        Content::Block(std::sync::Arc::new(BlockElem {
+            shape: None,
+            omitted: 0,
             body,
             width: None,
             height: Some(crate::entities::elements::block::BlockHeight::Relative(
@@ -5289,7 +5291,9 @@ fn p772f_measure_content_constrained_block_largura_explicita_nao_colapsa() {
         alignment: Align2D::from_string("top-left"),
         body: Content::text("x"),
     }));
-    let block = Content::Block(std::sync::Arc::new(BlockElem { shape: None, omitted: 0,
+    let block = Content::Block(std::sync::Arc::new(BlockElem {
+        shape: None,
+        omitted: 0,
         body,
         width: Some(block_width_pt(85.039)), // 3cm
         height: None,
@@ -5955,7 +5959,8 @@ fn grid_altura_da_linha_e_o_maximo_das_celulas() {
     };
 
     let grid =
-        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem { spec: None,
+        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem {
+            spec: None,
             source_order: None,
             columns: vec![
                 crate::entities::layout_types::TrackSizing::Fixed(100.0),
@@ -9302,7 +9307,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Auto],
                 rows: vec![],
@@ -9475,7 +9481,8 @@ mod tests_show_rule_integration {
             Content::text("D"),
         ];
         let with_stroke = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9513,7 +9520,8 @@ mod tests_show_rule_integration {
             .map(|i| Content::text(i.to_string()))
             .collect();
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(20.0); num_cols],
                 rows: vec![TrackSizing::Fixed(15.0); num_rows],
@@ -9583,7 +9591,8 @@ mod tests_show_rule_integration {
             breakable: None,
         }));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0), TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(20.0)],
@@ -9669,7 +9678,8 @@ mod tests_show_rule_integration {
             Content::text("D"),
         ];
         let with_stroke = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9732,7 +9742,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g_no_stroke = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9774,7 +9785,9 @@ mod tests_show_rule_integration {
         use crate::entities::geometry::Stroke;
         use crate::entities::layout_types::{Color, TrackSizing};
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -9843,7 +9856,8 @@ mod tests_show_rule_integration {
             Content::text("D"),
         ];
         let with_fill = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9887,7 +9901,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g_no_fill = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9931,7 +9946,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -9982,7 +9998,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10037,7 +10054,9 @@ mod tests_show_rule_integration {
     fn p228_table_fill_delegate_paridade_grid() {
         use crate::entities::layout_types::{Color, TrackSizing};
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -10119,7 +10138,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10170,7 +10190,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10231,7 +10252,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10292,7 +10314,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10332,7 +10355,8 @@ mod tests_show_rule_integration {
 
         let cell_raw = Content::text("raw"); // Content raw sem stroke/fill
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10403,7 +10427,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10469,7 +10494,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -10527,7 +10553,9 @@ mod tests_show_rule_integration {
     fn p231_block_outset_radius_clip_layout_preservado() {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p231block"),
                 width: None,
                 height: None,
@@ -10583,7 +10611,8 @@ mod tests_show_rule_integration {
     fn p231_boxed_cosmeticos_paridade_block() {
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p231boxed"),
                 width: None,
                 width_fraction: None,
@@ -10626,7 +10655,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("clipped"),
                 width: None,
                 height: None,
@@ -10670,7 +10701,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("clipped-rect"),
                 width: None,
                 height: None,
@@ -10712,7 +10745,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("not-clipped"),
                 width: None,
                 height: None,
@@ -10787,7 +10822,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p243block"),
                 width: Some(block_width_pt(150.0)), // Block.width efectivo P243.
                 height: None,
@@ -10826,7 +10863,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let boxed = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p243boxed"),
                 width: Some(Length::pt(80.0)), // Boxed.width efectivo P243.
                 width_fraction: None,
@@ -10866,7 +10904,8 @@ mod tests_show_rule_integration {
         use crate::entities::paint::Paint;
         use crate::entities::sides::Sides;
         let boxed = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("a"),
                 width: Some(Length::pt(40.0)),
                 width_fraction: None,
@@ -10913,7 +10952,8 @@ mod tests_show_rule_integration {
         use crate::entities::paint::Paint;
         use crate::entities::sides::Sides;
         let boxed = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("a"),
                 width: None,
                 width_fraction: None,
@@ -10966,7 +11006,9 @@ mod tests_show_rule_integration {
             },
         );
         let block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: inner_pad,
                 width: Some(block_width_pt(200.0)),
                 height: None,
@@ -11009,7 +11051,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p247fill"),
                 width: Some(block_width_pt(50.0)),
                 height: None,
@@ -11050,7 +11094,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p247stroke"),
                 width: Some(block_width_pt(40.0)),
                 height: None,
@@ -11097,7 +11143,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p247rounded"),
                 width: Some(block_width_pt(60.0)),
                 height: None,
@@ -11141,7 +11189,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p247outset"),
                 width: Some(block_width_pt(50.0)),
                 height: Some(block_height_pt(20.0)),
@@ -11192,7 +11242,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("backcompat"),
                 width: None,
                 height: None,
@@ -11231,7 +11283,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p247boxfill"),
                 width: Some(Length::pt(30.0)),
                 width_fraction: None,
@@ -11281,7 +11334,9 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         // breakable=true (default P156G): emit normal sem antecipar break.
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248brkt"),
                 width: None,
                 height: None,
@@ -11319,7 +11374,9 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         // breakable=false + body pequeno: cabe na actual; sem new_page.
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248brkf"),
                 width: None,
                 height: None,
@@ -11353,7 +11410,9 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         // height enorme — excede página (~595pt default test).
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248overlong"),
                 width: None,
                 height: Some(block_height_pt(10_000.0)),
@@ -11396,7 +11455,9 @@ mod tests_show_rule_integration {
         let seq = Content::Sequence(std::sync::Arc::from(vec![
             Content::v_space(Length::pt(650.0), false),
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text("p248new"),
                     width: None,
                     height: Some(block_height_pt(100.0)),
@@ -11431,7 +11492,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248cross"),
                 width: Some(block_width_pt(60.0)),
                 height: None,
@@ -11472,7 +11535,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p248bxnone"),
                 width: None,
                 width_fraction: None,
@@ -11508,7 +11572,8 @@ mod tests_show_rule_integration {
         // Body com height natural > 5pt (line_height ~12pt default);
         // height=5pt força overflow.
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p248bxovf"),
                 width: Some(Length::pt(50.0)),
                 width_fraction: None,
@@ -11552,7 +11617,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p248bxnoc"),
                 width: Some(Length::pt(50.0)),
                 width_fraction: None,
@@ -11597,7 +11663,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("x"), // texto curto < height
                 width: Some(Length::pt(50.0)),
                 width_fraction: None,
@@ -11664,7 +11731,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -11711,7 +11780,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("ovf"),
                 width: None,
                 height: Some(block_height_pt(100.0)), // força >> cell_h
@@ -11749,7 +11820,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -11800,7 +11873,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("fillovf"),
                 width: None,
                 height: Some(block_height_pt(80.0)),
@@ -11842,7 +11917,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -11905,7 +11982,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("cross"),
                 width: None,
                 height: Some(block_height_pt(60.0)), // excede cell row
@@ -11943,7 +12022,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -11990,7 +12071,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248inset"),
                 width: None,
                 height: Some(block_height_pt(50.0)),
@@ -12032,7 +12115,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p248cross"),
                 width: Some(Length::pt(40.0)),
                 width_fraction: None,
@@ -12089,7 +12173,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let inner = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("inner"),
                 width: None,
                 height: Some(block_height_pt(150.0)),
@@ -12109,7 +12195,9 @@ mod tests_show_rule_integration {
         let seq = Content::Sequence(std::sync::Arc::from(vec![
             Content::v_space(Length::pt(600.0), false),
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: inner,
                     width: None,
                     height: None,
@@ -12140,7 +12228,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("radius cross"),
                 width: None,
                 height: Some(block_height_pt(80.0)),
@@ -12178,7 +12268,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -12225,7 +12317,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("inset"),
                 width: Some(Length::pt(40.0)),
                 width_fraction: None,
@@ -12273,7 +12366,9 @@ mod tests_show_rule_integration {
                 let seq = Content::Sequence(std::sync::Arc::from(vec![
                     Content::v_space(Length::pt(620.0), false),
                     Content::Block(std::sync::Arc::new(
-                        crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                        crate::entities::elements::block::BlockElem {
+                            shape: None,
+                            omitted: 0,
                             body: Content::text("p248outset"),
                             width: None,
                             height: Some(block_height_pt(height)),
@@ -12307,7 +12402,8 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let mk = |clip: bool| {
             Content::Boxed(std::sync::Arc::new(
-                crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+                crate::entities::elements::boxed::BoxedElem {
+                    extra: Default::default(),
                     body: Content::text("diff"),
                     width: Some(Length::pt(40.0)),
                     width_fraction: None,
@@ -12343,7 +12439,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p248edge"),
                 width: None,
                 height: None, // sem height min
@@ -12377,7 +12475,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("a"),
                 width: None,
                 height: None,
@@ -12420,7 +12520,9 @@ mod tests_show_rule_integration {
         use crate::entities::corners::Corners;
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
-        Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+        Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            shape: None,
+            omitted: 0,
             body,
             width: None,
             height: height.map(|abs| {
@@ -12453,7 +12555,9 @@ mod tests_show_rule_integration {
         use crate::entities::corners::Corners;
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
-        Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+        Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            shape: None,
+            omitted: 0,
             body,
             width: None,
             height: None,
@@ -12703,7 +12807,9 @@ mod tests_show_rule_integration {
         use crate::entities::corners::Corners;
         use crate::entities::sides::Sides;
         let b1 = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("sk1"),
                 width: None,
                 height: Some(block_height_pt(20.0)),
@@ -12925,7 +13031,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("a4completo"),
                 width: Some(block_width_pt(80.0)),
                 height: Some(block_height_pt(40.0)),
@@ -12992,7 +13100,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("fxd"),
                 width: None,
                 height: Some(block_height_pt(100.0)), // excede cell
@@ -13030,7 +13140,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13084,7 +13196,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("auto"),
                 width: None,
                 height: Some(block_height_pt(50.0)),
@@ -13122,7 +13236,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13187,7 +13303,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13250,7 +13368,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("tail"),
                 width: None,
                 height: Some(block_height_pt(100.0)),
@@ -13288,7 +13408,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13333,7 +13455,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("filltail"),
                 width: None,
                 height: Some(block_height_pt(80.0)),
@@ -13375,7 +13499,9 @@ mod tests_show_rule_integration {
             },
         ));
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13445,7 +13571,9 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let mk_cell = |label: &str| -> Content {
             let inner = Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text(label),
                     width: None,
                     height: Some(block_height_pt(40.0)),
@@ -13484,7 +13612,9 @@ mod tests_show_rule_integration {
             ))
         };
         let t = Content::Table(std::sync::Arc::new(
-            crate::entities::elements::table::TableElem { spec: None, omitted: 0,
+            crate::entities::elements::table::TableElem {
+                spec: None,
+                omitted: 0,
                 items: None,
                 source_span: crate::entities::span::Span::detached(),
                 resolved: None,
@@ -13576,7 +13706,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p252lit"),
                 width: Some(block_width_pt(50.0)),
                 height: Some(block_height_pt(30.0)),
@@ -13623,7 +13755,9 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
-            crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+            crate::entities::elements::block::BlockElem {
+                shape: None,
+                omitted: 0,
                 body: Content::text("p252ov"),
                 width: Some(block_width_pt(50.0)),
                 height: Some(block_height_pt(30.0)),
@@ -13669,7 +13803,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length};
         use crate::entities::sides::Sides;
         let b = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body: Content::text("p252box"),
                 width: Some(Length::pt(40.0)),
                 width_fraction: None,
@@ -14142,7 +14277,8 @@ mod tests_show_rule_integration {
             Content::text("p232plain"),
         );
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -14193,7 +14329,8 @@ mod tests_show_rule_integration {
             Content::text("p232herda"),
         );
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -14242,7 +14379,8 @@ mod tests_show_rule_integration {
             Content::text("p232override"),
         );
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -14291,7 +14429,8 @@ mod tests_show_rule_integration {
             Content::text("p232full"),
         );
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0)],
                 rows: vec![],
@@ -14327,7 +14466,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Auto, TrackSizing::Auto],
                 rows: vec![],
@@ -14356,7 +14496,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Auto, TrackSizing::Fraction(1.0)],
                 rows: vec![],
@@ -14385,7 +14526,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![
                     TrackSizing::Auto,
@@ -14418,7 +14560,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![
                     TrackSizing::Fixed(50.0),
@@ -14451,7 +14594,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0), TrackSizing::Fixed(100.0)],
                 rows: vec![],
@@ -14493,7 +14637,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(60.0), TrackSizing::Fixed(40.0)],
                 rows: vec![],
@@ -14551,7 +14696,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![TrackSizing::Fixed(30.0), TrackSizing::Fixed(40.0)],
@@ -14615,7 +14761,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(60.0), TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(30.0)],
@@ -14679,7 +14826,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(50.0), TrackSizing::Fixed(50.0)],
                 rows: vec![TrackSizing::Fixed(30.0)],
@@ -14722,7 +14870,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0), TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(20.0), TrackSizing::Fixed(20.0)],
@@ -14760,7 +14909,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0), TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(20.0)],
@@ -14810,7 +14960,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Color, Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0), TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(20.0)],
@@ -14852,7 +15003,8 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::{Length, TrackSizing};
         use crate::entities::sides::Sides;
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Auto, TrackSizing::Fraction(1.0)],
                 rows: vec![],
@@ -14896,7 +15048,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(30.0), TrackSizing::Fixed(30.0)],
                 rows: vec![TrackSizing::Fixed(15.0), TrackSizing::Fixed(15.0)],
@@ -14944,7 +15097,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0), TrackSizing::Fixed(60.0)],
                 rows: vec![TrackSizing::Fixed(20.0)],
@@ -15002,7 +15156,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![
                     TrackSizing::Fixed(20.0),
@@ -15071,7 +15226,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0)],
                 rows: vec![TrackSizing::Fixed(50.0)],
@@ -15117,7 +15273,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(80.0)],
                 rows: vec![TrackSizing::Fixed(30.0)],
@@ -15161,7 +15318,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(40.0)],
                 rows: vec![TrackSizing::Fixed(20.0)],
@@ -15208,7 +15366,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0)],
                 rows: vec![TrackSizing::Fixed(30.0)],
@@ -15254,7 +15413,8 @@ mod tests_show_rule_integration {
             },
         ));
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0)],
                 rows: vec![TrackSizing::Fixed(30.0)],
@@ -15361,7 +15521,8 @@ mod tests_show_rule_integration {
 
         // Versão Grid.
         let g = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: columns.clone(),
                 rows: vec![],
@@ -18257,9 +18418,9 @@ mod p194b_c4_resolved_label {
         let doc = layout_with_introspector(&content, intr);
 
         assert!(
-            doc.layout_errors.iter().any(|d| d
-                .described()
-                .contains("LabelDoesNotExist(missing)")),
+            doc.layout_errors
+                .iter()
+                .any(|d| d.described().contains("LabelDoesNotExist(missing)")),
             "erro de label inexistente esperado: {:?}",
             doc.layout_errors
         );
@@ -18434,7 +18595,8 @@ mod p273_7_boxed_parent_bbox {
     }
 
     fn boxed_dimensioned(body: Content, w_pt: f64, h_pt: f64) -> Content {
-        Content::Boxed(std::sync::Arc::new(crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+        Content::Boxed(std::sync::Arc::new(crate::entities::elements::boxed::BoxedElem {
+            extra: Default::default(),
             body,
             width: Some(Length { abs: Abs(w_pt), em: 0.0 }),
             width_fraction: None,
@@ -18450,7 +18612,8 @@ mod p273_7_boxed_parent_bbox {
     }
 
     fn boxed_dimensionless(body: Content) -> Content {
-        Content::Boxed(std::sync::Arc::new(crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+        Content::Boxed(std::sync::Arc::new(crate::entities::elements::boxed::BoxedElem {
+            extra: Default::default(),
             body,
             width: None,
             width_fraction: None,
@@ -18601,7 +18764,8 @@ mod p273_7_boxed_parent_bbox {
         use crate::entities::layout_types::Color;
         let body = Content::text("X"); // qualquer body simples
         let boxed = Content::Boxed(std::sync::Arc::new(
-            crate::entities::elements::boxed::BoxedElem { extra: Default::default(),
+            crate::entities::elements::boxed::BoxedElem {
+                extra: Default::default(),
                 body,
                 width: Some(Length { abs: Abs(150.0), em: 0.0 }),
                 width_fraction: None,
@@ -18699,7 +18863,8 @@ mod p273_9_containers_estendidos {
     fn p273_9_grid_cell_save_restore_parent_bbox() {
         let cell_content = rect_shape(20.0, 10.0);
         let grid = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0)],
                 rows: vec![],
@@ -18732,7 +18897,8 @@ mod p273_9_containers_estendidos {
     #[test]
     fn p273_9_grid_cell_lifo_restore() {
         let grid = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0)],
                 rows: vec![],
@@ -18878,7 +19044,8 @@ mod p273_9_containers_estendidos {
         // Smoke test: layout grid simples e verifica que pelo menos
         // uma FrameItem::Shape é emitida (consumption preserved).
         let grid = Content::Grid(std::sync::Arc::new(
-            crate::entities::elements::grid::GridElem { spec: None,
+            crate::entities::elements::grid::GridElem {
+                spec: None,
                 source_order: None,
                 columns: vec![TrackSizing::Fixed(100.0), TrackSizing::Fixed(100.0)],
                 rows: vec![],
@@ -20370,9 +20537,8 @@ Goodbye #footnote[Nota B] moon."#,
 #lorem(10)"#,
         );
         assert!(
-            doc.layout_warnings
-                .iter()
-                .any(|w| w.key == crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight),
+            doc.layout_warnings.iter().any(|w| w.key
+                == crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight),
             "deve haver aviso de footnote body exceed: {:?}",
             doc.layout_warnings
         );
@@ -20884,10 +21050,10 @@ mod f_caracterizacao_estilo {
         );
         layouter.is_sub_frame = true;
         layouter.layout_content(&p1140_19_run(100.0, 120.0, Content::text("inside")));
-        assert!(layouter.layout_errors.iter().any(|d| {
-            d.described()
-                .contains("PageConfigInContainer")
-        }));
+        assert!(layouter
+            .layout_errors
+            .iter()
+            .any(|d| { d.described().contains("PageConfigInContainer") }));
     }
 
     // ── P867 — `#set page(height: auto)` / `width: auto` ───────────────────
@@ -21275,9 +21441,9 @@ mod p462_ref_numeric {
         let intr = TagIntrospector::empty();
         let doc = layout_with_introspector(&content, intr);
         assert!(
-            doc.layout_errors.iter().any(|d| d
-                .described()
-                .contains("LabelDoesNotExist(nao_existe)")),
+            doc.layout_errors
+                .iter()
+                .any(|d| d.described().contains("LabelDoesNotExist(nao_existe)")),
             "erro de label inexistente esperado: {:?}",
             doc.layout_errors
         );
@@ -21805,11 +21971,7 @@ mod p856_ref_unreferencable_labels {
     use std::sync::Arc;
 
     fn layout_errors_for(content: Content) -> Vec<String> {
-        layout(&content)
-            .layout_errors
-            .iter()
-            .map(|d| d.described())
-            .collect()
+        layout(&content).layout_errors.iter().map(|d| d.described()).collect()
     }
 
     #[test]
@@ -21837,10 +21999,7 @@ mod p856_ref_unreferencable_labels {
         ]));
         let errors = layout_errors_for(content);
         assert!(
-            errors
-                .iter()
-                .any(|m| m
-                    == "CannotReferenceRaw"),
+            errors.iter().any(|m| m == "CannotReferenceRaw"),
             "esperado mensagem raw, erros: {:?}",
             errors
         );
@@ -21857,9 +22016,7 @@ mod p856_ref_unreferencable_labels {
         ]));
         let errors = layout_errors_for(content);
         assert!(
-            errors
-                .iter()
-                .any(|m| m == "CannotReferenceEquationWithoutNumbering"),
+            errors.iter().any(|m| m == "CannotReferenceEquationWithoutNumbering"),
             "esperado 'CannotReferenceEquationWithoutNumbering', erros: {:?}",
             errors
         );
@@ -21889,9 +22046,7 @@ mod p856_ref_unreferencable_labels {
         let content = Content::Sequence(Arc::from(vec![Content::reference("missing")]));
         let errors = layout_errors_for(content);
         assert!(
-            errors
-                .iter()
-                .any(|m| m.contains("LabelDoesNotExist(missing)")),
+            errors.iter().any(|m| m.contains("LabelDoesNotExist(missing)")),
             "esperado 'does not exist', erros: {:?}",
             errors
         );
@@ -22030,7 +22185,9 @@ fn p898_align_horizon_apos_bloco_alto_alinha_contra_altura_final_da_pagina() {
 
     let margin = 15.0;
     let tall_height = 200.0;
-    let tall_block = Content::Block(std::sync::Arc::new(BlockElem { shape: None, omitted: 0,
+    let tall_block = Content::Block(std::sync::Arc::new(BlockElem {
+        shape: None,
+        omitted: 0,
         body: Content::text("TALL"),
         width: None,
         height: Some(block_height_pt(tall_height)),
@@ -22200,7 +22357,9 @@ fn p898_place_bottom_com_dy_sob_height_auto_aplica_dy_correctamente() {
             )),
             // Bloco alto para dar corpo à altura final da página.
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text("TALL"),
                     width: None,
                     height: Some(block_height_pt(200.0)),
@@ -22223,7 +22382,8 @@ fn p898_place_bottom_com_dy_sob_height_auto_aplica_dy_correctamente() {
                     sticky: false,
                 },
             )),
-            Content::Place(std::sync::Arc::new(PlaceElem { given: 0,
+            Content::Place(std::sync::Arc::new(PlaceElem {
+                given: 0,
                 alignment: Align2D::from_string("bottom"),
                 dx: 0.0,
                 dy,
@@ -22305,7 +22465,8 @@ fn p904_grid_fr_row_sob_height_auto_nao_produz_infinito_degenera_a_zero() {
 
     let margin = 28.35;
     let g =
-        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem { spec: None,
+        Content::Grid(std::sync::Arc::new(crate::entities::elements::grid::GridElem {
+            spec: None,
             source_order: None,
             columns: vec![TrackSizing::Auto],
             rows: vec![
@@ -22426,7 +22587,8 @@ fn p904_place_aninhado_em_sub_frame_nao_deixa_pending_orfao() {
     layouter.page_config.height = f64::INFINITY;
 
     let place = Content::Place(std::sync::Arc::new(
-        crate::entities::elements::place::PlaceElem { given: 0,
+        crate::entities::elements::place::PlaceElem {
+            given: 0,
             alignment: Align2D::from_string("bottom"),
             dx: 0.0,
             dy: 0.0,
@@ -22631,7 +22793,9 @@ fn p908_place_aninhado_em_align_sob_height_auto_posicao_bate_com_formula() {
                 },
             )),
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text("TALL"),
                     width: None,
                     height: Some(block_height_pt(200.0)),
@@ -22752,7 +22916,9 @@ fn p908_place_aninhado_em_align_duplo_sob_height_auto_posicao_bate_com_formula()
                 },
             )),
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text("TALL"),
                     width: None,
                     height: Some(block_height_pt(200.0)),
@@ -22880,7 +23046,9 @@ fn p908_place_aninhado_em_transform_sob_height_auto_posicao_bate_com_formula() {
                 },
             )),
             Content::Block(std::sync::Arc::new(
-                crate::entities::elements::block::BlockElem { shape: None, omitted: 0,
+                crate::entities::elements::block::BlockElem {
+                    shape: None,
+                    omitted: 0,
                     body: Content::text("TALL"),
                     width: None,
                     height: Some(block_height_pt(200.0)),
@@ -23005,7 +23173,8 @@ fn p908_layout_sub_frame_devolve_entradas_orfas_em_vez_de_descartar() {
     layouter.page_config.height = f64::INFINITY;
 
     let place = Content::Place(std::sync::Arc::new(
-        crate::entities::elements::place::PlaceElem { given: 0,
+        crate::entities::elements::place::PlaceElem {
+            given: 0,
             alignment: Align2D::from_string("bottom"),
             dx: 0.0,
             dy: 0.0,
@@ -25754,7 +25923,8 @@ mod paint_root_transport {
         }
     }
     fn shape() -> Content {
-        Content::Shape(Arc::new(ShapeElem { extra: Default::default(),
+        Content::Shape(Arc::new(ShapeElem {
+            extra: Default::default(),
             origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
             rect_radius: None,
             rect_stroke: None,
@@ -27369,7 +27539,9 @@ mod upstream_suite_panics {
         frame_items_recursive(&doc.pages[0].items)
             .into_iter()
             .find_map(|item| match item {
-                FrameItem::Text { pos, text: t, .. } if t.as_str() == text => Some(pos.y.0),
+                FrameItem::Text { pos, text: t, .. } if t.as_str() == text => {
+                    Some(pos.y.0)
+                }
                 _ => None,
             })
             .expect("required text on first page")
@@ -27451,28 +27623,32 @@ mod grid_headers_package {
 
     #[test]
     fn a_grid_header_repeats_on_every_page() {
-        let doc = layout_test(&format!("{PAGE}#grid(grid.header([H]), ..range(12).map(str))"));
+        let doc =
+            layout_test(&format!("{PAGE}#grid(grid.header([H]), ..range(12).map(str))"));
         assert!(doc.pages.len() >= 2);
         assert_eq!(texts(&doc, "H"), doc.pages.len());
     }
 
     #[test]
     fn a_table_footer_repeats_on_every_page() {
-        let doc = layout_test(&format!("{PAGE}#table(..range(12).map(str), table.footer([F]))"));
+        let doc = layout_test(&format!(
+            "{PAGE}#table(..range(12).map(str), table.footer([F]))"
+        ));
         assert!(doc.pages.len() >= 2);
         assert_eq!(texts(&doc, "F"), doc.pages.len());
     }
 
     #[test]
     fn grid_subheaders_keep_document_order() {
-        let doc = layout_test(
-            "#grid(grid.header([A]), [1], grid.header(level: 2, [B]), [2])",
-        );
+        let doc =
+            layout_test("#grid(grid.header([A]), [1], grid.header(level: 2, [B]), [2])");
         let y = |text: &str| {
             frame_items_recursive(&doc.pages[0].items)
                 .into_iter()
                 .find_map(|item| match item {
-                    FrameItem::Text { pos, text: t, .. } if t.as_str() == text => Some(pos.y.0),
+                    FrameItem::Text { pos, text: t, .. } if t.as_str() == text => {
+                        Some(pos.y.0)
+                    }
                     _ => None,
                 })
                 .expect(text)
@@ -27563,10 +27739,7 @@ mod text_runs_package {
 
     #[test]
     fn different_styles_keep_runs_apart() {
-        let runs = kerned(vec![
-            Content::text("A"),
-            Content::emph(Content::text("V")),
-        ]);
+        let runs = kerned(vec![Content::text("A"), Content::emph(Content::text("V"))]);
         let (a, v) = (runs[0].1, runs[1].1);
         assert!((v - a - 6.6).abs() < 1e-9, "{runs:?}");
     }

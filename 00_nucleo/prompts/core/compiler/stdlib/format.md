@@ -1,5 +1,5 @@
 # L0 — public format root
-Hash do Código: 69a72a97
+Hash do Código: bbabc97a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8

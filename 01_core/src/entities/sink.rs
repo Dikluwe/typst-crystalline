@@ -95,7 +95,10 @@ mod tests {
     #[test]
     fn warn_adiciona_um_diagnostico() {
         let mut s = Sink::new();
-        s.warn(SourceDiagnostic::warning(Span::detached(), Message::external("um aviso")));
+        s.warn(SourceDiagnostic::warning(
+            Span::detached(),
+            Message::external("um aviso"),
+        ));
         assert!(!s.is_empty());
         let diags = s.into_diagnostics();
         assert_eq!(diags.len(), 1);
@@ -150,8 +153,14 @@ mod tests {
     fn warn_hint_diferente_mesmo_par_conta_como_duplicado() {
         let mut s = Sink::new();
         let sp = Span::detached();
-        s.warn(SourceDiagnostic::warning(sp, Message::external("aviso")).with_hint(Message::external("hint A")));
-        s.warn(SourceDiagnostic::warning(sp, Message::external("aviso")).with_hint(Message::external("hint B")));
+        s.warn(
+            SourceDiagnostic::warning(sp, Message::external("aviso"))
+                .with_hint(Message::external("hint A")),
+        );
+        s.warn(
+            SourceDiagnostic::warning(sp, Message::external("aviso"))
+                .with_hint(Message::external("hint B")),
+        );
         let diags = s.into_diagnostics();
         assert_eq!(
             diags.len(),
@@ -192,9 +201,22 @@ mod tests {
         use crate::entities::source_result::MessageKey;
         let mut s = Sink::new();
         let sp = Span::detached();
-        s.warn(SourceDiagnostic::warning(sp, Message::new(MessageKey::TryUsingFloat, vec![])));
-        s.warn(SourceDiagnostic::warning(sp, Message::new(MessageKey::TryUsingFloat, vec![])));
-        s.warn(SourceDiagnostic::warning(sp, Message::new(MessageKey::NumberTooLarge, vec![])));
-        assert_eq!(s.into_diagnostics().len(), 2, "a mensagem com chave participa na chave");
+        s.warn(SourceDiagnostic::warning(
+            sp,
+            Message::new(MessageKey::TryUsingFloat, vec![]),
+        ));
+        s.warn(SourceDiagnostic::warning(
+            sp,
+            Message::new(MessageKey::TryUsingFloat, vec![]),
+        ));
+        s.warn(SourceDiagnostic::warning(
+            sp,
+            Message::new(MessageKey::NumberTooLarge, vec![]),
+        ));
+        assert_eq!(
+            s.into_diagnostics().len(),
+            2,
+            "a mensagem com chave participa na chave"
+        );
     }
 }

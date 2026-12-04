@@ -6,12 +6,12 @@
 //!
 //! Comportamento de `math.casts` na camada stdlib.
 
+use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, unexpected_named_diag};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{duplicate_arg_diag, found_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -38,7 +38,7 @@ pub(super) fn math_lr_size_from_args(args: &Args) -> SourceResult<(Rel<Length>, 
     }
     for name in args.named.keys() {
         if name != "size" {
-            return Err(vec![unexpected_named_diag(args.span, &name)]);
+            return Err(vec![unexpected_named_diag(args.span, name)]);
         }
     }
     let (size, size_explicit) = match args.named.get("size") {

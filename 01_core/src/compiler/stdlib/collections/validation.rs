@@ -6,13 +6,13 @@
 //!
 //! Algoritmos de `collections::validation`.
 
+use super::*;
 #[cfg(test)]
 use crate::entities::source_result::described;
-use super::*;
 
 pub(super) fn ensure_no_args(args: &Args) -> SourceResult<()> {
     if let Some(name) = args.named.keys().next() {
-        return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
+        return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
     }
     if !args.items.is_empty() {
         return Err(vec![unexpected_arg_diag(args.span)]);
@@ -53,7 +53,7 @@ pub(super) fn optional_default(args: &Args) -> SourceResult<Option<Value>> {
     }
     for name in args.named.keys() {
         if name != "default" {
-            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
+            return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
         }
     }
     Ok(args.named.get("default").cloned())
@@ -83,7 +83,9 @@ pub(super) fn expect_str_value(
     match args.items.as_slice() {
         [Value::Str(key), value] => Ok((key.clone(), value.clone())),
         [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
-        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
+        _ => {
+            Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
+        }
     }
 }
 
@@ -183,7 +185,9 @@ pub(super) fn expect_one_dict(
     match args.items.as_slice() {
         [Value::Dict(d)] => Ok(d.clone()),
         [other] => Err(found_diags(Span::detached(), &["dictionary"], other)),
-        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
+        _ => {
+            Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
+        }
     }
 }
 
@@ -191,7 +195,9 @@ pub(super) fn expect_one_str(args: Args, context: &str) -> SourceResult<EcoStrin
     match args.items.as_slice() {
         [Value::Str(s)] => Ok(s.clone()),
         [other] => Err(found_diags(Span::detached(), &["string"], other)),
-        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
+        _ => {
+            Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
+        }
     }
 }
 
@@ -203,7 +209,9 @@ pub(super) fn expect_two_str(
         [Value::Str(a), Value::Str(b)] => Ok((a.clone(), b.clone())),
         [Value::Str(_), other] => Err(found_diags(Span::detached(), &["string"], other)),
         [other, _] => Err(found_diags(Span::detached(), &["string"], other)),
-        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
+        _ => {
+            Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
+        }
     }
 }
 
@@ -211,7 +219,9 @@ pub(super) fn expect_one_int(args: Args, context: &str) -> SourceResult<i64> {
     match args.items.as_slice() {
         [Value::Int(i)] => Ok(*i),
         [other] => Err(found_diags(Span::detached(), &["integer"], other)),
-        _ => Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context))),
+        _ => {
+            Err(arity_diags(Span::detached(), args.items.len(), parameter_names(context)))
+        }
     }
 }
 

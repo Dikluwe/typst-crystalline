@@ -4,7 +4,6 @@
 //! @layer L3
 //! @updated 2026-10-07
 
-use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::inline::{inline, inline_with_context};
 use super::pretty::pretty_html;
 use super::tags::should_group_into_paragraph;
@@ -13,6 +12,7 @@ use super::{HtmlFrameResolver, HtmlSerializationMode};
 use typst_core::compiler::lang::quotes::SmartQuoteContext;
 use typst_core::entities::content::Content;
 use typst_core::entities::source_result::SourceDiagnostic;
+use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use typst_core::entities::span::Span;
 
 const DOCTYPE: &str = "<!DOCTYPE html>";
@@ -468,8 +468,8 @@ fn block_sequence(
 
 #[cfg(test)]
 mod heading_flow_regressions {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
     use typst_core::entities::style::Styles;
 
     #[test]
@@ -568,10 +568,7 @@ mod heading_flow_regressions {
             None,
         )
         .unwrap_err();
-        assert_eq!(
-            error.described(),
-            "HtmlElementMustBeOnly(<body>)"
-        );
+        assert_eq!(error.described(), "HtmlElementMustBeOnly(<body>)");
     }
 
     #[test]
@@ -740,8 +737,8 @@ mod figure_product_morphology {
 
 #[cfg(test)]
 mod batch_g_html_document_tests {
-    use crate::pipeline::tests::Described;
     use super::*;
+    use crate::pipeline::tests::Described;
     use std::sync::Arc;
     use typst_core::entities::{
         content::{LocatedContent, RealizedContent, SourceContent},

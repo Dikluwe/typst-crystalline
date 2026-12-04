@@ -465,9 +465,9 @@ fn issue_8890_figure_placement_retains_lexical_presence_and_cast_errors() {
 #[cfg(test)]
 mod png_bytes_source_tests {
     use super::*;
-use crate::entities::source_result::described;
     use crate::contracts::world::World;
     use crate::entities::bytes::Bytes as ValueBytes;
+    use crate::entities::source_result::described;
 
     struct NoImageIo(NullWorld);
     impl World for NoImageIo {
@@ -498,20 +498,25 @@ use crate::entities::source_result::described;
             &self,
             _: crate::entities::file_id::FileId,
             _: &str,
-        ) -> Result<crate::entities::path::RootedPath, crate::entities::source_result::Message> {
+        ) -> Result<
+            crate::entities::path::RootedPath,
+            crate::entities::source_result::Message,
+        > {
             panic!("Image bytes must not resolve a path")
         }
         fn read_path(
             &self,
             _: &crate::entities::path::RootedPath,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
             panic!("Image bytes must not load a path")
         }
         fn read_bytes(
             &self,
             _: crate::entities::file_id::FileId,
             _: &str,
-        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message> {
+        ) -> Result<std::sync::Arc<Vec<u8>>, crate::entities::source_result::Message>
+        {
             panic!("Image bytes must not use a legacy path")
         }
         fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {

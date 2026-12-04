@@ -1,5 +1,5 @@
 # L0 — entities/syntax-node/representation
-Hash do Código: c759d417
+Hash do Código: b178912e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/syntax_node/representation.rs`

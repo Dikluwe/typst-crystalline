@@ -85,10 +85,7 @@ fn figure_caption_to_semantic(
 ) -> SemanticValue {
     let mut fields = vec![
         ("func".into(), SemanticValue::String("caption".into())),
-        (
-            "separator".into(),
-            content_to_semantic(&Content::text(": ")),
-        ),
+        ("separator".into(), content_to_semantic(&Content::text(": "))),
         ("body".into(), content_to_semantic(body)),
     ];
     if let Some(value) = kind {
@@ -107,7 +104,10 @@ fn figure_caption_to_semantic(
 #[cfg(test)]
 mod v16_walk_entry_serialization_tests {
     use super::*;
-    use crate::cli::{EvalFormat, QueryFormat, serialize_eval, serialize_query, serialize_query_with_format};
+    use crate::cli::{
+        serialize_eval, serialize_query, serialize_query_with_format, EvalFormat,
+        QueryFormat,
+    };
     use std::sync::Arc;
     use typst_core::entities::{
         content::{Content, LocatedContent, SourceContent},
@@ -213,7 +213,7 @@ mod v16_walk_entry_serialization_tests {
 #[cfg(test)]
 mod caption_shape_tests {
     use super::*;
-    use crate::cli::{EvalFormat, serialize_eval};
+    use crate::cli::{serialize_eval, EvalFormat};
     #[test]
     fn caption_shape_cli_json_uses_public_name_and_known_payload() {
         use typst_core::entities::content::Content;

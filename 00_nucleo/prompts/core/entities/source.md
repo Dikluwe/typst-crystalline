@@ -1,5 +1,5 @@
 # L0 — In-memory source and syntax tree
-Hash do Código: fc719a97
+Hash do Código: ef494f28
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source.rs`

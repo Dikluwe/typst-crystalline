@@ -10,7 +10,9 @@ use super::*;
 /// a gradient, otherwise the parameter not given or an unexpected argument.
 fn self_arity_diags(args: &Args, names: &[&str]) -> Vec<SourceDiagnostic> {
     match args.items.first() {
-        Some(Value::Gradient(_)) => arity_diags(Span::detached(), args.items.len(), names),
+        Some(Value::Gradient(_)) => {
+            arity_diags(Span::detached(), args.items.len(), names)
+        }
         Some(other) => found_diags(Span::detached(), &["gradient"], other),
         None => missing_arg_diags(Span::detached(), "self"),
     }
@@ -68,7 +70,11 @@ pub(crate) fn native_gradient_sharp(
         return Err(found_diags(Span::detached(), &["integer"], steps));
     };
     if *steps < 2 {
-        return Err(key_diags(Span::detached(), MessageKey::GradientSharpTwoStops, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::GradientSharpTwoStops,
+            vec![],
+        ));
     }
     let smoothness = match args.named.get("smoothness") {
         None => 0.0,
@@ -76,7 +82,11 @@ pub(crate) fn native_gradient_sharp(
         Some(other) => return Err(found_diags(Span::detached(), &["ratio"], other)),
     };
     if !(0.0..=1.0).contains(&smoothness) {
-        return Err(key_diags(Span::detached(), MessageKey::GradientSmoothnessRange, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::GradientSmoothnessRange,
+            vec![],
+        ));
     }
     let n = *steps as usize;
     let colors: Vec<_> = (0..n)

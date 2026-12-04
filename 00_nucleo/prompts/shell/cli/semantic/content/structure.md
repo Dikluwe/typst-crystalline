@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection: structure and layout
-Hash do Código: 2b26e20a
+Hash do Código: 6c84da03
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content/structure.rs`

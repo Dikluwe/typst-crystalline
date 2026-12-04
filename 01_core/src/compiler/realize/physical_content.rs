@@ -385,8 +385,8 @@ pub fn has_reached_physical_content(content: &Content) -> bool {
             }
         }
         Content::Outline(e) => {
-            found |= e.target
-                == crate::entities::elements::outline::OutlineTarget::Headings;
+            found |=
+                e.target == crate::entities::elements::outline::OutlineTarget::Headings;
             if let Some(c) = &e.title {
                 found |= has_reached_physical_content(c);
             }

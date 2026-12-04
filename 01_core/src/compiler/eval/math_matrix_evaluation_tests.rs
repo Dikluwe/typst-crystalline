@@ -256,7 +256,10 @@ fn p1431_bare_rows_arrays_padding_e_invalidos_usam_construtor_comum() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "{source}: {errors:?}"
         );
     }
@@ -312,7 +315,7 @@ fn p1431_avaliacao_ocorre_uma_vez_e_na_ordem_causal() {
         assert_eq!(errors.len(), 1, "retried occurrence: {errors:?}");
         let messages = errors
             .iter()
-            .map(|e| crate::entities::source_result::described(e))
+            .map(crate::entities::source_result::described)
             .collect::<Vec<_>>()
             .join(" | ");
         assert!(messages.contains(expected), "{messages}");
@@ -366,10 +369,7 @@ fn p1431_set_rejeita_named_e_tipos_invalidos() {
         ("#set math.mat(row-gap: 1); $mat()$", "relative length"),
         ("#set math.mat(column-gap: 1); $mat()$", "relative length"),
         ("#set math.mat(align: top); $mat()$", "start"),
-        (
-            "#set math.mat(augment: \"x\"); $mat()$",
-            "dictionary",
-        ),
+        ("#set math.mat(augment: \"x\"); $mat()$", "dictionary"),
         (
             "#set math.mat(column-gap: 1em, column-gap: 2em); $mat()$",
             "DuplicateArgument(column-gap)",
@@ -377,7 +377,10 @@ fn p1431_set_rejeita_named_e_tipos_invalidos() {
     ] {
         let errors = evaluate(source).unwrap_err();
         assert!(
-            errors.iter().any(|error| crate::entities::source_result::described(&error).contains(fragment)),
+            errors
+                .iter()
+                .any(|error| crate::entities::source_result::described(error)
+                    .contains(fragment)),
             "{source}: {errors:?}"
         );
     }

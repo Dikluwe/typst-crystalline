@@ -7,11 +7,13 @@
 //! Cast e construção semântica de `math.frac`.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, found_diag, positional_named_diag, unexpected_named_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::SourceResult;
-use crate::compiler::stdlib::{arity_diags, expected_diag, found_diag, positional_named_diag, unexpected_named_diag};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -46,7 +48,7 @@ pub(crate) fn math_frac_content(args: &Args) -> SourceResult<Content> {
     }
     if let Some((name, _)) = args.named.iter().find(|(name, _)| name.as_str() != "style")
     {
-        return Err(vec![unexpected_named_diag(args.span, &name)]);
+        return Err(vec![unexpected_named_diag(args.span, name)]);
     }
     let [num, den] = args.items.as_slice() else {
         return Err(arity_diags(args.span, args.items.len(), &["num", "denom"]));
@@ -209,7 +211,7 @@ $frac(1,2,style:"horizontal")$"#;
         let error = errors
             .iter()
             .find(|e| {
-                crate::entities::source_result::described(&e)
+                crate::entities::source_result::described(e)
                     == r#"ExpectedFound("vertical"|"skewed"|"horizontal", boolean)"#
             })
             .unwrap_or_else(|| panic!("{errors:?}"));
@@ -224,7 +226,9 @@ $frac(1,2,style:"horizontal")$"#;
         ] {
             let errors = run(text).expect_err("literal duplicate must reject");
             assert!(
-                errors.iter().any(|e| e.described().contains("DuplicateArgument(style)")),
+                errors
+                    .iter()
+                    .any(|e| e.described().contains("DuplicateArgument(style)")),
                 "{errors:?}"
             );
         }

@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection: inline text
-Hash do Código: f4112005
+Hash do Código: 7c3f9356
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content/text.rs`

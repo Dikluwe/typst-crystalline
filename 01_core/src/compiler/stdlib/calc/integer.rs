@@ -43,7 +43,10 @@ fn division_operands(args: &Args) -> SourceResult<DecNumPair> {
     let dividend = DecNum::from_arg(args, 0)?;
     let divisor = DecNum::from_arg(args, 1)?;
     if divisor.is_zero() {
-        return Err(keyed_list(positional_span(args, 1), MessageKey::DivisorMustNotBeZero));
+        return Err(keyed_list(
+            positional_span(args, 1),
+            MessageKey::DivisorMustNotBeZero,
+        ));
     }
     dividend.pair(divisor).ok_or_else(|| decimal_and_float(args.span))
 }
@@ -194,14 +197,26 @@ mod tests {
     #[test]
     fn gcd_and_lcm_report_an_overflowing_result() {
         let too_large = |result: SourceResult<Value>| {
-            assert_eq!(super::super::described(&result.unwrap_err()[0]), "ResultTooLarge");
+            assert_eq!(
+                super::super::described(&result.unwrap_err()[0]),
+                "ResultTooLarge"
+            );
         };
         too_large(call(calc_gcd, vec![Value::Int(i64::MIN), Value::Int(-1)]));
         too_large(call(calc_gcd, vec![Value::Int(i64::MIN), Value::Int(0)]));
         too_large(call(calc_lcm, vec![Value::Int(i64::MIN), Value::Int(1)]));
-        assert_eq!(call(calc_gcd, vec![Value::Int(-12), Value::Int(18)]).unwrap(), Value::Int(6));
-        assert_eq!(call(calc_lcm, vec![Value::Int(-4), Value::Int(6)]).unwrap(), Value::Int(12));
-        assert_eq!(call(calc_lcm, vec![Value::Int(0), Value::Int(0)]).unwrap(), Value::Int(0));
+        assert_eq!(
+            call(calc_gcd, vec![Value::Int(-12), Value::Int(18)]).unwrap(),
+            Value::Int(6)
+        );
+        assert_eq!(
+            call(calc_lcm, vec![Value::Int(-4), Value::Int(6)]).unwrap(),
+            Value::Int(12)
+        );
+        assert_eq!(
+            call(calc_lcm, vec![Value::Int(0), Value::Int(0)]).unwrap(),
+            Value::Int(0)
+        );
     }
 
     #[test]

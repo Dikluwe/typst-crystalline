@@ -1,5 +1,5 @@
 # L0 — compiler/eval/whole_recipe — Selectorless lexical transformations
-Hash do Código: 8faabbcf
+Hash do Código: c9250d79
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/whole_recipe.rs`

@@ -45,12 +45,7 @@ pub fn query_compiled_elements(
         typst_core::compiler::parse::parse_code,
     ) {
         Ok(expression) => expression,
-        Err(errors) => {
-            return (
-                Err(CompiledQueryError::Selector(errors)),
-                warnings,
-            )
-        }
+        Err(errors) => return (Err(CompiledQueryError::Selector(errors)), warnings),
     };
     let (evaluated, _) =
         typst_core::compiler::eval::eval_source_with_features_and_introspector(
@@ -61,16 +56,13 @@ pub fn query_compiled_elements(
         );
     let value = match evaluated {
         Ok(value) => value,
-        Err(errors) => {
-            return (
-                Err(CompiledQueryError::Selector(errors)),
-                warnings,
-            )
-        }
+        Err(errors) => return (Err(CompiledQueryError::Selector(errors)), warnings),
     };
     if matches!(&value, Value::Str(_) | Value::Regex(_)) {
         return (
-            Err(CompiledQueryError::Retrieval(Message::plain(MessageKey::QueryTextNotLocatable))),
+            Err(CompiledQueryError::Retrieval(Message::plain(
+                MessageKey::QueryTextNotLocatable,
+            ))),
             warnings,
         );
     }
@@ -108,9 +100,9 @@ pub fn query_compiled_elements(
             }
             Ok(values)
         }
-        Ok(_) => {
-            Err(CompiledQueryError::Retrieval(Message::plain(MessageKey::QueryResultNotArray)))
-        }
+        Ok(_) => Err(CompiledQueryError::Retrieval(Message::plain(
+            MessageKey::QueryResultNotArray,
+        ))),
         Err(errors) => Err(CompiledQueryError::Evaluation(errors)),
     };
     (result, warnings)

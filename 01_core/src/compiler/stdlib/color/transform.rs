@@ -39,11 +39,7 @@ pub(crate) fn native_color_negate(
             }
             Ok(Value::Color(c.negate(space)))
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self"])),
     }
 }
 
@@ -81,11 +77,7 @@ pub(crate) fn native_color_saturate(
                 .with_hint(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "factor"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "factor"])),
     }
 }
 
@@ -123,11 +115,7 @@ pub(crate) fn native_color_desaturate(
                 .with_hint(Message::new(MessageKey::TryConvertingToRgb, vec![]))]),
             }
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "factor"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "factor"])),
     }
 }
 
@@ -176,9 +164,7 @@ pub(crate) fn native_color_rotate(
             }
             let deg = match angle {
                 Value::Angle(a) => a.to_deg() as f32,
-                other => {
-                    return Err(found_diags(Span::detached(), &["angle"], other))
-                }
+                other => return Err(found_diags(Span::detached(), &["angle"], other)),
             };
             match c.rotate(deg, space) {
                 Some(rot) => Ok(Value::Color(rot)),
@@ -189,11 +175,7 @@ pub(crate) fn native_color_rotate(
                 )),
             }
         }
-        _ => Err(arity_diags(
-            Span::detached(),
-            args.items.len(),
-            &["self", "angle"],
-        )),
+        _ => Err(arity_diags(Span::detached(), args.items.len(), &["self", "angle"])),
     }
 }
 

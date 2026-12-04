@@ -1,5 +1,5 @@
 # Prompt L0 — entities/image_sizer
-Hash do Código: ca997155
+Hash do Código: b83bb089
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/image_sizer.rs`

@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection: figure, caption and outline entry
-Hash do Código: 4c1c086e
+Hash do Código: 61515bba
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content/figure.rs`

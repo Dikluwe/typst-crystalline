@@ -56,16 +56,14 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
     }
     for name in args.named.keys() {
         if !matches!(name.as_str(), "at" | "repeat") {
-            return Err(vec![unexpected_named_diag(args.span, &name.to_string())]);
+            return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
         }
     }
 
     let repeat = match args.named.get("repeat") {
         None | Some(Value::Bool(true)) => true,
         Some(Value::Bool(false)) => false,
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["boolean"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["boolean"], other)]),
     };
     let (trim_start, trim_end) = match args.named.get("at") {
         None | Some(Value::None) => (true, true),
@@ -75,13 +73,15 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
                 (Some(HAlign::Start), None) => (true, false),
                 (Some(HAlign::End), None) => (false, true),
                 _ => {
-                    return Err(key_diags(args.span, MessageKey::ExpectedStartOrEnd, vec![]))
+                    return Err(key_diags(
+                        args.span,
+                        MessageKey::ExpectedStartOrEnd,
+                        vec![],
+                    ))
                 }
             }
         }
-        Some(other) => {
-            return Err(vec![found_diag(args.span, &["alignment"], &other)])
-        }
+        Some(other) => return Err(vec![found_diag(args.span, &["alignment"], other)]),
     };
 
     let Some(pattern) = args.items.first() else {
@@ -94,7 +94,7 @@ pub(super) fn str_trim_dispatch(s: EcoString, args: Args) -> SourceResult<Value>
         return Ok(Value::Str(result.into()));
     };
     let Value::Str(pattern) = pattern else {
-        return Err(vec![found_diag(args.span, &["string", "regex", "none"], &pattern)]);
+        return Err(vec![found_diag(args.span, &["string", "regex", "none"], pattern)]);
     };
     if pattern.is_empty() {
         return Ok(Value::Str(s));
@@ -129,7 +129,11 @@ pub(super) fn str_split(s: EcoString, args: Args) -> SourceResult<Value> {
 pub(super) fn str_repeat(s: EcoString, args: Args) -> SourceResult<Value> {
     let n = expect_one_int(args, "str.repeat()")?;
     if n < 0 {
-        return Err(key_diags(Span::detached(), MessageKey::NumberMustBeAtLeastZero, vec![]));
+        return Err(key_diags(
+            Span::detached(),
+            MessageKey::NumberMustBeAtLeastZero,
+            vec![],
+        ));
     }
     Ok(Value::Str(s.repeat(n as usize)))
 }
@@ -146,7 +150,11 @@ pub(super) fn str_to_unicode(s: EcoString) -> SourceResult<Value> {
     let mut chars = s.chars();
     match (chars.next(), chars.next()) {
         (Some(character), None) => Ok(Value::Int(character as i64)),
-        _ => Err(vec![key_diag(Span::detached(), MessageKey::ExpectedExactlyOneCharacter, vec![])]),
+        _ => Err(vec![key_diag(
+            Span::detached(),
+            MessageKey::ExpectedExactlyOneCharacter,
+            vec![],
+        )]),
     }
 }
 

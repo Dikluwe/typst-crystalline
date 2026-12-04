@@ -23,9 +23,7 @@ pub(in crate::compiler::eval) fn module_field_gate(
         }
         // `std.html` e `format.html` existem internamente em todos os perfis, mas
         // o acesso público é feature-gated.
-        "html"
-            if matches!(target, Value::Module(module) if is_effective_std_module(module) || is_effective_format_module(module)) =>
-        {
+        "html" if matches!(target, Value::Module(module) if is_effective_std_module(module) || is_effective_format_module(module)) => {
             (Feature::Html, "html")
         }
         "bundle" if matches!(target, Value::Module(module) if is_effective_format_module(module)) => {
@@ -91,7 +89,9 @@ pub(in crate::compiler::eval) enum NoScope {
 }
 
 /// The scope of `value`, as `import` reads it.
-pub(in crate::compiler::eval) fn value_scope(value: &Value) -> Result<ValueScope<'_>, NoScope> {
+pub(in crate::compiler::eval) fn value_scope(
+    value: &Value,
+) -> Result<ValueScope<'_>, NoScope> {
     match value {
         Value::Module(module) => Ok(ValueScope::Module(module)),
         Value::Func(func) if is_user_defined_closure(func) => Err(NoScope::UserFunction),
@@ -109,7 +109,9 @@ impl ValueScope<'_> {
             Self::Func(namespace) => namespace.and_then(|scope| scope.get(name)).cloned(),
             Self::Type(ty) => type_scope_names(*ty)
                 .contains(&name)
-                .then(|| eval_value_field_access(Value::Type(*ty), name, Span::detached()).ok())
+                .then(|| {
+                    eval_value_field_access(Value::Type(*ty), name, Span::detached()).ok()
+                })
                 .flatten(),
         }
     }
@@ -126,7 +128,9 @@ impl ValueScope<'_> {
                 .map(|scope| {
                     scope
                         .iter()
-                        .map(|(name, binding)| (name.to_string(), binding.value().clone()))
+                        .map(|(name, binding)| {
+                            (name.to_string(), binding.value().clone())
+                        })
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -144,22 +148,77 @@ impl ValueScope<'_> {
 fn type_scope_names(ty: Type) -> &'static [&'static str] {
     match ty {
         Type::Int => &[
-            "bit-and", "bit-lshift", "bit-not", "bit-or", "bit-rshift", "bit-xor",
-            "from-bytes", "max", "min", "signum", "to-bytes",
+            "bit-and",
+            "bit-lshift",
+            "bit-not",
+            "bit-or",
+            "bit-rshift",
+            "bit-xor",
+            "from-bytes",
+            "max",
+            "min",
+            "signum",
+            "to-bytes",
         ],
         Type::Float => {
             &["from-bytes", "inf", "is-infinite", "is-nan", "nan", "signum", "to-bytes"]
         }
         Type::Str => &[
-            "at", "clusters", "codepoints", "contains", "ends-with", "find", "first",
-            "from-unicode", "last", "len", "match", "matches", "normalize", "position",
-            "replace", "rev", "slice", "split", "starts-with", "to-unicode", "trim",
+            "at",
+            "clusters",
+            "codepoints",
+            "contains",
+            "ends-with",
+            "find",
+            "first",
+            "from-unicode",
+            "last",
+            "len",
+            "match",
+            "matches",
+            "normalize",
+            "position",
+            "replace",
+            "rev",
+            "slice",
+            "split",
+            "starts-with",
+            "to-unicode",
+            "trim",
         ],
         Type::Array => &[
-            "all", "any", "at", "chunks", "contains", "dedup", "enumerate", "filter",
-            "find", "first", "flatten", "fold", "insert", "intersperse", "join", "last",
-            "len", "map", "pop", "position", "product", "push", "range", "reduce",
-            "remove", "rev", "slice", "sorted", "split", "sum", "to-dict", "windows",
+            "all",
+            "any",
+            "at",
+            "chunks",
+            "contains",
+            "dedup",
+            "enumerate",
+            "filter",
+            "find",
+            "first",
+            "flatten",
+            "fold",
+            "insert",
+            "intersperse",
+            "join",
+            "last",
+            "len",
+            "map",
+            "pop",
+            "position",
+            "product",
+            "push",
+            "range",
+            "reduce",
+            "remove",
+            "rev",
+            "slice",
+            "sorted",
+            "split",
+            "sum",
+            "to-dict",
+            "windows",
             "zip",
         ],
         Type::Dictionary => {
@@ -174,11 +233,44 @@ fn type_scope_names(ty: Type) -> &'static [&'static str] {
         Type::Length => &["cm", "inches", "mm", "pt", "to-absolute"],
         Type::Angle => &["deg", "rad"],
         Type::Color => &[
-            "aqua", "black", "blue", "cmyk", "components", "darken", "desaturate",
-            "eastern", "fuchsia", "gray", "green", "hsl", "hsv", "lighten", "lime",
-            "linear-rgb", "luma", "map", "maroon", "mix", "navy", "negate", "oklab",
-            "oklch", "olive", "opacify", "orange", "purple", "red", "rgb", "rotate",
-            "saturate", "silver", "space", "teal", "to-hex", "transparentize", "white",
+            "aqua",
+            "black",
+            "blue",
+            "cmyk",
+            "components",
+            "darken",
+            "desaturate",
+            "eastern",
+            "fuchsia",
+            "gray",
+            "green",
+            "hsl",
+            "hsv",
+            "lighten",
+            "lime",
+            "linear-rgb",
+            "luma",
+            "map",
+            "maroon",
+            "mix",
+            "navy",
+            "negate",
+            "oklab",
+            "oklch",
+            "olive",
+            "opacify",
+            "orange",
+            "purple",
+            "red",
+            "rgb",
+            "rotate",
+            "saturate",
+            "silver",
+            "space",
+            "teal",
+            "to-hex",
+            "transparentize",
+            "white",
             "yellow",
         ],
         Type::Alignment => &[
@@ -187,9 +279,22 @@ fn type_scope_names(ty: Type) -> &'static [&'static str] {
         ],
         Type::Location => &["page", "page-numbering", "position"],
         Type::Gradient => &[
-            "angle", "center", "conic", "focal-center", "focal-radius", "kind", "linear",
-            "radial", "radius", "relative", "repeat", "sample", "samples", "sharp",
-            "space", "stops",
+            "angle",
+            "center",
+            "conic",
+            "focal-center",
+            "focal-radius",
+            "kind",
+            "linear",
+            "radial",
+            "radius",
+            "relative",
+            "repeat",
+            "sample",
+            "samples",
+            "sharp",
+            "space",
+            "stops",
         ],
         Type::Bytes => &["at", "len", "slice"],
         Type::Duration => &["days", "hours", "minutes", "seconds", "weeks"],
@@ -332,11 +437,12 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
                     )));
                 }
                 "lang" => {
-                    let lang = match (engine.styles.lang(), engine.styles.custom("text.lang")) {
-                        (Some(lang), _) => lang.as_str().into(),
-                        (None, Some(Value::Str(s))) => s.clone(),
-                        _ => "en".into(),
-                    };
+                    let lang =
+                        match (engine.styles.lang(), engine.styles.custom("text.lang")) {
+                            (Some(lang), _) => lang.as_str().into(),
+                            (None, Some(Value::Str(s))) => s.clone(),
+                            _ => "en".into(),
+                        };
                     return Ok(Value::Str(lang));
                 }
                 _ => {} // cai no eval_value_field_access normal
@@ -349,7 +455,8 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
         if !ctx.in_context {
             return Err(context_unknown(access.field().span()));
         }
-        let read = crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
+        let read =
+            crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
         if let Some(result) = read {
             return result;
         }
@@ -364,7 +471,11 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
             .features
             .contains(crate::entities::compiler_features::Feature::A11yExtras)
     {
-        return Err(vec![feature_not_enabled(access.field().span(), field, "a11y-extras")]);
+        return Err(vec![feature_not_enabled(
+            access.field().span(),
+            field,
+            "a11y-extras",
+        )]);
     }
 
     // Guardar só a identidade Arc do módulo, para consultar metadata
@@ -550,59 +661,39 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
         // P685 — Field access em valor-tipo
         Value::Type(t) => match (t, field) {
             (Type::Version, _) => crate::compiler::stdlib::version_type_field(field)
-                .ok_or_else(|| {
-                    type_no_field(span, "version", field, false)
-                }),
+                .ok_or_else(|| type_no_field(span, "version", field, false)),
             (Type::Float, _) => crate::compiler::stdlib::float_type_field(field)
-                .ok_or_else(|| {
-                    type_no_field(span, "float", field, false)
-                }),
-            (Type::Int, _) => {
-                crate::compiler::stdlib::int_type_field(field).ok_or_else(|| {
-                    type_no_field(span, "int", field, false)
-                })
+                .ok_or_else(|| type_no_field(span, "float", field, false)),
+            (Type::Int, _) => crate::compiler::stdlib::int_type_field(field)
+                .ok_or_else(|| type_no_field(span, "int", field, false)),
+            (Type::Counter, _) => {
+                crate::compiler::stdlib::counter::counter_type_field(field)
+                    .ok_or_else(|| type_no_field(span, "counter", field, false))
             }
-            (Type::Counter, _) => crate::compiler::stdlib::counter::counter_type_field(
-                field,
-            )
-            .ok_or_else(|| {
-                type_no_field(span, "counter", field, false)
-            }),
-            (Type::Content, _) => content_type_field(field).ok_or_else(|| {
-                type_no_field(span, "content", field, false)
-            }),
+            (Type::Content, _) => content_type_field(field)
+                .ok_or_else(|| type_no_field(span, "content", field, false)),
             (Type::Str, "from-unicode") => {
                 Ok(Value::Func(Func::native("str.from-unicode", native_str_from_unicode)))
             }
             (Type::Array, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Array, field)
-                    .ok_or_else(|| {
-                        type_no_field(span, "array", field, true)
-                    })
+                    .ok_or_else(|| type_no_field(span, "array", field, true))
             }
             (Type::Dictionary, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Dictionary, field)
-                    .ok_or_else(|| {
-                        type_no_field(span, "dictionary", field, false)
-                    })
+                    .ok_or_else(|| type_no_field(span, "dictionary", field, false))
             }
             (Type::Str, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Str, field)
-                    .ok_or_else(|| {
-                        type_no_field(span, "str", field, false)
-                    })
+                    .ok_or_else(|| type_no_field(span, "str", field, false))
             }
             (Type::Bytes, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Bytes, field)
-                    .ok_or_else(|| {
-                        type_no_field(span, "bytes", field, false)
-                    })
+                    .ok_or_else(|| type_no_field(span, "bytes", field, false))
             }
             (Type::Arguments, _) => {
                 crate::compiler::stdlib::collection_type_field(Type::Arguments, field)
-                    .ok_or_else(|| {
-                        type_no_field(span, "arguments", field, false)
-                    })
+                    .ok_or_else(|| type_no_field(span, "arguments", field, false))
             }
             (
                 Type::Direction
@@ -616,25 +707,17 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                 | Type::Location,
                 _,
             ) => crate::compiler::eval::call_dispatch::p1284_type_field(t, field)
-                .ok_or_else(|| {
-                    type_no_field(span, t.name(), field, false)
-                }),
+                .ok_or_else(|| type_no_field(span, t.name(), field, false)),
             (Type::SpotColorant, "tint") => Ok(Value::Func(Func::native(
                 "tint",
                 crate::compiler::stdlib::color::native_spot_tint,
             ))),
             (Type::Color, _) => crate::compiler::stdlib::color_type_field(field)
-                .ok_or_else(|| {
-                    type_no_field(span, "color", field, true)
-                }),
+                .ok_or_else(|| type_no_field(span, "color", field, true)),
             (Type::Gradient, _) => crate::compiler::stdlib::gradient_type_field(field)
-                .ok_or_else(|| {
-                    type_no_field(span, "gradient", field, true)
-                }),
+                .ok_or_else(|| type_no_field(span, "gradient", field, true)),
             (Type::Datetime, _) => crate::compiler::stdlib::datetime_type_field(field)
-                .ok_or_else(|| {
-                    type_no_field(span, "datetime", field, false)
-                }),
+                .ok_or_else(|| type_no_field(span, "datetime", field, false)),
             _ => Err(type_no_field(span, t.name(), field, false)),
         },
         // P679 — Field access em Value::Module
@@ -642,7 +725,10 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             key_diags(
                 span,
                 MessageKey::ModuleNoItem,
-                vec![MessageArg::Name(m.name().to_string()), MessageArg::Name(field.to_string())],
+                vec![
+                    MessageArg::Name(m.name().to_string()),
+                    MessageArg::Name(field.to_string()),
+                ],
             )
         }),
         // P765a — Field access em Value::Symbol
@@ -853,7 +939,12 @@ fn value_no_field(span: Span, owner: &str, field: &str) -> Vec<SourceDiagnostic>
 
 /// `type {ty} does not contain field "{field}"` (or with the field in
 /// backticks, as the vanilla does for some types).
-fn type_no_field(span: Span, ty: &str, field: &str, ticks: bool) -> Vec<SourceDiagnostic> {
+fn type_no_field(
+    span: Span,
+    ty: &str,
+    field: &str,
+    ticks: bool,
+) -> Vec<SourceDiagnostic> {
     let key = if ticks {
         MessageKey::TypeDoesNotContainFieldTicks
     } else {
@@ -868,7 +959,11 @@ fn type_no_field(span: Span, ty: &str, field: &str, ticks: bool) -> Vec<SourceDi
 
 /// `cannot access fields on type {ty}`.
 fn no_fields_on(span: Span, ty: &str) -> Vec<SourceDiagnostic> {
-    key_diags(span, MessageKey::CannotAccessFieldsOnType, vec![MessageArg::Type(ty.to_string())])
+    key_diags(
+        span,
+        MessageKey::CannotAccessFieldsOnType,
+        vec![MessageArg::Type(ty.to_string())],
+    )
 }
 
 fn declared_content_field_access(
@@ -879,7 +974,9 @@ fn declared_content_field_access(
     match content_field(content, field) {
         ContentField::Set(value) => Ok(value),
         ContentField::Unset => Err(field_not_known(span, field, content.elem_name())),
-        ContentField::Undeclared => Err(element_no_field(span, content.elem_name(), field)),
+        ContentField::Undeclared => {
+            Err(element_no_field(span, content.elem_name(), field))
+        }
     }
 }
 
@@ -1026,10 +1123,7 @@ mod smartquote_presence_tests {
         let error =
             eval_value_field_access(Value::Content(omitted.clone()), "double", span)
                 .unwrap_err();
-        assert_eq!(
-            error[0].described(),
-            "FieldNotKnownYet(double, smartquote)"
-        );
+        assert_eq!(error[0].described(), "FieldNotKnownYet(double, smartquote)");
         assert_eq!(error[0].span, span);
         let error =
             eval_value_field_access(Value::Content(omitted), "other", span).unwrap_err();
@@ -1125,7 +1219,10 @@ mod builtin_module_identity_tests {
             let errors = result.expect_err(expression);
             assert_eq!(errors.len(), 1);
             assert_eq!(errors[0].described(), "ContextRequired");
-            assert_eq!(errors[0].described_hints(), ["TryWrappingInContext", "ContextShouldWrapDependents"]);
+            assert_eq!(
+                errors[0].described_hints(),
+                ["TryWrappingInContext", "ContextShouldWrapDependents"]
+            );
             assert!(warnings.is_empty());
         }
     }
@@ -1196,7 +1293,11 @@ mod builtin_module_identity_tests {
                 );
                 let errors = result.expect_err(text);
                 assert_eq!(errors.len(), 1, "{text}: {errors:?}");
-                assert_eq!(errors[0].described(), "FieldFeatureNotEnabled(html, html)", "{text}");
+                assert_eq!(
+                    errors[0].described(),
+                    "FieldFeatureNotEnabled(html, html)",
+                    "{text}"
+                );
                 let start = text.find("html").unwrap();
                 assert_eq!(
                     world.source.span_byte_range(errors[0].span),
@@ -1205,10 +1306,7 @@ mod builtin_module_identity_tests {
                 );
                 assert_eq!(
                     errors[0].described_hints(),
-                    [
-                        "TryEnablingFeature(html)",
-                        "SeeCompilerFeatures"
-                    ]
+                    ["TryEnablingFeature(html)", "SeeCompilerFeatures"]
                 );
                 assert!(errors[0].trace.is_empty());
             }
@@ -1299,14 +1397,44 @@ mod import_sources_package_tests {
     use super::*;
 
     const TYPES: &[Type] = &[
-        Type::None, Type::Auto, Type::Bool, Type::Int, Type::Float, Type::Str,
-        Type::Array, Type::Dictionary, Type::Module, Type::Datetime, Type::Function,
-        Type::Content, Type::Length, Type::Ratio, Type::Relative, Type::Angle,
-        Type::Color, Type::Stroke, Type::Fraction, Type::Alignment, Type::Location,
-        Type::Gradient, Type::Regex, Type::Tiling, Type::Bytes, Type::Decimal,
-        Type::Duration, Type::Version, Type::Selector, Type::Symbol, Type::Arguments,
-        Type::State, Type::Counter, Type::Label, Type::Direction, Type::Path,
-        Type::Type, Type::SpotColorant,
+        Type::None,
+        Type::Auto,
+        Type::Bool,
+        Type::Int,
+        Type::Float,
+        Type::Str,
+        Type::Array,
+        Type::Dictionary,
+        Type::Module,
+        Type::Datetime,
+        Type::Function,
+        Type::Content,
+        Type::Length,
+        Type::Ratio,
+        Type::Relative,
+        Type::Angle,
+        Type::Color,
+        Type::Stroke,
+        Type::Fraction,
+        Type::Alignment,
+        Type::Location,
+        Type::Gradient,
+        Type::Regex,
+        Type::Tiling,
+        Type::Bytes,
+        Type::Decimal,
+        Type::Duration,
+        Type::Version,
+        Type::Selector,
+        Type::Symbol,
+        Type::Arguments,
+        Type::State,
+        Type::Counter,
+        Type::Label,
+        Type::Direction,
+        Type::Path,
+        Type::Type,
+        Type::SpotColorant,
     ];
 
     #[test]
@@ -1316,7 +1444,12 @@ mod import_sources_package_tests {
             for name in type_scope_names(ty) {
                 assert!(scope.get(name).is_some(), "{}.{name}", ty.name());
             }
-            assert_eq!(scope.members().len(), type_scope_names(ty).len(), "{}", ty.name());
+            assert_eq!(
+                scope.members().len(),
+                type_scope_names(ty).len(),
+                "{}",
+                ty.name()
+            );
             assert!(scope.get("construct").is_none());
         }
     }
@@ -1324,7 +1457,10 @@ mod import_sources_package_tests {
     #[test]
     fn only_modules_functions_and_types_are_scoped() {
         assert!(matches!(value_scope(&Value::Int(1)), Err(NoScope::NotScoped)));
-        assert!(matches!(value_scope(&Value::Type(Type::Array)), Ok(ValueScope::Type(Type::Array))));
+        assert!(matches!(
+            value_scope(&Value::Type(Type::Array)),
+            Ok(ValueScope::Type(Type::Array))
+        ));
     }
 }
 
@@ -1354,31 +1490,46 @@ pub(in crate::compiler::eval) fn get_rule_callee_error(
     use crate::entities::ast::AstNode;
     let field = access.field().as_str();
     let element = match (target, field) {
-        (Value::Func(function), "size" | "lang") if function.name() == Some("text") => "text",
+        (Value::Func(function), "size" | "lang") if function.name() == Some("text") => {
+            "text"
+        }
         _ => get_rule_element(target, field)?,
     };
     if !ctx.in_context {
         return Some(context_unknown(access.field().span()));
     }
-    let value = crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
+    let value =
+        crate::compiler::eval::rules::set_schema::get(element, field, ctx, engine);
     let full_text = access.to_untyped().clone().into_text();
     let function = matches!(value, Some(Ok(Value::Func(_))));
     let hint = if function && math {
-        Message::new(MessageKey::TryCallStoredFunctionMath, vec![MessageArg::Text(full_text.to_string())])
+        Message::new(
+            MessageKey::TryCallStoredFunctionMath,
+            vec![MessageArg::Text(full_text.to_string())],
+        )
     } else if function {
-        Message::new(MessageKey::TryCallStoredFunction, vec![MessageArg::Text(full_text.to_string())])
+        Message::new(
+            MessageKey::TryCallStoredFunction,
+            vec![MessageArg::Text(full_text.to_string())],
+        )
     } else if math {
         Message::new(MessageKey::TryAddSpaceBeforeParens, vec![])
     } else {
         Message::new(
             MessageKey::TryAccessFieldRemovingArguments,
-            vec![MessageArg::Name(field.to_string()), MessageArg::Text(full_text.to_string())],
+            vec![
+                MessageArg::Name(field.to_string()),
+                MessageArg::Text(full_text.to_string()),
+            ],
         )
     };
     Some(vec![key_diag(
         access.span(),
         MessageKey::NotValidMethodForType,
-        vec![MessageArg::Name(field.to_string()), MessageArg::Name("function".to_string())],
+        vec![
+            MessageArg::Name(field.to_string()),
+            MessageArg::Name("function".to_string()),
+        ],
     )
     .with_hint(hint)])
 }

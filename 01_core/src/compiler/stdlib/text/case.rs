@@ -11,7 +11,9 @@
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::expect_no_named;
-use crate::compiler::stdlib::{arity_diags, found_diags, key_diags, unexpected_named_diags};
+use crate::compiler::stdlib::{
+    arity_diags, found_diags, key_diags, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::source_result::{MessageKey, SourceResult};
@@ -84,15 +86,11 @@ pub fn native_replace(
 
     let pattern = match &args.items[1] {
         Value::Str(s) => s.to_string(),
-        other => {
-            return Err(found_diags(Span::detached(), &["string"], other))
-        }
+        other => return Err(found_diags(Span::detached(), &["string"], other)),
     };
     let replacement = match &args.items[2] {
         Value::Str(s) => s.to_string(),
-        other => {
-            return Err(found_diags(Span::detached(), &["string"], other))
-        }
+        other => return Err(found_diags(Span::detached(), &["string"], other)),
     };
 
     // Bloquear padrão vazio: replacen("", ...) entra em ciclo infinito.

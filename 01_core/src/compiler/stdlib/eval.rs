@@ -14,15 +14,15 @@ use comemo::TrackedMut;
 use crate::compiler::eval::{eval_expr, eval_markup, EvalContext};
 use crate::compiler::parse::parse_anchored;
 use crate::compiler::scopes::Scopes;
+use crate::compiler::stdlib::{
+    expected_diag, found_diag, found_diags, missing_arg_diags, unexpected_arg_diags,
+    unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::compiler::stdlib::{
-    expected_diag, found_diag, found_diags, missing_arg_diags,
-    unexpected_arg_diags, unexpected_named_diags,
-};
 use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::syntax_mode::SyntaxMode;
 use crate::entities::syntax_node::SyntaxNode;
@@ -77,35 +77,23 @@ pub fn native_eval(
                         "markup" => SyntaxMode::Markup,
                         "math" => SyntaxMode::Math,
                         "code" => SyntaxMode::Code,
-                        _ => {
-                            return Err(vec![expected_diag(args.span, MODES)])
-                        }
+                        _ => return Err(vec![expected_diag(args.span, MODES)]),
                     },
-                    other => {
-                        return Err(vec![found_diag(args.span, MODES, other)])
-                    }
+                    other => return Err(vec![found_diag(args.span, MODES, other)]),
                 };
             }
             "scope" => match value {
                 Value::Dict(d) => extra_scope = Some(d),
-                other => {
-                    return Err(vec![found_diag(args.span, &["dictionary"], other)])
-                }
+                other => return Err(vec![found_diag(args.span, &["dictionary"], other)]),
             },
-            other => {
-                return Err(unexpected_named_diags(args.span, other))
-            }
+            other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
     let source = match args.items.as_slice() {
-        [] => {
-            return Err(missing_arg_diags(args.span, "source"))
-        }
+        [] => return Err(missing_arg_diags(args.span, "source")),
         [Value::Str(s)] => s.clone(),
-        [other] => {
-            return Err(found_diags(args.span, &["string"], other))
-        }
+        [other] => return Err(found_diags(args.span, &["string"], other)),
         _ => return Err(unexpected_arg_diags(args.span)),
     };
 

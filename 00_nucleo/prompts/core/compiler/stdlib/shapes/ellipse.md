@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/ellipse
-Hash do Código: d82506eb
+Hash do Código: c92b52ac
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/shapes/optional-stroke.toml sha256:016cad80570d8133fcb275e6e0f693e088dc921e4d6d907a51888898ae8b00ce

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/counter
-Hash do Código: d7f2878d
+Hash do Código: d978b84d
 
 ## Ownership and evidence
 

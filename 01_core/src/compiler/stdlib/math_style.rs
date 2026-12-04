@@ -11,11 +11,11 @@
 //! específicos. Composição (inner-wins no mesmo eixo; eixos ortogonais
 //! preservados) resolvida em `MathLayouter` (P311b.4/P1291).
 
+use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
     found_diags, missing_arg_diags, positional_named_diag, unexpected_arg_diags,
     unexpected_named_diag,
 };
-use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
@@ -89,16 +89,12 @@ fn wrap_math_style(
         // `MathMatrix`), não para `Content::Text` — ver nota em
         // `00_nucleo/prompts/core/compiler/stdlib/math_style.md`.
         Some(Value::Str(s)) => Content::MathText(s.as_str().into()),
-        Some(other) => {
-            return Err(found_diags(diagnostic_span, &["content"], other))
-        }
+        Some(other) => return Err(found_diags(diagnostic_span, &["content"], other)),
         // **P811** — paridade vanilla medida (`$ frak() $` →
         // `error: missing argument: body`). Antes: `Content::Empty`
         // silencioso — uma equação vazia chegava ao export e produzia um
         // PDF inválido (kid inexistente no /Pages).
-        None => {
-            return Err(missing_arg_diags(diagnostic_span, "body"))
-        }
+        None => return Err(missing_arg_diags(diagnostic_span, "body")),
     };
     Ok(Value::Content(Content::math_styled(kind, bold, italic, body, cramped)))
 }

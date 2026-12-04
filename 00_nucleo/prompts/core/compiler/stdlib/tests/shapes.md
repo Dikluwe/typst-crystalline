@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/shapes
-Hash do Código: 70552957
+Hash do Código: 153b519d
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/shapes.rs`

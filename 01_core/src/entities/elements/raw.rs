@@ -12,7 +12,9 @@ use ecow::EcoString;
 
 use crate::entities::content::Content;
 use crate::entities::elements::Element;
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult};
+use crate::entities::source_result::{
+    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -107,7 +109,10 @@ impl RawLineElem {
             )
         };
         if let Some(name) = PARAMETERS.get(values.len()) {
-            return error(MessageKey::MissingArgument, vec![MessageArg::Name(name.to_string())]);
+            return error(
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name(name.to_string())],
+            );
         }
         if values.len() > PARAMETERS.len() {
             return error(MessageKey::UnexpectedArgument, vec![]);
@@ -177,7 +182,8 @@ mod tests {
     use super::*;
 
     fn ex() -> RawElem {
-        RawElem { options: Default::default(),
+        RawElem {
+            options: Default::default(),
             text: "let x = 1".into(),
             lang: Some("rust".into()),
             block: true,
@@ -201,7 +207,8 @@ mod tests {
     #[test]
     fn raw_presence_maps_preserve_known_none_and_false() {
         for set_fields in [0, RAW_SET_BLOCK, RAW_SET_LANG, RAW_SET_BLOCK | RAW_SET_LANG] {
-            let raw = RawElem { options: Default::default(),
+            let raw = RawElem {
+                options: Default::default(),
                 text: "x".into(),
                 lang: None,
                 block: false,

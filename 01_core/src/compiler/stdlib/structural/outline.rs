@@ -11,6 +11,10 @@
 //! de atribuição da ferramenta). Fronteira nova medida no L0 deste nó.
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::{
+    context_required_diags, found_diag, key_diag, message_diags, missing_arg_diag,
+    unexpected_arg_diag,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::elements::outline::OutlineElem;
@@ -20,7 +24,6 @@ use crate::entities::introspector::Introspector;
 use crate::entities::numbering::Numbering;
 use crate::entities::sides::Sides;
 use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
-use crate::compiler::stdlib::{context_required_diags, found_diag, key_diag, message_diags, missing_arg_diag, unexpected_arg_diag};
 use crate::entities::span::Span;
 use crate::entities::style::Styles;
 use crate::entities::value::Value;
@@ -104,7 +107,11 @@ pub fn native_outline_entry_body(
         Value::Content(content) => content,
         Value::LocatedContent(content, _) => content.content(),
         _ => {
-            return Err(vec![key_diag(args.span, MessageKey::ExpectedOutlineEntry, vec![])])
+            return Err(vec![key_diag(
+                args.span,
+                MessageKey::ExpectedOutlineEntry,
+                vec![],
+            )])
         }
     };
     let Content::OutlineEntry(entry) = content else {
@@ -129,7 +136,11 @@ fn outline_entry_receiver(
         Value::Content(content) => content,
         Value::LocatedContent(content, _) => content.content(),
         _ => {
-            return Err(vec![key_diag(args.span, MessageKey::ExpectedOutlineEntry, vec![])])
+            return Err(vec![key_diag(
+                args.span,
+                MessageKey::ExpectedOutlineEntry,
+                vec![],
+            )])
         }
     };
     let Content::OutlineEntry(entry) = content else {
@@ -211,9 +222,7 @@ pub fn native_outline_entry_inner(
     engine: &mut crate::entities::engine::Engine<'_>,
 ) -> SourceResult<Value> {
     let entry = outline_entry_receiver(args)?;
-    let body = entry
-        .body()
-        .map_err(|message| message_diags(args.span, message))?;
+    let body = entry.body().map_err(|message| message_diags(args.span, message))?;
     let page = match native_outline_entry_page(
         ctx,
         args,
@@ -390,9 +399,7 @@ pub fn native_outline_entry_indented(
         .expect("inner content is never none");
     let gap = match args.named.get("gap") {
         Some(Value::Length(length)) => *length,
-        Some(value) => {
-            return Err(vec![found_diag(args.span, &["length"], value)])
-        }
+        Some(value) => return Err(vec![found_diag(args.span, &["length"], value)]),
         None => crate::entities::layout_types::Length::em(0.5),
     };
     if !ctx.in_context {
@@ -549,7 +556,9 @@ pub fn native_outline(
         Value::Content(c) => Ok(Some(c.clone())),
         Value::Str(s) => Ok(Some(Content::text(s.as_str()))),
         Value::None => Ok(None),
-        other => Err(vec![found_diag(Span::detached(), &["content", "none", "auto"], other)]),
+        other => {
+            Err(vec![found_diag(Span::detached(), &["content", "none", "auto"], other)])
+        }
     });
 
     let title_positional = if args.items.is_empty() {
@@ -579,7 +588,11 @@ pub fn native_outline(
         Some(Value::Int(n)) => {
             let d = *n as usize;
             if d == 0 {
-                return Err(vec![key_diag(Span::detached(), MessageKey::NumberMustBePositive, vec![])]);
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    MessageKey::NumberMustBePositive,
+                    vec![],
+                )]);
             }
             d
         }
@@ -596,7 +609,11 @@ pub fn native_outline(
         Some(Value::Func(f)) => OutlineIndent::Function(f.clone()),
         Some(Value::Auto) | Some(Value::None) | None => OutlineIndent::Auto,
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["relative length", "function", "auto"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["relative length", "function", "auto"],
+                other,
+            )])
         }
     };
 
@@ -604,9 +621,15 @@ pub fn native_outline(
     let target = match args.named.get("target") {
         Some(Value::Str(s)) => match s.as_str() {
             "headings" | "heading" => OutlineTarget::Headings,
-            "figures"  | "figure"  => OutlineTarget::Figures,
-            "tables"   | "table"   => OutlineTarget::Tables,
-            _ => return Err(vec![key_diag(Span::detached(), MessageKey::TextNotLocatable, vec![])]),
+            "figures" | "figure" => OutlineTarget::Figures,
+            "tables" | "table" => OutlineTarget::Tables,
+            _ => {
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    MessageKey::TextNotLocatable,
+                    vec![],
+                )])
+            }
         },
         Some(Value::None) | None => OutlineTarget::Headings,
         Some(other) => outline_target(other).ok_or_else(|| {
@@ -623,7 +646,8 @@ pub fn native_outline(
     )
     .with_indent_presence(args.named.contains_key("indent"));
     // A positional title is a given title too.
-    outline.given = crate::compiler::stdlib::layout_given("outline", args) | u8::from(title_set);
+    outline.given =
+        crate::compiler::stdlib::layout_given("outline", args) | u8::from(title_set);
     Ok(Value::Content(Content::Outline(std::sync::Arc::new(outline))))
 }
 
@@ -668,7 +692,10 @@ fn outline_target(value: &Value) -> Option<OutlineTarget> {
         if field != "kind" {
             return None;
         }
-        (matches!(base.as_ref(), Selector::Kind(ElementKind::Figure)), value.as_ref().clone())
+        (
+            matches!(base.as_ref(), Selector::Kind(ElementKind::Figure)),
+            value.as_ref().clone(),
+        )
     } else {
         return None;
     };
@@ -697,7 +724,11 @@ pub fn native_lof(
         Some(Value::Str(s)) => Some(Content::text(s.as_str())),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["content", "none", "auto"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["content", "none", "auto"],
+                other,
+            )])
         }
     };
     Ok(Value::Content(Content::lof(title)))
@@ -716,7 +747,11 @@ pub fn native_lot(
         Some(Value::Str(s)) => Some(Content::text(s.as_str())),
         Some(Value::None) | None => None,
         Some(other) => {
-            return Err(vec![found_diag(Span::detached(), &["content", "none", "auto"], other)])
+            return Err(vec![found_diag(
+                Span::detached(),
+                &["content", "none", "auto"],
+                other,
+            )])
         }
     };
     Ok(Value::Content(Content::lot(title)))
@@ -1013,12 +1048,16 @@ mod batch_f_tests {
         }
         for key in [None, Some(Value::None), Some(Value::Str("1".into()))] {
             assert_eq!(
-                crate::entities::source_result::described(&invoke_indent(Some(Value::Auto), key, true).unwrap_err()[0]),
+                crate::entities::source_result::described(
+                    &invoke_indent(Some(Value::Auto), key, true).unwrap_err()[0]
+                ),
                 "MustBeInOutline"
             );
         }
         assert_eq!(
-            crate::entities::source_result::described(&invoke_indent(None, None, false).unwrap_err()[0]),
+            crate::entities::source_result::described(
+                &invoke_indent(None, None, false).unwrap_err()[0]
+            ),
             "ContextRequired"
         );
     }

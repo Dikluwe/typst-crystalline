@@ -1,5 +1,5 @@
 # L0 — infra/system-world/paths
-Hash do Código: e513a792
+Hash do Código: 53ba14d9
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/world/paths.rs`

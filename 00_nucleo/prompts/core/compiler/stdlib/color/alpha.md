@@ -1,5 +1,5 @@
 # L0 — stdlib/color/alpha
-Hash do Código: ef91eacd
+Hash do Código: 84058d12
 
 ## Ownership and evidence
 

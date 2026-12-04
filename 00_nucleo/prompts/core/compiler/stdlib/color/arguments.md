@@ -1,5 +1,5 @@
 # L0 — stdlib/color/arguments
-Hash do Código: 90960b25
+Hash do Código: 48151bb8
 
 ## Ownership and evidence
 
