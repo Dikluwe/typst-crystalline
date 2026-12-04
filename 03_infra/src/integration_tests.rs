@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash 5052393c
+//! @prompt-hash a6266afb
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -4716,7 +4716,7 @@ mod integration {
     ) -> Result<String, Vec<typst_core::entities::source_result::SourceDiagnostic>> {
         let (world, _dir) = world_from_str(source_text);
         let source = world.source(world.main()).unwrap();
-        crate::pipeline::compile_to_html_string_with_features(&world, &source, features).0
+        crate::pipeline::compile_to_html_string_with_features_and_serialization(&world, &source, features, crate::export::HtmlSerializationMode::Crystalline).0
     }
 
     #[test]

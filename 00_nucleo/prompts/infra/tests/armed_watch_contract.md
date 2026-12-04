@@ -1,5 +1,5 @@
 # L0 — External armed watch capability tests
-Hash do Código: da52c41f
+Hash do Código: dea6a41c
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/armed_watch_contract.rs`
@@ -115,3 +115,9 @@ controls, and no probe result is claimed by the specification.
 The pinned public inherent surface of `ArmedWatch` adds `publish_files` and `abandon_files`.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/png-pages-package-2026-11-26.pt-BR.md`.
+
+## Removal of unused production code (L3 package A)
+
+`wait_for_change` was removed from `03_infra/src/watch.rs` (owner `infra/watch.md`). The `legacy_fn` function-pointer check in the public-surface test was dropped with it; every other signature check is unchanged.
+
+Approved on 2026-12-03 (“Aprovo A”).

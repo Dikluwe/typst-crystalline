@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/watch_snapshot_contract.md
-//! @prompt-hash 76f115cd
+//! @prompt-hash f0bacf70
 //! @layer L3
 //! @updated 2026-09-02
 //!
@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use typst_infra::watch::{
-    snapshot, wait_for_change, wait_for_change_since, WatchSnapshot,
+    snapshot, wait_for_change_since, WatchSnapshot,
 };
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
@@ -107,35 +107,34 @@ fn snapshot_anterior_detecta_remocao_sem_recaptura() {
 }
 
 #[test]
-fn snapshot_e_api_legada_preservam_assinaturas_publicas() {
+fn snapshot_e_wait_since_preservam_assinaturas_publicas() {
     let capture: fn(&[PathBuf]) -> WatchSnapshot = snapshot;
     let wait_since: fn(WatchSnapshot, Duration) = wait_for_change_since;
-    let legacy: fn(&[PathBuf], Duration) = wait_for_change;
 
     let token = capture(&[]);
     let transported: WatchSnapshot = token;
-    let _ = (wait_since, legacy, transported);
+    let _ = (wait_since, transported);
 }
 
 #[cfg(target_os = "linux")]
 #[test]
-fn wait_for_change_legado_permanece_funcional_sem_race_de_prontidao() {
+fn wait_for_change_since_retorna_com_pseudo_ficheiro_mutavel_sem_race_de_prontidao() {
     let changing = PathBuf::from("/proc/sys/kernel/random/uuid");
     assert!(changing.exists(), "pseudo-ficheiro UUID ausente");
     let (returned_tx, returned_rx) = mpsc::channel();
     let waiter = thread::spawn(move || {
-        wait_for_change(&[changing], Duration::from_millis(5));
+        wait_for_change_since(snapshot(&[changing]), Duration::from_millis(5));
         returned_tx
             .send(())
-            .expect("receptor do teste legado deve permanecer vivo");
+            .expect("receptor do teste deve permanecer vivo");
     });
 
     returned_rx
         .recv_timeout(Duration::from_secs(2))
-        .unwrap_or_else(|error| panic!("wait_for_change legado não retornou: {error}"));
+        .unwrap_or_else(|error| panic!("wait_for_change_since não retornou: {error}"));
     waiter
         .join()
-        .expect("thread de wait_for_change legado não deve entrar em panic");
+        .expect("thread de wait_for_change_since não deve entrar em panic");
 }
 
 fn command_version(program: impl AsRef<std::ffi::OsStr>) -> String {

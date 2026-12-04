@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/pdf
-Hash do Código: d00d31e5
+Hash do Código: 87c553d0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/format-option-precedence.toml sha256:9c4f3ce07c56762e4c588a0f223c3ea1e7e50d6c00f83ff457fad766b0cea3cf
@@ -19,11 +19,11 @@ Pinned Tekt dependencies (canonical linter metadata):
 
 ## Current evidence
 
-- `03_infra/src/pipeline/pdf.rs:180` — `resolve_pdf_pages_and_tags`.
-- `03_infra/src/pipeline/pdf.rs:243` — `resolve_pdf_pages_tags_and_standards`.
-- `03_infra/src/pipeline/pdf.rs:288` — `require_ua1_document_title`.
-- `03_infra/src/pipeline/pdf.rs:308` — `require_ua1_image_alt`.
-- `03_infra/src/pipeline/pdf.rs:351` — `compile_to_pdf_bytes_impl`.
+- `03_infra/src/pipeline/pdf.rs:159` — `resolve_pdf_pages_and_tags`.
+- `03_infra/src/pipeline/pdf.rs:222` — `resolve_pdf_pages_tags_and_standards`.
+- `03_infra/src/pipeline/pdf.rs:268` — `require_ua1_document_title`.
+- `03_infra/src/pipeline/pdf.rs:288` — `require_ua1_image_alt`.
+- `03_infra/src/pipeline/pdf.rs:377` — `compile_to_pdf_bytes_impl`.
 
 These are local source anchors, not a new upstream parity measurement.
 Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pipeline/pdf.rs`.
@@ -247,3 +247,9 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The PDF diagnostics are keyed messages (vanilla text): `CannotEnableTaggedPdfWithPageRange`, `PageRangeDisablesPdfTagging` and its hints, `CannotDisableTaggingForStandard`, `PagesImplyTaggedFalse`, `PdfUa1MissingDocumentTitle`, `PdfUa1MissingAltText` and `AttachedFileTwice`. The check that the tagging warning came from the page range compares the key `PageRangeDisablesPdfTagging`, not the text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `compile_to_pdf_bytes_with_timings` had no caller in L1–L4 or in any test; it only passed `full_error = false` to `compile_to_pdf_bytes_with_timings_full_error`. It was removed, together with its `pipeline` facade re-export. The standalone lab program `lab/vanilla-font-retention` now calls `compile_to_pdf_bytes_with_timings_full_error` with `false`.
+
+Approved on 2026-12-03 (“Aprovo A”).

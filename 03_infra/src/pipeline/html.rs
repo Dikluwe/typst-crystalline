@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/html.md
-//! @prompt-hash a00d8c46
+//! @prompt-hash d4ac7afe
 //! @layer L3
 //! @updated 2026-10-05
 //!
@@ -8,32 +8,6 @@
 
 use typst_core::entities::source_result::{Message, MessageArg, MessageKey};
 use super::*;
-
-/// Pipeline semântico HTML, sem layout paginado.
-pub fn compile_to_html_string(
-    world: &dyn World,
-    source: &Source,
-) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>) {
-    compile_to_html_string_with_features_and_serialization(
-        world,
-        source,
-        typst_core::entities::compiler_features::Features::default(),
-        crate::export::HtmlSerializationMode::Crystalline,
-    )
-}
-
-pub fn compile_to_html_string_with_features(
-    world: &dyn World,
-    source: &Source,
-    features: typst_core::entities::compiler_features::Features,
-) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>) {
-    compile_to_html_string_with_features_and_serialization(
-        world,
-        source,
-        features,
-        crate::export::HtmlSerializationMode::Crystalline,
-    )
-}
 
 pub fn compile_to_html_string_with_features_and_serialization(
     world: &dyn World,
@@ -43,22 +17,6 @@ pub fn compile_to_html_string_with_features_and_serialization(
 ) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>) {
     compile_to_html_string_with_features_and_serialization_and_pretty_override(
         world, source, features, mode, None,
-    )
-}
-
-pub fn compile_to_html_string_with_features_and_serialization_and_pretty(
-    world: &dyn World,
-    source: &Source,
-    features: typst_core::entities::compiler_features::Features,
-    mode: crate::export::HtmlSerializationMode,
-    pretty: bool,
-) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>) {
-    compile_to_html_string_with_features_and_serialization_and_pretty_override(
-        world,
-        source,
-        features,
-        mode,
-        Some(pretty),
     )
 }
 

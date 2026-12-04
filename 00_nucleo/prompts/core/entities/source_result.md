@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 108e0085
+Hash do Código: 92062531
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -103,3 +103,7 @@ Batch `finalE` (2026-12-02), External audit: Batch `finalE` adds `MessageArg::Jo
 `message_keys!` lists key names only: no doc comment holds an English template or a `Crystalline-only:` line. The English text of each key lives only in `02_shell/locales/en.json`, and the origin of each key that is not vanilla text lives in its `origin` object (`{"kind": "crystalline-only" | "crystalline-improvement", "reason": "..."}`). The key name is the link: the L2 tests of `00_nucleo/prompts/shell/catalog.md` assert that `MessageKey::ALL` equals the catalog key sets and that every `origin` key exists, and `python3 lab/tools/contracts/message_key.py <Key|substring>` prints a key's text, arity, origin and use sites. An improvement over the vanilla text (ADR-0133 section 2a) is recorded with kind `crystalline-improvement`.
 
 Approved on 2026-12-03 (“Retire os comentários do código. Deve ter jeito melhor de lincar.”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Orphan keys (L3 package A)
+
+The keys `QueryResultNotLocatable`, `InvalidSelectorEmpty`, `InvalidSelectorEmptyLabel`, `InvalidSelectorComplex`, `InvalidSelectorUnknownKind` and `GraphAcquisitionFailed` lost their last producer and are removed. The gate `lab/tools/ci/check_message_keys.py` now also fails when a declared key has no producer in non-test code of L1–L4. Approved on 2026-12-03 (“Aprovo A”).

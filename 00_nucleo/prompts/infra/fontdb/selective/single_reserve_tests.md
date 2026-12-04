@@ -1,5 +1,5 @@
 # L0 — Projected-font buffer semantic regressions
-Hash do Código: 93aeee6d
+Hash do Código: 031026e4
 
 **Layer:** L3 (tests only)
 **Exclusive consumer:** `03_infra/src/fontdb/selective/single_reserve_tests.rs`
@@ -33,3 +33,9 @@ fits but its full declaration does not, for both v2 and v3.
 
 The facade/extractor/pairing implementations remain owned by their existing
 prompts. These tests own no productive algorithm or cross-file contract.
+
+## Removal of unused production code (L3 package A)
+
+`declined_selective_post_keeps_parent_fallback_face_and_exact_coverage` no longer calls the removed `load_fonts_from_dir`; it loads its directory into a `fontdb::Database` and calls `crate::fontdb::catalog_from_database` with the same assertions (owner `infra/fontdb.md`).
+
+Approved on 2026-12-03 (“Aprovo A”).

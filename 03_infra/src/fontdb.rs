@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/fontdb.md
-//! @prompt-hash a6bea576
+//! @prompt-hash e3025ba4
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -9,8 +9,6 @@
 
 pub(crate) mod generation;
 mod selective;
-
-use std::path::Path;
 
 use typst_core::entities::font_book::FontBook;
 
@@ -62,7 +60,7 @@ pub fn load_system_fonts() -> (Vec<FontSlot>, FontBook) {
     catalog_from_database(&db)
 }
 
-pub(crate) fn catalog_from_database(db: &fontdb::Database) -> (Vec<FontSlot>, FontBook) {
+pub fn catalog_from_database(db: &fontdb::Database) -> (Vec<FontSlot>, FontBook) {
     let mut slots = Vec::new();
     let mut book = FontBook::new();
     for face in db.faces() {
@@ -95,40 +93,15 @@ pub(crate) fn catalog_from_database(db: &fontdb::Database) -> (Vec<FontSlot>, Fo
     (slots, book)
 }
 
-/// Mesmo que `load_system_fonts`, mas limitado a um directório específico.
-///
-/// Útil para testes determinísticos e para ambientes onde `load_system_fonts`
-/// não é reprodutível.
-pub fn load_fonts_from_dir<P: AsRef<Path>>(dir: P) -> (Vec<FontSlot>, FontBook) {
-    let mut db = fontdb::Database::new();
-    db.load_fonts_dir(dir.as_ref());
-
-    let mut slots = Vec::new();
-    let mut book = FontBook::new();
-    for face in db.faces() {
-        let (path, index) = match &face.source {
-            fontdb::Source::File(path) | fontdb::Source::SharedFile(path, _) => {
-                (path.clone(), face.index)
-            }
-            fontdb::Source::Binary(_) => continue,
-        };
-
-        let info = acquire_info(&db, face.id);
-
-        // P839 — slot e entrada no book são inseridos juntos (índices
-        // alinhados); faces sem info extraível são descartadas de ambos.
-        if let Some(info) = info {
-            slots.push(FontSlot::new(path, index));
-            book.push(info);
-        }
-    }
-
-    (slots, book)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn catalog_of_dir(dir: &std::path::Path) -> (Vec<FontSlot>, FontBook) {
+        let mut db = fontdb::Database::new();
+        db.load_fonts_dir(dir);
+        catalog_from_database(&db)
+    }
 
     #[test]
     fn load_system_fonts_nao_panic() {
@@ -139,7 +112,7 @@ mod tests {
     }
 
     #[test]
-    fn load_fonts_from_dir_vazio() {
+    fn catalog_of_dir_vazio() {
         let dir = std::env::temp_dir().join(format!(
             "typst-fontdb-empty-{}",
             std::time::SystemTime::now()
@@ -148,7 +121,7 @@ mod tests {
                 .unwrap_or(0)
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        let (slots, book) = load_fonts_from_dir(&dir);
+        let (slots, book) = catalog_of_dir(&dir);
         assert!(slots.is_empty());
         assert!(book.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -164,7 +137,7 @@ mod tests {
     }
 
     #[test]
-    fn load_fonts_from_dir_ignora_nao_fontes() {
+    fn catalog_of_dir_ignora_nao_fontes() {
         let dir = std::env::temp_dir().join(format!(
             "typst-fontdb-nonfont-{}",
             std::time::SystemTime::now()
@@ -174,7 +147,7 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("readme.txt"), b"not a font").unwrap();
-        let (slots, book) = load_fonts_from_dir(&dir);
+        let (slots, book) = catalog_of_dir(&dir);
         assert!(slots.is_empty());
         assert!(book.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -203,7 +176,7 @@ mod tests {
             .unwrap();
         }
 
-        let (slots, book) = load_fonts_from_dir(&dir);
+        let (slots, book) = catalog_of_dir(&dir);
         // Nota de medição (P839): o fontdb 0.21 já exclui ele próprio a
         // `p839-noname.ttf` (`Database::faces()` reporta 1 face para este
         // dir) — o teste guarda o invariante estrutural do emparelhamento;
@@ -241,7 +214,7 @@ mod tests {
             acquire_info(&db, face.id),
             db.with_face_data(face.id, font_info_with_coverage).flatten()
         );
-        let (slots, book) = load_fonts_from_dir(&dir);
+        let (slots, book) = catalog_of_dir(&dir);
         assert_eq!(slots.len(), 1);
         assert_eq!(book.len(), 1);
         assert!(book.infos().first().unwrap().coverage.contains('A' as u32));

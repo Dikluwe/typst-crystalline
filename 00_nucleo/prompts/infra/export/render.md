@@ -1,5 +1,5 @@
 # L0 — infra/export/render
-Hash do Código: d503a377
+Hash do Código: 9f595760
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/raster-decode.toml sha256:2f0f61bd281ffb77a1c9b62a8b40733e248ef55dff4bf2b81104c3c0d6ce5d0f
@@ -61,9 +61,7 @@ Link and Semantic are visually transparent containers: recurse without painting
 target, kind, placement or alt. No PDF tagged structure or accessible text layer
 is produced by raster.
 
-render_document_to_png uses the existing fontless per-page route, stacks successfully
-decoded pages vertically with the rounded gap and white composite canvas, and keeps
-its 1x1 allocation fallback for an empty/invalid composite. Encode straight RGBA from the premultiplied canvas, preserving alpha and existing
+Encode straight RGBA from the premultiplied canvas, preserving alpha and existing
 encoding failure behavior; do not claim compressed PNG bytes as language parity.
 
 ## Verification
@@ -116,7 +114,6 @@ Private State carries Option<&Mask> with transform; mask is recursion-local/canv
 
 At this mask slice declarative Paint/native tiling was intentionally unchanged; the later approved native/gradient contracts below supersede only that limitation. Internal parity adds no public API/flag/default/phase. L0 first/RED→GREEN: actual clip visibility/composition/isolation/fill-rule/stroke/alpha pixels with fixed local fonts; explicit-resolution bilateral CLI PNG/SVG, infra/build/doc/fmt/lineage/inventory, no tolerance widening. Masks are a prerequisite for native tiling, not certification alone. Direct Glyph/EXIF/curve constructors/color-bitmap fonts and complete math remain open; affine supported-glyph handling is separately specified below.
 
-After first validation, render_document_to_png:154–180 decodes straight RGBA then treats it as premultiplied Pixmap. The first full suite8537/0/7 in first-pass did not test translucent recomposition. Explicitly premultiply decoded pixels before Pixmap; preserve white canvas/dimensions/gaps/order. Two translucent pages+opaque gap RED→GREEN and fresh final-state validation are required.
 
 ## Prepared Shape fixture transport
 
@@ -251,3 +248,11 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Raster glyphs and lines sample the gradient at each covered device pixel in root unit space. The gradient-package candidate over `88672ddc7d4e50019564ba14b7a6476e4cd35209` allocated and visited a page-sized mask for each affine glyph. Use an antialiased mask bounded by the transformed outline or stroke and intersect it with the canvas. Composite only that region. Keep paint sampling and clip access in original device coordinates. Compare the cropped path to the former page-mask result for transformed, partially clipped glyphs and strokes. Preserve coverage, positions and solid blending. Direct FrameItem::Glyph remains outside raster output.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `render_document_to_png` (vertical stacking of decoded page PNGs) had no production caller in L1–L4. Its only references were its own re-export in `export/mod.rs`, one unit test and the lab test `lab/experiments/catalog-tests/tests/c21_png_stack.rs`. It was removed with the paragraph that specified it and the post-validation premultiplication note that applied only to it. `render_page_to_png_with_fonts` was kept: `export_png_with_fonts` calls it in the production raster path.
+
+Deleted because the behavior exists only in the removed function: the unit test `raster_document_stack_premultiplies_decoded_pages_before_composition` and the lab test file `c21_png_stack.rs` (a standalone lab crate outside the workspace).
+
+Approved on 2026-12-03 (“Aprovo A”).

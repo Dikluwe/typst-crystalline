@@ -1,5 +1,5 @@
 # L0 — infra/pipeline
-Hash do Código: dbcdf05c
+Hash do Código: bccdcf3c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compiler-feature-gates.toml sha256:09b32666fb1b1fa7ba8f2ef7c979c60cbc64cc515b8d9c46818bec19d7471fb1
@@ -18,11 +18,11 @@ Núcleos Tekt:
 
 ## Current evidence
 
-- `03_infra/src/pipeline.rs:174` — `eval_expression_with_document_features`.
-- `03_infra/src/pipeline.rs:244` — `eval_to_module_with_sink_target_features`.
-- `03_infra/src/pipeline.rs:355` — `collect_context_blocks_into`.
-- `03_infra/src/pipeline.rs:409` — `substitute_context_blocks`.
-- `03_infra/src/pipeline.rs:438` — `Timings`.
+- `03_infra/src/pipeline.rs:256` — `eval_expression_with_document_features`.
+- `03_infra/src/pipeline.rs:314` — `eval_to_module_with_sink_target_features`.
+- `03_infra/src/pipeline.rs:527` — `collect_context_blocks_into`.
+- `03_infra/src/pipeline.rs:939` — `substitute_context_blocks`.
+- `03_infra/src/pipeline.rs:1338` — `Timings`.
 
 These are local source anchors, not a new upstream parity measurement.
 Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pipeline.rs`.
@@ -408,3 +408,9 @@ Approved on 2026-11-26 (“Aprovo A–F”): `00_nucleo/diagnostics/cli-options-
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The `assets` error and its hint are the keyed messages `AssetsOnlyInBundleTarget` and `TryEnablingBundleTarget` (vanilla text). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+This facade no longer re-exports `compile_to_html_string`, `compile_to_html_string_with_features`, `compile_to_html_string_with_features_and_serialization_and_pretty`, `compile_to_pdf_bytes_with_timings` or `compile_to_svg_string_with_timings_full_error_and_features_and_pretty`: no production code called them and each only fixed defaults over an entry that remains (owners `pipeline/html.md`, `pipeline/pdf.md`, `pipeline/svg.md`). The test-only import of `first_font_from_doc` was removed with its owner `pipeline/resources.md`. `realize_outlines_for_pipeline`, `introspect_with_runtime_for_pipeline`, `introspect_bundle_with_runtime_for_pipeline` and `html_frame_positions` were measured and kept: `pipeline/paged.rs` and `pipeline/context_stabilization.rs` call them in production code. The `03_infra/src/pipeline.rs:1338` `Timings` and neighbouring anchors above were refreshed to the current lines.
+
+Approved on 2026-12-03 (“Aprovo A”).

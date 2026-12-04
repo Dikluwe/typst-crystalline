@@ -1,5 +1,5 @@
 # L0 — Isolated projected-buffer allocation regressions
-Hash do Código: 7c38c3c8
+Hash do Código: 31dfc620
 
 **Layer:** L3 (integration test executable)
 **Exclusive consumer:** `03_infra/tests/projected_buffer_reserve.rs`
@@ -30,3 +30,9 @@ Serialize tracing windows or group them in one test so ordinary parallel cargo
 test cannot race the trace state. Other test threads must never receive injected
 failures. No production flags, dependencies, observers, time thresholds or lab
 absolute paths. All source/allocator code here is test-only.
+
+## Removal of unused production code (L3 package A)
+
+The `fontdb` shim now re-exports `typst_infra::fontdb::catalog_from_database` instead of the removed `load_fonts_from_dir`; the included `single_reserve_tests.rs` loads its directory into a `fontdb::Database` and calls it. Assertions are unchanged (owner `infra/fontdb.md`).
+
+Approved on 2026-12-03 (“Aprovo A”).

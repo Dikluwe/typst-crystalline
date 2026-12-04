@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/resources
-Hash do Código: bbe11f21
+Hash do Código: aba969ce
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -20,7 +20,6 @@ Anchors at HEAD `0a15ccebf861e3cc0ea16d0397d55dc057664556`, before C22:
 - `03_infra/src/pipeline/resources.rs:107` — `collect_fonts_from_doc`.
 - `03_infra/src/pipeline/resources.rs:137` — `collect_fonts_in_items`.
 - `03_infra/src/pipeline/resources.rs:201` — `resolve_fonts`.
-- `03_infra/src/pipeline/resources.rs:224` — `first_font_from_doc`.
 - `03_infra/src/pipeline/resources.rs:278` — `resolve_font`.
 
 These are local source anchors, not a new upstream parity measurement.
@@ -34,7 +33,7 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pi
 - Keys include FontList, FontVariant and explicit FontVariations. Derived axes plus explicit per-tag overrides determine variable-instancing need and separate resources, even if only an explicit axis differs.
 - Require the Python/fontTools availability probe only when a merged request contains an axis actually present in the resolved variable face. Requests containing only unknown axes follow the instancing owner's unchanged-bytes contract; preserve the missing-tool error for matching axes. A private local predicate owns this resource guard without exposing a new API.
 - An empty collected font set resolves to an empty resource set without requesting World::book or World::font. All PDF, bundle PDF and raster/SVG callers use this same private resolution boundary.
-- A family wins only after selection and source loading both succeed; stale/missing sources continue to later families. Preserve unresolved-entry filtering and variable-instancing diagnostics. Keep test-only first-font helpers internal; production selection uses the complete resolved font set.
+- A family wins only after selection and source loading both succeed; stale/missing sources continue to later families. Preserve unresolved-entry filtering and variable-instancing diagnostics. Production selection uses the complete resolved font set.
 
 ## Verification and boundary
 
@@ -287,3 +286,11 @@ No lint suppression or productive algorithm change is permitted by this cleanup.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The variable-font instancing error is the keyed message `VariableFontRequiresInstancing` (Crystalline-only); its English text replaces a Portuguese one. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `first_font_from_doc` and its private walker `first_font_in_items` had no production caller (`#[allow(dead_code)]`, test-only `use`). They were a separate "first font wins" implementation; production uses `collect_fonts_from_doc`. Both were removed.
+
+Four tests existed only for that helper and were deleted because their behavior is not reachable through the production path: `first_font_from_doc_documento_vazio_devolve_none`, `first_font_from_doc_sem_font_devolve_none`, `first_font_from_doc_com_font_primeira_vence` and `first_font_from_doc_font_em_pagina_segunda_encontrada`. Production ordering, first occurrence and multi-page collection stay covered by the existing `collect_fonts_from_doc` tests.
+
+Approved on 2026-12-03 (“Aprovo A”).

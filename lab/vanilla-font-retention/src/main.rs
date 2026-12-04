@@ -25,7 +25,7 @@ use typst_core::{
 };
 use typst_infra::{
     export::{PdfTags, StreamMode},
-    pipeline::compile_to_pdf_bytes_with_timings,
+    pipeline::compile_to_pdf_bytes_with_timings_full_error,
     world::SystemWorld,
 };
 
@@ -142,9 +142,10 @@ fn main() {
         };
         let setup_ms = cycle_start.elapsed().as_secs_f64() * 1000.0;
         let start = Instant::now();
-        let (result, warnings, timings) = compile_to_pdf_bytes_with_timings(
+        let (result, warnings, timings) = compile_to_pdf_bytes_with_timings_full_error(
             if policy == "direct" { &w.files as &dyn World } else { &w as &dyn World },
             &source,
+            false,
             StreamMode::Verbose,
             PdfTags::Disabled,
         );

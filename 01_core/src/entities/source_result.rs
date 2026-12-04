@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash d54c58e8
+//! @prompt-hash 21569610
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -729,11 +729,6 @@ message_keys! {
     SourcePlanUnexpectedDiagnostics,
     LayoutDidNotConvergeBeforeCallbacks,
     LayoutCallbacksDidNotConverge,
-    QueryResultNotLocatable,
-    InvalidSelectorEmpty,
-    InvalidSelectorEmptyLabel,
-    InvalidSelectorComplex,
-    InvalidSelectorUnknownKind,
     FailedToPrepareSvgPdf,
     UnknownImageFormatOmitted,
     VariableFontRequiresInstancing,
@@ -876,7 +871,6 @@ message_keys! {
     FileLockPoisoned,
     SourceSpansNotNumbered,
     FileIdCounterExhausted,
-    GraphAcquisitionFailed,
     SvgPreparationUnavailable,
     SvgResourceDiagnosticsUnavailable,
     SvgPreparedTooLarge,

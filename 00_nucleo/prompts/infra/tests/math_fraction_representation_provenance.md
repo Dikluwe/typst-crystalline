@@ -1,5 +1,5 @@
 # L0 — Public fraction representation and provenance tests
-Hash do Código: 60f2044e
+Hash do Código: ef1c3347
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/math_fraction_representation_provenance.rs`
@@ -62,3 +62,9 @@ The test helpers that render a keyed message as `Key(args)` cover the new `Messa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The tests read a message through `Message::debug_description`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+The test compiled through `compile_to_html_string_with_features`, which was removed from `03_infra/src/pipeline/html.rs` (owner `infra/pipeline/html.md`; no production caller). It now calls `compile_to_html_string_with_features_and_serialization` with the same world, source and features plus `HtmlSerializationMode::Crystalline`; assertions are unchanged.
+
+Approved on 2026-12-03 (“Aprovo A”).

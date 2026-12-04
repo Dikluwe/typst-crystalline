@@ -1,5 +1,5 @@
 # L0 — External watch snapshot contract tests
-Hash do Código: 566a5c21
+Hash do Código: 84196521
 
 **Layer:** L3 (integration tests)
 **Exclusive consumer:** `03_infra/tests/watch_snapshot_contract.rs`
@@ -13,9 +13,9 @@ These are current local source anchors, not a new upstream parity measurement.
 
 ## Contract
 
-Own this integration test only. A captured snapshot must precede the stimulus; `wait_for_change_since` receives that token. Preserve the legacy `wait_for_change` API. Observe public behavior without fixing private fields, layout, fingerprint algorithm or collection representation.
+Own this integration test only. A captured snapshot must precede the stimulus; `wait_for_change_since` receives that token. The removed `wait_for_change` wrapper is no longer part of this contract. Observe public behavior without fixing private fields, layout, fingerprint algorithm or collection representation.
 
-Each case uses its own temporary directory and RAII cleanup. Detect equal-length content replacement, creation of an initially absent path and removal of an initially present path after capture. Type-check the three snapshot/wait entrypoints. On Linux, retain the public pseudo-file control whose content changes between reads.
+Each case uses its own temporary directory and RAII cleanup. Detect equal-length content replacement, creation of an initially absent path and removal of an initially present path after capture. Type-check the snapshot and `wait_for_change_since` entrypoints. On Linux, retain the public pseudo-file control whose content changes between reads.
 
 Complete each transition before starting the waiting thread. `recv_timeout` bounds failure; it is not readiness evidence. Do not add sleep, retry, artificial load or a corrective second mutation.
 
@@ -108,3 +108,9 @@ nominal and exhaustive, so future enum growth still forces an explicit owner
 decision. This alternative changes only how the structural obligation is measured;
 it weakens neither the future-variant obligation nor the independent functional
 controls, and no probe result is claimed by the specification.
+
+## Removal of unused production code (L3 package A)
+
+`wait_for_change` was removed from `03_infra/src/watch.rs` (owner `infra/watch.md`; no production caller, one-line wrapper over `wait_for_change_since(snapshot(paths), interval)`). In `snapshot_e_wait_since_preservam_assinaturas_publicas` (formerly `snapshot_e_api_legada_preservam_assinaturas_publicas`) its function-pointer check was dropped; that check existed only for the removed function. The functional test is now `wait_for_change_since_retorna_com_pseudo_ficheiro_mutavel_sem_race_de_prontidao` (formerly `wait_for_change_legado_permanece_funcional_sem_race_de_prontidao`): it calls `wait_for_change_since(snapshot(&[pseudo-file]), 5 ms)` with the same pseudo-file, timeout and assertions.
+
+Approved on 2026-12-03 (“Aprovo A”).

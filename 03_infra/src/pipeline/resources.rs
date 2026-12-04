@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/resources.md
-//! @prompt-hash c9c488dc
+//! @prompt-hash 0b628ed2
 //! @layer L3
 //! @updated 2026-11-09
 //!
@@ -219,49 +219,6 @@ pub(super) fn resolve_fonts(
                 .map(|bytes| ((fl.clone(), *variant, variations.clone()), bytes))
         })
         .collect()
-}
-
-/// Itera `doc.pages → items` recursivamente (atravessa `Group`)
-/// e devolve o primeiro `TextStyle.font` com `Some(FontList)`.
-/// Preservada do Passo 140B (MVP single-font: primeira vence —
-/// ADR-0055 decisão 3) para tests directos do helper. O dispatch
-/// principal usa `collect_fonts_from_doc` (Passo 146).
-#[allow(dead_code)]
-pub(super) fn first_font_from_doc(doc: &PagedDocument) -> Option<FontList> {
-    for page in &doc.pages {
-        if let Some(fl) = first_font_in_items(&page.items) {
-            return Some(fl);
-        }
-    }
-    None
-}
-
-#[allow(dead_code)]
-fn first_font_in_items(items: &[FrameItem]) -> Option<FontList> {
-    for item in items {
-        match item {
-            FrameItem::TextSeparator { style, .. }
-            | FrameItem::Text { style, .. }
-            | FrameItem::TextShaped { style, .. } => {
-                if let Some(fl) = &style.font {
-                    return Some(fl.clone());
-                }
-            }
-            FrameItem::Group { items, .. }
-            | FrameItem::Link { items, .. }
-            | FrameItem::TextReplacement { items, .. }
-            | FrameItem::Semantic { items, .. } => {
-                if let Some(fl) = first_font_in_items(items) {
-                    return Some(fl);
-                }
-            }
-            FrameItem::Line { .. }
-            | FrameItem::Glyph { .. }
-            | FrameItem::Image { .. }
-            | FrameItem::Shape { .. } => {}
-        }
-    }
-    None
 }
 
 /// Itera `font_list.as_slice()` em ordem. Para cada família,

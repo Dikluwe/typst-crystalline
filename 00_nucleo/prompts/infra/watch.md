@@ -1,12 +1,12 @@
 # L0 — Filesystem watch capability and local preview server
-Hash do Código: 852fe4c3
+Hash do Código: ba52f5a3
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/watch.rs`
 
 ## Evidence and ownership
 
-`03_infra/src/watch.rs:56`, `:63`, `:67`, `:134` and `:173` define immediate fingerprint snapshots, consuming finalization, waiting and an in-memory HTTP preview server. Parsing belongs to `00_nucleo/prompts/shell/cli.md`, dependency inventory to `00_nucleo/prompts/infra/world.md`, and cycle composition to `00_nucleo/prompts/wiring/watch.md`. `BundleFile` belongs to `00_nucleo/prompts/infra/pipeline/bundle.md`.
+`03_infra/src/watch.rs:52`, `:62`, `:69`, `:162` and `:188` define immediate fingerprint snapshots, consuming finalization, waiting and an in-memory HTTP preview server. Parsing belongs to `00_nucleo/prompts/shell/cli.md`, dependency inventory to `00_nucleo/prompts/infra/world.md`, and cycle composition to `00_nucleo/prompts/wiring/watch.md`. `BundleFile` belongs to `00_nucleo/prompts/infra/pipeline/bundle.md`.
 
 Filesystem transitions and published preview output are observables. The causal constraint is capture before finalization: otherwise recovery may become the baseline and not trigger recompilation. Inference: a capability containing an already captured snapshot prevents this inversion. Lazy capture, an externally callable raw finalizer or baseline recapture would refute that property. Scheduling delays or observation of a later deletion alone do not prove ordering.
 
@@ -24,7 +24,6 @@ impl ArmedWatch {
     pub fn abandon_directory(self, staging: &Path) -> WatchSnapshot;
 }
 pub fn wait_for_change_since(snapshot: WatchSnapshot, interval: Duration);
-pub fn wait_for_change(paths: &[PathBuf], interval: Duration);
 ```
 
 Capture each supplied path immediately, before returning. Fingerprints observe modified time where available, length and content hash. Missing/unreadable paths have an absent fingerprint; later creation remains observable. Creation, removal, changes and different content with unchanged length must be detectable.
@@ -39,7 +38,7 @@ Directory publication backs up an existing destination to an exclusive sibling, 
 
 Only specific validated staging/backup/destination paths are in scope; never recursively target a generic filesystem root.
 
-`wait_for_change_since` polls after sleeping for the supplied interval, comparing current fingerprints to the passed baseline without recapturing or replacing it. Public `snapshot` and the compatibility `wait_for_change` remain available; the latter is immediate capture followed by waiting, not a productive finalization bypass.
+`wait_for_change_since` polls after sleeping for the supplied interval, comparing current fingerprints to the passed baseline without recapturing or replacing it. Public `snapshot` remains available; waiting for a path set is `wait_for_change_since(snapshot(paths), interval)`.
 
 ## Local server API and defaults
 
@@ -174,3 +173,9 @@ heavy sequential12GiB/swap0/job1, no release.
 `ArmedWatch::publish_files` publishes a list of staged files, renaming each to its destination in order; on the first failure it removes the remaining staged files and reports the error. `ArmedWatch::abandon_files` removes staged files best-effort. Both return the captured baseline like `publish` and `abandon`.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/png-pages-package-2026-11-26.pt-BR.md`.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `wait_for_change(paths, interval)` had no production caller (`04_wiring` uses `arm`/`wait_for_change_since`). It was a one-line wrapper over `wait_for_change_since(snapshot(paths), interval)`, so it was removed even though this owner had kept it as a compatibility API; the owner's approval of this package supersedes that clause. The two integration tests that type-checked it dropped that one function pointer; the functional test now calls `wait_for_change_since(snapshot(..))` (see `infra/tests/watch_snapshot_contract.md`).
+
+Approved on 2026-12-03 (“Aprovo A”).

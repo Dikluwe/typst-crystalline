@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/pdf.md
-//! @prompt-hash 9eeb1480
+//! @prompt-hash b87de752
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -28,32 +28,6 @@ pub fn compile_to_pdf_bytes(
     pdf_tags: PdfTags,
 ) -> (Result<Vec<u8>, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>) {
     compile_to_pdf_bytes_full_error(world, source, false, stream_mode, pdf_tags)
-}
-
-/// Internal variant that wires the `full_error` flag down to L1.
-///
-/// The stable public API stays on [`compile_to_pdf_bytes`] (default `false`).
-/// This function exists only to support the internal path from
-/// `RunIntent.full_error` (DEBT-59 / P428). It is `pub` only because L4 lives
-/// in a different crate; treat it as an implementation detail.
-/// Compila `source` contra `world` para bytes PDF e devolve tempos por fase.
-///
-/// P507 — instrumentação de benchmark; API pública para testes e ferramentas.
-/// O campo `parse_ms` não é preenchido por esta função (o parse ocorre no
-/// caller); o caller deve preenchê-lo se desejar o tempo total completo.
-pub fn compile_to_pdf_bytes_with_timings(
-    world: &dyn World,
-    source: &Source,
-    stream_mode: StreamMode,
-    pdf_tags: PdfTags,
-) -> (Result<Vec<u8>, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>, Timings) {
-    compile_to_pdf_bytes_with_timings_full_error(
-        world,
-        source,
-        false,
-        stream_mode,
-        pdf_tags,
-    )
 }
 
 /// Internal variant com instrumentação de tempos e `full_error`.

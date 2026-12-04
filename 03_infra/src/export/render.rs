@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/render.md
-//! @prompt-hash 60a5f671
+//! @prompt-hash a800e706
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -29,7 +29,7 @@ use typst_core::entities::image_format::{detect_image_format, ImageFormat};
 
 use super::pdf_defaults;
 use typst_core::entities::layout_types::{
-    Color, FrameItem, Page, PagedDocument, Point, Pt, TransformMatrix,
+    Color, FrameItem, Page, Point, Pt, TransformMatrix,
 };
 use typst_core::entities::shaped_glyph::ShapedGlyph;
 
@@ -155,74 +155,6 @@ fn render_page_to_png_with_fonts_inner(
         .chain(page.foreground.iter())
     {
         render_item(&mut canvas, state, item, fonts);
-    }
-
-    encode_png(&canvas)
-}
-
-/// Renderiza um documento completo, empilhando páginas verticalmente.
-pub fn render_document_to_png(
-    doc: &PagedDocument,
-    opts: &RenderOptions,
-    gap_pt: f64,
-) -> Vec<u8> {
-    let pixel_per_pt = opts.pixel_per_pt.max(0.01);
-    let gap = (pixel_per_pt * gap_pt as f32).round() as u32;
-
-    let pixmaps: Vec<_> =
-        doc.pages.iter().map(|page| render_page_to_png(page, opts)).collect();
-
-    // Re-decodifica os PNGs para pixmaps tiny-skia para os empilhar.
-    // Abordagem simples; performance não é objectivo deste passo.
-    let mut widths = Vec::new();
-    let mut heights = Vec::new();
-    let mut decoded = Vec::new();
-    for bytes in &pixmaps {
-        if let Ok(img) = image::load_from_memory(bytes) {
-            let mut rgba = img.to_rgba8();
-            for pixel in rgba.pixels_mut() {
-                let [r, g, b, a] = pixel.0;
-                let color = sk::ColorU8::from_rgba(r, g, b, a).premultiply();
-                *pixel = image::Rgba([
-                    color.red(),
-                    color.green(),
-                    color.blue(),
-                    color.alpha(),
-                ]);
-            }
-            widths.push(rgba.width());
-            heights.push(rgba.height());
-            decoded.push(rgba.into_raw());
-        }
-    }
-
-    let pxw = widths.iter().copied().max().unwrap_or(0);
-    let pxh = heights.iter().copied().sum::<u32>()
-        + gap * heights.len().saturating_sub(1) as u32;
-
-    let mut canvas = sk::Pixmap::new(pxw, pxh)
-        .unwrap_or_else(|| sk::Pixmap::new(1, 1).expect("1x1 é sempre válido"));
-    canvas.fill(sk::Color::from_rgba(1.0, 1.0, 1.0, 1.0).unwrap());
-
-    let mut y = 0i32;
-    for (i, raw) in decoded.iter().enumerate() {
-        let w = widths[i];
-        let h = heights[i];
-        let Some(pixmap) =
-            sk::Pixmap::from_vec(raw.clone(), sk::IntSize::from_wh(w, h).unwrap())
-        else {
-            y += h as i32 + gap as i32;
-            continue;
-        };
-        canvas.draw_pixmap(
-            0,
-            y,
-            pixmap.as_ref(),
-            &sk::PixmapPaint::default(),
-            sk::Transform::identity(),
-            None,
-        );
-        y += h as i32 + gap as i32;
     }
 
     encode_png(&canvas)
@@ -2118,42 +2050,6 @@ mod mask_regressions {
         c.fill(sk::Color::from_rgba8(255, 0, 0, 128));
         let decoded = image::load_from_memory(&encode_png(&c)).unwrap().to_rgba8();
         assert_eq!(decoded.get_pixel(0, 0).0, [255, 0, 0, 128]);
-    }
-
-    #[test]
-    fn raster_document_stack_premultiplies_decoded_pages_before_composition() {
-        let page = Page {
-            width: 4.0,
-            height: 4.0,
-            numbering: None,
-            logical_number: 1,
-            supplement: typst_core::entities::content::Content::Empty,
-            bleed: Default::default(),
-            fill: typst_core::entities::page_canvas::PageFill::None,
-            background: vec![],
-            foreground: vec![],
-            items: vec![FrameItem::Shape {
-                pos: Point::ZERO,
-                kind: ShapeKind::Rect,
-                width: 4.0,
-                height: 4.0,
-                fill: Some(Paint::Solid(Color::rgba(64, 128, 192, 128))),
-                stroke: None,
-                fill_rule: FillRule::NonZero,
-                parent_bbox_at_emit: None,
-            }],
-        };
-        let doc = PagedDocument::new(vec![page.clone(), page]);
-        let png = render_document_to_png(
-            &doc,
-            &RenderOptions { pixel_per_pt: 1.0, render_bleed: false },
-            2.0,
-        );
-        let image = image::load_from_memory(&png).unwrap().to_rgba8();
-        assert_eq!(image.dimensions(), (4, 10));
-        assert_eq!(image.get_pixel(1, 1).0, [159, 191, 223, 255]);
-        assert_eq!(image.get_pixel(1, 5).0, [255, 255, 255, 255]);
-        assert_eq!(image.get_pixel(1, 7).0, [159, 191, 223, 255]);
     }
 }
 

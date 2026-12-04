@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: f82be785
+Hash do Código: 12cdd2b2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -904,3 +904,9 @@ The test helpers that render a keyed message as `Key(args)` cover the new `Messa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The convergence warning is the keyed message `DocumentDidNotConverge` with the hints `SeeAdditionalWarning` or `SeeAdditionalWarnings` (singular or plural, as the vanilla) and `SeeConvergenceHelp`. The stabilization errors (`ContextualStabilityUnverified`, `LegacyCertificateUsedExternalWorld`, `HtmlContextualExpansionUnresolved`) are Crystalline-only keys. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+The four tests that called `html::compile_to_html_string_with_features` now call `html::compile_to_html_string_with_features_and_serialization` with `HtmlSerializationMode::Crystalline` (owner `infra/pipeline/html.md`); assertions are unchanged. `html_frame_positions` and `introspect_bundle_with_runtime_for_pipeline` are called by this unit's production code and stay.
+
+Approved on 2026-12-03 (“Aprovo A”).

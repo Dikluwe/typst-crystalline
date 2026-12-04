@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: adefcc49
+Hash do Código: 6f09f680
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1248,3 +1248,9 @@ The test helpers that render a keyed message as `Key(args)` cover the new `Messa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The text helper of the L3 tests describes a keyed message through `Message::debug_description`, because `Message` has no `Display` outside the tests of L1. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+Tests that called the removed `compile_to_html_string_with_features` now call `compile_to_html_string_with_features_and_serialization` with `HtmlSerializationMode::Crystalline` (owner `infra/pipeline/html.md`); assertions are unchanged. The four `first_font_from_doc_*` tests were deleted with `first_font_from_doc` (owner `infra/pipeline/resources.md`): `first_font_from_doc_documento_vazio_devolve_none`, `first_font_from_doc_sem_font_devolve_none`, `first_font_from_doc_com_font_primeira_vence` and `first_font_from_doc_font_em_pagina_segunda_encontrada`. Their behavior existed only in that test-only helper.
+
+Approved on 2026-12-03 (“Aprovo A”).

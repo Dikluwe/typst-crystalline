@@ -80,8 +80,14 @@ fn html(c: &mut Criterion) {
         [("semantic", "Hello *world*"), ("frame", "#html.frame(box(width: 64pt)[Hello])")]
     {
         let (world, source) = fixture(text, true);
-        let run =
-            || compile_to_html_string_with_features(&world, &source, features(false));
+        let run = || {
+            compile_to_html_string_with_features_and_serialization(
+                &world,
+                &source,
+                features(false),
+                HtmlSerializationMode::Crystalline,
+            )
+        };
         assert!(run().0.expect(name).contains("<html"));
         group.bench_function(name, |b| {
             b.iter(|| {

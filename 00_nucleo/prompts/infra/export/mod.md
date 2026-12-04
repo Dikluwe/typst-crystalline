@@ -1,5 +1,5 @@
 # L0 — infra/export/mod
-Hash do Código: 5b56b32b
+Hash do Código: 3568f90a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -167,3 +167,9 @@ Only under `cfg(test)`, derive equality and dereference the carrier to its outpu
 so the preexisting byte-focused unit corpus remains readable; equality includes
 the warning vector. These conveniences are absent from the production API and
 must not be used by productive callers to bypass warning handling.
+
+## Removal of unused production code (L3 package A)
+
+`export/mod.rs` no longer re-exports `render_document_to_png` (removed with its owner `export/render.md`: no production caller). `render_page_to_png_with_fonts` stays re-exported and is used by `export_png_with_fonts`.
+
+Approved on 2026-12-03 (“Aprovo A”).

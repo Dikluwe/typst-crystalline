@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/svg.md
-//! @prompt-hash d3b2c83c
+//! @prompt-hash 065ef70b
 //! @layer L3
 //! @updated 2026-09-28
 //!
@@ -53,23 +53,6 @@ pub fn compile_to_svg_string_with_timings_full_error_and_features(
 ) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>, Timings) {
     compile_to_svg_string_with_timings_full_error_and_features_and_pretty_override(
         world, source, full_error, features, None,
-    )
-}
-
-#[doc(hidden)]
-pub fn compile_to_svg_string_with_timings_full_error_and_features_and_pretty(
-    world: &dyn World,
-    source: &Source,
-    full_error: bool,
-    features: typst_core::entities::compiler_features::Features,
-    pretty: bool,
-) -> (Result<String, Vec<SourceDiagnostic>>, Vec<SourceDiagnostic>, Timings) {
-    compile_to_svg_string_with_timings_full_error_and_features_and_pretty_override(
-        world,
-        source,
-        full_error,
-        features,
-        Some(pretty),
     )
 }
 

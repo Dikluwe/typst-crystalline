@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline.md
-//! @prompt-hash 639308b0
+//! @prompt-hash 71471eb0
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -93,9 +93,7 @@ use paged::{
 };
 mod html;
 pub use html::{
-    compile_to_html_string, compile_to_html_string_with_features,
     compile_to_html_string_with_features_and_serialization,
-    compile_to_html_string_with_features_and_serialization_and_pretty,
     compile_to_html_string_with_features_and_serialization_and_pretty_override,
 };
 use html::{html_frame_positions, resolve_html_pretty};
@@ -118,7 +116,7 @@ pub use pdf::{
     compile_to_pdf_bytes_oracle_with_features_and_tagged_and_pretty_and_pages_and_standard_override,
     compile_to_pdf_bytes_oracle_with_features_and_tagged_and_pretty_and_pages_override,
     compile_to_pdf_bytes_oracle_with_features_and_tagged_and_pretty_override,
-    compile_to_pdf_bytes_with_timings, compile_to_pdf_bytes_with_timings_full_error,
+    compile_to_pdf_bytes_with_timings_full_error,
     compile_to_pdf_bytes_with_timings_full_error_and_document_id,
     compile_to_pdf_bytes_with_timings_full_error_and_document_id_with_features,
     compile_to_pdf_bytes_with_timings_full_error_and_document_id_with_features_and_serialization,
@@ -143,7 +141,6 @@ pub use svg::{
     compile_to_svg_output_files, compile_to_svg_string, compile_to_svg_string_full_error,
     compile_to_svg_string_with_timings_full_error,
     compile_to_svg_string_with_timings_full_error_and_features,
-    compile_to_svg_string_with_timings_full_error_and_features_and_pretty,
     compile_to_svg_string_with_timings_full_error_and_features_and_pretty_override,
 };
 use svg::{
@@ -153,7 +150,7 @@ use svg::{
 mod resources;
 use resources::{collect_fonts_from_doc, resolve_export_fonts, resolve_fonts};
 #[cfg(test)]
-use resources::{first_font_from_doc, resolve_font};
+use resources::resolve_font;
 
 #[cfg(test)]
 pub(crate) mod tests;

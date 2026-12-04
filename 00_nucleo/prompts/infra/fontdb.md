@@ -1,5 +1,5 @@
 # L0 — System font discovery
-Hash do Código: f82a32be
+Hash do Código: 58e00366
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/watch-font-generation.toml sha256:0132d0e50e81227203f577144758a78792358faee644dc236f74e2d6d8b80fa9
@@ -11,7 +11,7 @@ Núcleos Tekt:
 
 ## Current evidence
 
-- `03_infra/src/fontdb.rs` — `font_info_with_coverage`, `load_system_fonts`, `load_fonts_from_dir`.
+- `03_infra/src/fontdb.rs` — `font_info_with_coverage`, `load_system_fonts`, `catalog_from_database`.
 - `03_infra/src/world/fonts.rs` — composition builders.
 
 These are current local source anchors, not a new upstream parity measurement.
@@ -30,7 +30,7 @@ Own operating-system font discovery and directory-limited discovery through `fon
 
 For Source::File, first try the private selective child specified by `00_nucleo/prompts/infra/fontdb/selective.md`. If it declines, use `Database::with_face_data` and the original metadata/coverage callback at the supplied face index. Source::SharedFile always uses `Database::with_face_data` over retained bytes; do not reopen its path as a substitute. A readable Unicode cmap is reflected in `FontInfo.coverage` before the Database is dropped. Reuse `font_info_from_bytes` and `extract_coverage` from `00_nucleo/prompts/infra/fonts.md`; do not duplicate their algorithms. The resulting slots own lazy file mappings independently of the Database.
 
-Keep discovery order and existing duplicate path/index entries. A system without fonts and an empty or irrelevant directory return empty collections without panic. `load_fonts_from_dir` supports deterministic test discovery without assuming installed host families.
+Keep discovery order and existing duplicate path/index entries. A system without fonts and an empty or irrelevant directory return empty collections without panic. Tests obtain deterministic directory discovery by loading a directory into a `fontdb::Database` and passing it to `catalog_from_database`, without assuming installed host families.
 
 This prompt owns neither `SystemWorld` builders nor CLI defaults. Their owners are `00_nucleo/prompts/infra/world/fonts.md` and the wiring command prompts. L1 receives its existing neutral metadata/opaque font types, never a fontdb Database or parser face.
 
@@ -72,8 +72,8 @@ Each owner remains 1:1.
 
 Declare pub(crate) mod generation, owned exclusively by
 `00_nucleo/prompts/infra/fontdb/generation.md`. Expose catalog_from_database(&fontdb::Database)
-only inside L3, containing the existing metadata/pairing loop. Public loaders keep
-signatures/discovery/order and may delegate to it; session materializes the prepared
+as pub (the integration test that includes the selective sources reaches production catalog construction through it; no non-test consumer outside L3), containing the existing metadata/pairing loop. `load_system_fonts` keeps
+its signature/discovery/order and delegates to it; session materializes the prepared
 Database without a second initial discovery. Preserve selective File, retained
 SharedFile bytes, excluded Binary, invalid-metadata filtering, indices and the
 selective-acquisition fallback. No Database caching, sorting/deduplication or
@@ -114,3 +114,9 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `load_fonts_from_dir` had no production caller: the system path is `load_system_fonts` and the prepared path is `catalog_from_database`, and the function duplicated the latter's loop. It was removed. Its six test callers (four in `fontdb.rs` tests, one in `fontdb/selective/single_reserve_tests.rs`, shared through the shim in `03_infra/tests/projected_buffer_reserve.rs`) now load the directory into a `fontdb::Database` and call `catalog_from_database` with the same directory and the same assertions. No test was deleted. `catalog_from_database` changed from `pub(crate)` to `pub` only so that the integration test crate reaches the same production function (ADR-0127 continuous item 4: visibility used to connect modules).
+
+Approved on 2026-12-03 (“Aprovo A”).

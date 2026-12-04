@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/armed_watch_contract.md
-//! @prompt-hash fdd8ec02
+//! @prompt-hash b9470564
 //! @layer L3
 //! @updated 2026-09-03
 //!
@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 use typst_infra::watch::{
-    arm, snapshot, wait_for_change, wait_for_change_since, ArmedWatch, WatchSnapshot,
+    arm, snapshot, wait_for_change_since, ArmedWatch, WatchSnapshot,
 };
 
 static NEXT_CASE: AtomicUsize = AtomicUsize::new(0);
@@ -197,11 +197,10 @@ fn capacidade_consumidora_e_apis_p1295_preservam_assinaturas_publicas() {
     let abandon_fn: fn(ArmedWatch, &Path) -> WatchSnapshot = ArmedWatch::abandon;
     let capture_fn: fn(&[PathBuf]) -> WatchSnapshot = snapshot;
     let wait_since_fn: fn(WatchSnapshot, Duration) = wait_for_change_since;
-    let legacy_fn: fn(&[PathBuf], Duration) = wait_for_change;
 
     let armed: ArmedWatch = arm_fn(&[]);
     let captured: WatchSnapshot = abandon_fn(armed, Path::new(""));
-    let _ = (publish_fn, capture_fn, wait_since_fn, legacy_fn, captured);
+    let _ = (publish_fn, capture_fn, wait_since_fn, captured);
 }
 
 fn command_version(program: impl AsRef<std::ffi::OsStr>) -> String {

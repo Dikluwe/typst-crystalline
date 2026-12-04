@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash cb4af765
+//! @prompt-hash b298d591
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -1304,40 +1304,6 @@ fn font_list(name: &str) -> FontList {
     FontList::single(EcoString::from(name))
 }
 
-#[test]
-fn first_font_from_doc_documento_vazio_devolve_none() {
-    let doc = PagedDocument::new(vec![]);
-    assert!(first_font_from_doc(&doc).is_none());
-}
-
-#[test]
-fn first_font_from_doc_sem_font_devolve_none() {
-    let doc = PagedDocument::new(vec![page_with(vec![text_item_with_font(None)])]);
-    assert!(first_font_from_doc(&doc).is_none());
-}
-
-#[test]
-fn first_font_from_doc_com_font_primeira_vence() {
-    // Dois items na mesma página com fonts diferentes.
-    let doc = PagedDocument::new(vec![page_with(vec![
-        text_item_with_font(Some(font_list("Primeira"))),
-        text_item_with_font(Some(font_list("Segunda"))),
-    ])]);
-    let fl = first_font_from_doc(&doc).expect("deve resolver");
-    assert_eq!(fl.as_slice()[0].name.as_str(), Some("primeira"));
-}
-
-#[test]
-fn first_font_from_doc_font_em_pagina_segunda_encontrada() {
-    // Página 1 sem, font, página 2 com font.
-    let doc = PagedDocument::new(vec![
-        page_with(vec![text_item_with_font(None)]),
-        page_with(vec![text_item_with_font(Some(font_list("Inria Serif")))]),
-    ]);
-    let fl = first_font_from_doc(&doc).expect("deve encontrar na segunda");
-    assert_eq!(fl.as_slice()[0].name.as_str(), Some("inria serif"));
-}
-
 // ── resolve_font ──────────────────────────────────────────────────
 
 /// MockWorld com `FontBook` e bytes de font injectados por índice.
@@ -2635,10 +2601,11 @@ fn p1493_html_frame_position_converge_no_pipeline_html() {
         "}))\n",
     ));
 
-    let (result, _warnings) = compile_to_html_string_with_features(
+    let (result, _warnings) = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     );
     let html = result.expect("posição local no html.frame deve convergir");
     assert!(html.contains("<svg"), "html.frame deve produzir SVG: {html:?}");
@@ -2715,10 +2682,11 @@ fn p1493_descendente_unico_leitor_dispara_fixpoint_html() {
         "}))\n",
     ));
 
-    let (result, _warnings) = compile_to_html_string_with_features(
+    let (result, _warnings) = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     );
     let html = result.expect("leitor criado pelo contexto externo deve convergir");
     assert!(html.contains("<svg"), "html.frame deve produzir SVG: {html:?}");
@@ -2794,10 +2762,11 @@ fn p1493_html_frame_position_preserva_place_com_resultado_visivel() {
         "}))\n",
     ));
 
-    let (result, _warnings) = compile_to_html_string_with_features(
+    let (result, _warnings) = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     );
     result.expect("conteúdo visível não pode deslocar a posição do context");
 }
@@ -3201,10 +3170,11 @@ fn page_snapshot_current_and_final_follow_physical_pages_and_causal_updates() {
 fn page_snapshot_html_final_preserves_manual_updates() {
     let world =
         mock_world("#counter(page).update(7)\n#context counter(page).final().first()");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("HTML page counter");
@@ -3554,10 +3524,11 @@ fn context_frontier_text_context_global() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "R");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3580,10 +3551,11 @@ fn context_frontier_text_context_local() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "L");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3605,10 +3577,11 @@ fn context_frontier_text_created_before_rule() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "R");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3629,10 +3602,11 @@ fn context_frontier_text_local_inside_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "L");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3653,10 +3627,11 @@ fn context_frontier_text_nested_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "R");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3679,10 +3654,11 @@ fn context_frontier_text_local_nested_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "L");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3703,10 +3679,11 @@ fn context_frontier_text_regex_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "R");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3728,10 +3705,11 @@ fn context_frontier_text_hidden_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "H");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3752,10 +3730,11 @@ fn context_frontier_text_context_product() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "AA");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -3776,10 +3755,11 @@ fn context_frontier_text_styled_context() {
     );
     let text = result.expect("contextual recipe must compile").plain_text();
     assert_eq!(text.trim(), "R");
-    let html = compile_to_html_string_with_features(
+    let html = compile_to_html_string_with_features_and_serialization(
         &world,
         &world.source,
         typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
     )
     .0
     .expect("contextual recipe must compile as HTML");
@@ -4790,7 +4770,7 @@ fn remaining_html_compile(
     let mut features = Features::empty();
     features.enable(Feature::Html);
     let (result, warnings) =
-        compile_to_html_string_with_features(&world, &source, features);
+        compile_to_html_string_with_features_and_serialization(&world, &source, features, crate::export::HtmlSerializationMode::Crystalline);
     (result, warnings, source)
 }
 

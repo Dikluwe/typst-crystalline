@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/fontdb/selective/single_reserve_tests.md
-//! @prompt-hash a495cc2c
+//! @prompt-hash a6747f1e
 //! @layer L3
 //! @updated 2026-11-10
 
@@ -375,7 +375,9 @@ fn declined_selective_post_keeps_parent_fallback_face_and_exact_coverage() {
     let path = dir.join("declined.ttf");
     std::fs::write(&path, &b).unwrap();
     assert!(acquire(&path, 0).is_none());
-    let (mut slots, book) = crate::fontdb::load_fonts_from_dir(dir);
+    let mut db = ::fontdb::Database::new();
+    db.load_fonts_dir(dir);
+    let (mut slots, book) = crate::fontdb::catalog_from_database(&db);
     assert_eq!(slots.len(), 1);
     assert_eq!(book.len(), 1);
     assert_eq!(slots.remove(0).path, path);

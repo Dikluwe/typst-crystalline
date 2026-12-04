@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/svg
-Hash do Código: de1778b0
+Hash do Código: b3448bbe
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/svg.rs`
@@ -17,11 +17,11 @@ Núcleos Tekt:
 
 ## Current evidence
 
-- `03_infra/src/pipeline/svg.rs:12` — `compile_to_svg_string`.
-- `03_infra/src/pipeline/svg.rs:21` — `compile_to_svg_string_full_error`.
-- `03_infra/src/pipeline/svg.rs:33` — `compile_to_svg_string_with_timings_full_error`.
-- `03_infra/src/pipeline/svg.rs:47` — `compile_to_svg_string_with_timings_full_error_and_features`.
-- `03_infra/src/pipeline/svg.rs:59` — `compile_to_svg_string_with_timings_full_error_and_features_and_pretty`.
+- `03_infra/src/pipeline/svg.rs:13` — `compile_to_svg_string`.
+- `03_infra/src/pipeline/svg.rs:22` — `compile_to_svg_string_full_error`.
+- `03_infra/src/pipeline/svg.rs:34` — `compile_to_svg_string_with_timings_full_error`.
+- `03_infra/src/pipeline/svg.rs:48` — `compile_to_svg_string_with_timings_full_error_and_features`.
+- `03_infra/src/pipeline/svg.rs:66` — `compile_to_svg_string_with_timings_full_error_and_features_and_pretty_override`.
 
 These are local source anchors, not a new upstream parity measurement.
 Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pipeline/svg.rs`.
@@ -29,7 +29,7 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pi
 ## Owned contract
 
 - Own SVG facades, resolved pretty, selected-page destination context and glyph-font associations. Compile through the common paged path; export the first page with existing empty-page fallback.
-- Resolve pretty as explicit caller then document.svg.pretty then its default. Decision-free wrappers pass None and boolean compatibility wrappers pass Some. The exporter receives only final SvgOptions; do not teach it CLI/document precedence.
+- Resolve pretty as explicit caller then document.svg.pretty then its default. Decision-free wrappers pass None; the override entry receives an explicit caller decision as Some. The exporter receives only final SvgOptions; do not teach it CLI/document precedence.
 - Derive destinations only from labels on the selected page with corresponding extracted positions. Do not invent missing positions or move maps into Page; cross-page unresolved links remain Unknown without dangling fragments. Exporter owns ID spelling.
 - Associate each normalized GlyphFontRequest with the complete FontKey resolved through FallbackFontMetrics. Distinguish base character, requested family, variant, variations and relevant math state independently of slot/address/traversal occurrence. Conflicting results invalidate an association; missing entries remain Unknown, never default slot zero.
 - Collect associations across background/body/foreground and Group/Link/Semantic. Without fonts do not fabricate associations, reread sources or repeat layout. Inline `html.frame` SVG uses the HTML owner's resolved option, not format.svg.
@@ -192,3 +192,9 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/png-pages-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The multiple-images errors are the keyed messages `CannotExportMultipleImagesToStdout` and `CannotExportMultipleImagesWithoutTemplate` (vanilla text; the template `{p}, {0p}` is a `Text` argument). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): `compile_to_svg_string_with_timings_full_error_and_features_and_pretty` had no caller in L1–L4, in any test or in the workspace `lab` members; it only wrapped the override entry with `Some(pretty)`. It was removed, together with its `pipeline` facade re-export. No test referenced it, so no test changed.
+
+Approved on 2026-12-03 (“Aprovo A”).

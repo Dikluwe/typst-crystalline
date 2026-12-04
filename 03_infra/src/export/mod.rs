@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/mod.md
-//! @prompt-hash 4b085b25
+//! @prompt-hash 05a5970e
 //! @layer L3
 //! @updated 2026-09-21
 
@@ -991,8 +991,7 @@ mod p1293_tests {
     }
 }
 pub use self::render::{
-    render_document_to_png, render_page_to_png, render_page_to_png_with_fonts, FontKey,
-    RenderOptions,
+    render_page_to_png, render_page_to_png_with_fonts, FontKey, RenderOptions,
 };
 pub use self::svg::{
     export_svg, export_svg_with_context, export_svg_with_fonts,

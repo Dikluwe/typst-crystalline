@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/html
-Hash do Código: 7c0e40c7
+Hash do Código: b15397dd
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/html.rs`
@@ -19,8 +19,9 @@ Núcleos Tekt:
 
 ## Current evidence
 
-- `03_infra/src/pipeline/html.rs:64` — `resolve_html_pretty`.
-- `03_infra/src/pipeline/html.rs:71` — `compile_to_html_string_with_features_and_serialization_and_pretty_override`.
+- `03_infra/src/pipeline/html.rs:12` — `compile_to_html_string_with_features_and_serialization`.
+- `03_infra/src/pipeline/html.rs:23` — `resolve_html_pretty`.
+- `03_infra/src/pipeline/html.rs:30` — `compile_to_html_string_with_features_and_serialization_and_pretty_override`.
 
 These are local source anchors, not a new upstream parity measurement.
 Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pipeline/html.rs`.
@@ -29,7 +30,7 @@ Reproduce discovery with `rg -n "fn |struct |enum |mod |pub use" 03_infra/src/pi
 
 - Own the semantic HTML compilation facade, HTML option resolution and intrinsic `html.frame` preparation/position collection. The external evaluation target remains Html; its feature gate precedes evaluation and is never inferred from output extension or serialization mode.
 - Evaluate, collect document format options, delegate contextual preparation, resolve intrinsic frame islands and export through the selected `HtmlSerializationMode`. Do not paginate the whole HTML document or create a global PagedDocument/PageStore.
-- Resolve pretty once as `pretty_override.unwrap_or(options.html.pretty)`. Wrappers without a decision pass None; the explicit boolean wrapper passes Some. Deliver the same resolved decision to external HTML and inline SVG frames; inline frames do not consult `format.svg`.
+- Resolve pretty once as `pretty_override.unwrap_or(options.html.pretty)`. The wrapper without a decision passes None; callers with an explicit decision pass Some to the override entry. Deliver the same resolved decision to external HTML and inline SVG frames; inline frames do not consult `format.svg`.
 - Crystalline/Vanilla modes affect encoding only, not features, content, context or diagnostics. No CLI/env access belongs here.
 - Traverse frames in occurrence order with effective styles and invoke the intrinsic L1 paged facade locally. Nested frames collapse into the outer island; distinct occurrences retain distinct causal identities. Layout/render failure aborts rather than dropping a frame or emitting a placeholder.
 - For actually observed HTML `location.position()` reads, supply intrinsic positions to selective stabilization before terminal marker projection. `location.page()` stays none: an intrinsic Page is never a public HTML page.
@@ -166,3 +167,11 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The HTML feature-flag error and its hints are keyed (`HtmlExportRequiresFeatureFlag`, `HtmlExportUnderDevelopment`, `SeeIssueForMoreInformation` with the issue URL as `Text`); the `html.frame` and stability errors are Crystalline-only keys. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Removal of unused production code (L3 package A)
+
+Measurement at HEAD `11c78c210` (clean tree): no production code called `compile_to_html_string`, `compile_to_html_string_with_features` or `compile_to_html_string_with_features_and_serialization_and_pretty`. `04_wiring/src/compile.rs:658` calls the override entry; the three removed functions only fixed default features, `HtmlSerializationMode::Crystalline` or `Some(pretty)` over the entries that remain. They were removed from the module and from the `pipeline` facade re-exports.
+
+All their callers were tests (`03_infra/src/pipeline/tests.rs`, `pipeline/context_stabilization.rs`, `integration_tests.rs`, the `html_frame` and `math_*` integration tests) and the `lab/benches` workspace member. Each now calls `compile_to_html_string_with_features_and_serialization` with the same arguments and `HtmlSerializationMode::Crystalline`; no assertion changed and no test was deleted. `html_frame_positions` was kept: `pipeline/context_stabilization.rs` calls it in production code.
+
+Approved on 2026-12-03 (“Aprovo A”).

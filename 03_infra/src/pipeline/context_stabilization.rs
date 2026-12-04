@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash c9c2f777
+//! @prompt-hash d7c3b936
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -3372,10 +3372,11 @@ mod figure_pipeline_transaction_tests {
             r#"#figure([OUTER],supplement:figure([INNER],kind:table,caption:[IC],supplement:it=>panic("INNER_PREPARATION")))<outer>
 @outer"#,
         );
-        let (result, warnings) = super::super::html::compile_to_html_string_with_features(
+        let (result, warnings) = super::super::html::compile_to_html_string_with_features_and_serialization(
             &fixture,
             &fixture.source,
             Features::html(),
+            crate::export::HtmlSerializationMode::Crystalline,
         );
         if let Err(errors) = result {
             assert!(
@@ -3429,10 +3430,11 @@ mod figure_pipeline_transaction_tests {
         let fixture = world(
             "#show figure:none\n#figure([A],kind:table)\n#context repr(counter(figure.where(kind:table)).final())",
         );
-        let (result, warnings) = super::super::html::compile_to_html_string_with_features(
+        let (result, warnings) = super::super::html::compile_to_html_string_with_features_and_serialization(
             &fixture,
             &fixture.source,
             Features::html(),
+            crate::export::HtmlSerializationMode::Crystalline,
         );
         let html = result.expect(
             "HTML explicit Figure read must stabilize without paged implicit demand",
@@ -3443,10 +3445,11 @@ mod figure_pipeline_transaction_tests {
         let ordinary = world(
             "#counter(heading.where(level:1)).update(7)\n#context repr(counter(heading.where(level:1)).final())",
         );
-        let (result, warnings) = super::super::html::compile_to_html_string_with_features(
+        let (result, warnings) = super::super::html::compile_to_html_string_with_features_and_serialization(
             &ordinary,
             &ordinary.source,
             Features::html(),
+            crate::export::HtmlSerializationMode::Crystalline,
         );
         assert!(result.expect("shared non-Figure filtered read").contains("(7,)"));
         assert!(warnings.is_empty(), "{warnings:?}");
@@ -3454,10 +3457,11 @@ mod figure_pipeline_transaction_tests {
         let undemanded = world(
             "#counter(figure.where(kind:table)).update(n=>panic(\"unread caption fold\"))\n#show figure:none\n#figure([A],kind:table,caption:[CAP])",
         );
-        let (result, warnings) = super::super::html::compile_to_html_string_with_features(
+        let (result, warnings) = super::super::html::compile_to_html_string_with_features_and_serialization(
             &undemanded,
             &undemanded.source,
             Features::html(),
+            crate::export::HtmlSerializationMode::Crystalline,
         );
         assert!(result.is_ok(), "{result:?}");
         assert!(warnings.is_empty(), "{warnings:?}");

@@ -674,11 +674,6 @@
     "SourcePlanUnexpectedDiagnostics": "source plan preparation unexpectedly produced diagnostics",
     "LayoutDidNotConvergeBeforeCallbacks": "layout did not converge before callback realization",
     "LayoutCallbacksDidNotConverge": "layout callbacks did not converge",
-    "QueryResultNotLocatable": "query result has no locatable element",
-    "InvalidSelectorEmpty": "invalid selector: empty",
-    "InvalidSelectorEmptyLabel": "invalid selector: empty label",
-    "InvalidSelectorComplex": "invalid selector: complex selectors (e.g. `kind.where(...)`) not supported in P206C; got `{0}`",
-    "InvalidSelectorUnknownKind": "invalid selector: unknown kind name `{0}`; expected one of: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote",
     "FailedToPrepareSvgPdf": "failed to prepare SVG PDF ({0})",
     "UnknownImageFormatOmitted": "unknown image format; the image was omitted",
     "VariableFontRequiresInstancing": "variable font `{0}` requires instancing, but Python/fontTools is not available",
@@ -821,7 +816,6 @@
     "FileLockPoisoned": "{0} lock is poisoned",
     "SourceSpansNotNumbered": "source spans cannot be numbered",
     "FileIdCounterExhausted": "FileId counter exhausted",
-    "GraphAcquisitionFailed": "graph acquisition failed",
     "SvgPreparationUnavailable": "SVG preparation is unavailable in this image provider",
     "SvgResourceDiagnosticsUnavailable": "SVG resource diagnostics unavailable",
     "SvgPreparedTooLarge": "prepared SVG exceeds size limit",
@@ -1565,11 +1559,6 @@
     "SourcePlanUnexpectedDiagnostics": 0,
     "LayoutDidNotConvergeBeforeCallbacks": 0,
     "LayoutCallbacksDidNotConverge": 0,
-    "QueryResultNotLocatable": 0,
-    "InvalidSelectorEmpty": 0,
-    "InvalidSelectorEmptyLabel": 0,
-    "InvalidSelectorComplex": 1,
-    "InvalidSelectorUnknownKind": 1,
     "FailedToPrepareSvgPdf": 1,
     "UnknownImageFormatOmitted": 0,
     "VariableFontRequiresInstancing": 1,
@@ -1712,7 +1701,6 @@
     "FileLockPoisoned": 1,
     "SourceSpansNotNumbered": 0,
     "FileIdCounterExhausted": 0,
-    "GraphAcquisitionFailed": 0,
     "SvgPreparationUnavailable": 0,
     "SvgResourceDiagnosticsUnavailable": 0,
     "SvgPreparedTooLarge": 0,
@@ -2370,26 +2358,6 @@
       "kind": "crystalline-only",
       "reason": "`layout callbacks did not converge`."
     },
-    "QueryResultNotLocatable": {
-      "kind": "crystalline-only",
-      "reason": "`query result has no locatable element`."
-    },
-    "InvalidSelectorEmpty": {
-      "kind": "crystalline-only",
-      "reason": "`invalid selector: empty`."
-    },
-    "InvalidSelectorEmptyLabel": {
-      "kind": "crystalline-only",
-      "reason": "`invalid selector: empty label`."
-    },
-    "InvalidSelectorComplex": {
-      "kind": "crystalline-only",
-      "reason": "`` invalid selector: complex selectors (e.g. `kind.where(...)`) not supported in P206C; got `{0}` ``."
-    },
-    "InvalidSelectorUnknownKind": {
-      "kind": "crystalline-only",
-      "reason": "``invalid selector: unknown kind name `{0}`; expected one of: heading, figure, citation, metadata, state, state_update, outline, bibliography, equation, counter_update, table, list, enum, par, link, raw, quote, footnote``."
-    },
     "FailedToPrepareSvgPdf": {
       "kind": "crystalline-only",
       "reason": "`failed to prepare SVG PDF ({0})`."
@@ -2779,10 +2747,6 @@
       "reason": "c"
     },
     "FileIdCounterExhausted": {
-      "kind": "crystalline-only",
-      "reason": "c"
-    },
-    "GraphAcquisitionFailed": {
       "kind": "crystalline-only",
       "reason": "c"
     },

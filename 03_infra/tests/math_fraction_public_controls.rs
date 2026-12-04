@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_public_controls.md
-//! @prompt-hash cb7fb277
+//! @prompt-hash 839c3c4d
 //! @layer L3
 //!
 //! Testes independentes da superfície pública bilateral `math.frac` P1427.
@@ -12,7 +12,7 @@ use typst_core::contracts::world::World;
 use typst_core::entities::compiler_features::Features;
 use typst_core::entities::layout_types::TextStyle;
 use typst_infra::font_metrics::FontBookMetrics;
-use typst_infra::pipeline::compile_to_html_string_with_features;
+use typst_infra::pipeline::compile_to_html_string_with_features_and_serialization;
 use typst_infra::world::SystemWorld;
 
 struct TempDir(PathBuf);
@@ -41,7 +41,7 @@ fn compile(source_text: &str) -> Result<String, String> {
     std::fs::write(dir.path().join("main.typ"), source_text).unwrap();
     let world = SystemWorld::new(dir.path(), "main.typ").unwrap();
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features(&world, &source, Features::html())
+    compile_to_html_string_with_features_and_serialization(&world, &source, Features::html(), typst_infra::export::HtmlSerializationMode::Crystalline)
         .0
         .map_err(|errors| {
             errors

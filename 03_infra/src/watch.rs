@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/watch.md
-//! @prompt-hash a3070d24
+//! @prompt-hash 711c084c
 //! @layer L3
 //! @updated 2026-08-23
 
@@ -170,11 +170,6 @@ pub fn wait_for_change_since(snapshot: WatchSnapshot, interval: Duration) {
             return;
         }
     }
-}
-
-/// Blocks until one of the observed paths changes, appears, or disappears.
-pub fn wait_for_change(paths: &[PathBuf], interval: Duration) {
-    wait_for_change_since(snapshot(paths), interval);
 }
 
 struct ServedFile {

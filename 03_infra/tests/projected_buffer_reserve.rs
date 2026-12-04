@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/projected_buffer_reserve.md
-//! @prompt-hash dc590eb6
+//! @prompt-hash 3b122f95
 //! @layer L3
 //! @updated 2026-11-10
 
@@ -25,7 +25,7 @@ mod fonts {
     }
 }
 mod fontdb {
-    pub use typst_infra::fontdb::load_fonts_from_dir;
+    pub use typst_infra::fontdb::catalog_from_database;
 }
 
 #[global_allocator]

@@ -207,8 +207,9 @@ fn main() {
             mode => {
                 let (result, warnings) = if mode == "svg" {
                     pipeline::compile_to_svg_string(&world, &source)
-                } else { pipeline::compile_to_html_string_with_features(
+                } else { pipeline::compile_to_html_string_with_features_and_serialization(
                     &world, &source, typst_core::entities::compiler_features::Features::html(),
+                    typst_infra::export::HtmlSerializationMode::Crystalline,
                 ) };
                 let bytes = result.as_ref().map_or(0, String::len);
                 let errors = result.as_ref().err().map_or(0, Vec::len);

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/tests/math_fraction_representation_provenance.md
-//! @prompt-hash 7cc97666
+//! @prompt-hash 60f6da0f
 //! @layer L3
 //!
 //! Recalibração independente dos observadores públicos `math.frac` P1428.
@@ -14,7 +14,7 @@ use typst_core::entities::content::Content;
 use typst_core::entities::layout_types::TextStyle;
 use typst_infra::font_metrics::FontBookMetrics;
 use typst_infra::pipeline::{
-    compile_to_html_string_with_features, eval_to_module_with_sink,
+    compile_to_html_string_with_features_and_serialization, eval_to_module_with_sink,
 };
 use typst_infra::world::SystemWorld;
 
@@ -65,7 +65,7 @@ fn fixture_world_with_case(source_text: &str, case_text: &str) -> (TempDir, Syst
 fn compile(source_text: &str) -> Result<String, String> {
     let (_dir, world) = fixture_world("html", source_text);
     let source = world.source(world.main()).unwrap();
-    compile_to_html_string_with_features(&world, &source, Features::html())
+    compile_to_html_string_with_features_and_serialization(&world, &source, Features::html(), typst_infra::export::HtmlSerializationMode::Crystalline)
         .0
         .map_err(|errors| {
             errors

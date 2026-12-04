@@ -84,3 +84,7 @@ Approved on 2026-12-03 (“Separe as responsabilidades”): `00_nucleo/adr/adr-0
 The catalogs carry a `labels` section beside `messages`, because severity names, the hint label and the trace texts are presentation, not messages, and so are not `MessageKey`s. Its keys are `error`, `warning`, `hint`, `trace_call_named` (`while calling `{0}``), `trace_call`, `trace_show`, `trace_import`, `trace_include`, `trace_at` (`{0} at {1}:{2}:{3}`) and `trace_unavailable` (`{0} (source unavailable)`); placeholders are numeric as in `messages`. Public `LabelKey` enumerates them (with `name` and `arity`) and `render_label(label, args, locale) -> String` fills them; a label missing from a locale falls back to English. English is the vanilla text, pt-BR uses `erro`, `aviso`, `dica`, `ao chamar`, `ao mostrar o elemento`, `ao importar`, `ao incluir`, `em` and `fonte indisponível`. Tests: both catalogs have exactly the `LabelKey` keys, their placeholders match the arity, and both locales render.
 
 Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Orphan keys (L3 package A)
+
+The catalogs drop the six keys that lost their producer when L3 package A removed the legacy query path; every catalog key now has a producer, which the message gate checks. Approved on 2026-12-03 (“Aprovo A”).

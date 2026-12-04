@@ -110,6 +110,11 @@ def strip_tests(text):
         out.append(text[i:j])
         k = text.find("{", j)
         semi = text.find(";", j)
+        # An attribute on an enum variant or a match arm ends at its comma.
+        comma = text.find(",", j)
+        if 0 <= comma and (k < 0 or comma < k) and (semi < 0 or comma < semi):
+            i = comma + 1
+            continue
         if k < 0 or (0 <= semi < k):
             i = semi + 1 if semi >= 0 else len(text)
             continue
@@ -480,6 +485,30 @@ def classify(found, known):
     return found
 
 
+KEY_LIST = os.path.join(L1, "entities", "source_result.rs")
+KEY_USE_RE = re.compile(r"MessageKey::([A-Z]\w*)")
+
+
+def orphan_keys(key_list=KEY_LIST, bases=None):
+    """Keys declared in `message_keys!` that no non-test code of L1-L4 names.
+    A key without a producer is dead catalog text."""
+    if bases is None:
+        bases = [L1] + OUTER
+    with open(key_list) as handle:
+        block = re.search(r"message_keys!\s*\{(.*?)\n\}", handle.read(), re.S)
+    declared = re.findall(r"^\s*([A-Z]\w*),", block.group(1), re.M) if block else []
+    used = set()
+    for base in bases:
+        for root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d != "tests"]
+            for f in files:
+                if not f.endswith(".rs") or f.endswith("tests.rs"):
+                    continue
+                with open(os.path.join(root, f), errors="ignore") as handle:
+                    used.update(KEY_USE_RE.findall(strip_tests(handle.read())))
+    return [k for k in declared if k not in used]
+
+
 def gate(base=L1, out=sys.stdout, outer=None):
     """ADR-0133 section 4: 0 when no L1 site passes text as a message and no
     L3/L4 site passes the compiler's own text to `Message::external`, and no
@@ -495,8 +524,15 @@ def gate(base=L1, out=sys.stdout, outer=None):
     sites += scan_surfaces([base] + list(outer))
     for f in sites:
         print(f'{f["owner"]}:{f["line"]}\t{f["call"]}\t{f["kind"]}\t{f["text"]!r}', file=out)
-    if sites:
-        print(f"message gate: {len(sites)} site(s) pass text instead of a key", file=out)
+    orphans = orphan_keys() if base == L1 else []
+    for key in orphans:
+        print(f"source_result.rs\tmessage_keys!\torphan\t{key!r}", file=out)
+    if sites or orphans:
+        print(
+            f"message gate: {len(sites)} site(s) pass text instead of a key, "
+            f"{len(orphans)} key(s) have no producer",
+            file=out,
+        )
         return 1
     print("message gate: ok (no literal or template message in L1, L3 or L4)", file=out)
     return 0
