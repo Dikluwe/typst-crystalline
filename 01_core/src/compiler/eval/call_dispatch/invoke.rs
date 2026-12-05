@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash 98dfac42
+//! @prompt-hash 8ab162b3
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -155,9 +155,18 @@ pub(in crate::compiler::eval) fn invoke_resolved_call(
                 Type::Symbol => native_symbol(ctx, &args, world, current_file),
                 // P843 (F4/F5) — constructors `bytes(...)` e `datetime(...)`.
                 Type::Bytes => native_bytes(ctx, &args, world, current_file),
-                Type::Array if matches!(args.items.first(), Some(Value::Bytes(_))) => {
+                Type::Array => {
                     let result = native_array_bytes(ctx, &args, world, current_file);
                     trace_call(result, Some("array"), call.span(), engine)
+                }
+                Type::Dictionary => {
+                    let result = crate::compiler::stdlib::native_dictionary(
+                        ctx,
+                        &args,
+                        world,
+                        current_file,
+                    );
+                    trace_call(result, Some("dictionary"), call.span(), engine)
                 }
                 // P1284 — `arguments(...)` preserva simultaneamente a ordem
                 // dos posicionais e dos named na representação já existente.

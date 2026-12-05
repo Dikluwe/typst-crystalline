@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/validation.md
-//! @prompt-hash 0a2f7093
+//! @prompt-hash 453c6ac3
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -118,13 +118,13 @@ pub(super) fn type_as_callable(t: Type) -> Option<Func> {
         Type::Label => Func::native("label", crate::compiler::stdlib::native_label),
         Type::Array => Func::native("array", crate::compiler::stdlib::native_array_bytes),
         Type::Arguments => Func::native("arguments", native_arguments_adapter),
+        Type::Dictionary => Func::native("dictionary", super::native_dictionary),
         Type::SpotColorant => {
             Func::native("spot", crate::compiler::stdlib::native_spot_colorant_construct)
         }
         Type::None
         | Type::Auto
         | Type::Bool
-        | Type::Dictionary
         | Type::Module
         | Type::Function
         | Type::Content
@@ -410,14 +410,7 @@ mod batch_f_tests {
             evaluate("{ let alias = int; (\"2\",).map(alias) == (2,) }"),
             Value::Bool(true)
         );
-        for ty in [
-            Type::None,
-            Type::Auto,
-            Type::Bool,
-            Type::Content,
-            Type::Path,
-            Type::Dictionary,
-        ] {
+        for ty in [Type::None, Type::Auto, Type::Bool, Type::Content, Type::Path] {
             assert!(type_as_callable(ty).is_none(), "{ty:?}");
         }
         let errors = crate::compiler::eval::eval_expression(

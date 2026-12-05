@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 08f3d051
+//! @prompt-hash 43ca2f76
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -460,6 +460,7 @@ message_keys! {
     CannotDivideByZero,
     CannotRepeatArray,
     CannotRepeatString,
+    ArrayIndexTooLarge,
     ResultOutOfRange,
     CannotDivideRelativeLengths,
     CannotDivideLengths,
@@ -522,6 +523,8 @@ message_keys! {
     TryParSpacing,
     ParagraphsNotBlocks,
     ShowRuleNeedsSelector,
+    SetOnlyDirectlyInBlocks,
+    ShowOnlyDirectlyInBlocks,
     OnlyElementFunctionsInSetRules,
     SetTargetUnsupported,
     SetTargetsSupportedHint,

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: 67ccfa39
+Hash do Código: 07e36c13
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -384,3 +384,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `regex in string` and `regex not in string` test for a match.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla compares elements by their fields; `state.update` exposes only `key`, its update is internal (`lab/typst-original/crates/typst-library/src/introspection/state.rs:393-402`). Measured: `state("hello").update("world") == state("hello").update("world")` and `== state("hello").update("other")` are both `true`, a different key is `false`. Crystalline returned `false` for every pair (`01_core/src/entities/content/equality.rs:222-224`), failing `scripting/return.typ:return-no-discard`.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** Language equality compares two state updates (also inside `Source`/`Located` roots) by key only; the Rust `PartialEq` stays untouched. RED-first test: `script_evaluation_state_update_equality`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

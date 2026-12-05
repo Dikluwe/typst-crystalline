@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 0ea16ef6
+//! @prompt-hash 8d87678d
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -636,6 +636,7 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
         },
         // P504 — Field access em Value::Args
         Value::Args(a) => match field {
+            _ if a.named.contains_key(field) => Ok(a.named[field].clone()),
             "named" => Ok(Value::Dict(a.named.clone())),
             "positional" => Ok(Value::Array(a.items.clone())),
             _ => Err(value_no_field(span, "arguments", field)),
@@ -1532,4 +1533,68 @@ pub(in crate::compiler::eval) fn get_rule_callee_error(
         ],
     )
     .with_hint(hint)])
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_arguments_named_fields() {
+        holds(
+            r#"{ let args = arguments(0, a: 2, b: arguments(5, c: 4)); args.a == 2 and args.b.c == 4 }"#,
+        );
+    }
 }

@@ -1,5 +1,5 @@
 # L0 — stdlib/primitives-constructors/version
-Hash do Código: bd762b33
+Hash do Código: dd360d07
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stdlib/primitive-calls.toml sha256:b7a180bc63908fdeadc405b120c0db8b1c2587f2217d815980b9db35f0e282c4
@@ -30,3 +30,13 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 The error and hint messages built in `primitives_constructors/version.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: `version.at` out of bounds reports the keyed `VersionComponentOutOfBounds` (`component index out of bounds (index: {0}, len: {1})`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `version(..)` flattens every array argument among integer arguments (`lab/typst-original/crates/typst-library/src/foundations/version.rs:83-100`). Crystalline flattened only a single array argument (`01_core/src/compiler/stdlib/primitives_constructors/version.rs:211-230`): `version(1, (2, 3), 4, (5, 6), 7)` failed (`foundations/version.typ:version-constructor`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** Each positional is an integer or an array of integers, flattened in order; array items must be integers (`expected integer`), other positionals `expected integer or array`. RED-first test: `script_evaluation_version_mixed_components`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

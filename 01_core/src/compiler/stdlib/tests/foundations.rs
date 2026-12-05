@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/foundations.md
-//! @prompt-hash b6c8c56a
+//! @prompt-hash 7c04f5f4
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -382,7 +382,7 @@ fn p495_str_base_negativo() {
             test_file_id()
         )
         .unwrap(),
-        Value::Str("-ff".into())
+        Value::Str("\u{2212}ff".into())
     );
 }
 

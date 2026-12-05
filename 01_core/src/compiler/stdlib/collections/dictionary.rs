@@ -1,12 +1,48 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/dictionary.md
-//! @prompt-hash 259a29eb
+//! @prompt-hash 308e7f7c
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Algoritmos de `collections::dictionary`.
 
 use super::*;
+
+pub(crate) fn native_dictionary(
+    _ctx: &mut EvalContext,
+    args: &Args,
+    _world: &dyn crate::contracts::world::World,
+    _current_file: crate::entities::file_id::FileId,
+) -> SourceResult<Value> {
+    let mut remaining = args.clone();
+    let Some(value) = remaining.remove_positional(0) else {
+        if remaining.named.contains_key("value") {
+            return Err(key_diags(
+                args.span,
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name("value".into())],
+            ));
+        }
+        return Err(vec![missing_arg_diag(args.span, "value")]);
+    };
+    if let Some(arg) = remaining.occurrence_sequence().first() {
+        let span = if arg.span.is_detached() { args.span } else { arg.span };
+        return Err(match &arg.name {
+            Some(name) => unexpected_named_diags(span, name),
+            None => unexpected_arg_diags(span),
+        });
+    }
+    match value {
+        Value::Module(module) => Ok(Value::Dict(
+            module
+                .scope()
+                .iter()
+                .map(|(name, binding)| (EcoString::from(name), binding.value().clone()))
+                .collect(),
+        )),
+        other => Err(found_diags(args.span, &["module"], &other)),
+    }
+}
 
 pub(super) fn dict_keys(dict: IndexMap<EcoString, Value, FxBuildHasher>) -> Value {
     Value::Array(dict.into_keys().map(Value::Str).collect())
@@ -140,4 +176,68 @@ pub(super) fn dict_filter(
         }
     }
     Ok(Value::Dict(result))
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_dictionary_from_module() {
+        holds(r#"type(dictionary(sys).at("version")) == version"#);
+        holds(r#"dictionary(calc).at("abs") == calc.abs"#);
+        holds(r#"(calc,).map(dictionary).len() == 1"#);
+    }
 }

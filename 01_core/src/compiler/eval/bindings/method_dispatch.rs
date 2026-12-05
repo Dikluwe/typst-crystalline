@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/method_dispatch.md
-//! @prompt-hash 5e436c75
+//! @prompt-hash b060084d
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -201,6 +201,16 @@ fn is_dict_mutating_method(method: &str) -> bool {
     matches!(method, "insert" | "remove")
 }
 
+/// Mutating method reached through the type scope: it runs on its own copy.
+pub(crate) fn call_mutating_method_on_copy(
+    mut target: Value,
+    method: &str,
+    args: Args,
+    span: Span,
+) -> SourceResult<Value> {
+    call_method_mut(&mut target, method, args, span)
+}
+
 /// Result of mutable-place dispatch, preserving already evaluated fallback data.
 pub(in crate::compiler::eval) enum MutatingCall {
     Handled(Value),
@@ -392,4 +402,68 @@ fn call_method_mut(
 
     finish_args(&args, span)?;
     Ok(output)
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_mutating_methods_from_type_scope() {
+        holds(r#"{ let pop = array.pop; pop((1, 2)) == 2 }"#);
+        holds(r#"{ let push = array.push; let a = (1, 2); push(a, 3); a == (1, 2) }"#);
+        holds(r#"{ import array: remove; remove((1, 2, 3), 1) == 2 }"#);
+    }
 }

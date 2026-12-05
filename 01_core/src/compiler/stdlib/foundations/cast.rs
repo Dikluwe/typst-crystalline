@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 0aa5d6fd
+//! @prompt-hash 08bfa14f
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -271,10 +271,7 @@ pub fn native_float(
         },
         Value::Ratio(ratio) => Ok(Value::Float(ratio.0)),
         Value::Str(text) => {
-            let ascii = match text.strip_prefix('\u{2212}') {
-                Some(rest) => format!("-{rest}"),
-                None => text.to_string(),
-            };
+            let ascii = text.as_str().replace('\u{2212}', "-");
             match ascii.parse::<f64>() {
                 Ok(f) => Ok(Value::Float(f)),
                 Err(_) => fail(
@@ -1029,5 +1026,10 @@ mod value_cast_parity_tests {
     fn symbol_variants_accept_symbols() {
         holds("str(symbol(\"m\", (\"method\", sym.tilde)).method) == \"∼\"");
         holds("str(symbol(sym.arrow)) == \"→\"");
+    }
+
+    #[test]
+    fn script_evaluation_float_minus_sign_in_exponent() {
+        holds(r#"float("31.4e\u{2212}1") == 3.14"#);
     }
 }

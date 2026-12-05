@@ -1,5 +1,5 @@
 # L0 — compiler/eval/syntax_diagnostics
-Hash do Código: 9deb1c7e
+Hash do Código: 6ac9b7ab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/source-validation.toml sha256:727a433beef7710d70729176c3b5a5f851b7e98be320c7594b86e5b269d8d49d
@@ -82,3 +82,13 @@ preserve exhaustive match and justification. Heavy commands sequentially under
 Syntax errors and warnings of the tree are carried as `External`, text and hints verbatim. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 The syntax errors and hints reach the diagnostics as the keyed messages the lexer and parser built; they are no longer wrapped as `MessageArg::External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** `stdlib::eval` reuses this validation (see `stdlib/eval.md`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `validate_syntax` is `pub(crate)`; behavior unchanged.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

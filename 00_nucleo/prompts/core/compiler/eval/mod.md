@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 8d1e9817
+Hash do Código: 61991289
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -628,3 +628,23 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 The loop limit is `LoopSeemsInfinite` and the empty-file warning is the Crystalline-only `EmptySourceFile`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** `stdlib::eval` needs the builtin library inside closures (see `stdlib/eval.md`) and the shared syntax validation.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `builtin_library(ctx, inputs)` returns the library of the builtin graph, resolving it through `stdlib_snapshot::resolve` with the given inputs and `ctx.features` when the context has none yet (a show-rule closure runs with a context whose graph is unresolved: `#show raw: it => eval("[" + it.text + "]")` reported `unknown variable` for `move` with the first form); `validate_syntax` is re-exported `pub(crate)`. Tests are in `stdlib/eval.rs`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Set and show placement parity (2026-12-05)
+
+**Measurement.** Vanilla rejects a `set` or `show` rule evaluated as an ordinary expression with "{set|show} is only allowed directly in code and content blocks" at the rule span (`lab/typst-original/crates/typst-eval/src/code.rs:78-83`); only the statement loops of code blocks (`code.rs:25-64`) and markup evaluate rules directly. Measured with vanilla: `#(set text(red))`, `#{ (set text(red)) }`, `#{ let x = set text(blue) }`, `#let f() = set text(red)` then `#f()`, `#context set text(red)`, `#(1 + show heading: none)` and `#((show: body => 2) * body)` are errors; `#show heading: set text(red)`, rules inside `if`/`for` blocks, `[#set text(red); a]`, and `eval("set text(red)")` in code and markup mode compile. Crystalline accepted every forbidden case (upstream `styling/show.typ:show-selector-in-expression`, `show-bare-in-expression`, `styling/set.typ:set-in-expr`).
+
+Provenance: base commit `9e1942291` plus the uncommitted script-evaluation package; probes with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release binary built from that working tree (`/dev/shm/typst-h` accepted every forbidden case before this change).
+
+**Decided behavior.** `EvalContext` carries `rule_statement: bool` (initially `false`), set by statement loops immediately before evaluating one statement and taken by `eval_expr` on entry.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/method_dispatch
-Hash do Código: 35e38808
+Hash do Código: 83429360
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -112,3 +112,13 @@ matrices/effects/original pointer.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** See `collections.md`: the static calls of the mutating array/dictionary methods need the same semantics as `call_method_mut` (`01_core/src/compiler/eval/bindings/method_dispatch.rs:268`), applied to the received value.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `call_mutating_method_on_copy` (crate-visible) runs `call_method_mut` on an owned copy and returns its output; the caller's value never changes. RED-first test: `script_evaluation_mutating_methods_from_type_scope`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

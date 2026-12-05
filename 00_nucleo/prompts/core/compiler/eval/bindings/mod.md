@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/bindings/mod
-Hash do Código: 1028c0eb
+Hash do Código: ff3cf757
 
 
 **Layer:** L1
@@ -175,3 +175,13 @@ Approved on 2026-11-30 (“Aprovo A–C”): `00_nucleo/diagnostics/import-sourc
 Re-export `get_rule_callee_error` with the other field-access errors.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** `call_mutating_method_on_copy` (see `method_dispatch.md`) must be reachable from `compiler::stdlib::collections`.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** The hub re-exports it as `pub(crate)`; nothing else changes.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

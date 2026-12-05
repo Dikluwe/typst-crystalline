@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 75c60b87
+Hash do Código: 8fc7078e
 
 
 
@@ -854,3 +854,13 @@ The tests assert the keys of the syntax errors (for example `ExpectedThing(expre
 **Decided behavior.** The Passo 132B regression expects the keyed `ExpectedFound(string|dictionary|array, integer)`, the vanilla message now produced by the value cast.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `lab/typst-original/crates/typst-library/src/foundations/ops.rs:91-95` (`add`) returns the other operand when either side is `none`; `paridade_tipo_invalido_retorna_err` asserted that `none + 1` errs, which only crystalline did.
+
+Provenance: base commit `9e1942291` (clean tree); measured against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline binaries built from that commit and from the uncommitted working tree of this package.
+
+**Decided behavior.** The test asserts `none + 1 == 1` and keeps the invalid-type check with `true + 1`, which still errs in both.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

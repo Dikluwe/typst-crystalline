@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/power.md
-//! @prompt-hash 7994b57c
+//! @prompt-hash 75cc25bc
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -72,10 +72,8 @@ pub(crate) fn calc_pow(
             .checked_pow(b as u32)
             .map(Value::Int)
             .ok_or_else(|| too_large(args.span)),
-        (PowerBase::Int(a), PowerExponent::Int(b)) =>
-        {
-            #[allow(clippy::disallowed_methods)]
-            reject_nan((a as f64).powi(b as i32), args.span)
+        (PowerBase::Int(a), exponent) => {
+            reject_nan(float_power(a as f64, exponent), args.span)
         }
         (PowerBase::Decimal(d), PowerExponent::Int(b)) => d
             .checked_powi(b)
@@ -84,20 +82,30 @@ pub(crate) fn calc_pow(
         (PowerBase::Decimal(_), PowerExponent::Float(_)) => {
             Err(decimal_and_float(args.span))
         }
-        (PowerBase::Float(b), PowerExponent::Int(e)) => {
-            // Preserve the existing floating path for floating bases.
-            #[allow(clippy::disallowed_methods)]
-            reject_nan(b.powf(e as f64), args.span)
+        (PowerBase::Float(b), exponent) => {
+            reject_nan(float_power(b, exponent), args.span)
         }
-        (PowerBase::Float(b), PowerExponent::Float(e)) =>
-        {
-            #[allow(clippy::disallowed_methods)]
-            reject_nan(b.powf(e), args.span)
-        }
-        (PowerBase::Int(b), PowerExponent::Float(e)) =>
-        {
-            #[allow(clippy::disallowed_methods)]
-            reject_nan((b as f64).powf(e), args.span)
+    }
+}
+
+fn float_power(base: f64, exponent: PowerExponent) -> f64 {
+    if base == std::f64::consts::E {
+        libm::exp(exponent.float())
+    } else if base == 2.0 {
+        libm::exp2(exponent.float())
+    } else if let PowerExponent::Int(e) = exponent {
+        #[allow(clippy::disallowed_methods)]
+        base.powi(e as i32)
+    } else {
+        libm::pow(base, exponent.float())
+    }
+}
+
+impl PowerExponent {
+    fn float(self) -> f64 {
+        match self {
+            PowerExponent::Int(i) => i as f64,
+            PowerExponent::Float(f) => f,
         }
     }
 }
@@ -222,6 +230,19 @@ pub(crate) fn calc_root(
 mod tests {
     use super::super::calc_test_support::call;
     use super::*;
+
+    #[test]
+    fn script_evaluation_power_of_e_and_two() {
+        let e = Value::Float(std::f64::consts::E);
+        assert_eq!(
+            call(calc_pow, vec![e, Value::Int(2)]).unwrap(),
+            Value::Float(libm::exp(2.0))
+        );
+        assert_eq!(
+            call(calc_pow, vec![Value::Int(2), Value::Float(0.5)]).unwrap(),
+            Value::Float(libm::exp2(0.5))
+        );
+    }
 
     #[test]
     fn preserves_modeled_result() {

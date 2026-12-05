@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/binding.md
-//! @prompt-hash 25368f06
+//! @prompt-hash 019f0a12
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -41,6 +41,9 @@ pub(in crate::compiler::eval) fn eval_let(
         Some(init) => eval_expr(init, scopes, ctx, engine)?,
         None => Value::None,
     };
+    if ctx.flow.is_some() {
+        return Ok(Value::None);
+    }
 
     match binding.kind() {
         LetBindingKind::Normal(pattern) => {
@@ -415,3 +418,67 @@ pub(in crate::compiler::eval) fn eval_assign(
 // ── P716 — `Access` genérico: mirror de `typst-eval/access.rs` e
 // `methods.rs` (accessor methods). Referência mutável ao LOCAL nomeado
 // pela expressão (elemento/campo), não substituição do valor completo. ────
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_let_stops_on_flow() {
+        holds(
+            r#"{ let out = (); for n in (1, 2) { let (a, b) = if n == 1 { (1, 2) } else { continue }; out.push(a + b) }; out == (3,) }"#,
+        );
+    }
+}

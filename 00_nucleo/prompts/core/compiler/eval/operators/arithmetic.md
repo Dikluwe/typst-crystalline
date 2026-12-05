@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/arithmetic
-Hash do Código: e29a8dd2
+Hash do Código: 8e2053fb
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/arithmetic.rs`
@@ -281,3 +281,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `length + tiling` and `tiling + length` give a stroke whose paint and thickness are specified, like the color form.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `lab/typst-original/crates/typst-library/src/foundations/ops.rs:91-170` (`add`) begins with `(a, None) => a` and `(None, b) => b`, and has `Bytes + Bytes`, `Ratio + Relative` and `Relative + Ratio`; `ops.rs:175-216` (`sub`) has `Length - Relative`, `Ratio - Relative`, `Relative - Ratio` and `Fraction - Fraction`; `ops.rs:219-285` (`mul`) has `Length|Angle|Relative|Fraction x Ratio` in both orders, `Ratio x Ratio` and `Fraction x Int|Float` in both orders; `ops.rs:289-345` (`div`) has `Length / Relative` (rel zero), `Relative / Length` (rel zero), `Ratio / Relative` (abs zero), `Relative / Ratio` (abs zero), `Fraction / Int|Float|Fraction`, and its zero gate (`ops.rs:345-360`) also covers fraction and duration. Length components are `Scalar`, which maps NaN to zero (`lab/typst-original/crates/typst-utils/src/scalar.rs:30-31`), so `inf*1pt - inf*1pt` and `inf*1pt / inf` are `0pt`. Crystalline before this package: these pairs fell to the mismatch arm (`01_core/src/compiler/eval/operators/arithmetic.rs:617`), and `Length +/- Length` at `arithmetic.rs:402-404` did not clear NaN. Sections `scripting/ops.typ:ops-unary-basic`, `ops-binary-basic`, `ops-attempt-nan-length`, `foundations/float.typ:float-constructor`, `layout/relative.typ:relative-fields` and `foundations/bytes.typ:bytes-addition` failed only in crystalline.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** The missing pairs live in `apply_scalar_parity`, reached from the former mismatch arm; it ends in the same mismatch. `Length + Length` and `Length - Length` clear NaN components like the existing multiplication and division arms. The upstream comment calls `inf*1pt / inf == 0pt` surprising; it follows from the same NaN-to-zero rule of every length, not from a separate bug, so it is reproduced. `1 + none` and `none + x` return the other operand, as vanilla does for every value. RED-first test: `script_evaluation_scalar_operator_table`, `script_evaluation_length_nan_is_zero`. Because the zero gate covers duration, `v16_c_division_zero_precedence_and_nonzero_refusals` now lists `duration(0)` among the zero divisors.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

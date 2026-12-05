@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: a59bf5e9
+Hash do Código: f9ce636e
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -397,3 +397,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** A variant value or modifier may be a symbol; its current text is used.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `float(str)` replaces every U+2212 before parsing (`lab/typst-original/crates/typst-library/src/foundations/float.rs:220-222`), so `float("31.4e\u{2212}1") == 3.14`. Crystalline (`01_core/src/compiler/stdlib/foundations/cast.rs:274-277`) only replaced a leading one (`foundations/float.typ:float-constructor`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** Every U+2212 becomes `-` before parsing. RED-first test: `script_evaluation_float_minus_sign_in_exponent`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections.md
-//! @prompt-hash b4aa915b
+//! @prompt-hash b0de9180
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -71,6 +71,7 @@ use self::array_sequence::{
 #[cfg(test)]
 use self::bytes::try_dispatch_bytes_method;
 use self::bytes::{bytes_at, bytes_len, bytes_slice};
+pub(crate) use self::dictionary::native_dictionary;
 use self::dictionary::{
     dict_at, dict_filter, dict_insert, dict_keys, dict_len, dict_map, dict_pairs,
     dict_remove, dict_update, dict_values,
@@ -582,6 +583,14 @@ fn static_collection_call(
     }
     let mut delegated = args.clone();
     delegated.remove_positional(0);
+    if matches!(method, "push" | "pop" | "insert" | "remove") {
+        return crate::compiler::eval::bindings::call_mutating_method_on_copy(
+            target.clone(),
+            method,
+            delegated,
+            args.span,
+        );
+    }
     try_dispatch_collection_method(
         target.clone(),
         method,

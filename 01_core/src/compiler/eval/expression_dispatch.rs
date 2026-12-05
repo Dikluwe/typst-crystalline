@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash fbe3f783
+//! @prompt-hash 64197a15
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -101,6 +101,15 @@ pub(crate) fn eval_expr(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     let span = expr.span();
+    let rule_statement = std::mem::take(&mut ctx.rule_statement);
+    if !rule_statement && matches!(expr, Expr::SetRule(_) | Expr::ShowRule(_)) {
+        let key = if matches!(expr, Expr::SetRule(_)) {
+            MessageKey::SetOnlyDirectlyInBlocks
+        } else {
+            MessageKey::ShowOnlyDirectlyInBlocks
+        };
+        return Err(vec![SourceDiagnostic::error(span, Message::new(key, vec![]))]);
+    }
     let previous = ctx.replace_context_read_styles(engine.styles.clone());
     let previous_file = ctx.replace_context_read_file(Some(engine.current_file));
     let previous_rules = ctx.replace_context_read_rules(
@@ -241,6 +250,7 @@ fn eval_expr_inner(
                     }
                     if matches!(expr, Expr::SetRule(_)) {
                         let before = local_engine.styles.clone();
+                        ctx.rule_statement = true;
                         let carrier = eval_expr(expr, scopes, ctx, &mut local_engine)?;
                         if ctx.flow.is_some() {
                             break;
@@ -280,6 +290,7 @@ fn eval_expr_inner(
                         })));
                         continue;
                     }
+                    ctx.rule_statement = true;
                     let mut value = eval_expr(expr, scopes, ctx, &mut local_engine)?;
                     if let Value::Content(content) = &mut value {
                         *content = rules::textual::capture_local_output(
@@ -723,7 +734,10 @@ fn eval_expr_inner(
                             crate::entities::ast::expr::Expr::Str(node) => {
                                 EcoString::from(node.get()?)
                             }
-                            _ => return Ok(Value::None),
+                            other => match eval_expr(other, scopes, ctx, engine)? {
+                                Value::Str(key) => key,
+                                _ => return Ok(Value::None),
+                            },
                         };
                         let value = eval_expr(keyed.expr(), scopes, ctx, engine)?;
                         map.insert(key, value);
@@ -1243,7 +1257,9 @@ mod v16_c_effect_tests {
         assert!(has_update_hint(&warning(
             "#{ state(\"k\", 0).update(1); return \"x\" }"
         )));
-        let hidden = warning("#{ context { panic(\"EXECUTED\"); state(\"k\",0).update(1) }; return \"x\" }");
+        let hidden = warning(
+            "#{ context { panic(\"EXECUTED\"); state(\"k\",0).update(1) }; return \"x\" }",
+        );
         assert!(!has_update_hint(&hidden));
         assert_eq!(hidden.described_hints().len(), 1);
         assert_eq!(hidden.described_hints()[0], "TryOmitReturn");
@@ -1419,5 +1435,34 @@ mod value_cast_parity_tests {
         holds("\"system\" not in std");
         holds("\"html\" not in std");
         holds("regex(\"\\\\d\") in \"a1\"");
+    }
+
+    #[test]
+    fn script_evaluation_dynamic_dictionary_keys() {
+        holds(r#"{ let a = "hello"; ((a): 1, (a): 2) == (hello: 2) }"#);
+        holds(r#"{ let a = "x"; (a + "y": 1).keys() == ("xy",) }"#);
+    }
+
+    fn rejects(expression: &str) -> String {
+        let errors =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+                .0
+                .expect_err(expression);
+        errors[0].described()
+    }
+
+    #[test]
+    fn script_evaluation_rules_only_directly_in_blocks() {
+        assert_eq!(rejects("{ let x = set text(blue) }"), "SetOnlyDirectlyInBlocks");
+        assert_eq!(rejects("{ (set text(blue)) }"), "SetOnlyDirectlyInBlocks");
+        assert_eq!(rejects("(1 + show heading: none)"), "ShowOnlyDirectlyInBlocks");
+        assert_eq!(
+            rejects("{ let f() = set text(red); f() }"),
+            "SetOnlyDirectlyInBlocks"
+        );
+        evaluate("{ set text(blue); 1 }");
+        evaluate("{ if true { set text(red) }; [b] }");
+        evaluate("{ show heading: it => it; 1 }");
+        evaluate("[#set text(red); a]");
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 96d63373
+//! @prompt-hash 5d5a579e
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -213,7 +213,7 @@ pub use crate::compiler::stdlib::primitives_constructors::{
 };
 // P466 — dispatcher de métodos de array/dict/str.
 pub(crate) use crate::compiler::stdlib::collections::{
-    collection_type_field, try_dispatch_collection_method,
+    collection_type_field, native_dictionary, try_dispatch_collection_method,
     try_dispatch_collection_method_with, CollectionCallSpans, CollectionDispatch,
 };
 // P471 — módulo sym.

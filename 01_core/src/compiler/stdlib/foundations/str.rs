@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/str.md
-//! @prompt-hash 9e615aa4
+//! @prompt-hash 0a077fea
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -111,8 +111,8 @@ pub fn native_str(
             let s: String = match v {
                 Value::None => "none".into(),
                 Value::Bool(b) => if *b { "true" } else { "false" }.into(),
-                Value::Int(i) => i.to_string(),
-                Value::Float(f) => format_float(*f),
+                Value::Int(i) => format_radix(*i, 10),
+                Value::Float(f) => display_float(*f),
                 Value::Str(s) => return Ok(Value::Str(s.clone())),
                 Value::Symbol(symbol) => return Ok(Value::Str(symbol.value.clone())),
                 Value::Label(label) => label.0.clone(),
@@ -167,16 +167,6 @@ pub fn native_str_from_unicode(
     }
 }
 
-/// Formata f64 de forma compacta — sem trailing zeros desnecessários.
-pub(crate) fn format_float(f: f64) -> String {
-    let s = format!("{}", f);
-    if s.contains('.') || s.contains('e') {
-        s
-    } else {
-        format!("{s}.0")
-    }
-}
-
 /// Converte um inteiro para a representação textual numa base 2–36.
 /// P491: paridade vanilla `str(255, base: 16) == "ff"`.
 pub(crate) fn format_radix(n: i64, base: u32) -> String {
@@ -184,18 +174,30 @@ pub(crate) fn format_radix(n: i64, base: u32) -> String {
         return "0".to_string();
     }
     let negative = n < 0;
-    let mut n = n.abs();
+    let mut n = n.unsigned_abs();
     let mut result = String::new();
     while n > 0 {
-        let digit = (n % base as i64) as u32;
+        let digit = (n % u64::from(base)) as u32;
         let c = std::char::from_digit(digit, base).unwrap();
         result.push(c);
-        n /= base as i64;
+        n /= u64::from(base);
     }
     if negative {
-        result.push('-');
+        result.push('\u{2212}');
     }
     result.chars().rev().collect()
+}
+
+fn display_float(value: f64) -> String {
+    if value.is_nan() {
+        "NaN".into()
+    } else if value.is_infinite() {
+        format!("{}\u{221e}", if value < 0.0 { "\u{2212}" } else { "" })
+    } else if value < 0.0 {
+        format!("\u{2212}{}", value.abs())
+    } else {
+        format!("{}", value.abs())
+    }
 }
 
 /// Formata Length como string (ex: "12pt", "1.5em", "6pt + 1em").
@@ -357,5 +359,15 @@ mod value_cast_parity_tests {
         holds("str(decimal(\"3.140\")) == \"3.140\"");
         holds("str(version(1, 2)) == \"1.2\"");
         holds("str(int) == \"integer\"");
+    }
+
+    #[test]
+    fn script_evaluation_str_uses_minus_sign() {
+        holds(r#"str(-1) == "\u{2212}1""#);
+        holds(r#"str(-123, base: 16) == "\u{2212}7b""#);
+        holds(
+            r#"str(12.0) == "12" and str(-3.14) == "\u{2212}3.14" and str(-0.0) == "0""#,
+        );
+        holds(r#"str(-9223372036854775807 - 1, base: 2).len() == 67"#);
     }
 }

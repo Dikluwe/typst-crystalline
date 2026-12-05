@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_sequence.md
-//! @prompt-hash 14da3b55
+//! @prompt-hash 29af6639
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -78,20 +78,27 @@ pub(super) fn array_zip(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
 }
 
 pub(super) fn array_enumerate(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
-    if !args.named.is_empty() || args.items.len() > 1 {
+    if !args.items.is_empty() {
         return Err(vec![unexpected_arg_diag(args.span)]);
     }
-    let start = match args.items.first() {
+    if let Some(name) = args.named.keys().find(|name| name.as_str() != "start") {
+        return Err(vec![unexpected_named_diag(args.span, name.as_ref())]);
+    }
+    let start = match args.named.get("start") {
         None => 0,
         Some(Value::Int(value)) => *value,
         Some(other) => return Err(vec![found_diag(args.span, &["integer"], other)]),
     };
-    Ok(Value::Array(
-        arr.into_iter()
-            .enumerate()
-            .map(|(i, v)| Value::Array(vec![Value::Int(start + i as i64), v]))
-            .collect(),
-    ))
+    arr.into_iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let index = start.checked_add_unsigned(i as u64).ok_or_else(|| {
+                vec![key_diag(args.span, MessageKey::ArrayIndexTooLarge, vec![])]
+            })?;
+            Ok(Value::Array(vec![Value::Int(index), v]))
+        })
+        .collect::<SourceResult<Vec<_>>>()
+        .map(Value::Array)
 }
 
 pub(super) fn array_chunks(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
@@ -265,4 +272,67 @@ pub(super) fn array_to_dict(arr: Vec<Value>, args: Args) -> SourceResult<Value> 
         }
     }
     Ok(Value::Dict(output))
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_enumerate_start() {
+        holds(r#"("a", "b").enumerate(start: -7) == ((-7, "a"), (-6, "b"))"#);
+        holds(r#"().enumerate(start: 5) == ()"#);
+    }
 }

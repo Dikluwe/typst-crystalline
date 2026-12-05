@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/syntax_diagnostics.md
-//! @prompt-hash 006f16ee
+//! @prompt-hash a12c72dc
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -9,7 +9,7 @@ use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::{LinkedNode, SyntaxErrorKind, SyntaxNode};
 
 /// Validate an untyped tree before evaluation, preserving source diagnostics.
-pub(super) fn validate_syntax(
+pub(crate) fn validate_syntax(
     root: &SyntaxNode,
     mut emit_warning: impl FnMut(SourceDiagnostic),
 ) -> SourceResult<()> {

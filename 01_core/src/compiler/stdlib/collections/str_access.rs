@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/str_access.md
-//! @prompt-hash e67232d3
+//! @prompt-hash ca4e282d
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -15,18 +15,18 @@ pub(super) fn str_len(s: EcoString) -> Value {
 
 pub(super) fn str_first(s: EcoString, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
-    s.chars()
+    s.graphemes(true)
         .next()
-        .map(|c| Value::Str(c.to_string().into()))
+        .map(|g| Value::Str(g.into()))
         .or(default)
         .ok_or_else(|| vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])])
 }
 
 pub(super) fn str_last(s: EcoString, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
-    s.chars()
-        .last()
-        .map(|c| Value::Str(c.to_string().into()))
+    s.graphemes(true)
+        .next_back()
+        .map(|g| Value::Str(g.into()))
         .or(default)
         .ok_or_else(|| vec![key_diag(args.span, MessageKey::StringIsEmpty, vec![])])
 }
@@ -59,14 +59,14 @@ pub(super) fn str_at(s: EcoString, args: Args) -> SourceResult<Value> {
             vec![MessageArg::Int(index)],
         ));
     }
-    let ch = st[i..].chars().next().ok_or_else(|| {
+    let ch = st[i..].graphemes(true).next().ok_or_else(|| {
         key_diags(
             Span::detached(),
             MessageKey::StringIndexOutOfBounds,
             vec![MessageArg::Int(index), MessageArg::Int(len)],
         )
     })?;
-    Ok(Value::Str(ch.to_string().into()))
+    Ok(Value::Str(ch.into()))
 }
 
 pub(super) fn str_slice(s: EcoString, args: Args) -> SourceResult<Value> {
@@ -199,4 +199,72 @@ pub(super) fn str_clusters(s: EcoString) -> Value {
 /// scalars formam um único grapheme cluster.
 pub(super) fn str_codepoints(s: EcoString) -> Value {
     Value::Array(s.chars().map(|c| Value::Str(c.to_string().into())).collect())
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_string_graphemes() {
+        holds(
+            r#""\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}a".first() == "\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}""#,
+        );
+        holds(
+            r#""a\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}".last() == "\u{1F3F3}\u{FE0F}\u{200D}\u{1F308}""#,
+        );
+        holds(r#""ex\u{0302}a".at(1) == "x\u{0302}""#);
+    }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash fc5b027a
+//! @prompt-hash 9a214b46
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -169,7 +169,25 @@ fn content_language_eq(a: &Content, b: &Content) -> bool {
             .map_content(&mut |node| Ok(Some(comparison_root(node))))
             .expect("content equality: comparison projection is total")
     }
-    project(a) == project(b)
+    fn state_update(
+        content: &Content,
+    ) -> Option<&crate::entities::elements::state_update::StateUpdateElem> {
+        if let Content::StateUpdate(update) = content {
+            return Some(update);
+        }
+        if let Content::Source(e) = content {
+            return state_update(&e.body);
+        }
+        if let Content::Located(e) = content {
+            return state_update(&e.body);
+        }
+        None
+    }
+    let (a, b) = (project(a), project(b));
+    if let (Some(x), Some(y)) = (state_update(&a), state_update(&b)) {
+        return x.key == y.key;
+    }
+    a == b
 }
 
 /// Normalize only comparison roots, including a Located body's suppressed root.
@@ -1082,4 +1100,68 @@ fn stroke_eq(
         && (!a.join || x.join == y.join)
         && (!a.dash || x.dash == y.dash)
         && (!a.miter_limit || x.miter_limit == y.miter_limit)
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_state_update_equality() {
+        holds(r#"state("hello").update("world") == state("hello").update("world")"#);
+        holds(r#"state("hello").update("world") == state("hello").update(x => x)"#);
+        holds(r#"state("a").update(1) != state("b").update(1)"#);
+    }
 }

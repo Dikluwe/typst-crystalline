@@ -409,3 +409,13 @@ catch, default Source, identity reuse or silent error is permitted for this migr
 This clause supersedes only the old infallible return/panic expectations for the
 five approved APIs; it does not authorize unrelated signatures, fields, phases
 or broadening/loss of existing diagnostics or negative controls.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla binds a closure's argument sink at its position among the parameters and lets an unnamed `..` absorb arguments (`lab/typst-original/crates/typst-eval/src/call.rs:690-735`). The crystalline `ClosureRepr` (`01_core/src/entities/func.rs:63-93`) kept only `sink_name`, without position, and nothing for an unnamed sink (`scripting/params.typ:params-sink-at-start`, `params-sink-in-middle`, `params-sink-unnamed`, `params-sink-unnamed-empty` failed only in crystalline).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then with the binary built from the uncommitted working tree of this package.
+
+**Decided behavior.** No field or type changes. A `ClosureParam` may also stand for the sink: its `pattern` is the `Spread` syntax node (kind `SyntaxKind::Spread`), `name` is the sink identifier or empty for `..`, and `default` is `None`. Such an entry is not a positional parameter: it is never destructured and never consumes a position by itself; `apply_closure` (`00_nucleo/prompts/core/compiler/eval/closures.md`) gives it the surplus positionals at its position. `sink_name` keeps its meaning (the named sink). Only `eval_closure_expr` produces these entries and only `apply_closure` reads `params`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

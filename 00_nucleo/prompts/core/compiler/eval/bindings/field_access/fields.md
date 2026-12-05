@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 0dbc207d
+Hash do Código: 9b971a89
 
 
 
@@ -578,3 +578,13 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla resolves a field of `arguments` to its last named argument of that name (`lab/typst-original/crates/typst-library/src/foundations/args.rs:315-321`, called from `value.rs:162`). Crystalline (`01_core/src/compiler/eval/bindings/field_access/fields.rs:638-642`) only knew `named`/`positional`, so `args.a` failed (`foundations/arguments.typ:arguments-field-access`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** A named argument with the field's name is returned first; the existing `named`/`positional` fields and the missing-field error are unchanged. RED-first test: `script_evaluation_arguments_named_fields`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

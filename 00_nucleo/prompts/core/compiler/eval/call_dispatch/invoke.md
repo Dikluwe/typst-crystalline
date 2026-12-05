@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: b47227d4
+Hash do Código: 35f1ceb4
 
 
 Núcleos Tekt:
@@ -394,3 +394,13 @@ Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, 
 The match over `MessageArg` covers the new `QuotedAnd` argument. The unexpected-argument reader also matches `MessageArg::Nested`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: The match over `MessageArg` covers the new `Joined` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla types `array` and `dictionary` are callable (`lab/typst-original/crates/typst-library/src/foundations/array.rs:164-170`, `dict.rs:186-210`). Crystalline (`01_core/src/compiler/eval/call_dispatch/invoke.rs:158-186`) sent `array` to its constructor only for bytes and had no `dictionary` arm, so both answered `type ... does not have a constructor` (`foundations/version.typ:version-constructor`, `foundations/dict.typ:dict-from-module`, `symbols/symbol.typ:symbol-deprecation-warnings`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `Type::Array` always calls `native_array_bytes`, and `Type::Dictionary` calls `native_dictionary`, both under the `array`/`dictionary` call trace. Tests live in the constructor owners.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

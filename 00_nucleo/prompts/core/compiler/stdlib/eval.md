@@ -1,5 +1,5 @@
 # L0 — stdlib/eval
-Hash do Código: f5644dd6
+Hash do Código: e5a03850
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/eval.rs`
@@ -27,3 +27,23 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 Batch `batch4`: the errors of `eval` are keyed (`Expected`/`ExpectedFound` with the quoted modes, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`); the parser's own message and hints of an evaluated string are carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Syntax errors of the evaluated string keep their keyed message and hints, so they render with the language text instead of the key name. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `eval` always evaluates against the library (`lab/typst-original/crates/typst-eval/src/lib.rs:105`) and turns the syntax warnings of the string into warnings (`#eval("**", mode: "markup")` warns `no text within stars`, `foundations/eval.typ:issue-6067-eval-warnings`). Crystalline built its scope from `scopes.base` (`01_core/src/compiler/stdlib/eval.rs:131`), which is `None` inside a closure, so `eval` in a show rule saw no `text` (`foundations/eval.typ:eval-in-show-rule`), and it turned every syntax error, warnings included, into errors (`eval.rs:106-119`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** When `scopes.base` is absent the base is the builtin library for `engine.world.inputs()` (`crate::compiler::eval::builtin_library`), resolved even when the context has no graph yet, as in a show-rule closure. Syntax diagnostics go through `validate_syntax`: markup warnings reach the sink, errors fail. RED-first tests: `script_evaluation_eval_in_closure_sees_library`, `script_evaluation_eval_reports_markup_warnings`, and `script_evaluation_eval_without_resolved_library_sees_stdlib` in `01_core/src/compiler/stdlib/tests/eval.rs`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Set and show placement parity (2026-12-05)
+
+**Measurement.** Vanilla rejects a `set` or `show` rule evaluated as an ordinary expression with "{set|show} is only allowed directly in code and content blocks" at the rule span (`lab/typst-original/crates/typst-eval/src/code.rs:78-83`); only the statement loops of code blocks (`code.rs:25-64`) and markup evaluate rules directly. Measured with vanilla: `#(set text(red))`, `#{ (set text(red)) }`, `#{ let x = set text(blue) }`, `#let f() = set text(red)` then `#f()`, `#context set text(red)`, `#(1 + show heading: none)` and `#((show: body => 2) * body)` are errors; `#show heading: set text(red)`, rules inside `if`/`for` blocks, `[#set text(red); a]`, and `eval("set text(red)")` in code and markup mode compile. Crystalline accepted every forbidden case (upstream `styling/show.typ:show-selector-in-expression`, `show-bare-in-expression`, `styling/set.typ:set-in-expr`).
+
+Provenance: base commit `9e1942291` plus the uncommitted script-evaluation package; probes with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release binary built from that working tree (`/dev/shm/typst-h` accepted every forbidden case before this change).
+
+**Decided behavior.** Code-mode `eval` sets `ctx.rule_statement` before each top-level expression of the parsed string, matching vanilla, where the evaluated string is a code block.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: b19e1fe9
+Hash do Código: 8f603b1d
 
 
 
@@ -676,3 +676,23 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `name in module` / `not in` read the module scope and the existing feature gate `module_field_gate` with the evaluation features.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla evaluates a dictionary key expression and casts it to a string (`lab/typst-original/crates/typst-eval/src/code.rs:295-303`). Crystalline (`01_core/src/compiler/eval/expression_dispatch.rs:720-727`) accepted only string literals and returned `none` for any other key, so `((a): b)` was `none` (`foundations/dict.typ:dict-dynamic-duplicate-key`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** A non-literal key is evaluated; a string result is the key. A non-string result keeps the existing `none` that `text.font` and other AST readers rely on. RED-first test: `script_evaluation_dynamic_dictionary_keys`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Set and show placement parity (2026-12-05)
+
+**Measurement.** Vanilla rejects a `set` or `show` rule evaluated as an ordinary expression with "{set|show} is only allowed directly in code and content blocks" at the rule span (`lab/typst-original/crates/typst-eval/src/code.rs:78-83`); only the statement loops of code blocks (`code.rs:25-64`) and markup evaluate rules directly. Measured with vanilla: `#(set text(red))`, `#{ (set text(red)) }`, `#{ let x = set text(blue) }`, `#let f() = set text(red)` then `#f()`, `#context set text(red)`, `#(1 + show heading: none)` and `#((show: body => 2) * body)` are errors; `#show heading: set text(red)`, rules inside `if`/`for` blocks, `[#set text(red); a]`, and `eval("set text(red)")` in code and markup mode compile. Crystalline accepted every forbidden case (upstream `styling/show.typ:show-selector-in-expression`, `show-bare-in-expression`, `styling/set.typ:set-in-expr`).
+
+Provenance: base commit `9e1942291` plus the uncommitted script-evaluation package; probes with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release binary built from that working tree (`/dev/shm/typst-h` accepted every forbidden case before this change).
+
+**Decided behavior.** `EvalContext::rule_statement` marks the next `eval_expr` call as a direct statement. `eval_expr` takes the flag on entry, so nested evaluations always see it cleared, and rejects a `SetRule` or `ShowRule` reached without it with `SetOnlyDirectlyInBlocks` or `ShowOnlyDirectlyInBlocks` at the rule span. The code-block statement loop sets the flag before each statement. RED-first test: `script_evaluation_rules_only_directly_in_blocks`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

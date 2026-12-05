@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/array.md
-//! @prompt-hash 6fcd8c8b
+//! @prompt-hash a32c6b8d
 //! @layer L1
 //! @updated 2026-09-10
 
@@ -20,15 +20,27 @@ pub(crate) fn native_array_bytes(
     _world: &dyn World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    let value_span = args
+        .occurrence_sequence()
+        .into_iter()
+        .find(|arg| arg.name.is_none())
+        .map(|arg| arg.span)
+        .filter(|span| !span.is_detached())
+        .unwrap_or(args.span);
     let mut remaining = args.clone();
-    let Some(Value::Bytes(bytes)) = remaining.remove_positional(0) else {
-        return Err(vec![SourceDiagnostic::error(
-            args.span,
+    let Some(value) = remaining.remove_positional(0) else {
+        let message = if remaining.named.contains_key("value") {
             Message::new(
-                MessageKey::TypeHasNoConstructor,
-                vec![MessageArg::Type("array".into())],
-            ),
-        )]);
+                MessageKey::PositionalNamed,
+                vec![MessageArg::Name("value".into())],
+            )
+        } else {
+            Message::new(
+                MessageKey::MissingArgument,
+                vec![MessageArg::Name("value".into())],
+            )
+        };
+        return Err(vec![SourceDiagnostic::error(args.span, message)]);
     };
     if let Some(arg) = remaining.occurrence_sequence().first() {
         let message = match &arg.name {
@@ -41,13 +53,28 @@ pub(crate) fn native_array_bytes(
         let span = if arg.span.is_detached() { args.span } else { arg.span };
         return Err(vec![SourceDiagnostic::error(span, message)]);
     }
-    Ok(Value::Array(
-        bytes
-            .as_slice()
-            .iter()
-            .map(|byte| Value::Int(i64::from(*byte)))
-            .collect(),
-    ))
+    match value {
+        Value::Bytes(bytes) => Ok(Value::Array(
+            bytes
+                .as_slice()
+                .iter()
+                .map(|byte| Value::Int(i64::from(*byte)))
+                .collect(),
+        )),
+        Value::Array(items) => Ok(Value::Array(items)),
+        Value::Version(version) => Ok(Value::Array(
+            version
+                .components
+                .iter()
+                .map(|component| Value::Int(*component as i64))
+                .collect(),
+        )),
+        other => Err(crate::compiler::stdlib::found_diags(
+            value_span,
+            &["array", "bytes", "version"],
+            &other,
+        )),
+    }
 }
 
 #[cfg(test)]
@@ -116,20 +143,31 @@ mod tests {
     }
 
     #[test]
-    fn p1339_array_non_bytes_keeps_legacy_route() {
+    fn script_evaluation_array_constructor_conversions() {
         let world = null_world();
-        for expression in [
-            "array()",
-            "array((1, 2))",
-            "array(version(1, 2))",
-            "array(value: bytes((1,)))",
-            "array(1)",
+        for (expression, expected) in [
+            ("array((1, 2))", vec![1, 2]),
+            ("array(version(1, 2))", vec![1, 2]),
+            ("array(version())", vec![]),
+        ] {
+            let (result, _) = eval_expression(&world, expression);
+            let Value::Array(values) =
+                result.unwrap_or_else(|e| panic!("{expression}: {e:?}"))
+            else {
+                panic!("{expression}: expected Array");
+            };
+            assert_eq!(values, expected.into_iter().map(Value::Int).collect::<Vec<_>>());
+        }
+        for (expression, message) in [
+            ("array()", "MissingArgument(value)"),
+            ("array(value: bytes((1,)))", "PositionalNamed(value)"),
+            ("array(1)", "ExpectedFound(array|bytes|version, integer)"),
         ] {
             let (result, _) = eval_expression(&world, expression);
             let errors = result.expect_err(expression);
             assert_eq!(
                 crate::compiler::stdlib::calc::described(&errors[0]),
-                "TypeHasNoConstructor(array)",
+                message,
                 "{expression}"
             );
         }

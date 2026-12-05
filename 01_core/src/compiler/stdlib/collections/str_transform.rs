@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/str_transform.md
-//! @prompt-hash 529ac869
+//! @prompt-hash c6c12b73
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -264,7 +264,7 @@ pub(super) fn str_to_unicode(s: EcoString) -> SourceResult<Value> {
 }
 
 pub(super) fn str_rev(s: EcoString) -> Value {
-    Value::Str(s.chars().rev().collect::<String>().into())
+    Value::Str(s.graphemes(true).rev().collect::<String>().into())
 }
 
 #[cfg(test)]
@@ -338,5 +338,10 @@ mod value_cast_parity_tests {
         holds("\"11a1\".trim(regex(\"1\"), at: start, repeat: false) == \"1a1\"");
         holds("\"a123c\".split(regex(\"\\\\d\")) == (\"a\", \"\", \"\", \"c\")");
         holds("\" a  b \".split() == (\"a\", \"b\")");
+    }
+
+    #[test]
+    fn script_evaluation_rev_keeps_graphemes() {
+        holds(r#""ex\u{0302}a".rev() == "ax\u{0302}e""#);
     }
 }

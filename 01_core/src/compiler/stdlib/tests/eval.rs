@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/eval.md
-//! @prompt-hash e319e92b
+//! @prompt-hash 01649e1d
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -96,4 +96,19 @@ fn p394_eval_named_arg_inesperado_erro() {
         )
     });
     assert!(r.is_err(), "named arg inesperado deve falhar");
+}
+
+#[test]
+fn script_evaluation_eval_without_resolved_library_sees_stdlib() {
+    let r = with_engine(|engine, world| {
+        native_eval(
+            &mut EvalContext::new(),
+            &p(vec![Value::Str("upper(\"a\") + str(type(move(dy: 1pt)[x]))".into())]),
+            world,
+            test_file_id(),
+            &mut Scopes::new(None),
+            engine,
+        )
+    });
+    assert_eq!(r.unwrap(), Value::Str("Acontent".into()));
 }

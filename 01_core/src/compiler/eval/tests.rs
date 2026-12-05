@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 8da20c75
+//! @prompt-hash f2918e63
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -3683,6 +3683,8 @@ mod regressions {
     #[test]
     fn paridade_tipo_invalido_retorna_err() {
         let r = eval_binary_op(BinOp::Add, Value::None, Value::Int(1));
+        assert!(matches!(r, Ok(Value::Int(1))));
+        let r = eval_binary_op(BinOp::Add, Value::Bool(true), Value::Int(1));
         assert!(r.is_err());
     }
 

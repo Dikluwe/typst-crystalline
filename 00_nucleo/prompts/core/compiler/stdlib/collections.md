@@ -1,5 +1,5 @@
 # L0 — stdlib/collections
-Hash do Código: 3b9942bd
+Hash do Código: a62f0b4c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -102,3 +102,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `replace` receives scopes, context and engine like the other higher-order methods; the imports follow the new readers.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla exposes `array.push/pop/insert/remove` in the type's scope; called as a value they act on the copy they receive (`import array: pop as renamed-pop; renamed-pop((1, 2)) == 2`, `scripting/import.typ:import-from-type-scope-item-renamed`, `import-from-type-scope-nested-import`). Crystalline's `static_collection_call` (`01_core/src/compiler/stdlib/collections.rs:556-605`) asked the non-mutating dispatcher, which has no such methods, and answered `type array has no method pop`. The re-export list of `collections` also gained `native_dictionary`.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** For `push`, `pop`, `insert` and `remove` the static call runs the mutating method on its own copy through `call_mutating_method_on_copy` and returns its output. Test: `script_evaluation_mutating_methods_from_type_scope` (in `method_dispatch`).
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

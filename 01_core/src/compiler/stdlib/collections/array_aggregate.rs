@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/collections/array_aggregate.md
-//! @prompt-hash 79c65a10
+//! @prompt-hash b1ed6c90
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10,45 +10,26 @@ use super::*;
 
 pub(super) fn array_sum(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
     let default = optional_default(&args)?;
-    if arr.is_empty() {
-        return default.ok_or_else(|| {
-            vec![key_diag(args.span, MessageKey::SumOfEmptyArray, vec![])]
-        });
+    let mut values = arr.into_iter();
+    let Some(mut acc) = values.next().or(default) else {
+        return Err(vec![key_diag(args.span, MessageKey::SumOfEmptyArray, vec![])]);
+    };
+    for value in values {
+        acc = match (acc, value) {
+            (Value::Int(a), Value::Int(b)) => {
+                Value::Int(a.checked_add(b).ok_or_else(|| {
+                    key_diags(Span::detached(), MessageKey::ValueTooLarge, vec![])
+                })?)
+            }
+            (acc, value) => crate::compiler::eval::operators::eval_binary_op(
+                crate::entities::ast::expr::BinOp::Add,
+                acc,
+                value,
+            )
+            .map_err(|message| message_diags(Span::detached(), message))?,
+        };
     }
-    let mut sum_int = 0i64;
-    let mut sum_float = 0.0f64;
-    let mut has_float = false;
-    for v in arr {
-        match v {
-            Value::Int(i) => {
-                if has_float {
-                    sum_float += i as f64;
-                } else {
-                    sum_int = sum_int.checked_add(i).ok_or_else(|| {
-                        key_diags(Span::detached(), MessageKey::ValueTooLarge, vec![])
-                    })?;
-                }
-            }
-            Value::Float(f) => {
-                sum_float += f + sum_int as f64;
-                sum_int = 0;
-                has_float = true;
-            }
-            _ => {
-                return Err(key_diags(
-                    Span::detached(),
-                    MessageKey::CannotAdd,
-                    vec![
-                        MessageArg::Type(
-                            if has_float { "float" } else { "integer" }.to_string(),
-                        ),
-                        MessageArg::Type(vanilla_type_name(&v).to_string()),
-                    ],
-                ));
-            }
-        }
-    }
-    Ok(if has_float { Value::Float(sum_float) } else { Value::Int(sum_int) })
+    Ok(acc)
 }
 
 pub(super) fn array_product(arr: Vec<Value>, args: Args) -> SourceResult<Value> {
@@ -121,4 +102,68 @@ pub(super) fn array_reduce(
         )?;
     }
     Ok(acc)
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_sum_adds_any_values() {
+        holds(r#"(arguments(1, a: 2), arguments(3)).sum() == arguments(1, 3, a: 2)"#);
+        holds(r#"("a", "b").sum() == "ab""#);
+        holds(r#"().sum(default: 0) == 0 and (1, 2.5).sum() == 3.5"#);
+    }
 }

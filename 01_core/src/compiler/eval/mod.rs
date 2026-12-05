@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash 6172b2af
+//! @prompt-hash f19d9858
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -80,7 +80,14 @@ pub(crate) mod repr;
 mod stdlib_snapshot;
 pub mod subtree_session;
 mod syntax_diagnostics;
+pub(crate) use syntax_diagnostics::validate_syntax;
 pub(crate) mod table;
+
+/// The builtin library of the current evaluation, when one was resolved.
+pub(crate) fn builtin_library(ctx: &EvalContext, inputs: &SysInputs) -> Library {
+    let (_, graph) = stdlib_snapshot::resolve(&ctx.stdlib_snapshot, inputs, ctx.features);
+    Library::with_global(graph.expect("resolved builtin graph").global())
+}
 
 /// P1406 — entrypoint L1 para a fase pós-introspecção de outlines.
 pub fn realize_outlines(
@@ -399,6 +406,7 @@ pub struct EvalContext {
     /// `context { ... }`. Quando `true`, métodos `.get()` e `.display()` de
     /// `state`/`counter` podem consultar o introspector e a localização actual.
     pub in_context: bool,
+    pub(in crate::compiler) rule_statement: bool,
 
     /// **P506 — contador monotónico para IDs de `ContextBlock`. Garante
     /// identificadores estáveis entre a criação em eval e a expansão
@@ -461,6 +469,7 @@ impl EvalContext {
             page_running_captures:
                 crate::compiler::realize::page_running::CaptureMemo::default(),
             in_context: false,
+            rule_statement: false,
             next_context_id: 0,
             bibliography_styles: HashMap::new(),
             document_info: DocumentInfo::empty(),

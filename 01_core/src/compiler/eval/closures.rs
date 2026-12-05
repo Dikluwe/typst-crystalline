@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/closures.md
-//! @prompt-hash 8cf1da3f
+//! @prompt-hash cb8f6cee
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -16,13 +16,14 @@ use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
     key_diags, missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
 };
-use crate::entities::args::Args;
+use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::ast::expr::{Closure as ClosureNode, Expr, Param, Pattern};
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::func::{ClosureParam, ClosureRepr, Func};
 use crate::entities::source_result::{MessageKey, SourceResult};
 use crate::entities::span::Span;
+use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::value::Value;
 use crate::entities::world_types::{check_call_depth as route_check_call_depth, Route};
 
@@ -81,11 +82,37 @@ pub(super) fn apply_closure(
     // argument`, não `close = true`). Só parâmetros posicionais
     // (`default.is_none()`, de `Param::Pos`) consomem `args.items`.
     // Invariante documentada em `entities/func.md` §"Invariante P708".
+    let is_sink = |param: &ClosureParam| {
+        param
+            .pattern
+            .as_ref()
+            .is_some_and(|node| node.kind() == SyntaxKind::Spread)
+    };
+    let positional_params = closure
+        .params
+        .iter()
+        .filter(|param| param.default.is_none() && !is_sink(param))
+        .count();
+    let sink_size = args.items.len().checked_sub(positional_params);
+    let mut sink: Option<String> = None;
+    let mut sink_values: Vec<ArgOccurrence> = Vec::new();
     for param in closure.params.iter() {
-        // **P733** — o nomeado é consumido (`shift_remove`), não só lido:
-        // paridade vanilla `args.named()` em `typst-eval/src/call.rs:679-683`.
-        // O que sobrar no mapa após o loop é não consumido — vai para o
-        // sink (se houver) ou gera erro "unexpected argument: {name}".
+        if is_sink(param) {
+            sink = Some(param.name.clone());
+            if let Some(size) = sink_size {
+                let positional: Vec<ArgOccurrence> = args
+                    .occurrence_sequence()
+                    .into_iter()
+                    .filter(|occurrence| occurrence.name.is_none())
+                    .take(size)
+                    .collect();
+                for _ in 0..size {
+                    args.remove_positional(0);
+                }
+                sink_values = positional;
+            }
+            continue;
+        }
         let val = if let Some(v) = args.remove_named(param.name.as_str()) {
             v
         } else if param.default.is_none() {
@@ -103,9 +130,6 @@ pub(super) fn apply_closure(
         } else {
             param.default.clone().unwrap()
         };
-        // **P724** — pattern de desestruturação: bind via `destructure_let`
-        // (mesma entrada do `#let` e do `for`, mirror do vanilla
-        // `call.rs:659-665`); `Ident` liga directo como antes.
         match &param.pattern {
             Some(node) => {
                 let Some(pattern) = Pattern::from_untyped(node) else {
@@ -121,32 +145,24 @@ pub(super) fn apply_closure(
         }
     }
 
-    // P504 — sink de argumentos: empacota os restantes num `Value::Args`.
-    if let Some(ref sink_name) = closure.sink_name {
+    if let Some(sink_name) = sink {
         let (mut named, positional): (Vec<_>, Vec<_>) = args
             .occurrence_sequence()
             .into_iter()
             .partition(|occurrence| occurrence.name.is_some());
         named.extend(positional);
-        call_scopes.define(
-            sink_name.as_str(),
-            Value::Args(Args::from_occurrences(args.span, named)),
-        );
+        named.extend(sink_values);
+        if !sink_name.is_empty() {
+            call_scopes.define(
+                sink_name.as_str(),
+                Value::Args(Args::from_occurrences(args.span, named)),
+            );
+        }
     } else {
         if !args.items.is_empty() {
-            // **P708** — sem sink para absorver o excedente, um argumento
-            // posicional sem parâmetro correspondente é erro (paridade
-            // vanilla verbatim: `"unexpected argument"`), não descarte
-            // silencioso. Verificado antes dos nomeados (ordem medida:
-            // `f(1, 2, z: 3)` → "unexpected argument").
             return Err(unexpected_arg_diags(Span::detached()));
         }
         if let Some(k) = args.named.keys().next() {
-            // **P733** — argumento nomeado sem parâmetro correspondente:
-            // erro com o nome (paridade vanilla `Args::finish`,
-            // `foundations/args.rs:259-268`). O primeiro na ordem de
-            // inserção (IndexMap), como o vanilla reporta o primeiro não
-            // consumido.
             return Err(unexpected_named_diags(Span::detached(), k));
         }
     }
@@ -162,6 +178,7 @@ pub(super) fn apply_closure(
     // `sink` é `TrackedMut<'caller, Sink>`; precisa de reborrow para
     // shortar o lifetime ao do `local_engine`.
     let mut local_sink = TrackedMut::reborrow_mut(&mut *engine.sink);
+    let outer_flow = ctx.flow.take();
     let output = if let Some(body_expr) = Expr::from_untyped(&closure.body) {
         let mut local_engine = Engine {
             world: engine.world,
@@ -173,17 +190,20 @@ pub(super) fn apply_closure(
             current_file: engine.current_file,
             sink: &mut local_sink,
         };
-        eval_expr(body_expr, &mut call_scopes, ctx, &mut local_engine)?
+        eval_expr(body_expr, &mut call_scopes, ctx, &mut local_engine)
     } else {
-        Value::None
+        Ok(Value::None)
     };
+    let inner_flow = std::mem::replace(&mut ctx.flow, outer_flow);
+    let output = output?;
 
     // P635 — consumir FlowEvent ao sair da closure.
-    match ctx.flow.take() {
+    match inner_flow {
         Some(FlowEvent::Return(_, Some(explicit), _)) => Ok(explicit),
-        Some(FlowEvent::Return(_, None, _)) => Ok(output),
-        Some(flow) => Err(vec![flow.forbidden()]),
-        None => Ok(output),
+        Some(FlowEvent::Return(_, None, _)) | None => Ok(output),
+        Some(flow @ (FlowEvent::Break(_) | FlowEvent::Continue(_))) => {
+            Err(vec![flow.forbidden()])
+        }
     }
 }
 
@@ -213,30 +233,38 @@ pub(super) fn eval_closure_expr(
     let params: SourceResult<Vec<ClosureParam>> = closure_expr
         .params()
         .children()
-        .filter_map(|param| match param {
-            Param::Pos(Pattern::Normal(Expr::Ident(ident))) => Some(Ok(ClosureParam {
+        .map(|param| match param {
+            Param::Pos(Pattern::Normal(Expr::Ident(ident))) => Ok(ClosureParam {
                 name: ident.as_str().to_string(),
                 default: None,
                 pattern: None,
-            })),
-            Param::Pos(pattern) => Some(Ok(ClosureParam {
+            }),
+            Param::Pos(pattern) => Ok(ClosureParam {
                 name: String::new(),
                 default: None,
                 pattern: Some(pattern.to_untyped().clone()),
-            })),
+            }),
             Param::Named(named) => {
                 let name = named.name().as_str().to_string();
-                Some(eval_expr(named.expr(), scopes, ctx, engine).map(|v| ClosureParam {
+                eval_expr(named.expr(), scopes, ctx, engine).map(|v| ClosureParam {
                     name,
                     default: Some(v),
                     pattern: None,
-                }))
+                })
             }
             Param::Spread(spread) => {
-                if let Some(ident) = spread.sink_ident() {
-                    sink_name = Some(ident.as_str().to_string());
+                let name = spread
+                    .sink_ident()
+                    .map(|ident| ident.as_str().to_string())
+                    .unwrap_or_default();
+                if !name.is_empty() {
+                    sink_name = Some(name.clone());
                 }
-                None
+                Ok(ClosureParam {
+                    name,
+                    default: None,
+                    pattern: Some(spread.to_untyped().clone()),
+                })
             }
         })
         .collect();
@@ -258,4 +286,81 @@ pub(super) fn eval_closure_expr(
         })
         .with_diagnostic_span(closure_expr.params().span()),
     ))
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_argument_sinks() {
+        holds(
+            r#"{ let f(..a, b) = (a, b); repr(f(1, 2, 3)) == "(arguments(1, 2), 3)" }"#,
+        );
+        holds(
+            r#"{ let f(a, ..b, c) = (a, b, c); repr(f(1, 2)) == "(1, arguments(), 2)" }"#,
+        );
+        holds(r#"{ let f(.., a) = a; f(1, 2, 3) == 3 }"#);
+        holds(r#"{ let f(a, b: 5, ..) = (a, b); f(13, 20, b: 12) == (13, 12) }"#);
+    }
+
+    #[test]
+    fn script_evaluation_flow_survives_calls() {
+        holds(r#"{ let id(x) = x; let f() = { id(..return, 6); "nope" }; f() == 6 }"#);
+        holds(
+            r#"{ let id(x) = x; let out = for i in range(5) { "A"; id({ "B"; break }); "C" }; out == "AB" }"#,
+        );
+    }
 }

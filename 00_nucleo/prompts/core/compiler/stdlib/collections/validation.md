@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/validation — Shared validation and casts
-Hash do Código: 5166c151
+Hash do Código: eb3cce23
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/validation.rs`
@@ -118,3 +118,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `expect_one_pattern` reads one string-or-regex pattern; `expect_two_str` lost its last consumer and was removed. The three methods name their argument `pattern`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** In vanilla a type is a function value wherever a function is expected, `dictionary` included (`lab/typst-original/crates/typst-library/src/foundations/dict.rs:186`). Crystalline's `type_as_callable` (`01_core/src/compiler/stdlib/collections/validation.rs:96-140`) returned `None` for `dictionary`.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `Type::Dictionary` maps to `native_dictionary`. Test: `script_evaluation_dictionary_from_module` (`(calc,).map(dictionary)`).
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

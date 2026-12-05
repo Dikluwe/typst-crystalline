@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/primitives_constructors/version.md
-//! @prompt-hash 82a9a4b9
+//! @prompt-hash 8253fa4e
 //! @layer L1
 //! @updated 2026-08-23
 
@@ -208,25 +208,16 @@ pub fn native_version(
         return named_error(args);
     }
 
-    // Forma array (P682): único posicional `Array` → componentes; caso contrário
-    // os próprios posicionais são os componentes. Qualquer número (≥ 0) é válido.
-    let components_values: Vec<&Value> = if args.items.len() == 1 {
-        match &args.items[0] {
-            Value::Array(a) => a.iter().collect(),
-            _ => args.items.iter().collect(),
+    let mut components = Vec::with_capacity(args.items.len());
+    for v in args.items.iter() {
+        match v {
+            Value::Array(items) => {
+                for item in items.iter() {
+                    components.push(as_nonneg_int(item, &["integer"])?);
+                }
+            }
+            other => components.push(as_nonneg_int(other, &["integer", "array"])?),
         }
-    } else {
-        args.items.iter().collect()
-    };
-
-    let accepted: &[&str] = if matches!(args.items.as_slice(), [Value::Array(_)]) {
-        &["integer"]
-    } else {
-        &["integer", "array"]
-    };
-    let mut components = Vec::with_capacity(components_values.len());
-    for v in components_values.iter() {
-        components.push(as_nonneg_int(v, accepted)?);
     }
 
     Ok(Value::Version(Arc::new(Version::from_components(components))))
@@ -575,5 +566,68 @@ mod tests {
             native_duration(&mut ctx(), &args, &null_world(), test_file_id()).is_err()
         );
         assert!(native_version(&mut ctx(), &args, &null_world(), test_file_id()).is_err());
+    }
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_version_mixed_components() {
+        holds(r#"version(1, (2, 3), 4, (5, 6), 7).at(5) == 6"#);
+        holds(r#"version((1, 2)).minor == 2"#);
     }
 }

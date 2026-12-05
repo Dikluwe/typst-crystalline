@@ -1,5 +1,5 @@
 # L0 — stdlib/collections/str_transform — String transformations
-Hash do Código: 66b8f756
+Hash do Código: 33b3cad2
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/collections/str_transform.rs`
@@ -53,3 +53,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Vanilla semantics for all three, including the function replacement (whose result must be a string, else `expected string, found {type}`), regex trimming and whitespace splitting. A bad replacement reports `expected string or function`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `str.rev` reverses grapheme clusters (`lab/typst-original/crates/typst-library/src/foundations/str.rs:687-690`); crystalline reversed chars (`01_core/src/compiler/stdlib/collections/str_transform.rs:266-268`, `foundations/str.typ:string-rev`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `rev` reverses `graphemes(true)`. RED-first test: `script_evaluation_rev_keeps_graphemes`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

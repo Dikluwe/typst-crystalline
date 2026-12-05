@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/eval.md
-//! @prompt-hash 4b9dc667
+//! @prompt-hash 1e0171f6
 //! @layer L1
 //! @updated 2026-07-22
 //!
@@ -23,7 +23,7 @@ use crate::entities::ast::expr::Expr;
 use crate::entities::ast::AstNode;
 use crate::entities::engine::Engine;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{SourceDiagnostic, SourceResult};
+use crate::entities::source_result::SourceResult;
 use crate::entities::syntax_mode::SyntaxMode;
 use crate::entities::syntax_node::SyntaxNode;
 use crate::entities::value::Value;
@@ -103,20 +103,9 @@ pub fn native_eval(
 
     // Erros de sintaxe no string avaliado propagam com a mensagem real do
     // parser (+ hints) e o span âncora — não erro genérico com `<detached>`.
-    if root.erroneous() {
-        let diags = root
-            .errors()
-            .into_iter()
-            .map(|e| {
-                let mut d = SourceDiagnostic::error(e.span, e.message.clone());
-                for hint in &e.hints {
-                    d = d.with_hint(hint.clone());
-                }
-                d
-            })
-            .collect();
-        return Err(diags);
-    }
+    crate::compiler::eval::validate_syntax(&root, |diagnostic| {
+        engine.sink.warn_diagnostic(diagnostic);
+    })?;
 
     // Confinar #set/#show do eval a engine local (paridade CodeBlock).
     let mut local_styles = engine.styles.clone();
@@ -128,7 +117,11 @@ pub fn native_eval(
     // chamador entra aqui só como dador da base (stdlib). Os bindings de
     // `scope:` ficam confinados a um âmbito próprio (P814 — o vanilla
     // empurra um `Scope` com os bindings do dict na pilha do VM do eval).
-    let mut fresh = Scopes::new(scopes.base);
+    let builtin = match scopes.base {
+        Some(_) => None,
+        None => Some(crate::compiler::eval::builtin_library(ctx, &engine.world.inputs())),
+    };
+    let mut fresh = Scopes::new(scopes.base.or(builtin.as_ref()));
     fresh.enter();
     if let Some(dict) = extra_scope {
         for (key, value) in dict {
@@ -170,6 +163,7 @@ fn eval_synthetic_root(
             let mut last = Value::None;
             for child in root.children() {
                 if let Some(expr) = Expr::from_untyped(child) {
+                    ctx.rule_statement = true;
                     last = eval_expr(expr, scopes, ctx, engine)?;
                 }
             }
@@ -188,5 +182,83 @@ fn eval_synthetic_root(
                 other => Ok(other),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_eval_in_closure_sees_library() {
+        holds(
+            r##"{ let f(x) = eval("[" + x + "]"); type(f("#text(blue)[x]")) == content }"##,
+        );
+        holds(r#"{ let f() = eval("upper(\"a\")"); f() == "A" }"#);
+    }
+
+    #[test]
+    fn script_evaluation_eval_reports_markup_warnings() {
+        let (result, warnings) = crate::compiler::eval::eval_expression(
+            &TestWorld::default(),
+            r#"eval("**", mode: "markup")"#,
+        );
+        assert!(result.is_ok(), "{result:?}");
+        assert!(
+            warnings.iter().any(|w| w.described() == "NoTextWithinStars"),
+            "{warnings:?}"
+        );
     }
 }

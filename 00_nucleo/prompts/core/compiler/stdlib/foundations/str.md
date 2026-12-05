@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/str
-Hash do Código: aad40c96
+Hash do Código: cd2b3602
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/str.rs`
@@ -38,3 +38,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Decimals, versions and types convert to their display text.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `str(int)` uses `repr::format_int_with_base` with the minus sign U+2212 (`lab/typst-original/crates/typst-library/src/foundations/repr.rs:56-90`, `str.rs:168-180`) and `str(float)` uses `repr::display_float` (`repr.rs:133-144`: no forced `.0`, U+2212, `NaN`, `∞`). Crystalline (`01_core/src/compiler/stdlib/foundations/str.rs:114-115`, `format_radix` at `str.rs:182-199`) used `-` and kept `.0` (`foundations/str.typ:str-constructor`, `str-from-int`, `str-from-float`).
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** `format_radix` writes U+2212 and handles `i64::MIN` through the unsigned magnitude; `display_float` follows vanilla; the unused `format_float` is removed. RED-first test: `script_evaluation_str_uses_minus_sign`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

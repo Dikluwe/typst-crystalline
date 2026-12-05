@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/stdlib_snapshot
-Hash do Código: 45315188
+Hash do Código: 7ed4cab1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -73,3 +73,13 @@ controls; four former per-file/seed-only tests are superseded by their matching
 shared-graph tests, not silently dropped. Context creation remains lazy until
 composition; its renamed test is otherwise unchanged. The sixth comparison of
 repeated user imports remains a preexisting non-parity debt, not closed here.
+
+## Script-evaluation parity (2026-12-05)
+
+**Measurement.** Vanilla `std` contains every global builtin, `text` and the colors included (`#let text = "bar"; #set std.text(fill: red)`, `styling/set.typ:set-shadowed-builtin-with-std`). Crystalline built the `std` module before adding the colors and `text` (`01_core/src/compiler/eval/stdlib_snapshot.rs:26-37`): `module global does not contain text`.
+
+Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream section with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit (copy `cry0`), then with the binary built from the uncommitted working tree of this package; RED: every `script_evaluation_*` test expression fails on the base binary and holds on vanilla.
+
+**Decided behavior.** The library scope (builtins, colors, `text`) is built first; `std` wraps it and the global scope repeats it after `std`, in the same order as before. RED-first test: `script_evaluation_std_contains_text_and_colors`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.

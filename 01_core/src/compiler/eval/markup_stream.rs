@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash 88d27577
+//! @prompt-hash 4d92f54d
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -216,7 +216,10 @@ fn eval_markup_in_scope(
                             ctx.defer_show_rules = true;
                             Value::None
                         }
-                        _ => eval_expr(expr, scopes, ctx, engine)?,
+                        _ => {
+                            ctx.rule_statement = true;
+                            eval_expr(expr, scopes, ctx, engine)?
+                        }
                     };
                     if let Value::Label(label) = value {
                         attach_label(

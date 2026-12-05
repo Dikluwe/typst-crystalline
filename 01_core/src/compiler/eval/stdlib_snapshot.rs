@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/stdlib_snapshot.md
-//! @prompt-hash b3955a06
+//! @prompt-hash baf6cc19
 //! @layer L1
 //! @updated 2026-11-08
 //!
@@ -23,18 +23,19 @@ pub(super) struct StdlibSnapshot {
 }
 impl StdlibSnapshot {
     fn new(inputs: SysInputs, features: Features, scope: Scope) -> Self {
-        let mut global = Scope::new();
-        global.define("std", Value::Module(Module::stdlib(scope.clone())));
-        for (name, binding) in scope.iter() {
-            global.define(name, binding.value().clone());
-        }
+        let mut library = scope.clone();
         for (name, value) in crate::compiler::stdlib::predefined_color_bindings() {
-            global.define(name.as_str(), value);
+            library.define(name.as_str(), value);
         }
-        global.define(
+        library.define(
             "text",
             Value::Func(Func::native("text", crate::compiler::stdlib::native_text)),
         );
+        let mut global = Scope::new();
+        global.define("std", Value::Module(Module::stdlib(library.clone())));
+        for (name, binding) in library.iter() {
+            global.define(name, binding.value().clone());
+        }
         Self { inputs, features, scope, global }
     }
     fn scope(&self) -> &Scope {
@@ -117,5 +118,70 @@ mod context_creation_tests {
     fn fresh_eval_context_keeps_stdlib_snapshot_unallocated_until_composition() {
         let context = super::super::EvalContext::new();
         assert!(context.stdlib_snapshot.borrow().is_none());
+    }
+}
+
+#[cfg(test)]
+mod script_evaluation_parity_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn holds(expression: &str) {
+        let (result, _) =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression);
+        assert_eq!(
+            result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
+            Value::Bool(true),
+            "{expression}"
+        );
+    }
+
+    #[test]
+    fn script_evaluation_std_contains_text_and_colors() {
+        holds(
+            r#"{ let text = "bar"; type(std.text) == function and type(std.red) == color }"#,
+        );
+        holds(r#""text" in dictionary(std)"#);
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/arithmetic.md
-//! @prompt-hash 924d380a
+//! @prompt-hash b3cc2598
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -399,9 +399,13 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
         (BinOp::Or, Value::Bool(a), Value::Bool(b)) => Ok(Value::Bool(a || b)),
         // ── Tipos tipográficos (ADR-0028, ADR-0029) ──────────────────────────
         // Length + Length: sempre válido (abs + abs, em + em, mistos representáveis)
-        (BinOp::Add, Value::Length(a), Value::Length(b)) => Ok(Value::Length(a + b)),
+        (BinOp::Add, Value::Length(a), Value::Length(b)) => {
+            Ok(Value::Length(sanitize_length_nan(a + b)))
+        }
         // P841 (#31) — paridade vanilla `foundations/ops.rs:196`.
-        (BinOp::Sub, Value::Length(a), Value::Length(b)) => Ok(Value::Length(a - b)),
+        (BinOp::Sub, Value::Length(a), Value::Length(b)) => {
+            Ok(Value::Length(sanitize_length_nan(a - b)))
+        }
         // Pinned 64c5e8c0, foundations/ops.rs:113: homogeneous Angle addition.
         (BinOp::Add, Value::Angle(a), Value::Angle(b)) => Ok(Value::Angle(
             crate::entities::layout_types::Angle::rad(a.to_rad() + b.to_rad()),
@@ -613,7 +617,82 @@ pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, M
                 })),
             }
         }
-        // ── Fronteira — combinações inválidas ────────────────────────────
+        (op, lhs, rhs) => apply_scalar_parity(op, lhs, rhs),
+    }
+}
+
+fn apply_scalar_parity(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
+    use crate::entities::layout_types::{Angle, Ratio};
+    use crate::entities::rel::Rel;
+    let rel = |r: Rel<crate::entities::layout_types::Length>| {
+        Value::Relative(Rel { rel: r.rel, abs: sanitize_length_nan(r.abs) })
+    };
+    match (op, lhs, rhs) {
+        (BinOp::Add, a, Value::None) => Ok(a),
+        (BinOp::Add, Value::None, b) => Ok(b),
+        (BinOp::Add, Value::Bytes(a), Value::Bytes(b)) => {
+            let mut joined = a.as_slice().to_vec();
+            joined.extend_from_slice(b.as_slice());
+            Ok(Value::Bytes(joined.into()))
+        }
+        (BinOp::Add, Value::Ratio(a), Value::Relative(b))
+        | (BinOp::Add, Value::Relative(b), Value::Ratio(a)) => {
+            Ok(rel(Rel { rel: b.rel + a.get(), abs: b.abs }))
+        }
+        (BinOp::Sub, Value::Length(a), Value::Relative(b)) => {
+            Ok(rel(Rel { rel: -b.rel, abs: a - b.abs }))
+        }
+        (BinOp::Sub, Value::Ratio(a), Value::Relative(b)) => {
+            Ok(rel(Rel { rel: a.get() - b.rel, abs: -b.abs }))
+        }
+        (BinOp::Sub, Value::Relative(a), Value::Ratio(b)) => {
+            Ok(rel(Rel { rel: a.rel - b.get(), abs: a.abs }))
+        }
+        (BinOp::Sub, Value::Fraction(a), Value::Fraction(b)) => {
+            Ok(Value::Fraction(a - b))
+        }
+        (BinOp::Mul, Value::Length(l), Value::Ratio(r))
+        | (BinOp::Mul, Value::Ratio(r), Value::Length(l)) => {
+            Ok(Value::Length(sanitize_length_nan(l * r.get())))
+        }
+        (BinOp::Mul, Value::Angle(a), Value::Ratio(r))
+        | (BinOp::Mul, Value::Ratio(r), Value::Angle(a)) => {
+            Ok(Value::Angle(Angle::rad(a.to_rad() * r.get())))
+        }
+        (BinOp::Mul, Value::Ratio(a), Value::Ratio(b)) => {
+            Ok(Value::Ratio(Ratio(a.get() * b.get())))
+        }
+        (BinOp::Mul, Value::Relative(a), Value::Ratio(r))
+        | (BinOp::Mul, Value::Ratio(r), Value::Relative(a)) => Ok(rel(a * r.get())),
+        (BinOp::Mul, Value::Fraction(f), Value::Int(n))
+        | (BinOp::Mul, Value::Int(n), Value::Fraction(f)) => {
+            Ok(Value::Fraction(f * n as f64))
+        }
+        (BinOp::Mul, Value::Fraction(f), Value::Float(x))
+        | (BinOp::Mul, Value::Float(x), Value::Fraction(f)) => Ok(Value::Fraction(f * x)),
+        (BinOp::Div, _, Value::Fraction(0.0)) => {
+            Err(plain(MessageKey::CannotDivideByZero))
+        }
+        (BinOp::Div, _, Value::Duration(d)) if d.nanos == 0 => {
+            Err(plain(MessageKey::CannotDivideByZero))
+        }
+        (BinOp::Div, Value::Length(a), Value::Relative(b)) if b.rel == 0.0 => {
+            apply_binary(BinOp::Div, Value::Length(a), Value::Length(b.abs))
+        }
+        (BinOp::Div, Value::Relative(a), Value::Length(b)) if a.rel == 0.0 => {
+            apply_binary(BinOp::Div, Value::Length(a.abs), Value::Length(b))
+        }
+        (BinOp::Div, Value::Ratio(a), Value::Relative(b)) if b.abs.is_zero() => {
+            Ok(Value::Float(a.get() / b.rel))
+        }
+        (BinOp::Div, Value::Relative(a), Value::Ratio(b)) if a.abs.is_zero() => {
+            Ok(Value::Float(a.rel / b.get()))
+        }
+        (BinOp::Div, Value::Fraction(f), Value::Int(n)) => {
+            Ok(Value::Fraction(f / n as f64))
+        }
+        (BinOp::Div, Value::Fraction(f), Value::Float(x)) => Ok(Value::Fraction(f / x)),
+        (BinOp::Div, Value::Fraction(a), Value::Fraction(b)) => Ok(Value::Float(a / b)),
         (op, lhs, rhs) => Err(binary_mismatch(op, &lhs, &rhs)),
     }
 }
@@ -999,6 +1078,7 @@ mod v16_c_structural_tests {
             Value::Relative(Rel { abs: Length::ZERO, rel: 0.0 }),
             Value::Ratio(Ratio(0.0)),
             Value::Angle(Angle::rad(0.0)),
+            Value::Duration(Duration::from_nanos(0)),
         ] {
             assert_eq!(
                 apply_binary(BinOp::Div, Value::Bool(true), rhs).unwrap_err(),
@@ -1018,7 +1098,6 @@ mod v16_c_structural_tests {
             Value::Angle(Angle::rad(2.0)),
             Value::None,
             Value::Str("x".into()),
-            Value::Duration(Duration::from_nanos(0)),
         ] {
             let error = apply_binary(BinOp::Div, Value::Bool(true), rhs).unwrap_err();
             assert_ne!(error, "CannotDivideByZero");
@@ -1147,5 +1226,28 @@ mod value_cast_parity_tests {
     fn length_plus_tiling_is_a_stroke() {
         holds("type(7.5pt + tiling(size: (5pt, 5pt))[x]) == stroke");
         holds("type(tiling(size: (5pt, 5pt))[x] + 1pt) == stroke");
+    }
+
+    #[test]
+    fn script_evaluation_scalar_operator_table() {
+        holds(r#"-1 * 2fr == -2fr"#);
+        holds(r#"2fr - 1fr == 1fr"#);
+        holds(r#"3fr / 2 == 1.5fr and 2fr * 1.5 == 3fr and 4fr / 2fr == 2.0"#);
+        holds(r#"50% * 30% == 15%"#);
+        holds(r#"(56% + 2pt - 56%).ratio == 0%"#);
+        holds(r#"type(56% + (2pt + 10%)) == relative"#);
+        holds(r#"2pt * 50% == 1pt and 50% * 2pt == 1pt"#);
+        holds(r#"90deg * 50% == 45deg"#);
+        holds(r#"1pt - (2pt + 50%) == -1pt - 50%"#);
+        holds(r#"(1pt + 0%) / 2pt == 0.5 and 50% / (25% + 0pt) == 2.0"#);
+        holds(r#"bytes((1, 2)) + bytes((3,)) == bytes((1, 2, 3))"#);
+        holds(r#"1 + none == 1 and none + "a" == "a""#);
+    }
+
+    #[test]
+    fn script_evaluation_length_nan_is_zero() {
+        holds(r#"float("inf") * 1pt - float("inf") * 1pt == 0pt"#);
+        holds(r#"float("inf") * 1pt + (-float("inf") * 1pt) == 0pt"#);
+        holds(r#"(float("inf") * 1pt) / float("inf") == 0pt"#);
     }
 }
