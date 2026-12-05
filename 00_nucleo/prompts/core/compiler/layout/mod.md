@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 633a80e3
+Hash do Código: dd3148cb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -955,3 +955,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `mod curve` is visible in `crate::compiler`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla draws no arc for a non-positive corner radius (`lab/typst-original/crates/typst-layout/src/shapes.rs:1168-1176`). With negative radii now accepted (owner `stdlib/layout/casting.md`), `resolve_shape_kind` (`01_core/src/compiler/layout/mod.rs:53-67`) would hand negative radii to the exporters.
+
+**Decided behavior.** `resolve_shape_kind` resolves each rounded-rectangle radius to at least zero. `visualize/square.typ:square-rect-rounded` draws the negative cases with square corners, as vanilla.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

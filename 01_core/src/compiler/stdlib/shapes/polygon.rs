@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/polygon.md
-//! @prompt-hash 9738236b
+//! @prompt-hash f50290e0
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -33,11 +33,9 @@ pub fn native_polygon(
         }
     }
 
-    if path_items.is_empty() {
-        return Err(key_diags(args.span, MessageKey::PolygonNeedsVertex, vec![]));
+    if !path_items.is_empty() {
+        path_items.push(PathItem::ClosePath);
     }
-
-    path_items.push(PathItem::ClosePath);
 
     let (fill, fill_rule, stroke) =
         super::paint::path_paint(&args.named, "polygon", &|_| args.span)?;
@@ -45,7 +43,11 @@ pub fn native_polygon(
     // ref: lab/typst-original/crates/typst-layout/src/shapes.rs:321-323
     // The language measures a polygon from the origin: its size is the
     // largest vertex, never negative, and an infinite size is an error.
-    let (_, _, max_x, max_y) = crate::entities::geometry::path_bbox(&path_items);
+    let (_, _, max_x, max_y) = if path_items.is_empty() {
+        (0.0, 0.0, 0.0, 0.0)
+    } else {
+        crate::entities::geometry::path_bbox(&path_items)
+    };
     if !max_x.is_finite() || !max_y.is_finite() {
         return Err(key_diags(args.span, MessageKey::PolygonInfiniteSize, vec![]));
     }

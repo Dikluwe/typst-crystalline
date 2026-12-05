@@ -1,5 +1,5 @@
 # L0 — lexer/markup
-Hash do Código: e185c04b
+Hash do Código: 6eaa381b
 
 
 Núcleos Tekt:
@@ -46,3 +46,13 @@ Code or Math behavior.
 ## Diagnostic catalog migration (ADR-0133)
 
 The lexer's errors and hints are keyed messages (`Message`, with `MessageKey` and typed arguments) instead of hardcoded text: `error`, `error_with_kind` and `hint` take a `Message`. Their English text is the lexer text of the pinned vanilla (`crates/typst-syntax/src/lexer.rs`), kept in the L2 catalog; the invalid Unicode codepoint error reuses `InvalidUnicodeCodepoint`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** The pinned vanilla lexer takes an identifier as the raw language tag and keeps the rest of the line as text (`lab/typst-original/crates/typst-syntax/src/lexer.rs:244-261`): in ```` ```lang.tag++ test``` ```` the tag is `lang` and the text `.tag++ test` (`text/raw.typ:raw-lang-non-ident`). Crystalline `blocky_raw` (`01_core/src/compiler/lexer/markup.rs:194-197` at the base) took everything up to the first whitespace (`lang.tag++`), the behavior vanilla announces for a future version.
+
+**Decided behavior.** The tag is an identifier (`is_id_start` then `is_id_continue`); without one there is no tag. Vanilla's warning and hints for a tag followed by non-whitespace are not emitted (out of scope; the section compiles). RED-first test: `raw_language_tag_is_an_identifier`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

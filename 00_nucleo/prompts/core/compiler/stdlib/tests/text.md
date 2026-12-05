@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/text
-Hash do Código: 55985484
+Hash do Código: 8ec20919
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-costs.toml sha256:d6c54bdd10c4ee5884a9a46bbdabaad3ffdea3aa0e4ad905411f6b43d1b6286b
@@ -43,3 +43,13 @@ Only measured property/whitelist/regional scope supersedes earlier atomization d
 Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** `p284_native_decoration_scope_out_evade_e_background_erro_explicito` (`01_core/src/compiler/stdlib/tests/text.rs:78-97` at the base) asserted that `evade` was unsupported; vanilla declares `evade: bool` (`lab/typst-original/crates/typst-library/src/text/deco.rs:57`; `text/deco.typ:underline-overline-strike`).
+
+**Decided behavior.** The test becomes `p284_native_decoration_aceita_evade_e_background_erro_explicito`: `evade` is accepted and `background` keeps its explicit unsupported error.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

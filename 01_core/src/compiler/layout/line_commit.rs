@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/line_commit.md
-//! @prompt-hash ad3f5e77
+//! @prompt-hash 28889368
 //! @layer L1
 //! @updated 2026-10-26
 //!
@@ -246,7 +246,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let share = |weight: f64| {
             let ratio = weight / total_fr;
             if ratio.is_finite() && distributable.is_finite() {
-                (ratio * distributable).max(0.0)
+                ratio * distributable.max(0.0)
             } else {
                 0.0
             }

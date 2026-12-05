@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/box_elem — box
-Hash do Código: d22fa041
+Hash do Código: 535a33ae
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -44,3 +44,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The fill is any paint through the shared `parse_paint`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `box(baseline:)` accepts a dictionary `(at: auto | top | horizon | bottom, shift: relative length)` (`lab/typst-original/crates/typst-library/src/layout/container.rs:529-560`); `measure(box(width: 10pt, height: 20pt, baseline: (at: bottom, shift: 5pt))).baseline` is `15pt` (`layout/measure.typ:measure-baseline-box-shifted`). Crystalline `parse_box` (`01_core/src/compiler/stdlib/layout/box_elem.rs:67-85`, `:239-246` at the base) failed with `expected alignment, auto, relative length, or dictionary, found dictionary`.
+
+**Decided behavior.** A dictionary `baseline` sets the vertical position (`at`) and the shift (`shift`, a length or relative length) independently; `at: auto` keeps the natural baseline; any other key reports an unexpected key with valid keys `at` and `shift`. RED-first test: `baseline_accepts_an_at_and_shift_dictionary`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

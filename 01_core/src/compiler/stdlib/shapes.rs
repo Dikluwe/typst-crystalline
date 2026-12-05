@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes.md
-//! @prompt-hash 7daab292
+//! @prompt-hash 915602db
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -12,7 +12,7 @@ use std::sync::Arc;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
     found_diags, found_length_diags, key_diag, key_diags, missing_arg_diags,
-    negative_diag, unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
+    unexpected_arg_diags, unexpected_key_diag, unexpected_named_diags,
 };
 use crate::entities::args::Args;
 use crate::entities::content::Content;

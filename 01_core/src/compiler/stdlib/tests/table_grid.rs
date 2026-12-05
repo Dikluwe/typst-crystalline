@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/table_grid.md
-//! @prompt-hash a48f34dd
+//! @prompt-hash c7afd096
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -1361,13 +1361,13 @@ fn p242_native_block_radius_dict_precedencia_eixo_rest() {
 }
 
 #[test]
-fn p242_native_block_radius_negativo_rejeita() {
+fn p242_native_block_radius_negativo_aceita() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("body"))]);
     args.named.insert("radius".into(), Value::Length(Length::pt(-1.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "radius negativo deve falhar (preservado P231→P242)");
+    assert!(r.is_ok(), "radius negativo é aceite, como na linguagem");
 }
 
 #[test]

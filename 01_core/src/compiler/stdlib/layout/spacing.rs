@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/spacing.md
-//! @prompt-hash 3c7cfb8f
+//! @prompt-hash 817286b4
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -35,31 +35,12 @@ pub(crate) fn build_spacing(
     use crate::entities::elements::h_space::Spacing;
     // amount posicional obrigatório
     let amount = match args.items.first() {
-        Some(Value::Fraction(fr)) => {
-            // P842 (#38) — validação não-negativo também para frações
-            // (mesmo perfil ADR-0054 graded dos comprimentos).
-            if *fr < 0.0 {
-                return Err(vec![negative_diag(Span::detached(), "amount")]);
-            }
-            Spacing::Fractional(*fr)
-        }
+        Some(Value::Fraction(fr)) => Spacing::Fractional(*fr),
         Some(v) => Spacing::Absolute(extract_length(v).ok_or_else(|| {
             found_diags(Span::detached(), &["relative length", "fraction"], v)
         })?),
         None => return Err(missing_arg_diags(Span::detached(), "amount")),
     };
-
-    // Validação: amount negativo rejeitado em `h` per perfil ADR-0054 graded.
-    // `v` aceita-o, como a linguagem: é pedido explícito do autor.
-    let relative = matches!(
-        args.items.first(),
-        Some(Value::Relative(r)) if r.rel != 0.0
-    );
-    if let (Spacing::Absolute(l), false) = (amount, fn_name == "v" || relative) {
-        if l.abs.0 < 0.0 || l.em < 0.0 {
-            return Err(vec![negative_diag(Span::detached(), "amount")]);
-        }
-    }
 
     // Validação: rejeitar named args desconhecidos.
     for key in args.named.keys() {
@@ -223,5 +204,13 @@ mod value_cast_parity_tests {
     #[test]
     fn h_accepts_a_relative_amount_with_negative_absolute_part() {
         holds("type(h(100% - 3em)) == content");
+    }
+
+    #[test]
+    fn h_and_v_accept_negative_amounts() {
+        holds("type(h(-0.14em)) == content");
+        holds("type(h(-1fr)) == content");
+        holds("type(v(-1fr)) == content");
+        holds("type(h(-2pt)) == content");
     }
 }

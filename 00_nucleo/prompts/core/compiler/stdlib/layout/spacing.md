@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/spacing — spacing and line breaks
-Hash do Código: 3cf47ecf
+Hash do Código: 34de9dc5
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/spacing.rs`
@@ -38,3 +38,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** A relative amount with a nonzero ratio is not rejected for its truncated absolute part; the existing rejection of plainly negative `h` lengths is unchanged.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `h` and `v` take `amount: Spacing` with no sign check (`lab/typst-original/crates/typst-library/src/layout/spacing.rs:37` and `:99`); `h(-0.14em)`, `h(-1fr)` and `v(-1fr)` compile (`layout/spacing.typ:spacing-fr-h-negative`, `spacing-fr-v-negative`, `layout/transform.typ:transform-tex-logo`, `math/root.typ:math-root-frame-size-index`, `styling/show-text.typ:show-text-regex`, `text/space.typ:space-collapsing-with-h`). Crystalline `build_spacing` (`01_core/src/compiler/stdlib/layout/spacing.rs:38-61` at the base) rejected negative fractions and negative absolute `h` amounts with `NegativeUnsupported`. The earlier note "`h` keeps rejecting them" recorded the base state, not a language decision; vanilla accepts both.
+
+**Decided behavior.** `h` and `v` accept negative lengths and negative fractions; a negative fractional `v` becomes a fractional block of that negative weight. This supersedes the sentence "`h` keeps rejecting them" of the layout family package. RED-first test: `h_and_v_accept_negative_amounts`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

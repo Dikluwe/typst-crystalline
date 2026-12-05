@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes — geometric primitive façade
-Hash do Código: 0ca055e0
+Hash do Código: d6b252b6
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/shapes.rs`
@@ -74,3 +74,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The module imports them.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** After the negative checks moved out of the shape casts (owners `stdlib/shapes/rect.md` and `stdlib/layout/casting.md`), the hub `01_core/src/compiler/stdlib/shapes.rs:13-16` no longer used `negative_diag`.
+
+**Decided behavior.** The hub stops importing `negative_diag`; nothing else changes.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

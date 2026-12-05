@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/text.md
-//! @prompt-hash 9ef01ca2
+//! @prompt-hash 2321fb88
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -75,19 +75,11 @@ fn p284_native_decoration_sem_body_retorna_err() {
 }
 
 #[test]
-fn p284_native_decoration_scope_out_evade_e_background_erro_explicito() {
-    // Mensagem de erro deve referenciar a decisão graded (não erro
-    // genérico "argumento inesperado"). Cobre diagnóstico §A.1.
+fn p284_native_decoration_aceita_evade_e_background_erro_explicito() {
     null_ctx!(ctx);
     let mut args = p(vec![Value::Content(Content::text("x"))]);
     args.named.insert("evade".into(), Value::Bool(true));
-    let err =
-        native_underline(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
-    let msg = format!("{:?}", err);
-    assert!(
-        msg.contains("NamedArgumentUnsupported") && msg.contains("evade"),
-        "mensagem deve referir 'evade' como argumento não suportado: {msg}"
-    );
+    assert!(native_underline(&mut ctx, &args, &null_world(), test_file_id()).is_ok());
     let mut args2 = p(vec![Value::Content(Content::text("x"))]);
     args2.named.insert("background".into(), Value::Bool(true));
     let err2 =

@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: 8561330e
+Hash do Código: 99b38783
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -421,3 +421,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The fill is prepared with `tiling::resolve_paint` before the shape is inserted.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla lays out a block of negative height as a frame of that height, so the content after it is pushed upwards (`lab/typst-original/crates/typst-library/src/layout/container.rs:284`; `layout/container.typ:issue-5262-block-negative-height-in-flow`, one page). Crystalline `resolve_height_pt` (`01_core/src/compiler/layout/block.rs:81-89` at the base) returned `None` for a negative height, so the block fell back to its content height and `c` moved to a second page.
+
+**Decided behavior.** A finite negative height resolves to itself; the cursor advances by it. The section now produces the same single page and image as vanilla. RED-first test: `negative_height_resolves_to_a_negative_extent`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

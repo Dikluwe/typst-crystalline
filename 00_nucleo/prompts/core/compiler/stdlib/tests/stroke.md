@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/stroke
-Hash do Código: c52e2b52
+Hash do Código: f63da451
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/stroke.rs`
@@ -50,3 +50,13 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: the stroke paint test asserts the `ExpectedFound` key. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** `p227_native_stroke_thickness_negativo_rejeita` and `p227_native_stroke_thickness_zero_rejeita` (`01_core/src/compiler/stdlib/tests/stroke.rs:81-99` at the base) asserted rejection; vanilla accepts any thickness and paints nothing for a non-positive one (`lab/typst-original/crates/typst-library/src/visualize/stroke.rs:120`, `typst-pdf/src/shape.rs:49`; `visualize/stroke.typ:stroke-zero-thickness`).
+
+**Decided behavior.** Both tests assert acceptance and are renamed `*_aceita`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,5 +1,5 @@
 # L0 — boxed
-Hash do Código: b566ac03
+Hash do Código: 24cb7dc1
 
 
 **Layer:** L1
@@ -803,3 +803,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Gradients and tilings are prepared like shape fills; the per-side stroke outline keeps the paint unchanged.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla first places the baseline at `at` and then subtracts the shift (`lab/typst-original/crates/typst-layout/src/inline/box.rs:79-90`). Crystalline (`01_core/src/compiler/layout/boxed.rs:617-624` at the base) ignored the shift when a vertical alignment was given.
+
+**Decided behavior.** The box baseline is the `at` position (or the natural baseline) minus the absolute and relative shift. Verified by `layout/measure.typ:measure-baseline-box-shifted` (baseline `15pt`, same image as vanilla); the owning stdlib test is `stdlib/layout/box_elem.rs::baseline_accepts_an_at_and_shift_dictionary`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,5 +1,5 @@
 # L0 — line commit
-Hash do Código: 98793d38
+Hash do Código: 9bbdc619
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -353,3 +353,13 @@ interrupted paint and transactions. Keep vertical metrics and commit effects liv
 In a cell frame the first line reconciles against the style's text top, as the frame's last line does, so a broken line stays where a single line would.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla gives each fractional spacing `ratio * remaining.max(0)` with `ratio = fr / total` (`lab/typst-original/crates/typst-library/src/layout/fr.rs:56-63`), so a negative share is possible. Crystalline `expand_fr_spacings` (`01_core/src/compiler/layout/line_commit.rs:245-252` at the base) clamped each share to zero, so `1 #h(2fr) 2 #h(-1fr) 3 #h(2fr) 4` lost the reordering and the last item (`layout/spacing.typ:spacing-fr-h-negative`).
+
+**Decided behavior.** The share is `ratio * max(distributable, 0)`, with no clamp of its sign. The section now places `1 3 2 4` like vanilla; the remaining pixel offset is pre-existing glyph advance.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

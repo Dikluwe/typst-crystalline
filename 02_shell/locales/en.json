@@ -279,7 +279,6 @@
     "UnexpectedKey": "unexpected key {0}",
     "UnexpectedKeyValid": "unexpected key {0}, valid keys are {1}",
     "NegativeUnsupported": "negative values are not supported for `{0}`",
-    "StrokeThicknessNotPositive": "stroke thickness must be greater than zero",
     "ExpectedTopHorizonBottomFound": "expected `top`, `horizon`, or `bottom`, found {0}",
     "LayoutCalledIndirectly": "`layout` cannot be called through a function value",
     "MeasureCalledIndirectly": "`measure` cannot be called through a function value",
@@ -298,7 +297,6 @@
     "CurveInfiniteSize": "cannot create curve with infinite size",
     "CurveSegmentPoints": "curve segment {0} (`{1}`) needs {2} points",
     "CurveSegmentPoint": "curve segment {0} (`{1}`) has an invalid `{2}` point",
-    "PolygonNeedsVertex": "polygon needs at least one vertex",
     "PolygonInfiniteSize": "cannot create polygon with infinite size",
     "LineDxDyConflict": "`dx` and `dy` cannot be combined with `end`, `length` or `angle`",
     "UseInsertToAddValues": "use `insert` to add or update values",
@@ -455,7 +453,6 @@
     "PdfRequiresVersion": "{0} requires version {1}",
     "PdfRequiresVersionBetween": "{0} requires a version between {1} and {2}",
     "ShowRuleMustReturnContent": "show rule must return content or string, found {0}",
-    "ShowRuleTypeSelectorNeedsFunction": "show rule on an element selector needs a function or content, found string",
     "ShowRuleLabelSelectorNeedsFunction": "show rule on a label selector needs a function or content, found string",
     "UnknownProperty": "unknown property: {0}",
     "SetMathElementUnrecognized": "#set math.{0}(...) is not recognized as a configurable element",
@@ -517,7 +514,6 @@
     "TileOffsetFinite": "tile offset must be finite",
     "TileAngleFinite": "tile angle must be finite",
     "TileSizeExplicit": "tile size must be explicit for a color or gradient body",
-    "TilePitchPositive": "tile pitch must be positive and finite",
     "TransformBothAuto": "x and y cannot both be auto",
     "FigureSupplementRequired": "please specify the figure's supplement",
     "FigureFloatPlacementVertical": "vertical floating placement must be `auto`, `top`, or `bottom`",
@@ -1171,7 +1167,6 @@
     "UnexpectedKey": 1,
     "UnexpectedKeyValid": 2,
     "NegativeUnsupported": 1,
-    "StrokeThicknessNotPositive": 0,
     "ExpectedTopHorizonBottomFound": 1,
     "LayoutCalledIndirectly": 0,
     "MeasureCalledIndirectly": 0,
@@ -1190,7 +1185,6 @@
     "CurveInfiniteSize": 0,
     "CurveSegmentPoints": 3,
     "CurveSegmentPoint": 3,
-    "PolygonNeedsVertex": 0,
     "PolygonInfiniteSize": 0,
     "LineDxDyConflict": 0,
     "UseInsertToAddValues": 0,
@@ -1347,7 +1341,6 @@
     "PdfRequiresVersion": 2,
     "PdfRequiresVersionBetween": 3,
     "ShowRuleMustReturnContent": 1,
-    "ShowRuleTypeSelectorNeedsFunction": 0,
     "ShowRuleLabelSelectorNeedsFunction": 0,
     "UnknownProperty": 1,
     "SetMathElementUnrecognized": 1,
@@ -1409,7 +1402,6 @@
     "TileOffsetFinite": 0,
     "TileAngleFinite": 0,
     "TileSizeExplicit": 0,
-    "TilePitchPositive": 0,
     "TransformBothAuto": 0,
     "FigureSupplementRequired": 0,
     "FigureFloatPlacementVertical": 0,
@@ -1936,10 +1928,6 @@
       "kind": "crystalline-only",
       "reason": "the language accepts a negative value, the layout does not model it."
     },
-    "StrokeThicknessNotPositive": {
-      "kind": "crystalline-only",
-      "reason": "the language accepts a zero thickness."
-    },
     "LayoutCalledIndirectly": {
       "kind": "crystalline-only",
       "reason": "`layout` is intercepted at the call site and has no function body."
@@ -1975,10 +1963,6 @@
     "CurveSegmentPoint": {
       "kind": "crystalline-only",
       "reason": "the tuple form of a curve segment is a crystalline interface."
-    },
-    "PolygonNeedsVertex": {
-      "kind": "crystalline-only",
-      "reason": "the language accepts a polygon without vertices."
     },
     "LineDxDyConflict": {
       "kind": "crystalline-only",
@@ -2047,10 +2031,6 @@
     "ShowRuleMustReturnContent": {
       "kind": "crystalline-only",
       "reason": "the language displays any value a show rule returns."
-    },
-    "ShowRuleTypeSelectorNeedsFunction": {
-      "kind": "crystalline-only",
-      "reason": "the language accepts a string here."
     },
     "ShowRuleLabelSelectorNeedsFunction": {
       "kind": "crystalline-only",
@@ -2151,10 +2131,6 @@
     "TileSizeExplicit": {
       "kind": "crystalline-only",
       "reason": "the language derives the size of such a body."
-    },
-    "TilePitchPositive": {
-      "kind": "crystalline-only",
-      "reason": "the language does not report a degenerate pitch."
     },
     "FormatRuleInContainer": {
       "kind": "crystalline-only",

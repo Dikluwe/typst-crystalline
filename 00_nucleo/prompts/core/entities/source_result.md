@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 159cb952
+Hash do Código: cf15e5eb
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -138,3 +138,13 @@ Provenance: base commit `9e1942291` plus the uncommitted script-evaluation packa
 **Decided behavior.** Two catalog keys without arguments, `SetOnlyDirectlyInBlocks` and `ShowOnlyDirectlyInBlocks`, render vanilla's wording in `en` and have `pt-BR` translations.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** After the argument and value parity package, `python3 lab/tools/ci/check_message_keys.py` reported four keys with no producer: `StrokeThicknessNotPositive` (vanilla accepts any stroke thickness, `lab/typst-original/crates/typst-library/src/visualize/stroke.rs:120`), `PolygonNeedsVertex` (vanilla `polygon` has no minimum vertex count, `lab/typst-original/crates/typst-library/src/visualize/polygon.rs:48`), `ShowRuleTypeSelectorNeedsFunction` (a string is a show-rule transformation, `lab/typst-original/crates/typst-library/src/foundations/styles.rs:565-569`) and `TilePitchPositive` (vanilla reports no degenerate pitch). All four were Crystalline-only.
+
+**Decided behavior.** The four keys leave `message_keys!` and both locale catalogs, with their `en` argument counts and Crystalline-only metadata.
+
+Provenance: base commit `28206150d` plus the uncommitted argument and value parity package.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/rect.md
-//! @prompt-hash 40f78422
+//! @prompt-hash 6dc49e0c
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -35,6 +35,18 @@ pub fn native_square(
 mod tests {
     use super::super::atomization_test_support::call;
     use super::*;
+
+    #[test]
+    fn negative_radius_is_accepted() {
+        for radius in [
+            Value::Length(Length::pt(-10.0)),
+            Value::Ratio(crate::entities::layout_types::Ratio(-0.1)),
+        ] {
+            let mut args = Args::positional(vec![]);
+            args.named.insert("radius".into(), radius);
+            assert!(call(native_square, args).is_ok());
+        }
+    }
 
     #[test]
     fn preserves_shape_behavior() {
@@ -144,9 +156,6 @@ fn affine_radius(
             return Err(found_diags(span, &["relative length", "dictionary"], value))
         }
     };
-    if value.rel < 0.0 || value.abs.abs.0 < 0.0 || value.abs.em < 0.0 {
-        return Err(vec![negative_diag(span, "radius")]);
-    }
     Ok(value)
 }
 pub(super) fn relative_rect_radius(

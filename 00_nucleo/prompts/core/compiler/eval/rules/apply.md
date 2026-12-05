@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: 6a244e1c
+Hash do Código: 64446b48
 
 
 Layer: L1
@@ -673,3 +673,13 @@ Decided behavior: both paths share `raw_show_set_overrides` and
 its show-set exactly as the ordinary path does.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla casts a show-rule transformation from any content, and a string is content (`lab/typst-original/crates/typst-library/src/foundations/styles.rs:565-569`); `#show rect: "world"` compiles (`styling/show-text.typ:show-text-after-normal-show`). Crystalline (`01_core/src/compiler/eval/rules/apply.rs:263-272`, `:704-710` at the base) failed with `ShowRuleTypeSelectorNeedsFunction`.
+
+**Decided behavior.** A string transformation on an element selector replaces the element by that text, as content does. RED-first test: `element_selector_accepts_a_string_transformation`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

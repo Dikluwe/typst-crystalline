@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/layout_containers
-Hash do Código: 3435ce9b
+Hash do Código: 20fd9dc0
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/layout_containers.rs`
@@ -129,3 +129,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The expectations wrap the color in `Paint::Solid`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Five tests (`01_core/src/compiler/stdlib/tests/layout_containers.rs:294-302`, `:516-524`, `:709-717`, `:1141-1149`, `:1170-1178` at the base) asserted the crystalline-only rejection of a negative block width, block and box inset, block outset and block radius. Vanilla accepts them (`lab/typst-original/crates/typst-library/src/layout/container.rs:94-322`; `layout/container.typ:issue-5262-block-negative-height`, `styling/show.typ:show-selector-where`).
+
+**Decided behavior.** The tests assert acceptance and are renamed `*_aceita*`; the negative box width check, outside this package, keeps its test.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

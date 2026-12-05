@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/boxed.md
-//! @prompt-hash 7adf4ccd
+//! @prompt-hash 040f2301
 //! @layer L1
 //! @updated 2026-10-21
 //!
@@ -614,14 +614,14 @@ fn layout_sized<M: FontMetrics, S: ImageSizer>(
         None => first_baseline(&body).map_or(box_h, |p| inset.top + p.y.0),
     };
     use crate::entities::layout_types::VAlign;
-    let shifted = natural_baseline
-        - e.baseline.resolve_pt(font)
-        - e.extra.baseline.map_or(0.0, |baseline| part(baseline, box_h));
-    let baseline = e.extra.align.map_or(shifted, |align| match align {
+    let at = e.extra.align.map_or(natural_baseline, |align| match align {
         VAlign::Top => 0.0,
         VAlign::Horizon => box_h / 2.0,
         VAlign::Bottom => box_h,
     });
+    let baseline = at
+        - e.baseline.resolve_pt(font)
+        - e.extra.baseline.map_or(0.0, |baseline| part(baseline, box_h));
     if layouter.initial_baseline_pending {
         // A first box installs its own ascent; zero is a valid installed value.
         let ascent = baseline.max(0.0);

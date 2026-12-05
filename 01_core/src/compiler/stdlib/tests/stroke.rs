@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/stroke.md
-//! @prompt-hash 2a5be313
+//! @prompt-hash 95b9a14c
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -79,23 +79,23 @@ fn p227_native_stroke_thickness_2pt_aceita() {
 }
 
 #[test]
-fn p227_native_stroke_thickness_negativo_rejeita() {
+fn p227_native_stroke_thickness_negativo_aceita() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![]);
     args.named.insert("thickness".into(), Value::Length(Length::pt(-1.0)));
     let r = native_stroke(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "thickness negativo deve falhar");
+    assert!(r.is_ok(), "thickness negativo é aceite, como na linguagem");
 }
 
 #[test]
-fn p227_native_stroke_thickness_zero_rejeita() {
+fn p227_native_stroke_thickness_zero_aceita() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![]);
     args.named.insert("thickness".into(), Value::Length(Length::pt(0.0)));
     let r = native_stroke(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "thickness 0 deve falhar (paridade vanilla)");
+    assert!(r.is_ok(), "thickness 0 é aceite, como na linguagem");
 }
 
 #[test]

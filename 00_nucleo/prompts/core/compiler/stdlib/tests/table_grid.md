@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/table_grid
-Hash do Código: adb729da
+Hash do Código: 7dcfb52f
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/table_grid.rs`
@@ -84,3 +84,13 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch5`: the grid footer test asserts the `FooterMustEndAtLastRow` key. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** `p242_native_block_radius_negativo_rejeita` (`01_core/src/compiler/stdlib/tests/table_grid.rs:1363-1371` at the base) asserted rejection of a negative block radius; vanilla accepts it (`lab/typst-original/crates/typst-library/src/layout/container.rs:312`).
+
+**Decided behavior.** The test becomes `p242_native_block_radius_negativo_aceita` and asserts acceptance.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

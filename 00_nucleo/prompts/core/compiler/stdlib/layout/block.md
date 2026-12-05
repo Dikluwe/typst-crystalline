@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: 47a0a919
+Hash do Código: 6db88b40
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -44,3 +44,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The fill is any paint through the shared `parse_paint`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `block` declares `width: Smart<Rel<Length>>`, `height: Sizing`, `inset`/`outset: Sides<Option<Rel<Length>>>` without sign checks (`lab/typst-original/crates/typst-library/src/layout/container.rs:269-322`); `block(height: -1pt)` and `block(height: -25pt)[b]` compile (`layout/container.typ:issue-5262-block-negative-height`, `issue-5262-block-negative-height-in-flow`). Crystalline `parse_block` (`01_core/src/compiler/stdlib/layout/block.rs:102-124` at the base) rejected a negative width or height with `NegativeUnsupported`.
+
+**Decided behavior.** A negative width, height (relative or fractional), inset or outset is accepted; the layout owner decides its extent. `spacing`/`above`/`below` keep their existing validation. RED-first test: `negative_height_width_inset_and_outset_are_accepted`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

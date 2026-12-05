@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/block.md
-//! @prompt-hash fcff9f91
+//! @prompt-hash c81c961c
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -97,29 +97,6 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
             "outset" | "radius" | "clip" | "fill" | "stroke" | "spacing" | "above"
             | "below" | "sticky" => {}
             other => return Err(unexpected_named_diags(args.span, other)),
-        }
-    }
-
-    // Validação: width/height negativos rejeitados.
-    for (label, len) in [("width", width)]
-        .into_iter()
-        .filter_map(|(l, opt)| opt.map(|len| (l, len)))
-    {
-        if len.rel < 0.0 || len.abs.abs.0 < 0.0 || len.abs.em < 0.0 {
-            return Err(vec![negative_diag(args.span, label)]);
-        }
-    }
-    if let Some(value) = height {
-        let valid = match value {
-            crate::entities::elements::block::BlockHeight::Relative(value) => {
-                value.rel >= 0.0 && value.abs.abs.0 >= 0.0 && value.abs.em >= 0.0
-            }
-            crate::entities::elements::block::BlockHeight::Fractional(weight) => {
-                weight.is_finite() && weight >= 0.0
-            }
-        };
-        if !valid {
-            return Err(vec![negative_diag(args.span, "height")]);
         }
     }
 
@@ -447,6 +424,15 @@ mod value_cast_parity_tests {
 
     fn holds(expression: &str) {
         assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn negative_height_width_inset_and_outset_are_accepted() {
+        holds("type(block(height: -1pt)[]) == content");
+        holds("type(block(height: -1fr)) == content");
+        holds("type(block(width: -10%)[]) == content");
+        holds("type(block(outset: -3pt, inset: (x: -1pt))[]) == content");
+        holds("type(box(outset: (y: -2.5pt))[]) == content");
     }
 
     #[test]

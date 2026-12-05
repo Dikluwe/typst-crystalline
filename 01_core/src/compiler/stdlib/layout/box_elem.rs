@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/box_elem.md
-//! @prompt-hash a3c624a5
+//! @prompt-hash f7a82cb3
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -81,6 +81,48 @@ fn parse_box(args: &Args) -> SourceResult<BoxedElem> {
             args.named.shift_remove("baseline");
         } else if let Some(rel) = relative_only(&value) {
             extra.baseline = Some(rel);
+            args.named.shift_remove("baseline");
+        } else if let Value::Dict(dict) = &value {
+            for (key, entry) in dict.iter() {
+                match (key.as_str(), entry) {
+                    ("at", Value::Auto) => {}
+                    (
+                        "at",
+                        Value::Align(crate::entities::layout_types::Align2D {
+                            h: None,
+                            v: Some(vertical),
+                        }),
+                    ) => {
+                        extra.align = Some(*vertical);
+                    }
+                    ("at", other) => {
+                        return Err(key_diags(
+                            args.span,
+                            MessageKey::ExpectedTopHorizonBottomFound,
+                            vec![MessageArg::Repr(
+                                crate::compiler::eval::repr::repr_value(other),
+                            )],
+                        ));
+                    }
+                    ("shift", shift) => {
+                        let absolute = match shift {
+                            Value::Length(abs) => Some(Rel { rel: 0.0, abs: *abs }),
+                            other => relative_only(other),
+                        };
+                        let rel = absolute.ok_or_else(|| {
+                            found_diags(args.span, &["relative length"], shift)
+                        })?;
+                        extra.baseline = Some(rel);
+                    }
+                    (other, _) => {
+                        return Err(vec![unexpected_key_diag(
+                            args.span,
+                            other,
+                            &["at", "shift"],
+                        )]);
+                    }
+                }
+            }
             args.named.shift_remove("baseline");
         }
     }
@@ -370,6 +412,13 @@ mod value_cast_parity_tests {
 
     fn holds(expression: &str) {
         assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn baseline_accepts_an_at_and_shift_dictionary() {
+        holds("type(box(baseline: (at: bottom, shift: 5pt))) == content");
+        holds("type(box(baseline: (at: auto, shift: 10%))) == content");
+        holds("type(box(baseline: (shift: 1pt + 5%))) == content");
     }
 
     #[test]

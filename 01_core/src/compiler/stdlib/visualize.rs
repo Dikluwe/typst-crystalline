@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/visualize.md
-//! @prompt-hash 9d8d2a69
+//! @prompt-hash c8ee0185
 //! @layer L1
 //! @updated 2026-06-22
 //!
@@ -200,7 +200,7 @@ fn extract_size(value: Option<&Value>, field: &str) -> SourceResult<Option<Size>
         }
     };
 
-    if field == "size" && (size.width.0 <= 0.0 || size.height.0 <= 0.0) {
+    if field == "size" && (size.width.0 == 0.0 || size.height.0 == 0.0) {
         return Err(key_diags(Span::detached(), MessageKey::TileSizeNonZero, vec![]));
     }
     Ok(Some(size))

@@ -1,5 +1,5 @@
 # L0 — tiling
-Hash do Código: d816a9a0
+Hash do Código: c153b263
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -150,3 +150,13 @@ Decided behavior: `prepare_cell` removes position markers from the cell
 items, which no longer index a capture.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla rejects only a zero or infinite tile size (`lab/typst-original/crates/typst-library/src/visualize/tiling.rs:240-247`) and reports no degenerate pitch; `tiling(size: (-2pt, -2pt))` compiles (`visualize/tiling.typ:tiling-negative-area`). Vanilla PDF export paints no stroke of non-positive thickness (`lab/typst-original/crates/typst-pdf/src/shape.rs:49`). Crystalline `valid_size`, `prepare_cell` and `validate_placement` (`01_core/src/compiler/layout/tiling.rs:196-212`, `:258-275` at the base) rejected negative sizes and non-positive pitches, and `resolve_stroke` passed a zero-thickness stroke to the exporters, which draw a hairline.
+
+**Decided behavior.** An explicit tile size is valid when finite and non-zero; the auto-size zero check and its hint are unchanged; a non-positive pitch is no longer an error. `resolve_paint` and `resolve_stroke` drop a prepared tiling whose cell width, height or pitch is not positive, so the shape paints nothing with it and the PDF exporter's placement invariant (`03_infra/src/export/tiling.rs:31-48`, which panicked in `03_infra/src/export/pdf_tiling.rs:66` on the first probe) still holds; `resolve_stroke` also drops a stroke whose resolved thickness is not positive. RED-first test: `negative_tile_size_and_zero_stroke_are_not_errors`; the `TilePitchPositive` case left the invalid-placement table.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

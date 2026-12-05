@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stroke — stroke
-Hash do Código: 6ca11d1c
+Hash do Código: 526ef359
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stroke-paint-inputs.toml sha256:b92ae8f26e4ebe8d5b7d0f1ee0e346e97210a9afb4c00ed1c9c184f690a263a8
@@ -83,3 +83,13 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `stroke` reports `ExpectedFound`, `Expected`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `UnexpectedKeyValid`, `DictMissingKey`, `StrokeThicknessNotPositive` and the Crystalline-only `MiterLimitInvalid` as keyed messages, with the accepted values of the pinned vanilla. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `stroke(..)` takes every field as `Smart` (`lab/typst-original/crates/typst-library/src/visualize/stroke.rs:57`, `:120`): `stroke(cap: "round", thickness: auto).thickness` is `auto`, and `stroke(thickness: 0pt)` is valid (`visualize/stroke.typ:stroke-constructor`, `stroke-zero-thickness`). Crystalline `native_stroke` (`01_core/src/compiler/stdlib/layout/stroke.rs:116-120`, `:262-264` at the base) rejected `thickness: auto` and a non-positive thickness.
+
+**Decided behavior.** In the named form an `auto` field is the same as an absent one (left unspecified); a zero or negative thickness is accepted. RED-first test: `named_auto_fields_stay_unspecified_and_zero_thickness_is_accepted`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

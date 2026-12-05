@@ -1,5 +1,5 @@
 # L0 — stdlib/text/deco
-Hash do Código: 7f47ff2c
+Hash do Código: c9881034
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/deco.rs`
@@ -34,3 +34,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `auto`, a length or a stroke are accepted; the paint of a stroke with a solid specified paint is kept. Thickness is not represented by the decoration element (the layout owner is outside this change), a visual difference noted for `text/deco.typ:strike-with`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `underline`, `overline` and `strike` declare `evade: bool` (`lab/typst-original/crates/typst-library/src/text/deco.rs:57`, `:131`); `underline(stroke: red, evade: false)` compiles (`text/deco.typ:underline-overline-strike`). Crystalline (`01_core/src/compiler/stdlib/text/deco.rs:116-122` at the base) rejected `evade` with `NamedArgumentUnsupported`. The crystalline decoration never skips glyph outlines, which is exactly `evade: false`.
+
+**Decided behavior.** `evade` accepts a boolean and any other type reports `expected boolean`; it has no layout effect, so `evade: false` is exact and `evade: true` keeps the existing default rendering. `background` stays unsupported. `highlight(stroke:)` stays out of scope: it needs stroke painting in the highlight layout. RED-first test: `decoration_accepts_evade`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

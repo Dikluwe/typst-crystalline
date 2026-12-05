@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: 07e36c13
+Hash do Código: cd04e8bd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -394,3 +394,13 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** Language equality compares two state updates (also inside `Source`/`Located` roots) by key only; the Rust `PartialEq` stays untouched. RED-first test: `script_evaluation_state_update_equality`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla compares stroke paints as colors (`visualize/stroke.typ:stroke-repr`: `stroke(red) == stroke(eval(repr(stroke(red))))`). Crystalline `stroke_eq` (`01_core/src/compiler/eval/operators/equality.rs:1082-1103` at the base) compared paints with Rust equality, so a color rebuilt from its `repr` was unequal even though `red == rgb("#ff4136")` holds.
+
+**Decided behavior.** Solid paints of two strokes compare with the language color equality of `values_eq`; other paints and components keep the existing comparison. RED-first test: `stroke_paint_compares_like_a_color`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

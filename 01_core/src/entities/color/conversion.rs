@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/color/conversion.md
-//! @prompt-hash fab5e011
+//! @prompt-hash 8e4b8e69
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -367,6 +367,10 @@ impl Color {
         if process.space() == target {
             return Ok(process);
         }
+        if let (ColorSpace::Cmyk, Color::Luma { l, .. }) = (&target, &process) {
+            let l = 1.0 - l;
+            return Ok(Color::cmyk(l * 0.75, l * 0.68, l * 0.67, l * 0.90));
+        }
         let (r, g, b, a) = process.to_rgba_f32();
         Ok(match target {
             ColorSpace::Oklab => {
@@ -512,6 +516,18 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn luma_converts_to_cmyk_with_the_language_weights() {
+        let Color::Cmyk { c, m, y, k } = Color::Luma { l: 40.0 / 255.0, a: 1.0 }
+            .to_space(ColorSpace::Cmyk)
+            .unwrap()
+        else {
+            panic!("cmyk")
+        };
+        let l = 1.0 - 40.0 / 255.0;
+        assert_eq!((c, m, y, k), (l * 0.75, l * 0.68, l * 0.67, l * 0.90));
     }
 
     #[test]

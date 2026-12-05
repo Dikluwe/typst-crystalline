@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/rect
-Hash do Código: d85ad600
+Hash do Código: a34617d3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/rectangle-decoration.toml sha256:dbc5dd8b047bdebcd6adf912663a2d5e50b50ad46d4af6c6cf7beff23097ded8
@@ -68,3 +68,13 @@ longer admitted: the positional argument is the body.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `rect(radius:)` and `rect(stroke:)` report `ExpectedFound`, `UnexpectedKey`, `UnexpectedKeyValid` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `rect`/`square` declare `radius: Corners<Option<Rel<Length>>>` without a sign check (`lab/typst-original/crates/typst-library/src/visualize/shape.rs:109`, `:185`); a non-positive radius draws a square corner (`lab/typst-original/crates/typst-layout/src/shapes.rs:628-634`). `square(radius: -10pt)` and `square(radius: -10%)` compile (`visualize/square.typ:square-rect-rounded`). Crystalline (`01_core/src/compiler/stdlib/shapes/rect.rs:147-149` at the base) rejected a negative relative radius.
+
+**Decided behavior.** A negative radius is stored as declared; the rectangle emission already clamps each resolved corner to `0..=half the shorter side`. RED-first test: `negative_radius_is_accepted`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,5 +1,5 @@
 # L0 — stdlib/visualize — tiling constructor
-Hash do Código: 8a21036a
+Hash do Código: bff48fea
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/svg-preparation.toml sha256:fe0ab743c1021c51893406cde3ae40925535e1739888ef9b8287f66edfdaf896
@@ -82,3 +82,13 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `tiling()` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `ArrayTwoItems` with `ArrayAxesHint`, `TileSizeNonZero`, `TileSizeAbsolute`, `TileSpacingAbsolute`, `TileOffsetNotFontRelative`, and the crystalline-only `TilingGradientUnsupported` and `AngleMustBeFinite`). The errors of the `World` path and package methods arrive as keyed `Message`s and become the diagnostic's message unchanged (`message_diags`), instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla rejects only a zero or infinite tile size (`lab/typst-original/crates/typst-library/src/visualize/tiling.rs:240-247`); crystalline `extract_size` (`01_core/src/compiler/stdlib/visualize.rs:203-205` at the base) also rejected negative sizes (`visualize/tiling.typ:tiling-negative-area`).
+
+**Decided behavior.** `tiling(size:)` reports `TileSizeNonZero` only for a zero side; negative sides are accepted. Covered by `compiler/layout/tiling.rs::negative_tile_size_and_zero_stroke_are_not_errors` and the section.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

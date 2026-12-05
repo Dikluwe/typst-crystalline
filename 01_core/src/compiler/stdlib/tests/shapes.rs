@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/shapes.md
-//! @prompt-hash 4338f01a
+//! @prompt-hash 0692a112
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -304,18 +304,15 @@ fn p804_line_length_nao_combinavel_com_dx() {
 }
 
 #[test]
-fn polygon_sem_pontos_gera_erro() {
+fn polygon_sem_pontos_e_vazio() {
+    use crate::entities::geometry::ShapeKind;
     null_ctx!(ctx);
     let args = Args::positional(vec![]);
     let result = native_polygon(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(result.is_err(), "polygon() sem pontos deve retornar Err");
-    let msg = result.unwrap_err();
-    let msg_str = format!("{:?}", msg);
-    assert!(
-        msg_str.contains("PolygonNeedsVertex"),
-        "the error must be PolygonNeedsVertex, got: {}",
-        msg_str
-    );
+    let Ok(Value::Content(Content::Shape(shape))) = result else {
+        panic!("polygon() sem pontos deve ser uma forma vazia: {result:?}");
+    };
+    assert!(matches!(&shape.kind, ShapeKind::Path(items) if items.is_empty()));
 }
 
 #[test]

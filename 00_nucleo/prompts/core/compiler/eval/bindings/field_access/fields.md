@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 9b971a89
+Hash do Código: e1f97fdc
 
 
 
@@ -588,3 +588,13 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** A named argument with the field's name is returned first; the existing `named`/`positional` fields and the missing-field error are unchanged. RED-first test: `script_evaluation_arguments_named_fields`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla strokes expose `paint`, `thickness`, `cap`, `join`, `dash` and `miter-limit`, each `auto` when not given (`lab/typst-original/crates/typst-library/src/visualize/stroke.rs:57`; `visualize/stroke.typ:stroke-constructor`, `stroke-fields-simple`). Crystalline (`01_core/src/compiler/eval/bindings/field_access/fields.rs:603-608` at the base) knew only `paint` and `thickness` and returned their defaults even when unspecified.
+
+**Decided behavior.** `stroke_field` returns a specified component as its value (`cap`/`join` as strings, `dash` as `none` or `(array:, phase:)`) and `auto` otherwise; an unknown field keeps the existing error. `stroke-fields-complex` stays out of scope: it needs shape `stroke` fields and em-relative dash lengths. RED-first test: `stroke_fields_are_auto_unless_specified`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/stroke.md
-//! @prompt-hash 08d78b63
+//! @prompt-hash 056647e6
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -103,6 +103,11 @@ pub fn native_stroke(
         }
         return positional_stroke(value, args.span).map(Value::from);
     }
+    let mut given = args.clone();
+    given
+        .named
+        .retain(|key, value| key.as_str() == "overhang" || !matches!(value, Value::Auto));
+    let args = &given;
 
     let paint = args
         .named
@@ -260,10 +265,6 @@ pub fn native_stroke(
             Some(other) => found_diags(args.span, &DASH_ACCEPTED, other),
             None => unexpected_arg_diags(args.span),
         });
-    }
-
-    if thickness.abs.to_pt() <= 0.0 && thickness.em <= 0.0 {
-        return Err(key_diags(args.span, MessageKey::StrokeThicknessNotPositive, vec![]));
     }
 
     // P252 — overhang opcional; default vanilla `true` quando ausente.
@@ -639,5 +640,25 @@ mod batch_f_dash_tests {
                 vec![crate::entities::geometry::DashLength::Length(expected)]
             );
         }
+    }
+
+    #[test]
+    fn named_auto_fields_stay_unspecified_and_zero_thickness_is_accepted() {
+        let world = NoIoWorld::default();
+        let mut args = Args::positional(vec![]);
+        args.named.insert("cap".into(), Value::Str("round".into()));
+        args.named.insert("thickness".into(), Value::Auto);
+        let Value::Stroke(stroke) =
+            native_stroke(&mut EvalContext::new(), &args, &world, world.main()).unwrap()
+        else {
+            panic!("stroke")
+        };
+        assert!(!stroke.specified.thickness);
+        assert!(stroke.specified.cap);
+        let mut args = Args::positional(vec![]);
+        args.named.insert("thickness".into(), Value::Length(Length::pt(0.0)));
+        assert!(
+            native_stroke(&mut EvalContext::new(), &args, &world, world.main()).is_ok()
+        );
     }
 }

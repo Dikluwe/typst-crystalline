@@ -1,5 +1,5 @@
 # L0 — compiler/eval/selector_matching
-Hash do Código: 3446c9dd
+Hash do Código: 2a34875e
 
 
 
@@ -571,3 +571,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Derived cubic and quadratic segments are `curve.cubic` and `curve.quad`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla accepts a label inside a combined show selector (`styling/show.typ:show-selector-element-or-label`: `selector(strong).or(<special>)`). Crystalline `query_selector_to_show_selector` (`01_core/src/compiler/eval/selector_matching.rs:78-135` at the base) had no arm for a label, so the `or` failed with `UnsupportedShowSelector`, although the show selector has a `Label` variant.
+
+**Decided behavior.** A query label converts to the show label selector. The section now renders the same image as vanilla.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

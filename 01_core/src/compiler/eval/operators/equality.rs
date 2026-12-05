@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 9a214b46
+//! @prompt-hash 76a45980
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -1085,16 +1085,26 @@ fn stroke_eq(
     x: &crate::entities::geometry::Stroke,
     y: &crate::entities::geometry::Stroke,
 ) -> bool {
+    use crate::entities::paint::Paint;
+    let paint_eq = |p: &Paint, q: &Paint| match (p, q) {
+        (Paint::Solid(c), Paint::Solid(d)) => {
+            values_eq(&Value::Color(c.clone()), &Value::Color(d.clone()))
+        }
+        _ => p == q,
+    };
     let (a, b) = (&x.specified, &y.specified);
     let none = crate::entities::geometry::StrokeFields::default();
     if *a == none || *b == none {
         let mut y = y.clone();
         y.overhang = x.overhang;
         y.specified = x.specified;
+        if paint_eq(&x.paint, &y.paint) {
+            y.paint = x.paint.clone();
+        }
         return *x == y;
     }
     a == b
-        && (!a.paint || x.paint == y.paint)
+        && (!a.paint || paint_eq(&x.paint, &y.paint))
         && (!a.thickness || x.thickness == y.thickness)
         && (!a.cap || x.cap == y.cap)
         && (!a.join || x.join == y.join)
@@ -1155,6 +1165,15 @@ mod script_evaluation_parity_tests {
             result.unwrap_or_else(|errors| panic!("{expression}: {errors:?}")),
             Value::Bool(true),
             "{expression}"
+        );
+    }
+
+    #[test]
+    fn stroke_paint_compares_like_a_color() {
+        holds("stroke(red) == stroke(eval(repr(stroke(red))))");
+        holds("stroke(2pt + red) == stroke(eval(repr(stroke(2pt + red))))");
+        holds(
+            r#"{ let c = stroke(paint: blue, thickness: 2pt, dash: "dashed", miter-limit: 5.0); c == stroke(eval(repr(c))) }"#,
         );
     }
 

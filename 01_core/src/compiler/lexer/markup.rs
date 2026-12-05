@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/markup.md
-//! @prompt-hash 2297df55
+//! @prompt-hash 7ce57333
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -15,8 +15,8 @@ use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::{SyntaxError, SyntaxErrorKind, SyntaxNode};
 
 use super::{
-    is_id_continue, is_newline, is_valid_in_label_literal, link_prefix, split_newlines,
-    Lexer, ScannerExt,
+    is_id_continue, is_id_start, is_newline, is_valid_in_label_literal, link_prefix,
+    split_newlines, Lexer, ScannerExt,
 };
 
 /// Markup.
@@ -164,7 +164,7 @@ impl Lexer<'_> {
     /// below.
     ///
     /// ### The initial line:
-    /// - Text until the first whitespace or backtick is parsed as the language tag.
+    /// - An identifier at the start of the line is parsed as the language tag.
     /// - We check the rest of the line and if all characters are whitespace,
     ///   trim it. Otherwise we trim a single leading space if present.
     ///   - If more trimmed characters follow on future lines, they will be
@@ -191,8 +191,8 @@ impl Lexer<'_> {
         F: FnMut(SyntaxKind, &Scanner),
     {
         // Language tag.
-        let tag = self.s.eat_until(|c: char| c.is_whitespace() || c == '`');
-        if !tag.is_empty() {
+        if self.s.eat_if(is_id_start) {
+            self.s.eat_while(is_id_continue);
             push_raw(SyntaxKind::RawLang, &self.s);
         }
 
@@ -422,4 +422,23 @@ impl Lexer<'_> {
 mod smoke {
     #[test]
     fn module_compila_e_carrega() {}
+
+    #[test]
+    fn raw_language_tag_is_an_identifier() {
+        use crate::entities::syntax_kind::SyntaxKind;
+        let root = crate::compiler::parse::parse("```lang.tag++ test```");
+        let mut kinds = Vec::new();
+        fn walk(
+            node: &crate::entities::syntax_node::SyntaxNode,
+            out: &mut Vec<(SyntaxKind, String)>,
+        ) {
+            out.push((node.kind(), node.text().to_string()));
+            for child in node.children() {
+                walk(child, out);
+            }
+        }
+        walk(&root, &mut kinds);
+        assert!(kinds.contains(&(SyntaxKind::RawLang, "lang".into())), "{kinds:?}");
+        assert!(kinds.contains(&(SyntaxKind::Text, ".tag++ test".into())), "{kinds:?}");
+    }
 }

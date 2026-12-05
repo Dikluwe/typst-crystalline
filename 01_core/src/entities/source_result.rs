@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 43ca2f76
+//! @prompt-hash ba33b283
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -334,7 +334,6 @@ message_keys! {
     UnexpectedKey,
     UnexpectedKeyValid,
     NegativeUnsupported,
-    StrokeThicknessNotPositive,
     ExpectedTopHorizonBottomFound,
     LayoutCalledIndirectly,
     MeasureCalledIndirectly,
@@ -353,7 +352,6 @@ message_keys! {
     CurveInfiniteSize,
     CurveSegmentPoints,
     CurveSegmentPoint,
-    PolygonNeedsVertex,
     PolygonInfiniteSize,
     LineDxDyConflict,
     UseInsertToAddValues,
@@ -510,7 +508,6 @@ message_keys! {
     PdfRequiresVersion,
     PdfRequiresVersionBetween,
     ShowRuleMustReturnContent,
-    ShowRuleTypeSelectorNeedsFunction,
     ShowRuleLabelSelectorNeedsFunction,
     UnknownProperty,
     SetMathElementUnrecognized,
@@ -572,7 +569,6 @@ message_keys! {
     TileOffsetFinite,
     TileAngleFinite,
     TileSizeExplicit,
-    TilePitchPositive,
     TransformBothAuto,
     FigureSupplementRequired,
     FigureFloatPlacementVertical,

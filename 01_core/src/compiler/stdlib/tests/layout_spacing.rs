@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_spacing.md
-//! @prompt-hash 53f549c9
+//! @prompt-hash a9e530eb
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -374,7 +374,7 @@ fn native_v_fraction_is_a_fractional_block() {
 }
 
 #[test]
-fn native_h_rejeita_amount_negativo() {
+fn native_h_aceita_amount_negativo() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let r = native_h(
@@ -383,7 +383,7 @@ fn native_h_rejeita_amount_negativo() {
         &null_world(),
         test_file_id(),
     );
-    assert!(r.is_err(), "amount negativo deve retornar Err em P156D");
+    assert!(r.is_ok(), "amount negativo é aceite, como na linguagem");
 }
 
 #[test]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/selector_matching.md
-//! @prompt-hash fcef1543
+//! @prompt-hash 6f23ce35
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -77,6 +77,7 @@ pub(crate) fn query_selector_to_show_selector(
 
     match sel {
         QuerySelector::NativeElement(function) => Ok(Selector::NativeElement(function)),
+        QuerySelector::Label(label) => Ok(Selector::Label(label)),
         QuerySelector::Element { function, fields } => {
             let mut selector = if function.element_name() == Some("raw.line") {
                 Selector::DynKind("raw.line".to_string())

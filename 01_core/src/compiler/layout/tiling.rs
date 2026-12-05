@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tiling.md
-//! @prompt-hash 7dd48bd6
+//! @prompt-hash 805d5dc4
 //! @layer L1
 
 use std::sync::Arc;
@@ -59,7 +59,7 @@ pub(super) fn resolve_paint<M: FontMetrics, S: ImageSizer>(
     paint: Option<&Paint>,
 ) -> Option<FramePaint> {
     match paint.map(|paint| prepare_paint(layouter, paint)).transpose() {
-        Ok(paint) => paint,
+        Ok(paint) => paint.filter(paintable),
         Err(errors) => {
             layouter.layout_errors.extend(errors);
             None
@@ -67,12 +67,29 @@ pub(super) fn resolve_paint<M: FontMetrics, S: ImageSizer>(
     }
 }
 
+fn paintable(paint: &FramePaint) -> bool {
+    let FramePaint::Tiling(cell) = paint else {
+        return true;
+    };
+    let size = cell.frame.size;
+    [
+        size.width.0,
+        size.height.0,
+        size.width.0 + cell.spacing.width.0,
+        size.height.0 + cell.spacing.height.0,
+    ]
+    .into_iter()
+    .all(|extent| extent > 0.0)
+}
+
 pub(super) fn resolve_stroke<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     stroke: Option<&Stroke>,
 ) -> Option<FrameStroke> {
     match stroke.map(|stroke| prepare_stroke(layouter, stroke)).transpose() {
-        Ok(stroke) => stroke,
+        Ok(stroke) => {
+            stroke.filter(|stroke| stroke.thickness > 0.0 && paintable(&stroke.paint))
+        }
         Err(errors) => {
             layouter.layout_errors.extend(errors);
             None
@@ -195,7 +212,7 @@ pub(super) fn prepare_cell<M: FontMetrics, S: ImageSizer>(
     if !size.width.0.is_finite() || !size.height.0.is_finite() {
         return Err(cell_error(MessageKey::TileSizeNonZero));
     }
-    if size.width.0 <= 0.0 || size.height.0 <= 0.0 {
+    if explicit.is_none() && (size.width.0 <= 0.0 || size.height.0 <= 0.0) {
         return Err(vec![SourceDiagnostic::error(
             Span::detached(),
             crate::entities::source_result::Message::new(
@@ -258,8 +275,8 @@ fn without_position_markers(
 fn valid_size(size: Size) -> bool {
     size.width.0.is_finite()
         && size.height.0.is_finite()
-        && size.width.0 > 0.0
-        && size.height.0 > 0.0
+        && size.width.0 != 0.0
+        && size.height.0 != 0.0
 }
 
 fn cell_error(key: MessageKey) -> Vec<SourceDiagnostic> {
@@ -269,9 +286,6 @@ fn cell_error(key: MessageKey) -> Vec<SourceDiagnostic> {
 fn validate_placement(tiling: &Tiling, size: Size, spacing: Size) -> SourceResult<Point> {
     let pitch_x = size.width.0 + spacing.width.0;
     let pitch_y = size.height.0 + spacing.height.0;
-    if !pitch_x.is_finite() || !pitch_y.is_finite() || pitch_x <= 0.0 || pitch_y <= 0.0 {
-        return Err(cell_error(MessageKey::TilePitchPositive));
-    }
     let x = tiling.offset.x.rel * pitch_x + tiling.offset.x.abs.abs.0;
     let y = tiling.offset.y.rel * pitch_y + tiling.offset.y.abs.abs.0;
     if !x.is_finite() || !y.is_finite() {
@@ -305,6 +319,21 @@ mod preparation_regressions {
         let intr: &dyn Introspector = &intr;
         let mut layout = Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr.track());
         f(&mut layout);
+    }
+
+    #[test]
+    fn negative_tile_size_and_zero_stroke_are_not_errors() {
+        with_layout(|layout| {
+            let mut tile = sized(TilingBody::Content(Arc::new(Content::Empty)));
+            tile.size = Some(Size { width: Pt(-2.0), height: Pt(-2.0) });
+            assert!(resolve_paint(layout, Some(&Paint::Tiling(tile))).is_none());
+            assert!(layout.layout_errors.is_empty(), "{:?}", layout.layout_errors);
+            let stroke = crate::entities::geometry::Stroke {
+                thickness: Length::pt(0.0),
+                ..Default::default()
+            };
+            assert!(resolve_stroke(layout, Some(&stroke)).is_none());
+        });
     }
 
     #[test]
@@ -580,14 +609,10 @@ mod preparation_regressions {
         };
         let original = sized(TilingBody::Image(Box::new(image)));
         type InvalidPlacementCase = (fn(&mut Tiling), &'static str);
-        let cases: [InvalidPlacementCase; 6] = [
+        let cases: [InvalidPlacementCase; 5] = [
             (
                 |t| t.spacing = Some(Size { width: Pt(f64::INFINITY), height: Pt(0.0) }),
                 "TileSpacingFinite",
-            ),
-            (
-                |t| t.spacing = Some(Size { width: Pt(-8.0), height: Pt(0.0) }),
-                "TilePitchPositive",
             ),
             (|t| t.offset.x.abs = Length::em(1.0), "TileOffsetNotFontRelative"),
             (|t| t.offset.x.rel = f64::NAN, "TileOffsetFinite"),

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 8d87678d
+//! @prompt-hash 47c7b5de
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -601,11 +601,8 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             _ => Err(value_no_field(span, "length", field)),
         },
         // P785b — Field access em Value::Stroke
-        Value::Stroke(stroke) => match field {
-            "paint" => Ok(Value::Color(stroke.paint.to_color())),
-            "thickness" => Ok(Value::Length(stroke.thickness)),
-            _ => Err(value_no_field(span, "stroke", field)),
-        },
+        Value::Stroke(stroke) => stroke_field(&stroke, field)
+            .ok_or_else(|| value_no_field(span, "stroke", field)),
         // P684 — Field access em Value::Version
         Value::Version(v) => match field {
             "major" => Ok(Value::Int(v.component(0) as i64)),
@@ -927,6 +924,74 @@ fn element_no_field(span: Span, element: &str, field: &str) -> Vec<SourceDiagnos
         MessageKey::ElementNoField,
         vec![MessageArg::Name(element.to_string()), MessageArg::Name(field.to_string())],
     )
+}
+
+/// A stroke's field: its value when specified, otherwise `auto`.
+pub(in crate::compiler::eval) fn stroke_field(
+    stroke: &crate::entities::geometry::Stroke,
+    field: &str,
+) -> Option<Value> {
+    use crate::entities::geometry::{DashLength, LineCap, LineJoin};
+    use crate::entities::layout_types::Length;
+    use crate::entities::paint::Paint;
+    let given = &stroke.specified;
+    let value =
+        |specified: bool, value: Value| if specified { value } else { Value::Auto };
+    Some(match field {
+        "paint" => value(
+            given.paint,
+            match &stroke.paint {
+                Paint::Solid(color) => Value::Color(color.clone()),
+                Paint::Gradient(gradient) => Value::Gradient(gradient.clone()),
+                Paint::Tiling(tiling) => {
+                    Value::Tiling(std::sync::Arc::new(tiling.clone()))
+                }
+            },
+        ),
+        "thickness" => value(given.thickness, Value::Length(stroke.thickness)),
+        "cap" => value(
+            given.cap,
+            Value::Str(
+                match stroke.cap {
+                    LineCap::Butt => "butt",
+                    LineCap::Round => "round",
+                    LineCap::Square => "square",
+                }
+                .into(),
+            ),
+        ),
+        "join" => value(
+            given.join,
+            Value::Str(
+                match stroke.join {
+                    LineJoin::Miter => "miter",
+                    LineJoin::Round => "round",
+                    LineJoin::Bevel => "bevel",
+                }
+                .into(),
+            ),
+        ),
+        "dash" => value(
+            given.dash,
+            stroke.dash.as_ref().map_or(Value::None, |dash| {
+                let array = dash
+                    .array
+                    .iter()
+                    .map(|entry| match entry {
+                        DashLength::Length(pt) => Value::Length(Length::pt(*pt)),
+                        DashLength::LineWidth => Value::Str("dot".into()),
+                    })
+                    .collect();
+                let mut dict: IndexMap<EcoString, Value, FxBuildHasher> =
+                    IndexMap::default();
+                dict.insert("array".into(), Value::Array(array));
+                dict.insert("phase".into(), Value::Length(Length::pt(dash.phase)));
+                Value::Dict(dict)
+            }),
+        ),
+        "miter-limit" => value(given.miter_limit, Value::Float(stroke.miter_limit)),
+        _ => return None,
+    })
 }
 
 /// `{owner} does not contain field "{field}"`.
@@ -1589,6 +1654,21 @@ mod script_evaluation_parity_tests {
             Value::Bool(true),
             "{expression}"
         );
+    }
+
+    #[test]
+    fn stroke_fields_are_auto_unless_specified() {
+        holds("stroke(red).thickness == auto");
+        holds("stroke(2pt).paint == auto");
+        holds("(1em + blue).cap == auto");
+        holds("(1em + blue).join == auto");
+        holds("(1em + blue).dash == auto");
+        holds("(1em + blue).miter-limit == auto");
+        holds("(1em + blue).thickness == 1em");
+        holds(r#"stroke((cap: "round", paint: blue)).cap == "round""#);
+        holds(r#"stroke(join: "bevel").join == "bevel""#);
+        holds("stroke(dash: none).dash == none");
+        holds("stroke(miter-limit: 5.0).miter-limit == 5.0");
     }
 
     #[test]

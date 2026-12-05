@@ -1,5 +1,5 @@
 # L0 — entities/color/conversion
-Hash do Código: dcfd0b31
+Hash do Código: 33417efc
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/color/conversion.rs`
@@ -55,3 +55,13 @@ This is ADR-0127 continuous internal maintenance: no enum/field/trait/signature/
 ## Historical record
 
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/color/conversion.md` preserves the original evidence and chronology.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla converts luma to CMYK with fixed weights, `l = 1 - luma`, `cmyk(0.75l, 0.68l, 0.67l, 0.90l)` (`lab/typst-original/crates/typst-library/src/visualize/color.rs:2572-2575`); `cmyk(luma(40))` is `cmyk(63.24%, 57.33%, 56.49%, 75.88%)` (`visualize/color.typ:color-conversion`). Crystalline `to_space` (`01_core/src/entities/color/conversion.rs:426-438` at the base) used the naive RGB formula for every source and produced `cmyk(0%, 0%, 0%, 84.31%)`.
+
+**Decided behavior.** A luma color converts to CMYK with the language weights; other sources keep the naive RGB formula, as vanilla does. RED-first test: `luma_converts_to_cmyk_with_the_language_weights`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

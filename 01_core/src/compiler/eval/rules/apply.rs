@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 05c5d8b6
+//! @prompt-hash a67c6376
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -260,15 +260,8 @@ fn apply_show_rules_inner(
                         Transformation::Content(c) => {
                             return Ok(Some((c.clone(), rule.id)));
                         }
-                        // `Str` só é válida sobre `Selector::Text` (tratada no loop
-                        // de texto). Sobre NodeKind/DynKind é erro — paridade com o
-                        // comportamento anterior ("recebeu str").
-                        Transformation::Str(_) => {
-                            return Err(key_diags(
-                                Span::detached(),
-                                MessageKey::ShowRuleTypeSelectorNeedsFunction,
-                                vec![],
-                            ))
+                        Transformation::Str(text) => {
+                            return Ok(Some((Content::text(text.as_str()), rule.id)));
                         }
                         // Saltado acima; inalcançável.
                         Transformation::Style(_) => continue,
@@ -701,13 +694,7 @@ fn realize_occurrence(
                         }
                     }
                     Transformation::Content(content) => content.clone(),
-                    Transformation::Str(_) => {
-                        return Err(key_diags(
-                            Span::detached(),
-                            MessageKey::ShowRuleTypeSelectorNeedsFunction,
-                            vec![],
-                        ))
-                    }
+                    Transformation::Str(text) => Content::text(text.as_str()),
                     Transformation::Style(_) => unreachable!(),
                 };
                 if root_only {
@@ -844,4 +831,65 @@ fn realize_occurrences(
             Ok(None)
         }
     })
+}
+
+#[cfg(test)]
+mod string_transformation_tests {
+    use crate::contracts::world::World;
+    use crate::entities::file_id::FileId;
+    use crate::entities::font_book::FontBook;
+    use crate::entities::source::Source;
+    use crate::entities::world_types::{
+        Bytes, Datetime, FileError, FileResult, Font, Library,
+    };
+
+    struct TestWorld {
+        library: Library,
+        book: FontBook,
+        source: Source,
+    }
+
+    impl World for TestWorld {
+        fn library(&self) -> &Library {
+            &self.library
+        }
+        fn book(&self) -> &FontBook {
+            &self.book
+        }
+        fn main(&self) -> FileId {
+            self.source.id()
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Ok(self.source.clone())
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            None
+        }
+    }
+
+    #[test]
+    fn element_selector_accepts_a_string_transformation() {
+        let world = TestWorld {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(
+                FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()),
+                "#show rect: \"world\"\nhello #rect()".into(),
+            )
+            .expect("valid fixture"),
+        };
+        let (result, _) =
+            super::super::super::tests::eval_for_test_keep_sink(&world, &world.source);
+        let module = result.expect("a string transformation must evaluate");
+        assert_eq!(module.content().unwrap().plain_text().trim(), "hello world");
+    }
 }

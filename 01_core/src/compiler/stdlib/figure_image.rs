@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash f05443f3
+//! @prompt-hash b56ba539
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -370,6 +370,7 @@ pub fn native_figure(
                     | "placement"
                     | "gap"
                     | "outlined"
+                    | "alt"
             ) {
                 let diagnostic = if name.as_str() == "body" {
                     positional_named_diag(occurrence.span.or(args.span), "body")
@@ -402,18 +403,17 @@ pub fn native_figure(
         styles = styles.push_custom("figure.numbering", value);
         own = true;
     }
-    for name in ["gap", "outlined"] {
+    for name in ["gap", "outlined", "alt"] {
         if let Some(value) = args.named.get(name) {
-            let valid = match name {
-                "gap" => matches!(value, Value::Length(_)),
-                _ => matches!(value, Value::Bool(_)),
+            let (valid, expected): (bool, &[&str]) = match name {
+                "gap" => (matches!(value, Value::Length(_)), &["length"]),
+                "alt" => {
+                    (matches!(value, Value::Str(_) | Value::None), &["string", "none"])
+                }
+                _ => (matches!(value, Value::Bool(_)), &["boolean"]),
             };
             if !valid {
-                return Err(found_diags(
-                    value_span(Some(name)),
-                    if name == "gap" { &["length"] } else { &["boolean"] },
-                    value,
-                ));
+                return Err(found_diags(value_span(Some(name)), expected, value));
             }
             styles = styles.push_custom(format!("figure.{name}"), value.clone());
             own = true;
@@ -755,6 +755,16 @@ mod p1473_tests {
             }
             Ok(v) => panic!("{src}: esperava Err, obteve Ok({v:?})"),
         }
+    }
+
+    #[test]
+    fn figure_accepts_alt_text() {
+        assert!(matches!(
+            expect_ok("figure(rect(), alt: \"A red rectangle\")"),
+            Value::Content(_)
+        ));
+        assert!(matches!(expect_ok("figure(rect(), alt: none)"), Value::Content(_)));
+        assert!(eval("figure(rect(), alt: 1)").is_err());
     }
 
     fn content_plain_text(src: &str) -> String {

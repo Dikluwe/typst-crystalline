@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/schema.md
-//! @prompt-hash e3d4dd26
+//! @prompt-hash 93467360
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -1124,6 +1124,19 @@ fn features(value: &Value) -> Value {
 fn font(value: &Value) -> Value {
     let lower = |item: &Value| match item {
         Value::Str(name) => Value::Str(name.to_lowercase()),
+        Value::Dict(dict) => {
+            let Some(Value::Str(name)) = dict.get("name") else {
+                return item.clone();
+            };
+            let Some(covers) = dict.get("covers") else {
+                return Value::Str(name.to_lowercase());
+            };
+            let mut family = dict.clone();
+            family.clear();
+            family.insert("name".into(), Value::Str(name.to_lowercase()));
+            family.insert("covers".into(), covers.clone());
+            Value::Dict(family)
+        }
         other => other.clone(),
     };
     match value {
@@ -1530,6 +1543,31 @@ mod tests {
 
     fn message(element: &str, args: &Args) -> String {
         check(element, args).unwrap_err()[0].described()
+    }
+
+    #[test]
+    fn font_families_read_back_in_lower_case() {
+        let family = |name: &str, covers: Option<Value>| {
+            let mut dict = indexmap::IndexMap::<
+                ecow::EcoString,
+                Value,
+                rustc_hash::FxBuildHasher,
+            >::default();
+            dict.insert("name".into(), Value::Str(name.into()));
+            if let Some(covers) = covers {
+                dict.insert("covers".into(), covers);
+            }
+            Value::Dict(dict)
+        };
+        let covers = Value::Str("latin-in-cjk".into());
+        assert_eq!(
+            font(&family("Ubuntu", Some(covers.clone()))),
+            family("ubuntu", Some(covers))
+        );
+        assert_eq!(
+            font(&Value::Array(vec![family("A", None), Value::Str("IBM Plex".into())])),
+            Value::Array(vec![Value::Str("a".into()), Value::Str("ibm plex".into())])
+        );
     }
 
     #[test]

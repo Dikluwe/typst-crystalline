@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/polygon
-Hash do Código: 0cea0798
+Hash do Código: c8a4443f
 
 ## Ownership and evidence
 
@@ -95,3 +95,13 @@ Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstr
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `polygon` and `polygon.regular` report `ExpectedFound`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `NumberMustBeAtLeastZero`, `PolygonInfiniteSize` and the Crystalline-only `PolygonNeedsVertex` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `polygon` takes `vertices: Vec<Axes<Rel<Length>>>` with no minimum (`lab/typst-original/crates/typst-library/src/visualize/polygon.rs:48`); `polygon()` compiles and paints nothing (`visualize/polygon.typ:polygon`). Crystalline (`01_core/src/compiler/stdlib/shapes/polygon.rs:36-38` at the base) failed with `PolygonNeedsVertex`.
+
+**Decided behavior.** `polygon()` is an empty path of zero size (no close command); the existing vertex validation and size measurement of non-empty polygons are unchanged. The section still fails afterwards on relative vertices, which need layout-time resolution (an eval↔layout phase change outside this package). Test: `stdlib/tests/shapes.rs::polygon_sem_pontos_e_vazio`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

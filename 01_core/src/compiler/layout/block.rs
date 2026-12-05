@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash b1cf3890
+//! @prompt-hash 5d17815f
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -85,7 +85,7 @@ pub(super) fn resolve_height_pt(
 ) -> Option<f64> {
     let relative = if height.rel == 0.0 { 0.0 } else { outer_height * height.rel };
     let resolved = relative + height.abs.resolve_pt(font);
-    (resolved.is_finite() && resolved >= 0.0).then_some(resolved)
+    resolved.is_finite().then_some(resolved)
 }
 
 /// Resolve largura relativa uma única vez contra a região exterior útil.
@@ -895,6 +895,14 @@ mod p1373_tests {
         let resolved = resolve_height_pt(height, 11.0, 220.0)
             .expect("100% de região finita deve resolver");
         assert!((resolved - 220.0).abs() < 1e-9, "resolved={resolved}");
+    }
+
+    #[test]
+    fn negative_height_resolves_to_a_negative_extent() {
+        let resolved =
+            resolve_height_pt(Rel { rel: 0.0, abs: Length::pt(-25.0) }, 11.0, 220.0)
+                .expect("a negative finite height is a valid extent");
+        assert!((resolved + 25.0).abs() < 1e-9, "resolved={resolved}");
     }
 
     #[test]

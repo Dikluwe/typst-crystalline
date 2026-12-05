@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/deco.md
-//! @prompt-hash 5b91fdb6
+//! @prompt-hash 8c7bfbac
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -113,7 +113,12 @@ fn build_decoration(kind: DecoKind, args: &Args, _fn_name: &str) -> SourceResult
             }
             // P284 §A.1 scope-out: erros amigáveis para parâmetros vanilla
             // adiados, em vez de "argumento inesperado" genérico.
-            "evade" | "background" => {
+            "evade" => {
+                if !matches!(value, Value::Bool(_)) {
+                    return Err(found_diags(args.span, &["boolean"], value));
+                }
+            }
+            "background" => {
                 return Err(key_diags(
                     args.span,
                     MessageKey::NamedArgumentUnsupported,
@@ -290,6 +295,12 @@ mod value_cast_parity_tests {
 
     fn holds(expression: &str) {
         assert_eq!(evaluate(expression), Value::Bool(true), "{expression}");
+    }
+
+    #[test]
+    fn decoration_accepts_evade() {
+        holds("type(underline(stroke: red, evade: false)[x]) == content");
+        holds("type(strike(evade: true)[x]) == content");
     }
 
     #[test]

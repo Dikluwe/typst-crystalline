@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/shapes
-Hash do Código: 153b519d
+Hash do Código: 06fe466b
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/shapes.rs`
@@ -50,3 +50,13 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: the shape tests assert the keys of the migrated polygon, line and curve messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** The test `polygon_sem_pontos_gera_erro` (`01_core/src/compiler/stdlib/tests/shapes.rs:305-318` at the base) asserted the crystalline-only `PolygonNeedsVertex`; vanilla accepts `polygon()` (`lab/typst-original/crates/typst-library/src/visualize/polygon.rs:48`, `visualize/polygon.typ:polygon`).
+
+**Decided behavior.** The test becomes `polygon_sem_pontos_e_vazio`: `polygon()` is a shape with an empty path.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/casting — dimension and side conversions
-Hash do Código: 8d01d9fe
+Hash do Código: c15b32ed
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/casting.rs`
@@ -52,3 +52,13 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: the casting helpers report `ExpectedFound` with the vanilla accepted types, `UnexpectedKey`, `UnexpectedKeyValid`, `NegativeUnsupported` and `StrokeThicknessNotPositive` as keyed messages; `page_type_error` takes a list of accepted type names. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `inset`, `outset` and `radius` of `box`, `block` and the shapes are `Sides`/`Corners` of `Option<Rel<Length>>` without sign checks (`lab/typst-original/crates/typst-library/src/layout/container.rs:94-141`, `visualize/shape.rs:109`); the layout clamps a corner radius into `0..=half the shorter side` and draws no arc for a non-positive one (`lab/typst-original/crates/typst-layout/src/shapes.rs:628-634`, `:1168-1176`). `box.with(outset: (y: 2.5pt))`, `block.with(outset: -3pt)` and `square(radius: -10pt)` compile (`styling/show.typ:show-selector-where`, `visualize/square.typ:square-rect-rounded`). Crystalline `extract_sides_from_value` and `extract_corners_length_value` (`01_core/src/compiler/stdlib/layout/casting.rs:151-176`, `:417-441` at the base) rejected negative sides and corners. A stroke of zero or negative thickness is also accepted by vanilla (`visualize/stroke.typ:stroke-zero-thickness`); `extract_stroke` (`casting.rs:249-255` at the base) rejected it with `StrokeThicknessNotPositive`.
+
+**Decided behavior.** Negative inset, outset and corner radii are accepted as declared; the render clamps a negative resolved radius to zero (owner `compiler/layout/mod.md`). A stroke of zero or negative thickness is accepted; the layout paints no stroke for it (owner `compiler/layout/tiling.md`). Tests: `stdlib/layout/block.rs::negative_height_width_inset_and_outset_are_accepted`, `stdlib/shapes/rect.rs::negative_radius_is_accepted`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

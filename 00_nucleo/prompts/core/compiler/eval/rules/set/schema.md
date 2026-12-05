@@ -1,5 +1,5 @@
 # L0 — eval/rules/set/schema
-Hash do Código: 4f9a04b2
+Hash do Código: c59bdeed
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -53,3 +53,13 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-pa
 ## Diagnostic catalog migration (ADR-0133)
 
 The element schema check reports `UnexpectedArgument`, `UnexpectedNamedArgument`, `Expected` and `ExpectedFound` with `TryLengthUnit`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla lower-cases every family name, including the `name` of a `(name:, covers:)` dictionary, and reads a family without `covers` back as a string (`lab/typst-original/crates/typst-library/src/text/mod.rs:980`; `text/font.typ:text-font-covers-reflection`). Crystalline `font` (`01_core/src/compiler/eval/rules/set/schema.rs:1124-1133` at the base) lower-cased only plain strings.
+
+**Decided behavior.** `text.font` reads a dictionary family back with its name lower-cased and `covers` unchanged, or as a lower-case string when it has no `covers`. RED-first test: `font_families_read_back_in_lower_case`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

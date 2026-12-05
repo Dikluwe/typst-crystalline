@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 22eee18e
+//! @prompt-hash e11670ce
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -56,10 +56,10 @@ fn resolve_shape_kind(kind: &ShapeKind<Length>, em: Pt) -> ShapeKind<Pt> {
         ShapeKind::Rect => ShapeKind::Rect,
         ShapeKind::RoundedRect { radii } => ShapeKind::RoundedRect {
             radii: crate::entities::corners::Corners::new(
-                Pt(radii.top_left.resolve_pt(em.val())),
-                Pt(radii.top_right.resolve_pt(em.val())),
-                Pt(radii.bottom_right.resolve_pt(em.val())),
-                Pt(radii.bottom_left.resolve_pt(em.val())),
+                Pt(radii.top_left.resolve_pt(em.val()).max(0.0)),
+                Pt(radii.top_right.resolve_pt(em.val()).max(0.0)),
+                Pt(radii.bottom_right.resolve_pt(em.val()).max(0.0)),
+                Pt(radii.bottom_left.resolve_pt(em.val()).max(0.0)),
             ),
         },
         ShapeKind::Ellipse => ShapeKind::Ellipse,

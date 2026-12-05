@@ -1,5 +1,5 @@
 # Prompt L0 — `stdlib/figure_image` — imagens
-Hash do Código: 95c617ad
+Hash do Código: 5fef99a9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -198,3 +198,13 @@ Approved on 2026-11-26 (“Aprovo A–C”): `00_nucleo/diagnostics/paths-packag
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch4`: the errors of `figure`, `figure.caption` and `image` are keyed (`ExpectedFound`, `ExpectedElement`, `TypeHasNoConstructor`, `SymbolNotCallable`, `ExpectedTopBottomFound`, `UnknownImageFormat`, `ImageFormatMismatch`, `PdfImagesUnsupported`, `PositionalNamed`, `MissingArgument`, `UnexpectedNamedArgument`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Argument and value parity (2026-12-05)
+
+**Measurement.** Vanilla `figure` declares `alt: Option<EcoString>` (`lab/typst-original/crates/typst-library/src/model/figure.rs:152`); `figure(rect(fill: red), alt: "A red rectangle")` compiles (`pdftags/figure.typ:figure-tags-only-marked-content-with-alt`). Crystalline `native_figure` (`01_core/src/compiler/stdlib/figure_image.rs:360-383` at the base) rejected `alt` as an unexpected argument.
+
+**Decided behavior.** `alt` accepts a string or `none` and travels as the figure's own style `figure.alt`, like `gap` and `outlined`; other types report `expected string or none`. RED-first test: `figure_accepts_alt_text`.
+
+Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_containers.md
-//! @prompt-hash ea5c723a
+//! @prompt-hash 9f0f8812
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -292,13 +292,13 @@ fn p247_native_block_combina_fill_stroke_radius_clip_outset() {
 }
 
 #[test]
-fn native_block_rejeita_width_negativo() {
+fn native_block_aceita_width_negativo() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("x"))]);
     args.named.insert("width".into(), Value::Length(Length::pt(-10.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "width negativo deve retornar Err em P156G");
+    assert!(r.is_ok(), "width negativo é aceite, como na linguagem");
 }
 
 #[test]
@@ -517,13 +517,13 @@ fn p252_native_stroke_overhang_nao_bool_rejeitado() {
 }
 
 #[test]
-fn native_block_rejeita_inset_negativo() {
+fn native_block_aceita_inset_negativo() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("x"))]);
     args.named.insert("inset".into(), Value::Length(Length::pt(-2.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "inset negativo deve retornar Err em P156G");
+    assert!(r.is_ok(), "inset negativo é aceite, como na linguagem");
 }
 
 #[test]
@@ -710,13 +710,13 @@ fn native_box_rejeita_width_negativo() {
 }
 
 #[test]
-fn native_box_rejeita_inset_negativo() {
+fn native_box_aceita_inset_negativo() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("x"))]);
     args.named.insert("inset".into(), Value::Length(Length::pt(-1.0)));
     let r = native_box(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "inset negativo deve retornar Err em P156H");
+    assert!(r.is_ok(), "inset negativo é aceite, como na linguagem");
 }
 
 #[test]
@@ -1138,13 +1138,13 @@ fn p231_native_block_outset_length_aceita() {
 }
 
 #[test]
-fn p231_native_block_outset_negativo_rejeita() {
+fn p231_native_block_outset_negativo_aceita() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("body"))]);
     args.named.insert("outset".into(), Value::Length(Length::pt(-3.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "outset negativo deve falhar");
+    assert!(r.is_ok(), "outset negativo é aceite, como na linguagem");
 }
 
 #[test]
@@ -1167,13 +1167,13 @@ fn p231_native_block_radius_length_aceita() {
 }
 
 #[test]
-fn p231_native_block_radius_negativo_rejeita() {
+fn p231_native_block_radius_negativo_aceita() {
     null_ctx!(ctx);
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("body"))]);
     args.named.insert("radius".into(), Value::Length(Length::pt(-1.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "radius negativo deve falhar");
+    assert!(r.is_ok(), "radius negativo é aceite, como na linguagem");
 }
 
 #[test]

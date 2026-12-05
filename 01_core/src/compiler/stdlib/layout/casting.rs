@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/casting.md
-//! @prompt-hash 74a8e99c
+//! @prompt-hash 6e983b75
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -147,16 +147,8 @@ pub(crate) fn extract_sides_from_value(
     fn_name: &str,
     field: &str,
 ) -> SourceResult<Sides<Length>> {
-    let reject_neg = |l: Length, key: &str| -> SourceResult<Length> {
-        if l.abs.0 < 0.0 || l.em < 0.0 {
-            let name = if key.is_empty() { field } else { key };
-            return Err(vec![negative_diag(Span::detached(), name)]);
-        }
-        Ok(l)
-    };
     // Uniforme: Length, Float, Int, Relative.
     if let Some(l) = extract_length(val) {
-        let l = reject_neg(l, "")?;
         return Ok(Sides::uniform(l));
     }
     // Dict per-side: {left, right, top, bottom, x, y, rest}.
@@ -171,7 +163,6 @@ pub(crate) fn extract_sides_from_value(
         for (k, v) in d.iter() {
             let l = extract_length(v)
                 .ok_or_else(|| found_diags(Span::detached(), &["relative length"], v))?;
-            let l = reject_neg(l, k.as_str())?;
             match k.as_str() {
                 "left" => left = Some(l),
                 "right" => right = Some(l),
@@ -255,13 +246,6 @@ pub(crate) fn extract_stroke(
             ))
         }
     };
-    if stroke.thickness.abs.to_pt() <= 0.0 && stroke.thickness.em <= 0.0 {
-        return Err(key_diags(
-            Span::detached(),
-            MessageKey::StrokeThicknessNotPositive,
-            vec![],
-        ));
-    }
     Ok(stroke)
 }
 
@@ -416,9 +400,6 @@ pub(crate) fn extract_corners_length_value(
     use crate::entities::corners::Corners;
     // Caso 1: Length uniforme.
     if let Some(len) = extract_length(value) {
-        if len.abs.0 < 0.0 || len.em < 0.0 {
-            return Err(vec![negative_diag(Span::detached(), "radius")]);
-        }
         return Ok(Corners::uniform(len));
     }
     // Caso 2: Dict por canto.
@@ -436,9 +417,6 @@ pub(crate) fn extract_corners_length_value(
             let len = extract_length(val).ok_or_else(|| {
                 found_diags(Span::detached(), &["relative length"], val)
             })?;
-            if len.abs.0 < 0.0 || len.em < 0.0 {
-                return Err(vec![negative_diag(Span::detached(), key)]);
-            }
             match key.as_str() {
                 "top-left" => tl = Some(len),
                 "top-right" => tr = Some(len),
