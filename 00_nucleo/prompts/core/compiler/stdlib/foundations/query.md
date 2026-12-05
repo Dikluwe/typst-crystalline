@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/query
-Hash do Código: fb2c3d21
+Hash do Código: 7de04cab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -47,3 +47,9 @@ For catalog refinement require functional RED→GREEN/bilateral controls, valid 
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/query.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. `target()` inside `#show par` failed only in Tekt (`model/enum.typ:enum-par`, `model/list.typ:list-par`, `model/terms.typ:terms-par`). Vanilla recipes know their styles (`crates/typst-realize/src/lib.rs:380`) and `target()` reads only the styles. `target()` accepts `ctx.styles_known()` (a context or a running show recipe).
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

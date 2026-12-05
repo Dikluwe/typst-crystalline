@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: e1f97fdc
+Hash do Código: 05866782
 
 
 
@@ -598,3 +598,11 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. `foundations/label.typ:label-text-styled-and-sequence` and `label-string-conversion` failed only in Tekt with `label does not have field "label"`: Tekt keeps markup labels as the `Content::Label` wrapper around the labelled element. Vanilla returns the label for `.label` and resolves every other field on the element itself (`crates/typst-library/src/foundations/content/mod.rs:199–205`). Field access on content whose wrapper (beneath Source/Located/ShowRecipe carriers) is a label returns `label` for `.label` and delegates any other field to the labelled body. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). The style gates of this module (transform defaults, `text.size`/`text.lang`, element get rules and the get-rule callee error) accept `ctx.styles_known()`.
+
+Not changed, with evidence: a labelled element shown by a recipe still lacks its label (`content-label-*`, `issue-1886-locate-after-metadata`, `context-in-show-rule`), because the recipe receives the inner element and the realization introspector is empty (`compiler/eval/mod.rs:1004–1008`); materialized set-rule and synthesized fields (`heading.numbering`, `table.columns`, `raw.lang`, `raw.lines`, `figure.numbering`/`counter`, `figure.caption.supplement`, `math.root.index`) need a materialization step before recipes that Tekt lacks.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

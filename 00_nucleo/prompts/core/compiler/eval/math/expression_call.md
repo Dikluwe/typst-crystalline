@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression_call
-Hash do Código: 19a01415
+Hash do Código: b720efc1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -107,3 +107,9 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Key(args)`) of the eval `bindings`, `call_dispatch` and `math` migration instead of their former English text; no production message of this unit changed. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. `math/spacing.typ:math-spacing-ignorant` failed only in Tekt with `type counter has no method `update`` for `$#counter("test").update(3) + b$`. Vanilla evaluates embedded code in math with the code evaluator (`crates/typst-eval/src/call.rs:24`). A math call whose callee root, after descending field accesses and calls, is a code identifier is evaluated as code. Residual: the counter update inside the equation is not counted yet (`(0,) != (3,)`).
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

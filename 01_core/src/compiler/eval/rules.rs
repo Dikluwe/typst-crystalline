@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 90aa6fb7
+//! @prompt-hash 2b9fefe9
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -120,16 +120,13 @@ pub(crate) fn type_mismatch(
     mismatch_diag(&accepted_types(expected), found, span)
 }
 
-/// A show rule returned a value that is neither content nor a string.
-pub(crate) fn show_return_error(found: &Value) -> SourceDiagnostic {
-    crate::compiler::stdlib::key_diag(
-        Span::detached(),
-        MessageKey::ShowRuleMustReturnContent,
-        vec![MessageArg::Type(
-            crate::compiler::eval::operators::error_formatting::vanilla_type_name(found)
-                .to_string(),
-        )],
-    )
+/// The content a show rule's returned value displays as.
+pub(crate) fn show_result(value: Value) -> Content {
+    match value {
+        Value::Str(text) => Content::text(text.as_str()),
+        other => crate::compiler::eval::markup_stream::value_to_display_content(other)
+            .unwrap_or(Content::Empty),
+    }
 }
 
 /// **P816** (achado #3c de P810) — erro de cast para `Length` no formato
@@ -325,6 +322,19 @@ mod tests {
         let world = mock_world(src);
         let source = World::source(&world, World::main(&world)).unwrap();
         eval_for_test(&world, &source).expect_err("eval deveria falhar")
+    }
+
+    #[test]
+    fn show_rule_results_display_like_values() {
+        for (source, expected) in [
+            ("#show emph: it => (1, 2)\n_x_", "(1, 2)"),
+            ("#show emph: it => none\n_x_", ""),
+            ("#show \"q\": it => 4pt\nq", "4pt"),
+            ("#show regex(\"w+\"): it => 7\nwww", "7"),
+        ] {
+            assert_eq!(eval_ok_content(source).plain_text().trim(), expected, "{source}");
+        }
+        assert_eq!(show_result(Value::Str("s".into())).plain_text(), "s");
     }
 
     fn eval_warnings(src: &str) -> Vec<SourceDiagnostic> {

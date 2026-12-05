@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash f2918e63
+//! @prompt-hash 869d7eee
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -9743,15 +9743,9 @@ mod regressions {
     fn eval_show_rule_falha_explicita_tipo_retorno_invalido() {
         let world = MockWorld::new("#show heading: it => true\n\n= Erro");
         let src = world.source(world.main()).unwrap();
-        let result = eval_for_test(&world, &src);
-        assert!(result.is_err(), "retornar bool de show rule deve gerar Err");
-        let err = result.unwrap_err();
-        assert!(
-            err[0].described().contains("Content")
-                || err[0].described().contains("String"),
-            "mensagem deve mencionar tipos aceites: {:?}",
-            err[0].described()
-        );
+        let module =
+            eval_for_test(&world, &src).expect("any returned value is displayed");
+        assert_eq!(module.content().unwrap().plain_text().trim(), "true");
     }
 
     #[test]
@@ -10316,10 +10310,10 @@ mod regressions {
     fn show_rule_active_guards_limpos_apos_erro() {
         // Se apply_func retornar Err, o pop ocorre antes de propagar o erro.
         // Após o erro, active_guards deve estar vazio — pilha não corrompida.
-        let world = MockWorld::new("#show heading: it => true\n\n= Título");
+        let world = MockWorld::new("#show heading: it => panic(\"x\")\n\n= Título");
         let src = world.source(world.main()).unwrap();
         let result = eval_for_test(&world, &src);
-        assert!(result.is_err(), "Retornar bool de show rule deve gerar Err");
+        assert!(result.is_err(), "a failing show rule must produce Err");
     }
 
     #[test]

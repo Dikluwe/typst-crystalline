@@ -452,7 +452,6 @@
     "PdfVersionOutOfRange": "{0} is not compatible with {1}",
     "PdfRequiresVersion": "{0} requires version {1}",
     "PdfRequiresVersionBetween": "{0} requires a version between {1} and {2}",
-    "ShowRuleMustReturnContent": "show rule must return content or string, found {0}",
     "ShowRuleLabelSelectorNeedsFunction": "show rule on a label selector needs a function or content, found string",
     "UnknownProperty": "unknown property: {0}",
     "SetMathElementUnrecognized": "#set math.{0}(...) is not recognized as a configurable element",
@@ -1340,7 +1339,6 @@
     "PdfVersionOutOfRange": 2,
     "PdfRequiresVersion": 2,
     "PdfRequiresVersionBetween": 3,
-    "ShowRuleMustReturnContent": 1,
     "ShowRuleLabelSelectorNeedsFunction": 0,
     "UnknownProperty": 1,
     "SetMathElementUnrecognized": 1,
@@ -2027,10 +2025,6 @@
     "FontDictSpreadUnsupported": {
       "kind": "crystalline-only",
       "reason": "the legacy font dictionary form of this implementation."
-    },
-    "ShowRuleMustReturnContent": {
-      "kind": "crystalline-only",
-      "reason": "the language displays any value a show rule returns."
     },
     "ShowRuleLabelSelectorNeedsFunction": {
       "kind": "crystalline-only",

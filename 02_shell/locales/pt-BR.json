@@ -452,7 +452,6 @@
     "PdfVersionOutOfRange": "{0} não é compatível com {1}",
     "PdfRequiresVersion": "{0} exige a versão {1}",
     "PdfRequiresVersionBetween": "{0} exige uma versão entre {1} e {2}",
-    "ShowRuleMustReturnContent": "a show rule deve retornar conteúdo ou texto, mas retornou {0}",
     "ShowRuleLabelSelectorNeedsFunction": "uma show rule sobre um seletor de rótulo exige uma função ou conteúdo, mas recebeu texto",
     "UnknownProperty": "propriedade desconhecida: {0}",
     "SetMathElementUnrecognized": "#set math.{0}(...) não é reconhecido como elemento configurável",

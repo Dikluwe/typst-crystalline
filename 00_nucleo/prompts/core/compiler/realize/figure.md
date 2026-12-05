@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: d70556a6
+Hash do Código: bd9b4112
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -276,3 +276,9 @@ Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert
 The figure join error is carried as the keyed `CannotJoin` message of the operators. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the figure supplement and placement errors are keyed (`FigureSupplementRequired`, `FigureFloatPlacementVertical`, `ExpectedTopHorizonBottomFound`, `ExpectedFound`). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla displays any recipe result (`crates/typst-library/src/foundations/styles.rs:497–525`). `#show figure: it => 42` displays `42`; the earlier test asserting the crystalline-only `ShowRuleMustReturnContent` rejection is reversed.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: f9359271
+Hash do Código: 6051f56d
 
 
 
@@ -746,3 +746,9 @@ and declares `body`. `fields()` lists `dest`/`body` for link,
 `footnote.entry`, through the getters of `entities/content/fields.rs`.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla `has("label")` and `fields()` report the label (`crates/typst-library/src/foundations/content/mod.rs:536–543`, `:581–591`) and `func()` is the labelled element's function. Tekt treated the `Content::Label` wrapper as an element named `label`. `content_method_with_fields` now resolves a label wrapper: `has`/`at` of `label` answer from the wrapper, `fields()` is the body's fields plus `label`, other methods delegate to the body. This supersedes the earlier label scope-out only for reflection on labelled values; the wrapper representation is unchanged. `introspection/counter.typ:counter-display-matching-numbering-full` exposed `counter(it.func())` failing with `expected element` for `footnote`: vanilla footnote is a locatable element (`crates/typst-library/src/model/footnote.rs:63`). `content_elem_func` maps `Content::Footnote` to `native_footnote`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

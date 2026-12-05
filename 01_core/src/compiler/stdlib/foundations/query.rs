@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/query.md
-//! @prompt-hash 422afcbd
+//! @prompt-hash c992002d
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -181,7 +181,7 @@ pub fn native_target(
             Message::new(MessageKey::UnexpectedArgument, vec![]),
         )]);
     }
-    if !ctx.in_context {
+    if !ctx.styles_known() {
         return Err(context_required(args.span));
     }
     Ok(Value::Str(match ctx.target {

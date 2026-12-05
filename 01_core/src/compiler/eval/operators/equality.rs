@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 76a45980
+//! @prompt-hash 437a480f
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -183,6 +183,26 @@ fn content_language_eq(a: &Content, b: &Content) -> bool {
         }
         None
     }
+    fn constructor_fields(content: &Content) -> Option<Vec<(ecow::EcoString, Value)>> {
+        content.constructor_heading().map(|(_, styles)| {
+            styles
+                .delta()
+                .custom
+                .iter()
+                .filter(|(key, _)| key.as_str() != "heading.constructor")
+                .cloned()
+                .collect()
+        })
+    }
+    if let (Some(x), Some(y)) = (constructor_fields(a), constructor_fields(b)) {
+        let same = x.len() == y.len()
+            && x.iter()
+                .zip(y.iter())
+                .all(|((k, u), (l, v))| k == l && values_eq(u, v));
+        if !same {
+            return false;
+        }
+    }
     let (a, b) = (project(a), project(b));
     if let (Some(x), Some(y)) = (state_update(&a), state_update(&b)) {
         return x.key == y.key;
@@ -221,6 +241,7 @@ fn comparison_root(content: &Content) -> Content {
             projected.id = 0;
             Content::ContextBlock(Arc::new(projected))
         }
+        Content::Label(e) => comparison_root(&e.body),
         Content::Styled(styled) => {
             let mut body = styled.body.clone();
             while let Content::Styled(inner) = &body {
@@ -1182,5 +1203,13 @@ mod script_evaluation_parity_tests {
         holds(r#"state("hello").update("world") == state("hello").update("world")"#);
         holds(r#"state("hello").update("world") == state("hello").update(x => x)"#);
         holds(r#"state("a").update(1) != state("b").update(1)"#);
+    }
+
+    #[test]
+    fn content_equality_ignores_labels_and_compares_heading_fields() {
+        holds("heading(depth: 1)[h] == [= h<a>]");
+        holds("[Hello<hi>] == [Hello]");
+        holds("heading(supplement: [A])[B] == heading(supplement: [A])[B]");
+        holds("heading(supplement: [A])[B] != heading(supplement: [C])[B]");
     }
 }

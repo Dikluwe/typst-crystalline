@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 61991289
+Hash do Código: d908515d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -648,3 +648,9 @@ Provenance: base commit `9e1942291` plus the uncommitted script-evaluation packa
 **Decided behavior.** `EvalContext` carries `rule_statement: bool` (initially `false`), set by statement loops immediately before evaluating one statement and taken by `eval_expr` on entry.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). `EvalContext` carries `show_styles_known`, false by default, set only while a show recipe runs. `styles_known()` is `in_context || show_styles_known`; style readers (element get rules, `text.size`/`text.lang`, transform defaults, `target()`) use it, while introspection readers keep requiring `in_context`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

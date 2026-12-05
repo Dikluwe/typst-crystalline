@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 47c7b5de
+//! @prompt-hash 97d5efe0
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -399,7 +399,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
                     _ => None,
                 };
                 if let Some(default) = default {
-                    if !ctx.in_context {
+                    if !ctx.styles_known() {
                         return Err(vec![key_diag(
                             access.span(),
                             MessageKey::ContextRequired,
@@ -427,7 +427,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
     // um parâmetro de estilo, ler da StyleChain activa.
     if let Value::Func(ref f) = target {
         if f.name() == Some("text") {
-            if matches!(field, "size" | "lang") && !ctx.in_context {
+            if matches!(field, "size" | "lang") && !ctx.styles_known() {
                 return Err(context_unknown(access.field().span()));
             }
             match field {
@@ -452,7 +452,7 @@ pub(in crate::compiler::eval) fn eval_field_access_with_target(
 
     // A settable field of an element function reads the active styles.
     if let Some(element) = get_rule_element(&target, field) {
-        if !ctx.in_context {
+        if !ctx.styles_known() {
             return Err(context_unknown(access.field().span()));
         }
         let read =
@@ -555,6 +555,20 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
                 return Err(field_not_known(span, field, c.content().elem_name()));
             }
             value.ok_or_else(|| element_no_field(span, c.content().elem_name(), field))
+        }
+        Value::Content(c) if labelled_content(&c).is_some() => {
+            let Some(labelled) = labelled_content(&c) else {
+                unreachable!("guarded by labelled_content")
+            };
+            if field == "label" {
+                Ok(Value::Label(crate::entities::label::Label(labelled.name.to_string())))
+            } else {
+                eval_value_field_access(
+                    Value::Content(labelled.body.clone()),
+                    field,
+                    span,
+                )
+            }
         }
         Value::Content(c) => {
             if is_presence_content(&c) || is_matrix_or_cell_content(&c) {
@@ -905,6 +919,24 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
         | Content::Parbreak
         | Content::Repeat(..)
         | Content::Stack(..) => false,
+    }
+}
+
+/// The label wrapper of labelled content, beneath its source wrappers.
+fn labelled_content(
+    content: &crate::entities::content::Content,
+) -> Option<&crate::entities::elements::label::LabelElem> {
+    use crate::entities::content::Content;
+    if let Content::Label(labelled) = content {
+        Some(labelled)
+    } else if let Content::Source(e) = content {
+        labelled_content(&e.body)
+    } else if let Content::Located(e) = content {
+        labelled_content(&e.body)
+    } else if let Content::ShowRecipe(e) = content {
+        labelled_content(&e.body)
+    } else {
+        None
     }
 }
 
@@ -1561,7 +1593,7 @@ pub(in crate::compiler::eval) fn get_rule_callee_error(
         }
         _ => get_rule_element(target, field)?,
     };
-    if !ctx.in_context {
+    if !ctx.styles_known() {
         return Some(context_unknown(access.field().span()));
     }
     let value =
@@ -1676,5 +1708,14 @@ mod script_evaluation_parity_tests {
         holds(
             r#"{ let args = arguments(0, a: 2, b: arguments(5, c: 4)); args.a == 2 and args.b.c == 4 }"#,
         );
+    }
+
+    #[test]
+    fn labelled_content_exposes_its_label_and_its_element_fields() {
+        holds("[Hello<hi>].label == <hi>");
+        holds("[#[A *B* C]<hi>].label == <hi>");
+        holds("[#text(red)[Hello]<hi>].label == <hi>");
+        holds(r#"str([Hmm<hey>].label) == "hey""#);
+        holds(r#"[Hello<hi>].text == "Hello""#);
     }
 }

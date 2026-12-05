@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash ba33b283
+//! @prompt-hash ace02219
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -507,7 +507,6 @@ message_keys! {
     PdfVersionOutOfRange,
     PdfRequiresVersion,
     PdfRequiresVersionBetween,
-    ShowRuleMustReturnContent,
     ShowRuleLabelSelectorNeedsFunction,
     UnknownProperty,
     SetMathElementUnrecognized,

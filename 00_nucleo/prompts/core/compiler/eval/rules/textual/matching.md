@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual/matching
-Hash do Código: 965af603
+Hash do Código: a1ddcf24
 
 
 
@@ -262,3 +262,9 @@ Candidate1 realization regression fails on math regex: Symbol has textual payloa
 ## Diagnostic catalog migration (ADR-0133)
 
 Textual show rules report `MaxShowRuleDepth` and `ShowRuleMustReturnContent`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). Textual recipes call `apply::call_show_recipe` and display their result through `rules::show_result` (vanilla `foundations/styles.rs:497–525`). They no longer report `ShowRuleMustReturnContent`; the earlier statement listing it is superseded.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

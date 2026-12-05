@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/intercept.md
-//! @prompt-hash 05a4c23e
+//! @prompt-hash 6cc58c8e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -283,19 +283,10 @@ pub(crate) fn intercept_labelled(
             Transformation::Func(func) => {
                 let args = Args::positional(vec![Value::Content(e.body.clone())]);
                 engine.active_guards.push(rule.id);
-                let call_result = call_dispatch::apply_func(
-                    func.clone(),
-                    args,
-                    &mut scopes,
-                    ctx,
-                    engine,
-                );
+                let call_result =
+                    super::apply::call_show_recipe(func, args, &mut scopes, ctx, engine);
                 engine.active_guards.pop();
-                Some(match call_result? {
-                    Value::Content(c) => c,
-                    Value::Str(s) => Content::text(s.as_str()),
-                    other => return Err(vec![show_return_error(&other)]),
-                })
+                Some(show_result(call_result?))
             }
             Transformation::Content(c) => Some(c.clone()),
             // `Str` sobre label é erro — paridade com o comportamento sobre
@@ -419,6 +410,20 @@ mod v16_c_structural_tests {
             sink: &mut tracked_sink,
         };
         run(&mut scopes, &mut ctx, &mut engine);
+    }
+
+    #[test]
+    fn label_recipes_read_styles_and_display_their_value() {
+        for (text, expected) in [
+            ("#show <l>: it => [#text.size]\n#[z]<l>", "11pt"),
+            ("#show <l>: it => (1, 2)\n#[z]<l>", "(1, 2)"),
+        ] {
+            let world = TestWorld::new(text);
+            let module =
+                crate::compiler::eval::tests::eval_for_test(&world, &world.source)
+                    .unwrap_or_else(|errors| panic!("{text}: {errors:?}"));
+            assert_eq!(module.content().unwrap().plain_text().trim(), expected, "{text}");
+        }
     }
 
     #[test]

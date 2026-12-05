@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 8fc7078e
+Hash do Código: 0f850244
 
 
 
@@ -864,3 +864,9 @@ Provenance: base commit `9e1942291` (clean tree); measured against the pinned va
 **Decided behavior.** The test asserts `none + 1 == 1` and keeps the invalid-type check with `true + 1`, which still errs in both.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla displays any value a show recipe returns (`crates/typst-library/src/foundations/styles.rs:497–525`, `foundations/value.rs:191–207`), while Tekt rejected non-content results with the crystalline-only `ShowRuleMustReturnContent` (for example `layout/table.typ:table-cell-set`). `eval_show_rule_falha_explicita_tipo_retorno_invalido` now requires `#show heading: it => true` to display `true`; `show_rule_active_guards_limpos_apos_erro` keeps its guard-cleanup purpose with a recipe that fails through `panic`.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

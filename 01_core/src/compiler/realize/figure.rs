@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash 32994c7c
+//! @prompt-hash f1a1ab84
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -570,14 +570,9 @@ mod nested_supplement_tests {
         )
         .expect("None is an empty show replacement");
         assert_eq!(content.plain_text().split_whitespace().collect::<String>(), "VCAP");
-        let errors = evaluate("#show figure: it => 42\n#figure([H])")
-            .expect_err("invalid show return stays rejected");
-        assert!(
-            errors.iter().any(|error| error
-                .described()
-                .contains("ShowRuleMustReturnContent(integer)")),
-            "{errors:?}"
-        );
+        let displayed = evaluate("#show figure: it => 42\n#figure([H])")
+            .expect("any returned value is displayed");
+        assert_eq!(displayed.plain_text().trim(), "42");
     }
 
     #[test]

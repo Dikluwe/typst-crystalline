@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash f19d9858
+//! @prompt-hash f4b1dd8a
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -406,6 +406,9 @@ pub struct EvalContext {
     /// `context { ... }`. Quando `true`, métodos `.get()` e `.display()` de
     /// `state`/`counter` podem consultar o introspector e a localização actual.
     pub in_context: bool,
+    /// A show recipe runs with its element's styles known, while
+    /// introspection stays unknown until the document is introspected.
+    pub(crate) show_styles_known: bool,
     pub(in crate::compiler) rule_statement: bool,
 
     /// **P506 — contador monotónico para IDs de `ContextBlock`. Garante
@@ -469,6 +472,7 @@ impl EvalContext {
             page_running_captures:
                 crate::compiler::realize::page_running::CaptureMemo::default(),
             in_context: false,
+            show_styles_known: false,
             rule_statement: false,
             next_context_id: 0,
             bibliography_styles: HashMap::new(),
@@ -503,6 +507,11 @@ impl EvalContext {
     ) -> Self {
         self.current_location = Some(location);
         self
+    }
+
+    /// Whether the active styles may be read: in a context or a show recipe.
+    pub(crate) fn styles_known(&self) -> bool {
+        self.in_context || self.show_styles_known
     }
 
     /// Incrementa o contador de iterações e retorna Err se o limite foi atingido.

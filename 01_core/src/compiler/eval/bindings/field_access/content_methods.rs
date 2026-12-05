@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 4189fdf0
+//! @prompt-hash 71802fd6
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1033,6 +1033,7 @@ pub(super) fn content_elem_func(c: &crate::entities::content::Content) -> Value 
         Content::SmallCaps { .. } => crate::compiler::stdlib::native_smallcaps,
         Content::Linebreak(_) => crate::compiler::stdlib::native_linebreak,
         Content::OutlineEntry(_) => crate::compiler::stdlib::native_outline_entry,
+        Content::Footnote(_) => crate::compiler::stdlib::native_footnote,
         // Legacy noncallable disposition; additional native coverage remains uncertified.
         Content::Space
         | Content::SpaceFromNewline
@@ -1109,7 +1110,6 @@ pub(super) fn content_elem_func(c: &crate::entities::content::Content) -> Value 
         | Content::Block(..)
         | Content::Bibliography(..)
         | Content::Cite(..)
-        | Content::Footnote(..)
         | Content::FootnoteEntry(..)
         | Content::TableHeader(..)
         | Content::TableFooter(..)
@@ -1229,6 +1229,24 @@ pub(super) fn content_method_with_fields(
                 &e.visual, location, fields, method, args, span,
             )
         }
+        Content::Label(e) => {
+            let label = Value::Label(crate::entities::label::Label(e.name.to_string()));
+            let names_label = matches!(args.items.first(), Some(Value::Str(name)) if name.as_str() == "label");
+            if names_label && matches!(method, "has" | "at") {
+                let _ = expect_positional(&mut args, span, "field")?;
+                if method == "at" {
+                    let _ = args.remove_named("default");
+                }
+                finish_args(&args, span)?;
+                return Ok(if method == "has" { Value::Bool(true) } else { label });
+            }
+            let mut result =
+                content_method_with_fields(&e.body, location, fields, method, args, span);
+            if let (true, Ok(Value::Dict(dict))) = (method == "fields", &mut result) {
+                dict.insert("label".into(), label);
+            }
+            return result;
+        }
         // Semantic receivers keep their own method dispatch.
         Content::Empty
         | Content::Symbol(..)
@@ -1282,7 +1300,6 @@ pub(super) fn content_method_with_fields(
         | Content::MathUnderover(..)
         | Content::MathOp(..)
         | Content::MathStyled(..)
-        | Content::Label(..)
         | Content::Ref(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
@@ -2090,5 +2107,52 @@ mod r4_tests {
             }
         }
         assert!(failures.is_empty(), "{failures:?}");
+    }
+}
+
+#[cfg(test)]
+mod field_and_context_parity_tests {
+    use super::*;
+    use crate::entities::content::Content;
+    use crate::entities::elements::label::LabelElem;
+    use std::sync::Arc;
+
+    fn call(content: &Content, method: &str, items: Vec<Value>) -> SourceResult<Value> {
+        eval_content_method(content, method, Args::positional(items), Span::detached())
+    }
+
+    #[test]
+    fn labelled_content_reflects_its_label_and_its_element() {
+        let labelled = Content::Label(Arc::new(LabelElem {
+            name: "hi".into(),
+            body: Content::text("Hello"),
+            auto: true,
+        }));
+        let label = Value::Label(crate::entities::label::Label("hi".into()));
+        let has = call(&labelled, "has", vec![Value::Str("label".into())]).unwrap();
+        assert_eq!(has, Value::Bool(true));
+        let at = call(&labelled, "at", vec![Value::Str("label".into())]).unwrap();
+        assert_eq!(at, label);
+        let Value::Dict(fields) = call(&labelled, "fields", vec![]).unwrap() else {
+            panic!("fields is a dictionary")
+        };
+        assert_eq!(fields.get("label"), Some(&label));
+        assert_eq!(fields.get("text"), Some(&Value::Str("Hello".into())));
+        let Value::Func(func) = call(&labelled, "func", vec![]).unwrap() else {
+            panic!("func is a function")
+        };
+        assert_eq!(func.name(), Some("text"));
+    }
+
+    #[test]
+    fn footnote_function_is_the_footnote_element() {
+        let footnote = Content::footnote(Content::text("a"));
+        let Value::Func(func) = content_elem_func(&footnote) else {
+            panic!("func is a function")
+        };
+        assert!(func.native_fn_addr().is_some_and(|addr| std::ptr::fn_addr_eq(
+            addr,
+            crate::compiler::stdlib::native_footnote as fn(_, _, _, _) -> _
+        )));
     }
 }

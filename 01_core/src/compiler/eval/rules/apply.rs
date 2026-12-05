@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash a67c6376
+//! @prompt-hash 3cff597e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -241,20 +241,11 @@ fn apply_show_rules_inner(
                             {
                                 ctx.defer_show_rules = true;
                             }
-                            let call_result = call_dispatch::apply_func(
-                                func.clone(),
-                                args,
-                                &mut scopes,
-                                ctx,
-                                engine,
-                            );
+                            let call_result =
+                                call_show_recipe(func, args, &mut scopes, ctx, engine);
                             ctx.defer_show_rules = old_defer;
                             engine.active_guards.pop();
-                            let produced = match call_result? {
-                                Value::Content(c) => c,
-                                Value::Str(s) => Content::text(s.as_str()),
-                                other => return Err(vec![show_return_error(&other)]),
-                            };
+                            let produced = show_result(call_result?);
                             return Ok(Some((produced, rule.id)));
                         }
                         Transformation::Content(c) => {
@@ -393,19 +384,15 @@ fn apply_show_rules_inner(
                                     Content::text(matched),
                                 )]);
                                 engine.active_guards.push(rule.id);
-                                let call_result = call_dispatch::apply_func(
-                                    func.clone(),
+                                let call_result = call_show_recipe(
+                                    func,
                                     args,
                                     &mut scopes,
                                     ctx,
                                     engine,
                                 );
                                 engine.active_guards.pop();
-                                match call_result? {
-                                    Value::Content(c) => Ok(c),
-                                    Value::Str(s) => Ok(Content::text(s.as_str())),
-                                    other => Err(vec![show_return_error(&other)]),
-                                }
+                                Ok(show_result(call_result?))
                             },
                         )?
                     }
@@ -472,19 +459,10 @@ fn apply_show_rules_inner(
                                 Content::text(matched),
                             )]);
                             engine.active_guards.push(rule.id);
-                            let call_result = call_dispatch::apply_func(
-                                func.clone(),
-                                args,
-                                &mut scopes,
-                                ctx,
-                                engine,
-                            );
+                            let call_result =
+                                call_show_recipe(func, args, &mut scopes, ctx, engine);
                             engine.active_guards.pop();
-                            match call_result? {
-                                Value::Content(c) => Ok(c),
-                                Value::Str(s) => Ok(Content::text(s.as_str())),
-                                other => Err(vec![show_return_error(&other)]),
-                            }
+                            Ok(show_result(call_result?))
                         },
                     )
                 };
@@ -678,20 +656,15 @@ fn realize_occurrence(
                         if root_only {
                             ctx.defer_show_rules = true;
                         }
-                        let result = call_dispatch::apply_func(
-                            func.clone(),
+                        let result = call_show_recipe(
+                            func,
                             Args::positional(vec![Value::Content(node.clone())]),
                             &mut scopes,
                             ctx,
                             engine,
                         );
                         ctx.defer_show_rules = previous_defer;
-                        match result? {
-                            Value::Content(content) => content,
-                            Value::Str(text) => Content::text(text.as_str()),
-                            Value::None => Content::Empty,
-                            other => return Err(vec![show_return_error(&other)]),
-                        }
+                        show_result(result?)
                     }
                     Transformation::Content(content) => content.clone(),
                     Transformation::Str(text) => Content::text(text.as_str()),
@@ -833,6 +806,20 @@ fn realize_occurrences(
     })
 }
 
+/// Call a show recipe with the realized styles of its element known.
+pub(crate) fn call_show_recipe(
+    func: &crate::entities::func::Func,
+    args: Args,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Value> {
+    let previous = std::mem::replace(&mut ctx.show_styles_known, true);
+    let result = call_dispatch::apply_func(func.clone(), args, scopes, ctx, engine);
+    ctx.show_styles_known = previous;
+    result
+}
+
 #[cfg(test)]
 mod string_transformation_tests {
     use crate::contracts::world::World;
@@ -876,20 +863,54 @@ mod string_transformation_tests {
         }
     }
 
-    #[test]
-    fn element_selector_accepts_a_string_transformation() {
+    fn evaluate(text: &str) -> crate::entities::source_result::SourceResult<String> {
         let world = TestWorld {
             library: Library::new(),
             book: FontBook::new(),
             source: Source::new(
                 FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()),
-                "#show rect: \"world\"\nhello #rect()".into(),
+                text.into(),
             )
             .expect("valid fixture"),
         };
         let (result, _) =
             super::super::super::tests::eval_for_test_keep_sink(&world, &world.source);
-        let module = result.expect("a string transformation must evaluate");
-        assert_eq!(module.content().unwrap().plain_text().trim(), "hello world");
+        result.map(|module| module.content().unwrap().plain_text().trim().to_string())
+    }
+
+    #[test]
+    fn element_selector_accepts_a_string_transformation() {
+        assert_eq!(
+            evaluate("#show rect: \"world\"\nhello #rect()").unwrap(),
+            "hello world"
+        );
+    }
+
+    #[test]
+    fn show_recipes_read_the_styles_of_their_element() {
+        for source in [
+            "#show emph: it => target()\n_x_",
+            "#show emph: it => [#text.size]\n_x_",
+            "#show \"q\": it => target()\nq",
+            "#show regex(\"w+\"): it => target()\nwww",
+            "#show <l>: it => target()\n#[z]<l>",
+        ] {
+            let text = evaluate(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            assert!(text == "paged" || text == "11pt", "{source}: {text}");
+        }
+    }
+
+    #[test]
+    fn show_recipes_keep_introspection_unknown_before_introspection() {
+        let errors = evaluate("#show heading: it => counter(heading).get()\n= A")
+            .expect_err("no introspection while realizing recipes");
+        assert!(errors[0].described().starts_with("ContextRequired"), "{errors:?}");
+    }
+
+    #[test]
+    fn show_recipes_display_any_returned_value() {
+        assert_eq!(evaluate("#show emph: it => (1, 2)\n_x_").unwrap(), "(1, 2)");
+        assert_eq!(evaluate("#show emph: it => 3pt\n_x_").unwrap(), "3pt");
+        assert_eq!(evaluate("#show \"q\": it => 7\nq").unwrap(), "7");
     }
 }

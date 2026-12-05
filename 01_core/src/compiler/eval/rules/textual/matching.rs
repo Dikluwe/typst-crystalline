@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/textual/matching.md
-//! @prompt-hash ce482a3e
+//! @prompt-hash 001b87bb
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use crate::compiler::eval::rules::show_return_error;
+use crate::compiler::eval::rules::show_result;
 use crate::compiler::scopes::Scopes;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -19,7 +19,7 @@ use crate::entities::style::Styles;
 use crate::entities::value::Value;
 use crate::entities::world_types::check_show_depth as route_check_show_depth;
 
-use super::super::super::{call_dispatch, selector_matching, EvalContext};
+use super::super::super::{selector_matching, EvalContext};
 use super::TextualSnapshot;
 
 mod projection;
@@ -387,11 +387,9 @@ fn transform_textual_match(
             let args = Args::positional(vec![Value::Content(
                 Content::text(matched).with_source_span(original.source_span()),
             )]);
-            match call_dispatch::apply_func(func.clone(), args, scopes, ctx, engine)? {
-                Value::Content(content) => Ok(content),
-                Value::Str(text) => Ok(Content::text(text.as_str())),
-                other => Err(vec![show_return_error(&other)]),
-            }
+            Ok(show_result(crate::compiler::eval::rules::apply::call_show_recipe(
+                func, args, scopes, ctx, engine,
+            )?))
         }
         Transformation::Content(content) => Ok(content.clone()),
         Transformation::Str(text) => Ok(Content::text(text.as_str())),

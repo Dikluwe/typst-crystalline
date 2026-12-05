@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: fc5498e3
+Hash do Código: 2781664f
 
 
 **Layer:** L1
@@ -576,3 +576,9 @@ Batch `batch6` (ADR-0133): the tests of this unit assert the keyed messages (`Ke
 The shared cast helpers (`type_mismatch`, `expected_length_error`, `edge_cast_error`, `break_policy_error`) build `ExpectedFound` with `TryLengthUnit`; `show_return_error` is `ShowRuleMustReturnContent`.
 
 The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Tekt's `show_return_error` (`ShowRuleMustReturnContent`) had no vanilla counterpart: vanilla displays any recipe result (`crates/typst-library/src/foundations/styles.rs:497–525`, `foundations/value.rs:191–207`); `layout/table.typ:table-cell-set` failed only in Tekt with `found array`. `show_result(value)` replaces it: a string becomes text, any other value is displayed through `markup_stream::value_to_display_content` (none displays nothing). The catalog key `ShowRuleMustReturnContent` lost its last producer and is removed. The earlier statement that `show_return_error` is `ShowRuleMustReturnContent` is superseded.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.

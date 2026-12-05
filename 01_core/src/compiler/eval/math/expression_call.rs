@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression_call.md
-//! @prompt-hash e48190fe
+//! @prompt-hash b2ad0f62
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -14,8 +14,14 @@ pub(super) fn eval_math_func_call(
     call: crate::entities::ast::expr::FuncCall<'_>,
 ) -> SourceResult<Content> {
     let mut callee_root = call.callee();
-    while let Expr::FieldAccess(access) = callee_root {
-        callee_root = access.target();
+    loop {
+        if let Expr::FieldAccess(access) = callee_root {
+            callee_root = access.target();
+        } else if let Expr::FuncCall(inner) = callee_root {
+            callee_root = inner.callee();
+        } else {
+            break;
+        }
     }
     if matches!(callee_root, Expr::Ident(_)) {
         let value = eval_expr(Expr::FuncCall(call), scopes, ctx, engine)?;
@@ -264,6 +270,18 @@ mod readiness_math_code_tests {
                 true
             });
             assert_eq!(widths, vec![expected]);
+        }
+    }
+    #[test]
+    fn embedded_code_method_calls_on_call_results_use_code_dispatch() {
+        for source in [
+            "$#counter(\"test\").update(3) + b$",
+            "$#counter(\"test\").step()$",
+            "$#state(\"x\").update(3)$",
+        ] {
+            if let Err(errors) = evaluate(source) {
+                panic!("{source}: {errors:?}");
+            }
         }
     }
     #[test]

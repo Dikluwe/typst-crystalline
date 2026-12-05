@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: cd04e8bd
+Hash do Código: 953255c7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -404,3 +404,9 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Field and context parity (2026-12-05)
+
+Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla content equality compares element fields only; the label and spans are not fields (`crates/typst-library/src/foundations/content/raw.rs:354–361`). `model/heading.typ:heading-trailing-whitespace` failed only in Tekt (`heading(...) != label("a")`), and `foundations/content.typ:content-spanned-field-equality` found `heading(supplement: [A])[B] == heading(supplement: [C])[B]` in Tekt because the comparison projection dropped the constructor styles that carry heading fields. The projection now replaces a label wrapper by its body, and two constructor headings additionally compare their constructor fields (all `heading.*` constructor entries except the marker) with language equality, so spans stay ignored.
+
+Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
