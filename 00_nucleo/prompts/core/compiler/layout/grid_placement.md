@@ -1,5 +1,5 @@
 # L0 — grid placement
-Hash do Código: 8f070d5b
+Hash do Código: a631e34c
 
 
 **Layer:** L1
@@ -45,9 +45,9 @@ Own PlacedCell construction and deterministic occupied-slot placement. Require a
 
 The current field extractor recognizes GridCell metadata; non-GridCell content is automatic unit-span content. Do not claim full TableCell-coordinate parity here or infer placements by appearance. No rendering, font measurement, page commit or public-contract expansion is introduced.
 
-The one occupancy engine has closed policies GridExplicitFirst (legacy Grid) and TableDocumentOrder; typed adapters share algorithm without duplication. Table processes input origins in document order and rejects occupied/spanned origins. Fixup fills only real holes and explicitly requested minimum rows; row-major output determines recipe execution. Use checked arithmetic and causal source_span diagnostics, never blind allocation from huge coordinates. Prepared-Table layout consumes plan coordinates without rerunning occupancy or promoting cells into the index. Grid retains its API/policy/rules. This refines the earlier GridCell-only extractor description only for prepared Table's separate adapter.
+The one occupancy engine has closed policies GridDocumentOrder and TableDocumentOrder (Grid placed explicit cells first until the layout feature parity package of 2026-12-06); typed adapters share algorithm without duplication. Table processes input origins in document order and rejects occupied/spanned origins. Fixup fills only real holes and explicitly requested minimum rows; row-major output determines recipe execution. Use checked arithmetic and causal source_span diagnostics, never blind allocation from huge coordinates. Prepared-Table layout consumes plan coordinates without rerunning occupancy or promoting cells into the index. Grid retains its API/policy/rules. This refines the earlier GridCell-only extractor description only for prepared Table's separate adapter.
 
-TableDocumentOrder chooses the first free origin, never skips it because colspan cannot fit or later rowspan conflicts. Validate span afterwards with causal error/hint. X-only searches origins only in that column; a full Y-only row has dedicated error. Full-width colspan advances the area cursor as specified by measured controls. GridExplicitFirst keeps legacy search for a fitting rectangle.
+TableDocumentOrder chooses the first free origin, never skips it because colspan cannot fit or later rowspan conflicts. Validate span afterwards with causal error/hint. X-only searches origins only in that column; a full Y-only row has dedicated error. Full-width colspan advances the area cursor as specified by measured controls. GridDocumentOrder resolves in document order as specified in the layout feature parity section.
 
 Read only effective Cell x/y/spans through the nominal private helper for TableDocumentOrder, including style/prepared snapshots. Keep occupancy algorithm/order/padding/public types/signatures/Grid policy; no second engine or StyleChain/Func/Engine lookup in placement. Remove unused private extract_cell_fields only; preserve active extraction/realization metadata/spans.
 
@@ -76,7 +76,7 @@ Source audit at HEAD `a9f03073809fa15ff11d86c532f2c803ee892e47`, UTC `2026-10-19
 exact working-tree diffstat and source/L0 SHA-256 are retained in
 `lab/results/v16-corrections-2026-10-19/batch-d/agents/grid/phase1-before.json`.
 Evidence: 01_core/src/compiler/layout/grid_placement.rs:65-83,98-121,143-275. The owning decision is `place / fields closure`.
-Observed: Only TableCell under TableDocumentOrder or GridCell under GridExplicitFirst supplies coordinates/spans/span; all other policy-content combinations are automatic unit cells.
+Observed: Only TableCell under TableDocumentOrder or GridCell under GridDocumentOrder supplies coordinates/spans/span; all other policy-content combinations are automatic unit cells.
 This is source-level evidence of existing behavior, not a new current-pin
 vanilla comparison or an inference about upstream intent.
 
@@ -109,7 +109,7 @@ Exact source/owner bytes, HEAD, dirty-tree state and UTC before these amendments
 
 ### Exclusive routing contract
 
-Provide a private indexed adapter of the same existing placement engine. Retain original enumeration indices through the stable Grid explicit-first sort and all placement calculations; generated Table holes have no source index. Existing public and crate entrypoints discard the sidecar and return unchanged PlacedCell values/types. Do not add a field, second occupancy algorithm, numeric identity derivation or rendering dependency.
+Provide a private indexed adapter of the same existing placement engine. Retain original enumeration indices through all placement calculations (Grid is no longer sorted explicit-first); generated Table holes have no source index. Existing public and crate entrypoints discard the sidecar and return unchanged PlacedCell values/types. Do not add a field, second occupancy algorithm, numeric identity derivation or rendering dependency.
 
 Preserve legacy unplanned rendering, source parents, explicit aliases, all existing source/geometry/style/diagnostic expectations and the bounded support/debts above. Measurement or generated-only output has no source fact; actual selected source descendants cannot silently become unplanned. Keep the exhaustive static dispatcher and owner-local child decisions. Use nominal plan/edge provenance, never Content/Func equality, text or frame scanning. Deferred physical positions remain separate from causal source anchor/order; preserve the actual source admission through page movement. Missing/conflicting edges fail closed before Complete.
 
@@ -215,4 +215,16 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 
 ## Diagnostic catalog migration (ADR-0133)
 
-Batch `batch8` (ADR-0133): the placement errors of cells are keyed (`CellPositionTooLarge`, `CellInvalidColumn`, `CellColspanExceeds`, `CellRowFull`, `SecondCellAtPosition`, `CellSpansPlacedCell`, `CellConflictsWithHeader` and their hints); `HeaderRowsConflictEarlierCell`, `HeaderGroupsOverlap` and `GridNeedsColumn` are Crystalline-only. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+Batch `batch8` (ADR-0133): the placement errors of cells are keyed (`CellPositionTooLarge`, `CellInvalidColumn`, `CellColspanExceeds`, `CellRowFull`, `SecondCellAtPosition`, `CellSpansPlacedCell`, `CellConflictsWithHeader` and their hints); `HeaderRowsConflictEarlierCell`, `HeaderGroupsOverlap` and `GridNeedsColumn` are Crystalline-only (the first two were removed by the layout feature parity package of 2026-12-06). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla resolves grid and table cells in document order with one resolver (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:2161` `resolve_cell_position`, `:2314` `find_next_available_position`, `:2378` `find_next_empty_row`). A cell with only `y` takes the first free column of that row; header and footer groups expand over automatic cells (`:1998` `expand_row_group`, `:2112` `check_for_conflicting_cell_row`, messages "cell would conflict with footer also spanning row {row}", "cell would cause header/footer to expand to non-empty row {row}"); headers are sorted by start row (`:1825`) and only after placement does a footer that is not the last row fail with "footer must end at the last row" (`:1889`). Crystalline placed explicit grid cells first, kept groups in source order, rejected a header or cell written after the footer, and failed `grid-header-multiple-unordered`, `grid-header-skip-unordered`, `grid-footer-cell-with-y`, `grid-footer-moved-to-bottom-of-rowspans` and `grid-cell-position-partial` (`01_core/src/compiler/layout/grid_placement.rs:190` before the change).
+
+**Decided behavior.** `PlacementPolicy` keeps only the table and grid document-order policies. `place_items` resolves groups with `GroupedGrid` (`grid_placement.rs:381`): it marks taken slots and header rows, expands a group over its rows, fills empty cells of group rows, sorts headers by row and checks that the footer ends the grid. `place_indexed` no longer receives the groups; a grid cell with only `y` takes the first free column or fails with `CellRowFull`. Cell fields are read by `cell_fields` (`:573`). The keys `CellConflictsWithFooter`, `TryReducingRowspanOrMovingFooter`, `CellExpandsHeaderToNonEmptyRow`, `CellExpandsFooterToNonEmptyRow` and `TryMovingCellsToAvailableRows` carry the vanilla messages. Grids that also have lines keep the earlier lines path, which is not covered here.
+
+**Grids with per-cell fields (follow-up measurement).** An empty footer is placed at the first empty row after the auto index (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1543-1580`), so in `grid-footer-no-expand-with-row-pos-cell` and `grid-footer-no-expand-with-col-and-row-pos-cell` it occupies row 7 and the later positioned cell fails with "cell would conflict with footer also spanning row 7" (`resolve.rs:2135-2146`). `place_grid_items` already reported this, but a grid with a function `fill` is realized through `place_grid_cells`, which used the flat resolver and accepted both sections. `place_grid_cells` now first runs the grouped resolver when the grid has a header or footer and returns its errors. The flat positions it returns for per-cell fields are unchanged.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

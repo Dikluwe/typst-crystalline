@@ -1,5 +1,5 @@
 # Prompt L0 — `stdlib/figure_image` — imagens
-Hash do Código: 5fef99a9
+Hash do Código: ff040593
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -208,3 +208,13 @@ Batch `batch4`: the errors of `figure`, `figure.caption` and `image` are keyed (
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla `image` takes `format` as a string (`png`, `jpg`, `gif`, `webp`, `svg`, `pdf`) or a raw pixel dictionary with `encoding`, `width` and `height` (`lab/typst-original/crates/typst-library/src/visualize/image/mod.rs:161`, `lab/typst-original/crates/typst-library/src/visualize/image/raster.rs:300`), and `scaling` as `auto`, `"smooth"` or `"pixelated"` (`mod.rs:211`, `:629`). Raw pixels fail with "zero-sized images are not allowed", "pixel dimensions are too large" or "pixel dimensions and pixel data do not match" (`raster.rs:103`, `:118`, `:122`). Crystalline rejected both arguments, so `image-pixmap-rgb8`, `-rgba8`, `-luma8`, `-lumaa8` and `image-scaling-methods` failed.
+
+**Decided behavior.** `requested_image_format` (`01_core/src/compiler/stdlib/figure_image.rs:513`) validates `format`; raw pixels are wrapped by `PixelFormat::encode_png` (`:583`) into a stored-deflate PNG in L1, so the image path needs no new decoder. The keys `ZeroSizedImage`, `PixelDimensionsTooLarge` and `PixelDataMismatch` carry the vanilla messages. `validate_image_scaling` (`:571`) validates `scaling` only. The exporter does not set interpolation, which matches `auto` and `"pixelated"`; `"smooth"` renders like `auto`, a residual rendering difference rather than a language one.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

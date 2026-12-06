@@ -1,5 +1,5 @@
 # L0 — stdlib/text/shift
-Hash do Código: a02e6ae6
+Hash do Código: b7920425
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/shift.rs`
@@ -21,3 +21,13 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `sub` and `super` are keyed (`ExpectedFound` with the vanilla unit hint, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla `sub` and `super` take a boolean `typographic` (`lab/typst-original/crates/typst-library/src/text/shift.rs:33`, `:92`); `false` always synthesizes the script instead of using the font's OpenType feature. Crystalline rejected the argument (`sub-super`, `long-scripts`).
+
+**Decided behavior.** Both functions validate `typographic` as a boolean (`01_core/src/compiler/stdlib/text/shift.rs:25`). `super(typographic: false)` wraps its content in the custom style `super.typographic = false` (`shift.rs:114`), which the text style owner reads. `sub(typographic: false)` is validated only, because Crystalline does not use a native subscript feature.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

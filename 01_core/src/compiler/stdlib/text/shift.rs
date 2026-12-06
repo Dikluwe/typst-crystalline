@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/shift.md
-//! @prompt-hash 6933f2f5
+//! @prompt-hash 058f51f9
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -20,6 +20,14 @@ use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
 use crate::entities::source_result::SourceResult;
 use crate::entities::value::Value;
+
+/// `typographic` is a boolean; `super(typographic: false)` synthesizes.
+fn typographic(args: &Args, value: &Value) -> SourceResult<()> {
+    match value {
+        Value::Bool(_) => Ok(()),
+        other => Err(found_diags(args.span, &["boolean"], other)),
+    }
+}
 
 // ── Passo 448 — `sub(body)` / `super(body)` ─────────────────────────────────
 //
@@ -57,6 +65,7 @@ pub fn native_subscript(
                     }
                 };
             }
+            "typographic" => typographic(args, value)?,
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
@@ -93,8 +102,29 @@ pub fn native_superscript(
                     }
                 };
             }
+            "typographic" => typographic(args, value)?,
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
-    Ok(Value::Content(Content::superscript_with_size(body, size)))
+    let content = Content::superscript_with_size(body, size);
+    Ok(Value::Content(match args.named.get("typographic") {
+        Some(Value::Bool(false)) => Content::styled(
+            Box::new(content),
+            crate::entities::style::Styles::new()
+                .push_custom("super.typographic", Value::Bool(false)),
+        ),
+        _ => content,
+    }))
+}
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+
+    #[test]
+    fn typographic_takes_a_boolean() {
+        let args = Args::positional(vec![]);
+        assert!(typographic(&args, &Value::Bool(false)).is_ok());
+        assert!(typographic(&args, &Value::Int(1)).is_err());
+    }
 }

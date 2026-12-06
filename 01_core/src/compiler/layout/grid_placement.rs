@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid_placement.md
-//! @prompt-hash 2287cb0f
+//! @prompt-hash 64de2b3e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -91,9 +91,7 @@ pub struct PlacedCell {
 /// `num_cols` validação: cells com `colspan` excedendo `num_cols` rejeitadas.
 #[derive(Clone, Copy)]
 enum PlacementPolicy {
-    GridExplicitFirst,
     TableDocumentOrder,
-    /// Grid cells in document order, as row groups require.
     GridDocumentOrder,
 }
 
@@ -112,6 +110,11 @@ pub(crate) fn place_grid_cells(
     cells: &[Content],
     num_cols: usize,
 ) -> SourceResult<Vec<(Option<usize>, usize, usize)>> {
+    if cells.iter().any(|c| {
+        matches!(c.source_body(), Content::GridHeader(_) | Content::GridFooter(_))
+    }) {
+        place_grid_items(cells, num_cols)?;
+    }
     let placed = place_cells_indexed(cells, num_cols)?;
     let rows = placed.iter().map(|(_, p)| p.row + p.rowspan).max().unwrap_or(0);
     let mut taken = vec![vec![false; num_cols]; rows];
@@ -141,7 +144,7 @@ pub(super) fn place_cells_indexed(
     cells: &[Content],
     num_cols: usize,
 ) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
-    place_indexed(cells, num_cols, 0, PlacementPolicy::GridExplicitFirst, &mut [])
+    place_indexed(cells, num_cols, 0, PlacementPolicy::GridDocumentOrder)
 }
 
 pub(super) fn place_table_cells_indexed(
@@ -149,13 +152,7 @@ pub(super) fn place_table_cells_indexed(
     num_cols: usize,
     minimum_rows: usize,
 ) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
-    place_indexed(
-        cells,
-        num_cols,
-        minimum_rows,
-        PlacementPolicy::TableDocumentOrder,
-        &mut [],
-    )
+    place_indexed(cells, num_cols, minimum_rows, PlacementPolicy::TableDocumentOrder)
 }
 
 pub(crate) fn place_table_cells(
@@ -200,24 +197,371 @@ fn place_items(
     Vec<crate::entities::elements::table::TableHeaderRange>,
     usize,
 )> {
-    let (cells, mut groups) = super::grid::row_groups::ordered_groups(items)?;
-    let placed = place_indexed(&cells, columns, minimum_rows, policy, &mut groups)?;
-    let rows = placed.iter().map(|(_, c)| c.row + c.rowspan).max().unwrap_or(0);
-    let footer = groups.iter().find(|g| g.header.is_none()).map_or(rows, |g| g.start);
-    let headers = groups
-        .into_iter()
-        .filter_map(|g| {
-            g.header.map(|(level, repeat)| {
-                crate::entities::elements::table::TableHeaderRange {
-                    start: g.start,
-                    end: g.end,
-                    level,
-                    repeat,
+    let (cells, groups) = super::grid::row_groups::ordered_groups(items)?;
+    if columns == 0 {
+        return Err(vec![detached(plain(MessageKey::GridNeedsColumn))]);
+    }
+    let table = matches!(policy, PlacementPolicy::TableDocumentOrder);
+    let mut grid = GroupedGrid {
+        columns,
+        slots: Vec::new(),
+        header_rows: Vec::new(),
+    };
+    let mut placed: Vec<PlacedCell> = Vec::new();
+    let mut headers: Vec<crate::entities::elements::table::TableHeaderRange> = Vec::new();
+    let mut footer: Option<(usize, usize, Span)> = None;
+    let mut auto_index = 0usize;
+    let mut index = 0usize;
+    while index < cells.len() {
+        let group = groups.iter().find(|g| g.first == index);
+        let members = group.map_or(index..index + 1, |g| g.first..g.last);
+        let first_available_row =
+            if group.is_some() { grid.next_empty_row(auto_index) } else { 0 };
+        let mut local_auto = if group.is_some() {
+            first_available_row.checked_mul(columns).ok_or_else(too_large)?
+        } else {
+            auto_index
+        };
+        let mut range: Option<(usize, usize)> = None;
+        let mut had_auto_cells = false;
+        for cell in &cells[members.clone()] {
+            let (x, y, cs, rs, span) = cell_fields(cell, table);
+            let colspan = cs.unwrap_or(1).max(1);
+            let rowspan = rs.unwrap_or(1).max(1);
+            let fail = |message: Message| vec![SourceDiagnostic::error(span, message)];
+            let spanned = |mut diag: SourceDiagnostic| {
+                diag.span = span;
+                vec![diag]
+            };
+            had_auto_cells |= x.is_none() && y.is_none();
+            let resolved = grid
+                .resolve_position(
+                    (x, y, colspan, rowspan),
+                    !headers.is_empty(),
+                    footer.map(|(start, end, _)| (start, end)),
+                    &mut local_auto,
+                    first_available_row,
+                    group.is_some(),
+                )
+                .map_err(spanned)?;
+            if group.is_none() {
+                auto_index = local_auto;
+            }
+            let col = resolved % columns;
+            let row = resolved / columns;
+            if colspan > columns - col {
+                return Err(fail(plain(MessageKey::CellColspanExceeds))
+                    .into_iter()
+                    .map(|d| d.with_hint(plain(MessageKey::TryPlacingCellElsewhere)))
+                    .collect());
+            }
+            let largest = columns
+                .checked_mul(rowspan - 1)
+                .and_then(|offset| resolved.checked_add(offset))
+                .and_then(|last| last.checked_add(colspan - 1))
+                .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
+            if let Some(g) = group {
+                range = Some(
+                    grid.expand_group(
+                        range,
+                        g.header.is_some(),
+                        first_available_row,
+                        row,
+                        rowspan,
+                    )
+                    .map_err(spanned)?,
+                );
+            }
+            if largest >= grid.slots.len() {
+                let len = largest
+                    .checked_add(1)
+                    .and_then(|len| len.checked_next_multiple_of(columns))
+                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
+                grid.slots
+                    .try_reserve(len - grid.slots.len())
+                    .map_err(|_| fail(plain(MessageKey::CellPositionTooLarge)))?;
+                grid.slots.resize(len, false);
+            }
+            for r in 0..rowspan {
+                for c in 0..colspan {
+                    let slot = resolved + r * columns + c;
+                    if grid.slots[slot] {
+                        let diag = if r == 0 && c == 0 {
+                            SourceDiagnostic::error(
+                                span,
+                                at(MessageKey::SecondCellAtPosition, col, row),
+                            )
+                            .with_hint(plain(MessageKey::TrySpecifyingCellOrder))
+                        } else {
+                            SourceDiagnostic::error(
+                                span,
+                                at(MessageKey::CellSpansPlacedCell, col + c, row + r),
+                            )
+                            .with_hint(plain(MessageKey::TrySpecifyingOrderOrSpan))
+                        };
+                        return Err(vec![diag]);
+                    }
+                    grid.slots[slot] = true;
                 }
-            })
-        })
-        .collect();
-    Ok((placed.into_iter().map(|(_, cell)| cell).collect(), headers, footer))
+            }
+            placed.push(PlacedCell { body: cell.clone(), row, col, colspan, rowspan });
+        }
+        if let (Some(g), Some((start, end))) = (group, range) {
+            if had_auto_cells {
+                auto_index = end.checked_mul(columns).ok_or_else(too_large)?;
+            }
+            for row in start..end {
+                for col in 0..columns {
+                    let slot = row * columns + col;
+                    if !grid.slots[slot] {
+                        grid.slots[slot] = true;
+                        placed.push(PlacedCell {
+                            body: Content::Empty,
+                            row,
+                            col,
+                            colspan: 1,
+                            rowspan: 1,
+                        });
+                    }
+                }
+            }
+            match g.header {
+                Some((level, repeat)) => {
+                    if grid.header_rows.len() < end {
+                        grid.header_rows.resize(end, false);
+                    }
+                    grid.header_rows[start..end].fill(true);
+                    headers.push(crate::entities::elements::table::TableHeaderRange {
+                        start,
+                        end,
+                        level,
+                        repeat,
+                    });
+                }
+                None => footer = Some((start, end, g.span)),
+            }
+        }
+        index = members.end;
+    }
+    let rows = (grid.slots.len() / columns).max(if table { minimum_rows } else { 0 });
+    if let Some((_, end, span)) = footer {
+        if end != rows {
+            return Err(vec![SourceDiagnostic::error(
+                span,
+                plain(MessageKey::FooterMustEndAtLastRow),
+            )]);
+        }
+    }
+    if table {
+        grid.slots.resize(rows * columns, false);
+        for (slot, used) in grid.slots.iter().enumerate() {
+            if !used {
+                placed.push(PlacedCell {
+                    body: Content::Empty,
+                    row: slot / columns,
+                    col: slot % columns,
+                    colspan: 1,
+                    rowspan: 1,
+                });
+            }
+        }
+        placed.sort_by_key(|c| (c.row, c.col));
+    }
+    headers.sort_by_key(|h| h.start);
+    let footer = footer.map_or(rows, |(start, _, _)| start);
+    Ok((placed, headers, footer))
+}
+
+fn too_large() -> Vec<SourceDiagnostic> {
+    vec![detached(plain(MessageKey::CellPositionTooLarge))]
+}
+
+fn detached(message: Message) -> SourceDiagnostic {
+    SourceDiagnostic::error(Span::detached(), message)
+}
+
+/// Occupied positions of a grid whose row groups are resolved in document
+/// order, row-major with `columns` slots per row.
+struct GroupedGrid {
+    columns: usize,
+    slots: Vec<bool>,
+    header_rows: Vec<bool>,
+}
+
+impl GroupedGrid {
+    fn taken(&self, index: usize) -> bool {
+        self.slots.get(index).copied().unwrap_or(false)
+    }
+
+    fn is_header_row(&self, row: usize) -> bool {
+        self.header_rows.get(row).copied().unwrap_or(false)
+    }
+
+    fn row_has_cells(&self, row: usize) -> bool {
+        (0..self.columns).any(|col| self.taken(row * self.columns + col))
+    }
+
+    fn next_empty_row(&self, auto_index: usize) -> usize {
+        let mut row = auto_index.div_ceil(self.columns);
+        while (row + 1) * self.columns <= self.slots.len() && self.row_has_cells(row) {
+            row += 1;
+        }
+        row
+    }
+
+    fn next_available(
+        &self,
+        footer: Option<(usize, usize)>,
+        initial: usize,
+        skip_rows: bool,
+    ) -> Result<usize, SourceDiagnostic> {
+        let columns = self.columns;
+        let mut index = initial;
+        loop {
+            if self.taken(index) {
+                index = index
+                    .checked_add(if skip_rows { columns } else { 1 })
+                    .ok_or_else(|| detached(plain(MessageKey::CellPositionTooLarge)))?;
+            } else if self.is_header_row(index / columns) {
+                index = if skip_rows {
+                    index + columns
+                } else {
+                    (index + 1).next_multiple_of(columns)
+                };
+            } else if let Some((_, end)) = footer
+                .filter(|(start, end)| index >= start * columns && index < end * columns)
+            {
+                index = end * columns + if skip_rows { initial % columns } else { 0 };
+            } else {
+                return Ok(index);
+            }
+        }
+    }
+
+    fn check_conflicting_row(
+        &self,
+        has_headers: bool,
+        footer: Option<(usize, usize)>,
+        y: usize,
+        rowspan: usize,
+    ) -> Result<(), SourceDiagnostic> {
+        if has_headers {
+            if let Some(row) = (y..y + rowspan).find(|&row| self.is_header_row(row)) {
+                return Err(header_conflict_diag(Span::detached(), row));
+            }
+        }
+        if let Some((start, end)) =
+            footer.filter(|(start, end)| y < *end && y + rowspan > *start)
+        {
+            let row =
+                (y..y + rowspan).find(|row| (start..end).contains(row)).unwrap_or(y);
+            return Err(detached(Message::new(
+                MessageKey::CellConflictsWithFooter,
+                vec![MessageArg::Int(row as i64)],
+            ))
+            .with_hint(plain(MessageKey::TryReducingRowspanOrMovingFooter)));
+        }
+        Ok(())
+    }
+
+    fn resolve_position(
+        &self,
+        (x, y, colspan, rowspan): (Option<usize>, Option<usize>, usize, usize),
+        has_headers: bool,
+        footer: Option<(usize, usize)>,
+        auto_index: &mut usize,
+        first_available_row: usize,
+        in_group: bool,
+    ) -> Result<usize, SourceDiagnostic> {
+        let columns = self.columns;
+        let index = |x: usize, y: usize| {
+            y.checked_mul(columns)
+                .and_then(|row| row.checked_add(x))
+                .ok_or_else(|| detached(plain(MessageKey::CellPositionTooLarge)))
+        };
+        match (x, y) {
+            (None, None) => {
+                let resolved = self.next_available(footer, *auto_index, false)?;
+                *auto_index = if colspan == columns {
+                    resolved + colspan * rowspan
+                } else {
+                    resolved + colspan
+                };
+                Ok(resolved)
+            }
+            (Some(x), y) => {
+                if x >= columns {
+                    return Err(detached(Message::new(
+                        MessageKey::CellInvalidColumn,
+                        vec![MessageArg::Int(x as i64)],
+                    )));
+                }
+                match y {
+                    Some(y) => {
+                        if !in_group {
+                            self.check_conflicting_row(has_headers, footer, y, rowspan)?;
+                        }
+                        index(x, y)
+                    }
+                    None => {
+                        self.next_available(footer, index(x, first_available_row)?, true)
+                    }
+                }
+            }
+            (None, Some(y)) => {
+                if !in_group {
+                    self.check_conflicting_row(has_headers, footer, y, rowspan)?;
+                }
+                let first = index(0, y)?;
+                (first..first + columns).find(|&i| !self.taken(i)).ok_or_else(|| {
+                    detached(Message::new(
+                        MessageKey::CellRowFull,
+                        vec![MessageArg::Int(y as i64)],
+                    ))
+                    .with_hint(plain(MessageKey::TrySpecifyingCellOrder))
+                })
+            }
+        }
+    }
+
+    fn expand_group(
+        &self,
+        range: Option<(usize, usize)>,
+        header: bool,
+        first_available_row: usize,
+        y: usize,
+        rowspan: usize,
+    ) -> Result<(usize, usize), SourceDiagnostic> {
+        let (start, end) =
+            range.map_or((y, y + rowspan), |(s, e)| (s.min(y), e.max(y + rowspan)));
+        let expand_error = |row: usize| {
+            detached(Message::new(
+                if header {
+                    MessageKey::CellExpandsHeaderToNonEmptyRow
+                } else {
+                    MessageKey::CellExpandsFooterToNonEmptyRow
+                },
+                vec![MessageArg::Int(row as i64)],
+            ))
+            .with_hint(plain(MessageKey::TryMovingCellsToAvailableRows))
+        };
+        if start < first_available_row {
+            return Err(expand_error(first_available_row.saturating_sub(1)));
+        }
+        let new_rows: Vec<usize> = match range {
+            None => (start..end).collect(),
+            Some((s, e)) => (start..s).chain(e..end).collect(),
+        };
+        for row in new_rows {
+            if row * self.columns >= self.slots.len() {
+                break;
+            }
+            if self.row_has_cells(row) {
+                return Err(expand_error(row));
+            }
+        }
+        Ok((start, end))
+    }
 }
 
 fn place(
@@ -226,26 +570,14 @@ fn place(
     minimum_rows: usize,
     policy: PlacementPolicy,
 ) -> SourceResult<Vec<PlacedCell>> {
-    place_indexed(cells, num_cols, minimum_rows, policy, &mut [])
+    place_indexed(cells, num_cols, minimum_rows, policy)
         .map(|cells| cells.into_iter().map(|(_, cell)| cell).collect())
 }
 
-fn place_indexed(
-    cells: &[Content],
-    num_cols: usize,
-    minimum_rows: usize,
-    policy: PlacementPolicy,
-    groups: &mut [super::grid::row_groups::OrderedGroup],
-) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
-    if num_cols == 0 {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            plain(MessageKey::GridNeedsColumn),
-        )]);
-    }
-    let table = matches!(policy, PlacementPolicy::TableDocumentOrder);
-    let document_order = !matches!(policy, PlacementPolicy::GridExplicitFirst);
-    let fields = |c: &Content| match c {
+type CellFields = (Option<usize>, Option<usize>, Option<usize>, Option<usize>, Span);
+
+fn cell_fields(c: &Content, table: bool) -> CellFields {
+    match c {
         Content::TableCell(e) => {
             if table {
                 let (x, y, c, r) = e.placement();
@@ -380,55 +712,30 @@ fn place_indexed(
         | Content::CounterDisplayCallback(..)
         | Content::ContextBlock(..)
         | Content::Dynamic(..) => (None, None, None, None, Span::detached()),
-    };
-    let mut ordered = cells.iter().enumerate().collect::<Vec<_>>();
-    if !document_order {
-        ordered.sort_by_key(|(_, c)| {
-            let (x, y, _, _, _) = fields(c);
-            x.is_none() && y.is_none()
-        });
     }
+}
+
+fn place_indexed(
+    cells: &[Content],
+    num_cols: usize,
+    minimum_rows: usize,
+    policy: PlacementPolicy,
+) -> SourceResult<Vec<(Option<usize>, PlacedCell)>> {
+    if num_cols == 0 {
+        return Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            plain(MessageKey::GridNeedsColumn),
+        )]);
+    }
+    let table = matches!(policy, PlacementPolicy::TableDocumentOrder);
     let mut occupied: Vec<Vec<bool>> = Vec::new();
     let mut placed = Vec::new();
     let mut cursor = 0usize;
-    let mut group_cursor = None;
-    for (source_index, cell) in ordered {
-        if let Some(group) = groups.iter_mut().find(|g| g.first == source_index) {
-            let mut row = cursor.div_ceil(num_cols);
-            while row < occupied.len() && occupied[row].iter().any(|used| *used) {
-                row += 1;
-            }
-            group_cursor = Some((cursor, false));
-            group.start = usize::MAX;
-            group.end = 0;
-            cursor = row.checked_mul(num_cols).ok_or_else(|| {
-                vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    plain(MessageKey::CellPositionTooLarge),
-                )]
-            })?;
-        }
-        let group_index = groups
-            .iter()
-            .position(|g| g.first <= source_index && source_index < g.last);
-
-        let (x, y, cs, rs, span) = fields(cell);
+    for (source_index, cell) in cells.iter().enumerate() {
+        let (x, y, cs, rs, span) = cell_fields(cell, table);
         let colspan = cs.unwrap_or(1).max(1);
         let rowspan = rs.unwrap_or(1).max(1);
         let fail = |message: Message| vec![SourceDiagnostic::error(span, message)];
-        if group_index.is_none() {
-            if let Some(row) = y {
-                let end = row
-                    .checked_add(rowspan)
-                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-                if let Some(group) = groups
-                    .iter()
-                    .find(|g| g.last <= source_index && row < g.end && end > g.start)
-                {
-                    return Err(vec![header_conflict_diag(span, row.max(group.start))]);
-                }
-            }
-        }
         if x.is_some_and(|c| c >= num_cols) {
             return Err(fail(Message::new(
                 MessageKey::CellInvalidColumn,
@@ -446,40 +753,22 @@ fn place_indexed(
         }
         let (row, col) = match (x, y) {
             (Some(c), Some(r)) => (r, c),
-            (Some(c), None) => (
-                if let Some(index) = group_index {
-                    let start = if groups[index].start == usize::MAX {
-                        cursor / num_cols
-                    } else {
-                        groups[index].start
-                    };
-                    start
-                        + find_next_free_row(&occupied[start.min(occupied.len())..], c, 1)
-                } else {
-                    find_next_free_row(&occupied, c, if table { 1 } else { colspan })
-                },
-                c,
-            ),
+            (Some(c), None) => {
+                (find_next_free_row(&occupied, c, if table { 1 } else { colspan }), c)
+            }
             (None, Some(r)) => {
-                let c = if table {
-                    (0..num_cols).find(|&c| r >= occupied.len() || !occupied[r][c])
-                } else {
-                    Some(0)
-                };
-                let c = if table {
-                    c.ok_or_else(|| {
-                        vec![SourceDiagnostic::error(
-                            span,
-                            Message::new(
-                                MessageKey::CellRowFull,
-                                vec![MessageArg::Int(r as i64)],
-                            ),
-                        )
-                        .with_hint(plain(MessageKey::TrySpecifyingCellOrder))]
-                    })?
-                } else {
-                    c.unwrap_or(0)
-                };
+                let c = (0..num_cols)
+                    .find(|&c| r >= occupied.len() || !occupied[r][c])
+                    .ok_or_else(|| {
+                    vec![SourceDiagnostic::error(
+                        span,
+                        Message::new(
+                            MessageKey::CellRowFull,
+                            vec![MessageArg::Int(r as i64)],
+                        ),
+                    )
+                    .with_hint(plain(MessageKey::TrySpecifyingCellOrder))]
+                })?;
                 if c + colspan > num_cols {
                     return Err(badspan());
                 }
@@ -525,21 +814,6 @@ fn place_indexed(
             .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
         end.checked_mul(num_cols)
             .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-        if let Some(index) = group_index {
-            groups[index].start = groups[index].start.min(row);
-            groups[index].end = groups[index].end.max(end);
-            if x.is_none() && y.is_none() {
-                if let Some((_, automatic)) = &mut group_cursor {
-                    *automatic = true;
-                }
-            }
-        } else if let Some(group) = groups
-            .iter()
-            .find(|g| g.last <= source_index && row < g.end && end > g.start)
-        {
-            return Err(vec![header_conflict_diag(span, row.max(group.start))]);
-        }
-
         occupied
             .try_reserve(end.saturating_sub(occupied.len()))
             .map_err(|_| fail(plain(MessageKey::CellPositionTooLarge)))?;
@@ -584,49 +858,6 @@ fn place_indexed(
                     })
                 })
                 .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-        }
-        if let Some(index) = group_index.filter(|&i| groups[i].last == source_index + 1) {
-            let group = &groups[index];
-            if placed.iter().any(|(source, p)| {
-                source.is_some_and(|source| {
-                    (source < group.first || source >= group.last)
-                        && p.row < group.end
-                        && p.row + p.rowspan > group.start
-                })
-            }) {
-                return Err(fail(plain(MessageKey::HeaderRowsConflictEarlierCell)));
-            }
-            if groups[..index].iter().any(|g| g.end > group.start) {
-                return Err(fail(plain(MessageKey::HeaderGroupsOverlap)));
-            }
-            for (row_offset, slots) in
-                occupied[group.start..group.end].iter_mut().enumerate()
-            {
-                for (col, used) in slots.iter_mut().enumerate() {
-                    if !*used {
-                        placed.push((
-                            None,
-                            PlacedCell {
-                                body: Content::Empty,
-                                row: group.start + row_offset,
-                                col,
-                                colspan: 1,
-                                rowspan: 1,
-                            },
-                        ));
-                        *used = true;
-                    }
-                }
-            }
-            let (outer, automatic) = group_cursor.take().unwrap();
-            cursor = if automatic {
-                group
-                    .end
-                    .checked_mul(num_cols)
-                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?
-            } else {
-                outer
-            };
         }
     }
     if table {
@@ -1080,7 +1311,7 @@ mod v16_d_boundaries {
         );
         for (wrong, policy) in [
             (wrong_grid, PlacementPolicy::TableDocumentOrder),
-            (wrong_table, PlacementPolicy::GridExplicitFirst),
+            (wrong_table, PlacementPolicy::GridDocumentOrder),
         ] {
             let placed = place(&[wrong, Content::text("next")], 2, 0, policy).unwrap();
             assert_eq!(
@@ -1092,12 +1323,11 @@ mod v16_d_boundaries {
         }
     }
     #[test]
-    fn v16_d_policies_keep_document_order_conflict_and_explicit_first_distinct() {
-        let grid_result =
+    fn grid_and_table_cells_resolve_in_document_order() {
+        let grid_errors =
             place_cells(&[Content::text("auto"), grid(Some(0), Some(0), None)], 2)
-                .unwrap();
-        assert_eq!(grid_result[0].body.plain_text(), "grid");
-        assert_eq!((grid_result[1].row, grid_result[1].col), (0, 1));
+                .unwrap_err();
+        assert_eq!(grid_errors[0].described().as_str(), "SecondCellAtPosition(0, 0)");
         let explicit =
             Content::table_cell(Content::text("table"), Some(0), Some(0), None, None);
         let errors =
@@ -1136,11 +1366,11 @@ mod physical_page_placement_routes {
     use std::sync::Arc;
 
     #[test]
-    fn physical_page_grid_placement_routes_follow_explicit_first_source_indices() {
+    fn physical_page_grid_placement_routes_follow_document_order_source_indices() {
         let explicit = Content::GridCell(Arc::new(GridCellElem {
             body: Content::text("explicit"),
             x: Some(0),
-            y: Some(0),
+            y: Some(1),
             colspan: None,
             rowspan: None,
             stroke: None,
@@ -1155,21 +1385,21 @@ mod physical_page_placement_routes {
         let placed = place_cells_indexed(&cells, 2).unwrap();
         assert_eq!(
             placed.iter().map(|(index, _)| *index).collect::<Vec<_>>(),
-            vec![Some(1), Some(0), Some(2)]
+            vec![Some(0), Some(1), Some(2)]
         );
         assert_eq!(
             placed
                 .iter()
                 .map(|(_, cell)| (cell.row, cell.col))
                 .collect::<Vec<_>>(),
-            vec![(0, 0), (0, 1), (1, 0)]
+            vec![(0, 0), (1, 0), (0, 1)]
         );
         assert_eq!(
             placed
                 .iter()
                 .map(|(_, cell)| cell.body.plain_text())
                 .collect::<Vec<_>>(),
-            vec!["explicit", "first source", "last source"]
+            vec!["first source", "explicit", "last source"]
         );
     }
 
@@ -1178,8 +1408,7 @@ mod physical_page_placement_routes {
         let cells =
             [Content::table_cell(Content::text("source"), Some(1), Some(1), None, None)];
         let placed =
-            place_indexed(&cells, 2, 2, PlacementPolicy::TableDocumentOrder, &mut [])
-                .unwrap();
+            place_indexed(&cells, 2, 2, PlacementPolicy::TableDocumentOrder).unwrap();
         assert_eq!(placed.len(), 4);
         assert_eq!(
             placed.iter().map(|(index, _)| *index).collect::<Vec<_>>(),
@@ -1267,5 +1496,124 @@ mod ordered_header_tests {
             let cell = cells.iter().find(|c| c.body.plain_text() == text).unwrap();
             assert_eq!((cell.row, cell.col), (row, col));
         }
+    }
+
+    fn cell(text: &str, x: Option<usize>, y: Option<usize>) -> Content {
+        Content::GridCell(std::sync::Arc::new(
+            crate::entities::elements::grid_cell::GridCellElem {
+                body: Content::text(text),
+                x,
+                y,
+                colspan: None,
+                rowspan: None,
+                stroke: None,
+                side_strokes: None,
+                fill: None,
+                align: None,
+                inset: None,
+                breakable: None,
+            },
+        ))
+    }
+    fn at(cells: &[PlacedCell], text: &str) -> (usize, usize) {
+        let cell = cells.iter().find(|c| c.body.plain_text() == text).unwrap();
+        (cell.col, cell.row)
+    }
+    #[test]
+    fn layout_feature_parity_unordered_headers_are_sorted_by_row() {
+        let mut items = vec![
+            Content::grid_header(cell("y", Some(0), Some(4)), true),
+            Content::grid_header(Content::text("x"), true),
+        ];
+        items.extend(["a", "b", "c", "d"].map(Content::text));
+        let (cells, headers, footer) = place_grid_items(&items, 1).unwrap();
+        assert_eq!(
+            headers.iter().map(|h| (h.start, h.end)).collect::<Vec<_>>(),
+            vec![(0, 1), (4, 5)]
+        );
+        assert_eq!(at(&cells, "d"), (0, 5));
+        assert_eq!(footer, 6);
+    }
+    #[test]
+    fn layout_feature_parity_cells_may_follow_the_footer() {
+        let items = [
+            Content::grid_footer(cell("b", None, Some(2)), true),
+            cell("a", None, Some(0)),
+            cell("c", None, Some(1)),
+        ];
+        let (cells, _, footer) = place_grid_items(&items, 1).unwrap();
+        assert_eq!(footer, 2);
+        assert_eq!(at(&cells, "c"), (0, 1));
+    }
+    fn spanned(
+        text: &str,
+        x: Option<usize>,
+        y: Option<usize>,
+        rowspan: usize,
+    ) -> Content {
+        let Content::GridCell(mut elem) = cell(text, x, y) else { unreachable!() };
+        std::sync::Arc::make_mut(&mut elem).rowspan = Some(rowspan);
+        Content::GridCell(elem)
+    }
+    fn no_expand_prefix() -> Vec<Content> {
+        vec![
+            Content::text("a"),
+            Content::Empty,
+            Content::text("b"),
+            Content::Empty,
+            spanned("b", Some(1), Some(3), 4),
+            spanned("a", None, Some(2), 2),
+            Content::grid_footer(Content::Empty, true),
+        ]
+    }
+    #[test]
+    fn layout_feature_parity_empty_footer_does_not_expand_to_a_row_positioned_cell() {
+        let mut items = no_expand_prefix();
+        items.push(spanned("d", None, Some(6), 2));
+        let errors = place_grid_items(&items, 2).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellConflictsWithFooter(7)");
+        let errors = place_grid_cells(&items, 2).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellConflictsWithFooter(7)");
+    }
+    #[test]
+    fn layout_feature_parity_empty_footer_does_not_expand_to_a_positioned_cell() {
+        let mut items = no_expand_prefix();
+        items.push(cell("d", Some(1), Some(7)));
+        let errors = place_grid_items(&items, 2).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellConflictsWithFooter(7)");
+        let errors = place_grid_cells(&items, 2).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellConflictsWithFooter(7)");
+    }
+    #[test]
+    fn layout_feature_parity_footer_must_still_end_the_grid() {
+        let items = [
+            Content::grid_footer(cell("b", None, Some(0)), true),
+            cell("a", None, Some(2)),
+        ];
+        let errors = place_grid_items(&items, 1).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "FooterMustEndAtLastRow");
+        let items = [
+            Content::grid_footer(cell("f", None, Some(1)), true),
+            cell("a", None, Some(1)),
+        ];
+        let errors = place_grid_items(&items, 1).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellConflictsWithFooter(1)");
+    }
+    #[test]
+    fn layout_feature_parity_header_cannot_expand_to_occupied_rows() {
+        let items =
+            [Content::text("a"), Content::grid_header(cell("h", None, Some(0)), true)];
+        let errors = place_grid_items(&items, 2).unwrap_err();
+        assert_eq!(errors[0].described().as_str(), "CellExpandsHeaderToNonEmptyRow(0)");
+    }
+    #[test]
+    fn layout_feature_parity_row_positioned_grid_cell_takes_first_free_column() {
+        let placed = place_cells(
+            &[Content::text("A"), cell("B", None, Some(1)), cell("D", None, Some(1))],
+            3,
+        )
+        .unwrap();
+        assert_eq!(at(&placed, "B"), (0, 1));
+        assert_eq!(at(&placed, "D"), (1, 1));
     }
 }

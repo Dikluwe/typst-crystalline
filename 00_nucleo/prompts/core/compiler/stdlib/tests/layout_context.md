@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/layout_context
-Hash do Código: 9ae6d2aa
+Hash do Código: 0b21054c
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/layout_context.rs`
@@ -56,3 +56,13 @@ of the new representation.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** `measure` now accepts `width` and `height` (`lab/typst-original/crates/typst-library/src/layout/measure.rs:62-75`).
+
+**Decided behavior.** `p222_extract_measure_body_named_arg_rejeita` (`01_core/src/compiler/stdlib/tests/layout_context.rs:247`) asserts that `width` and `height` are accepted and that an unknown name such as `depth` is still rejected.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

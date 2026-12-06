@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_context.md
-//! @prompt-hash e98078c6
+//! @prompt-hash 659f51b2
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -245,12 +245,14 @@ fn p222_extract_measure_body_extra_positional_rejeita() {
 
 #[test]
 fn p222_extract_measure_body_named_arg_rejeita() {
-    // Opção β graded: width override scope-out per ADR-0054.
     use crate::entities::layout_types::Length;
     let mut args = p(vec![Value::Content(Content::text("a"))]);
     args.named.insert("width".into(), Value::Length(Length::pt(50.0)));
+    args.named.insert("height".into(), Value::Auto);
+    assert!(extract_measure_body(&args).is_ok(), "width and height give the area");
+    args.named.insert("depth".into(), Value::Length(Length::pt(50.0)));
     let body = extract_measure_body(&args);
-    assert!(body.is_err(), "named arg width deve falhar (scope-out graded)");
+    assert!(body.is_err(), "other named arguments are rejected");
 }
 
 #[test]

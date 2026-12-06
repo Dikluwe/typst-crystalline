@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading.md
-//! @prompt-hash 62c3323e
+//! @prompt-hash 3dacb329
 //! @layer L1
 //! @updated 2026-06-21
 //!
@@ -1640,11 +1640,13 @@ mod tests {
     fn xml_nodes() {
         let v = decode_xml(b"<r><c>t</c></r>").unwrap();
         let inner_c = dict_of(vec![
+            ("namespace", Value::None),
             ("tag", Value::Str("c".into())),
             ("attrs", Value::Dict(new_dict())),
             ("children", Value::Array(vec![Value::Str("t".into())])),
         ]);
         let root = dict_of(vec![
+            ("namespace", Value::None),
             ("tag", Value::Str("r".into())),
             ("attrs", Value::Dict(new_dict())),
             ("children", Value::Array(vec![inner_c])),

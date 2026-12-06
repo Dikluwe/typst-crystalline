@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash ace02219
+//! @prompt-hash 36a0bbda
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -307,6 +307,9 @@ message_keys! {
     SymbolNotCallable,
     ExpectedTopBottomFound,
     UnknownImageFormat,
+    ZeroSizedImage,
+    PixelDataMismatch,
+    PixelDimensionsTooLarge,
     ImageFormatMismatch,
     PdfImagesUnsupported,
     TilingTextFillUnsupported,
@@ -584,6 +587,11 @@ message_keys! {
     TagOccurredAt,
     CellConflictsWithHeader,
     TryMovingCellOrHeader,
+    CellConflictsWithFooter,
+    TryReducingRowspanOrMovingFooter,
+    CellExpandsHeaderToNonEmptyRow,
+    CellExpandsFooterToNonEmptyRow,
+    TryMovingCellsToAvailableRows,
     CellPositionTooLarge,
     CellInvalidColumn,
     CellColspanExceeds,
@@ -593,9 +601,6 @@ message_keys! {
     SecondCellAtPosition,
     CellSpansPlacedCell,
     TrySpecifyingOrderOrSpan,
-    HeaderRowsConflictEarlierCell,
-    HeaderGroupsOverlap,
-    HeaderAfterFooter,
     HeaderLevelNotPositive,
     GridNeedsColumn,
     HLineInvalidRow,

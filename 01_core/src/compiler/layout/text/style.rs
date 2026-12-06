@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash 6709dd22
+//! @prompt-hash 834e0c6a
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -27,10 +27,15 @@ pub(super) fn script_request<M: FontMetrics, S: ImageSizer>(
     layouter: &Layouter<M, S>,
 ) -> TextStyle {
     let mut style = resolve_parts(&layouter.chain, &layouter.style, false);
-    if layouter.superscript_source_break {
+    if layouter.superscript_source_break || synthesized_scripts(&layouter.chain) {
         style.superscript_native = Some(false);
     }
     style
+}
+
+/// `super(typographic: false)` always synthesizes the script.
+fn synthesized_scripts(chain: &crate::entities::style_chain::StyleChain) -> bool {
+    chain.custom("super.typographic") == Some(&Value::Bool(false))
 }
 
 pub(super) fn for_text<M: FontMetrics, S: ImageSizer>(
@@ -42,7 +47,12 @@ pub(super) fn for_text<M: FontMetrics, S: ImageSizer>(
     if style.superscript && !style.subscript {
         let outer = style.size;
         let (size, x, y, native) =
-            layouter.metrics.text_superscript_metrics(text, outer, &style);
+            match layouter.metrics.text_superscript_metrics(text, outer, &style) {
+                (_, _, _, true) if synthesized_scripts(&layouter.chain) => {
+                    (outer * 0.6, Pt(0.0), outer * -0.5, false)
+                }
+                metrics => metrics,
+            };
         style.size = if native {
             size
         } else {
@@ -502,3 +512,19 @@ mod v16_d_tests {
 
 #[cfg(test)]
 mod font_fallback_tests;
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+    use crate::entities::style_chain::StyleChain;
+
+    #[test]
+    fn non_typographic_superscripts_are_synthesized() {
+        let chain = StyleChain::default_chain();
+        assert!(!synthesized_scripts(&chain));
+        let off = chain.push_custom("super.typographic", Value::Bool(false));
+        assert!(synthesized_scripts(&off));
+        let on = chain.push_custom("super.typographic", Value::Bool(true));
+        assert!(!synthesized_scripts(&on));
+    }
+}

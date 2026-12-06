@@ -252,6 +252,9 @@
     "SymbolNotCallable": "symbol {0} is not callable",
     "ExpectedTopBottomFound": "expected `top` or `bottom`, found {0}",
     "UnknownImageFormat": "unknown image format",
+    "ZeroSizedImage": "zero-sized images are not allowed",
+    "PixelDataMismatch": "pixel dimensions and pixel data do not match",
+    "PixelDimensionsTooLarge": "pixel dimensions are too large",
     "ImageFormatMismatch": "failed to decode image (format does not match file extension)",
     "PdfImagesUnsupported": "PDF images are not supported yet",
     "TilingTextFillUnsupported": "a tiling is not supported as a text fill",
@@ -529,6 +532,11 @@
     "TagOccurredAt": "occurred in tag at index {0} (`\"{1}\"`)",
     "CellConflictsWithHeader": "cell would conflict with header also spanning row {0}",
     "TryMovingCellOrHeader": "try moving the cell or the header",
+    "CellConflictsWithFooter": "cell would conflict with footer also spanning row {0}",
+    "TryReducingRowspanOrMovingFooter": "try reducing the cell's rowspan or moving the footer",
+    "CellExpandsHeaderToNonEmptyRow": "cell would cause header to expand to non-empty row {0}",
+    "CellExpandsFooterToNonEmptyRow": "cell would cause footer to expand to non-empty row {0}",
+    "TryMovingCellsToAvailableRows": "try moving its cells to available rows",
     "CellPositionTooLarge": "cell position too large",
     "CellInvalidColumn": "cell could not be placed at invalid column {0}",
     "CellColspanExceeds": "cell's colspan would cause it to exceed the available column(s)",
@@ -538,9 +546,6 @@
     "SecondCellAtPosition": "attempted to place a second cell at column {0}, row {1}",
     "CellSpansPlacedCell": "cell would span a previously placed cell at column {0}, row {1}",
     "TrySpecifyingOrderOrSpan": "try specifying your cells in a different order or reducing the cell's rowspan or colspan",
-    "HeaderRowsConflictEarlierCell": "header rows would conflict with an earlier cell",
-    "HeaderGroupsOverlap": "header row groups must be ordered and nonoverlapping",
-    "HeaderAfterFooter": "table header cannot follow footer",
     "HeaderLevelNotPositive": "header level must be positive",
     "GridNeedsColumn": "grid must have at least one column",
     "HLineInvalidRow": "cannot place horizontal line at invalid row {0}",
@@ -1139,6 +1144,9 @@
     "SymbolNotCallable": 1,
     "ExpectedTopBottomFound": 1,
     "UnknownImageFormat": 0,
+    "ZeroSizedImage": 0,
+    "PixelDataMismatch": 0,
+    "PixelDimensionsTooLarge": 0,
     "ImageFormatMismatch": 0,
     "PdfImagesUnsupported": 0,
     "TilingTextFillUnsupported": 0,
@@ -1416,6 +1424,11 @@
     "TagOccurredAt": 2,
     "CellConflictsWithHeader": 1,
     "TryMovingCellOrHeader": 0,
+    "CellConflictsWithFooter": 1,
+    "TryReducingRowspanOrMovingFooter": 0,
+    "CellExpandsHeaderToNonEmptyRow": 1,
+    "CellExpandsFooterToNonEmptyRow": 1,
+    "TryMovingCellsToAvailableRows": 0,
     "CellPositionTooLarge": 0,
     "CellInvalidColumn": 1,
     "CellColspanExceeds": 0,
@@ -1425,9 +1438,6 @@
     "SecondCellAtPosition": 2,
     "CellSpansPlacedCell": 2,
     "TrySpecifyingOrderOrSpan": 0,
-    "HeaderRowsConflictEarlierCell": 0,
-    "HeaderGroupsOverlap": 0,
-    "HeaderAfterFooter": 0,
     "HeaderLevelNotPositive": 0,
     "GridNeedsColumn": 0,
     "HLineInvalidRow": 1,
@@ -2141,18 +2151,6 @@
     "InternalPdfStandardsConflict": {
       "kind": "crystalline-only",
       "reason": "an internal invariant that no valid document reaches."
-    },
-    "HeaderRowsConflictEarlierCell": {
-      "kind": "crystalline-only",
-      "reason": "the ordered header form is a crystalline interface."
-    },
-    "HeaderGroupsOverlap": {
-      "kind": "crystalline-only",
-      "reason": "the ordered header form is a crystalline interface."
-    },
-    "HeaderAfterFooter": {
-      "kind": "crystalline-only",
-      "reason": "the ordered header form is a crystalline interface."
     },
     "HeaderLevelNotPositive": {
       "kind": "crystalline-only",

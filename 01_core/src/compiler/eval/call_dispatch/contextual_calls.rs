@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md
-//! @prompt-hash 7db4170b
+//! @prompt-hash fa6fe27a
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -50,11 +50,22 @@ pub(super) fn try_contextual_call(
                 }
                 let args = eval_args(call.args(), scopes, ctx, engine)?;
                 let body = extract_measure_body(&args)?;
+                let font_size = engine.styles.size();
+                let axis = |name: &str| match args.named.get(name) {
+                    None | Some(Value::Auto) => Ok(None),
+                    Some(Value::Length(length)) => Ok(Some(length.resolve_pt(font_size))),
+                    Some(other) => {
+                        Err(found_diags(args.span, &["length", "auto"], other))
+                    }
+                };
+                let (width, height) = (axis("width")?, axis("height")?);
                 let (width_pt, height_pt, baseline_pt) =
-                    crate::compiler::layout::measure_content_real_with_baseline(
+                    crate::compiler::layout::measure_content_in_area(
                         &body,
                         engine.styles,
                         engine.font_metrics,
+                        width,
+                        height,
                     );
                 let mut dict: IndexMap<EcoString, Value, FxBuildHasher> =
                     IndexMap::default();

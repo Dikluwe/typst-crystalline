@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash a4436434
+//! @prompt-hash e10a0b34
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -836,6 +836,18 @@ pub(in crate::compiler) fn measure_content_real_with_baseline(
     chain: &StyleChain,
     metrics: &dyn FontMetrics,
 ) -> (f64, f64, f64) {
+    measure_content_in_area(content, chain, metrics, None, None)
+}
+
+/// `measure()` within the given available width and height; `None` is
+/// unbounded.
+pub(in crate::compiler) fn measure_content_in_area(
+    content: &Content,
+    chain: &StyleChain,
+    metrics: &dyn FontMetrics,
+    width: Option<f64>,
+    height: Option<f64>,
+) -> (f64, f64, f64) {
     use comemo::Track;
 
     let font_size = chain.size();
@@ -855,10 +867,10 @@ pub(in crate::compiler) fn measure_content_real_with_baseline(
         content,
         sub_frame::SubLayoutRegion {
             origin_x: 0.0,
-            width: f64::INFINITY,
-            height: None,
+            width: width.unwrap_or(f64::INFINITY),
+            height,
             align_rtl: false,
-            unconstrained_height: true,
+            unconstrained_height: height.is_none(),
         },
     );
 
@@ -895,7 +907,8 @@ pub(in crate::compiler) fn measure_content_real_with_baseline(
         let descent = text_descent.max(inline_descent);
         (ascent + descent, ascent)
     } else if !text.is_empty() && !outlined(content) {
-        (text_ascent + text_descent, text_ascent)
+        let lines = baseline_span(&items);
+        (text_ascent + lines + text_descent, text_ascent)
     } else if height > 0.0 {
         (height, height)
     } else {
@@ -903,6 +916,34 @@ pub(in crate::compiler) fn measure_content_real_with_baseline(
     };
 
     (width, height, baseline)
+}
+
+/// Distance between the first and the last text baseline of a measured frame.
+fn baseline_span(items: &[FrameItem]) -> f64 {
+    fn visit(items: &[FrameItem], range: &mut Option<(f64, f64)>) {
+        for item in items {
+            match item {
+                FrameItem::Text { pos, .. }
+                | FrameItem::TextShaped { pos, .. }
+                | FrameItem::Glyph { pos, .. } => {
+                    let (low, high) = range.get_or_insert((pos.y.0, pos.y.0));
+                    *low = low.min(pos.y.0);
+                    *high = high.max(pos.y.0);
+                }
+                FrameItem::Link { items, .. }
+                | FrameItem::Semantic { items, .. }
+                | FrameItem::TextReplacement { items, .. } => visit(items, range),
+                FrameItem::Group { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Image { .. }
+                | FrameItem::Shape { .. } => {}
+            }
+        }
+    }
+    let mut range = None;
+    visit(items, &mut range);
+    range.map_or(0.0, |(low, high)| high - low)
 }
 
 #[cfg(test)]
@@ -1375,5 +1416,37 @@ mod issue_8780_tests {
                 assert!(l.regions.cell.is_none());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    #[test]
+    fn a_bounded_width_wraps_and_measures_every_line() {
+        let chain = StyleChain::default_chain();
+        let body = Content::text("alpha beta gamma delta epsilon zeta eta theta");
+        let (wide, one_line, _) =
+            measure_content_in_area(&body, &chain, &FixedMetrics, None, None);
+        let (narrow, lines, baseline) =
+            measure_content_in_area(&body, &chain, &FixedMetrics, Some(100.0), None);
+        assert!(narrow <= 100.0 + 1e-6 && narrow < wide, "narrow={narrow} wide={wide}");
+        assert!(lines > 2.0 * one_line, "lines={lines} one={one_line}");
+        assert!(baseline < lines);
+    }
+
+    #[test]
+    fn baseline_span_spans_first_to_last_text_baseline() {
+        use crate::entities::layout_types::{Point, Pt, TextStyle};
+        let text = |y: f64| FrameItem::Text {
+            pos: Point { x: Pt(0.0), y: Pt(y) },
+            text: "x".into(),
+            style: TextStyle::default(),
+            bidi: None,
+        };
+        assert_eq!(baseline_span(&[text(8.0), text(30.0), text(19.0)]), 22.0);
+        assert_eq!(baseline_span(&[]), 0.0);
     }
 }

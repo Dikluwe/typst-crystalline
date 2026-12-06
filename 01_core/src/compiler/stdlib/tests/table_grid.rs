@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/table_grid.md
-//! @prompt-hash c7afd096
+//! @prompt-hash 2fd3e9c5
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -115,10 +115,15 @@ fn p822_native_grid_footer_fora_do_fim_rejeita() {
         test_file_id(),
     )
     .unwrap();
-    // Footer seguido de célula do corpo → erro (vanilla: exit 1).
+    // Cells may follow the footer; placement rejects a footer that does not
+    // end the grid (vanilla resolve.rs:1889).
     let args = p(vec![ftr, Value::Content(Content::text("body"))]);
     let r = native_grid(&mut ctx, &args, &null_world(), test_file_id());
-    let err = r.expect_err("footer fora do fim deve falhar");
+    let Ok(Value::Content(Content::Grid(grid))) = r else {
+        panic!("a cell after the footer is accepted by the constructor")
+    };
+    let err = crate::compiler::layout::grid_placement::place_grid_items(&grid.cells, 1)
+        .expect_err("footer fora do fim deve falhar");
     assert_eq!(
         crate::entities::source_result::described(&err[0]),
         "FooterMustEndAtLastRow",

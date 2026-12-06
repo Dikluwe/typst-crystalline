@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: d8428227
+Hash do Código: f33e02fa
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -115,3 +115,13 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `grid` reports `ExpectedFound`, `UnexpectedNamedArgument`, `NumberMustBePositive`, `TableHlineAsGridLine`, `TableVlineAsGridLine`, `TableHeaderAsGridHeader`, `TableFooterAsGridFooter`, `MoreThanOneFooter`, `FooterMustEndAtLastRow` and the Crystalline-only `OrderedHeadersWithLines` as keyed messages. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla reports "footer must end at the last row" only after cell placement (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1889`), so a cell written after the footer can still be placed above it. `native_grid` failed eagerly on any item after the footer.
+
+**Decided behavior.** `native_grid` records the span of the first item after the footer (`01_core/src/compiler/stdlib/layout/grid.rs:542`) and fails with `FooterMustEndAtLastRow` only on the path with lines (`grid.rs:676`), which has no placement-time check; without lines the placement owner decides.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

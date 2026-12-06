@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash e11670ce
+//! @prompt-hash fe6ce5c5
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -75,7 +75,9 @@ pub use crate::compiler::layout::metrics::{
 };
 mod measurement;
 mod realized;
+pub(in crate::compiler) use measurement::measure_content_in_area;
 pub use measurement::measure_content_real;
+#[cfg(test)]
 pub(in crate::compiler) use measurement::measure_content_real_with_baseline;
 mod par_line_callbacks;
 pub use par_line_callbacks::{

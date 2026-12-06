@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/contextual_calls
-Hash do Código: f34ea047
+Hash do Código: 17e24e77
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -73,3 +73,13 @@ commit/merge/release or global-objective closure claim.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla `measure` accepts `width` and `height` as `auto` or a length (`lab/typst-original/crates/typst-library/src/layout/measure.rs:62-75`). The contextual call measured only unbounded.
+
+**Decided behavior.** The `measure` call reads `width` and `height`: `auto` or `none` is unbounded, a length is resolved against the current text size, and any other value is a type error. It calls `measure_content_in_area` (`01_core/src/compiler/eval/call_dispatch/contextual_calls.rs:61`).
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

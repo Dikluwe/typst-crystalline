@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/table_grid
-Hash do Código: 7dcfb52f
+Hash do Código: 77db8d45
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/table_grid.rs`
@@ -94,3 +94,13 @@ Batch `batch5`: the grid footer test asserts the `FooterMustEndAtLastRow` key. A
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla checks the footer position after placement (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1889`).
+
+**Decided behavior.** `p822_native_grid_footer_fora_do_fim_rejeita` (`01_core/src/compiler/stdlib/tests/table_grid.rs:109`) asserts that `native_grid` accepts a cell after the footer and that placement then fails with `FooterMustEndAtLastRow`.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

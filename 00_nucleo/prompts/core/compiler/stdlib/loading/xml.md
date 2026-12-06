@@ -1,5 +1,5 @@
 # L0 — stdlib/loading/xml
-Hash do Código: f8a2946a
+Hash do Código: a1fba575
 
 ## Ownership and evidence
 
@@ -19,3 +19,13 @@ Preserve language results and existing diagnostics. Build and pass the L1 suite 
 ## Diagnostic catalog migration (ADR-0133)
 
 The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla element dictionaries start with `namespace`, the element's namespace URI or `none` (`lab/typst-original/crates/typst-library/src/loading/xml.rs:85`, `:93`). Crystalline omitted the field, so `xml-namespaces` failed.
+
+**Decided behavior.** Each element dictionary inserts `namespace` first (`01_core/src/compiler/stdlib/loading/xml.rs:30`), as a string or `none`.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

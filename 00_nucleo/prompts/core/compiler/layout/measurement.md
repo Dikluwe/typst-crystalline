@@ -1,5 +1,5 @@
 # L0 — measurement
-Hash do Código: 6aecf05c
+Hash do Código: f2f775c0
 
 
 
@@ -388,3 +388,13 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla `measure` takes named `width` and `height`; `auto` means unbounded (`lab/typst-original/crates/typst-library/src/layout/measure.rs:49-75`). Crystalline measured only in an unbounded area, and the text height of multi-line content counted one line (`measure-given-area`, `box-inset-ratio`).
+
+**Decided behavior.** `measure_content_in_area` (`01_core/src/compiler/layout/measurement.rs:844`) lays the content out in a sub-region of the given width and height; an absent axis is unbounded. The unbounded measure delegates to it. The text height adds `baseline_span` (`measurement.rs:922`), the distance between the first and last text baseline, between ascent and descent.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

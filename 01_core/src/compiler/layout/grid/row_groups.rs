@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_groups.md
-//! @prompt-hash c54dc87d
+//! @prompt-hash 59d9b0a4
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -894,14 +894,13 @@ pub(in crate::compiler::layout) fn table_groups(
         })
 }
 
-/// Boundaries in the normalized input stream, filled with actual row bounds by
-/// the placement owner. None header metadata denotes the unique footer.
+/// Boundaries in the normalized input stream; the placement owner resolves
+/// their rows. None header metadata denotes the unique footer.
 pub(in crate::compiler) struct OrderedGroup {
     pub(in crate::compiler) first: usize,
     pub(in crate::compiler) last: usize,
     pub(in crate::compiler) header: Option<(u32, bool)>,
-    pub(in crate::compiler) start: usize,
-    pub(in crate::compiler) end: usize,
+    pub(in crate::compiler) span: crate::entities::span::Span,
 }
 
 pub(in crate::compiler) fn ordered_groups(
@@ -925,7 +924,8 @@ pub(in crate::compiler) fn ordered_groups(
                     &mut groups,
                     Some((header.level, header.repeat)),
                     &header.body,
-                    footer_seen,
+                    false,
+                    item.source_span(),
                 )
                 .map_err(fail)?;
             }
@@ -935,18 +935,33 @@ pub(in crate::compiler) fn ordered_groups(
                     &mut groups,
                     Some((header.level, header.repeat)),
                     &header.body,
-                    footer_seen,
+                    false,
+                    item.source_span(),
                 )
                 .map_err(fail)?;
             }
             Content::TableFooter(footer) => {
-                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen)
-                    .map_err(fail)?;
+                push_group(
+                    &mut cells,
+                    &mut groups,
+                    None,
+                    &footer.body,
+                    footer_seen,
+                    item.source_span(),
+                )
+                .map_err(fail)?;
                 footer_seen = true;
             }
             Content::GridFooter(footer) => {
-                push_group(&mut cells, &mut groups, None, &footer.body, footer_seen)
-                    .map_err(fail)?;
+                push_group(
+                    &mut cells,
+                    &mut groups,
+                    None,
+                    &footer.body,
+                    footer_seen,
+                    item.source_span(),
+                )
+                .map_err(fail)?;
                 footer_seen = true;
             }
             Content::TableHLine(_) | Content::TableVLine(_) => {
@@ -1067,9 +1082,6 @@ pub(in crate::compiler) fn ordered_groups(
             | Content::CounterDisplayCallback(..)
             | Content::ContextBlock(..)
             | Content::Dynamic(..) => {
-                if footer_seen {
-                    return Err(fail(MessageKey::FooterMustEndAtLastRow));
-                }
                 cells.push(item.source_body().clone());
             }
         }
@@ -1084,14 +1096,11 @@ fn push_group(
     header: Option<(u32, bool)>,
     body: &Content,
     footer_seen: bool,
+    span: crate::entities::span::Span,
 ) -> Result<(), crate::entities::source_result::MessageKey> {
     use crate::entities::source_result::MessageKey;
     if footer_seen {
-        return Err(if header.is_some() {
-            MessageKey::HeaderAfterFooter
-        } else {
-            MessageKey::MoreThanOneFooter
-        });
+        return Err(MessageKey::MoreThanOneFooter);
     }
     if header.is_some_and(|(level, _)| level == 0) {
         return Err(MessageKey::HeaderLevelNotPositive);
@@ -1105,7 +1114,7 @@ fn push_group(
     if first == cells.len() {
         cells.push(Content::Empty);
     }
-    groups.push(OrderedGroup { first, last: cells.len(), header, start: 0, end: 0 });
+    groups.push(OrderedGroup { first, last: cells.len(), header, span });
     Ok(())
 }
 
@@ -1251,5 +1260,28 @@ mod v16_table_tests {
         let e = realize(table(vec![h, c])).err().expect("header conflict");
         assert_eq!(e[0].span, span());
         assert!(e[0].described().contains("Header"));
+    }
+}
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+
+    #[test]
+    fn cells_and_headers_may_follow_the_footer_but_not_a_second_footer() {
+        let items = [
+            Content::grid_footer(Content::text("f"), true),
+            Content::text("a"),
+            Content::grid_header(Content::text("h"), true),
+        ];
+        let (cells, groups) = ordered_groups(&items).unwrap();
+        assert_eq!(cells.len(), 3);
+        assert!(groups[0].header.is_none() && groups[1].header == Some((1, true)));
+        let twice = [
+            Content::grid_footer(Content::text("f"), true),
+            Content::grid_footer(Content::text("g"), true),
+        ];
+        let Err(error) = ordered_groups(&twice) else { panic!("second footer accepted") };
+        assert_eq!(error[0].described().as_str(), "MoreThanOneFooter");
     }
 }

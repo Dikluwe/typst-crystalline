@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash f71ec797
+//! @prompt-hash fb9581f6
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -539,6 +539,7 @@ pub fn native_grid(
     let num_cols = columns.len().max(1);
     let mut row = 0usize;
     let mut col = 0usize;
+    let mut after_footer = None;
     for index in 0..args.items.len() {
         let c = grid_child(args, index)?;
         use crate::entities::elements::grid::GridChildOrder;
@@ -606,12 +607,8 @@ pub fn native_grid(
                 ));
             }
             Content::GridHeader(_) => {
-                if footer.is_some() {
-                    return Err(key_diags(
-                        positional_value_span(args, index),
-                        MessageKey::FooterMustEndAtLastRow,
-                        vec![],
-                    ));
+                if footer.is_some() && after_footer.is_none() {
+                    after_footer = Some(positional_value_span(args, index));
                 }
                 ordered.push(c.clone());
                 headers += 1;
@@ -633,13 +630,8 @@ pub fn native_grid(
                 footer = Some(c.clone());
             }
             _ => {
-                // P822 — the footer must end at the last row.
-                if footer.is_some() {
-                    return Err(key_diags(
-                        positional_value_span(args, index),
-                        MessageKey::FooterMustEndAtLastRow,
-                        vec![],
-                    ));
+                if footer.is_some() && after_footer.is_none() {
+                    after_footer = Some(positional_value_span(args, index));
                 }
                 source_order.push(GridChildOrder::Cell(cells.len()));
                 ordered.push(c.clone());
@@ -681,6 +673,8 @@ pub fn native_grid(
         cells = ordered;
         header = None;
         footer = None;
+    } else if let Some(span) = after_footer {
+        return Err(key_diags(span, MessageKey::FooterMustEndAtLastRow, vec![]));
     } else if headers > 1 {
         return Err(key_diags(args.span, MessageKey::OrderedHeadersWithLines, vec![]));
     }

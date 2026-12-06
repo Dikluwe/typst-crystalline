@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/measure — layout e measure
-Hash do Código: 8cf9eb29
+Hash do Código: 475d632b
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/measure.rs`
@@ -21,3 +21,13 @@ The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at 
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `measure` reports `ExpectedFound`, `MissingArgument`, `UnexpectedArgument` and `UnexpectedNamedArgument`; an indirect call of `layout` or `measure` reports the Crystalline-only `LayoutCalledIndirectly` or `MeasureCalledIndirectly`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla `measure` has the named parameters `width` and `height` (`lab/typst-original/crates/typst-library/src/layout/measure.rs:62-75`); Crystalline rejected every named argument.
+
+**Decided behavior.** `extract_measure_body` accepts `width` and `height` (`01_core/src/compiler/stdlib/layout/measure.rs:28`) and still rejects other named arguments.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

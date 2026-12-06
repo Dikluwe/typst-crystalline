@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash b56ba539
+//! @prompt-hash 7d776937
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -496,6 +496,163 @@ pub fn native_figure_caption(
 
 // ── `image()` — carregamento de imagens do disco (Passo 71, DEBT-24) ─────────
 
+enum RequestedFormat {
+    Auto,
+    Fixed(ImageFormat),
+    Pdf,
+    Pixel(PixelFormat),
+}
+
+struct PixelFormat {
+    channels: u32,
+    color_type: u8,
+    width: u32,
+    height: u32,
+}
+
+fn requested_image_format(args: &Args) -> SourceResult<RequestedFormat> {
+    let span = figure_argument_value_span(args, Some("format"));
+    let formats = [
+        "\"png\"",
+        "\"jpg\"",
+        "\"gif\"",
+        "\"webp\"",
+        "dictionary",
+        "\"svg\"",
+        "\"pdf\"",
+        "auto",
+    ];
+    match args.named.get("format") {
+        None | Some(Value::Auto) => Ok(RequestedFormat::Auto),
+        Some(Value::Str(name)) => Ok(match name.as_str() {
+            "png" => RequestedFormat::Fixed(ImageFormat::Png),
+            "jpg" => RequestedFormat::Fixed(ImageFormat::Jpeg),
+            "gif" => RequestedFormat::Fixed(ImageFormat::Gif),
+            "webp" => RequestedFormat::Fixed(ImageFormat::WebP),
+            "svg" => RequestedFormat::Fixed(ImageFormat::Svg),
+            "pdf" => RequestedFormat::Pdf,
+            _ => return Err(vec![expected_diag(span, &formats)]),
+        }),
+        Some(Value::Dict(dict)) => {
+            let valid = ["encoding", "width", "height"];
+            if let Some(key) = dict.keys().find(|key| !valid.contains(&key.as_str())) {
+                return Err(vec![crate::compiler::stdlib::unexpected_key_diag(
+                    span, key, &valid,
+                )]);
+            }
+            let field = |name: &str| {
+                dict.get(name).ok_or_else(|| {
+                    key_diags(
+                        span,
+                        MessageKey::DictMissingKey,
+                        vec![MessageArg::Repr(format!("{name:?}"))],
+                    )
+                })
+            };
+            let encodings = ["\"rgb8\"", "\"rgba8\"", "\"luma8\"", "\"lumaa8\""];
+            let (channels, color_type) = match field("encoding")? {
+                Value::Str(encoding) => match encoding.as_str() {
+                    "rgb8" => (3, 2),
+                    "rgba8" => (4, 6),
+                    "luma8" => (1, 0),
+                    "lumaa8" => (2, 4),
+                    _ => return Err(vec![expected_diag(span, &encodings)]),
+                },
+                other => return Err(found_diags(span, &encodings, other)),
+            };
+            let dimension = |name: &str| match field(name)? {
+                Value::Int(value) => u32::try_from(*value).map_err(|_| {
+                    key_diags(span, MessageKey::PixelDimensionsTooLarge, vec![])
+                }),
+                other => Err(found_diags(span, &["integer"], other)),
+            };
+            Ok(RequestedFormat::Pixel(PixelFormat {
+                channels,
+                color_type,
+                width: dimension("width")?,
+                height: dimension("height")?,
+            }))
+        }
+        Some(other) => Err(found_diags(span, &formats, other)),
+    }
+}
+
+fn validate_image_scaling(args: &Args) -> SourceResult<()> {
+    let accepted = ["\"smooth\"", "\"pixelated\"", "auto"];
+    let span = figure_argument_value_span(args, Some("scaling"));
+    match args.named.get("scaling") {
+        None | Some(Value::Auto) => Ok(()),
+        Some(Value::Str(name)) if matches!(name.as_str(), "smooth" | "pixelated") => {
+            Ok(())
+        }
+        Some(Value::Str(_)) => Err(vec![expected_diag(span, &accepted)]),
+        Some(other) => Err(found_diags(span, &accepted, other)),
+    }
+}
+
+impl PixelFormat {
+    fn encode_png(&self, data: &[u8], span: Span) -> SourceResult<Vec<u8>> {
+        if self.width == 0 || self.height == 0 {
+            return Err(key_diags(span, MessageKey::ZeroSizedImage, vec![]));
+        }
+        let row = (self.width as usize).checked_mul(self.channels as usize).ok_or_else(
+            || key_diags(span, MessageKey::PixelDimensionsTooLarge, vec![]),
+        )?;
+        let expected = self
+            .width
+            .checked_mul(self.height)
+            .and_then(|size| size.checked_mul(self.channels))
+            .ok_or_else(|| {
+                key_diags(span, MessageKey::PixelDimensionsTooLarge, vec![])
+            })?;
+        if expected as usize != data.len() {
+            return Err(key_diags(span, MessageKey::PixelDataMismatch, vec![]));
+        }
+        let mut scanlines = Vec::with_capacity(data.len() + self.height as usize);
+        for line in data.chunks(row) {
+            scanlines.push(0);
+            scanlines.extend_from_slice(line);
+        }
+        let mut zlib = vec![0x78, 0x01];
+        let blocks = scanlines.chunks(65535).collect::<Vec<_>>();
+        for (index, block) in blocks.iter().enumerate() {
+            let len = block.len() as u16;
+            zlib.push(u8::from(index + 1 == blocks.len()));
+            zlib.extend_from_slice(&len.to_le_bytes());
+            zlib.extend_from_slice(&(!len).to_le_bytes());
+            zlib.extend_from_slice(block);
+        }
+        let (mut a, mut b) = (1u32, 0u32);
+        for byte in &scanlines {
+            a = (a + u32::from(*byte)) % 65521;
+            b = (b + a) % 65521;
+        }
+        zlib.extend_from_slice(&((b << 16) | a).to_be_bytes());
+        let mut header = Vec::with_capacity(13);
+        header.extend_from_slice(&self.width.to_be_bytes());
+        header.extend_from_slice(&self.height.to_be_bytes());
+        header.extend_from_slice(&[8, self.color_type, 0, 0, 0]);
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        for (kind, body) in
+            [(b"IHDR", header.as_slice()), (b"IDAT", &zlib), (b"IEND", &[])]
+        {
+            png.extend_from_slice(&(body.len() as u32).to_be_bytes());
+            let start = png.len();
+            png.extend_from_slice(kind);
+            png.extend_from_slice(body);
+            let mut crc = 0xFFFF_FFFFu32;
+            for byte in &png[start..] {
+                crc ^= u32::from(*byte);
+                for _ in 0..8 {
+                    crc = if crc & 1 == 1 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+                }
+            }
+            png.extend_from_slice(&(!crc).to_be_bytes());
+        }
+        Ok(png)
+    }
+}
+
 /// `image(source, width?, height?)` → `Content::Image`.
 ///
 /// Path/Str is loaded through the injected World; recognized raster bytes stay
@@ -510,7 +667,10 @@ pub fn native_image(
 ) -> SourceResult<Value> {
     // P1481: aceita também alt como descrição semântica.
     for key in args.named.keys() {
-        if !matches!(key.as_str(), "width" | "height" | "fit" | "page" | "alt") {
+        if !matches!(
+            key.as_str(),
+            "width" | "height" | "fit" | "page" | "alt" | "format" | "scaling"
+        ) {
             return Err(unexpected_named_diags(args.span, key));
         }
     }
@@ -547,20 +707,24 @@ pub fn native_image(
         }
     };
 
+    let requested = requested_image_format(args)?;
+    validate_image_scaling(args)?;
+
     let (path, data, origin) = if let Value::Bytes(bytes) = source_value {
         match detect_image_format(bytes.as_slice()) {
+            ImageFormat::Unknown if matches!(requested, RequestedFormat::Auto) => {
+                return Err(key_diags(args.span, MessageKey::UnknownImageFormat, vec![]));
+            }
             ImageFormat::Jpeg
             | ImageFormat::Png
             | ImageFormat::Gif
             | ImageFormat::WebP
-            | ImageFormat::Svg => (
+            | ImageFormat::Svg
+            | ImageFormat::Unknown => (
                 None,
                 std::sync::Arc::new(bytes.as_slice().to_vec()),
                 crate::entities::svg_image::SvgOrigin::Inline(current_file),
             ),
-            ImageFormat::Unknown => {
-                return Err(key_diags(args.span, MessageKey::UnknownImageFormat, vec![]));
-            }
         }
     } else {
         let (rooted, data) = match crate::compiler::stdlib::read_path_value(
@@ -593,13 +757,25 @@ pub fn native_image(
     // `validate_document_images` no pipeline (P833/#18 — erro de compilação
     // no formato do vanilla), e GIF/WebP são aceites desde P833/#17.
     let lower_path = path.as_ref().map(|path| path.to_lowercase());
-    let format = match path.as_deref().and_then(|p| p.rsplit('.').next()) {
-        Some("svg" | "svgz") => ImageFormat::Svg,
-        Some("png") => ImageFormat::Png,
-        Some("jpg" | "jpeg") => ImageFormat::Jpeg,
-        Some("gif") => ImageFormat::Gif,
-        Some("webp") => ImageFormat::WebP,
-        _ => detect_image_format(&data),
+    let (format, data) = match requested {
+        RequestedFormat::Pixel(pixmap) => {
+            (ImageFormat::Png, std::sync::Arc::new(pixmap.encode_png(&data, args.span)?))
+        }
+        RequestedFormat::Pdf => {
+            return Err(key_diags(args.span, MessageKey::PdfImagesUnsupported, vec![]));
+        }
+        RequestedFormat::Fixed(format) => (format, data),
+        RequestedFormat::Auto => (
+            match path.as_deref().and_then(|p| p.rsplit('.').next()) {
+                Some("svg" | "svgz") => ImageFormat::Svg,
+                Some("png") => ImageFormat::Png,
+                Some("jpg" | "jpeg") => ImageFormat::Jpeg,
+                Some("gif") => ImageFormat::Gif,
+                Some("webp") => ImageFormat::WebP,
+                _ => detect_image_format(&data),
+            },
+            data,
+        ),
     };
     if format != ImageFormat::Svg && detect_image_format(&data) == ImageFormat::Svg {
         return Err(key_diags(args.span, MessageKey::ImageFormatMismatch, vec![]));
@@ -1260,5 +1436,70 @@ mod p1473_tests {
         );
         assert!(outer.resolved_kind.is_none(), "outer remains lexical construction");
         assert!(outer.resolved_supplement.is_none());
+    }
+}
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+
+    fn with(format: Value) -> Args {
+        let mut args =
+            Args::positional(vec![Value::Bytes(vec![0x10, 0x20, 0x30].into())]);
+        args.named.insert("format".into(), format);
+        args
+    }
+
+    fn pixel(encoding: &str, width: i64, height: i64) -> Value {
+        let mut dict = indexmap::IndexMap::with_hasher(rustc_hash::FxBuildHasher);
+        dict.insert("encoding".into(), Value::Str(encoding.into()));
+        dict.insert("width".into(), Value::Int(width));
+        dict.insert("height".into(), Value::Int(height));
+        Value::Dict(dict)
+    }
+
+    #[test]
+    fn raw_pixels_become_a_png_payload() {
+        let Ok(RequestedFormat::Pixel(format)) =
+            requested_image_format(&with(pixel("rgb8", 1, 1)))
+        else {
+            panic!("pixel format expected")
+        };
+        let png = format.encode_png(&[0x10, 0x20, 0x30], Span::detached()).unwrap();
+        assert_eq!(detect_image_format(&png), ImageFormat::Png);
+        assert_eq!(&png[16..24], &[0, 0, 0, 1, 0, 0, 0, 1]);
+        assert_eq!(png[25], 2);
+        let error = format.encode_png(&[0x10], Span::detached()).unwrap_err();
+        assert_eq!(error[0].described().as_str(), "PixelDataMismatch");
+    }
+
+    #[test]
+    fn pixel_formats_are_validated() {
+        let Ok(RequestedFormat::Pixel(empty)) =
+            requested_image_format(&with(pixel("luma8", 0, 0)))
+        else {
+            panic!("pixel format expected")
+        };
+        let error = empty.encode_png(&[], Span::detached()).unwrap_err();
+        assert_eq!(error[0].described().as_str(), "ZeroSizedImage");
+        assert!(requested_image_format(&with(pixel("png", 1, 1))).is_err());
+        assert!(matches!(
+            requested_image_format(&with(Value::Str("svg".into()))),
+            Ok(RequestedFormat::Fixed(ImageFormat::Svg))
+        ));
+        assert!(requested_image_format(&with(Value::Str("rgba8".into()))).is_err());
+    }
+
+    #[test]
+    fn scaling_accepts_the_language_values() {
+        let mut args = Args::positional(vec![]);
+        for value in
+            [Value::Auto, Value::Str("smooth".into()), Value::Str("pixelated".into())]
+        {
+            args.named.insert("scaling".into(), value);
+            assert!(validate_image_scaling(&args).is_ok());
+        }
+        args.named.insert("scaling".into(), Value::Str("blurry".into()));
+        assert!(validate_image_scaling(&args).is_err());
     }
 }

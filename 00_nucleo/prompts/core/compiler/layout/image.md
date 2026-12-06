@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: 0c3aa019
+Hash do Código: 736bfcad
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -194,3 +194,13 @@ Transport the approved selected image format and SVG provenance through existing
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): a decode failure is `FailedToDecodeImage`, with the decoder text as `External`. A failed SVG preparation is `FailedToDecodeImage` with the keyed preparation error as a `Nested` argument. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla bounds the natural image size by the available region when neither `width` nor `height` is given, keeping the aspect ratio (`lab/typst-original/crates/typst-layout/src/image.rs:43-52`). Crystalline laid out the natural size even past the text width (`image-decode-svg`).
+
+**Decided behavior.** `bounded_natural_size` (`01_core/src/compiler/layout/image.rs:108`) scales the natural size down to the available width when no axis is given (`image.rs:304`). An infinite available width leaves the size unchanged.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

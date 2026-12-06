@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/measure.md
-//! @prompt-hash 056a227c
+//! @prompt-hash c0f90d36
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -25,7 +25,11 @@ pub fn extract_measure_body(args: &Args) -> SourceResult<Content> {
         return Err(unexpected_arg_diags(args.span));
     }
 
-    if let Some(key) = args.named.keys().next() {
+    if let Some(key) = args
+        .named
+        .keys()
+        .find(|key| !matches!(key.as_str(), "width" | "height"))
+    {
         return Err(unexpected_named_diags(args.span, key));
     }
 

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: a7e3ce89
+Hash do Código: 3f0fa939
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -154,3 +154,13 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. `ShowRuleMustReturnContent` had no vanilla counterpart (vanilla displays any recipe result, `crates/typst-library/src/foundations/styles.rs:497–525`) and lost its last producer; the key is removed from `MessageKey` and from both locale catalogs.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** The grid resolver and raw-pixel images need vanilla's messages (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:2143` and the header/footer expansion messages near it, `lab/typst-original/crates/typst-library/src/visualize/image/raster.rs:103`, `:118`, `:122`). Placement no longer produces `HeaderGroupsOverlap`, `HeaderRowsConflictEarlierCell` or `HeaderAfterFooter`; all three were Crystalline-only.
+
+**Decided behavior.** New keys with `en` vanilla text and `pt-BR` translations: `CellConflictsWithFooter` (row), `TryReducingRowspanOrMovingFooter`, `CellExpandsHeaderToNonEmptyRow` (row), `CellExpandsFooterToNonEmptyRow` (row), `TryMovingCellsToAvailableRows`, `ZeroSizedImage`, `PixelDataMismatch`, `PixelDimensionsTooLarge`. The three keys without producers leave `message_keys!` and both catalogs, with their Crystalline-only metadata.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

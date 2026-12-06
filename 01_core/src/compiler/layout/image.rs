@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/image.md
-//! @prompt-hash cd9ae35d
+//! @prompt-hash e5d34d81
 //! @layer L1
 //! @updated 2026-09-27
 
@@ -102,6 +102,23 @@ pub fn calculate_dimensions(
         intrinsic_height: intrinsic.map(|(_, h)| h),
         orientation,
     }
+}
+
+/// Natural size bounded by the available width, keeping the aspect ratio.
+fn bounded_natural_size(
+    mut dims: ImageDimensions,
+    natural: bool,
+    available: f64,
+) -> ImageDimensions {
+    if natural
+        && available.is_finite()
+        && dims.width_pt > available
+        && dims.width_pt > 0.0
+    {
+        dims.height_pt *= available / dims.width_pt;
+        dims.width_pt = available;
+    }
+    dims
 }
 
 /// Aplica `fit` a um rectângulo target de dimensões explicitamente fornecidas.
@@ -284,6 +301,10 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             ),
         )
     };
+
+    let natural = e.width.as_deref().and_then(extract_pt).is_none()
+        && e.height.as_deref().and_then(extract_pt).is_none();
+    let dims = bounded_natural_size(dims, natural, layouter.available_width());
 
     // P771 — altura que conta para overflow de página e avanço de cursor:
     // a do target quando ambos os eixos são fornecidos; caso contrário, a da
@@ -1075,5 +1096,32 @@ mod image_flow_terminal_controls {
         assert_eq!(ys.len(), 2);
         assert_ys(&ys[0], &[5.0]);
         assert_ys(&ys[1], &[18.2]);
+    }
+}
+
+#[cfg(test)]
+mod layout_feature_parity_tests {
+    use super::*;
+
+    fn dims(width_pt: f64, height_pt: f64) -> ImageDimensions {
+        ImageDimensions {
+            width_pt,
+            height_pt,
+            target_width: None,
+            target_height: None,
+            intrinsic_width: None,
+            intrinsic_height: None,
+            orientation: 1,
+        }
+    }
+
+    #[test]
+    fn natural_size_is_bounded_by_the_available_width() {
+        let bounded = bounded_natural_size(dims(400.0, 200.0), true, 100.0);
+        assert_eq!((bounded.width_pt, bounded.height_pt), (100.0, 50.0));
+        let sized = bounded_natural_size(dims(400.0, 200.0), false, 100.0);
+        assert_eq!(sized.width_pt, 400.0);
+        let unbounded = bounded_natural_size(dims(400.0, 200.0), true, f64::INFINITY);
+        assert_eq!(unbounded.width_pt, 400.0);
     }
 }

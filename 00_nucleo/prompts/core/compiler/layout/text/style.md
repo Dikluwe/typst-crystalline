@@ -1,5 +1,5 @@
 # L0 — Effective inline text style
-Hash do Código: 64009a2b
+Hash do Código: 8ac62eb5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-family-list.toml sha256:f33ff33fa820aa3914d7de26e3abe47e4c453971161347e6c71ab028ebbac468
@@ -297,3 +297,13 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Resolve paint through `StyleChain::fill` across both declaration channels. Keep the active TextStyle fill as fallback when the chain has no declaration. A bilateral SVG probe on the gradient-package candidate over HEAD `88672ddc7d4e50019564ba14b7a6476e4cd35209` assigns the inner set paint to BB in the oracle but applies the entire outer constructor paint in the candidate. The inverse solid/gradient control distinguishes the two channels. Require painted inner glyphs and restoration on both sides.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** With `typographic: false` vanilla synthesizes a superscript (`lab/typst-original/crates/typst-library/src/text/shift.rs:92`) at 0.6 of the size, raised by half the size (`shift.rs` defaults for `size` and `baseline`).
+
+**Decided behavior.** `synthesized_scripts` (`01_core/src/compiler/layout/text/style.rs:37`) is true when the chain has `super.typographic = false`. The script request then disables the native feature, and `for_text` replaces native metrics with the synthesized size and rise.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

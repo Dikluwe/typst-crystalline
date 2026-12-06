@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: dd3148cb
+Hash do Código: ab2dc2c2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -965,3 +965,13 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** `measure(width:, height:)` needs the bounded measure of `measurement.rs` from eval (`lab/typst-original/crates/typst-library/src/layout/measure.rs:49-75`).
+
+**Decided behavior.** The layout hub re-exports `measure_content_in_area` to `crate::compiler` (`01_core/src/compiler/layout/mod.rs:79`); the unbounded variant is re-exported only for tests.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

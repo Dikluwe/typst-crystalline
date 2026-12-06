@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: eaf152cb
+Hash do Código: 18dec8cd
 
 ## Evidence and classification
 
@@ -96,3 +96,13 @@ The complete original, measurements and partial supersessions are retained at `l
 The data loaders and encoders report keyed messages: `FailedToParse` and `FailedToEncode` (the format name and the parser's own reason, carried as `External`), `FileNotValidUtf8`, `DataNotValidUtf8`, `MapKeyMustBeString`, `UnsupportedValue`, `UnsupportedYamlAlias`, `UnsupportedNone`, `DelimiterNotAscii`, `ExpectedExactlyOneCharacter`, `Expected`, `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `PositionalNamed` (hint `TryRemovingName`) and `IntegerTooLarge`. The text-joining path of `textual_content_fields` now returns `EncodeError`, which carries keyed diagnostics instead of text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133) re-exports `not_valid_utf8_diags`, the `FileNotValidUtf8` diagnostic, so the bibliography loader reports an invalid UTF-8 file as `read` does. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** XML element dictionaries now start with `namespace` (`lab/typst-original/crates/typst-library/src/loading/xml.rs:93`); the expected dictionaries in this owner's XML tests lacked it.
+
+**Decided behavior.** The test expectations include `("namespace", none)` for elements without a namespace. No productive behavior of this owner changes.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.

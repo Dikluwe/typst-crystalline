@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_groups
-Hash do Código: 9ef2b1b2
+Hash do Código: 4f6e8116
 
 
 Núcleos Tekt:
@@ -132,3 +132,13 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): ordered group errors are keyed (`MoreThanOneFooter`, `FooterMustEndAtLastRow`, `OrderedHeadersWithLines`, and the Crystalline-only `HeaderAfterFooter`, `HeaderLevelNotPositive`, `GridProjectionInvalid`); the earlier Portuguese footer text became the vanilla `cannot have more than one footer`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout feature parity (2026-12-06)
+
+**Measurement.** Vanilla accepts cells and headers written after a footer and decides the footer position only after placement (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1889`); only a second footer is an error. `ordered_groups` (`01_core/src/compiler/layout/grid/row_groups.rs:906`) rejected both with `FooterMustEndAtLastRow` and `HeaderAfterFooter`.
+
+**Decided behavior.** `ordered_groups` keeps headers and cells after the footer, and `push_group` (`row_groups.rs:1093`) rejects only `MoreThanOneFooter` and a non-positive header level. `OrderedGroup` carries the group span instead of row bounds; the placement owner resolves the rows and reports the footer error at that span.
+
+Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
