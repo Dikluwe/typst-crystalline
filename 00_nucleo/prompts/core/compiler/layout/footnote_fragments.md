@@ -1,5 +1,5 @@
 # L0 — deferred footnote fragments
-Hash do Código: 5ba178c6
+Hash do Código: 84ff3305
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote_fragments.rs`
@@ -481,3 +481,9 @@ ADR-0127 continuous flow: this restores measured note semantics/pagination/morph
 Refresh reservations in active physical continuous columns as well as ordinary pages, preserving refusal inside local subframes and isolated legacy segmented regions. Keep captured frames, cuts, queues, styles, source cursor and all existing text/terminal/continuation safeguards. Do not infer identity or rerun note bodies.
 
 This is internal convergence/restoration of existing language behavior under ADR-0127 continuous flow: no public entity/trait/signature, user mode/default, compatibility break or eval/layout phase change. Preserve the constructor's raw morphology and all #8935 identity, measurement and header replay corrections. Nucleus obligations are shared only through these full pins; each source retains its canonical sole owner. Require minimal real RED before production code, GREEN, prior14 #8935, footnote/subframe/column suites, bilingual source controls, full PDF extraction and SVG paint checks. Use only the task's exclusive /dev/shm target, one compilation job, 12GiB process limit, preserve concurrent work and do not commit/push. Global combined qualification remains separate. Any new public carrier or phase need stops at a concrete proposal for human approval.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; its test fixtures spell the two new fields with their defaults (`false`, `None`); behavior is unchanged.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

@@ -1,5 +1,5 @@
 # L0 — entities/content/construction/layout
-Hash do Código: 874220df
+Hash do Código: 29f85418
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/smartquote-semantics.toml sha256:d92a80d952b2cb79d90b96a75a0387cfde2da24f2fd41327de8ab0e647a97f8c
@@ -105,3 +105,9 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 `Content::grid_header` builds a level-1 header; the level is set by the constructor that reads it.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; `Content::columns` sets `balanced: false` and `separator: None`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

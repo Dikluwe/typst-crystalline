@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/page.md
-//! @prompt-hash 47e4fa8a
+//! @prompt-hash 24266153
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -193,12 +193,21 @@ impl ObservationEq for crate::entities::page_canvas::PageFill {
 }
 impl ObservationEq for crate::entities::elements::columns::ColumnsElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { count: _, gutter: _, body: _, page_columns: _ } = self;
+        let Self {
+            count: _,
+            gutter: _,
+            body: _,
+            page_columns: _,
+            balanced: _,
+            separator: _,
+        } = self;
         ObservationRelation::Same
             .and(self.count.observation_relation(&other.count))
             .and(self.gutter.observation_relation(&other.gutter))
             .and(self.body.observation_relation(&other.body))
             .and(self.page_columns.observation_relation(&other.page_columns))
+            .and(self.balanced.observation_relation(&other.balanced))
+            .and(self.separator.observation_relation(&other.separator))
     }
 }
 impl ObservationEq for crate::entities::elements::pagebreak::PagebreakElem {

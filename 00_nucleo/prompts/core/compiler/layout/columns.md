@@ -1,5 +1,5 @@
 # L0 — columns
-Hash do Código: bbc69d04
+Hash do Código: b4383d1b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/column-note-regions.toml sha256:ce40781bf12cee5ae49390769448b1ca10968af4eaa5a109399374beab99e619
@@ -282,3 +282,23 @@ Clippy refinement measured in clippy-libs.json.gz: the added eighth flow argumen
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`ColumnSourceIndexInvalid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. Before this package `columns(n, balanced: true)` was rejected with "unexpected argument: balanced"
+and columns inside a container never left the first column. Vanilla evidence: `crates/typst-library/src/layout/columns.rs:86` (`balanced`, default `false`) and `:132` (`separator`, default `none`); `crates/typst-layout/src/flow/compose.rs:322-329` (after a region whose work is done, relayout with height `total_used / count` while it grows), `:362-367` (only columns before the last receive the target), `crates/typst-layout/src/flow/distribute.rs:333-341` (an item is admitted while the used height before it fits the target, so a protruding item stays in its column), `:212-216` (spacing counts as used height), `compose.rs:273-297` and `:838-851` (a separator between two non-empty columns, as tall as the taller, centered in the gutter) and `flow/mod.rs:266-272` (a line separator defaults to length `100%` and angle `90deg`, centered).
+
+Classification: language parity (which height the columns take, how leftover lines split, where the
+separator stands); the relayout loop, `Rel`/`Abs` types and frame mechanics are not reproduced (ADR-0107).
+
+What must hold: when `e.balanced` and the body has no explicit colbreak and no footnote
+(`01_core/src/compiler/layout/columns.rs:223`), `layout_balanced` (`:270`) lays the whole body once as a
+single column of the balanced column width — inside a container the origin is the region's line start and
+the usable width is `available_width()`, on a page the existing margins rule — records that width as the
+flow width, and hands the items to the flow owner for distribution. If the single column leaves the page
+or the distribution cannot fit the region, the checkpoint taken before is restored and the existing
+unbalanced flow runs unchanged (`:328`). A balanced block publishes its own end and skips the legacy
+`leave_flow_block` advance (`:265`). Unbalanced columns, colbreak segments and note-bearing bodies keep the
+previous paths and geometry. Tests: `balanced_columns_tests` (`:396`).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/link.md
-//! @prompt-hash 58019673
+//! @prompt-hash 60b0c4cc
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -592,6 +592,8 @@ mod fragment_regressions {
                 "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE",
             ),
             page_columns: true,
+            balanced: false,
+            separator: None,
         }));
         let plain = render(body.clone(), 140.0, 65.0);
         let linked = render(url(body), 140.0, 65.0);

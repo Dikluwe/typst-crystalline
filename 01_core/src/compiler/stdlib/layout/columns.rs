@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/columns.md
-//! @prompt-hash 20542063
+//! @prompt-hash 97c2c196
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -47,6 +47,8 @@ pub fn native_columns(
 
     // 4. Extract gutter (named opcional, Option<Length>); validar negativo.
     let mut gutter: Option<Length> = None;
+    let mut balanced = false;
+    let mut separator: Option<Content> = None;
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "gutter" => {
@@ -57,11 +59,31 @@ pub fn native_columns(
                 }
                 gutter = Some(len);
             }
+            "balanced" => match value {
+                Value::Bool(b) => balanced = *b,
+                other => return Err(found_diags(args.span, &["boolean"], other)),
+            },
+            "separator" => {
+                separator = match value {
+                    Value::None => None,
+                    Value::Content(c) => Some(c.clone()),
+                    Value::Str(s) => Some(Content::text(s.as_str())),
+                    other => {
+                        return Err(found_diags(args.span, &["content", "none"], other))
+                    }
+                }
+            }
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
-    Ok(Value::Content(Content::columns(body, count, gutter)))
+    let mut columns = Content::columns(body, count, gutter);
+    if let Content::Columns(e) = &mut columns {
+        let e = std::sync::Arc::make_mut(e);
+        e.balanced = balanced;
+        e.separator = separator;
+    }
+    Ok(Value::Content(columns))
 }
 
 /// `colbreak(weak: false)` → `Content::Colbreak` — Passo 220

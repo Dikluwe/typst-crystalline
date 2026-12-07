@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/page_structure.md
-//! @prompt-hash 8f09473f
+//! @prompt-hash cdf90e9c
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -235,6 +235,8 @@ impl Content {
                                     gutter: None,
                                     body: piece,
                                     page_columns: true,
+                                    balanced: false,
+                                    separator: None,
                                 }))),
                             }
                         }

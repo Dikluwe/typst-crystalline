@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: 4c136017
+Hash do Código: 9cc71f18
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`
@@ -312,3 +312,9 @@ provenance remain historical. Preserve the specified refusals, source identity,
 effects and invalidation. Keep measurement barriers and private observers in the
 laboratory. Reseal this owner and verify the integrated release and the pinned
 vanilla comparison.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; its test fixtures spell the two new fields with their defaults (`false`, `None`); behavior is unchanged.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

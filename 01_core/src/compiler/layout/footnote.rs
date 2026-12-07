@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote.md
-//! @prompt-hash 5a2cdfd4
+//! @prompt-hash d4f72781
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -1290,6 +1290,8 @@ mod footnote_columns_tests {
                 count: 2,
                 gutter: None,
                 page_columns: true,
+                balanced: false,
+                separator: None,
                 body,
             },
         ));

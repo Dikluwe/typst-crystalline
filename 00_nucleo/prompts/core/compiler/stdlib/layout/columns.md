@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/columns — columns e colbreak
-Hash do Código: 772f80f1
+Hash do Código: 82ff6aed
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/columns.rs`
@@ -21,3 +21,14 @@ The L1 suite and `crystalline-lint .` must remain regression-free. Parity is at 
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `columns` and `colbreak` report `ExpectedFound`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument` and `NegativeUnsupported` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. Vanilla `crates/typst-library/src/layout/columns.rs:86,132`; before this package the call rejected
+`balanced` and `separator` as unexpected arguments.
+
+`columns` accepts `balanced` (boolean, default `false`) and `separator` (content, string or `none`, default
+`none`) and stores them on the element (`01_core/src/compiler/stdlib/layout/columns.rs:62-84`). A wrong type
+reports the existing keyed `ExpectedFound` message (`boolean`; `content` or `none`). No new message key.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns/flow.md
-//! @prompt-hash 1928813e
+//! @prompt-hash 1a6d5b96
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -171,6 +171,258 @@ pub(super) fn layout_flow<M: FontMetrics, S: ImageSizer>(
     }
 }
 
+pub(super) struct BalancedColumns<'s> {
+    pub(super) items_start: usize,
+    pub(super) column_x_offsets: &'s [f64],
+    pub(super) column_width: f64,
+    pub(super) gutter: f64,
+    pub(super) separator: Option<&'s Content>,
+}
+
+const BALANCE_EPS: f64 = 1e-4;
+
+fn item_extent<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    item: &FrameItem,
+) -> Option<(f64, f64)> {
+    if super::super::html_frame::is_context_marker(item) {
+        return None;
+    }
+    let text = |y: f64, style: &TextStyle| {
+        let (top, bottom) = layouter.metrics.text_edges(style.size, style);
+        Some((y - top.0, y - bottom.0))
+    };
+    let union = |items: &[FrameItem]| {
+        items.iter().filter_map(|child| item_extent(layouter, child)).reduce(
+            |(top, bottom), (child_top, child_bottom)| {
+                (top.min(child_top), bottom.max(child_bottom))
+            },
+        )
+    };
+    match item {
+        FrameItem::TextSeparator { .. } => None,
+        FrameItem::Text { pos, style, .. }
+        | FrameItem::TextShaped { pos, style, .. }
+        | FrameItem::Glyph { pos, style, .. } => text(pos.y.0, style),
+        FrameItem::Line { start, end, .. } => {
+            Some((start.y.0.min(end.y.0), start.y.0.max(end.y.0)))
+        }
+        FrameItem::Image { pos, height, .. } => Some((pos.y.0, pos.y.0 + height.0)),
+        FrameItem::Shape { pos, height, .. } => Some((pos.y.0, pos.y.0 + *height)),
+        FrameItem::Group { pos, inner_height, .. } => {
+            Some((pos.y.0, pos.y.0 + *inner_height))
+        }
+        FrameItem::Link { items, .. }
+        | FrameItem::TextReplacement { items, .. }
+        | FrameItem::Semantic { items, .. } => union(items),
+    }
+}
+
+pub(super) fn balance_rows(
+    extents: &[Option<(f64, f64)>],
+) -> (Vec<(f64, f64)>, Vec<usize>) {
+    let mut order: Vec<usize> =
+        (0..extents.len()).filter(|&i| extents[i].is_some()).collect();
+    order.sort_by(|&a, &b| {
+        let (a, b) = (extents[a].unwrap_or_default(), extents[b].unwrap_or_default());
+        a.0.total_cmp(&b.0)
+    });
+    let mut rows: Vec<(f64, f64)> = Vec::new();
+    let mut row_of = vec![usize::MAX; extents.len()];
+    for index in order {
+        let (top, bottom) = extents[index].unwrap_or_default();
+        match rows.last_mut() {
+            Some(row) if top < row.1 - BALANCE_EPS => row.1 = row.1.max(bottom),
+            Some(_) | None => rows.push((top, bottom)),
+        }
+        row_of[index] = rows.len() - 1;
+    }
+    let mut next = rows.len().saturating_sub(1);
+    for slot in row_of.iter_mut().rev() {
+        if *slot == usize::MAX {
+            *slot = next;
+        } else {
+            next = *slot;
+        }
+    }
+    (rows, row_of)
+}
+
+pub(super) fn distribute_rows(
+    rows: &[(f64, f64)],
+    count: usize,
+    limit: f64,
+    target: Option<f64>,
+) -> Option<(Vec<usize>, Vec<f64>)> {
+    let mut starts = Vec::with_capacity(count);
+    let mut used = Vec::with_capacity(count);
+    let mut next = 0;
+    for column in 0..count {
+        starts.push(next);
+        let Some(&(column_top, _)) = rows.get(next) else {
+            used.push(0.0);
+            continue;
+        };
+        let mut bottom = column_top;
+        while let Some(&(top, row_bottom)) = rows.get(next) {
+            let fits_region = row_bottom - column_top <= limit + BALANCE_EPS;
+            let below_target = column + 1 == count
+                || target.is_none_or(|target| top - column_top <= target + BALANCE_EPS);
+            if next > starts[column] && !(fits_region && below_target) {
+                break;
+            }
+            bottom = row_bottom;
+            next += 1;
+        }
+        used.push(bottom - column_top);
+    }
+    (next == rows.len()).then_some((starts, used))
+}
+
+pub(super) fn balanced_rows(
+    rows: &[(f64, f64)],
+    count: usize,
+    limit: f64,
+) -> Option<(Vec<usize>, Vec<f64>)> {
+    let mut layout = distribute_rows(rows, count, limit, None)?;
+    let mut height: Option<f64> = None;
+    for _ in 0..=rows.len() {
+        let candidate = layout.1.iter().sum::<f64>() / count as f64;
+        if height.is_some_and(|height| height >= candidate) {
+            break;
+        }
+        height = Some(candidate);
+        match distribute_rows(rows, count, limit, height) {
+            Some(next) => layout = next,
+            None => break,
+        }
+    }
+    Some(layout)
+}
+
+fn separator_items<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    separator: &Content,
+    mid: f64,
+    top: f64,
+    gutter: f64,
+    height: f64,
+) -> Vec<FrameItem> {
+    use crate::entities::elements::shape::ShapeOrigin;
+    use crate::entities::geometry::ShapeKind;
+    if let Content::Shape(shape) = separator.source_body() {
+        if matches!(shape.origin, ShapeOrigin::Line) {
+            let stroke =
+                match shape.extra.named.as_ref().and_then(|named| named.get("stroke")) {
+                    Some(Value::None) => None,
+                    Some(_) | None => match &shape.stroke {
+                        Some(stroke) => {
+                            super::super::tiling::resolve_stroke(layouter, Some(stroke))
+                        }
+                        None => {
+                            Some(crate::entities::frame_paint::FrameStroke::default())
+                        }
+                    },
+                };
+            return vec![FrameItem::Shape {
+                pos: Point { x: Pt(mid), y: Pt(top) },
+                kind: ShapeKind::Line { dx: 0.0, dy: height },
+                width: 0.0,
+                height,
+                fill: None,
+                stroke,
+                fill_rule: Default::default(),
+                parent_bbox_at_emit: None,
+            }];
+        }
+    }
+    let (frame_height, mut items, _, _, _) = layouter.layout_sub_frame(
+        separator,
+        super::super::sub_frame::SubLayoutRegion {
+            origin_x: 0.0,
+            width: gutter,
+            height: Some(height),
+            align_rtl: false,
+            unconstrained_height: false,
+        },
+    );
+    let width = super::super::helpers::line_content_right(&items, &layouter.metrics);
+    let dx = mid - width / 2.0;
+    let dy = top + (height - frame_height) / 2.0;
+    for item in &mut items {
+        super::super::helpers::offset_frame_item(item, dx, dy);
+    }
+    items
+}
+
+pub(super) fn balance_columns<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    spec: BalancedColumns<'_>,
+) -> bool {
+    let count = spec.column_x_offsets.len();
+    let items = layouter.regions.current.current_items.split_off(spec.items_start);
+    let extents: Vec<_> = items.iter().map(|item| item_extent(layouter, item)).collect();
+    let (rows, row_of) = balance_rows(&extents);
+    let Some(&(top, _)) = rows.first() else {
+        layouter.regions.current.current_items.extend(items);
+        return true;
+    };
+    let limit = layouter.page_bottom_limit() - top;
+    let Some((starts, used)) = balanced_rows(&rows, count, limit) else {
+        layouter.regions.current.current_items.extend(items);
+        return false;
+    };
+    let column_of_row =
+        |row: usize| starts.iter().rposition(|&start| start <= row).unwrap_or(0);
+    let shift = |column: usize| {
+        let column_top = rows.get(starts[column]).map_or(top, |row| row.0);
+        (spec.column_x_offsets[column] - spec.column_x_offsets[0], top - column_top)
+    };
+    let mut placed = items;
+    for (item, &row) in placed.iter_mut().zip(&row_of) {
+        let (dx, dy) = shift(column_of_row(row));
+        super::super::helpers::offset_frame_item(item, dx, dy);
+    }
+    if let Some(separator) = spec.separator {
+        for column in 1..count {
+            let (previous, current) = (used[column - 1], used[column]);
+            if previous.min(current) <= 0.0 {
+                continue;
+            }
+            let left =
+                spec.column_x_offsets[column - 1].min(spec.column_x_offsets[column]);
+            let right =
+                spec.column_x_offsets[column - 1].max(spec.column_x_offsets[column]);
+            let mid = (left + spec.column_width + right) / 2.0;
+            let separator = separator_items(
+                layouter,
+                separator,
+                mid,
+                top,
+                spec.gutter,
+                previous.max(current),
+            );
+            placed.splice(0..0, separator);
+        }
+    }
+    layouter.regions.current.current_items.extend(placed);
+
+    let end = top + used.iter().copied().fold(0.0, f64::max);
+    let (spacing, _) = flow_block_spacing(layouter);
+    layouter.regions.current.cursor_x = layouter.regions.current.line_start_x;
+    layouter.regions.current.cursor_y = Pt(end);
+    layouter.prev_line_baseline = end;
+    layouter.prev_block_equation_descent = 0.0;
+    layouter.last_block_descent_y = Some(end);
+    layouter.prev_block_below_pending = spacing;
+    layouter.prev_margin_is_parbreak = false;
+    layouter.block_chain_active = true;
+    layouter.initial_baseline_pending = false;
+    layouter.last_flush_advance = 0.0;
+    layouter.record_flow_placement_end(end);
+    true
+}
+
 #[cfg(test)]
 mod smoke {
     #[test]
@@ -216,6 +468,8 @@ mod footnote_columns_tests {
             count: 2,
             gutter: None,
             page_columns: false,
+            balanced: false,
+            separator: None,
             body: Content::sequence(vec![
                 Content::text("A"),
                 Content::footnote(Content::text("NOTE")),

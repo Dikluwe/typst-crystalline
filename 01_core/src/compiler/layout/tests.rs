@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash dea7f849
+//! @prompt-hash ecc66739
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -9095,6 +9095,8 @@ mod tests_show_rule_integration {
             gutter: None,
             body,
             page_columns: true,
+            balanced: false,
+            separator: None,
         }));
         let doc = layout(&cols);
         assert_eq!(doc.pages.len(), 1, "duas colunas curtas cabem numa única página");
@@ -9141,6 +9143,8 @@ mod tests_show_rule_integration {
             gutter: None,
             body,
             page_columns: true,
+            balanced: false,
+            separator: None,
         }));
         let doc = layout(&cols);
         // Separar chamadas e entradas pelo ponto médio; números do body

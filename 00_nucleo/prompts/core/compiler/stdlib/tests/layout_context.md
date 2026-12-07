@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/layout_context
-Hash do Código: 0b21054c
+Hash do Código: 28e22b05
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/layout_context.rs`
@@ -66,3 +66,12 @@ Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. Tests `balanced_columns_args_preservam_balanced_e_separator` and
+`balanced_columns_args_rejeitam_tipos_invalidos`
+(`01_core/src/compiler/stdlib/tests/layout_context.rs:123,159`) pin the new `columns` arguments, their
+defaults and their keyed type errors; they failed before the constructor change and pass after it.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

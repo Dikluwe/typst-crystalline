@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns.md
-//! @prompt-hash abd30b51
+//! @prompt-hash eab3f771
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -220,7 +220,11 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         note_flow |= matches!(content, Content::Footnote(_));
         !note_flow
     });
-    if had_colbreak && !note_flow {
+    let balanced = e.balanced
+        && !had_colbreak
+        && !note_flow
+        && layout_balanced(layouter, e, &split, is_rtl);
+    if !balanced && had_colbreak && !note_flow {
         let routes = source_segment_routes(layouter, &split);
         layout_segmented(
             layouter,
@@ -238,7 +242,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                 layouter.end_planned_packet(scope);
             }
         }
-    } else {
+    } else if !balanced {
         let saved_column_end = layouter.column_flow_end;
         layouter.column_flow_end =
             note_flow.then_some(layouter.regions.current.cursor_y.0);
@@ -258,7 +262,73 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         layouter.column_flow_end = saved_column_end;
     }
 
-    leave_flow_block(layouter);
+    if !balanced {
+        leave_flow_block(layouter);
+    }
+}
+
+fn layout_balanced<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    e: &ColumnsElem,
+    split: &segmented::SplitSource,
+    is_rtl: bool,
+) -> bool {
+    let count = e.count.max(1);
+    let margins = layouter.page_config.margin;
+    let region_width = layouter.regions.current.width;
+    let (origin, usable) = if layouter.is_sub_frame {
+        (layouter.regions.current.line_start_x.0, layouter.available_width())
+    } else {
+        (margins.left, region_width - margins.horizontal())
+    };
+    layouter.record_flow_width_at(origin, usable);
+    let gutter = match e.gutter {
+        Some(g) => g.resolve_pt(layouter.style.size.0),
+        None => usable * super::COLUMNS_DEFAULT_GUTTER_RATIO,
+    };
+    let column_width = (usable - (count as f64 - 1.0) * gutter) / count as f64;
+    let column_region_width = column_width + origin + margins.right;
+    let mut column_x_offsets: Vec<f64> = (0..count)
+        .map(|i| origin + i as f64 * (column_width + gutter))
+        .collect();
+    if is_rtl {
+        column_x_offsets.reverse();
+    }
+    let checkpoint = layouter.capture_flow_suffix_checkpoint();
+    let pages = layouter.pages.len();
+    let items_start = layouter.regions.current.current_items.len();
+    let routes = source_segment_routes(layouter, split);
+    layout_segmented(
+        layouter,
+        &split.segments[..1],
+        &column_x_offsets[..1],
+        column_region_width,
+        origin,
+        e.page_columns,
+        routes
+            .as_ref()
+            .map(|(routes, _)| (&routes[..routes.len().min(1)], split.outer_styled)),
+    );
+    if let Some((_, scopes)) = routes {
+        for scope in scopes.into_iter().rev() {
+            layouter.end_planned_packet(scope);
+        }
+    }
+    let balanced = layouter.pages.len() == pages
+        && flow::balance_columns(
+            layouter,
+            flow::BalancedColumns {
+                items_start,
+                column_x_offsets: &column_x_offsets,
+                column_width,
+                gutter,
+                separator: e.separator.as_ref(),
+            },
+        );
+    if !balanced {
+        layouter.restore_measurement_checkpoint(checkpoint);
+    }
+    balanced
 }
 
 /// Retain constructor-chosen source addresses while the legacy geometry copies segments.
@@ -320,6 +390,110 @@ fn source_segment_routes<M: FontMetrics, S: ImageSizer>(
         })
         .collect();
     Some((routes, scopes))
+}
+
+#[cfg(test)]
+mod balanced_columns_tests {
+    use super::flow::{balanced_rows, distribute_rows};
+    use crate::entities::content::Content;
+    use crate::entities::layout_types::FrameItem;
+
+    fn rows(count: usize) -> Vec<(f64, f64)> {
+        (0..count).map(|i| (i as f64 * 10.0, i as f64 * 10.0 + 7.0)).collect()
+    }
+
+    fn sizes(starts: &[usize], total: usize) -> Vec<usize> {
+        starts
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| starts.get(i + 1).copied().unwrap_or(total) - s)
+            .collect()
+    }
+
+    #[test]
+    fn balanced_rows_admit_while_used_height_reaches_target() {
+        let (starts, used) = balanced_rows(&rows(7), 3, f64::INFINITY).unwrap();
+        assert_eq!(sizes(&starts, 7), vec![3, 3, 1]);
+        assert_eq!(used, vec![27.0, 27.0, 7.0]);
+        let (starts, _) = balanced_rows(&rows(5), 2, f64::INFINITY).unwrap();
+        assert_eq!(sizes(&starts, 5), vec![3, 2]);
+    }
+
+    #[test]
+    fn balanced_rows_refuse_content_that_overflows_the_region() {
+        assert!(distribute_rows(&rows(7), 2, 30.0, None).is_none());
+        let (starts, used) = distribute_rows(&rows(4), 2, 30.0, None).unwrap();
+        assert_eq!(sizes(&starts, 4), vec![3, 1]);
+        assert_eq!(used, vec![27.0, 7.0]);
+    }
+
+    fn positions(
+        document: &crate::entities::layout_types::PagedDocument,
+    ) -> Vec<(String, f64, f64)> {
+        document
+            .pages
+            .iter()
+            .flat_map(|page| super::super::tests::frame_items_recursive(&page.items))
+            .filter_map(|item| match item {
+                #[allow(deprecated)]
+                FrameItem::Text { text, pos, .. }
+                | FrameItem::TextShaped { text, pos, .. }
+                    if !text.trim().is_empty() =>
+                {
+                    Some((text.to_string(), pos.x.0, pos.y.0))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn columns(balanced: bool, separator: Option<Content>) -> Content {
+        let mut parts = vec![];
+        for i in 1..=5 {
+            if i > 1 {
+                parts.push(Content::linebreak());
+            }
+            parts.push(Content::text(format!("L{i}")));
+        }
+        let mut columns = Content::columns(Content::sequence(parts), 2, None);
+        if let Content::Columns(e) = &mut columns {
+            let e = std::sync::Arc::make_mut(e);
+            e.balanced = balanced;
+            e.separator = separator;
+        }
+        columns
+    }
+
+    #[test]
+    fn balanced_columns_move_leftover_lines_to_the_next_column() {
+        let found = positions(&super::super::layout(&columns(true, None)));
+        let at = |name: &str| {
+            found
+                .iter()
+                .find(|(text, _, _)| text == name)
+                .map(|(_, x, y)| (*x, *y))
+                .unwrap()
+        };
+        assert_eq!(at("L1").0, at("L3").0);
+        assert!(at("L4").0 > at("L3").0);
+        assert_eq!(at("L4").0, at("L5").0);
+        assert!((at("L4").1 - at("L1").1).abs() < 1e-9);
+        assert!((at("L5").1 - at("L2").1).abs() < 1e-9);
+    }
+
+    #[test]
+    fn unbalanced_columns_keep_short_content_in_the_first_column() {
+        let found = positions(&super::super::layout(&columns(false, None)));
+        assert!(found.iter().all(|(_, x, _)| (*x - found[0].1).abs() < 1e-9));
+    }
+
+    #[test]
+    fn balanced_columns_place_the_separator_between_filled_columns() {
+        let found =
+            positions(&super::super::layout(&columns(true, Some(Content::text("|")))));
+        let x = |name: &str| found.iter().find(|(text, _, _)| text == name).unwrap().1;
+        assert!(x("|") > x("L3") && x("|") < x("L4"));
+    }
 }
 
 #[cfg(test)]
@@ -611,6 +785,8 @@ mod r8_column_note_tests {
                 gutter: None,
                 body: body(false),
                 page_columns: false,
+                balanced: false,
+                separator: None,
             },
         );
         let doc = l.finish();
@@ -643,6 +819,8 @@ mod r8_column_note_tests {
                 gutter: None,
                 body: body(true),
                 page_columns: false,
+                balanced: false,
+                separator: None,
             },
         );
         assert_eq!(l.pending_footnote_bodies.len(), 1);

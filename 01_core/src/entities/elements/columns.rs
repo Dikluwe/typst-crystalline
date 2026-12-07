@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/columns.md
-//! @prompt-hash a789968f
+//! @prompt-hash a4309614
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -24,6 +24,8 @@ pub struct ColumnsElem {
     /// `#set page(columns: N)` (via `wrap_page_columns`). Distingue a
     /// semântica de footnotes: por coluna (página) vs empilhadas (contentor).
     pub page_columns: bool,
+    pub balanced: bool,
+    pub separator: Option<Content>,
 }
 
 // `Hash` manual via `Debug` (paridade `content_hash`): `Length` carrega `f64`
@@ -53,6 +55,8 @@ impl Element for ColumnsElem {
             gutter: self.gutter,
             body: self.body.map_content(transform)?,
             page_columns: self.page_columns,
+            balanced: self.balanced,
+            separator: self.separator.clone(),
         })))
     }
 
@@ -65,6 +69,8 @@ impl Element for ColumnsElem {
             gutter: self.gutter,
             body: self.body.map_text(transform),
             page_columns: self.page_columns,
+            balanced: self.balanced,
+            separator: self.separator.clone(),
         }))
     }
 }
@@ -81,6 +87,8 @@ mod tests {
             gutter: None,
             body: Content::text("a"),
             page_columns: false,
+            balanced: false,
+            separator: None,
         }
     }
 
@@ -96,7 +104,9 @@ mod tests {
             count: 2,
             gutter: None,
             body: Content::Empty,
-            page_columns: false
+            page_columns: false,
+            balanced: false,
+            separator: None,
         }
         .is_empty());
     }
@@ -118,6 +128,25 @@ mod tests {
         }
     }
 
+    #[test]
+    fn maps_preservam_balanced_e_separator() {
+        let mut e = ex();
+        e.balanced = true;
+        e.separator = Some(Content::text("|"));
+        let mut f = |_: &Content| -> SourceResult<Option<Content>> { Ok(None) };
+        let Content::Columns(mapped) = e.map_content(&mut f).unwrap() else {
+            panic!("esperado Columns")
+        };
+        assert!(mapped.balanced);
+        assert_eq!(mapped.separator, Some(Content::text("|")));
+        let Content::Columns(mapped) = e.map_text(&mut |s: &str| s.to_owned()) else {
+            panic!("esperado Columns")
+        };
+        assert!(mapped.balanced);
+        assert_eq!(mapped.separator, Some(Content::text("|")));
+        assert_ne!(h(&e), h(&ex()));
+    }
+
     fn h(e: &ColumnsElem) -> u64 {
         let mut s = DefaultHasher::new();
         e.hash(&mut s);
@@ -132,7 +161,9 @@ mod tests {
                 count: 3,
                 gutter: None,
                 body: Content::text("a"),
-                page_columns: false
+                page_columns: false,
+                balanced: false,
+                separator: None,
             })
         );
     }

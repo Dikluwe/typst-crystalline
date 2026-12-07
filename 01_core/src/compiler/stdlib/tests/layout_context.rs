@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_context.md
-//! @prompt-hash 659f51b2
+//! @prompt-hash a9113ecf
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -117,6 +117,56 @@ fn p218_native_columns_gutter_negativo_rejeita() {
     args.named.insert("gutter".into(), Value::Length(Length::pt(-1.0)));
     let r = native_columns(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "gutter negativo deve falhar");
+}
+
+#[test]
+fn balanced_columns_args_preservam_balanced_e_separator() {
+    null_ctx!(ctx);
+    let mut args = p(vec![Value::Int(3), Value::Content(Content::text("."))]);
+    args.named.insert("balanced".into(), Value::Bool(true));
+    args.named
+        .insert("separator".into(), Value::Content(Content::text("|")));
+    let r = native_columns(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
+    let Value::Content(Content::Columns(e)) = r else {
+        panic!("esperado Content::Columns");
+    };
+    assert!(e.balanced);
+    assert_eq!(e.separator, Some(Content::text("|")));
+
+    let plain = native_columns(
+        &mut ctx,
+        &p(vec![Value::Int(2), Value::Content(Content::text("."))]),
+        &null_world(),
+        test_file_id(),
+    )
+    .unwrap();
+    let Value::Content(Content::Columns(e)) = plain else {
+        panic!("esperado Content::Columns");
+    };
+    assert!(!e.balanced);
+    assert_eq!(e.separator, None);
+
+    let mut none = p(vec![Value::Int(2), Value::Content(Content::text("."))]);
+    none.named.insert("separator".into(), Value::None);
+    let r = native_columns(&mut ctx, &none, &null_world(), test_file_id()).unwrap();
+    let Value::Content(Content::Columns(e)) = r else {
+        panic!("esperado Content::Columns");
+    };
+    assert_eq!(e.separator, None);
+}
+
+#[test]
+fn balanced_columns_args_rejeitam_tipos_invalidos() {
+    null_ctx!(ctx);
+    let mut args = p(vec![Value::Int(2), Value::Content(Content::text("."))]);
+    args.named.insert("balanced".into(), Value::Int(1));
+    let err = native_columns(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
+    assert_eq!(described(&err[0]), "ExpectedFound(boolean, integer)");
+
+    let mut args = p(vec![Value::Int(2), Value::Content(Content::text("."))]);
+    args.named.insert("separator".into(), Value::Int(1));
+    let err = native_columns(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
+    assert_eq!(described(&err[0]), "ExpectedFound(content|none, integer)");
 }
 
 #[test]

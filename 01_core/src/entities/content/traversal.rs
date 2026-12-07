@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash f13f6a8d
+//! @prompt-hash 736a8c47
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -1261,6 +1261,8 @@ impl Content {
             gutter: e.gutter,
             body: e.body.map_content_pre_with_origin_inner(transform, origin)?,
             page_columns: e.page_columns,
+            balanced: e.balanced,
+            separator: e.separator.clone(),
         })))),
             Content::Outline(e) => rebuild_pre_node(|| Ok({ let mut mapped = e.as_ref().clone(); mapped.title = e.title.as_ref().map(|c| c.map_content_pre_with_origin_inner(transform, origin)).transpose()?; Content::Outline(Arc::new(mapped)) })),
             Content::OutlineEntry(e) => rebuild_pre_node(|| Ok(Content::OutlineEntry(Arc::new(e.remapped(e.element.map_content_pre_with_origin_inner(transform, origin)?, e.fill.as_ref().map(|c| c.map_content_pre_with_origin_inner(transform, origin)).transpose()?, e.prefix().as_ref().map(|c| c.map_content_pre_with_origin_inner(transform, origin)).transpose()?))))),

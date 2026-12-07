@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash 35559564
+//! @prompt-hash 6232dc4b
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -4572,12 +4572,16 @@ mod source_plan_query_tests {
                 gutter: None,
                 body: Content::Empty,
                 page_columns: true,
+                balanced: false,
+                separator: None,
             })),
             Content::Columns(Arc::new(ColumnsElem {
                 count: 2,
                 gutter: None,
                 body: Content::Empty,
                 page_columns: false,
+                balanced: false,
+                separator: None,
             })),
         ];
         let base =

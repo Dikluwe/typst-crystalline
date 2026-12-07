@@ -1,5 +1,5 @@
 # L0 — compiler/layout/columns/flow
-Hash do Código: 1160d3bd
+Hash do Código: 9ab80fd6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/column-note-regions.toml sha256:ce40781bf12cee5ae49390769448b1ca10968af4eaa5a109399374beab99e619
@@ -62,3 +62,23 @@ Accept a private note-flow intent from this owner. Track actual source flow ends
 This is internal convergence/restoration of existing language behavior under ADR-0127 continuous flow: no public entity/trait/signature, user mode/default, compatibility break or eval/layout phase change. Preserve the constructor's raw morphology and all #8935 identity, measurement and header replay corrections. Nucleus obligations are shared only through these full pins; each source retains its canonical sole owner. Require minimal real RED before production code, GREEN, prior14 #8935, footnote/subframe/column suites, bilingual source controls, full PDF extraction and SVG paint checks. Use only the task's exclusive /dev/shm target, one compilation job, 12GiB process limit, preserve concurrent work and do not commit/push. Global combined qualification remains separate. Any new public carrier or phase need stops at a concrete proposal for human approval.
 
 Clippy refinement measured in clippy-libs.json.gz: the added eighth flow argument exceeds the existing seven-argument limit. Carry the same private note-flow intent through the already owned optional flow-end accumulator: the Columns caller installs/restores it, and flow derives the intent from presence. Remove the extra boolean argument without changing behavior or suppressing the warning.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. Vanilla evidence: `crates/typst-library/src/layout/columns.rs:86` (`balanced`, default `false`) and `:132` (`separator`, default `none`); `crates/typst-layout/src/flow/compose.rs:322-329` (after a region whose work is done, relayout with height `total_used / count` while it grows), `:362-367` (only columns before the last receive the target), `crates/typst-layout/src/flow/distribute.rs:333-341` (an item is admitted while the used height before it fits the target, so a protruding item stays in its column), `:212-216` (spacing counts as used height), `compose.rs:273-297` and `:838-851` (a separator between two non-empty columns, as tall as the taller, centered in the gutter) and `flow/mod.rs:266-272` (a line separator defaults to length `100%` and angle `90deg`, centered).
+
+Classification: language parity of the column distribution; mechanics diverge (ADR-0107).
+
+What must hold (`01_core/src/compiler/layout/columns/flow.rs:174-422`): items of the single tall column are
+grouped into rows by vertical extent (text by its top/bottom edges, frames by their boxes; markers follow
+the next row). `distribute_rows` admits a row into a column while the row fits the region and, for every
+column but the last, while its top relative to the column top is within the target; the first row of a
+column is always admitted; content left after the last column means the region is not done.
+`balanced_rows` first distributes without target, then repeatedly with target `sum(used) / count` while
+that value grows. Rows move to their column by the column offset and to the column top; a separator is
+placed between two columns that both have rows, from the block top with the taller used height, at the
+gutter center (a `line()` separator becomes a vertical line of that height with its stroke, other content is
+laid out in a gutter-wide frame and centered). The block ends at top plus the greatest used height and
+publishes that end like other blocks (cursor, baseline, last block bottom, pending block spacing).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.

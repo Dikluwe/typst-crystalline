@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/layout.md
-//! @prompt-hash 03cc8915
+//! @prompt-hash 5866a333
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -453,7 +453,14 @@ impl Content {
     /// Stdlib `native_columns` em P218 com validação `count >= 1`.
     /// Consumer multi-region real em P219.
     pub fn columns(body: Content, count: usize, gutter: Option<Length>) -> Self {
-        Self::Columns(Arc::new(ColumnsElem { count, gutter, body, page_columns: false }))
+        Self::Columns(Arc::new(ColumnsElem {
+            count,
+            gutter,
+            body,
+            page_columns: false,
+            balanced: false,
+            separator: None,
+        }))
     }
 }
 

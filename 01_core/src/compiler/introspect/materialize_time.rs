@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 483c0900
+//! @prompt-hash 8cb22831
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -284,11 +284,12 @@ pub(super) fn materialize_time(
         Content::Repeat(e) => Content::repeat(materialize_time(&e.body, intr, location), e.gap, e.justify),
         // P217 — Columns container: análogo a Repeat/Block; descer
         // no body; count/gutter preservados (Copy primitivos).
-        Content::Columns(e) => Content::columns(
-            materialize_time(&e.body, intr, location),
-            e.count,
-            e.gutter,
-        ),
+        Content::Columns(e) => {
+            let mut columns = e.as_ref().clone();
+            columns.body = materialize_time(&e.body, intr, location);
+            columns.page_columns = false;
+            Content::Columns(std::sync::Arc::new(columns))
+        }
         Content::Transform(e) => Content::Transform(std::sync::Arc::new(crate::entities::elements::transform::TransformElem { operation: e.operation, body: materialize_time(&e.body, intr, location) })),
         // Modelo D (Lote 12 P327): Grid — recurse cells+header+footer (struct-update).
         Content::Grid(e) => Content::Grid(std::sync::Arc::new(

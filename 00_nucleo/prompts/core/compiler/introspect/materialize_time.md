@@ -1,5 +1,5 @@
 # L0 — introspect/materialize_time
-Hash do Código: e39d62f2
+Hash do Código: ee1f12d2
 
 
 
@@ -298,3 +298,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Rebuilding a grid header keeps its level.
 
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers-package-2026-11-26.pt-BR.md`.
+
+## Balanced columns parity (2026-12-07)
+
+Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; materialization keeps the element and replaces only its body, preserving `balanced` and `separator` and still resetting `page_columns` to `false` as the previous constructor call did.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.
