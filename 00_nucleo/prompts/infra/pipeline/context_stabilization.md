@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: 423c363b
+Hash do Código: 45989711
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -964,3 +964,15 @@ What must hold:
 - HTML, bundle and legacy-certificate sessions keep their current selection.
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of context re-execution without a pipeline phase change.
+
+## Implicit show-rule context (2026-12-07)
+
+Measurement and decision are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla applies a show function with its element's location and styles (`lab/typst-original/crates/typst-realize/src/lib.rs:380`); at base `70774bc1b` Tekt failed with `can only be used when context is known` (`01_core/src/compiler/eval/rules/apply.rs:748`).
+
+This session receives a located show function that demands introspection as an ordinary `ContextBlock` producer, captured like an explicit `context` block. Its closure sets the element's Location as current location. Selection, discovery, replay, the five-attempt budget, warning publication and the terminal error rules stay unchanged; no session code changes. Measured at base: discovery executes every root (`03_infra/src/pipeline/context_stabilization.rs:689`), and a failure after a recorded read is selected (`:654`). A persisting failure therefore keeps its message and span.
+
+Tests (RED at base, GREEN after): `show_rule_demanding_introspection_runs_with_its_element_context` (counter, `here`, `query`, `locate`, a returned `it`, a label field), `show_rule_failure_after_implicit_demand_keeps_its_error` and `show_rule_counter_without_context_displays_each_heading_number` (probe text `A 1. B 2.`).
+
+Provenance: base commit `70774bc1b5479bc71d4e7083cd8120093789c2b1` (clean tree), release product binary SHA-256 `4c9f4eef61c449fc93b4140ad2dbb2a7c29ef12b64949c2610d65757c9e10197`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary SHA-256 `6166f5e60f0be04dbe9f4b66b746eaa5cb6b2a70ff6504a520512922236feb93`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Aprovar e seguir”): pipeline phase change approved under ADR-0127 — show-rule functions that demand introspection run as context producers.

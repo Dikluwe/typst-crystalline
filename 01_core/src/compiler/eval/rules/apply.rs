@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 6e0eb778
+//! @prompt-hash 684765c4
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -745,9 +745,10 @@ fn realize_occurrence(
                         if root_only {
                             ctx.defer_show_rules = true;
                         }
-                        let result = call_show_recipe(
+                        let result = call_located_show_recipe(
                             func,
-                            Args::positional(vec![argument.clone()]),
+                            &argument,
+                            (location, rule.id),
                             &mut scopes,
                             ctx,
                             engine,
@@ -909,6 +910,92 @@ pub(crate) fn call_show_recipe(
     result
 }
 
+fn call_located_show_recipe(
+    func: &crate::entities::func::Func,
+    argument: &Value,
+    occurrence: (crate::entities::location::Location, crate::entities::show::RuleId),
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Value> {
+    let args = Args::positional(vec![argument.clone()]);
+    if ctx.in_context {
+        return call_show_recipe(func, args, scopes, ctx, engine);
+    }
+    let reads = std::mem::replace(
+        &mut *ctx.context_reads.borrow_mut(),
+        super::super::context_reads::ContextReads::new(),
+    );
+    let mut sink = crate::entities::sink::Sink::new();
+    let result = {
+        let mut tracked = crate::compiler::eval::Track::track_mut(&mut sink);
+        let mut eager = Engine {
+            world: engine.world,
+            font_metrics: engine.font_metrics,
+            route: engine.route,
+            styles: &mut *engine.styles,
+            show_rules: &mut *engine.show_rules,
+            active_guards: &mut *engine.active_guards,
+            current_file: engine.current_file,
+            sink: &mut tracked,
+        };
+        call_show_recipe(func, args, scopes, ctx, &mut eager)
+    };
+    let observed = std::mem::replace(&mut *ctx.context_reads.borrow_mut(), reads);
+    let demanded = !observed.reads.is_empty()
+        || matches!(&result, Err(errors) if errors.iter().any(|error| {
+            error.message.key == crate::entities::source_result::MessageKey::ContextRequired
+        }));
+    if !demanded {
+        for warning in sink.into_diagnostics() {
+            engine.sink.warn_diagnostic(warning);
+        }
+        return result;
+    }
+    let (location, rule) = occurrence;
+    let closure = crate::entities::func::Func::native_with_engine(
+        "show-rule-context",
+        show_rule_context,
+    )
+    .with(Args::positional(vec![
+        Value::Func(func.clone()),
+        Value::Array(vec![argument.clone()]),
+        Value::Location(location),
+        Value::Int(rule as i64),
+    ]));
+    let id = ctx.next_context_id();
+    Ok(Value::Content(crate::compiler::realize::capture_context_recipe(
+        Content::ContextBlock(Arc::new(
+            crate::entities::elements::context_block::ContextBlockElem { id, closure },
+        )),
+        ctx,
+        engine,
+    )))
+}
+
+fn show_rule_context(
+    ctx: &mut EvalContext,
+    args: &Args,
+    _world: &dyn crate::contracts::world::World,
+    _file: crate::entities::file_id::FileId,
+    scopes: &mut Scopes<'_>,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Value> {
+    let [Value::Func(func), Value::Array(argument), Value::Location(location), Value::Int(rule)] =
+        args.items.as_slice()
+    else {
+        unreachable!("bound by call_located_show_recipe")
+    };
+    ctx.occurrence_show_results
+        .entry((*location, *rule as u64))
+        .or_insert(None);
+    let previous = ctx.current_location.replace(*location);
+    let result =
+        call_show_recipe(func, Args::positional(argument.clone()), scopes, ctx, engine);
+    ctx.current_location = previous;
+    result.map(|value| Value::Content(show_result(value)))
+}
+
 #[cfg(test)]
 mod string_transformation_tests {
     use crate::contracts::world::World;
@@ -989,11 +1076,73 @@ mod string_transformation_tests {
         }
     }
 
+    fn evaluate_content(
+        text: &str,
+    ) -> (
+        crate::entities::source_result::SourceResult<crate::entities::content::Content>,
+        Vec<crate::entities::source_result::SourceDiagnostic>,
+    ) {
+        let world = TestWorld {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(
+                FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()),
+                text.into(),
+            )
+            .expect("valid fixture"),
+        };
+        let (result, sink) =
+            super::super::super::tests::eval_for_test_keep_sink(&world, &world.source);
+        (result.map(|module| module.content().unwrap().clone()), sink.into_diagnostics())
+    }
+
+    fn context_producers(content: &crate::entities::content::Content) -> usize {
+        format!("{content:?}").matches("ContextBlockElem").count()
+    }
+
     #[test]
-    fn show_recipes_keep_introspection_unknown_before_introspection() {
-        let errors = evaluate("#show heading: it => counter(heading).get()\n= A")
-            .expect_err("no introspection while realizing recipes");
-        assert!(errors[0].described().starts_with("ContextRequired"), "{errors:?}");
+    fn show_recipes_demanding_introspection_become_context_producers() {
+        for source in [
+            "#show heading: it => counter(heading).get()\n= A",
+            "#show heading: it => [#it.body #counter(heading).display()]\n#set heading(numbering: \"1.\")\n= A\n= B",
+            "#show heading: it => [#here() #it.body]\n= A",
+            "#show heading: it => [#counter(heading).get() #str(it.label)]\n= A <x>",
+            "#show heading: it => [#query(heading).len() #it.body]\n= A",
+            "#show heading: it => { let _ = numbering(\"\u{5d0}\", 0); counter(heading).get() }\n= A",
+        ] {
+            let (content, warnings) = evaluate_content(source);
+            let content = content.unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            assert!(context_producers(&content) > 0, "{source}");
+            assert!(warnings.is_empty(), "{source}: {warnings:?}");
+        }
+    }
+
+    #[test]
+    fn show_recipes_without_introspection_stay_eager() {
+        for source in [
+            "#show heading: it => it.body\n= A",
+            "#show heading: it => [#text.size #it.body]\n= A",
+            "#show heading: it => context it.body\n= A",
+        ] {
+            let (content, _) = evaluate_content(source);
+            let content = content.unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            let expected = usize::from(source.contains("context"));
+            assert_eq!(context_producers(&content), expected, "{source}");
+        }
+        let (content, _) = evaluate_content("#show heading: it => it.body + [!]\n= A");
+        assert_eq!(content.unwrap().plain_text().trim(), "A!");
+        let (content, warnings) = evaluate_content(
+            "#show heading: it => { let _ = numbering(\"\u{5d0}\", 0); it.body }\n= A",
+        );
+        assert!(content.is_ok());
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+    }
+
+    #[test]
+    fn show_recipe_errors_without_demand_keep_their_message() {
+        let (content, _) = evaluate_content("#show heading: it => 1 + \"a\"\n= A");
+        let errors = content.expect_err("eager error");
+        assert!(errors[0].described().starts_with("CannotAdd"), "{errors:?}");
     }
 
     #[test]

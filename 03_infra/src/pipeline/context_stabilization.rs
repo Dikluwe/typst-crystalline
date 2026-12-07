@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash ded56f64
+//! @prompt-hash 04eeadb1
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2607,6 +2607,43 @@ mod figure_pipeline_transaction_tests {
         }
     }
 
+    #[test]
+    fn show_rule_demanding_introspection_runs_with_its_element_context() {
+        let page = "#set page(width: 120pt, height: auto, margin: 10pt)\n#set heading(numbering: \"1.\")\n";
+        for body in [
+            "#show heading: it => { if counter(heading).get() != (int(it.body.text),) { panic(counter(heading).get()) }; it.body }\n= 1\n= 2",
+            "#show heading: it => { if here() != it.location() { panic(\"here\") }; it.body }\n= 1",
+            "#show heading: it => { if query(heading).len() != 2 { panic(query(heading).len()) }; it.body }\n= 1\n= 2",
+            "#show heading: it => [#counter(heading).display() #it]\n= 1\n= 2",
+            "#show heading: it => [#locate(it.location()).position().y #it.body]\n= 1",
+            "#show heading: it => { if counter(heading).get() != (1,) or str(it.label) != \"x\" or it.level != 1 { panic(it.fields()) }; it.body }\n= 1 <x>",
+        ] {
+            let source = format!("{page}{body}");
+            assert!(paged_result(&source).is_ok(), "{body}: {:?}", paged_result(&source));
+        }
+    }
+
+    #[test]
+    fn show_rule_failure_after_implicit_demand_keeps_its_error() {
+        let page = "#set page(width: 120pt, height: auto, margin: 10pt)\n";
+        let errors = paged_result(&format!(
+            "{page}#show heading: it => panic(counter(heading).get())\n= A"
+        ))
+        .expect_err("persisting failure");
+        assert_eq!(errors.len(), 1);
+        let described = errors[0].described();
+        assert!(
+            described.starts_with("Panicked") && described.contains("(0,)"),
+            "{described}"
+        );
+        assert!(!errors[0].span.is_detached());
+        let errors = paged_result(&format!(
+            "{page}#show heading: it => {{ counter(heading).get(); 1 + \"a\" }}\n= A"
+        ))
+        .expect_err("persisting failure");
+        assert!(errors[0].described().starts_with("CannotAdd"), "{errors:?}");
+    }
+
     const UPDATE: &str = r#"#counter(figure.where(kind:table)).update(n=>{let ignored=numbering("א",0);n})
 "#;
 
@@ -3679,6 +3716,23 @@ mod readiness_physical_number_outline_tests {
         );
         assert!(warnings.is_empty(), "{warnings:?}");
         result.unwrap_or_else(|errors| panic!("actual source must compile: {errors:?}"))
+    }
+
+    #[test]
+    fn show_rule_counter_without_context_displays_each_heading_number() {
+        let compiled = compile("#set page(width:120pt,height:auto,margin:10pt)\n#set text(font:\"DejaVu Sans\")\n#show heading: it => [#it.body #counter(heading).display()]\n#set heading(numbering: \"1.\")\n= A\n= B\n".into());
+        let mut text = Texts::default();
+        for page in &compiled.document.pages {
+            text.visit_items(&page.items);
+        }
+        let actual = text
+            .0
+            .iter()
+            .map(|row| row.0.trim())
+            .filter(|t| !t.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(actual, "A 1. B 2.");
     }
 
     #[test]
