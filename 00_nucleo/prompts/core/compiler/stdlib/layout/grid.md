@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: f33e02fa
+Hash do Código: 281958b8
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -125,3 +125,13 @@ Batch `batch5`: `grid` reports `ExpectedFound`, `UnexpectedNamedArgument`, `Numb
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** `layout/grid/headers.typ:grid-header-rowbreak-auto-pos`, `-fixed-pos` and `-mixed-pos` compile in vanilla, which keeps lines among the children it resolves (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1284-1381`). `native_grid` sent a grid with headers or a footer and explicit lines to the path with a single header and failed with `OrderedHeadersWithLines`.
+
+**Decided behavior.** This supersedes the line-dependent split recorded above: every grid with a header or a footer keeps its children in document order in `cells`, lines included with their automatic positions unresolved, and its `hlines` and `vlines` stay empty; layout resolves them. `FooterMustEndAtLastRow` for such grids is decided by placement. Grids without row groups keep the former line handling.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

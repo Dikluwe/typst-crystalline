@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_groups.md
-//! @prompt-hash 59d9b0a4
+//! @prompt-hash beb075f6
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -906,7 +906,7 @@ pub(in crate::compiler) struct OrderedGroup {
 pub(in crate::compiler) fn ordered_groups(
     items: &[Content],
 ) -> crate::entities::source_result::SourceResult<(Vec<Content>, Vec<OrderedGroup>)> {
-    use crate::entities::source_result::{MessageKey, SourceDiagnostic};
+    use crate::entities::source_result::SourceDiagnostic;
     let mut cells = Vec::new();
     let mut groups = Vec::new();
     let mut footer_seen = false;
@@ -964,10 +964,9 @@ pub(in crate::compiler) fn ordered_groups(
                 .map_err(fail)?;
                 footer_seen = true;
             }
-            Content::TableHLine(_) | Content::TableVLine(_) => {
-                return Err(fail(MessageKey::OrderedHeadersWithLines));
-            }
             Content::GridCell(..)
+            | Content::TableHLine(..)
+            | Content::TableVLine(..)
             | Content::TableCell(..)
             | Content::Source(..)
             | Content::ShowRecipe(..)
@@ -1111,7 +1110,15 @@ fn push_group(
     } else if !matches!(body.source_body(), Content::Empty) {
         cells.push(body.source_body().clone());
     }
-    if first == cells.len() {
+    if cells[first..].iter().all(|c| {
+        matches!(
+            c,
+            Content::GridHLine(_)
+                | Content::GridVLine(_)
+                | Content::TableHLine(_)
+                | Content::TableVLine(_)
+        )
+    }) {
         cells.push(Content::Empty);
     }
     groups.push(OrderedGroup { first, last: cells.len(), header, span });

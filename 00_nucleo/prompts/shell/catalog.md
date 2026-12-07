@@ -88,3 +88,13 @@ Approved on 2026-12-03 (“Faça os itens 1 e 2”): `00_nucleo/adr/adr-0133-dia
 ## Orphan keys (L3 package A)
 
 The catalogs drop the six keys that lost their producer when L3 package A removed the legacy query path; every catalog key now has a producer, which the message gate checks. Approved on 2026-12-03 (“Aprovo A”).
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** `OrderedHeadersWithLines` and `TableHeaderLevelDuplicate` lost their last producer when grids and tables with row groups and lines moved to document-order placement.
+
+**Decided behavior.** Both locales drop the two keys and their Crystalline-only origin entries.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

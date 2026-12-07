@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash f21a0e1c
+//! @prompt-hash db8c97b9
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -202,10 +202,19 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let mut header_groups = Vec::new();
     let mut footer_group = None;
     let mut positioned = Vec::new();
+    let mut hlines = Vec::new();
+    let mut vlines = Vec::new();
     if ordered {
         let columns = e.columns.len().max(1);
-        match super::grid_placement::place_grid_items(&e.cells, columns) {
-            Ok((placed, groups, footer_start)) => {
+        match super::grid_placement::place_grid_items_with_lines(&e.cells, columns) {
+            Ok((placed, groups, footer_start, lines)) => {
+                for line in lines {
+                    if let Content::GridHLine(h) = line {
+                        hlines.push(h.as_ref().clone());
+                    } else if let Content::GridVLine(v) = line {
+                        vlines.push(v.as_ref().clone());
+                    }
+                }
                 let rows = placed.iter().map(|p| p.row + p.rowspan).max().unwrap_or(0);
                 let repeat = e.cells.iter().find_map(|c| match c.source_body() {
                     Content::GridFooter(footer) => Some(footer.repeat),
@@ -228,8 +237,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         columns: &e.columns,
         rows: &e.rows,
         cells: if ordered { &positioned } else { &e.cells },
-        hlines: &e.hlines,
-        vlines: &e.vlines,
+        hlines: if ordered { &hlines } else { &e.hlines },
+        vlines: if ordered { &vlines } else { &e.vlines },
         column_gutter,
         row_gutter,
         align: e.align,

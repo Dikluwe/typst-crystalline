@@ -212,7 +212,6 @@
     "GridVlineAsTableLine": "cannot use `grid.vline` as a table line",
     "GridHeaderAsTableHeader": "cannot use `grid.header` as a table header",
     "GridFooterAsTableFooter": "cannot use `grid.footer` as a table footer",
-    "TableHeaderLevelDuplicate": "cannot have more than one table header of the same level",
     "MoreThanOneFooter": "cannot have more than one footer",
     "FooterMustEndAtLastRow": "footer must end at the last row",
     "UniformLengthExpected": "expected a uniform length, found {0}",
@@ -293,7 +292,6 @@
     "TableVlineAsGridLine": "cannot use `table.vline` as a grid line",
     "TableHeaderAsGridHeader": "cannot use `table.header` as a grid header",
     "TableFooterAsGridFooter": "cannot use `table.footer` as a grid footer",
-    "OrderedHeadersWithLines": "ordered headers with explicit lines are not supported",
     "RelativeCoordinateUnsupported": "a relative coordinate cannot be resolved at evaluation time",
     "CurveUnknownSegmentKind": "unknown curve segment kind `{0}`",
     "CurveNeedsSegment": "curve needs at least one segment",
@@ -1104,7 +1102,6 @@
     "GridVlineAsTableLine": 0,
     "GridHeaderAsTableHeader": 0,
     "GridFooterAsTableFooter": 0,
-    "TableHeaderLevelDuplicate": 0,
     "MoreThanOneFooter": 0,
     "FooterMustEndAtLastRow": 0,
     "UniformLengthExpected": 1,
@@ -1185,7 +1182,6 @@
     "TableVlineAsGridLine": 0,
     "TableHeaderAsGridHeader": 0,
     "TableFooterAsGridFooter": 0,
-    "OrderedHeadersWithLines": 0,
     "RelativeCoordinateUnsupported": 0,
     "CurveUnknownSegmentKind": 1,
     "CurveNeedsSegment": 0,
@@ -1880,10 +1876,6 @@
       "kind": "crystalline-only",
       "reason": "the outline target is limited to one kind of heading, figure or table."
     },
-    "TableHeaderLevelDuplicate": {
-      "kind": "crystalline-only",
-      "reason": "the language allows it, the table model merges headers of distinct levels only."
-    },
     "UniformLengthExpected": {
       "kind": "crystalline-only",
       "reason": "per-side cell insets are not modelled by this entry point."
@@ -1947,10 +1939,6 @@
     "MiterLimitInvalid": {
       "kind": "crystalline-only",
       "reason": "the language does not validate the miter limit."
-    },
-    "OrderedHeadersWithLines": {
-      "kind": "crystalline-only",
-      "reason": "the grid model cannot order several headers around explicit lines."
     },
     "RelativeCoordinateUnsupported": {
       "kind": "crystalline-only",

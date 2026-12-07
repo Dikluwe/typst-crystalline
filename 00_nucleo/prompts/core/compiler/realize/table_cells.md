@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 001d00ab
+Hash do Código: 53ef08c4
 
 
 
@@ -911,3 +911,13 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla resolves table lines given among ordered items or inside headers and footers together with the cells (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1284-1381`); `layout/grid/footers.typ:grid-footer-hline-and-vline-2` gives one row with `c` in the third column. Crystalline turned such lines into cells while applying cell defaults, so `c` failed with "cell could not be placed in row 0 because it was full".
+
+**Decided behavior.** Cell defaults leave lines unchanged. A prepared table with ordered items takes its hlines and vlines from `place_table_items_with_lines`.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

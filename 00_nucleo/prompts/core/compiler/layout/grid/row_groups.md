@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_groups
-Hash do Código: 4f6e8116
+Hash do Código: e897b55b
 
 
 Núcleos Tekt:
@@ -142,3 +142,13 @@ Batch `batch8` (ADR-0133): ordered group errors are keyed (`MoreThanOneFooter`, 
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla accepts `grid.hline`, `grid.vline`, `table.hline` and `table.vline` among ordered children and inside headers and footers (`lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:511`, `lab/typst-original/crates/typst-library/src/model/table.rs:380`, `:516`, `:535`). Crystalline rejected ordered children with lines with the Crystalline-only `OrderedHeadersWithLines`.
+
+**Decided behavior.** `ordered_groups` keeps lines in document order in its item list, so placement resolves them; a header or footer whose body holds only lines counts as an empty group and gets its blank cell. `OrderedHeadersWithLines` has no producer and leaves the catalog.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

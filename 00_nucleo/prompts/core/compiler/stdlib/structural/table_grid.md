@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: c30a9d46
+Hash do Código: 6786d015
 
 
 
@@ -236,3 +236,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** A cell inset accepts relative lengths and a side dictionary (missing sides are zero; folding with the grid inset is not modelled, a visual difference noted for the `*-folding` sections); `auto` leaves `breakable`, `fill`, `align` and `inset` unset.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla table and grid headers and footers hold lines as children (`lab/typst-original/crates/typst-library/src/model/table.rs:380`, `:516`, `:535`), resolved with the cells (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1284-1381`). Vanilla accepts several headers of the same level in a table with lines (`layout/grid/subheaders.typ:grid-subheaders-colorful`, two pages) and places a footer-only table in document order, rejecting `layout/grid/footers.typ:grid-footer-auto-pos-cell-inside-conflicts-with-row-after` and `grid-footer-row-pos-cell-inside-conflicts-with-row-after` with "cell would cause footer to expand to non-empty row N" (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1998-2095`). Crystalline sent tables with lines, or with a footer and no header, to the path that merges one header, rejected the first section with `TableHeaderLevelDuplicate`, accepted the other two, and wrapped lines inside `table.header` and `table.footer` into cells.
+
+**Decided behavior.** A table with a header or a footer keeps its items in document order, lines included, whatever lines it has; `table.header` and `table.footer` keep `table.hline` and `table.vline` as lines. The unreachable header merge and `TableHeaderLevelDuplicate` are removed.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

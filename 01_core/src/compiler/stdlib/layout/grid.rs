@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash fb9581f6
+//! @prompt-hash 7eab9de2
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -529,7 +529,6 @@ pub fn native_grid(
     let mut source_order = Vec::new();
     // Children in document order; headers and footer keep their position.
     let mut ordered: Vec<Content> = Vec::new();
-    let mut headers = 0usize;
     let mut cells: Vec<Content> = Vec::new();
     let mut hlines: Vec<crate::entities::elements::grid_hline::GridHLineElem> =
         Vec::new();
@@ -539,7 +538,6 @@ pub fn native_grid(
     let num_cols = columns.len().max(1);
     let mut row = 0usize;
     let mut col = 0usize;
-    let mut after_footer = None;
     for index in 0..args.items.len() {
         let c = grid_child(args, index)?;
         use crate::entities::elements::grid::GridChildOrder;
@@ -559,6 +557,7 @@ pub fn native_grid(
                     h.position = EcoString::from("top");
                 }
                 source_order.push(GridChildOrder::HLine(hlines.len()));
+                ordered.push(c.clone());
                 hlines.push(h);
             }
             Content::GridVLine(e) => {
@@ -573,6 +572,7 @@ pub fn native_grid(
                     vline.col = if col == 0 && row > 0 { num_cols } else { col };
                 }
                 source_order.push(GridChildOrder::VLine(vlines.len()));
+                ordered.push(c.clone());
                 vlines.push(vline);
             }
             // Grid lines package — table lines are not grid lines.
@@ -607,11 +607,7 @@ pub fn native_grid(
                 ));
             }
             Content::GridHeader(_) => {
-                if footer.is_some() && after_footer.is_none() {
-                    after_footer = Some(positional_value_span(args, index));
-                }
                 ordered.push(c.clone());
-                headers += 1;
                 if header.is_none() {
                     source_order.push(GridChildOrder::Header);
                     header = Some(c.clone());
@@ -630,9 +626,6 @@ pub fn native_grid(
                 footer = Some(c.clone());
             }
             _ => {
-                if footer.is_some() && after_footer.is_none() {
-                    after_footer = Some(positional_value_span(args, index));
-                }
                 source_order.push(GridChildOrder::Cell(cells.len()));
                 ordered.push(c.clone());
                 cells.push(c.clone());
@@ -666,17 +659,15 @@ pub fn native_grid(
 
     // Without explicit lines, a grid with row groups keeps its children in
     // document order: the layout places them and derives the groups.
-    if (header.is_some() || footer.is_some()) && hlines.is_empty() && vlines.is_empty() {
+    if header.is_some() || footer.is_some() {
         source_order = (0..ordered.len())
             .map(crate::entities::elements::grid::GridChildOrder::Cell)
             .collect();
         cells = ordered;
         header = None;
         footer = None;
-    } else if let Some(span) = after_footer {
-        return Err(key_diags(span, MessageKey::FooterMustEndAtLastRow, vec![]));
-    } else if headers > 1 {
-        return Err(key_diags(args.span, MessageKey::OrderedHeadersWithLines, vec![]));
+        hlines.clear();
+        vlines.clear();
     }
     Ok(Value::Content(Content::Grid(std::sync::Arc::new(
         crate::entities::elements::grid::GridElem {

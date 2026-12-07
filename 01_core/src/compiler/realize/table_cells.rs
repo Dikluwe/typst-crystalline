@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash 59cbb2d4
+//! @prompt-hash 0967e6a8
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -750,6 +750,10 @@ fn argument_defaults(
             h.body = group_defaults(&h.body, ctx, engine)?;
             Ok(Content::TableFooter(Arc::new(h)))
         }
+        Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_) => Ok(body.source_body().clone()),
         Content::TableCell(e) => {
             let mut cell = with_defaults(e, ctx, engine, false)?;
             let origin = body.source_span();
@@ -862,10 +866,6 @@ fn argument_defaults(
         | Content::Cite(_)
         | Content::Footnote(_)
         | Content::FootnoteEntry(_)
-        | Content::GridHLine(_)
-        | Content::GridVLine(_)
-        | Content::TableHLine(_)
-        | Content::TableVLine(_)
         | Content::Table(_)
         | Content::Repeat(_)
         | Content::Columns(_)
@@ -1430,6 +1430,8 @@ fn prepare_table(
     };
     let table_alignment = e.align.as_ref().or(inherited_alignment.as_ref());
     let cols = e.columns.len().max(1);
+    let mut resolved_hlines = Vec::new();
+    let mut resolved_vlines = Vec::new();
     let plan = (|| {
         let min_rows = if e.rows_explicit { e.rows.len() } else { 0 };
         if let Some(items) = &e.items {
@@ -1437,10 +1439,17 @@ fn prepare_table(
                 .iter()
                 .map(|c| argument_defaults(c, ctx, engine))
                 .collect::<SourceResult<Vec<_>>>()?;
-            let (placed, groups, footer) =
-                crate::compiler::layout::grid_placement::place_table_items(
+            let (placed, groups, footer, lines) =
+                crate::compiler::layout::grid_placement::place_table_items_with_lines(
                     &items, cols, min_rows,
                 )?;
+            for line in lines {
+                if let Content::TableHLine(h) = line {
+                    resolved_hlines.push(h.as_ref().clone());
+                } else if let Content::TableVLine(v) = line {
+                    resolved_vlines.push(v.as_ref().clone());
+                }
+            }
             let mut prefix = 0;
             for group in &groups {
                 if group.start == prefix {
@@ -1702,6 +1711,10 @@ fn prepare_table(
         output.push(Content::TableCell(Arc::new(cell)));
     }
     let mut t = e.clone();
+    if e.items.is_some() {
+        t.hlines = resolved_hlines;
+        t.vlines = resolved_vlines;
+    }
     // Gutters declared by `set table` apply where the call gives none.
     let mut spec = t.spec.as_deref().cloned().unwrap_or_default();
     let given = |name: &str| spec.named(name).is_some();

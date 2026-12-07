@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 695d9c88
+Hash do Código: d7421cba
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -260,3 +260,13 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the header conflict of a cell is `CellConflictsWithHeader` with the hint `TryMovingCellOrHeader`, built by `grid_placement::header_conflict_diag`; the projection checks are Crystalline-only invariants (`GridProjectionMismatch`, `GridCellSourceIndexOutside`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla draws the lines of a grid with row groups at the positions resolved together with the cells (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1284-1381`, `lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1717-1790`).
+
+**Decided behavior.** A grid whose `cells` hold headers or a footer takes its hlines and vlines from `place_grid_items_with_lines` instead of the element's line lists.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

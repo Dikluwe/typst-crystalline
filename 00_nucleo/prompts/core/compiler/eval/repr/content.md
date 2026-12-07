@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/content
-Hash do Código: 0a56f5bb
+Hash do Código: 6b7c18c3
 
 
 
@@ -125,3 +125,13 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Math text is text in the language: its repr is `[TEXT]`, as `$1$` gives `[1]`.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-package-2026-12-01.pt-BR.md`.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla math content is ordinary content: a math sequence is a `SequenceElem`, shown as `sequence(...)` (`lab/typst-original/crates/typst-library/src/foundations/content/mod.rs:743`), and a matched delimiter group evaluates to `lr(body: open + body + close)` (`lab/typst-original/crates/typst-eval/src/math.rs:130-144`). `math/call.typ:math-call-spread-empty`, `math/frac.typ:math-frac-precedence-non-ident-grapheme` and `math/syntax.typ:math-ident-invalid-grapheme-at-end-of-ident` expect `sequence([.], [.])`, `sequence([A⃝], frac(...))` and `sequence([A], [⃝])`; crystalline printed the children side by side (`[.][.]`) and delimiters as `([a])`.
+
+**Decided behavior.** A math sequence of two or more children shows as `sequence(...)` over its children in their content form `[x]`; one child shows as that child and none as `[]`. A delimited group that is not a binomial shows as `lr(body: sequence([open], children..., [close]))`. Morphology only: math sequences still do not carry the spaces vanilla keeps, so sections comparing sequences with `[ ]` (`math-call-escape`, `math-call-named-basic`, `math-call-2d-basic`, `math-call-2d-semicolon-embedded-code`) stay open.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

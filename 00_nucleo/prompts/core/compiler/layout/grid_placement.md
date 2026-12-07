@@ -1,5 +1,5 @@
 # L0 — grid placement
-Hash do Código: a631e34c
+Hash do Código: 64f7023d
 
 
 **Layer:** L1
@@ -228,3 +228,13 @@ Batch `batch8` (ADR-0133): the placement errors of cells are keyed (`CellPositio
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Layout and morphology parity (2026-12-06)
+
+**Measurement.** Vanilla resolves lines in the same pass as the cells of each child, header and footer included. An hline with automatic `y` goes below the row of the latest automatically placed cell, or to row 0 when none was placed, measured with the local auto index of the row group (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1284-1340`); an automatic vline goes after the column of that cell, or to the start border when the group has no automatic cell yet (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1341-1381`). Automatic hlines written before the group's auto index moves are moved to the first row of the group (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1455-1461`, `lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:1585-1595`). `layout/grid/headers.typ:grid-header-rowbreak-auto-pos`, `-fixed-pos` and `-mixed-pos` and `layout/grid/footers.typ:grid-footer-hline-and-vline-2` compile in vanilla; crystalline rejected them because the ordered placement had no line model.
+
+**Decided behavior.** `place_grid_items_with_lines` and `place_table_items_with_lines` return, with the placed cells, header ranges and first footer row, the lines found among the ordered items with their row or column resolved by the rule above. A resolved hline has position `top` unless one was given; a resolved vline has position `start` unless one was given. `place_grid_items` and `place_table_items` keep their former result. The flat resolver skips lines, which are never cells. Not copied: vanilla also skips an automatic hline past rows fully merged by rowspans (`lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:2402-2420`); the occupancy model here does not distinguish merged slots, so that refinement stays open.
+
+Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
+
+Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.

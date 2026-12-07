@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/content.md
-//! @prompt-hash 05ed1042
+//! @prompt-hash 682204ae
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -105,7 +105,17 @@ pub fn repr_content(c: &Content) -> String {
                 format!("equation(body: {})", repr_content(&e.body))
             }
         }
-        Content::MathSequence(seq) => seq.iter().map(repr_content).collect(),
+        Content::MathSequence(seq) => match &seq[..] {
+            [] => "[]".to_string(),
+            [single] => repr_content(single),
+            parts => format!(
+                "sequence{}",
+                pretty_array_like(
+                    &parts.iter().map(repr_p1293_math_field).collect::<Vec<_>>(),
+                    false
+                )
+            ),
+        },
         Content::MathIdent(s) => s.to_string(),
         // Math text is text in the language: `$1$` repr is `[1]`.
         Content::MathText(s) => format!("[{}]", s.as_str()),
@@ -152,8 +162,18 @@ pub fn repr_content(c: &Content) -> String {
             }
             format!("stretch({})", fields.join(", "))
         }
-        Content::MathDelimited(d) => repr_canonical_binom(d)
-            .unwrap_or_else(|| format!("{}{}{}", d.open, repr_content(&d.body), d.close)),
+        Content::MathDelimited(d) => repr_canonical_binom(d).unwrap_or_else(|| {
+            let mut parts = vec![format!("[{}]", d.open)];
+            match &d.body {
+                Content::MathSequence(nodes) => {
+                    parts.extend(nodes.iter().map(repr_p1293_math_field))
+                }
+                Content::Empty => {}
+                body => parts.push(repr_p1293_math_field(body)),
+            }
+            parts.push(format!("[{}]", d.close));
+            format!("lr(body: sequence{})", pretty_array_like(&parts, false))
+        }),
         Content::MathLr(lr) => {
             let mut fields = Vec::with_capacity(2);
             if lr.size_explicit {
@@ -820,5 +840,30 @@ mod tests {
     fn empty_and_text_content_keep_distinct_forms() {
         assert_eq!(repr_content(&Content::Empty), "[]");
         assert_eq!(repr_content(&Content::text("hello")), "[hello]");
+    }
+
+    #[test]
+    fn layout_and_morphology_parity_math_sequence_is_a_sequence() {
+        let seq = Content::MathSequence(std::sync::Arc::from(vec![
+            Content::MathIdent("A".into()),
+            Content::MathText("\u{20DD}".into()),
+        ]));
+        assert_eq!(repr_content(&seq), "sequence([A], [\u{20DD}])");
+        let dots = Content::MathSequence(std::sync::Arc::from(vec![
+            Content::MathText(".".into()),
+            Content::MathText(".".into()),
+        ]));
+        assert_eq!(repr_content(&dots), "sequence([.], [.])");
+        let single =
+            Content::MathSequence(std::sync::Arc::from(vec![Content::text("x")]));
+        assert_eq!(repr_content(&single), "[x]");
+    }
+
+    #[test]
+    fn layout_and_morphology_parity_math_delimiters_are_lr() {
+        let empty = Content::math_delimited('(', Content::Empty, ')');
+        assert_eq!(repr_content(&empty), "lr(body: sequence([(], [)]))");
+        let body = Content::math_delimited('(', Content::MathIdent("a".into()), ')');
+        assert_eq!(repr_content(&body), "lr(body: sequence([(], [a], [)]))");
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash 61d4738f
+//! @prompt-hash cef85a55
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -100,11 +100,9 @@ pub fn native_table(
     // posicionais), não incrementam row/col, e só um de cada é suportado
     // (mesmo scope-out de P772i — múltiplos headers por `level` e
     // repeat-across-páginas não implementados).
-    let has_headers = args.items.iter().any(|value|
-        matches!(value, Value::Content(c) if matches!(c.source_body(), Content::TableHeader(_))));
-    let has_lines = args.items.iter().any(|value|
-        matches!(value, Value::Content(c) if matches!(c.source_body(), Content::TableHLine(_) | Content::TableVLine(_))));
-    let ordered_items = if has_headers && !has_lines {
+    let has_groups = args.items.iter().any(|value|
+        matches!(value, Value::Content(c) if matches!(c.source_body(), Content::TableHeader(_) | Content::TableFooter(_))));
+    let ordered_items = if has_groups {
         Some(
             args.items
                 .iter()
@@ -154,7 +152,6 @@ pub fn native_table(
     } else {
         None
     };
-    let mut header: Option<Content> = None;
     let mut footer: Option<Content> = None;
     let mut children: Vec<Content> = Vec::with_capacity(args.items.len());
     let mut hlines: Vec<crate::entities::elements::table_hline::TableHLineElem> =
@@ -233,36 +230,7 @@ pub fn native_table(
                     vec![],
                 )]);
             }
-            Value::Content(c @ Content::TableHeader(_)) => {
-                if ordered_items.is_some() {
-                    continue;
-                }
-                if let Some(previous) = header.take() {
-                    let previous_levels = table_header_levels(&previous);
-                    let current_levels = table_header_levels(c);
-                    if previous_levels.iter().any(|level| current_levels.contains(level))
-                    {
-                        return Err(vec![key_diag(
-                            Span::detached(),
-                            MessageKey::TableHeaderLevelDuplicate,
-                            vec![],
-                        )]);
-                    }
-                    let (previous_body, previous_repeat) = match previous {
-                        Content::TableHeader(group) => (group.body.clone(), group.repeat),
-                        _ => unreachable!("header carrier must remain TableHeader"),
-                    };
-                    let Content::TableHeader(current) = c else {
-                        unreachable!("matched TableHeader above")
-                    };
-                    header = Some(Content::table_header(
-                        Content::sequence(vec![previous_body, current.body.clone()]),
-                        previous_repeat && current.repeat,
-                    ));
-                } else {
-                    header = Some(c.clone());
-                }
-            }
+            Value::Content(Content::TableHeader(_)) => continue,
             Value::Content(c @ Content::TableFooter(_)) => {
                 if footer.is_some() {
                     return Err(vec![key_diag(
@@ -473,8 +441,8 @@ pub fn native_table(
             children: if ordered { Vec::new() } else { children },
             hlines: if ordered { Vec::new() } else { hlines },
             vlines: if ordered { Vec::new() } else { vlines },
-            header: if ordered { None } else { header },
-            footer: if ordered { None } else { footer },
+            header: None,
+            footer: None,
             stroke,
             fill,
             caption,
@@ -1118,6 +1086,13 @@ pub fn native_table_header(
             Value::Str(s) => Content::text(s.as_str()),
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         };
+        if matches!(
+            content.source_body(),
+            Content::TableHLine(_) | Content::TableVLine(_)
+        ) {
+            cell_values.push(content.source_body().clone());
+            continue;
+        }
         let origin = content.source_span();
         let source_wrapped = matches!(&content, Content::Source(_));
         let mut cell = match content.source_body() {
@@ -1346,152 +1321,6 @@ fn reject_nested_group(value: &Value) -> SourceResult<()> {
     Err(vec![key_diag(content.source_span(), key, vec![])])
 }
 
-fn table_header_levels(content: &Content) -> std::collections::BTreeSet<u32> {
-    fn collect(content: &Content, levels: &mut std::collections::BTreeSet<u32>) {
-        match content.source_body() {
-            Content::TableHeader(header) => collect(&header.body, levels),
-            Content::Sequence(items) => {
-                for item in items.iter() {
-                    collect(item, levels);
-                }
-            }
-            Content::TableCell(cell) => {
-                use crate::entities::elements::table_cell::TableCellKind;
-                match cell.kind {
-                    TableCellKind::Header { level, .. } => {
-                        levels.insert(level);
-                    }
-                    TableCellKind::Auto | TableCellKind::Data => {}
-                }
-            }
-            Content::Source(_)
-            | Content::ShowRecipe(_)
-            | Content::Realized(_)
-            | Content::Located(_)
-            | Content::Empty
-            | Content::Text(_)
-            | Content::Space
-            | Content::SpaceFromNewline
-            | Content::Parbreak
-            | Content::HtmlElem(_)
-            | Content::HtmlFrame(_)
-            | Content::Par { .. }
-            | Content::Heading(_)
-            | Content::Title(_)
-            | Content::Strong(_)
-            | Content::Emph(_)
-            | Content::Raw(_)
-            | Content::ListItem(_)
-            | Content::EnumItem(_)
-            | Content::Link(_)
-            | Content::Equation(_)
-            | Content::MathSequence(_)
-            | Content::Symbol(_)
-            | Content::MathIdent(_)
-            | Content::MathText(_)
-            | Content::MathFrac(_)
-            | Content::MathAttach(_)
-            | Content::MathPrimes(_)
-            | Content::MathRoot(_)
-            | Content::MathStretch(_)
-            | Content::MathDelimited(_)
-            | Content::MathLr(_)
-            | Content::MathMid(_)
-            | Content::MathOverbrace(_)
-            | Content::MathUnderbrace(_)
-            | Content::MathUnderbracket(_)
-            | Content::MathUnderparen(_)
-            | Content::MathUndershell(_)
-            | Content::MathOverbracket(_)
-            | Content::MathOverparen(_)
-            | Content::MathOvershell(_)
-            | Content::MathAlignPoint(_)
-            | Content::Linebreak(_)
-            | Content::MathMatrix(_)
-            | Content::MathCases(_)
-            | Content::MathAccent(_)
-            | Content::MathCancel(_)
-            | Content::MathUnderline(_)
-            | Content::MathOverline(_)
-            | Content::MathVec(_)
-            | Content::MathClassOverride(_)
-            | Content::MathLimitsOverride(_)
-            | Content::MathUnderover(_)
-            | Content::MathOp(_)
-            | Content::MathStyled(_)
-            | Content::Label(_)
-            | Content::Ref(_)
-            | Content::CounterDisplay(_)
-            | Content::CounterUpdate(_)
-            | Content::Outline(_)
-            | Content::OutlineEntry(_)
-            | Content::Figure(_)
-            | Content::FigureCaption(_)
-            | Content::Image(_)
-            | Content::Shape(_)
-            | Content::Curve(_)
-            | Content::Transform(_)
-            | Content::Grid(_)
-            | Content::GridHeader(_)
-            | Content::GridFooter(_)
-            | Content::GridCell(_)
-            | Content::SetPage(_)
-            | Content::PageRun(_)
-            | Content::Align(_)
-            | Content::Place(_)
-            | Content::Flush(_)
-            | Content::Styled(_)
-            | Content::Divider(_)
-            | Content::Terms(_)
-            | Content::TermItem(_)
-            | Content::Quote(_)
-            | Content::Document { .. }
-            | Content::Asset { .. }
-            | Content::SmartQuote(_)
-            | Content::PdfAttach(_)
-            | Content::PdfArtifact(_)
-            | Content::Underline(_)
-            | Content::Strike(_)
-            | Content::Overline(_)
-            | Content::SmallCaps { .. }
-            | Content::Pad(_)
-            | Content::Hide(_)
-            | Content::HSpace(_)
-            | Content::VSpace(_)
-            | Content::Pagebreak(_)
-            | Content::Colbreak(_)
-            | Content::Stack(_)
-            | Content::Boxed(_)
-            | Content::Block(_)
-            | Content::Bibliography(_)
-            | Content::Cite(_)
-            | Content::Footnote(_)
-            | Content::FootnoteEntry(_)
-            | Content::TableFooter(_)
-            | Content::GridHLine(_)
-            | Content::GridVLine(_)
-            | Content::TableHLine(_)
-            | Content::TableVLine(_)
-            | Content::Table(_)
-            | Content::Repeat(_)
-            | Content::Columns(_)
-            | Content::Metadata(_)
-            | Content::State(_)
-            | Content::StateUpdate(_)
-            | Content::StateDisplay(_)
-            | Content::CounterDisplayCallback(_)
-            | Content::ContextBlock(_)
-            | Content::Dynamic(_) => {
-                levels.insert(1);
-            }
-        }
-    }
-
-    let mut levels = std::collections::BTreeSet::new();
-    collect(content, &mut levels);
-    levels
-}
-
 /// `table_footer(body, repeat: true)` → `Content::TableFooter`.
 ///
 /// Converte cada argumento em uma célula crua; preserva Cell explícita e
@@ -1512,6 +1341,13 @@ pub fn native_table_footer(
             Value::Str(s) => Content::text(s.as_str()),
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         };
+        if matches!(
+            content.source_body(),
+            Content::TableHLine(_) | Content::TableVLine(_)
+        ) {
+            cell_values.push(content.source_body().clone());
+            continue;
+        }
         let origin = content.source_span();
         let source_wrapped = matches!(&content, Content::Source(_));
         if matches!(content.source_body(), Content::TableCell(_)) {

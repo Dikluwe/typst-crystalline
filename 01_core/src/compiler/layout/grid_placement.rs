@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid_placement.md
-//! @prompt-hash 64de2b3e
+//! @prompt-hash 2af9c896
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -163,6 +163,7 @@ pub(crate) fn place_table_cells(
     place(cells, num_cols, minimum_rows, PlacementPolicy::TableDocumentOrder)
 }
 
+#[cfg(test)]
 pub(crate) fn place_table_items(
     items: &[Content],
     columns: usize,
@@ -172,6 +173,16 @@ pub(crate) fn place_table_items(
     Vec<crate::entities::elements::table::TableHeaderRange>,
     usize,
 )> {
+    place_table_items_with_lines(items, columns, minimum_rows)
+        .map(|(cells, headers, footer, _)| (cells, headers, footer))
+}
+
+/// Table children in document order with their lines at resolved positions.
+pub(crate) fn place_table_items_with_lines(
+    items: &[Content],
+    columns: usize,
+    minimum_rows: usize,
+) -> SourceResult<PlacedItems> {
     place_items(items, columns, minimum_rows, PlacementPolicy::TableDocumentOrder)
 }
 
@@ -184,7 +195,87 @@ pub(crate) fn place_grid_items(
     Vec<crate::entities::elements::table::TableHeaderRange>,
     usize,
 )> {
+    place_grid_items_with_lines(items, columns)
+        .map(|(cells, headers, footer, _)| (cells, headers, footer))
+}
+
+/// Grid children in document order with their lines at resolved positions.
+pub(crate) fn place_grid_items_with_lines(
+    items: &[Content],
+    columns: usize,
+) -> SourceResult<PlacedItems> {
     place_items(items, columns, 0, PlacementPolicy::GridDocumentOrder)
+}
+
+/// Placed cells, header ranges, first footer row and resolved lines.
+pub(crate) type PlacedItems = (
+    Vec<PlacedCell>,
+    Vec<crate::entities::elements::table::TableHeaderRange>,
+    usize,
+    Vec<Content>,
+);
+
+fn is_line(content: &Content) -> bool {
+    matches!(
+        content,
+        Content::GridHLine(_)
+            | Content::GridVLine(_)
+            | Content::TableHLine(_)
+            | Content::TableVLine(_)
+    )
+}
+
+fn resolve_line(
+    line: &Content,
+    auto_index: usize,
+    first_available_row: usize,
+    columns: usize,
+) -> (Content, bool) {
+    let below = auto_index.checked_sub(1).map_or(0, |last| last / columns + 1);
+    let after = auto_index
+        .checked_sub(1)
+        .filter(|_| auto_index > first_available_row * columns)
+        .map_or(0, |last| last % columns + 1);
+    let top = |position: &mut ecow::EcoString| {
+        if position == "auto" {
+            *position = ecow::EcoString::from("top");
+        }
+    };
+    let start = |position: &mut ecow::EcoString| {
+        if position == "auto" {
+            *position = ecow::EcoString::from("start");
+        }
+    };
+    let mut line = line.clone();
+    let mut auto = false;
+    if let Content::GridHLine(e) = &mut line {
+        let h = std::sync::Arc::make_mut(e);
+        auto = h.row == usize::MAX;
+        if auto {
+            h.row = below;
+        }
+        top(&mut h.position);
+    } else if let Content::TableHLine(e) = &mut line {
+        let h = std::sync::Arc::make_mut(e);
+        auto = h.row == usize::MAX;
+        if auto {
+            h.row = below;
+        }
+        top(&mut h.position);
+    } else if let Content::GridVLine(e) = &mut line {
+        let v = std::sync::Arc::make_mut(e);
+        if v.col == usize::MAX {
+            v.col = after;
+        }
+        start(&mut v.position);
+    } else if let Content::TableVLine(e) = &mut line {
+        let v = std::sync::Arc::make_mut(e);
+        if v.col == usize::MAX {
+            v.col = after;
+        }
+        start(&mut v.position);
+    }
+    (line, auto)
 }
 
 fn place_items(
@@ -192,11 +283,7 @@ fn place_items(
     columns: usize,
     minimum_rows: usize,
     policy: PlacementPolicy,
-) -> SourceResult<(
-    Vec<PlacedCell>,
-    Vec<crate::entities::elements::table::TableHeaderRange>,
-    usize,
-)> {
+) -> SourceResult<PlacedItems> {
     let (cells, groups) = super::grid::row_groups::ordered_groups(items)?;
     if columns == 0 {
         return Err(vec![detached(plain(MessageKey::GridNeedsColumn))]);
@@ -212,6 +299,7 @@ fn place_items(
     let mut footer: Option<(usize, usize, Span)> = None;
     let mut auto_index = 0usize;
     let mut index = 0usize;
+    let mut lines: Vec<(Content, bool)> = Vec::new();
     while index < cells.len() {
         let group = groups.iter().find(|g| g.first == index);
         let members = group.map_or(index..index + 1, |g| g.first..g.last);
@@ -224,7 +312,14 @@ fn place_items(
         };
         let mut range: Option<(usize, usize)> = None;
         let mut had_auto_cells = false;
+        let group_lines = lines.len();
+        let mut top_lines_end: Option<usize> = None;
         for cell in &cells[members.clone()] {
+            if is_line(cell) {
+                let line_row = if group.is_some() { first_available_row } else { 0 };
+                lines.push(resolve_line(cell, local_auto, line_row, columns));
+                continue;
+            }
             let (x, y, cs, rs, span) = cell_fields(cell, table);
             let colspan = cs.unwrap_or(1).max(1);
             let rowspan = rs.unwrap_or(1).max(1);
@@ -304,7 +399,26 @@ fn place_items(
                     grid.slots[slot] = true;
                 }
             }
+            if group.is_some()
+                && top_lines_end.is_none()
+                && local_auto > first_available_row * columns
+            {
+                top_lines_end = Some(lines.len());
+            }
             placed.push(PlacedCell { body: cell.clone(), row, col, colspan, rowspan });
+        }
+        if let (Some(_), Some((start, _))) = (group, range) {
+            let end = top_lines_end.unwrap_or(lines.len());
+            for (line, auto) in &mut lines[group_lines..end] {
+                if !*auto {
+                    continue;
+                }
+                if let Content::GridHLine(h) = line {
+                    std::sync::Arc::make_mut(h).row = start;
+                } else if let Content::TableHLine(h) = line {
+                    std::sync::Arc::make_mut(h).row = start;
+                }
+            }
         }
         if let (Some(g), Some((start, end))) = (group, range) {
             if had_auto_cells {
@@ -369,7 +483,7 @@ fn place_items(
     }
     headers.sort_by_key(|h| h.start);
     let footer = footer.map_or(rows, |(start, _, _)| start);
-    Ok((placed, headers, footer))
+    Ok((placed, headers, footer, lines.into_iter().map(|(line, _)| line).collect()))
 }
 
 fn too_large() -> Vec<SourceDiagnostic> {
@@ -732,6 +846,9 @@ fn place_indexed(
     let mut placed = Vec::new();
     let mut cursor = 0usize;
     for (source_index, cell) in cells.iter().enumerate() {
+        if is_line(cell) {
+            continue;
+        }
         let (x, y, cs, rs, span) = cell_fields(cell, table);
         let colspan = cs.unwrap_or(1).max(1);
         let rowspan = rs.unwrap_or(1).max(1);
@@ -1615,5 +1732,77 @@ mod ordered_header_tests {
         .unwrap();
         assert_eq!(at(&placed, "B"), (0, 1));
         assert_eq!(at(&placed, "D"), (1, 1));
+    }
+    fn hline(row: usize) -> Content {
+        Content::grid_hline(0, None, row, None, ecow::EcoString::from("auto"))
+    }
+    fn rows_of(lines: &[Content]) -> Vec<usize> {
+        lines
+            .iter()
+            .map(|line| match line {
+                Content::GridHLine(h) => h.row,
+                Content::TableHLine(h) => h.row,
+                other => panic!("not an hline: {other:?}"),
+            })
+            .collect()
+    }
+    #[test]
+    fn layout_and_morphology_parity_lines_beside_ordered_headers_resolve_their_rows() {
+        let items = [
+            Content::text("x"),
+            hline(usize::MAX),
+            Content::grid_header(Content::text("a"), true),
+            hline(usize::MAX),
+            Content::text("y"),
+            Content::grid_header(Content::Empty, true),
+            Content::text("z"),
+        ];
+        let (cells, groups, _, lines) = place_grid_items_with_lines(&items, 2).unwrap();
+        assert_eq!(at(&cells, "a"), (0, 1));
+        assert_eq!(groups.len(), 2);
+        assert_eq!(rows_of(&lines), vec![1, 2]);
+        assert!(lines.iter().all(|line| match line {
+            Content::GridHLine(h) => h.position == "top",
+            other => panic!("not an hline: {other:?}"),
+        }));
+    }
+    #[test]
+    fn layout_and_morphology_parity_auto_lines_at_group_start_stay_above_it() {
+        let items = [
+            Content::text("x"),
+            Content::grid_header(
+                Content::sequence(vec![hline(usize::MAX), cell("h", Some(0), Some(3))]),
+                true,
+            ),
+        ];
+        let (_, _, _, lines) = place_grid_items_with_lines(&items, 1).unwrap();
+        assert_eq!(rows_of(&lines), vec![3]);
+    }
+    #[test]
+    fn layout_and_morphology_parity_lines_inside_footer_are_not_cells() {
+        let table_cell = |text: &str| {
+            Content::table_cell(Content::text(text), None, Some(0), None, None)
+        };
+        let items = [Content::table_footer(
+            Content::sequence(vec![
+                table_cell("a"),
+                Content::table_hline(0, None, usize::MAX, None, "auto".into()),
+                Content::table_hline(0, None, 1, None, "auto".into()),
+                table_cell("b"),
+                Content::text("c"),
+            ]),
+            true,
+        )];
+        let (cells, _, footer, lines) =
+            place_table_items_with_lines(&items, 3, 0).unwrap();
+        assert_eq!(
+            cells
+                .iter()
+                .map(|c| (c.body.plain_text(), c.row, c.col))
+                .collect::<Vec<_>>(),
+            vec![("a".into(), 0, 0), ("b".into(), 0, 1), ("c".into(), 0, 2)]
+        );
+        assert_eq!(footer, 0);
+        assert_eq!(rows_of(&lines), vec![0, 1]);
     }
 }

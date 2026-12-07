@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 36a0bbda
+//! @prompt-hash 9b08edb9
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -267,7 +267,6 @@ message_keys! {
     GridVlineAsTableLine,
     GridHeaderAsTableHeader,
     GridFooterAsTableFooter,
-    TableHeaderLevelDuplicate,
     MoreThanOneFooter,
     FooterMustEndAtLastRow,
     UniformLengthExpected,
@@ -348,7 +347,6 @@ message_keys! {
     TableVlineAsGridLine,
     TableHeaderAsGridHeader,
     TableFooterAsGridFooter,
-    OrderedHeadersWithLines,
     RelativeCoordinateUnsupported,
     CurveUnknownSegmentKind,
     CurveNeedsSegment,
