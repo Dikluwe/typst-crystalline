@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/apply
-Hash do Código: e392d5bf
+Hash do Código: 9758df1e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/format-native-identity.toml sha256:a933254df6e90a505910759d443fe8b06f2646e2d4a9949bc179326fc9c5c329
@@ -64,3 +64,11 @@ error-warning. Heavy tasks sequential MemoryMax 12 GiB/High 10 GiB/swap0/jobs1.
 Track legitimate V19 with coverage. Closes where/kind admission only, not all
 selection/show/query/synthesis/carrier morphology/counter. FG1/RM1/SY1/RG1/prior
 V16 retain scope/gates; copy no old candidate or publish.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: native functions read content arguments as `Value::Content`; a prepared show-rule argument made `box.with(..)(it)`, `block.with(..)(it)` and `text(fill: red, it)` fail with `unexpected argument` or `expected content, found content` (`styling/show-where.typ:show-where-optional-field-raw`, `text/raw.typ:raw-empty-lines`, `styling/show.typ:show-selector-shadowed-builtin-with-std`). Decided behavior: before a native, native-with-engine or element constructor runs, a top-level argument that is a prepared occurrence (a `LocatedContent` whose content is the `Located` node of the same location) is passed as that content. Other `LocatedContent` values (such as query results), closures and partial application are unchanged. This refines, for prepared occurrences only, the "Preserve ... argument semantics" sentence of the Exclusive contract above; that sentence is not replaced.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 6105111a
+//! @prompt-hash 27410408
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -245,6 +245,11 @@ fn visit(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Option<Content>> {
+    let label = if matches!(node, Content::Source(_) | Content::ShowRecipe(_)) {
+        ctx.occurrence_label.clone()
+    } else {
+        ctx.occurrence_label.take()
+    };
     // Kind-specific normalization precedes native show rules. Mathematical
     // symbols retain identity, and textual regex rules run per element there.
     if ctx.recipe_math_depth > 0 && equation_root(node) {
@@ -292,7 +297,10 @@ fn visit(
             return styled_body(styled, ctx, engine).map(Some);
         }
         Content::Located(located) if table_root(&located.body) => {
-            return super::realize_table_insertions(node.clone(), ctx, engine)
+            ctx.occurrence_label = label;
+            let prepared = super::realize_table_insertions(node.clone(), ctx, engine);
+            ctx.occurrence_label = None;
+            return prepared
                 .and_then(|prepared| realize_children(&prepared, ctx, engine))
                 .map(Some);
         }
@@ -320,7 +328,15 @@ fn visit(
         {
             return Ok(None);
         }
-        Content::Table(_) | Content::TableCell(_) => {
+        Content::Table(_) => {
+            ctx.occurrence_label = label;
+            let prepared = super::realize_table_insertions(node.clone(), ctx, engine);
+            ctx.occurrence_label = None;
+            return prepared
+                .and_then(|prepared| realize_children(&prepared, ctx, engine))
+                .map(Some);
+        }
+        Content::TableCell(_) => {
             return super::realize_table_insertions(node.clone(), ctx, engine)
                 .and_then(|prepared| realize_children(&prepared, ctx, engine))
                 .map(Some);
@@ -467,7 +483,10 @@ fn visit(
         }
     }
     if has_root_effect(node, engine, ctx)? || extract_payload(node).is_some() {
-        return realize_root(node, ctx, engine).map(Some);
+        ctx.occurrence_label = label;
+        let result = realize_root(node, ctx, engine).map(Some);
+        ctx.occurrence_label = None;
+        return result;
     }
     if matches!(
         node,
@@ -504,6 +523,10 @@ fn visit(
         && !(ctx.recipe_math_depth > 0 && matches!(node, Content::Symbol(_)))
     {
         return textual::realize_captured_text(node.clone(), ctx, engine).map(Some);
+    }
+    if let Content::Label(labelled) = node {
+        ctx.occurrence_label =
+            Some(crate::entities::label::Label(labelled.name.to_string()));
     }
     Ok(None)
 }

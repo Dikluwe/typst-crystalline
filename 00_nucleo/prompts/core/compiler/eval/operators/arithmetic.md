@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/arithmetic
-Hash do Código: 8e2053fb
+Hash do Código: 8ad21d53
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/arithmetic.rs`
@@ -291,3 +291,11 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** The missing pairs live in `apply_scalar_parity`, reached from the former mismatch arm; it ends in the same mismatch. `Length + Length` and `Length - Length` clear NaN components like the existing multiplication and division arms. The upstream comment calls `inf*1pt / inf == 0pt` surprising; it follows from the same NaN-to-zero rule of every length, not from a separate bug, so it is reproduced. `1 + none` and `none + x` return the other operand, as vanilla does for every value. RED-first test: `script_evaluation_scalar_operator_table`, `script_evaluation_length_nan_is_zero`. Because the zero gate covers duration, `v16_c_division_zero_precedence_and_nonzero_refusals` now lists `duration(0)` among the zero divisors.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: see `eval/operators/join.md` (same section). Decided behavior: `+` and `*` read a located content operand as its content (`content_operand`); other operators and every error message are unchanged.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout — layout façade and alignment
-Hash do Código: ce374d4e
+Hash do Código: 41a1a79f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/layout.rs`
@@ -125,3 +125,11 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `align` without a body reports the keyed `MissingArgument` for `body`; the shared stdlib helpers are imported here for the child modules. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Prepared element parity (2026-12-07)
+
+The layout hub re-exports `prepared_table_fields` from `grid` for the show-rule argument; no behavior lives here.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

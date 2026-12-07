@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/join
-Hash do Código: 62dd2997
+Hash do Código: a6f0aca6
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/operators/join.rs`
@@ -102,3 +102,11 @@ spans/wrappers/internal Sequence child/repeated accumulation.
 ## Diagnostic catalog migration (ADR-0133)
 
 `join` returns a keyed `Message`; a failed join is `CannotJoin`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: with a located content value, `{ metadata(..); it }` failed with `cannot join content with content` and `place(..) + it` with `cannot add content and content` (`text/raw.typ:raw-theme`, `introspection/locate.typ:issue-4029-*`) once the argument is prepared; vanilla joins and adds any content (`crates/typst-library/src/foundations/ops.rs`). Decided behavior: `content_operand` turns a located content value into its content for `join` and for `+`/`*`, so it combines as content. This also applies to query results: `introspection/query.typ:issue-3726-query-show-set` and `pdftags/query.typ:query-tags-duplicate-heading` no longer fail with `cannot join content with content` (the latter is rejected in vanilla only by its PDF/UA title check).
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

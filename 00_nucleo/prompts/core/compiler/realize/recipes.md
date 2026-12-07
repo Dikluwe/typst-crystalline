@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 585f9d78
+Hash do Código: 6029cfc2
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -597,3 +597,11 @@ the set's guards contain it or the rule already has a result for that
 occurrence (`occurrence_show_results`). Other nodes are unchanged.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: `visit` (`01_core/src/compiler/realize/recipes.rs:243` at base) treats a `Label` as transparent and descends into its body, which reaches `realize_root` (`:470`) or a table insertion (`:294`). Decided behavior: visiting a `Label` records its name in `EvalContext::occurrence_label`; `Source` and `ShowRecipe` wrappers pass it on; the next visit takes it, and only the realization of an occurrence (`realize_root`, a table insertion) hands it to `realize_occurrence`, clearing it afterwards. No other traversal order, guard or replacement changes.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

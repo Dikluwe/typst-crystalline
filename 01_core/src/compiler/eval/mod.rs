@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash f4b1dd8a
+//! @prompt-hash aa61787b
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -396,6 +396,7 @@ pub struct EvalContext {
     >,
     pub(crate) occurrence_show_depth: usize,
     pub(crate) occurrence_show_path: Vec<Content>,
+    pub(crate) occurrence_label: Option<crate::entities::label::Label>,
     pub(crate) realization_locator: crate::entities::locator::Locator,
     pub(in crate::compiler) page_running_captures:
         crate::compiler::realize::page_running::CaptureMemo,
@@ -467,6 +468,7 @@ impl EvalContext {
             occurrence_show_results: HashMap::new(),
             occurrence_show_depth: 0,
             occurrence_show_path: Vec::new(),
+            occurrence_label: None,
             realization_locator: crate::entities::locator::Locator::new(),
             context_occurrence_slots: None,
             page_running_captures:

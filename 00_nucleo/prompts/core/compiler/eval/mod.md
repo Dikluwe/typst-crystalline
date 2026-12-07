@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: d908515d
+Hash do Código: 6ed91987
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -654,3 +654,11 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). `EvalContext` carries `show_styles_known`, false by default, set only while a show recipe runs. `styles_known()` is `in_context || show_styles_known`; style readers (element get rules, `text.size`/`text.lang`, transform defaults, `target()`) use it, while introspection readers keep requiring `in_context`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: realization visits a `Label` before its body (`01_core/src/compiler/realize/recipes.rs:243`, pre-order), but the recipe call for the body happened in `realize_occurrence` with no access to the parent label. `EvalContext` holds `occurrence_label`, the label of the occurrence realization visits next; only realization sets and consumes it, and it carries nothing between unrelated visits.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

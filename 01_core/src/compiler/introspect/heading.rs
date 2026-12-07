@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/heading.md
-//! @prompt-hash ee9ee274
+//! @prompt-hash bab1cc4a
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -30,7 +30,7 @@ use crate::entities::value::Value;
 use super::{materialize_time, populate_intr_from_tag_start, walk};
 
 /// Capture the complete modeled language fields while the causal chain exists.
-pub(super) fn snapshot_fields(
+pub(in crate::compiler) fn snapshot_fields(
     heading: &crate::entities::elements::heading::HeadingElem,
     chain: &crate::entities::style_chain::StyleChain,
     label: Option<&Label>,

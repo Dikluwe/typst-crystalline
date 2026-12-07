@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/join.md
-//! @prompt-hash 012fd958
+//! @prompt-hash 4f6a612b
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -56,8 +56,15 @@ pub(super) fn concat_content(lhs: Content, rhs: Content) -> Content {
 /// `None` é identidade nos dois lados; texto/content/array/dict/args/bytes
 /// concatenam ou fazem merge; qualquer outra combinação é erro de tipo
 /// (`cannot join X with Y`, medido: `{ 1; 2 }` erra no vanilla).
+pub(super) fn content_operand(value: Value) -> Value {
+    match value {
+        Value::LocatedContent(content, _) => Value::Content(content.into_content()),
+        other => other,
+    }
+}
+
 pub(crate) fn join(lhs: Value, rhs: Value) -> Result<Value, Message> {
-    match (lhs, rhs) {
+    match (content_operand(lhs), content_operand(rhs)) {
         (a, Value::None) => Ok(a),
         (Value::None, b) => Ok(b),
         (Value::Str(a), Value::Str(b)) => Ok(Value::Str(a + b.as_str())),
@@ -129,6 +136,27 @@ mod concat_tests {
     fn content(value: Value) -> Content {
         let Value::Content(content) = value else { panic!("expected Content") };
         content
+    }
+
+    #[test]
+    fn located_content_joins_and_adds_as_its_content() {
+        let located = Value::LocatedContent(
+            crate::entities::value::IntrospectedContent::new(
+                Content::text("A"),
+                Some(Default::default()),
+            ),
+            crate::entities::locator::Locator::new().next(),
+        );
+        let joined =
+            content(join(located.clone(), Value::Content(Content::text("B"))).unwrap());
+        assert_eq!(joined.plain_text(), "AB");
+        let added = crate::compiler::eval::operators::arithmetic::apply_binary(
+            crate::entities::ast::expr::BinOp::Add,
+            Value::Content(Content::text("B")),
+            located,
+        )
+        .unwrap();
+        assert_eq!(content(added).plain_text(), "BA");
     }
 
     #[test]

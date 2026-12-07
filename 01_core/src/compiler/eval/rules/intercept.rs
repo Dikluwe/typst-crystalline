@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/intercept.md
-//! @prompt-hash 6cc58c8e
+//! @prompt-hash 731dc672
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -41,6 +41,33 @@ pub(crate) fn offset_heading(
     content
 }
 
+pub(crate) fn raw_lines(raw: &crate::entities::elements::raw::RawElem) -> Vec<Content> {
+    let texts: Vec<&str> = raw.text.split('\n').collect();
+    let count = texts.len() as i64;
+    texts
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let text_content = Content::text(*text);
+            let body = if text.is_empty() {
+                Content::Empty
+            } else if texts.len() > 1 && index == 0 {
+                Content::sequence(vec![text_content, Content::Empty])
+            } else if texts.len() > 1 && index + 1 == texts.len() {
+                Content::sequence(vec![Content::Empty, text_content])
+            } else {
+                text_content
+            };
+            Content::dynamic(crate::entities::elements::raw::RawLineElem::new(
+                index as i64 + 1,
+                count,
+                (*text).into(),
+                body,
+            ))
+        })
+        .collect()
+}
+
 pub(crate) fn intercept_content(
     mut content: Content,
     ctx: &mut EvalContext,
@@ -54,30 +81,7 @@ pub(crate) fn intercept_content(
     }
 
     if let Content::Raw(raw) = &content {
-        let texts: Vec<&str> = raw.text.split('\n').collect();
-        let count = texts.len() as i64;
-        let lines: Vec<Content> = texts
-            .iter()
-            .enumerate()
-            .map(|(index, text)| {
-                let text_content = Content::text(*text);
-                let body = if text.is_empty() {
-                    Content::Empty
-                } else if texts.len() > 1 && index == 0 {
-                    Content::sequence(vec![text_content, Content::Empty])
-                } else if texts.len() > 1 && index + 1 == texts.len() {
-                    Content::sequence(vec![Content::Empty, text_content])
-                } else {
-                    text_content
-                };
-                Content::dynamic(crate::entities::elements::raw::RawLineElem::new(
-                    index as i64 + 1,
-                    count,
-                    (*text).into(),
-                    body,
-                ))
-            })
-            .collect();
+        let lines = raw_lines(raw);
         let has_raw_line_rule = engine.show_rules.iter().any(|rule| {
             lines
                 .iter()

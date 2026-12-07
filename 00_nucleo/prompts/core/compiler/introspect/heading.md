@@ -1,5 +1,5 @@
 # L0 — introspect/heading
-Hash do Código: e860228a
+Hash do Código: 6ebeee0a
 
 ```text
 Núcleos Tekt:
@@ -293,3 +293,11 @@ Capture source operands and chain-dependent field snapshots before source contex
 ### Acceptance and preserved boundaries
 
 Require owning L0 before productive code and actual functional RED→GREEN, complete source-packet/parent/authority proofs, fresh raw versus Located-alias controls, retained retries and no phantom dormant/measurement effects. Reuse the shared arena and existing strict read/Sink transactions. No additional public surface, default, field, phase or compatibility change beyond the frozen approved package; no global Frame introspection, copied histories, invented Location, I/O or observer weakening. Preserve old tests and immutable F/G receipts; maintain exhaustive closed decisions and validate full suites/build/strict lint/Clippy/Rustdoc/fmt/paths/forward and reverse lineage/Nucleus DAG. Unrelated bounded debts remain explicit.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: vanilla’s prepared heading in a show rule has the same field set as the queried heading (measured `fields()` in both). Decided behavior: `snapshot_fields` is visible within `crate::compiler` so that the show-rule argument uses the same snapshot; its content does not change.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

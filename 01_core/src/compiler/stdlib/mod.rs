@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 5d5a579e
+//! @prompt-hash 4327e777
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -170,8 +170,8 @@ pub use crate::compiler::stdlib::text::{
 pub(crate) use crate::compiler::stdlib::layout::{
     cell_stroke_value, declare_layout, declared_length, declared_outline,
     effective_layout, extract_gutters, extract_stroke, grid_cell_fields, grid_field,
-    grid_fields, layout_given, specified_stroke, stroke_sides, with_given,
-    GRID_PROPERTIES,
+    grid_fields, layout_given, prepared_table_fields, specified_stroke, stroke_sides,
+    with_given, GRID_PROPERTIES,
 };
 pub use crate::compiler::stdlib::layout::{
     extract_measure_body, native_align, native_block, native_box, native_colbreak,

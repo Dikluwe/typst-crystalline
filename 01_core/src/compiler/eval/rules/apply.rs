@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 3cff597e
+//! @prompt-hash 6e0eb778
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -580,6 +580,86 @@ fn with_raw_defaults(work: Content, raw_overrides: Styles, block: bool) -> Conte
     Content::styled(Box::new(work), defaults)
 }
 
+fn prepared_argument(
+    node: &Content,
+    label: Option<&crate::entities::label::Label>,
+    styles: &StyleChain,
+) -> Value {
+    let Content::Located(located) = node.source_body() else {
+        return Value::Content(node.clone());
+    };
+    let element = located.body.source_body();
+    let mut fields: indexmap::IndexMap<EcoString, Value, rustc_hash::FxBuildHasher> =
+        if let Content::Heading(heading) = element {
+            return Value::LocatedContent(
+                crate::entities::value::IntrospectedContent::new(
+                    node.clone(),
+                    Some(crate::compiler::introspect::heading::snapshot_fields(
+                        heading, styles, label,
+                    )),
+                ),
+                located.location,
+            );
+        } else if let Content::Raw(raw) = element {
+            prepared_raw_fields(raw, styles).into_iter().collect()
+        } else if let Some(table) =
+            crate::compiler::stdlib::prepared_table_fields(element, styles)
+        {
+            table.into_iter().map(|(name, value)| (name.into(), value)).collect()
+        } else {
+            return Value::Content(node.clone());
+        };
+    if let Some(label) = label {
+        fields.insert("label".into(), Value::Label(label.clone()));
+    }
+    Value::LocatedContent(
+        crate::entities::value::IntrospectedContent::new(node.clone(), Some(fields)),
+        located.location,
+    )
+}
+
+fn prepared_raw_fields(
+    raw: &crate::entities::elements::raw::RawElem,
+    styles: &StyleChain,
+) -> Vec<(EcoString, Value)> {
+    use crate::entities::layout_types::{Align2D, HAlign};
+    let align = raw
+        .options
+        .align
+        .map(|h| Value::Align(Align2D { h: Some(h), v: None }))
+        .or_else(|| styles.custom("raw.align").cloned())
+        .unwrap_or(Value::Align(Align2D { h: Some(HAlign::Start), v: None }));
+    let theme_none = raw
+        .options
+        .theme_none
+        .unwrap_or(matches!(styles.custom("raw.theme"), Some(Value::None)));
+    let tab_size = raw.options.tab_size.map(|size| size as i64).unwrap_or(
+        if let Some(Value::Int(size)) = styles.custom("raw.tab-size") {
+            *size
+        } else {
+            2
+        },
+    );
+    vec![
+        ("text".into(), Value::Str(raw.text.clone())),
+        ("block".into(), Value::Bool(raw.block)),
+        ("lang".into(), raw.lang.clone().map(Value::Str).unwrap_or(Value::None)),
+        ("align".into(), align),
+        ("syntaxes".into(), Value::Array(vec![])),
+        ("theme".into(), if theme_none { Value::None } else { Value::Auto }),
+        ("tab-size".into(), Value::Int(tab_size)),
+        (
+            "lines".into(),
+            Value::Array(
+                super::intercept::raw_lines(raw)
+                    .into_iter()
+                    .map(Value::Content)
+                    .collect(),
+            ),
+        ),
+    ]
+}
+
 fn realize_occurrence(
     node: &Content,
     rules: &[ShowRule],
@@ -587,6 +667,7 @@ fn realize_occurrence(
     engine: &mut Engine<'_>,
     root_only: bool,
 ) -> SourceResult<Option<Content>> {
+    let label = ctx.occurrence_label.take();
     let node = crate::compiler::realize::locate(node.clone(), ctx);
     let Content::Located(located) = &node else { unreachable!() };
     let location = located.location;
@@ -613,6 +694,14 @@ fn realize_occurrence(
     let previous_styles = std::mem::replace(engine.styles, effective_styles);
     let result = (|| {
         let node = crate::compiler::realize::figure::prepare(&node, ctx, engine)?;
+        let argument = prepared_argument(
+            &node,
+            label.as_ref(),
+            &crate::entities::elements::table_cell::TableCellProperties::chain_styles(
+                engine.styles,
+                &Styles::from_delta(set_chain.collapse()),
+            ),
+        );
         let mut work = node.clone();
         let mut applied = false;
         for rule in rules.iter().rev() {
@@ -658,7 +747,7 @@ fn realize_occurrence(
                         }
                         let result = call_show_recipe(
                             func,
-                            Args::positional(vec![Value::Content(node.clone())]),
+                            Args::positional(vec![argument.clone()]),
                             &mut scopes,
                             ctx,
                             engine,
@@ -905,6 +994,36 @@ mod string_transformation_tests {
         let errors = evaluate("#show heading: it => counter(heading).get()\n= A")
             .expect_err("no introspection while realizing recipes");
         assert!(errors[0].described().starts_with("ContextRequired"), "{errors:?}");
+    }
+
+    #[test]
+    fn show_recipes_receive_prepared_located_elements() {
+        for (source, expected) in [
+            ("#set heading(numbering: \"(I)\")\n#show heading: it => it.numbering\n= H", "(I)"),
+            ("#show heading: it => [#it.has(\"label\") #str(it.label) #(\"label\" in it.fields())]\n= A <x>", "true x true"),
+            ("#show heading: it => [#it.has(\"label\")]\n= A", "false"),
+            ("#show raw: it => [#it.lines.len() #it.lines.at(1).text #it.lines.at(1).count #it.tab-size]\n```\na\nb\n```", "2 b 2 2"),
+            ("#set table(columns: (10pt, auto))\n#show table: it => repr(it.columns)\n#table[A][B]", "(0% + 10pt, auto)"),
+            ("#show table: it => repr((it.rows, it.fill, it.align, it.inset))\n#table(columns: 2)[A][B]", "((), none, auto, 0% + 5pt)"),
+            ("#show table: it => [#it.has(\"label\")]\n#table[A] <t>", "true"),
+            ("#show heading: it => text(fill: red, it) + [!]\n= A", "A!"),
+            ("#show heading: it => { [<]; it; [>] }\n= A", "<A>"),
+        ] {
+            let text = evaluate(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            assert_eq!(text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn unprepared_elements_keep_unknown_fields() {
+        for source in ["#table[A].columns", "#heading[A].numbering"] {
+            let errors = evaluate(source).expect_err(source);
+            assert!(
+                errors[0].described().starts_with("FieldNotKnownYet")
+                    || errors[0].described().starts_with("ElementNoField"),
+                "{source}: {errors:?}"
+            );
+        }
     }
 
     #[test]

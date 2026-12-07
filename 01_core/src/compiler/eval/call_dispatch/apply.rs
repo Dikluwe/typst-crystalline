@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/apply.md
-//! @prompt-hash 5f5a64cd
+//! @prompt-hash 8caf1515
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -37,6 +37,25 @@ pub(super) fn p1339_native_call_span(func: &Func) -> bool {
     })
 }
 
+fn prepared_as_content(mut args: Args) -> Args {
+    fn content(value: &mut Value) {
+        if let Value::LocatedContent(prepared, location) = value {
+            if matches!(prepared.content().source_body(), crate::entities::content::Content::Located(located) if located.location == *location)
+            {
+                *value = Value::Content(prepared.content().clone());
+            }
+        }
+    }
+    args.items.iter_mut().for_each(content);
+    args.named.values_mut().for_each(content);
+    if let Some(occurrences) = &mut args.occurrences {
+        occurrences
+            .iter_mut()
+            .for_each(|occurrence| content(&mut occurrence.value));
+    }
+    args
+}
+
 /// Aplica uma função (closure, native ou native-with-engine) aos args dados.
 pub fn apply_func(
     func: Func,
@@ -59,7 +78,9 @@ pub fn apply_func(
         // invoca o construtor do registry e devolve `Content::Dynamic`. Mesmo
         // ponto de despacho dos nativos (sem caminho paralelo). Erro do catálogo
         // existente se o ctor falhar (não panic).
-        FuncRepr::Element(ef) => (ef.ctor)(&args.items).map(Value::Content),
+        FuncRepr::Element(ef) => {
+            (ef.ctor)(&prepared_as_content(args).items).map(Value::Content)
+        }
         // P699 — export de plugin WASM: delega ao host capturado (memoizado
         // em `PluginFunc::call`). Valida args (só bytes) e propaga erros
         // verbatim (`PluginError.message` é observável — ADR-0107).
@@ -78,12 +99,13 @@ pub fn apply_func(
             // `custom("figure.numbering")` para alimentar a native — o padrão vive
             // só na chain e é lido pelo **consumidor** (layout/introspect). Fonte
             // única.
-            (native.call)(ctx, &args, world, current_file)
+            (native.call)(ctx, &prepared_as_content(args), world, current_file)
         }
         // P394: native function com acesso ao scope/engine actuais (eval).
         FuncRepr::NativeWithEngine(native) => {
             let world = engine.world;
             let current_file = engine.current_file;
+            let args = prepared_as_content(args);
             (native.call)(ctx, &args, world, current_file, scopes, engine)
         }
     };
@@ -91,4 +113,34 @@ pub fn apply_func(
     ctx.replace_context_read_file(previous_file);
     ctx.replace_context_read_rules(previous_rules.0, previous_rules.1);
     result
+}
+
+#[cfg(test)]
+mod prepared_argument_tests {
+    use super::*;
+    use crate::entities::content::{Content, LocatedContent};
+    use crate::entities::value::IntrospectedContent;
+
+    #[test]
+    fn natives_receive_a_prepared_occurrence_as_its_content() {
+        let location = crate::entities::locator::Locator::new().next();
+        let located = Content::Located(std::sync::Arc::new(LocatedContent {
+            location,
+            body: Content::text("A"),
+        }));
+        let prepared = Value::LocatedContent(
+            IntrospectedContent::new(located.clone(), Some(Default::default())),
+            location,
+        );
+        let queried = Value::LocatedContent(
+            IntrospectedContent::new(Content::text("B"), None),
+            location,
+        );
+        let mut args = Args::positional(vec![prepared.clone(), queried.clone()]);
+        args.named.insert("body".into(), prepared);
+        let args = prepared_as_content(args);
+        assert_eq!(args.items[0], Value::Content(located.clone()));
+        assert_eq!(args.items[1], queried);
+        assert_eq!(args.named["body"], Value::Content(located));
+    }
 }

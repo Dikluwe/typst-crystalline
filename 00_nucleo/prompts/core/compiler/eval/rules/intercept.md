@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/intercept — Content interception
-Hash do Código: faf3d2e8
+Hash do Código: 916946f9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -126,3 +126,11 @@ A string transformation on a label selector is `ShowRuleLabelSelectorNeedsFuncti
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). Label recipes call `apply::call_show_recipe`, so they read styles like other recipes, and display their result through `rules::show_result` instead of the removed crystalline-only `ShowRuleMustReturnContent` error (vanilla `crates/typst-library/src/foundations/styles.rs:497–525`).
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: the `raw.line` elements were built inline in `intercept_content` (`01_core/src/compiler/eval/rules/intercept.rs:56–80` at base). Decided behavior: `raw_lines` builds them for both `raw.line` rules and the `lines` field of a prepared raw argument, with identical numbering, count, text and body.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

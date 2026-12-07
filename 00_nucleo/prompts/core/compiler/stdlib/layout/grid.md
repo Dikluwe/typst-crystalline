@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: 281958b8
+Hash do Código: 43d0a177
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -135,3 +135,11 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Prepared element parity (2026-12-07)
+
+Evidence: `grid_field` reports only fields given to the constructor (`01_core/src/compiler/stdlib/layout/grid.rs:388` at base); vanilla materializes `set table` values and defaults into the table a show rule receives (measured `#set table(columns: (10pt, auto))` → `columns: (0% + 10pt, auto)`, `rows: ()`, `column-gutter: ()`, `row-gutter: ()`, `inset: 0% + 5pt`, `align: auto`, `fill: none`, `stroke: stroke()`). Decided behavior: `prepared_table_fields` returns every table field in declaration order: the constructor value, else the `table.*` style value (tracks and gutters cast as for the constructor, `gutter` feeding both gutters), else the default. `grid_field` and `grid_fields` keep their meaning.
+
+Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.

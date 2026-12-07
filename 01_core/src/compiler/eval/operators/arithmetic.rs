@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/arithmetic.md
-//! @prompt-hash b3cc2598
+//! @prompt-hash 7917e87e
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -9,7 +9,7 @@
 //! operadores unários e o saneamento NaN de `Length`. A fronteira de erro é
 //! do nó `error_formatting`.
 
-use super::join::concat_content;
+use super::join::{concat_content, content_operand};
 use crate::entities::ast::expr::{BinOp, UnOp};
 use crate::entities::content::Content;
 use crate::entities::decimal::Decimal;
@@ -28,6 +28,11 @@ use crate::entities::source_result::{Message, MessageArg, MessageKey};
 /// - Float: IEEE 754 propagado silenciosamente (sem guarda NaN/Inf)
 /// - Divisão por zero → Err explícito (gate pré-match)
 pub(crate) fn apply_binary(op: BinOp, lhs: Value, rhs: Value) -> Result<Value, Message> {
+    let (lhs, rhs) = if matches!(op, BinOp::Add | BinOp::Mul) {
+        (content_operand(lhs), content_operand(rhs))
+    } else {
+        (lhs, rhs)
+    };
     if matches!(op, BinOp::Div) {
         match &rhs {
             Value::Int(n) => {

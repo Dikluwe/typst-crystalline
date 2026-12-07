@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash 7eab9de2
+//! @prompt-hash bd26ebb0
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -416,6 +416,60 @@ pub(crate) fn grid_field(content: &Content, field: &str) -> Option<Option<Value>
         "stroke" => named("stroke").map(|value| sides_value(value, Value::clone)),
         other => named(other).cloned(),
     })
+}
+
+pub(crate) fn prepared_table_fields(
+    content: &Content,
+    chain: &crate::entities::style_chain::StyleChain,
+) -> Option<Vec<(&'static str, Value)>> {
+    if !matches!(content, Content::Table(_)) {
+        return None;
+    }
+    let span = content.source_span();
+    let declared = |name: &str| chain.custom(&format!("table.{name}"));
+    let tracks = |name: &str| {
+        declared(name)
+            .and_then(|value| extract_tracks(Some(value), span).ok())
+            .map(|tracks| Value::Array(tracks.iter().map(track_value).collect()))
+            .unwrap_or(Value::Array(vec![]))
+    };
+    let gutters = |name: &str| {
+        declared(name)
+            .or_else(|| declared("gutter"))
+            .and_then(|value| extract_gutters(value, span).ok())
+            .map(|gutters| {
+                Value::Array(gutters.into_iter().map(Value::Relative).collect())
+            })
+            .unwrap_or(Value::Array(vec![]))
+    };
+    Some(
+        GRID_FIELDS
+            .iter()
+            .map(|name| {
+                let value =
+                    grid_field(content, name).flatten().unwrap_or_else(|| match *name {
+                        "columns" | "rows" => tracks(name),
+                        "column-gutter" | "row-gutter" => gutters(name),
+                        "inset" => declared(name)
+                            .map(|value| sides_value(value, relative))
+                            .unwrap_or(Value::Relative(crate::entities::rel::Rel {
+                                rel: 0.0,
+                                abs: Length::pt(5.0),
+                            })),
+                        "align" => declared(name).cloned().unwrap_or(Value::Auto),
+                        "stroke" => declared(name)
+                            .map(|value| sides_value(value, Value::clone))
+                            .unwrap_or_else(|| {
+                                Value::Stroke(std::sync::Arc::new(
+                                    crate::entities::geometry::Stroke::default(),
+                                ))
+                            }),
+                        other => declared(other).cloned().unwrap_or(Value::None),
+                    });
+                (*name, value)
+            })
+            .collect(),
+    )
 }
 
 /// The fields of a `grid` or `table` that are set, in declaration order.
