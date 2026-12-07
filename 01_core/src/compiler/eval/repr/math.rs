@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/math.md
-//! @prompt-hash 83d1f94b
+//! @prompt-hash 9796d8ae
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -135,6 +135,7 @@ pub(super) fn repr_math_matrix(
             | Content::MathText(text)
             | Content::Text(text) => text.to_string(),
             Content::MathAlignPoint(_) => " & ".to_string(),
+            Content::Space | Content::SpaceFromNewline => String::new(),
             Content::MathSequence(nodes) => nodes.iter().map(sequence_cell).collect(),
             other => repr_content(other),
         }

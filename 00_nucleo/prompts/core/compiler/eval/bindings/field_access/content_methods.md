@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: e9284126
+Hash do Código: 78e44a60
 
 
 
@@ -760,3 +760,11 @@ Measurement and the full section list are recorded in `00_nucleo/prompts/core/co
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla exposes the given fields of `outline`; `repr(outline(indent: 2pt).indent)` is `0% + 2pt`, `outline().indent` fails with `field "indent" in outline is not known at this point`, and `repr(outline(indent: 2pt, depth: 2, title: [T]).fields())` is `(title: [T], depth: 2, indent: 0% + 2pt)`. At base Tekt read no field of an outline (`01_core/src/compiler/eval/bindings/field_access/content_methods.rs:401`, `:656`), so `.indent` failed with `outline does not have field "indent"`; `math/delimited.typ` (`math-lr-sym-func-repr`) reads it.
+
+What must hold: an outline's `indent` is a field when it was given in the call: `auto`, a relative length (a given length `L` reads `0% + L`), a function, or Tekt's boolean form; otherwise it is declared but unset. Not changed, with evidence of remaining divergence: `title`, `depth` and `target` are not yet fields here, because their given-or-default presence is not recorded separately; they remain undeclared.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

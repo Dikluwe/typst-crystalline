@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 4327e777
+//! @prompt-hash b5b7e79b
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -37,7 +37,9 @@ mod structural;
 
 // Internal cast bridges preserve the single structural classifier owner.
 pub(in crate::compiler) use structural::symbol_accent_func;
-pub(crate) use structural::{is_callable_lr_symbol, is_known_math_accent};
+pub(crate) use structural::{
+    is_callable_lr_symbol, is_known_math_accent, lr_symbol_pair,
+};
 mod text;
 mod transforms;
 // P262 — Gradient stdlib (Linear only per ADR-0087).

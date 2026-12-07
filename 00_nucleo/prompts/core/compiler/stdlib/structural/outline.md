@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/outline — outline constructors and Entry surface
-Hash do Código: 02ce7d33
+Hash do Código: 80bae5ec
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/outline.rs`
@@ -143,3 +143,11 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `ExpectedOutlineEntry`, `ElementMustHaveLocation`, `TryShowRuleOutlineEntry`, `MustBeInOutline`, `TextNotLocatable`, `OutlineTargetUnsupported`, `MissingArgument`, `UnexpectedArgument`, `ExpectedFound`, `ContextRequired`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: The outline entry body errors are keyed (`CannotOutline`, `cannot outline {0}`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla's `indent` accepts a symbol by casting it to a function (`lab/typst-original/crates/typst-library/src/foundations/value.rs:653–658`, `lab/typst-original/crates/typst-library/src/foundations/symbol.rs:133–138`), so `repr(outline(indent: sym.chevron.l.curly).indent)` is `(..) => ..` (`math/delimited.typ`, `math-lr-sym-func-repr`), `sym.arrow.r` casts to its accent function, `sym.floor.l` to `floor`, and `outline(indent: sym.plus)` fails with `symbol + is not callable`. At base Tekt rejected every symbol with `expected relative length, function, or auto, found symbol` (`01_core/src/compiler/stdlib/structural/outline.rs:606–618`).
+
+What must hold: a symbol given to `indent` casts to the accent function of `00_nucleo/prompts/core/compiler/stdlib/structural/math/accent.md` or the left/right function of `00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, and is then a function indent; a symbol with neither fails with the `SymbolNotCallable` key. The given indent is readable as the `indent` field (`00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md`, same section).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

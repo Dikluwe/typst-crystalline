@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 12ac74cb
+//! @prompt-hash 8e745175
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -352,6 +352,21 @@ pub(super) fn content_field(
             "fill" => ContentField::Unset,
             _ => ContentField::Undeclared,
         },
+        Content::Outline(outline) => match field {
+            "indent" if outline.indent_was_set() => {
+                use crate::entities::elements::outline::OutlineIndent;
+                ContentField::Set(match &outline.indent {
+                    OutlineIndent::Auto => Value::Auto,
+                    OutlineIndent::Bool(value) => Value::Bool(*value),
+                    OutlineIndent::Length(abs) => {
+                        Value::Relative(crate::entities::rel::Rel { rel: 0.0, abs: *abs })
+                    }
+                    OutlineIndent::Function(function) => Value::Func(function.clone()),
+                })
+            }
+            "indent" => ContentField::Unset,
+            _ => ContentField::Undeclared,
+        },
         Content::Equation(e) => match field {
             "block" => ContentField::Set(Value::Bool(e.block)),
             "body" => ContentField::Set(Value::Content(e.body.clone())),
@@ -398,7 +413,6 @@ pub(super) fn content_field(
         | Content::Ref(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
-        | Content::Outline(..)
         | Content::FigureCaption(..)
         | Content::Shape(..)
         | Content::Curve(..)
@@ -498,6 +512,7 @@ pub(super) fn content_set_fields(
                 .collect();
         }
         Content::Metadata(_) => &["value"],
+        Content::Outline(_) => &["indent"],
         Content::OutlineEntry(_) => &["level", "element", "fill"],
         Content::Empty | Content::Sequence(_) => &["children"],
         Content::HSpace(_) | Content::VSpace(_) => &["amount", "weak"],
@@ -653,7 +668,6 @@ pub(super) fn content_set_fields(
         | Content::Label(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
-        | Content::Outline(..)
         | Content::Shape(..)
         | Content::Curve(..)
         | Content::Grid(..)
@@ -1570,6 +1584,44 @@ mod matrix_morphology_tests {
             projected.native_fn_addr().unwrap(),
             native.native_fn_addr().unwrap()
         ));
+    }
+}
+
+#[cfg(test)]
+mod outline_indent_field_tests {
+    use super::*;
+    #[test]
+    fn outline_indent_is_a_field_only_when_given() {
+        use crate::entities::content::Content;
+        use crate::entities::elements::outline::{
+            OutlineElem, OutlineIndent, OutlineTarget,
+        };
+        use crate::entities::layout_types::Length;
+        let outline = |indent: OutlineIndent, given: bool| {
+            Content::Outline(std::sync::Arc::new(
+                OutlineElem::with_target_and_title_presence(
+                    None,
+                    false,
+                    3,
+                    indent,
+                    OutlineTarget::Headings,
+                )
+                .with_indent_presence(given),
+            ))
+        };
+        assert!(matches!(
+            content_field(&outline(OutlineIndent::Auto, false), "indent"),
+            ContentField::Unset
+        ));
+        let given = outline(OutlineIndent::Length(Length::pt(2.0)), true);
+        let ContentField::Set(value) = content_field(&given, "indent") else {
+            panic!("given indent is set")
+        };
+        assert_eq!(crate::compiler::eval::repr::repr_value(&value), "0% + 2pt");
+        assert_eq!(
+            content_set_fields(&given).iter().map(|(n, _)| *n).collect::<Vec<_>>(),
+            vec!["indent"]
+        );
     }
 }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/content.md
-//! @prompt-hash 35a2a32e
+//! @prompt-hash fd212eba
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -136,31 +136,31 @@ pub fn repr_content(c: &Content) -> String {
                     };
                     fields.push(format!("style: \"{style}\""));
                 }
-                format!("frac({})", fields.join(", "))
+                format!("frac{}", pretty_array_like(&fields, false))
             }
         }
         Content::MathAttach(a) => repr_math_attach(a),
         Content::MathPrimes(p) => format!("primes(count: {})", p.count),
-        Content::MathRoot(r) => match (&r.index, r.index_explicit) {
-            (Some(index), true) => format!(
-                "root(index: {}, radicand: {})",
-                repr_p1293_math_field(index),
-                repr_p1293_math_field(&r.radicand)
-            ),
-            (None, true) => {
-                format!(
-                    "root(index: none, radicand: {})",
-                    repr_p1293_math_field(&r.radicand)
-                )
-            }
-            (_, false) => format!("root(radicand: {})", repr_content(&r.radicand)),
-        },
+        Content::MathRoot(r) => {
+            let fields = match (&r.index, r.index_explicit) {
+                (Some(index), true) => vec![
+                    format!("index: {}", repr_p1293_math_field(index)),
+                    format!("radicand: {}", repr_p1293_math_field(&r.radicand)),
+                ],
+                (None, true) => vec![
+                    "index: none".to_string(),
+                    format!("radicand: {}", repr_p1293_math_field(&r.radicand)),
+                ],
+                (_, false) => vec![format!("radicand: {}", repr_content(&r.radicand))],
+            };
+            format!("root{}", pretty_array_like(&fields, false))
+        }
         Content::MathStretch(stretch) => {
             let mut fields = vec![format!("body: {}", repr_math_lr_body(&stretch.body))];
             if stretch.size_explicit {
                 fields.push(format!("size: {}", repr_math_lr_size(&stretch.size)));
             }
-            format!("stretch({})", fields.join(", "))
+            format!("stretch{}", pretty_array_like(&fields, false))
         }
         Content::MathDelimited(d) => repr_canonical_binom(d).unwrap_or_else(|| {
             let mut parts = vec![format!("[{}]", d.open)];
@@ -172,7 +172,8 @@ pub fn repr_content(c: &Content) -> String {
                 body => parts.push(repr_p1293_math_field(body)),
             }
             parts.push(format!("[{}]", d.close));
-            format!("lr(body: sequence{})", pretty_array_like(&parts, false))
+            let body = format!("body: sequence{}", pretty_array_like(&parts, false));
+            format!("lr{}", pretty_array_like(&[body], false))
         }),
         Content::MathLr(lr) => {
             let mut fields = Vec::with_capacity(2);
@@ -183,7 +184,8 @@ pub fn repr_content(c: &Content) -> String {
             format!("lr({})", fields.join(", "))
         }
         Content::MathMid(mid) => {
-            format!("mid(body: {})", repr_math_lr_body(&mid.body))
+            let body = format!("body: {}", repr_math_lr_body(&mid.body));
+            format!("mid{}", pretty_array_like(&[body], false))
         }
         Content::MathOverbrace(overbrace) => {
             let mut fields =
@@ -196,7 +198,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("overbrace({})", fields.join(", "))
+            format!("overbrace{}", pretty_array_like(&fields, false))
         }
         Content::MathUnderbrace(underbrace) => {
             let mut fields =
@@ -209,7 +211,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("underbrace({})", fields.join(", "))
+            format!("underbrace{}", pretty_array_like(&fields, false))
         }
         Content::MathUnderbracket(underbracket) => {
             let mut fields =
@@ -222,7 +224,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("underbracket({})", fields.join(", "))
+            format!("underbracket{}", pretty_array_like(&fields, false))
         }
         Content::MathUnderparen(underparen) => {
             let mut fields =
@@ -235,7 +237,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("underparen({})", fields.join(", "))
+            format!("underparen{}", pretty_array_like(&fields, false))
         }
         Content::MathUndershell(undershell) => {
             let mut fields =
@@ -248,7 +250,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("undershell({})", fields.join(", "))
+            format!("undershell{}", pretty_array_like(&fields, false))
         }
         Content::MathOverbracket(overbracket) => {
             let mut fields =
@@ -261,7 +263,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("overbracket({})", fields.join(", "))
+            format!("overbracket{}", pretty_array_like(&fields, false))
         }
         Content::MathOverparen(overparen) => {
             let mut fields =
@@ -274,7 +276,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("overparen({})", fields.join(", "))
+            format!("overparen{}", pretty_array_like(&fields, false))
         }
         Content::MathOvershell(overshell) => {
             let mut fields =
@@ -287,7 +289,7 @@ pub fn repr_content(c: &Content) -> String {
                     .unwrap_or_else(|| "none".to_string());
                 fields.push(format!("annotation: {value}"));
             }
-            format!("overshell({})", fields.join(", "))
+            format!("overshell{}", pretty_array_like(&fields, false))
         }
         Content::MathAlignPoint(_) => "&".to_string(),
         Content::Linebreak(e) => {
@@ -305,6 +307,7 @@ pub fn repr_content(c: &Content) -> String {
                     | Content::MathText(text)
                     | Content::Text(text) => text.to_string(),
                     Content::MathAlignPoint(_) => " & ".to_string(),
+                    Content::Space | Content::SpaceFromNewline => String::new(),
                     Content::MathSequence(nodes) => {
                         nodes.iter().map(repr_cases_child).collect::<String>()
                     }
@@ -865,5 +868,27 @@ mod tests {
         assert_eq!(repr_content(&empty), "lr(body: sequence([(], [)]))");
         let body = Content::math_delimited('(', Content::MathIdent("a".into()), ')');
         assert_eq!(repr_content(&body), "lr(body: sequence([(], [a], [)]))");
+    }
+
+    #[test]
+    fn long_math_element_reprs_wrap_like_constructor_calls() {
+        let num = Content::MathSequence(std::sync::Arc::from(vec![
+            Content::Symbol("℘".into()),
+            Content::math_delimited('(', Content::Empty, ')'),
+        ]));
+        let frac = Content::math_frac(num, Content::MathText("2".into()));
+        assert_eq!(
+            repr_content(&frac),
+            "frac(\n  num: sequence([℘], lr(body: sequence([(], [)]))),\n  denom: [2],\n)"
+        );
+        let items: Vec<Content> = "abcdefgh"
+            .chars()
+            .map(|c| Content::MathIdent(c.to_string().into()))
+            .collect();
+        let long = Content::math_delimited('(', Content::MathSequence(items.into()), ')');
+        assert_eq!(
+            repr_content(&long),
+            "lr(\n  body: sequence([(], [a], [b], [c], [d], [e], [f], [g], [h], [)]),\n)"
+        );
     }
 }

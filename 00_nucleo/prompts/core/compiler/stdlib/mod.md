@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: 5b3f6b1c
+Hash do Código: b8c66b46
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -233,3 +233,9 @@ The stdlib hub re-exports `prepared_table_fields` for the show-rule argument; no
 Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.
+
+## Math argument morphology parity (2026-12-07)
+
+Directly reexport `structural::lr_symbol_pair` with `pub(crate)` beside `is_callable_lr_symbol`, for the math call evaluator (`00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, same section). No wrapper, logic or wider visibility.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

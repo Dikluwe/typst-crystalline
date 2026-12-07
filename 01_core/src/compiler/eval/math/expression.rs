@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression.md
-//! @prompt-hash ce0e0a53
+//! @prompt-hash 951d5b8a
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -146,6 +146,7 @@ pub(super) fn eval_math_expr(
         // Ponto de alinhamento (`&`) e quebra de linha (`\\`) em equações
         Expr::MathAlignPoint(_) => Ok(Content::math_align_point()),
         Expr::Linebreak(_) => Ok(Content::linebreak()),
+        Expr::Space(_) => Ok(Content::Space),
 
         // **P782** — qualquer outro `Expr` (não especificamente math) chegado
         // a uma sequência math: `#expr` (`SyntaxKind::Hash` →
@@ -190,6 +191,70 @@ pub(super) fn eval_math_expr(
         other => {
             let value = eval_expr(other, scopes, ctx, engine)?;
             Ok(super::value_to_display_content(value).unwrap_or(Content::Empty))
+        }
+    }
+}
+
+#[cfg(test)]
+mod math_space_morphology_tests {
+    use crate::entities::value::Value;
+
+    #[derive(Default)]
+    struct TestWorld {
+        library: crate::entities::world_types::Library,
+        book: crate::entities::font_book::FontBook,
+    }
+    impl crate::contracts::world::World for TestWorld {
+        fn library(&self) -> &crate::entities::world_types::Library {
+            &self.library
+        }
+        fn book(&self) -> &crate::entities::font_book::FontBook {
+            &self.book
+        }
+        fn main(&self) -> crate::entities::file_id::FileId {
+            crate::entities::file_id::FileId::from_raw(
+                std::num::NonZeroU16::new(1).unwrap(),
+            )
+        }
+        fn source(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::source::Source>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn file(
+            &self,
+            _: crate::entities::file_id::FileId,
+        ) -> crate::entities::world_types::FileResult<crate::entities::world_types::Bytes>
+        {
+            Err(crate::entities::world_types::FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<crate::entities::world_types::Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<crate::entities::world_types::Datetime> {
+            None
+        }
+    }
+
+    fn evaluate(expression: &str) -> Value {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .unwrap_or_else(|errors| panic!("{expression}: {errors:?}"))
+    }
+
+    #[test]
+    fn math_source_spaces_are_space_content() {
+        for (source, expected) in [
+            ("repr($a b$.body)", "sequence([a], [ ], [b])"),
+            ("repr($a : b$.body)", "sequence([a], [ ], [:], [ ], [b])"),
+            ("repr($ a $.body)", "[a]"),
+        ] {
+            assert_eq!(evaluate(source), Value::Str(expected.into()), "{source}");
         }
     }
 }

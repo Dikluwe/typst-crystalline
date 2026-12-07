@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: 6ee4ec2d
+Hash do Código: ec03cedf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -145,3 +145,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The code reparse is used only when it parses without errors; otherwise the argument stays math content.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla evaluates each math argument as math, spaces included (`lab/typst-original/crates/typst-eval/src/call.rs:460–543`; spaces of a math body are kept by `lab/typst-original/crates/typst-syntax/src/ast.rs:943–945`), and the arguments of a non-function callee keep their spaces too (`lab/typst-original/crates/typst-eval/src/call.rs:551–560`): `$f(a b)$` is `sequence([f], lr(body: sequence([(], [a], [ ], [b], [)])))`. At base Tekt dropped both (`01_core/src/compiler/eval/math/arguments.rs:308–310` and the math space path of `00_nucleo/prompts/core/compiler/eval/math/expression.md`), giving `sequence([a], [:], [b])` for `$args(a\: b)$` (`math/call.typ`, `math-call-escape`, `math-call-named-basic`, `math-call-2d-basic`, `math-call-2d-semicolon-embedded-code`).
+
+What must hold: an argument keeps the spaces inside it (`$args(a : b)$` passes `sequence([a], [ ], [:], [ ], [b])`, `$args("a" #"b";)$` passes `sequence([a], [ ], [b])`), spaces around arguments and separators are not part of any argument (`$args( a; b; )$` passes `([a],), ([b],)`), and `unparse_math_args` keeps each space between its pieces as a space element. This replaces the sentence of the `unparse_math_args` contract “spaces dropped as a parenthesized math group drops them” with: spaces kept as space elements, as a parenthesized math group keeps them. A parenthesized matrix row (`mat((1, 2), (3,))`, a Tekt-only form) still reads only its non-space expressions, unchanged.
+
+The delimiter-pair table of `lr_wrapper` now lives with the stdlib left/right owner (`00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`), which also casts these symbols to functions; `lr_wrapper` reads the same pairs from there, with unchanged behavior.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

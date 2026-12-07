@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/lr
-Hash do Código: b60689b8
+Hash do Código: f7111d13
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/lr.rs`
@@ -45,3 +45,11 @@ L0 first; functional Type/Symbol/textual-value RED before code, GREEN and full
 batch revalidation under 12 GiB/zero swap/jobs1. ADR-0127 continuous flow adds no
 public Rust contract, phase or product default. Reseal only affected owners after
 V15/V26; preserve math tests and original classifiers.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): in vanilla a symbol casts to a function where a function is expected (`lab/typst-original/crates/typst-library/src/foundations/value.rs:653–658`): an accent symbol to its accent function, a left delimiter of the left/right pairs to its wrapper (`lab/typst-original/crates/typst-library/src/foundations/symbol.rs:133–138`, `lab/typst-original/crates/typst-library/src/math/lr.rs:144–157`). The wrapper takes a named relative-length `size` and one content `body` and wraps it in the pair; its repr is `(..) => ..` (`lr.rs:200–226`), except `⌈` and `⌊`, which cast to `ceil` and `floor`. Other symbols fail with `symbol + is not callable`. `repr(outline(indent: sym.chevron.l.curly).indent)` is `(..) => ..` (`math/delimited.typ`, `math-lr-sym-func-repr`); at base Tekt had no such cast and rejected the symbol.
+
+What must hold: this owner holds the language's left/right pair table (moved here from `00_nucleo/prompts/core/compiler/eval/math/arguments.md`, which reads it through `lr_symbol_pair`) and classifies callable symbols from it. `symbol_lr_func` casts a left delimiter symbol to a function: `ceil` and `floor` for `⌈` and `⌊`, otherwise an anonymous wrapper whose repr is `(..) => ..`. Called, it takes one positional body and an optional named `size`; without `size` it builds the delimited group of the pair, with `size` an `lr` of the pair around the body, as the math call of the symbol does; a missing body fails with `missing argument: body` and an extra positional argument with `unexpected argument`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

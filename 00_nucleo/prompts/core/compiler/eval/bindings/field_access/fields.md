@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 05866782
+Hash do Código: 6de8e43c
 
 
 
@@ -606,3 +606,11 @@ Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df
 Not changed, with evidence: a labelled element shown by a recipe still lacks its label (`content-label-*`, `issue-1886-locate-after-metadata`, `context-in-show-rule`), because the recipe receives the inner element and the realization introspector is empty (`compiler/eval/mod.rs:1004–1008`); materialized set-rule and synthesized fields (`heading.numbering`, `table.columns`, `raw.lang`, `raw.lines`, `figure.numbering`/`counter`, `figure.caption.supplement`, `math.root.index`) need a materialization step before recipes that Tekt lacks.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md` (same section): vanilla reads an outline's given `indent` and reports an omitted one as not known at this point. At base `1633ff9adf3d9c53a31275138094fcb938c6bd10` an outline was not presence content here (`01_core/src/compiler/eval/bindings/field_access/fields.rs:874`), so direct field access fell to the baked getter and failed with `outline does not have field "indent"`.
+
+What must hold: an outline is presence content, so direct field access uses the declared fields of `content_methods`: a given field returns its value, a declared unset field fails with `field "indent" in outline is not known at this point`, and other names fail with `outline does not have field`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

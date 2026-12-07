@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash 79b59948
+//! @prompt-hash 098a9983
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -305,9 +305,7 @@ pub(super) fn unparse_math_args(
     let mut errors = Vec::new();
     for piece in math_arg_pieces(call_args) {
         match piece {
-            // A parenthesized math group drops its spaces; the call keeps the
-            // same content as `phi/**/(…)`.
-            MathArgPiece::Space => {}
+            MathArgPiece::Space => body.push(Content::Space),
             MathArgPiece::Semicolon(node) | MathArgPiece::Punct(node) => {
                 let text = node.text_str();
                 if !matches!(text, "(" | ")") {
@@ -376,54 +374,9 @@ pub(super) fn unparse_math_args(
     Ok(Content::math_delimited('(', body, ')'))
 }
 
-/// The delimiter pairs a symbol calls as a left/right wrapper, as the language
-/// lists them, with `⌈` and `⌊` for `ceil` and `floor`.
-const LR_DELIMS: &[(char, char)] = &[
-    ('⌈', '⌉'),
-    ('⌊', '⌋'),
-    ('(', ')'),
-    ('⟮', '⟯'),
-    ('⦇', '⦈'),
-    ('⦅', '⦆'),
-    ('⦓', '⦔'),
-    ('⦕', '⦖'),
-    ('{', '}'),
-    ('⦃', '⦄'),
-    ('[', ']'),
-    ('⦍', '⦐'),
-    ('⦏', '⦎'),
-    ('⟦', '⟧'),
-    ('⦋', '⦌'),
-    ('❲', '❳'),
-    ('⟬', '⟭'),
-    ('⦗', '⦘'),
-    ('⟅', '⟆'),
-    ('⎰', '⎱'),
-    ('⎱', '⎰'),
-    ('⧘', '⧙'),
-    ('⧚', '⧛'),
-    ('⟨', '⟩'),
-    ('⧼', '⧽'),
-    ('⦑', '⦒'),
-    ('⦉', '⦊'),
-    ('⟪', '⟫'),
-    ('⌜', '⌝'),
-    ('⌞', '⌟'),
-    ('|', '|'),
-    ('‖', '‖'),
-    ('⦀', '⦀'),
-    ('⦙', '⦙'),
-    ('⦚', '⦚'),
-];
-
 /// The right delimiter of a symbol that wraps its argument, if it does.
 pub(super) fn lr_wrapper(symbol: &str) -> Option<(char, char)> {
-    let mut chars = symbol.chars();
-    let left = chars.next()?;
-    if chars.next().is_some() {
-        return None;
-    }
-    LR_DELIMS.iter().copied().find(|(l, _)| *l == left)
+    crate::compiler::stdlib::lr_symbol_pair(symbol)
 }
 
 /// A call of a delimiter symbol: its one body wrapped in the pair, with an
@@ -547,6 +500,7 @@ pub(super) fn eval_p1431_mat_args(
             Arg::Pos(Expr::Math(math)) if math.was_deparenthesized() => {
                 let values = math
                     .exprs()
+                    .filter(|expr| !matches!(expr, Expr::Space(_)))
                     .map(|expr| eval_math_arg_value(scopes, ctx, engine, expr))
                     .collect::<SourceResult<Vec<_>>>()?;
                 occurrences.push(ArgOccurrence {
@@ -943,5 +897,32 @@ mod value_cast_parity_tests {
     #[test]
     fn math_argument_with_unbalanced_delimiter_stays_math() {
         assert!(matches!(evaluate("$lr(]1)$"), Value::Content(_)));
+    }
+
+    #[test]
+    fn math_arguments_keep_their_spaces() {
+        for (source, expected) in [
+            ("$args(a\\: b)$", "arguments(sequence([a], [:], [ ], [b]))"),
+            ("$args(a : b)$", "arguments(sequence([a], [ ], [:], [ ], [b]))"),
+            ("$args(.. a)$", "arguments(sequence([.], [.], [ ], [a]))"),
+            ("$args(a: a : b)$", "arguments(a: sequence([a], [ ], [:], [ ], [b]))"),
+            ("$args(a b,/**/; b)$", "arguments((sequence([a], [ ], [b]), []), ([b],))"),
+            ("$args(\"a\" #\"b\";)$", "arguments(sequence([a], [ ], [b]))"),
+            ("$args( a; b; )$", "arguments(([a],), ([b],))"),
+        ] {
+            let program =
+                format!("{{ let args(..body) = repr(body); {source}.body.text }}");
+            assert_eq!(evaluate(&program), Value::Str(expected.into()), "{source}");
+        }
+    }
+
+    #[test]
+    fn non_function_math_call_keeps_its_spaces() {
+        assert_eq!(
+            evaluate("repr($f(a b)$.body)"),
+            Value::Str(
+                "sequence([f], lr(body: sequence([(], [a], [ ], [b], [)])))".into()
+            )
+        );
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/outline.md
-//! @prompt-hash 2454e30f
+//! @prompt-hash 4bc17e35
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -607,6 +607,19 @@ pub fn native_outline(
         Some(Value::Bool(b)) => OutlineIndent::Bool(*b),
         Some(Value::Length(l)) => OutlineIndent::Length(*l),
         Some(Value::Func(f)) => OutlineIndent::Function(f.clone()),
+        Some(Value::Symbol(symbol)) => {
+            let selected = symbol.value.as_str();
+            let function = super::symbol_accent_func(selected, Span::detached())
+                .or_else(|| super::math::lr::symbol_lr_func(selected, Span::detached()));
+            let Some(function) = function else {
+                return Err(vec![key_diag(
+                    Span::detached(),
+                    MessageKey::SymbolNotCallable,
+                    vec![MessageArg::Text(selected.to_string())],
+                )]);
+            };
+            OutlineIndent::Function(function)
+        }
         Some(Value::Auto) | Some(Value::None) | None => OutlineIndent::Auto,
         Some(other) => {
             return Err(vec![found_diag(
@@ -1098,5 +1111,30 @@ mod batch_f_tests {
         };
         assert_eq!(block.inset.left, crate::entities::layout_types::Length::pt(17.0));
         assert_eq!(block.body.plain_text(), "inner");
+    }
+
+    #[test]
+    fn outline_indent_casts_callable_symbols_to_functions() {
+        let evaluate = |source: &str| {
+            crate::compiler::eval::eval_expression(&TestWorld::default(), source).0
+        };
+        for (symbol, name) in [
+            ("sym.chevron.l.curly", "(..) => .."),
+            ("sym.paren.l", "(..) => .."),
+            ("sym.arrow.r", "(..) => .."),
+            ("sym.floor.l", "floor"),
+        ] {
+            assert_eq!(
+                evaluate(&format!("repr(outline(indent: {symbol}).indent)"))
+                    .map_err(|e| format!("{e:?}")),
+                Ok(Value::Str(name.into())),
+                "{symbol}"
+            );
+        }
+        let errors = evaluate("outline(indent: sym.plus)").unwrap_err();
+        assert_eq!(
+            crate::entities::source_result::described(&errors[0]),
+            "SymbolNotCallable(+)"
+        );
     }
 }

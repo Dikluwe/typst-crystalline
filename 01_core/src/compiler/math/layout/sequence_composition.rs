@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash a2455972
+//! @prompt-hash 8bc78f5e
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -326,8 +326,85 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     }
 }
 
+/// The equation body as math layout reads it: the space elements of each math
+/// sequence carry no geometry, so the view leaves them out.
+pub(super) fn without_math_spaces(body: &Content) -> Content {
+    let is_space = |mut node: &Content| loop {
+        match node.source_body() {
+            Content::ShowRecipe(recipe) => node = &recipe.body,
+            Content::Located(located) => node = &located.body,
+            Content::Realized(realized) => node = &realized.visual,
+            other => break matches!(other, Content::Space | Content::SpaceFromNewline),
+        }
+    };
+    let mut strip = |content: &Content| {
+        let Content::MathSequence(nodes) = content else {
+            return Ok(None);
+        };
+        if !nodes.iter().any(is_space) {
+            return Ok(None);
+        }
+        let mut kept: Vec<Content> =
+            nodes.iter().filter(|node| !is_space(node)).cloned().collect();
+        Ok(Some(match kept.len() {
+            0 => Content::Empty,
+            1 => kept.remove(0),
+            _ => Content::MathSequence(kept.into()),
+        }))
+    };
+    body.map_content(&mut strip).unwrap_or_else(|_| body.clone())
+}
+
 #[cfg(test)]
 mod smoke {
     #[test]
     fn modulo_compila_e_carrega() {}
+}
+
+#[cfg(test)]
+mod source_space_tests {
+    use super::*;
+
+    #[test]
+    fn math_spaces_leave_the_layout_view_only() {
+        let ident = |name: &str| Content::MathIdent(name.into());
+        let colon = Content::MathText(":".into());
+        let spaced = Content::MathSequence(
+            vec![ident("a"), Content::Space, colon.clone(), Content::Space, ident("b")]
+                .into(),
+        );
+        let plain = Content::MathSequence(vec![ident("a"), colon, ident("b")].into());
+        assert_eq!(without_math_spaces(&spaced), plain);
+        let nested = Content::math_frac(
+            Content::MathSequence(vec![ident("x"), Content::Space].into()),
+            Content::sequence(vec![
+                Content::text("p"),
+                Content::Space,
+                Content::text("q"),
+            ]),
+        );
+        assert_eq!(
+            without_math_spaces(&nested),
+            Content::math_frac(
+                ident("x"),
+                Content::sequence(vec![
+                    Content::text("p"),
+                    Content::Space,
+                    Content::text("q")
+                ]),
+            )
+        );
+        let realized_space = Content::Realized(std::sync::Arc::new(
+            crate::entities::content::RealizedContent {
+                original: Content::Space,
+                visual: Content::Space,
+            },
+        ));
+        let captured =
+            Content::MathSequence(vec![ident("a"), realized_space, ident("b")].into());
+        assert_eq!(
+            without_math_spaces(&captured),
+            Content::MathSequence(vec![ident("a"), ident("b")].into())
+        );
+    }
 }

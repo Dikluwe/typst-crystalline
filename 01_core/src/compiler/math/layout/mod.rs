@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash bb02d32c
+//! @prompt-hash 9f5ba19b
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -84,7 +84,7 @@ pub(in crate::compiler) struct PlannedExternalFrame {
 }
 
 pub(in crate::compiler) fn prepare_direct_body(body: &Content) -> Content {
-    apply_math_default(body)
+    apply_math_default(&sequence_composition::without_math_spaces(body))
 }
 
 pub(in crate::compiler) fn external_styles(
@@ -1159,7 +1159,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         // `layout_node`, que também aplica o factor de tamanho); a versão
         // P809 com `apply_math_style` no topo consumia o wrapper e
         // destruía display/script/sscript (regressão medida em P812-A).
-        let transformed = apply_math_default(body);
+        let transformed =
+            apply_math_default(&sequence_composition::without_math_spaces(body));
         let transformed =
             self.lr_multiline_view(&transformed, style).unwrap_or(transformed);
         let math_box = self.layout_node(&transformed, style);
@@ -1189,7 +1190,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         body: &Content,
         style: &TextStyle,
     ) -> (Vec<FrameItem>, EquationExtent) {
-        let transformed = apply_math_default(body);
+        let transformed =
+            apply_math_default(&sequence_composition::without_math_spaces(body));
         let transformed =
             self.lr_multiline_view(&transformed, style).unwrap_or(transformed);
         let (math_box, line_baselines) = match transformed.source_body() {
@@ -2101,6 +2103,26 @@ mod p1293_layout_owner_gap_tests {
 
     fn style() -> TextStyle {
         TextStyle::regular(Pt(12.0))
+    }
+
+    #[test]
+    fn equation_entries_lay_out_math_spaces_without_geometry() {
+        let style = style();
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        let text = |value: &str| Content::text(value);
+        let spaced = Content::MathSequence(
+            vec![text("ab"), Content::Space, text("cd"), Content::Space].into(),
+        );
+        let plain = Content::MathSequence(vec![text("ab"), text("cd")].into());
+        assert_eq!(
+            format!("{:?}", layouter.layout_equation(&spaced, &style)),
+            format!("{:?}", layouter.layout_equation(&plain, &style))
+        );
+        assert_eq!(
+            format!("{:?}", layouter.layout_equation_measured(&spaced, &style).0),
+            format!("{:?}", layouter.layout_equation_measured(&plain, &style).0)
+        );
+        assert_eq!(prepare_direct_body(&spaced), prepare_direct_body(&plain));
     }
 
     #[test]

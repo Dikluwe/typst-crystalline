@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/content
-Hash do Código: 98c83ccc
+Hash do Código: c13181a5
 
 
 
@@ -143,3 +143,11 @@ Measurement and the full owner list are recorded in `00_nucleo/prompts/core/comp
 Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla writes an element's fields like a constructor call through `pretty_array_like` (`lab/typst-original/crates/typst-library/src/foundations/content/mod.rs:624–640`), which breaks the list onto indented lines once the fields exceed 50 characters (`lab/typst-original/crates/typst-library/src/foundations/repr.rs:173–223`). `repr($ ℘()/2 $.body)` is therefore `frac(\n  num: sequence([℘], lr(body: sequence([(], [)]))),\n  denom: [2],\n)` (`math/frac.typ`, `math-frac-precedence-xid-vs-alpha`). At base Tekt joined the fields of `frac` on one line (`01_core/src/compiler/eval/repr/content.rs:139`); the fields themselves were the same. The difference is the observable repr text, so it is language, not mechanics.
+
+What must hold: the reprs of `frac`, `root`, `stretch`, the delimited group `lr(body: ..)`, `mid` and the over/under annotations (`overbrace`, `underbrace`, `overbracket`, `underbracket`, `overparen`, `underparen`, `overshell`, `undershell`) wrap their fields as vanilla's constructor form does. Math cases and matrices keep their existing cell text, and a math space inside a cell adds no text there, as before. Not changed, with evidence of remaining divergence: the reprs of `lr(size: .., body: ..)`, `accent`, `cases`, `mat`, `equation` and `pagebreak`, and the inner `sequence(..)` of an `lr`, `stretch`, `mid` or annotation body, still stay on one line; owner tests across eleven test modules fix their single-line text, and changing them is a separate package.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/math
-Hash do Código: e88e9ef8
+Hash do Código: 1bc2c898
 
 
 Núcleos Tekt:
@@ -59,3 +59,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Math argument morphology parity (2026-12-07)
+
+Math bodies now carry their spaces as space elements (`00_nucleo/prompts/core/compiler/eval/math/expression.md`, same section; vanilla `lab/typst-original/crates/typst-eval/src/markup.rs:98–105`). The matrix cell text of this owner, which writes a cell's letters and alignment points as plain text, gives a space element no text, so `mat(rows: ((a & b, c),))` keeps its form. The rest of this owner is unchanged.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: f87646fa
+Hash do Código: 4a435260
 
 
 
@@ -696,3 +696,9 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 Human approval: `lab/results/construction/diagnostics/svg-svgz-2026-11-01/approval.json`. Preserve unrelated contracts.
 
 Migrate legacy image literals to the approved optional format/SVG metadata; do not synthesize original source. Preserve format on reconstruction, existing frame geometry and raster behavior.
+
+## Math argument morphology parity (2026-12-07)
+
+Math bodies now carry their spaces as space elements (`00_nucleo/prompts/core/compiler/eval/math/expression.md`, same section), which vanilla's math layout never draws (`lab/typst-original/crates/typst-library/src/math/ir/process.rs:156–162`). The equation entries `layout_equation` and `layout_equation_measured`, and `prepare_direct_body` for an equation laid out as an external frame, first take the space-free view of the body from `00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md` (same section) and then apply the existing default style and multiline views, so every math layout path (sequences, alignment grids, delimited groups, matrices, cases and attachments) sees the bodies it saw before these spaces existed. The author content stays unchanged.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 97d5efe0
+//! @prompt-hash 44f5d324
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -807,7 +807,8 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
         | Content::Terms(_)
         | Content::Grid(_)
         | Content::Table(_)
-        | Content::GridCell(_) => true,
+        | Content::GridCell(_)
+        | Content::Outline(_) => true,
         Content::Transform(e) => !matches!(
             e.operation,
             crate::entities::elements::transform::TransformOperation::Matrix(_)
@@ -871,7 +872,6 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
         | Content::Ref(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
-        | Content::Outline(..)
         | Content::OutlineEntry(..)
         | Content::Figure(..)
         | Content::FigureCaption(..)
@@ -1234,6 +1234,38 @@ mod smartquote_presence_tests {
             )
             .unwrap(),
             Value::Bool(false)
+        );
+    }
+}
+
+#[cfg(test)]
+mod outline_presence_tests {
+    use super::*;
+    use crate::entities::content::Content;
+    use crate::entities::elements::outline::{OutlineElem, OutlineIndent, OutlineTarget};
+    #[test]
+    fn outline_indent_direct_field_access_distinguishes_unknown_and_absent() {
+        let outline = |given: bool| {
+            Value::Content(Content::Outline(std::sync::Arc::new(
+                OutlineElem::with_target_and_title_presence(
+                    None,
+                    false,
+                    3,
+                    OutlineIndent::Auto,
+                    OutlineTarget::Headings,
+                )
+                .with_indent_presence(given),
+            )))
+        };
+        let span = Span::detached();
+        assert_eq!(
+            eval_value_field_access(outline(false), "indent", span).unwrap_err()[0]
+                .described(),
+            "FieldNotKnownYet(indent, outline)"
+        );
+        assert_eq!(
+            eval_value_field_access(outline(true), "indent", span).unwrap(),
+            Value::Auto
         );
     }
 }

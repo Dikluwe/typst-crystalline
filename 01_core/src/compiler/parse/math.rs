@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/math.md
-//! @prompt-hash a10f7a2b
+//! @prompt-hash 3f27300b
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,7 +10,6 @@
 
 use rustc_hash::FxHashSet;
 
-use crate::entities::math_class::{default_math_class, MathClass};
 use crate::entities::operators::Assoc;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
@@ -349,16 +348,17 @@ fn math_op(
     Some(op)
 }
 
-/// Whether text counts as alphabetic in math. For the `Text` and `MathText`
-/// kinds, this causes them to group with parens as an implicit function call.
+/// Whether math text is one identifier letter, a single grapheme that forms a
+/// math identifier; such text groups with parens as an implicit function call.
 fn is_math_alphabetic(text: &str) -> bool {
-    if let Some((0, c)) = text.char_indices().next_back() {
-        // Just a single character.
-        c.is_alphabetic() || default_math_class(c) == Some(MathClass::Alphabetic)
-    } else {
-        // Multiple characters.
-        text.chars().all(char::is_alphabetic)
-    }
+    use unicode_segmentation::UnicodeSegmentation;
+    let mut graphemes = text.graphemes(true);
+    let (Some(grapheme), None) = (graphemes.next(), graphemes.next()) else {
+        return false;
+    };
+    let mut chars = grapheme.chars();
+    chars.next().is_some_and(crate::compiler::lexer::is_math_id_start)
+        && chars.all(crate::compiler::lexer::is_math_id_continue)
 }
 
 /// Parse matched delimiters in math: `[x + y]`.
@@ -677,6 +677,23 @@ mod tests {
             assert_eq!(children[0].kind(), SyntaxKind::MathText);
             assert_eq!(children[1].kind(), second);
             assert_eq!(leaf_text(&root), text);
+        }
+    }
+
+    #[test]
+    fn implicit_calls_group_only_after_identifier_letters() {
+        let root = parse_math("℘()/2");
+        assert!(!root.erroneous(), "{:?}", root.errors());
+        let frac =
+            MathFrac::from_untyped(only_expression(&root)).expect("call numerator");
+        assert_eq!(leaf_text(frac.num().to_untyped()), "℘()");
+        for text in ["ⓟ()/2", "∂(f)/2", "a⃝(b)/2"] {
+            let root = parse_math(text);
+            assert!(!root.erroneous(), "{:?}", root.errors());
+            let children: Vec<_> =
+                root.children().filter(|node| !node.kind().is_trivia()).collect();
+            assert_eq!(children.len(), 2, "{text}");
+            assert_eq!(children[1].kind(), SyntaxKind::MathFrac, "{text}");
         }
     }
 

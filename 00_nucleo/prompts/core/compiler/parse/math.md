@@ -1,5 +1,5 @@
 # L0 — parse/math
-Hash do Código: 72909fe7
+Hash do Código: 00f3f6de
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/parse/core.toml sha256:b6a95a7684745e45903417a81eabc019a17eb3b8fab9fe246e8840978d5d42c8
@@ -93,3 +93,11 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 ## Diagnostic catalog migration (ADR-0133)
 
 The parser's errors, hints and warnings are keyed messages instead of hardcoded text: `expected`/`expected_at` build `ExpectedThing` with the expected thing as a type-name argument, `hint`, `warn_at` and `wrap_error` take a `Message`, and the duplicate, sink, delimiter and depth errors have their own keys. Their English text is the pinned vanilla text (`crates/typst-syntax/src/parser.rs`), kept in the L2 catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla groups a following parenthesis as an implicit call only after a math identifier letter, a single grapheme that is an identifier (first character `xid_start`, the rest math identifier continuation; `lab/typst-original/crates/typst-syntax/src/lexer.rs:752–787`, `:1267–1278`; `lab/typst-original/crates/typst-syntax/src/parser.rs:309–341`). So `$℘()/2$` is `frac(num: sequence([℘], lr(..)), denom: [2])` and `$ⓟ()/2$` is `sequence([ⓟ], frac(num: [], denom: [2]))` (`math/frac.typ`, `math-frac-precedence-xid-vs-alpha`). At base Tekt used the Unicode `Alphabetic` property or the alphabetic math class (`01_core/src/compiler/parse/math.rs:354–362`), so `ⓟ` (alphabetic, not `xid_start`) grouped as a call.
+
+What must hold: “alphabetic-function recognition” of math text means this identifier-letter test, replacing the alphabetic property: text groups with a following parenthesis only when it is one grapheme whose first character starts a math identifier and whose other characters continue one. Identifiers, field accesses, escapes, strings and primes keep their grouping.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 08e2438d
+Hash do Código: 2a56d40b
 
 
 Núcleos Tekt:
@@ -148,3 +148,13 @@ neighbor order. Unchanged sequences and inline composition keep their
 previous route. Do not implement fence geometry or sizing in this owner.
 This bounded lr expansion supersedes only the earlier unchanged grid-choice
 clause for hidden lr markers; all other source/class/spacing rules remain.
+
+## Math argument morphology parity (2026-12-07)
+
+Measurement (base commit `72ca50f2c61e5629990c87a1856b30e87930822a`, clean tree, release binary SHA-256 `bd8a5871bf1e5e257e15e5329eb04a4bb3eb9c25ef024bb8369a6b60629e53ed`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla's math layout never draws a space element; it keeps it only as a candidate gap between two non-ignorable items and uses it only when one of them is a spaced item (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:161–162`, `lab/typst-original/crates/typst-library/src/math/ir/process.rs:156–162`, `:231–240`, `:312–313`). Math bodies now carry their spaces (`00_nucleo/prompts/core/compiler/eval/math/expression.md`, same section). At base a space element in a math sequence (only from embedded content such as `#[ ]`) was an ordinary node with its own gaps, so `$"ab" #[ ] "cd"$` was wider than vanilla (measured `cd` start 28.92pt versus 25.27pt, page width 200pt); a first trial that dropped spaces only in the linear sequence view left them in alignment rows, delimited groups and empty trailing rows and regressed renders (`mathml-multiline-matrix-spacing`, `math-call-non-func-spacing`, `math-multiline-multiple-trailing-linebreaks`). A second trial that recognized only bare spaces regressed `math-call-non-func-spacing` and `math-glyph-show-rule`: under `#show "+": set text(orange)`, `$ 1 + 1 = +2 $` laid out `1+1=` as one tight word (measured `1+1=` from 70.97pt to 107.03pt, versus separate glyphs from 73.41pt in base and vanilla), because text show-rule capture wraps each math child, spaces included.
+
+What must hold: `without_math_spaces` gives the layout view of an equation body: every math sequence, at any depth, without its space elements (from a source space or a newline, including a space that text show-rule capture wrapped in a recipe, location or realized node), a sequence left with one node becoming that node and an empty one becoming empty content, as the evaluator built such bodies before spaces were kept. Markup sequences inside math (content blocks) keep their spaces, and the linear sequence preparation is otherwise unchanged, so the spaced-item text-space fallback of `00_nucleo/prompts/core/compiler/math/layout/spacing.md` is unchanged. This qualifies the earlier sentence “Do not modify author nodes, remove explicit spaces or use extractable text as geometry”: the author nodes stay intact, and only the transient layout view omits math space elements. Not changed, with evidence: vanilla applies the spaced-item fallback only when a space was present (`process.rs:231–240`), whereas Tekt applies it next to every spaced item (`$"ab""cd"$` has a gap in Tekt and none in vanilla); that remains a limitation of `spacing.md`.
+
+Re-verified at base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10` (clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`) against the uncommitted working tree of this package: of the 743 sections of `math/*.typ`, `styling/show*.typ`, `foundations/repr.typ`, `model/outline.typ` and every suite file with math and `repr` or `.fields()`, compiled with the suite preamble, the 602 that compiled at base compile with the same page count and the same 72 dpi grayscale `pdftoppm` raster.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.

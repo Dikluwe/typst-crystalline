@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/mod.md
-//! @prompt-hash a4d48773
+//! @prompt-hash 6aa05ffe
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -103,8 +103,8 @@ pub use math::class::native_math_class;
 pub(crate) use math::equation::{
     equation_alt, equation_content, equation_number_align, equation_supplement,
 };
-pub(crate) use math::lr::is_callable_lr_symbol;
 pub(crate) use math::lr::math_lr_from_args;
+pub(crate) use math::lr::{is_callable_lr_symbol, lr_symbol_pair};
 pub use math::make_math_module;
 pub(crate) use math::matrix::{apply_math_matrix_option, MathMatrixOptions};
 pub(crate) use math::mid::math_mid_from_args;
