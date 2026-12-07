@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: 43d0a177
+Hash do Código: de21c509
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -143,3 +143,11 @@ Evidence: `grid_field` reports only fields given to the constructor (`01_core/sr
 Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.
+
+## Grid cell realization parity (2026-12-07)
+
+**Measurement.** Vanilla `grid.cell` fields read in declaration order `body`, `x`, `y`, `colspan`, `rowspan`, `inset`, `align`, `fill`, `stroke`, `breakable`, and a resolved cell shows every one of them; sides that are all equal read as one value, otherwise as a dictionary of `left`, `top`, `right`, `bottom` (`lab/typst-original/crates/typst-library/src/layout/sides.rs:206–231`). At base `fc94ba378` `grid_cell_fields` (`01_core/src/compiler/stdlib/layout/grid.rs:491`) reported only the fields given, with `stroke` before `inset`; `native_grid` (`:596`) classified a line behind a `ShowRecipe` wrapper as a cell, adding cells vanilla does not have.
+
+**Decided behavior.** `grid_cell_fields` reports, for a cell resolved by `00_nucleo/prompts/core/compiler/realize/grid.md` (same section), every field in vanilla order: `inset` as collapsed sides, `align` or `auto`, `fill` or `none`, `stroke` as each side's own stroke folded over its grid stroke, collapsed; an unresolved cell keeps reporting only its given fields, in vanilla order. `native_grid` classifies each child behind evaluation wrappers: a line, a `table.header` or a `table.footer` is classified bare; a `grid.header` or `grid.footer` keeps the wrappers on each of its parts. Measurement and provenance are recorded in the owner named above.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.

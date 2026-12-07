@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: 354c547b
+Hash do Código: d79c5425
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -575,3 +575,9 @@ numbers refer to commit `43856f275`. Their owners are
 public functions; helpers shared among them are `pub(super)`.
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Grid cell realization parity (2026-12-07)
+
+The `grid` preparation module is visible within `crate::compiler` (`pub(in crate::compiler)`) so that grid cell field reading in `stdlib/layout/grid` can tell a resolved cell (`is_resolved`, `pub(crate)`); no item outside the compiler sees it. Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/realize/grid.md` (same section).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.

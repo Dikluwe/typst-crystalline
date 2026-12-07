@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash a3725959
+//! @prompt-hash 1c486c14
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -11,7 +11,7 @@ pub mod context_order;
 pub mod context_substitution;
 pub(in crate::compiler) mod figure;
 pub(in crate::compiler) mod figure_kind;
-mod grid;
+pub(in crate::compiler) mod grid;
 pub(crate) mod lists;
 pub mod page_running;
 pub mod physical_content;

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash bd26ebb0
+//! @prompt-hash 90d18036
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -487,24 +487,185 @@ pub(crate) fn grid_fields(content: &Content) -> Option<Vec<(&'static str, Value)
     )
 }
 
+fn structural_child(child: Content) -> Content {
+    let mut wrappers: Vec<&Content> = Vec::new();
+    let mut inner = &child;
+    loop {
+        if let Content::Source(source) = inner {
+            wrappers.push(inner);
+            inner = &source.body;
+        } else if let Content::ShowRecipe(recipe) = inner {
+            wrappers.push(inner);
+            inner = &recipe.body;
+        } else {
+            break;
+        }
+    }
+    if !wrappers
+        .iter()
+        .any(|wrapper| matches!(wrapper, Content::ShowRecipe(_)))
+    {
+        return child;
+    }
+    let wrapped = |body: &Content| {
+        wrappers.iter().rev().fold(body.clone(), |body, wrapper| {
+            if let Content::Source(source) = wrapper {
+                Content::Source(std::sync::Arc::new(
+                    crate::entities::content::SourceContent { body, span: source.span },
+                ))
+            } else if let Content::ShowRecipe(recipe) = wrapper {
+                let mut recipe = recipe.as_ref().clone();
+                recipe.body = body;
+                Content::ShowRecipe(std::sync::Arc::new(recipe))
+            } else {
+                body
+            }
+        })
+    };
+    if matches!(
+        inner,
+        Content::GridHLine(_)
+            | Content::GridVLine(_)
+            | Content::TableHLine(_)
+            | Content::TableVLine(_)
+            | Content::TableHeader(_)
+            | Content::TableFooter(_)
+    ) {
+        return inner.clone();
+    }
+    if let Content::GridHeader(header) = inner {
+        let mut header = header.as_ref().clone();
+        header.body = wrap_parts(&header.body, wrapped);
+        return Content::GridHeader(std::sync::Arc::new(header));
+    }
+    if let Content::GridFooter(footer) = inner {
+        let mut footer = footer.as_ref().clone();
+        footer.body = wrap_parts(&footer.body, wrapped);
+        return Content::GridFooter(std::sync::Arc::new(footer));
+    }
+    child
+}
+
+fn wrap_parts(body: &Content, wrapped: impl Fn(&Content) -> Content) -> Content {
+    if let Content::Sequence(parts) = body.source_body() {
+        return Content::Sequence(
+            parts
+                .iter()
+                .map(|part| {
+                    if matches!(
+                        part.source_body(),
+                        Content::GridHLine(_) | Content::GridVLine(_)
+                    ) {
+                        part.clone()
+                    } else {
+                        wrapped(part)
+                    }
+                })
+                .collect::<Vec<_>>()
+                .into(),
+        );
+    }
+    if matches!(body.source_body(), Content::Empty) {
+        return body.clone();
+    }
+    wrapped(body)
+}
+
+fn collapsed_sides(sides: Sides<Option<Value>>) -> Value {
+    if sides.left == sides.top && sides.left == sides.right && sides.left == sides.bottom
+    {
+        if let Some(value) = &sides.left {
+            return value.clone();
+        }
+    }
+    let mut dict = indexmap::IndexMap::default();
+    for (key, side) in [
+        ("left", sides.left),
+        ("top", sides.top),
+        ("right", sides.right),
+        ("bottom", sides.bottom),
+    ] {
+        if let Some(value) = side {
+            dict.insert(EcoString::from(key), value);
+        }
+    }
+    Value::Dict(dict)
+}
+
+fn resolved_cell_strokes(
+    e: &crate::entities::elements::grid_cell::GridCellElem,
+) -> Sides<Option<Value>> {
+    use crate::entities::elements::table_cell::TableCellProperties;
+    let own = e
+        .side_strokes
+        .as_ref()
+        .and_then(|strokes| strokes.own.clone())
+        .or_else(|| e.stroke.clone().map(|stroke| Sides::uniform(Some(Some(stroke)))));
+    let grid = e.side_strokes.as_ref().and_then(|strokes| strokes.grid.clone());
+    let side =
+        |own: Option<&Option<Option<crate::entities::geometry::Stroke>>>,
+         grid: Option<&Option<Option<crate::entities::geometry::Stroke>>>| {
+            let grid = grid.cloned().flatten().flatten();
+            let stroke = match own {
+                Some(Some(Some(stroke))) => {
+                    Some(TableCellProperties::fold_stroke(stroke, grid.as_ref()))
+                }
+                Some(Some(None)) => None,
+                Some(None) | None => grid,
+            };
+            Some(
+                stroke.map_or(Value::None, |stroke| {
+                    Value::Stroke(std::sync::Arc::new(stroke))
+                }),
+            )
+        };
+    Sides::new(
+        side(own.as_ref().map(|s| &s.left), grid.as_ref().map(|s| &s.left)),
+        side(own.as_ref().map(|s| &s.top), grid.as_ref().map(|s| &s.top)),
+        side(own.as_ref().map(|s| &s.right), grid.as_ref().map(|s| &s.right)),
+        side(own.as_ref().map(|s| &s.bottom), grid.as_ref().map(|s| &s.bottom)),
+    )
+}
+
 /// The set fields of a grid cell, in declaration order.
 pub(crate) fn grid_cell_fields(content: &Content) -> Option<Vec<(&'static str, Value)>> {
     let Content::GridCell(e) = content else { return None };
     let int = |value: Option<usize>| value.map(|v| Value::Int(v as i64));
+    let offset = |length: Length| {
+        Value::Relative(crate::entities::rel::Rel { rel: 0.0, abs: length })
+    };
+    if crate::compiler::realize::grid::is_resolved(e) {
+        let inset = e.inset.unwrap_or_else(|| Sides::uniform(Length::ZERO));
+        return Some(vec![
+            ("body", Value::Content(e.body.clone())),
+            ("x", int(e.x).unwrap_or(Value::Int(0))),
+            ("y", int(e.y).unwrap_or(Value::Int(0))),
+            ("colspan", int(e.colspan).unwrap_or(Value::Int(1))),
+            ("rowspan", int(e.rowspan).unwrap_or(Value::Int(1))),
+            (
+                "inset",
+                collapsed_sides(Sides::new(
+                    Some(offset(inset.left)),
+                    Some(offset(inset.top)),
+                    Some(offset(inset.right)),
+                    Some(offset(inset.bottom)),
+                )),
+            ),
+            ("align", e.align.map_or(Value::Auto, Value::Align)),
+            ("fill", e.fill.clone().map_or(Value::None, Value::Color)),
+            ("stroke", collapsed_sides(resolved_cell_strokes(e))),
+            ("breakable", Value::Bool(e.breakable.unwrap_or(true))),
+        ]);
+    }
     let fields: [(&'static str, Option<Value>); 10] = [
         ("body", Some(Value::Content(e.body.clone()))),
         ("x", int(e.x)),
         ("y", int(e.y)),
         ("colspan", int(e.colspan)),
         ("rowspan", int(e.rowspan)),
-        ("fill", e.fill.clone().map(Value::Color)),
+        ("inset", e.inset.map(|sides| offset(sides.left))),
         ("align", e.align.map(Value::Align)),
-        (
-            "inset",
-            e.inset.map(|sides| {
-                Value::Relative(crate::entities::rel::Rel { rel: 0.0, abs: sides.left })
-            }),
-        ),
+        ("fill", e.fill.clone().map(Value::Color)),
         ("stroke", e.stroke.clone().map(|s| Value::Stroke(std::sync::Arc::new(s)))),
         ("breakable", e.breakable.map(Value::Bool)),
     ];
@@ -593,7 +754,7 @@ pub fn native_grid(
     let mut row = 0usize;
     let mut col = 0usize;
     for index in 0..args.items.len() {
-        let c = grid_child(args, index)?;
+        let c = structural_child(grid_child(args, index)?);
         use crate::entities::elements::grid::GridChildOrder;
         match c.source_body() {
             Content::GridHLine(e) => {

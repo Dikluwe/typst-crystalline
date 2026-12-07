@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 6029cfc2
+Hash do Código: e0073002
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -605,3 +605,9 @@ Evidence: `visit` (`01_core/src/compiler/realize/recipes.rs:243` at base) treats
 Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.
+
+## Grid cell realization parity (2026-12-07)
+
+Evidence: at base `fc94ba378` a prepared grid (`01_core/src/compiler/realize/recipes.rs:318`) and a generic container were realized by `realize_children` alone, so a `grid.cell` rule product replacing a cell left the grid's children without their positions. Decided behavior: after realizing the children of a grid, `recipes` hands the prepared grid and the result to `realize/grid::settle`, which keeps each resolved cell in its place; nothing else in the traversal, guards or replacements changes. Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/realize/grid.md` (same section).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 27410408
+//! @prompt-hash 3bad6e43
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -316,7 +316,10 @@ fn visit(
                 }) =>
         {
             return super::realize_table_insertions(node.clone(), ctx, engine)
-                .and_then(|prepared| realize_children(&prepared, ctx, engine))
+                .and_then(|prepared| {
+                    realize_children(&prepared, ctx, engine)
+                        .map(|realized| super::grid::settle(&prepared, realized))
+                })
                 .map(Some);
         }
         Content::Table(table) if table.resolved.is_some() => return Ok(None),
@@ -511,7 +514,8 @@ fn visit(
     ) {
         // Decide the parent replacement first; only an actually emitted
         // external body establishes a fresh Flow realization scope.
-        return realize_children(node, ctx, engine).map(Some);
+        return realize_children(node, ctx, engine)
+            .map(|realized| Some(super::grid::settle(node, realized)));
     }
     if matches!(node, Content::Quote(quote) if quote.block) {
         return realize_children(node, ctx, engine).map(Some);
