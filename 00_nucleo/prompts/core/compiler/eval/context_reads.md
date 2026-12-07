@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: 535b8bc1
+Hash do Código: a4e30765
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -181,3 +181,14 @@ dependency. The strict source Content and Location observers remain unchanged.
 ## Diagnostic catalog migration (ADR-0133)
 
 The convergence warning is `ValueDidNotConverge` (or `PageCounterDidNotConverge`) with the hints `ObservedValues` and `SeeStateConvergence`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Provisional context execution parity (2026-12-07)
+
+The paginated stabilization session (`00_nucleo/prompts/infra/pipeline/context_stabilization.md`,
+same-named section) needs to know whether an execution reached any recorded
+context read, including a read whose own result failed. `EvalContext::has_context_reads`
+(`01_core/src/compiler/eval/context_reads.rs:356`) reports whether the private
+log holds at least one read. It is read-only, does not alter recording,
+replay, validation or filtered-counter selection, and does not expose the log.
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of context re-execution without a pipeline phase change.

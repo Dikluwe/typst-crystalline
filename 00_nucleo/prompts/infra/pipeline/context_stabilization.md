@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: 03a4fc3b
+Hash do Código: 423c363b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -918,3 +918,49 @@ to commit `43856f275`. This unit imports `collect_context_blocks`,
 tests that need `SystemWorld`, Source loading or the Session stay here.
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Provisional context execution parity (2026-12-07)
+
+Measured at base `1417721e0` (clean tree) with the release binary built from
+it and the pinned vanilla oracle, using the upstream test preamble
+(`#set page(width: 120pt, height: auto, margin: 10pt)`):
+`#context { let y = here().position().y; if y != 10pt { panic(repr(y)) } }`
+and a `counter("x")` updated by `2` and `n => n + 2` then checked for `(4,)`
+compile in vanilla; Crystalline failed with `panicked with: 0pt` and
+`panicked with: (2,)`. The non-failing forms (`#context here().position().y`,
+`#context c.get()`) already gave the final values.
+
+Vanilla mechanism (language-level): a show-rule failure, including a context
+block, is delayed and replaced by empty content
+(`lab/typst-original/crates/typst-realize/src/lib.rs:396–402`,
+`typst-library/src/engine.rs:39–49`). Each introspection iteration writes into
+its own subsink, merged only for the iteration that stabilizes or exhausts the
+budget (`crates/typst/src/lib.rs:147–184`); only then are delayed errors
+promoted (`lib.rs:188–192`). An error of a non-final iteration is discarded.
+
+Crystalline mechanism before this change: discovery executes each root once
+against the pre-layout introspector (`03_infra/src/pipeline/context_stabilization.rs:689`).
+Without filtered-counter, reference-supplement, HTML-position or physical
+selection, `prepare_with_paragraph_session` returned the discovery errors
+directly (`:1378–1394`), so a failure computed from provisional values (no
+positions, unfolded function updates) became final; the legacy relayout loop
+that reexecutes successful bodies with positions was never reached.
+
+What must hold:
+
+- A paginated producer (session and producer target Paged, not a bundle, not a
+  legacy certificate execution) whose execution fails after it reached at
+  least one recorded context read is selected (`:654–679`). Selection then
+  follows the existing protocol: discovery is discarded, attempts start from
+  I0, failed bodies contribute only their marker, and the recorded reads up to
+  the failure are validated against each complete candidate.
+- A failure that persists in the validated (or terminal) candidate is returned
+  with its original message, span and trace; the five-attempt budget, error
+  precedence and `contextual stability could not be verified` stay unchanged.
+- A failure reached before any read keeps the ordinary legacy treatment: the
+  sentence "A failure before demand retains ordinary legacy treatment." of the
+  Owned contract is unchanged; this section adds that a failure after demand
+  is a selection, not legacy treatment.
+- HTML, bundle and legacy-certificate sessions keep their current selection.
+
+Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of context re-execution without a pipeline phase change.

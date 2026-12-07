@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 1722e766
+//! @prompt-hash ded56f64
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -651,6 +651,12 @@ impl<'a> Session<'a> {
         let selected_filtered_counter = ctx.has_filtered_counter_reads();
         let selected_html_position =
             ctx.target == EvalTarget::Html && ctx.has_location_position_reads();
+        let selected_failed_read = result.is_err()
+            && ctx.has_context_reads()
+            && self.target == EvalTarget::Paged
+            && ctx.target == EvalTarget::Paged
+            && self.bundle_html_targets.is_none()
+            && !self.certify_legacy_world;
         // Replay uses the recorded reads and clones each candidate into a
         // fresh context. This evaluation-only view has no later consumer.
         ctx.introspector = TagIntrospector::empty();
@@ -669,7 +675,8 @@ impl<'a> Session<'a> {
         let node = &mut self.nodes[index];
         node.selected |= selected_filtered_counter
             || selected_reference_supplement
-            || selected_html_position;
+            || selected_html_position
+            || selected_failed_read;
         node.selected_filtered_counter |= selected_filtered_counter;
         node.selected_reference_supplement |= selected_reference_supplement;
         node.selected_html_position |= selected_html_position;
@@ -2553,6 +2560,53 @@ mod figure_pipeline_transaction_tests {
         assert!(result.is_ok(), "{result:?}");
         warnings
     }
+    fn paged_result(source: &str) -> SourceResult<()> {
+        let world = world(source);
+        super::super::paged::compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut Timings::default(),
+        )
+        .0
+        .map(|_| ())
+    }
+
+    #[test]
+    fn provisional_failure_after_read_is_reexecuted_against_converged_view() {
+        let page = "#set page(width: 120pt, height: auto, margin: 10pt)\n";
+        for body in [
+            "#context { let y = here().position().y; if y != 10pt { panic(repr(y)) } }\nx",
+            "#let c = counter(\"x\")\n#c.update(2)\n#c.update(n => n + 2)\n#context { if c.get() != (4,) { panic(repr(c.get())) } }\nx",
+        ] {
+            let source = format!("{page}{body}");
+            assert!(paged_result(&source).is_ok(), "{body}");
+        }
+    }
+
+    #[test]
+    fn converged_failure_after_read_keeps_its_error_and_span() {
+        let page = "#set page(width: 120pt, height: auto, margin: 10pt)\n";
+        for (body, key, arg) in [
+            ("#context { let y = here().position().y; panic(repr(y)) }\nx", "Panicked", "10pt"),
+            (
+                "#let c = counter(\"x\")\n#c.update(2)\n#context { if c.get() != (3,) { panic(repr(c.get())) } }\n",
+                "Panicked",
+                "(2,)",
+            ),
+            ("#context { here(); 1 + \"a\" }\n", "CannotAdd", ""),
+            ("#context panic(\"before\")\n", "Panicked", "before"),
+        ] {
+            let source = format!("{page}{body}");
+            let errors = paged_result(&source).expect_err(body);
+            assert_eq!(errors.len(), 1, "{body}");
+            let described = errors[0].described();
+            assert!(described.starts_with(key), "{body}: {described}");
+            assert!(described.contains(arg), "{body}: {described}");
+            assert!(!errors[0].span.is_detached(), "{body}");
+        }
+    }
+
     const UPDATE: &str = r#"#counter(figure.where(kind:table)).update(n=>{let ignored=numbering("א",0);n})
 "#;
 

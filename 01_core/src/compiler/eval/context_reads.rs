@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/context_reads.md
-//! @prompt-hash effd0aff
+//! @prompt-hash d60f66a5
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -352,6 +352,10 @@ impl EvalContext {
     pub fn has_filtered_counter_reads(&self) -> bool {
         self.context_reads.borrow().selected
     }
+
+    pub fn has_context_reads(&self) -> bool {
+        !self.context_reads.borrow().reads.is_empty()
+    }
     /// P1493 — indica demanda causal efetivamente observada por posição HTML.
     #[doc(hidden)]
     pub fn has_location_position_reads(&self) -> bool {
@@ -656,6 +660,20 @@ mod storage_budget_tests {
 
     fn eligibility_span() -> Span {
         Span::from_range(FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()), 9..12)
+    }
+
+    #[test]
+    fn reached_read_is_reported_even_when_its_result_failed() {
+        let ctx = EvalContext::new();
+        assert!(!ctx.has_context_reads());
+        let failed: SourceResult<Value> = Err(vec![SourceDiagnostic::error(
+            Span::detached(),
+            Message::plain(MessageKey::ContextualStabilityUnverified),
+        )]);
+        let _ =
+            ctx.observe_context_read(ContextReadRequest::Here, Span::detached(), failed);
+        assert!(ctx.has_context_reads());
+        assert!(!ctx.has_filtered_counter_reads());
     }
 
     #[test]
