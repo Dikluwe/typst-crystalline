@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/physical_memo
-Hash do Código: d9e02cb2
+Hash do Código: b0433d6a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -188,3 +188,11 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Line and text Paint with gradient is outside the bounded key and stays cold; solid behavior is unchanged.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). What must hold: the frame-size charge of a `Position` or `Location` link target is zero extra bytes (inline payload); Url and Destination charges are unchanged.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

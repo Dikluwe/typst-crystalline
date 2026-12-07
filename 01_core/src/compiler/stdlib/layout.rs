@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout.md
-//! @prompt-hash a8059192
+//! @prompt-hash 6f9929c0
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -9,7 +9,7 @@
 
 use super::{
     expect_no_named, expected_diag, found_diag, found_diags, found_length_diags,
-    key_diag, key_diags, missing_arg_diags, negative_diag, unexpected_arg_diags,
+    key_diags, missing_arg_diags, negative_diag, unexpected_arg_diags,
     unexpected_key_diag, unexpected_named_diags,
 };
 use crate::entities::file_id::FileId;
@@ -23,7 +23,7 @@ use crate::entities::layout_types::{Abs, Align2D, Length, TrackSizing};
 use crate::entities::parity::Parity;
 use crate::entities::sides::Sides;
 use crate::entities::source_result::{
-    Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+    MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
 use crate::entities::span::Span;
 use crate::entities::value::Value;
@@ -80,7 +80,7 @@ pub use self::pad::native_pad;
 /// when the call does not give them.
 const LAYOUT_DECLARED: [(&str, &[&str]); 10] = [
     ("pad", &["left", "top", "right", "bottom", "x", "y", "rest"]),
-    ("place", &["dx", "dy"]),
+    ("place", &["dx", "dy", "alignment", "float", "scope", "clearance"]),
     ("stack", &["dir", "spacing"]),
     ("repeat", &["gap", "justify"]),
     ("outline", &["title", "depth", "target"]),
@@ -100,6 +100,7 @@ pub(crate) fn declare_layout(
     value: &Value,
 ) -> Option<Vec<(String, Value)>> {
     let (_, names) = LAYOUT_DECLARED.iter().find(|(known, _)| *known == element)?;
+    let name = if element == "place" && name.is_empty() { "alignment" } else { name };
     if !names.contains(&name) {
         return None;
     }
@@ -128,10 +129,17 @@ pub(crate) fn layout_given(element: &str, args: &Args) -> u8 {
     else {
         return 0;
     };
+    let positional = |name: &str| {
+        element == "place"
+            && name == "alignment"
+            && args.items.iter().any(|value| {
+                matches!(value, Value::Align(_) | Value::Str(_) | Value::Auto)
+            })
+    };
     names
         .iter()
         .enumerate()
-        .filter(|(_, name)| args.named.contains_key(**name))
+        .filter(|(_, name)| args.named.contains_key(**name) || positional(name))
         .fold(0, |bits, (index, _)| bits | (1 << index))
 }
 
@@ -199,12 +207,50 @@ pub(crate) fn effective_layout(
         Content::Place(e) => {
             let dx = declared_for(chain, "place", "dx", e.given).and_then(length);
             let dy = declared_for(chain, "place", "dy", e.given).and_then(length);
-            if dx.is_none() && dy.is_none() {
+            let alignment =
+                declared_for(chain, "place", "alignment", e.given).and_then(|value| {
+                    if let Value::Align(alignment) = value {
+                        Some(*alignment)
+                    } else {
+                        matches!(value, Value::Auto).then(Align2D::default)
+                    }
+                });
+            let float =
+                declared_for(chain, "place", "float", e.given).and_then(|value| {
+                    if let Value::Bool(float) = value {
+                        Some(*float)
+                    } else {
+                        None
+                    }
+                });
+            let scope =
+                declared_for(chain, "place", "scope", e.given).and_then(|value| {
+                    let Value::Str(scope) = value else { return None };
+                    if scope.as_str() == "parent" {
+                        Some(crate::entities::layout_types::PlaceScope::Parent)
+                    } else {
+                        (scope.as_str() == "column")
+                            .then_some(crate::entities::layout_types::PlaceScope::Column)
+                    }
+                });
+            let clearance =
+                declared_for(chain, "place", "clearance", e.given).and_then(as_length);
+            if dx.is_none()
+                && dy.is_none()
+                && alignment.is_none()
+                && float.is_none()
+                && scope.is_none()
+                && clearance.is_none()
+            {
                 return None;
             }
             let mut out = e.as_ref().clone();
             out.dx = dx.unwrap_or(out.dx);
             out.dy = dy.unwrap_or(out.dy);
+            out.alignment = alignment.unwrap_or(out.alignment);
+            out.float = float.unwrap_or(out.float);
+            out.scope = scope.unwrap_or(out.scope);
+            out.clearance = clearance.or(out.clearance);
             Some(Content::Place(std::sync::Arc::new(out)))
         }
         Content::Stack(e) => {
@@ -420,6 +466,81 @@ mod raw_lang_declaration_tests {
             declare_layout("raw", "lang", &Value::Str("rust".into())),
             Some(vec![("raw.lang".to_string(), Value::Str("rust".into()))])
         );
+    }
+}
+
+#[cfg(test)]
+mod place_declaration_tests {
+    use super::*;
+    use crate::entities::layout_types::{PlaceScope, VAlign};
+    use crate::entities::style_chain::StyleChain;
+
+    fn declared(
+        element: &str,
+        name: &str,
+        value: Value,
+        chain: StyleChain,
+    ) -> StyleChain {
+        declare_layout(element, name, &value)
+            .expect("declared")
+            .into_iter()
+            .fold(chain, |chain, (key, value)| chain.push_custom(key, value))
+    }
+
+    #[test]
+    fn set_place_declares_alignment_float_scope_and_clearance() {
+        let chain = StyleChain::default_chain();
+        let chain = declared("place", "", Value::Auto, chain);
+        let chain = declared("place", "float", Value::Bool(true), chain);
+        let chain = declared("place", "scope", Value::Str("parent".into()), chain);
+        let chain = declared("place", "clearance", Value::Length(Length::pt(5.0)), chain);
+        let place = Content::place(
+            Align2D {
+                h: Some(crate::entities::layout_types::HAlign::Left),
+                v: None,
+            },
+            0.0,
+            0.0,
+            PlaceScope::Column,
+            false,
+            Some(Length::em(1.5)),
+            Content::text("x"),
+        );
+        let Some(Content::Place(effective)) = effective_layout(&place, &chain, 10.0)
+        else {
+            panic!("declarations apply")
+        };
+        assert_eq!(effective.alignment, Align2D::default());
+        assert!(effective.float);
+        assert_eq!(effective.scope, PlaceScope::Parent);
+        assert_eq!(effective.clearance, Some(Length::pt(5.0)));
+    }
+
+    #[test]
+    fn place_call_keeps_given_alignment_float_and_scope_over_set() {
+        let chain = StyleChain::default_chain();
+        let chain = declared("place", "", Value::Auto, chain);
+        let chain = declared("place", "float", Value::Bool(false), chain);
+        let top = Align2D { h: None, v: Some(VAlign::Top) };
+        let mut args =
+            Args::positional(vec![Value::Align(top), Value::Content(Content::text("x"))]);
+        args.named.insert("float".into(), Value::Bool(true));
+        let Value::Content(place) = with_given(
+            Value::Content(Content::place(
+                top,
+                0.0,
+                0.0,
+                PlaceScope::Column,
+                true,
+                None,
+                Content::text("x"),
+            )),
+            "place",
+            &args,
+        ) else {
+            panic!("content")
+        };
+        assert_eq!(effective_layout(&place, &chain, 10.0), None);
     }
 }
 

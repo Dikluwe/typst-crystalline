@@ -285,6 +285,7 @@
     "LayoutCalledIndirectly": "`layout` não pode ser chamada por meio de um valor de função",
     "MeasureCalledIndirectly": "`measure` não pode ser chamada por meio de um valor de função",
     "PlaceParentNeedsFloat": "o posicionamento relativo ao pai só está disponível para posicionamento flutuante",
+    "PlaceAutoNeedsFloat": "o posicionamento automático só está disponível para posicionamento flutuante",
     "TryPlaceFloat": "você pode ativar o posicionamento flutuante com `place(float: true, ..)`",
     "MiterLimitInvalid": "o limite de esquadria deve ser finito e maior que zero",
     "InsideOutsideExclusive": "`inside` e `outside` são mutuamente exclusivos com `left` e `right`",

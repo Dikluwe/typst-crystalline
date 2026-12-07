@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: bf3e567a
+Hash do Código: de20c57c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -174,3 +174,13 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla reports "automatic positioning is only available for floating placement" for a non-float `place(auto)` (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:308-311`).
+
+**Decided behavior.** New key `PlaceAutoNeedsFloat` (vanilla `en` text, `pt-BR` translation, arity 0), produced by `01_core/src/compiler/layout/place.rs`. `PlaceParentNeedsFloat` and `TryPlaceFloat` keep their text and move their producer from the `place` constructor to layout.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

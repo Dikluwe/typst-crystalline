@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: a09772b1
+Hash do Código: 2a8daa30
 
 
 
@@ -826,3 +826,13 @@ Provenance: base commit `9e1942291` plus the uncommitted script-evaluation packa
 **Decided behavior.** The markup stream sets `ctx.rule_statement` before evaluating each embedded expression, so markup `#set`/`#show` remain direct statements.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla reports placement errors at the `place` call (`layout/flow/place.typ:place-float-missing` expects span 2-20). `append_markup_sequence` (`01_core/src/compiler/eval/markup_stream.rs:568-578` at the base) retained Source only for Ref, Repeat, SetPage and Heading roots, so the layout error of a Place had a detached span.
+
+**Decided behavior.** Extend the Source-retention branch to a Place root, under the same limits as the Repeat clause above. RED-first test: `place_markup_preserves_actual_eval_to_layout_diagnostic_origin` (direct calls for the three placement errors).
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

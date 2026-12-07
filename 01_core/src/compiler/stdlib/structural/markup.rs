@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/markup.md
-//! @prompt-hash eff862bf
+//! @prompt-hash bc997ad4
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -172,11 +172,12 @@ pub(crate) fn raw_options(
 
 // ── `heading()` — função nativa + selector para show rules (P451) ───────────
 
-/// `link(url, body)` — hiperligação (P422).
+/// `link(dest, body)` — hiperligação (P422).
 ///
-/// - 1º arg posicional: URL (`Str`).
-/// - 2º arg posicional opcional: body (`Content`). Se omitido, o body é o
-///   próprio URL como texto.
+/// - 1º arg posicional: destino — URL (`Str`), label, location ou dicionário
+///   `(page:, x:, y:)`.
+/// - 2º arg posicional: body. Só pode ser omitido para um URL, caso em que é
+///   o próprio URL como texto.
 /// - Named args não suportados.
 pub fn native_link(
     _ctx: &mut EvalContext,
@@ -184,35 +185,87 @@ pub fn native_link(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    use crate::entities::elements::link::{LinkDest, LinkElem};
     crate::compiler::stdlib::expect_no_named(&args.named)?;
-    let url = match args.items.first() {
-        Some(Value::Str(s)) if !s.is_empty() => s.clone(),
-        Some(Value::Str(_)) => {
-            return Err(vec![key_diag(
-                Span::detached(),
-                MessageKey::UrlMustNotBeEmpty,
-                vec![],
-            )])
-        }
-        Some(other) => {
-            return Err(vec![found_diag(
-                Span::detached(),
-                &["string", "dictionary", "location", "label"],
-                other,
-            )])
-        }
+    let dest = match args.items.first() {
+        Some(value) => link_dest(value)?,
         None => return Err(vec![missing_arg_diag(Span::detached(), "destination")]),
     };
 
-    let body = match args.items.get(1) {
-        Some(Value::Content(c)) => c.clone(),
-        Some(other) => {
+    let body = match (args.items.get(1), &dest) {
+        (Some(Value::Content(c)), _) => c.clone(),
+        (Some(Value::Str(s)), _) => Content::text(s.as_str()),
+        (Some(other), _) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
-        None => Content::text(url.as_str()),
+        (None, LinkDest::Url(url)) => Content::text(url.as_str()),
+        (None, LinkDest::Label(_) | LinkDest::Position(_) | LinkDest::Location(_)) => {
+            return Err(vec![missing_arg_diag(Span::detached(), "body")])
+        }
     };
 
-    Ok(Value::Content(Content::link(url, body)))
+    Ok(Value::Content(Content::Link(std::sync::Arc::new(LinkElem { dest, body }))))
+}
+
+fn link_dest(value: &Value) -> SourceResult<crate::entities::elements::link::LinkDest> {
+    use crate::entities::elements::link::LinkDest;
+    match value {
+        Value::Str(s) if s.is_empty() => {
+            Err(vec![key_diag(Span::detached(), MessageKey::UrlMustNotBeEmpty, vec![])])
+        }
+        Value::Str(s) => Ok(LinkDest::Url(s.clone())),
+        Value::Label(label) => Ok(LinkDest::Label(label.clone())),
+        Value::Location(location) => Ok(LinkDest::Location(*location)),
+        Value::Dict(dict) => link_position(dict).map(LinkDest::Position),
+        other => Err(vec![found_diag(
+            Span::detached(),
+            &["string", "dictionary", "location", "label"],
+            other,
+        )]),
+    }
+}
+
+fn link_position(
+    dict: &indexmap::IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>,
+) -> SourceResult<crate::entities::position::Position> {
+    use crate::entities::layout_types::{Point, Pt};
+    let take = |key: &str| {
+        dict.get(key).ok_or_else(|| {
+            vec![key_diag(
+                Span::detached(),
+                MessageKey::DictMissingKey,
+                vec![MessageArg::Repr(format!("{key:?}"))],
+            )]
+        })
+    };
+    let page = match take("page")? {
+        Value::Int(n) => usize::try_from(*n)
+            .ok()
+            .and_then(std::num::NonZeroUsize::new)
+            .ok_or_else(|| {
+            vec![key_diag(Span::detached(), MessageKey::NumberMustBePositive, vec![])]
+        })?,
+        other => return Err(vec![found_diag(Span::detached(), &["integer"], other)]),
+    };
+    let length = |key: &str| match take(key)? {
+        Value::Length(length) => Ok(Pt(length.abs.to_pt())),
+        other => Err(vec![found_diag(Span::detached(), &["length"], other)]),
+    };
+    let x = length("x")?;
+    let y = length("y")?;
+    let extra: Vec<String> = dict
+        .keys()
+        .filter(|key| !matches!(key.as_str(), "page" | "x" | "y"))
+        .map(|key| key.to_string())
+        .collect();
+    if !extra.is_empty() {
+        return Err(vec![crate::compiler::stdlib::unexpected_keys_diag(
+            Span::detached(),
+            &extra,
+            &["page", "x", "y"],
+        )]);
+    }
+    Ok(crate::entities::position::Position { page, point: Point { x, y } })
 }
 
 #[cfg(test)]
@@ -251,6 +304,76 @@ mod none_body_tests {
         ) -> Option<Datetime> {
             None
         }
+    }
+
+    fn link_dest(items: Vec<Value>) -> SourceResult<Value> {
+        let world = NullWorld(Library::new(), FontBook::new());
+        let mut ctx = EvalContext::new();
+        let file = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
+        native_link(&mut ctx, &Args::positional(items), &world, file).map(|value| {
+            match value {
+                Value::Content(content) => {
+                    content.get_field("dest").expect("link has a destination")
+                }
+                other => panic!("expected content, got {other:?}"),
+            }
+        })
+    }
+
+    fn position(entries: &[(&str, Value)]) -> Value {
+        Value::Dict(entries.iter().map(|(k, v)| ((*k).into(), v.clone())).collect())
+    }
+
+    fn pt(v: f64) -> Value {
+        Value::Length(crate::entities::layout_types::Length::pt(v))
+    }
+
+    #[test]
+    fn link_accepts_internal_destinations() {
+        let body = Value::Content(Content::text("go"));
+        let label = Value::Label(crate::entities::label::Label("hey".into()));
+        assert_eq!(link_dest(vec![label.clone(), body.clone()]).unwrap(), label);
+        let location =
+            Value::Location(crate::entities::location::Location::from_raw(0x51));
+        assert_eq!(link_dest(vec![location.clone(), body.clone()]).unwrap(), location);
+        let page = position(&[("page", Value::Int(1)), ("x", pt(10.0)), ("y", pt(20.0))]);
+        assert_eq!(link_dest(vec![page.clone(), body.clone()]).unwrap(), page);
+        assert_eq!(
+            link_dest(vec![Value::Str("https://x".into())]).unwrap(),
+            Value::Str("https://x".into())
+        );
+    }
+
+    #[test]
+    fn link_internal_destinations_require_a_body_and_valid_position() {
+        let describe = |items| link_dest(items).unwrap_err()[0].described();
+        let label = Value::Label(crate::entities::label::Label("hey".into()));
+        assert_eq!(describe(vec![label]), "MissingArgument(body)");
+        let body = Value::Content(Content::text("go"));
+        assert_eq!(
+            describe(vec![
+                position(&[("page", Value::Int(1)), ("x", pt(1.0))]),
+                body.clone()
+            ]),
+            "DictMissingKey(\"y\")"
+        );
+        assert_eq!(
+            describe(vec![
+                position(&[("page", Value::Int(0)), ("x", pt(1.0)), ("y", pt(1.0))]),
+                body.clone()
+            ]),
+            "NumberMustBePositive"
+        );
+        assert!(describe(vec![
+            position(&[
+                ("page", Value::Int(1)),
+                ("x", pt(1.0)),
+                ("y", pt(1.0)),
+                ("z", pt(1.0))
+            ]),
+            body
+        ])
+        .starts_with("UnexpectedKeyValid"));
     }
 
     #[test]

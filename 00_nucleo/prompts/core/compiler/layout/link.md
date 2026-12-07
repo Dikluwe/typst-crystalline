@@ -1,5 +1,5 @@
 # L0 — link
-Hash do Código: d1d32b9e
+Hash do Código: 9c0bfe9b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -109,3 +109,11 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; its test fixtures spell the two new fields with their defaults (`false`, `None`); behavior is unchanged.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). At base `layout` wrapped every `LinkElem` in `LinkTarget::Url(e.url)` (`01_core/src/compiler/layout/link.rs:24` at base). Vanilla resolves a label destination to its unique element and errors when it is missing or repeated (`lab/typst-original/crates/typst-library/src/model/link.rs:268–282`; `crates/typst-library/src/introspection/introspector.rs:114`, `:382`). What must hold: `layout` (`link.rs:18`) maps `LinkDest::Url` to `LinkTarget::Url`, `Label` to `Destination(label)`, `Position` to `Position` and `Location` to `Location`, through the same capture. Before a label link, `label_error` (`link.rs:49`) counts the distinct registered locations of the label: two or more push `LabelOccursMultiple`; none pushes `LabelDoesNotExist` only when no prior page is known for the label and the runtime page store is not empty (the same gate as page references), and the link is not emitted. This replaces the sentence “Internal destination links are assembled by `00_nucleo/prompts/core/compiler/layout/outline.md`/`00_nucleo/prompts/core/compiler/layout/references.md` using this helper, not by adding a new LinkElem target here.” with: internal destinations of outline and references keep their own assembly; a `LinkElem` with a label, position or location destination is laid out here. RED-first tests: `internal_link_destinations_reach_their_link_targets`, `link_to_a_duplicated_label_is_an_error` (do not compile against the base element).
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

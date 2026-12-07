@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/svg/navigation.md
-//! @prompt-hash 982023f3
+//! @prompt-hash 2feea94d
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -104,6 +104,9 @@ pub(super) fn render_link(
                     "destination-unknown",
                 );
             }
+        }
+        LinkTarget::Position(_) | LinkTarget::Location(_) => {
+            xml.write_attribute("data-crystalline-link-fallback", "destination-unknown");
         }
     }
     xml.start_element("rect");

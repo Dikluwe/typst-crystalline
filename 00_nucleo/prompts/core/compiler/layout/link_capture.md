@@ -1,5 +1,5 @@
 # L0 — Private link capture scopes
-Hash do Código: 84e23a15
+Hash do Código: e6404790
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -162,3 +162,11 @@ O ensaio de 21/11/2026 em `lab/results/construction/diagnostics/references-500-l
 Em `remove_redundant`, percorra o vetor em ordem e preserve sua alocação e capacidade enquanto mantiver a composição direta. Resolva recursivamente grupos, invólucros semânticos e substituições textuais durante a visita. Um descendente pode mudar sem exigir reconstrução do vetor que o contém. Ao encontrar o primeiro link direto de mesmo destino, mova o prefixo processado para a saída e promova os filhos desse link, em ordem. Links de destino diferente permanecem opacos. A alteração usa apenas armazenamento local à função, com o mesmo ponto de execução e a mesma interface interna.
 
 Exercite no módulo o RED de identidade e capacidade de um vetor pai e de um filho intacto quando outro filho perde um link redundante. Verifique ordem de promoção, remoção de links vazios, opacidade de destinos distintos e o conjunto de testes de captura existente. A promoção preserva as regras de geometria e de navegação do proprietário. A integração é uma melhoria interna de alocação sob a ADR-0127.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). What must hold: `same_target` compares `Position` and `Location` targets by equality, and targets of different variants are never the same; Url and Destination comparisons are unchanged.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

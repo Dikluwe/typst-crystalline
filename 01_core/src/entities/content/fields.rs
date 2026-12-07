@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/fields.md
-//! @prompt-hash 33779852
+//! @prompt-hash 2fd3e416
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -229,7 +229,7 @@ impl Content {
             (Content::Strong(e), f) => e.get_field(f),
             (Content::Emph(e), f) => e.get_field(f),
             // Locatable elements parity (2026-12-04): fields a query returns.
-            (Content::Link(e), "dest") => Some(Value::Str(e.url.clone())),
+            (Content::Link(e), "dest") => Some(e.dest.to_value()),
             (Content::Link(e), "body") => Some(Value::Content(e.body.clone())),
             (Content::Ref(e), "target") => {
                 Some(Value::Label(crate::entities::label::Label(e.name.to_string())))

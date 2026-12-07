@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/encoding.md
-//! @prompt-hash 6cf55f60
+//! @prompt-hash 2d793ae3
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -115,7 +115,7 @@ pub(super) fn textual_content_fields(value: &Value) -> Result<Dict, EncodeError>
                 }
             }
             Content::Link(link) => {
-                fields.insert("dest".into(), Value::Str(link.url.clone()));
+                fields.insert("dest".into(), link.dest.to_value());
                 fields.insert("body".into(), Value::Content(link.body.clone()));
                 return Ok(fields);
             }

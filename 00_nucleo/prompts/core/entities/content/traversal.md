@@ -1,5 +1,5 @@
 # L0 — entities/content/traversal
-Hash do Código: 61d14159
+Hash do Código: 146a8465
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -744,3 +744,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figu
 Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; the pre-order rebuild preserves `balanced` and `separator` with the other fields.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). What must hold: the pre-order rebuild of a link preserves its `dest` (formerly `url`) and maps only its body.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

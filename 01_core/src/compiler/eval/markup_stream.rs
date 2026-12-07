@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash 4d92f54d
+//! @prompt-hash b9e838d6
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -570,6 +570,7 @@ fn append_markup_sequence(
                 e.body.source_body(),
                 Content::Ref(_)
                     | Content::Repeat(_)
+                    | Content::Place(_)
                     | Content::SetPage(_)
                     | Content::Heading(_)
             ) =>
@@ -970,6 +971,49 @@ mod v16_c_display_tests {
             assert_eq!(error.described(), "RepeatUnbounded");
             assert_eq!(error.span, call.span(), "{tail}");
             assert_eq!(world.source.span_byte_range(error.span), Some(start..end));
+        }
+    }
+
+    #[test]
+    fn place_markup_preserves_actual_eval_to_layout_diagnostic_origin() {
+        use crate::entities::{
+            ast::{
+                expr::{Expr, FuncCall},
+                AstNode,
+            },
+            syntax_node::SyntaxNode,
+        };
+        fn place_call(node: &SyntaxNode) -> Option<FuncCall<'_>> {
+            if let Some(Expr::FuncCall(call)) = Expr::from_untyped(node) {
+                if matches!(call.callee(), Expr::Ident(name) if name.as_str() == "place")
+                {
+                    return Some(call);
+                }
+            }
+            node.children().find_map(place_call)
+        }
+        for (call_text, key) in [
+            ("place(auto)[Hello]", "PlaceAutoNeedsFloat"),
+            (
+                "place(center + horizon, float: true)[Hello]",
+                "FigureFloatPlacementVertical",
+            ),
+            ("place(top, scope: \"parent\")[Hello]", "PlaceParentNeedsFloat"),
+        ] {
+            let text = format!("#{call_text}\n");
+            let world = world(&text);
+            let call = place_call(world.source.root()).expect("real Place call AST");
+            assert_eq!(
+                world.source.span_byte_range(call.span()),
+                Some(1..text.len() - 1)
+            );
+            let module = crate::compiler::eval::eval_for_test(&world, &world.source)
+                .expect("actual document evaluation succeeds before layout");
+            let document = crate::compiler::layout::layout(module.content().unwrap());
+            assert_eq!(document.layout_errors.len(), 1, "{call_text}");
+            let error = &document.layout_errors[0];
+            assert_eq!(error.described(), key);
+            assert_eq!(error.span, call.span(), "{call_text}");
         }
     }
 

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout — layout façade and alignment
-Hash do Código: 7ef7cdbf
+Hash do Código: e4ba28f8
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/layout.rs`
@@ -141,3 +141,13 @@ Measurement and the full section list are recorded in `00_nucleo/prompts/core/co
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla resolves `alignment`, `scope`, `float` and `clearance` of `place` from the style chain at layout (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:295-301`). Crystalline declared only `dx`/`dy` for `place` (`01_core/src/compiler/stdlib/layout.rs:83` at the base), so `set place(float: true)` warned "has no effect yet" and every `place(scope: "parent")` in those sections failed (`layout/flow/place.typ:place-float-flow-size`, `-fr`, `-rel-sizing`, `-threecolumn-block-backlog`).
+
+**Decided behavior.** `place` declares `dx`, `dy`, `alignment`, `float`, `scope` and `clearance`, with presence bits in that order. The positional of `set place(..)` is declared as `place.alignment`; a call's alignment counts as given when it passes an alignment, string or `auto` positional. `effective_layout` applies each undeclared property: `auto` alignment becomes `Align2D::default()` (both axes absent, the automatic-placement carrier of `PlaceElem`), `scope` reads `"column"`/`"parent"`, and `clearance` keeps its unresolved length. This replaces, in the façade contract, "scope column (default) or parent (requires float:true)" and "Preserve exact `scope "parent" requer float: true`": the constructor accepts both scopes, also an `auto` alignment, and layout checks the effective `float` (`00_nucleo/prompts/core/compiler/layout/place.md`). The hub stops importing `key_diag`/`Message`, whose only child consumer moved to layout. RED-first tests: `set_place_declares_alignment_float_scope_and_clearance`, `place_call_keeps_given_alignment_float_and_scope_over_set`.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

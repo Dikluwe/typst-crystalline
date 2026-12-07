@@ -98,3 +98,13 @@ The catalogs drop the six keys that lost their producer when L3 package A remove
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Layout now produces vanilla's automatic-positioning error (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:308-311`).
+
+**Decided behavior.** Both locales add `PlaceAutoNeedsFloat` (vanilla text, so no `origin` entry) with `arity` 0.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

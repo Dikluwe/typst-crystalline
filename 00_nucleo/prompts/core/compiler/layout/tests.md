@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: 15be3ad6
+Hash do Código: 40240f66
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -697,3 +697,13 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; its test fixtures spell the two new fields with their defaults (`false`, `None`); behavior is unchanged.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Layout now rejects a non-float parent-scoped place and treats a place with both alignment axes absent as automatic (`00_nucleo/prompts/core/compiler/layout/place.md`, same section; vanilla `lab/typst-original/crates/typst-layout/src/flow/collect.rs:303-322`). Seven fixtures (`p898_place_bottom_com_dy_sob_height_auto_aplica_dy_correctamente`, `p904_place_aninhado_em_sub_frame_nao_deixa_pending_orfao`, `p904_place_right_mede_largura_real_do_texto_nao_zero`, the three `p908_place_aninhado_em_*_sob_height_auto_posicao_bate_com_formula` and `p908_layout_sub_frame_devolve_entradas_orfas_em_vez_de_descartar`) built a non-float `PlaceScope::Parent` place, which vanilla rejects; `p232_place_herda_grid_align_quando_vazio` built a place with both axes absent.
+
+**Decided behavior.** Those non-float fixtures use `PlaceScope::Column`, whose non-float geometry outside a grid is the same, and keep their assertions. `p232` keeps the horizontal axis absent (inherited from the grid) with an explicit `top`, since both axes absent now mean `auto`.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

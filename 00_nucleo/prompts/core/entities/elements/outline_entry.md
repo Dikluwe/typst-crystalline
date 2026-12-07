@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/outline_entry` — `OutlineEntryElem`
-Hash do Código: c7d4c4ab
+Hash do Código: b0bfd5c9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -99,3 +99,11 @@ no publication.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalE` (2026-12-02), External audit: `OutlineEntryElem::body` returns a keyed `Message` (`CannotOutline`) instead of a `String`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). Vanilla's `outline.entry` field `element` is the outlined element itself, so `it.element.location()` is the heading's location (`lab/typst-original/crates/typst-library/src/model/outline.rs:465–475`). At base `get_field("element")` returned the bare content (`01_core/src/entities/elements/outline_entry.rs:149` at base), so in `model/outline.typ` `outline-entry-complex` `it.element.location().position()` was `(page: 1, x: 0pt, y: 0pt)` and the location was not among `query(heading)`'s locations (measured probe). What must hold: for a realized entry, `element` is `Value::LocatedContent` of the element at its `element_location`; an entry built directly keeps the bare content. RED-first test: `realized_entry_element_field_carries_the_heading_location` (measured RED at base).
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

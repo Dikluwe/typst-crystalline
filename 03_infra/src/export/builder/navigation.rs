@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder/navigation.md
-//! @prompt-hash be727cc2
+//! @prompt-hash 3bccd93f
 //! @layer L3
 //! @updated 2026-09-26
 
@@ -22,6 +22,7 @@ use typst_core::entities::layout_types::LinkTarget;
 use typst_core::entities::layout_types::PagedDocument;
 use typst_core::entities::layout_types::Point;
 use typst_core::entities::layout_types::Size;
+use typst_core::entities::position::Position;
 
 /// **P1476** — famílias PDF/A que suportam anexos embutidos conformes.
 /// ISO 19005-3 introduziu embedded files em PDF/A-3 (A3a/A3b/A3u); A4f/A4e
@@ -189,6 +190,24 @@ impl PageIndexConverter {
     }
 }
 
+fn position_xyz(
+    doc: &PagedDocument,
+    pic: &PageIndexConverter,
+    position: Position,
+) -> Option<String> {
+    const FIRST_PAGE_ID: usize = 3;
+    let page_idx = position.page.get() - 1;
+    let new_idx = pic.new_index(page_idx)?;
+    let page_h = doc.pages.get(page_idx)?.height;
+    let y = (position.point.y.val() - 10.0).max(0.0);
+    Some(format!(
+        "[{} 0 R /XYZ {:.2} {:.2} null]",
+        FIRST_PAGE_ID + new_idx,
+        position.point.x.val(),
+        page_h - y
+    ))
+}
+
 impl PdfBuilder {
     /// **P424/P463** — Emite annotations `/Subtype /Link` para cada
     /// `FrameItem::Link` do documento: `/A /URI` para URLs externos e
@@ -238,6 +257,27 @@ impl PdfBuilder {
                         }
                     }
                 }
+                let explicit = match target {
+                    LinkTarget::Position(position) => Some(*position),
+                    LinkTarget::Location(location) => {
+                        Some(doc.extracted_positions.position_of(*location).unwrap_or(
+                            Position {
+                                page: std::num::NonZeroUsize::MIN,
+                                point: Point::ZERO,
+                            },
+                        ))
+                    }
+                    LinkTarget::Url(_) | LinkTarget::Destination(_) => None,
+                };
+                let explicit = match explicit {
+                    Some(position) => {
+                        let Some(xyz) = position_xyz(doc, &pic, position) else {
+                            continue;
+                        };
+                        Some((position.page, xyz))
+                    }
+                    None => None,
+                };
 
                 let annot_id = next_id;
                 next_id += 1;
@@ -255,26 +295,34 @@ impl PdfBuilder {
                 let x1 = x0 + size.width.val();
                 let y1 = y0 + size.height.val();
 
-                let action = match target {
-                    LinkTarget::Url(url) => {
+                let action = match (target, &explicit) {
+                    (_, Some((_, xyz))) => {
+                        format!("<< /Type /Action /S /GoTo /D {xyz} >>")
+                    }
+                    (LinkTarget::Url(url), None) => {
                         let escaped_url = escape_pdf_uri(url.as_str());
                         format!("<< /Type /Action /S /URI /URI {escaped_url} >>")
                     }
-                    LinkTarget::Destination(label) => {
+                    (LinkTarget::Destination(label), None) => {
                         let name = pdf_destination_string(&label.0);
                         format!("<< /Type /Action /S /GoTo /D {name} >>")
                     }
+                    (LinkTarget::Position(_) | LinkTarget::Location(_), None) => continue,
                 };
 
                 let ua1_entries = struct_parent
                     .map(|key| {
-                        let description = match target {
-                            LinkTarget::Url(url) => url.as_str(),
-                            LinkTarget::Destination(label) => label.0.as_str(),
+                        let description = match (target, &explicit) {
+                            (_, Some((page, _))) => format!("Page {page}"),
+                            (LinkTarget::Url(url), None) => url.to_string(),
+                            (LinkTarget::Destination(label), None) => label.0.clone(),
+                            (LinkTarget::Position(_) | LinkTarget::Location(_), None) => {
+                                String::new()
+                            }
                         };
                         format!(
                             " /Contents {} /StructParent {key} /F 4",
-                            escape_pdf_literal(description)
+                            escape_pdf_literal(&description)
                         )
                     })
                     .unwrap_or_default();
@@ -753,13 +801,20 @@ mod uri_tests {
     use super::*;
     use typst_core::{
         compiler::layout::layout,
-        entities::{content::Content, elements::link::LinkElem},
+        entities::{
+            content::Content,
+            elements::link::{LinkDest, LinkElem},
+        },
     };
 
     fn emitted_action(url: &str) -> String {
-        let doc = layout(&Content::Link(
-            LinkElem { url: url.into(), body: Content::text("LINK") }.into(),
-        ));
+        emitted_dest_action(LinkDest::Url(url.into())).expect("link annotation")
+    }
+
+    fn emitted_dest_action(dest: LinkDest) -> Option<String> {
+        let doc =
+            layout(&Content::Link(LinkElem { dest, body: Content::text("LINK") }.into()));
+        let page_h = doc.pages[0].height;
         let mut builder = PdfBuilder::new();
         builder.emit_link_annotations(&doc);
         builder
@@ -767,8 +822,26 @@ mod uri_tests {
             .iter()
             .map(|(_, bytes)| String::from_utf8_lossy(bytes))
             .find(|body| body.contains("/Subtype /Link"))
-            .expect("link annotation")
-            .into_owned()
+            .map(|body| body.replace(&format!("{:.2}", page_h - 10.0), "TOP-10"))
+    }
+
+    #[test]
+    fn position_link_targets_an_explicit_xyz_destination() {
+        let position = |page: usize| {
+            LinkDest::Position(Position {
+                page: std::num::NonZeroUsize::new(page).unwrap(),
+                point: Point {
+                    x: typst_core::entities::layout_types::Pt(10.0),
+                    y: typst_core::entities::layout_types::Pt(20.0),
+                },
+            })
+        };
+        let action = emitted_dest_action(position(1)).expect("link annotation");
+        assert!(
+            action.contains("/S /GoTo /D [3 0 R /XYZ 10.00 TOP-10 null]"),
+            "{action}"
+        );
+        assert_eq!(emitted_dest_action(position(9)), None);
     }
 
     #[test]

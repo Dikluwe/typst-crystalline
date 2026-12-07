@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash ecc66739
+//! @prompt-hash 412ad3ca
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -14324,9 +14324,8 @@ mod tests_show_rule_integration {
         );
     }
 
-    /// Place dentro Grid com align Grid + Place vazio → Place herda Grid.
-    /// Place sem alignment (None, None); Grid align center → ambos eixos
-    /// herdam center (effective_h/v from Grid).
+    /// Place dentro Grid com align Grid + Place sem eixo horizontal → Place
+    /// herda o eixo horizontal da Grid; ambos ausentes significam `auto`.
     #[test]
     fn p232_place_herda_grid_align_quando_vazio() {
         use crate::entities::layout_types::{
@@ -14334,7 +14333,7 @@ mod tests_show_rule_integration {
         };
         use crate::entities::sides::Sides;
         let place_empty = Content::place(
-            Align2D { h: None, v: None },
+            Align2D { h: None, v: Some(VAlign::Top) },
             0.0,
             0.0,
             PlaceScope::Column,
@@ -22401,7 +22400,7 @@ fn p898_place_bottom_com_dy_sob_height_auto_aplica_dy_correctamente() {
                 alignment: Align2D::from_string("bottom"),
                 dx: 0.0,
                 dy,
-                scope: PlaceScope::Parent,
+                scope: PlaceScope::Column,
                 float: false,
                 clearance: None,
                 body: Content::text("placed"),
@@ -22606,7 +22605,7 @@ fn p904_place_aninhado_em_sub_frame_nao_deixa_pending_orfao() {
             alignment: Align2D::from_string("bottom"),
             dx: 0.0,
             dy: 0.0,
-            scope: PlaceScope::Parent,
+            scope: PlaceScope::Column,
             float: false,
             clearance: None,
             body: Content::text("nested"),
@@ -22696,7 +22695,7 @@ fn p904_place_right_mede_largura_real_do_texto_nao_zero() {
                 Align2D { h: Some(HAlign::Right), v: None },
                 0.0,
                 0.0,
-                PlaceScope::Parent,
+                PlaceScope::Column,
                 false,
                 None,
                 Content::text("abcde"),
@@ -22841,7 +22840,7 @@ fn p908_place_aninhado_em_align_sob_height_auto_posicao_bate_com_formula() {
                     Align2D::from_string("bottom"),
                     0.0,
                     dy,
-                    PlaceScope::Parent,
+                    PlaceScope::Column,
                     false,
                     None,
                     Content::text("nestedplaced"),
@@ -22963,7 +22962,7 @@ fn p908_place_aninhado_em_align_duplo_sob_height_auto_posicao_bate_com_formula()
                         Align2D::from_string("bottom"),
                         0.0,
                         dy,
-                        PlaceScope::Parent,
+                        PlaceScope::Column,
                         false,
                         None,
                         Content::text("doublenested"),
@@ -23094,7 +23093,7 @@ fn p908_place_aninhado_em_transform_sob_height_auto_posicao_bate_com_formula() {
                     Align2D::from_string("bottom"),
                     0.0,
                     dy,
-                    PlaceScope::Parent,
+                    PlaceScope::Column,
                     false,
                     None,
                     Content::text("transformedplaced"),
@@ -23192,7 +23191,7 @@ fn p908_layout_sub_frame_devolve_entradas_orfas_em_vez_de_descartar() {
             alignment: Align2D::from_string("bottom"),
             dx: 0.0,
             dy: 0.0,
-            scope: PlaceScope::Parent,
+            scope: PlaceScope::Column,
             float: false,
             clearance: None,
             body: Content::text("nested"),

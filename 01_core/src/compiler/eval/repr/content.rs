@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/content.md
-//! @prompt-hash 682204ae
+//! @prompt-hash 35a2a32e
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -97,7 +97,7 @@ pub fn repr_content(c: &Content) -> String {
                 .unwrap_or_default();
             format!("item({number}body: {})", repr_content(&ei.body))
         }
-        Content::Link(l) => format!("link(\"{}\")", l.url),
+        Content::Link(l) => format!("link({})", repr_value(&l.dest.to_value())),
         Content::Equation(e) => {
             if e.block {
                 format!("equation(block: true, body: {})", repr_content(&e.body))

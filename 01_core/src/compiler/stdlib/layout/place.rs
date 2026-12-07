@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/place.md
-//! @prompt-hash de4712d7
+//! @prompt-hash 36c68e43
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -81,13 +81,22 @@ pub fn native_place(
     };
 
     // Preserve an omitted vertical axis: it follows flow, unlike explicit Top.
-    let alignment = extract_alignment(
-        args,
-        Align2D {
-            h: Some(crate::entities::layout_types::HAlign::Left),
-            v: None,
-        },
-    );
+    let automatic = args
+        .items
+        .iter()
+        .find(|value| matches!(value, Value::Align(_) | Value::Str(_) | Value::Auto))
+        .is_some_and(|value| matches!(value, Value::Auto));
+    let alignment = if automatic {
+        Align2D::default()
+    } else {
+        extract_alignment(
+            args,
+            Align2D {
+                h: Some(crate::entities::layout_types::HAlign::Left),
+                v: None,
+            },
+        )
+    };
 
     let dx = args
         .named
@@ -138,13 +147,6 @@ pub fn native_place(
         }
         None => Some(Length::em(1.5)),
     };
-
-    // P223 — DEBT-37 §"Divergência" restaurada (Decisão 3 Opção α):
-    // vanilla `place` com `scope: "parent"` exige `float: true`.
-    if matches!(scope, crate::entities::layout_types::PlaceScope::Parent) && !float {
-        return Err(vec![key_diag(args.span, MessageKey::PlaceParentNeedsFloat, vec![])
-            .with_hint(Message::new(MessageKey::TryPlaceFloat, vec![]))]);
-    }
 
     let body = args
         .items
@@ -292,6 +294,23 @@ mod batch_f_tests {
             assert_eq!(place.alignment.v, None);
         }
     }
+    #[test]
+    fn place_defers_float_validation_and_preserves_auto_alignment() {
+        let Value::Content(Content::Place(place)) =
+            call(&named("scope", Value::Str("parent".into()))).unwrap()
+        else {
+            panic!("place")
+        };
+        assert_eq!(place.scope, crate::entities::layout_types::PlaceScope::Parent);
+        assert!(!place.float);
+        let auto =
+            Args::positional(vec![Value::Auto, Value::Content(Content::text("X"))]);
+        let Value::Content(Content::Place(place)) = call(&auto).unwrap() else {
+            panic!("place")
+        };
+        assert_eq!(place.alignment, Align2D::default());
+    }
+
     #[test]
     fn batch_f_place_dx_rejection_precedes_dy_and_scope() {
         let mut args = named("dx", Value::Bool(true));

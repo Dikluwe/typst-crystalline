@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/outline_entry.md
-//! @prompt-hash ee8243fc
+//! @prompt-hash 274ed63c
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -146,7 +146,16 @@ impl Element for OutlineEntryElem {
     fn get_field(&self, field: &str) -> Option<Value> {
         match field {
             "level" => Some(Value::Int(self.level as i64)),
-            "element" => Some(Value::Content(self.element.clone())),
+            "element" => Some(match self.element_location {
+                Some(location) => Value::LocatedContent(
+                    crate::entities::value::IntrospectedContent::new(
+                        self.element.clone(),
+                        None,
+                    ),
+                    location,
+                ),
+                None => Value::Content(self.element.clone()),
+            }),
             "fill" => Some(self.fill.clone().map(Value::Content).unwrap_or(Value::None)),
             _ => None,
         }
@@ -194,6 +203,23 @@ mod tests {
         );
         assert_eq!(entry.prefix(), Some(Content::text("1.2.")));
         assert_eq!(entry.element_location(), Some(location));
+    }
+
+    #[test]
+    fn realized_entry_element_field_carries_the_heading_location() {
+        let location = Location::from_raw(7);
+        let heading = Content::heading(2, Content::text("H"));
+        let entry =
+            OutlineEntryElem::realized(2, heading.clone(), None, true, None, location);
+        match entry.get_field("element") {
+            Some(Value::LocatedContent(element, at)) => {
+                assert_eq!(at, location);
+                assert_eq!(element.content(), &heading);
+            }
+            other => panic!("expected the located heading, got {other:?}"),
+        }
+        let direct = OutlineEntryElem::new(2, heading.clone(), None, true);
+        assert_eq!(direct.get_field("element"), Some(Value::Content(heading)));
     }
 
     #[test]

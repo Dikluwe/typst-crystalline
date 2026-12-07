@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/place — place and flush
-Hash do Código: 59146b93
+Hash do Código: 2a568d50
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/place-coordinate-origin.toml sha256:b9012d07e2d22b7c3984963a6d4e90eedbb9b925280f4136f8db8aaa9459bbc8
@@ -90,3 +90,13 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `place` and `place.flush` report `ExpectedFound`, `Expected`, `UnexpectedNamedArgument`, `UnexpectedArgument`, `MissingArgument`, `NegativeUnsupported` and `PlaceParentNeedsFloat` with its `TryPlaceFloat` hint as keyed messages. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla validates parent scope, automatic positioning and the vertical float axis at layout, after styles resolve (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:303-322`), so `set place(float: true)` followed by `place(.., scope: "parent")` compiles and an unlaid `place(scope: "parent")` value is no error. Crystalline rejected `scope: "parent"` without a call-level `float: true` at construction (`01_core/src/compiler/stdlib/layout/place.rs:142-147` at the base) and ignored an `auto` positional (`:84-90`), substituting `left`.
+
+**Decided behavior.** The constructor no longer reports `PlaceParentNeedsFloat`; layout owns that check (`00_nucleo/prompts/core/compiler/layout/place.md`). An `auto` positional (the first alignment, string or `auto` positional) produces `Align2D::default()`, the automatic carrier; an omitted alignment keeps `left` with the vertical axis absent. This replaces the sentence "`PlaceParentNeedsFloat` with its `TryPlaceFloat` hint" in the catalog-migration section for this owner. RED-first test: `place_defers_float_validation_and_preserves_auto_alignment`.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 9b08edb9
+//! @prompt-hash ad57db96
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -340,6 +340,7 @@ message_keys! {
     LayoutCalledIndirectly,
     MeasureCalledIndirectly,
     PlaceParentNeedsFloat,
+    PlaceAutoNeedsFloat,
     TryPlaceFloat,
     MiterLimitInvalid,
     InsideOutsideExclusive,

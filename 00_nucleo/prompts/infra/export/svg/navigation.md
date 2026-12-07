@@ -1,5 +1,5 @@
 # L0 — svg/navigation
-Hash do Código: ce7e9242
+Hash do Código: 33eefe82
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/svg/navigation.rs`
@@ -87,3 +87,11 @@ parity/PDF-UA certification.
 Render existing visual children once in their original order and coordinate/session context, outside the current anchor. Then emit this Link's independent anchor containing only its supplied nominal transparent hit rectangle, at the same position and size. Visual overflow must not gain the current URL by ancestry; do not clip/delete/reposition visual ink to enforce the boundary. Preserve independently supplied child links, their targets/geometry/transforms, all destination-context routing/unknown fallback/escaping/HTML-frame behavior, and the existing decorative-cell bypass. Never infer a larger hit area from ink or arbitrary DOM structure. No public signature/phase/default mode changes; this is ADR-0127 continuous correction to the existing nominal hit-area contract.
 
 Require meaningful SVG RED→GREEN for a10pt nominal link frame and an opaque5pt child moved20pt beyond it: the actual painted child cannot descend from the outer anchor, while the exact10pt rectangle and target remain. Retain nominal controls, nested targets, affine contexts, missing/local/external destinations and all original SVG/HTML/PDF tests. Remeasure the same bilateral overflow inputs and original full55/Link annotation gates without changing any observer, paint sequence criterion or1e-8 threshold.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). What must hold: a `Position` or `Location` link target has no SVG destination node in the page context, so `render_link` writes the existing `destination-unknown` fallback attribute without an href, as the pinned `svg-destination-context` nucleus requires for an unresolved destination. Url and Destination rendering are unchanged.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

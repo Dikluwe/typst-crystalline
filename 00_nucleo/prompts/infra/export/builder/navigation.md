@@ -1,5 +1,5 @@
 # L0 — builder/navigation
-Hash do Código: 89367b95
+Hash do Código: 63b02c0a
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/navigation.rs`
@@ -125,3 +125,11 @@ target remains None. Do not create heading or change stack when excluded.
 Continuous ADR-0127 adds no public/default/phase/dependency/suppression. L0 first/
 scoped seals, unchanged control inputs/results/tolerances, selected-lint RED→GREEN,
 workspace suite/build/all-target Clippy/fmt/Rustdoc/lineage; no syntax-mirror tests.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). Vanilla turns a position link into an explicit `/XYZ` destination on the converted page, shifted 10pt up and clamped at the top, omitting the link when the page is not exported, and resolves a location link through a named destination or the element's position, falling back to the origin of page 1 (`lab/typst-original/crates/typst-pdf/src/link.rs:36–73`, `:201–209`). What must hold: `emit_link_annotations` routes `LinkTarget::Position` and `LinkTarget::Location` (the latter through `doc.extracted_positions`, else page 1 at the origin) to `/S /GoTo /D [page 0 R /XYZ x y null]` built by `position_xyz` (`navigation.rs:193`), with `y = page height − max(y − 10, 0)`; a target page outside the selection omits the annotation. PDF/UA-1 descriptions of these links are `Page N`. Url and Destination(Label) actions are unchanged; a label link still uses the named destination rather than vanilla's explicit array, which reaches the same page point. Inspection of `link-to-page`: Tekt `/D [3 0 R /XYZ 10.00 16.58 null]`, vanilla `[… /XYZ 10 16.58 0]`. RED-first test: `position_link_targets_an_explicit_xyz_destination` (does not compile against the base target).
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

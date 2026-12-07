@@ -1,5 +1,5 @@
 # L0 — place
-Hash do Código: bf0802a7
+Hash do Código: 5b8eb04e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -217,3 +217,15 @@ Migrate legacy image literals to the approved optional format/SVG metadata; do n
 A placement ends the paragraph in progress. A float breaks it at once; an in-flow placement keeps the ended line's origin and defers the break to the next material.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla collects a placed element with its resolved styles and rejects, in order, a float whose vertical alignment is neither `auto`, `top` nor `bottom` ("vertical floating placement must be `auto`, `top`, or `bottom`"), a non-float `auto` ("automatic positioning is only available for floating placement", hint `place(float: true, ..)`), and a non-float parent scope (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:303-322`). An automatic float is centred horizontally (`:296`) and goes to the top when its in-flow midpoint lies in the upper half of the region, else to the bottom (`lab/typst-original/crates/typst-layout/src/flow/compose.rs:521-531`). Crystalline `layout` (`01_core/src/compiler/layout/place.rs:22-48` at the base) validated nothing and realized a float without vertical alignment at the bottom (`:242`). Sections `layout/flow/place.typ:place-float-missing`, `-center-horizon`, `-horizon`, `-default`, `-right` compiled in Crystalline and fail in vanilla.
+
+**Decided behavior.** Before any geometry, layout reports `FigureFloatPlacementVertical`, `PlaceAutoNeedsFloat` (hint `TryPlaceFloat`) or `PlaceParentNeedsFloat` (hint `TryPlaceFloat`) at the current source span, in vanilla's order, and lays nothing out for that occurrence. Both absent axes are the automatic carrier. Its queued float takes `center` and the side chosen by vanilla's midpoint rule, where used height counts the cursor below the top margin, realized bottom reservations and floats still queued, and the base is the usable region height; an unbounded height takes the top. Parent-scoped floats are queued like column floats: `DeferredFloat` still has no scope, and the sentence "The current DeferredFloat does not store dx/dy/scope" stays in force. RED-first tests: `layout_validates_effective_float_alignment_and_scope`, `automatic_float_side_follows_its_flow_midpoint`.
+
+**Open, with evidence.** Remaining render differences of the newly compiling sections are outside this correction. Floats on column pages are queued until the page flush and land on a following page (`place-float-fr`, `place-float-rel-sizing`, `place-float-threecolumn-block-backlog`); parent-scoped floats do not span columns; auto-height pages keep their top-placement fallback for bottom floats (`place-float-flow-size`, `place-float-flow-size-alone`); and float fitting counts the trailing paragraph spacing below text, so with `#set text(size: 10pt)` a 40pt bottom float after one line needs a 91pt page against vanilla's 72pt (`place-float-align-auto` overflows `D`). Each needs a separate layout decision.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

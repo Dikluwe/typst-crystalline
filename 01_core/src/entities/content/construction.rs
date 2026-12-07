@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction.md
-//! @prompt-hash 6e067363
+//! @prompt-hash 4605091e
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -285,7 +285,10 @@ impl Content {
         }))
     }
     pub fn link(url: impl Into<EcoString>, body: Content) -> Self {
-        Self::Link(Arc::new(LinkElem { url: url.into(), body }))
+        Self::Link(Arc::new(LinkElem {
+            dest: crate::entities::elements::link::LinkDest::Url(url.into()),
+            body,
+        }))
     }
     pub fn terms(items: Vec<Content>) -> Self {
         Self::list_like(ListKind::Terms, items, None)

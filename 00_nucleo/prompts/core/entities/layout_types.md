@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 4dc196b7
+Hash do Código: 866bbb91
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -349,3 +349,11 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: `PagedDocument::layout_warnings` is a `Vec<Message>`; L3 builds the warning diagnostics from it, and L2 renders them. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). Vanilla routes a link to a URL, a paged position or a location (`lab/typst-original/crates/typst-pdf/src/link.rs:36–73`). What must hold: `LinkTarget` gains `Position(Position)` (an explicit page point) and `Location(Location)` (an element location resolved by export through the sealed positions). `Url` and `Destination(Label)` are unchanged. This extends the sentence “Url uses PDF /Link URI action; Destination(Label) uses GoTo/D and named Dests.” with: Position and Location use GoTo with an explicit `/XYZ` destination.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

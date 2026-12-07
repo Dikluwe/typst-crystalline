@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 736a8c47
+//! @prompt-hash 54554e17
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -903,7 +903,7 @@ impl Content {
             tight: e.tight,
         })))),
             Content::Link(e) => rebuild_pre_node(|| Ok::<Content, Vec<crate::entities::source_result::SourceDiagnostic>>(Content::Link(Arc::new(LinkElem {
-            url: e.url.clone(),
+            dest: e.dest.clone(),
             body: e.body.map_content_pre_with_origin_inner(transform, origin)?,
         })))),
             Content::Label(e) => rebuild_pre_node(|| Ok::<Content, Vec<crate::entities::source_result::SourceDiagnostic>>(Content::Label(Arc::new(LabelElem {

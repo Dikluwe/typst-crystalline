@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash 9d696c70
+//! @prompt-hash ba261c6d
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -557,6 +557,8 @@ pub enum LinkTarget {
     Url(EcoString),
     /// Destino interno nomeado — emite `/A << /S /GoTo /D /name >>`.
     Destination(Label),
+    Position(crate::entities::position::Position),
+    Location(crate::entities::location::Location),
 }
 
 // ── Alinhamento (Passo 82) ─────────────────────────────────────────────────

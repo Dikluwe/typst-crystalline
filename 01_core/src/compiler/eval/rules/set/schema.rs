@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/schema.md
-//! @prompt-hash 93467360
+//! @prompt-hash a84d797b
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -68,7 +68,15 @@ pub(in crate::compiler::eval::rules) fn check(
     args: &Args,
 ) -> SourceResult<()> {
     let Some(schema) = properties(element) else { return Ok(()) };
+    let mut alignment = element == "place";
     for arg in args.occurrence_sequence() {
+        if alignment
+            && arg.name.is_none()
+            && matches!(arg.value, Value::Align(_) | Value::Auto)
+        {
+            alignment = false;
+            continue;
+        }
         check_argument(element, schema, &arg, args)?;
     }
     Ok(())
@@ -1580,6 +1588,22 @@ mod tests {
         assert_eq!(message("table", &positional), "UnexpectedArgument");
         assert!(check("columns", &positional).is_ok());
         assert!(check("elemento-desconhecido", &positional).is_ok());
+    }
+
+    #[test]
+    fn place_admits_one_alignment_or_auto_positional() {
+        use crate::entities::layout_types::{Align2D, VAlign};
+        let top = Value::Align(Align2D { h: None, v: Some(VAlign::Top) });
+        assert!(check("place", &Args::positional(vec![Value::Auto])).is_ok());
+        assert!(check("place", &Args::positional(vec![top.clone()])).is_ok());
+        assert_eq!(
+            message("place", &Args::positional(vec![Value::Int(1)])),
+            "UnexpectedArgument"
+        );
+        assert_eq!(
+            message("place", &Args::positional(vec![top.clone(), top])),
+            "UnexpectedArgument"
+        );
     }
 
     #[test]

@@ -1,5 +1,5 @@
 # L0 — introspect/materialize_time
-Hash do Código: ee1f12d2
+Hash do Código: 17c8098a
 
 
 
@@ -304,3 +304,11 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Measured from base `fc94ba378` (clean tree) against the pinned oracle `lab/typst-original/target/release/typst`, with the uncommitted working tree of this package (changed files listed in the package report) on 2026-12-07. `ColumnsElem` gained `balanced: bool` and `separator: Option<Content>` (`01_core/src/entities/elements/columns.rs:27-28`). This owner constructs or matches `ColumnsElem`; materialization keeps the element and replaces only its body, preserving `balanced` and `separator` and still resetting `page_columns` to `false` as the previous constructor call did.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanced columns.
+
+## Internal link destination parity (2026-12-07)
+
+Measurement and the full owner list are recorded in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (same section). What must hold: materializing time inside a link rebuilds `LinkElem` with the same `dest` and the materialized body, so a label, position or location destination is not reduced to a URL.
+
+Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.

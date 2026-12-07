@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash e01e2683
+//! @prompt-hash a5c3a566
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -689,10 +689,30 @@ impl ObservationEq for crate::entities::elements::state_update::StateUpdateElem 
 }
 impl ObservationEq for crate::entities::elements::link::LinkElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { url: _, body: _ } = self;
+        let Self { dest: _, body: _ } = self;
         ObservationRelation::Same
-            .and(self.url.observation_relation(&other.url))
+            .and(self.dest.observation_relation(&other.dest))
             .and(self.body.observation_relation(&other.body))
+    }
+}
+impl ObservationEq for crate::entities::elements::link::LinkDest {
+    fn observation_relation(&self, other: &Self) -> ObservationRelation {
+        use crate::entities::elements::link::LinkDest;
+        match (self, other) {
+            (LinkDest::Url(a), LinkDest::Url(b)) => a.observation_relation(b),
+            (LinkDest::Label(a), LinkDest::Label(b)) => a.observation_relation(b),
+            (LinkDest::Position(a), LinkDest::Position(b)) => ObservationRelation::Same
+                .and(a.page.observation_relation(&b.page))
+                .and(a.point.observation_relation(&b.point)),
+            (LinkDest::Location(a), LinkDest::Location(b)) => a.observation_relation(b),
+            (
+                LinkDest::Url(_)
+                | LinkDest::Label(_)
+                | LinkDest::Position(_)
+                | LinkDest::Location(_),
+                _,
+            ) => ObservationRelation::Different,
+        }
     }
 }
 impl ObservationEq for crate::entities::elements::place::PlaceElem {

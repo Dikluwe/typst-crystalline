@@ -1,5 +1,5 @@
 # L0 — eval/rules/set/schema
-Hash do Código: c59bdeed
+Hash do Código: 963ee560
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -63,3 +63,13 @@ The element schema check reports `UnexpectedArgument`, `UnexpectedNamedArgument`
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Vanilla `place` declares `alignment` as a positional, settable `Smart<Alignment>` (`lab/typst-original/crates/typst-library/src/layout/place.rs:85-87`): `set place(auto, float: true)` and `set place(top)` compile, while `set place(1)` and a second positional report `unexpected argument`. Crystalline `check_argument` (`01_core/src/compiler/eval/rules/set/schema.rs:83` at the base) rejected every positional of `place` with `unexpected argument` (`layout/flow/place.typ:place-float-align-auto`).
+
+**Decided behavior.** `check` admits the first positional of `place` when it is an alignment or `auto`; any other positional, or a further one, keeps `unexpected argument`. RED-first test: `place_admits_one_alignment_or_auto_positional`.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/link_capture.md
-//! @prompt-hash 84c1e0e4
+//! @prompt-hash 63854cc8
 //! @layer L1
 
 use super::{FontMetrics, ImageSizer, Layouter};
@@ -91,8 +91,15 @@ fn same_target(a: &LinkTarget, b: &LinkTarget) -> bool {
     match (a, b) {
         (LinkTarget::Url(a), LinkTarget::Url(b)) => a == b,
         (LinkTarget::Destination(a), LinkTarget::Destination(b)) => a == b,
-        (LinkTarget::Url(_), LinkTarget::Destination(_))
-        | (LinkTarget::Destination(_), LinkTarget::Url(_)) => false,
+        (LinkTarget::Position(a), LinkTarget::Position(b)) => a == b,
+        (LinkTarget::Location(a), LinkTarget::Location(b)) => a == b,
+        (
+            LinkTarget::Url(_)
+            | LinkTarget::Destination(_)
+            | LinkTarget::Position(_)
+            | LinkTarget::Location(_),
+            _,
+        ) => false,
     }
 }
 fn clean_link_child(item: &mut FrameItem, target: &LinkTarget) -> bool {

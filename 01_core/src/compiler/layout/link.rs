@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/link.md
-//! @prompt-hash 60b0c4cc
+//! @prompt-hash 9cfe72ac
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -19,11 +19,55 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &LinkElem,
 ) {
-    layouter.layout_link_capture(
-        &e.body,
-        crate::entities::layout_types::LinkTarget::Url(e.url.clone()),
-        false,
-    );
+    use crate::entities::elements::link::LinkDest;
+    use crate::entities::layout_types::LinkTarget;
+    let target = match &e.dest {
+        LinkDest::Url(url) => LinkTarget::Url(url.clone()),
+        LinkDest::Label(label) => {
+            if let Some(key) = label_error(layouter, label) {
+                layouter.layout_errors.push(
+                    crate::entities::source_result::SourceDiagnostic::error(
+                        layouter.current_source_span,
+                        crate::entities::source_result::Message::new(
+                            key,
+                            vec![crate::entities::source_result::MessageArg::Name(
+                                label.0.clone(),
+                            )],
+                        ),
+                    ),
+                );
+                return;
+            }
+            LinkTarget::Destination(label.clone())
+        }
+        LinkDest::Position(position) => LinkTarget::Position(*position),
+        LinkDest::Location(location) => LinkTarget::Location(*location),
+    };
+    layouter.layout_link_capture(&e.body, target, false);
+}
+
+fn label_error<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    label: &crate::entities::label::Label,
+) -> Option<crate::entities::source_result::MessageKey> {
+    use crate::entities::introspector::Introspector;
+    use crate::entities::source_result::MessageKey;
+    let mut locations: Vec<crate::entities::location::Location> = layouter
+        .introspector
+        .query_labelled()
+        .into_iter()
+        .filter(|(name, _)| name == label)
+        .map(|(_, location)| location)
+        .collect();
+    locations.sort_by_key(|location| location.as_u128());
+    locations.dedup();
+    if locations.len() > 1 {
+        return Some(MessageKey::LabelOccursMultiple);
+    }
+    let missing = locations.is_empty()
+        && layouter.prior_label_page(label).is_none()
+        && !layouter.exact_runtime_page_store().is_empty();
+    missing.then_some(MessageKey::LabelDoesNotExist)
 }
 
 /// Calcula a bounding-box acumulada dos `items` para preencher `pos`/`size`
@@ -260,6 +304,60 @@ mod tests {
         }
     }
 
+    fn internal_link_layout(
+        dest: crate::entities::elements::link::LinkDest,
+        registered: &[u128],
+    ) -> crate::entities::layout_types::PagedDocument {
+        let mut intr = TagIntrospector::empty();
+        for raw in registered {
+            intr.labels.add(
+                crate::entities::label::Label("hey".into()),
+                crate::entities::location::Location::from_raw(*raw),
+            );
+        }
+        let intr_dyn: &dyn Introspector = &intr;
+        let mut layouter =
+            Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr_dyn.track());
+        layout(&mut layouter, &LinkElem { dest, body: Content::text("Go") });
+        layouter.finish()
+    }
+
+    #[test]
+    fn internal_link_destinations_reach_their_link_targets() {
+        use crate::entities::elements::link::LinkDest;
+        use crate::entities::layout_types::LinkTarget;
+        let label = crate::entities::label::Label("hey".into());
+        let location = crate::entities::location::Location::from_raw(0x77);
+        let position = crate::entities::position::Position {
+            page: std::num::NonZeroUsize::new(1).unwrap(),
+            point: Point { x: Pt(10.0), y: Pt(20.0) },
+        };
+        for (dest, expected) in [
+            (LinkDest::Label(label.clone()), LinkTarget::Destination(label)),
+            (LinkDest::Location(location), LinkTarget::Location(location)),
+            (LinkDest::Position(position), LinkTarget::Position(position)),
+        ] {
+            let doc = internal_link_layout(dest, &[0x10, 0x10]);
+            assert!(doc.layout_errors.is_empty(), "{:?}", doc.layout_errors);
+            match &doc.pages[0].items[0] {
+                FrameItem::Link { target, .. } => assert_eq!(target, &expected),
+                other => panic!("expected a link, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn link_to_a_duplicated_label_is_an_error() {
+        let doc = internal_link_layout(
+            crate::entities::elements::link::LinkDest::Label(
+                crate::entities::label::Label("hey".into()),
+            ),
+            &[0x10, 0x11],
+        );
+        assert_eq!(doc.layout_errors.len(), 1);
+        assert_eq!(doc.layout_errors[0].described(), "LabelOccursMultiple(hey)");
+    }
+
     #[test]
     fn p424_layout_link_tem_bbox_positiva() {
         let intr = TagIntrospector::empty();
@@ -267,7 +365,9 @@ mod tests {
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr_dyn.track());
         let elem = LinkElem {
-            url: "https://example.com".into(),
+            dest: crate::entities::elements::link::LinkDest::Url(
+                "https://example.com".into(),
+            ),
             body: Content::text("Clique"),
         };
         layout(&mut layouter, &elem);
@@ -289,7 +389,9 @@ mod tests {
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr_dyn.track());
         let elem = LinkElem {
-            url: "https://example.com".into(),
+            dest: crate::entities::elements::link::LinkDest::Url(
+                "https://example.com".into(),
+            ),
             body: Content::text("Clique"),
         };
         layout(&mut layouter, &elem);
@@ -309,7 +411,9 @@ mod tests {
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr_dyn.track());
         let elem = LinkElem {
-            url: "https://example.com".into(),
+            dest: crate::entities::elements::link::LinkDest::Url(
+                "https://example.com".into(),
+            ),
             body: Content::Sequence(Arc::from(vec![
                 Content::text("A "),
                 Content::text("B"),
@@ -347,7 +451,12 @@ mod fragment_regressions {
     use std::sync::Arc;
 
     fn url(body: Content) -> Content {
-        Content::Link(Arc::new(LinkElem { url: "https://outer.example".into(), body }))
+        Content::Link(Arc::new(LinkElem {
+            dest: crate::entities::elements::link::LinkDest::Url(
+                "https://outer.example".into(),
+            ),
+            body,
+        }))
     }
     fn br() -> Content {
         Content::Linebreak(Arc::new(LinebreakElem {
@@ -435,6 +544,8 @@ mod fragment_regressions {
                     let name = match t {
                         LinkTarget::Url(u) => u.to_string(),
                         LinkTarget::Destination(l) => format!("label:{}", l.0),
+                        LinkTarget::Position(p) => format!("page:{}", p.page),
+                        LinkTarget::Location(l) => format!("location:{l:?}"),
                     };
                     inspect(items, page, m, Some(name), out);
                 }
@@ -640,7 +751,9 @@ mod fragment_regressions {
     #[test]
     fn fragment_link_nested_target_and_external_suffix_stay_distinct() {
         let inner = Content::Link(Arc::new(LinkElem {
-            url: "https://inner.example".into(),
+            dest: crate::entities::elements::link::LinkDest::Url(
+                "https://inner.example".into(),
+            ),
             body: Content::text("INNER"),
         }));
         let body = Content::sequence(vec![
@@ -674,7 +787,9 @@ mod fragment_regressions {
             l.layout_content(&Content::text("P "));
             let checkpoint = l.capture_flow_suffix_checkpoint();
             l.layout_content(&Content::Link(Arc::new(LinkElem {
-                url: "https://aborted.example".into(),
+                dest: crate::entities::elements::link::LinkDest::Url(
+                    "https://aborted.example".into(),
+                ),
                 body: Content::text("ABORT"),
             })));
             l.restore_flow_suffix_checkpoint(checkpoint);
@@ -743,7 +858,9 @@ mod fragment_regressions {
         let doc = render_with(120.0, 50.0, |l| {
             l.page_config.background = Some(Content::text("BG"));
             l.page_config.foreground = Some(Content::Link(Arc::new(LinkElem {
-                url: "https://canvas.example".into(),
+                dest: crate::entities::elements::link::LinkDest::Url(
+                    "https://canvas.example".into(),
+                ),
                 body: Content::text("FG"),
             })));
             l.page_config.footer = crate::entities::page_running::PageMarginal::Content(

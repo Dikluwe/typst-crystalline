@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 8cb22831
+//! @prompt-hash 9208d88c
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -96,7 +96,10 @@ pub(super) fn materialize_time(
                 Some(n) => Content::enum_item_with_numbering(e.number, body, n.clone()),
             }
         }
-        Content::Link(e) => Content::link(e.url.clone(), materialize_time(&e.body, intr, location)),
+        Content::Link(e) => Content::Link(std::sync::Arc::new(crate::entities::elements::link::LinkElem {
+            dest: e.dest.clone(),
+            body: materialize_time(&e.body, intr, location),
+        })),
         // P464: Label — recurse no body via construtor, preservando origem.
         Content::Label(e) => {
             let body = materialize_time(&e.body, intr, location);

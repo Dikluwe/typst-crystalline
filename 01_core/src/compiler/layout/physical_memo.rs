@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/physical_memo.md
-//! @prompt-hash d632f69e
+//! @prompt-hash 8e383f9b
 //! @layer L1
 //! @updated 2026-11-13
 
@@ -497,6 +497,8 @@ pub(super) fn frame_charge(items: &[&FrameItem]) -> Result<usize, &'static str> 
                     crate::entities::layout_types::LinkTarget::Destination(s) => {
                         s.0.len()
                     }
+                    crate::entities::layout_types::LinkTarget::Position(_)
+                    | crate::entities::layout_types::LinkTarget::Location(_) => 0,
                 };
                 (n, Some(items.as_slice()))
             }

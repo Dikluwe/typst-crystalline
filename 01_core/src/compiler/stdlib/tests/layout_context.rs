@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_context.md
-//! @prompt-hash a9113ecf
+//! @prompt-hash d2ada6ff
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -463,15 +463,14 @@ fn p223_native_place_clearance_negativo_rejeita() {
 }
 
 #[test]
-fn p223_native_place_parent_sem_float_rejeita() {
-    // DEBT-37 §"Divergência" restaurada (Decisão 3 Opção α).
+fn p223_native_place_parent_sem_float_adia_validacao_ao_layout() {
     null_ctx!(ctx);
     let mut args = p(vec![Value::Content(Content::text("a"))]);
     args.named.insert("scope".into(), Value::Str("parent".into()));
     let r = native_place(&mut ctx, &args, &null_world(), test_file_id());
     assert!(
-        r.is_err(),
-        "scope 'parent' sem float deve falhar (paridade vanilla; DEBT-37 fechada)"
+        r.is_ok(),
+        "scope 'parent' sem float é validado no layout com o float efectivo"
     );
 }
 

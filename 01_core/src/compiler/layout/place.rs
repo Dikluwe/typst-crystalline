@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/place.md
-//! @prompt-hash 8fab26ad
+//! @prompt-hash bb225acc
 //! @layer L1
 //! @updated 2026-09-25
 //!
@@ -30,6 +30,24 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let float = &e.float;
     let clearance = &e.clearance;
     let body = &e.body;
+    let automatic = alignment.h.is_none() && alignment.v.is_none();
+    if let Some((key, hint)) = invalid_placement(*float, automatic, alignment.v, *scope) {
+        use crate::entities::source_result::{Message, SourceDiagnostic};
+        let error = SourceDiagnostic::error(
+            layouter.current_source_span,
+            Message::new(key, vec![]),
+        );
+        let error = if hint {
+            error.with_hint(Message::new(
+                crate::entities::source_result::MessageKey::TryPlaceFloat,
+                vec![],
+            ))
+        } else {
+            error
+        };
+        layouter.layout_errors.push(error);
+        return;
+    }
     // P232 — Resolver effective alignment per eixo via `.or()`.
     let effective_alignment = match layouter.cell_align {
         Some(grid_a) => Align2D {
@@ -77,6 +95,14 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         let resolved_clearance = clearance
             .map(|l| l.resolve_pt(layouter.style.size.val()))
             .unwrap_or(0.0);
+        let effective_alignment = if automatic {
+            Align2D {
+                h: Some(crate::entities::layout_types::HAlign::Center),
+                v: Some(automatic_side(layouter, body_height + resolved_clearance)),
+            }
+        } else {
+            effective_alignment
+        };
 
         layouter.floats_pending.push(DeferredFloat {
             figure: false,
@@ -133,6 +159,47 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                 )
             });
         }
+    }
+}
+
+fn invalid_placement(
+    float: bool,
+    automatic: bool,
+    vertical: Option<VAlign>,
+    scope: crate::entities::layout_types::PlaceScope,
+) -> Option<(crate::entities::source_result::MessageKey, bool)> {
+    use crate::entities::source_result::MessageKey;
+    if float {
+        let vertical =
+            automatic || matches!(vertical, Some(VAlign::Top | VAlign::Bottom));
+        (!vertical).then_some((MessageKey::FigureFloatPlacementVertical, false))
+    } else if automatic {
+        Some((MessageKey::PlaceAutoNeedsFloat, true))
+    } else {
+        matches!(scope, crate::entities::layout_types::PlaceScope::Parent)
+            .then_some((MessageKey::PlaceParentNeedsFloat, true))
+    }
+}
+
+fn automatic_side<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    need: f64,
+) -> VAlign {
+    let margin = layouter.page_config.margin;
+    let base = layouter.regions.current.height + layouter.cursor_y_bottom_reserve
+        - margin.vertical();
+    let queued: f64 = layouter
+        .floats_pending
+        .iter()
+        .map(|float| float.body_height + float.clearance)
+        .sum();
+    let used = (layouter.regions.current.cursor_y.0 - margin.top).max(0.0)
+        + layouter.cursor_y_bottom_reserve
+        + queued;
+    if !base.is_finite() || base <= 0.0 || (used + need / 2.0) / base <= 0.5 {
+        VAlign::Top
+    } else {
+        VAlign::Bottom
     }
 }
 
@@ -612,6 +679,89 @@ mod p1504_tests {
     #[test]
     fn emissao_diferida_pertence_a_place() {
         assert!(include_str!("place.rs").contains("fn deferred_frame_origin_y"));
+    }
+}
+
+#[cfg(test)]
+mod floating_placement_parity_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::content::Content;
+    use crate::entities::{
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::{HAlign, PlaceScope},
+    };
+    use comemo::Track;
+
+    fn described(alignment: Align2D, scope: PlaceScope, float: bool) -> Vec<String> {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::place(
+            alignment,
+            0.0,
+            0.0,
+            scope,
+            float,
+            None,
+            Content::text("x"),
+        ));
+        l.layout_errors.iter().map(|error| error.described()).collect()
+    }
+
+    #[test]
+    fn layout_validates_effective_float_alignment_and_scope() {
+        let top = Align2D { h: None, v: Some(VAlign::Top) };
+        let left = Align2D { h: Some(HAlign::Left), v: None };
+        let horizon = Align2D { h: None, v: Some(VAlign::Horizon) };
+        let auto = Align2D::default();
+        assert!(described(top, PlaceScope::Parent, true).is_empty());
+        assert!(described(auto, PlaceScope::Parent, true).is_empty());
+        assert!(described(top, PlaceScope::Column, false).is_empty());
+        assert_eq!(described(top, PlaceScope::Parent, false), ["PlaceParentNeedsFloat"]);
+        assert_eq!(described(auto, PlaceScope::Column, false), ["PlaceAutoNeedsFloat"]);
+        assert_eq!(described(auto, PlaceScope::Parent, false), ["PlaceAutoNeedsFloat"]);
+        for alignment in [left, horizon] {
+            assert_eq!(
+                described(alignment, PlaceScope::Column, true),
+                ["FigureFloatPlacementVertical"]
+            );
+        }
+    }
+
+    #[test]
+    fn automatic_float_side_follows_its_flow_midpoint() {
+        for (fraction, expected) in [(0.0, VAlign::Top), (0.8, VAlign::Bottom)] {
+            let intr = TagIntrospector::empty();
+            let mut l = Layouter::new(
+                FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn Introspector).track(),
+            );
+            let cursor = fraction * l.regions.current.height;
+            l.regions.current.cursor_y += Pt(cursor);
+            l.layout_content(&Content::place(
+                Align2D::default(),
+                0.0,
+                0.0,
+                PlaceScope::Column,
+                true,
+                None,
+                Content::text("x"),
+            ));
+            assert!(l.layout_errors.is_empty());
+            let float = l.floats_pending.first().expect("queued float");
+            assert_eq!(
+                float.alignment,
+                Align2D { h: Some(HAlign::Center), v: Some(expected) }
+            );
+        }
     }
 }
 

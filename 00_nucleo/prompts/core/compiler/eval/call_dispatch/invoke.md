@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 35f1ceb4
+Hash do Código: 2d35d568
 
 
 Núcleos Tekt:
@@ -404,3 +404,13 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** `Type::Array` always calls `native_array_bytes`, and `Type::Dictionary` calls `native_dictionary`, both under the `array`/`dictionary` call trace. Tests live in the constructor owners.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Floating placement parity (2026-12-07)
+
+**Measurement.** Placement errors are now reported by layout at the call (`lab/typst-original/crates/typst-layout/src/flow/collect.rs:303-322`). `reference_call_origin` (`01_core/src/compiler/eval/call_dispatch/invoke.rs:240-249` at the base) retained the call span only for Ref, Repeat and Heading.
+
+**Decided behavior.** A Place result also retains its call span through `with_source_span`. The markup-stream regression `place_markup_preserves_actual_eval_to_layout_diagnostic_origin` is RED without it.
+
+Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.
