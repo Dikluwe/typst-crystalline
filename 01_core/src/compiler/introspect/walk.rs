@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash c8a6dd68
+//! @prompt-hash 122c4cbb
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1401,21 +1401,25 @@ pub(super) fn walk_at(
         // (paridade vanilla), não só a Location.
         let fields = match content {
             Content::Footnote(note) => {
-                let pattern = note
-                    .numbering
-                    .clone()
-                    .or_else(|| {
-                        if let Some(Value::Str(pattern)) =
-                            chain.custom("footnote.numbering")
-                        {
-                            Some(pattern.clone())
-                        } else {
-                            None
-                        }
-                    })
-                    .unwrap_or_else(|| "1".into());
+                let numbering = match &note.numbering {
+                    Some(crate::entities::numbering::Numbering::Pattern(pattern)) => {
+                        Value::Str(pattern.clone())
+                    }
+                    Some(crate::entities::numbering::Numbering::Func(func)) => {
+                        Value::Func(func.clone())
+                    }
+                    None => match chain.custom("footnote.numbering") {
+                        Some(Value::Str(pattern)) => Value::Str(pattern.clone()),
+                        Some(Value::Func(func)) => Value::Func(func.clone()),
+                        Some(_) | None => Value::Str("1".into()),
+                    },
+                };
                 let mut fields = indexmap::IndexMap::default();
-                fields.insert("body".into(), Value::Content(note.body.clone()));
+                let body = match &note.reference {
+                    Some(label) => Value::Label(label.clone()),
+                    None => Value::Content(note.body.clone()),
+                };
+                fields.insert("body".into(), body);
                 if let Some(label) = label_from_parent {
                     fields.insert("label".into(), Value::Label(label.clone()));
                     let key = crate::entities::counter::CounterKey::Selector(
@@ -1423,7 +1427,9 @@ pub(super) fn walk_at(
                             crate::entities::element_kind::ElementKind::Footnote,
                         ),
                     );
-                    if let Some(number) = intr.flat_counter_at(&key, loc) {
+                    if let (None, Value::Str(pattern), Some(number)) =
+                        (&note.reference, &numbering, intr.flat_counter_at(&key, loc))
+                    {
                         let marker = crate::entities::counter_format::format_counter(
                             &[number],
                             pattern.as_str(),
@@ -1432,7 +1438,7 @@ pub(super) fn walk_at(
                         intr.resolved_labels.insert(label.clone(), marker);
                     }
                 }
-                fields.insert("numbering".into(), Value::Str(pattern));
+                fields.insert("numbering".into(), numbering);
                 Some(fields)
             }
             Content::Strong(e) => {

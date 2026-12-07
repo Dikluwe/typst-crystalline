@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote.md
-//! @prompt-hash d4f72781
+//! @prompt-hash 9a8fa66f
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -50,19 +50,58 @@ pub(super) fn entry_region_width<M: FontMetrics, S: ImageSizer>(
 fn numbering<'a>(
     note: &'a FootnoteElem,
     chain: &'a crate::entities::style_chain::StyleChain,
-) -> &'a str {
-    note.numbering
-        .as_deref()
-        .or_else(|| {
-            if let Some(crate::entities::value::Value::Str(pattern)) =
-                chain.custom("footnote.numbering")
-            {
-                Some(pattern.as_str())
-            } else {
-                None
+) -> Option<&'a str> {
+    use crate::entities::numbering::Numbering;
+    use crate::entities::value::Value;
+    match &note.numbering {
+        Some(Numbering::Pattern(pattern)) => Some(pattern.as_str()),
+        Some(Numbering::Func(_)) => None,
+        None => match chain.custom("footnote.numbering") {
+            Some(Value::Str(pattern)) => Some(pattern.as_str()),
+            Some(Value::Func(_)) => None,
+            Some(_) | None => Some("1"),
+        },
+    }
+}
+
+fn declaration<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    note: &FootnoteElem,
+) -> Result<
+    Option<crate::entities::location::Location>,
+    crate::entities::source_result::Message,
+> {
+    use crate::entities::source_result::{Message, MessageArg, MessageKey};
+    let mut current = layouter.current_location;
+    let mut reference = note.reference.clone();
+    let mut visited = Vec::new();
+    while let Some(label) = reference {
+        let label_message =
+            |key| Message::new(key, vec![MessageArg::Name(label.0.clone())]);
+        if layouter.introspector.label_count(&label) > 1 {
+            return Err(label_message(MessageKey::LabelOccursMultiple));
+        }
+        let Some(target) = layouter.introspector.query_by_label(&label) else {
+            if layouter.exact_runtime_page_store().is_empty() {
+                return Ok(None);
             }
-        })
-        .unwrap_or("1")
+            return Err(label_message(MessageKey::LabelDoesNotExist));
+        };
+        let Some(Content::Footnote(target_note)) =
+            layouter.introspector.element_at(target)
+        else {
+            return Err(Message::plain(MessageKey::ReferencedElementShouldBeFootnote));
+        };
+        if Some(target) == current || visited.contains(&target) {
+            return Err(Message::plain(MessageKey::FootnoteCannotReferenceItself));
+        }
+        if let Some(location) = current {
+            visited.push(location);
+        }
+        current = Some(target);
+        reference = target_note.reference.clone();
+    }
+    Ok(current)
 }
 
 // Only the common source prefix establishes flow settings. Local note/call
@@ -214,20 +253,38 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &FootnoteElem,
 ) {
-    // **P1016** — número via introspector (counter `Selector(Kind(Footnote))`),
-    // fonte única. `current_location` foi actualizado no topo de
-    // `layout_content` porque Footnote é locatable desde este passo.
     let footnote_key = CounterKey::Selector(Selector::Kind(ElementKind::Footnote));
-    let n = layouter
-        .current_location
+    let declared = match declaration(layouter, e) {
+        Ok(location) => location,
+        Err(message) => {
+            layouter.layout_errors.push(
+                crate::entities::source_result::SourceDiagnostic::error(
+                    layouter.current_source_span,
+                    message,
+                ),
+            );
+            return;
+        }
+    };
+    let n = declared
         .and_then(|loc| layouter.introspector.flat_counter_at(&footnote_key, loc))
         .unwrap_or(1);
-    // **P1020** — marcador formatado pelo pattern `e.numbering` (default "1")
-    // e envolvido em superscript, em vez do literal `[N]`.
-    let pattern = numbering(e, &layouter.chain);
-    let marker_text = format_counter(&[n], pattern).unwrap_or_else(|| n.to_string());
-    let marker = Content::superscript(Content::text(marker_text));
+    let marker_body = match numbering(e, &layouter.chain) {
+        Some(pattern) => {
+            Content::text(format_counter(&[n], pattern).unwrap_or_else(|| n.to_string()))
+        }
+        None => layouter
+            .current_location
+            .and_then(|loc| {
+                layouter.introspector.counter_display_value(footnote_key, loc)
+            })
+            .unwrap_or(Content::Empty),
+    };
+    let marker = Content::superscript(marker_body);
     layouter.layout_content(&marker);
+    if e.reference.is_some() {
+        return;
+    }
     let outer = layouter.footnote_capture.as_ref().map_or_else(
         || super::text::effective_style(layouter).size.0,
         |capture| capture.outer_size.0,
@@ -585,11 +642,8 @@ fn carrier_candidate(
         let Content::Footnote(note) = part else {
             return None;
         };
-        return (has_text && admission_text(&note.body)).then_some((
-            &parts[..index],
-            note.as_ref(),
-            location,
-        ));
+        return (has_text && note.reference.is_none() && admission_text(&note.body))
+            .then_some((&parts[..index], note.as_ref(), location));
     }
     None
 }
@@ -640,8 +694,10 @@ pub(super) fn preflight_carrier<M: FontMetrics, S: ImageSizer>(
     let n = location
         .and_then(|loc| l.introspector.flat_counter_at(&key, loc))
         .unwrap_or(1);
-    let marker_text =
-        format_counter(&[n], numbering(note, &l.chain)).unwrap_or_else(|| n.to_string());
+    let Some(pattern) = numbering(note, &l.chain) else {
+        return;
+    };
+    let marker_text = format_counter(&[n], pattern).unwrap_or_else(|| n.to_string());
     let mut script = style.clone();
     script.superscript = true;
     script.size = l
@@ -756,6 +812,7 @@ mod tests {
             &FootnoteElem {
                 body: Content::text("LITERAL[2]END"),
                 numbering: pattern.map(Into::into),
+                reference: None,
             },
         );
         if rollback {
@@ -837,7 +894,14 @@ mod r8_entry_tests {
         l.page_config.margin = PageMargins::uniform(20.0);
         l.page_config.margin_spec =
             crate::entities::layout_types::PageMarginSpec::uniform(20.0);
-        layout(&mut l, &FootnoteElem { body: Content::text("NOTE"), numbering: None });
+        layout(
+            &mut l,
+            &FootnoteElem {
+                body: Content::text("NOTE"),
+                numbering: None,
+                reference: None,
+            },
+        );
         let doc = l.finish();
         let mut rows = Vec::new();
         for p in doc.pages {
@@ -860,6 +924,7 @@ mod r8_entry_tests {
         let nested = Content::Footnote(std::sync::Arc::new(FootnoteElem {
             body: Content::text("INNER"),
             numbering: None,
+            reference: None,
         }));
         layout(
             &mut l,
@@ -870,6 +935,7 @@ mod r8_entry_tests {
                     Content::text("END"),
                 ]),
                 numbering: None,
+                reference: None,
             },
         );
         let doc = l.finish();
@@ -924,7 +990,7 @@ mod r8_spill_tests {
             })),
             Content::text("END"),
         ]);
-        layout(&mut l, &FootnoteElem { body, numbering: None });
+        layout(&mut l, &FootnoteElem { body, numbering: None, reference: None });
         let captured = l.pending_footnote_frames.clone();
         let doc = l.finish();
         let end = doc
@@ -1004,6 +1070,7 @@ mod r8_empty_admission_tests {
             Content::Footnote(std::sync::Arc::new(FootnoteElem {
                 body: Content::text("NOTE"),
                 numbering: None,
+                reference: None,
             })),
         ];
         preflight_carrier(&mut l, &parts);
@@ -1305,6 +1372,101 @@ mod footnote_columns_tests {
 }
 
 #[cfg(test)]
+mod footnote_reference_tests {
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        content::Content,
+        counter::CounterKey,
+        element_kind::ElementKind,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        label::Label,
+        numbering::Numbering,
+        selector::Selector,
+        source_result::MessageKey,
+    };
+    use comemo::Track;
+
+    fn layout(intr: &TagIntrospector, body: &Content) -> (String, Vec<String>) {
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (intr as &dyn Introspector).track(),
+        );
+        l.layout_content(body);
+        let errors = l.layout_errors.iter().map(|e| e.described()).collect();
+        (l.finish().plain_text(), errors)
+    }
+
+    #[test]
+    fn reference_footnotes_reuse_the_declared_marker_without_an_entry() {
+        let body = Content::sequence(vec![
+            Content::footnote_reference(Label("n".to_owned()), None),
+            Content::footnote(Content::text("FIRST")),
+            Content::label_auto(
+                "n".to_owned(),
+                Content::footnote(Content::text("SECOND")),
+            ),
+            Content::footnote_reference(Label("n".to_owned()), Some("a".into())),
+        ]);
+        let intr = crate::compiler::introspect::introspect(&body);
+        let (text, errors) = layout(&intr, &body);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(text.matches("FIRST").count(), 1, "{text}");
+        assert_eq!(text.matches("SECOND").count(), 1, "{text}");
+        assert!(text.starts_with("2 1 2 b"), "{text}");
+    }
+
+    #[test]
+    fn reference_footnotes_report_invalid_targets() {
+        let own = Content::label_auto(
+            "n".to_owned(),
+            Content::footnote_reference(Label("n".to_owned()), None),
+        );
+        let intr = crate::compiler::introspect::introspect(&own);
+        assert_eq!(
+            layout(&intr, &own).1,
+            vec![format!("{:?}", MessageKey::FootnoteCannotReferenceItself)]
+        );
+        let other = Content::sequence(vec![
+            Content::label_auto("h".to_owned(), Content::heading(1, Content::text("H"))),
+            Content::footnote_reference(Label("h".to_owned()), None),
+        ]);
+        let intr = crate::compiler::introspect::introspect(&other);
+        assert_eq!(
+            layout(&intr, &other).1,
+            vec![format!("{:?}", MessageKey::ReferencedElementShouldBeFootnote)]
+        );
+    }
+
+    #[test]
+    fn numbering_functions_use_the_realized_counter_display() {
+        fn unused(
+            _ctx: &mut crate::compiler::eval::EvalContext,
+            _args: &crate::entities::args::Args,
+            _world: &dyn crate::contracts::world::World,
+            _current_file: crate::entities::file_id::FileId,
+        ) -> crate::entities::source_result::SourceResult<crate::entities::value::Value>
+        {
+            unreachable!("layout executes no language function")
+        }
+        let numbering =
+            Numbering::Func(crate::entities::func::Func::native("unused", unused));
+        let body =
+            Content::footnote_with_numbering(Content::text("NOTE"), Some(numbering));
+        let mut intr = crate::compiler::introspect::introspect(&body);
+        let key = CounterKey::Selector(Selector::Kind(ElementKind::Footnote));
+        let location = intr.query_by_kind(ElementKind::Footnote)[0];
+        intr.counter_displays.insert((key, location), Content::text("Z"));
+        let (text, errors) = layout(&intr, &body);
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(text.matches('Z').count(), 2, "{text}");
+        assert!(!text.contains('1'), "{text}");
+    }
+}
+
+#[cfg(test)]
 mod carrier_certificate_tests {
     use super::*;
     use crate::entities::{
@@ -1345,7 +1507,11 @@ mod carrier_certificate_tests {
     }
 
     fn note(body: Content) -> Content {
-        Content::Footnote(Arc::new(FootnoteElem { body, numbering: None }))
+        Content::Footnote(Arc::new(FootnoteElem {
+            body,
+            numbering: None,
+            reference: None,
+        }))
     }
 
     fn wrapped(body: Content) -> Content {

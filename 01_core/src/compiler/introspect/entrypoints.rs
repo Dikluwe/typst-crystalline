@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/entrypoints.md
-//! @prompt-hash 5919455d
+//! @prompt-hash 2b7db3d1
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -209,6 +209,7 @@ pub fn introspect_bundle_documents_with_runtime_targets_and_starts(
     from_tags::apply_state_displays_checked(&tags, &mut intr, engine, ctx)?;
     from_tags::apply_counter_displays(&tags, &mut intr, engine, ctx);
     from_tags::apply_equation_numberings(&tags, &mut intr, engine, ctx)?;
+    from_tags::apply_footnote_numberings(&mut intr, engine, ctx)?;
     from_tags::apply_equation_supplements(&tags, &mut intr, engine, ctx)?;
     from_tags::apply_heading_supplements(&mut intr, engine, ctx)?;
     from_tags::realize_equation_elements(&tags, &mut intr);
@@ -259,6 +260,7 @@ pub fn introspect_with_runtime(
     from_tags::apply_state_displays_checked(&tags, &mut intr, engine, ctx)?;
     from_tags::apply_counter_displays(&tags, &mut intr, engine, ctx);
     from_tags::apply_equation_numberings(&tags, &mut intr, engine, ctx)?;
+    from_tags::apply_footnote_numberings(&mut intr, engine, ctx)?;
     from_tags::apply_equation_supplements(&tags, &mut intr, engine, ctx)?;
     from_tags::apply_heading_supplements(&mut intr, engine, ctx)?;
     from_tags::realize_equation_elements(&tags, &mut intr);

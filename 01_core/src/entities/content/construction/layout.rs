@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/layout.md
-//! @prompt-hash 5866a333
+//! @prompt-hash fd87006f
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -34,12 +34,27 @@ impl Content {
 
     /// **Lote 11 P326** — `Content::Footnote` (nota de rodapé).
     pub fn footnote(body: Content) -> Self {
-        Self::Footnote(Arc::new(FootnoteElem { body, numbering: None }))
+        Self::Footnote(Arc::new(FootnoteElem { body, numbering: None, reference: None }))
     }
 
     /// **P502** — `Content::Footnote` com `numbering` customizado.
-    pub fn footnote_with_numbering(body: Content, numbering: Option<EcoString>) -> Self {
-        Self::Footnote(Arc::new(FootnoteElem { body, numbering }))
+    pub fn footnote_with_numbering(
+        body: Content,
+        numbering: Option<crate::entities::numbering::Numbering>,
+    ) -> Self {
+        Self::Footnote(Arc::new(FootnoteElem { body, numbering, reference: None }))
+    }
+
+    /// A footnote whose body is the label of the footnote it points to.
+    pub fn footnote_reference(
+        label: crate::entities::label::Label,
+        numbering: Option<crate::entities::numbering::Numbering>,
+    ) -> Self {
+        Self::Footnote(Arc::new(FootnoteElem {
+            body: Content::Empty,
+            numbering,
+            reference: Some(label),
+        }))
     }
 
     /// **P1473** — `Content::FootnoteEntry` (`footnote.entry(...)` qualificado,

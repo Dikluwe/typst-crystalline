@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 9208d88c
+//! @prompt-hash 492ff1d1
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -156,7 +156,13 @@ pub(super) fn materialize_time(
         ),
 
         // P295 — Footnote recurse em body (paridade Quote).
-        Content::Footnote(e) => Content::footnote(materialize_time(&e.body, intr, location)),
+        Content::Footnote(e) => Content::Footnote(std::sync::Arc::new(
+            crate::entities::elements::footnote::FootnoteElem {
+                body: materialize_time(&e.body, intr, location),
+                numbering: e.numbering.clone(),
+                reference: e.reference.clone(),
+            },
+        )),
 
         // P1473 — footnote.entry (escopo reduzido): recurse note+separator.
         Content::FootnoteEntry(e) => Content::footnote_entry(

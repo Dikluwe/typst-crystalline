@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/from_tags/displays.md
-//! @prompt-hash aa091597
+//! @prompt-hash c73857d5
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -192,5 +192,82 @@ pub fn apply_counter_displays(
                 intr.counter_displays.insert((key.clone(), *loc), pre_rendered);
             }
         }
+    }
+}
+
+pub fn apply_footnote_numberings(
+    intr: &mut TagIntrospector,
+    engine: &mut Engine<'_>,
+    ctx: &mut EvalContext,
+) -> SourceResult<()> {
+    use crate::entities::counter::CounterKey;
+    use crate::entities::element_kind::ElementKind;
+    use crate::entities::selector::Selector;
+    use crate::entities::value::Value;
+
+    let key = CounterKey::Selector(Selector::Kind(ElementKind::Footnote));
+    let mut scopes = Scopes::new(None);
+    let locations = intr
+        .kind_index
+        .get(&ElementKind::Footnote)
+        .cloned()
+        .unwrap_or_default();
+    for location in locations {
+        let Some(fields) = intr.elements.get(&location).and_then(|entry| entry.fields())
+        else {
+            continue;
+        };
+        let Some(Value::Func(callback)) = fields.get("numbering").cloned() else {
+            continue;
+        };
+        let label = fields.get("label").cloned();
+        let Some(declaration) = footnote_declaration(intr, location) else { continue };
+        let numbers = intr.counters.value_at(&key, declaration).unwrap_or(&[]).to_vec();
+        let in_context = std::mem::replace(&mut ctx.in_context, true);
+        let current_location = ctx.current_location.replace(declaration);
+        let result = apply_func(
+            callback,
+            Args::positional(numbers.iter().map(|n| Value::Int(*n as i64)).collect()),
+            &mut scopes,
+            ctx,
+            engine,
+        );
+        ctx.in_context = in_context;
+        ctx.current_location = current_location;
+        let content = crate::compiler::stdlib::value_to_content(&result?);
+        if let (Some(Value::Label(label)), true) = (label, declaration == location) {
+            intr.resolved_labels.insert(label, content.plain_text());
+        }
+        intr.counter_displays.insert((key.clone(), location), content);
+    }
+    Ok(())
+}
+
+fn footnote_declaration(
+    intr: &TagIntrospector,
+    location: crate::entities::location::Location,
+) -> Option<crate::entities::location::Location> {
+    use crate::entities::value::Value;
+    let mut current = location;
+    let mut visited = vec![location];
+    loop {
+        let fields = intr.elements.get(&current)?.fields()?;
+        let Some(Value::Label(label)) = fields.get("body") else {
+            return Some(current);
+        };
+        if intr.label_count(label) != 1 {
+            return None;
+        }
+        let target = intr.query_by_label(label)?;
+        if visited.contains(&target)
+            || !matches!(
+                intr.element_at(target),
+                Some(crate::entities::content::Content::Footnote(_))
+            )
+        {
+            return None;
+        }
+        visited.push(target);
+        current = target;
     }
 }

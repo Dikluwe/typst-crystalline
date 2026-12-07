@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/fixpoint.md
-//! @prompt-hash 162adfd5
+//! @prompt-hash 7eb725f8
 //! @layer L1
 //! @updated 2026-04-29
 //!
@@ -121,6 +121,8 @@ where
         // paralelo absoluto `apply_state_displays` (ADR-0081 M7+2).
         apply_counter_displays(&tags, &mut introspector, engine, ctx);
         apply_equation_numberings(&tags, &mut introspector, engine, ctx)
+            .map_err(FixpointError::Eval)?;
+        super::from_tags::apply_footnote_numberings(&mut introspector, engine, ctx)
             .map_err(FixpointError::Eval)?;
         apply_equation_supplements(&tags, &mut introspector, engine, ctx)
             .map_err(FixpointError::Eval)?;

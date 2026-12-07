@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/finish.md
-//! @prompt-hash 9ccdb85a
+//! @prompt-hash 8b002bcb
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -358,7 +358,10 @@ mod r8_terminal_clearance_tests {
             })),
             Content::text("END"),
         ]);
-        super::super::footnote::layout(&mut l, &FootnoteElem { body, numbering: None });
+        super::super::footnote::layout(
+            &mut l,
+            &FootnoteElem { body, numbering: None, reference: None },
+        );
         let carrier = l.regions.current.cursor_y.0;
         let local = l.pending_footnote_frames[0]
             .as_ref()

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/element_payload.md
-//! @prompt-hash db1bce73
+//! @prompt-hash 9fca999f
 //! @layer L1
 //! @updated 2026-04-30
 //!
@@ -221,7 +221,7 @@ pub enum ElementPayload {
     /// nota conta, logo não existe `is_counted`. Permite ao layout consumir
     /// via `flat_counter_at("footnote", current_location)` e à língua
     /// responder a `counter(footnote)`.
-    Footnote { counter_update: CounterUpdate },
+    Footnote { counter_update: Option<CounterUpdate> },
 
     /// **P200B** (M5 universal completo) — Tag derivada de Heading
     /// para popular sub-store `intr.headings_for_toc`. Emitida

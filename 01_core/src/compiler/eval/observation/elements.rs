@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash a5c3a566
+//! @prompt-hash 5daf9e5d
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -64,10 +64,11 @@ impl ObservationEq for crate::entities::elements::table_footer::TableFooterElem 
 }
 impl ObservationEq for crate::entities::elements::footnote::FootnoteElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { body: _, numbering: _ } = self;
+        let Self { body: _, numbering: _, reference: _ } = self;
         ObservationRelation::Same
             .and(self.body.observation_relation(&other.body))
             .and(self.numbering.observation_relation(&other.numbering))
+            .and(self.reference.observation_relation(&other.reference))
     }
 }
 // P1473 — `footnote.entry(...)`, escopo reduzido (construção sem realização).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash ad57db96
+//! @prompt-hash c11b0c6f
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -554,6 +554,8 @@ message_keys! {
     BibliographyEntryMissing,
     FailedToDecodeImage,
     LabelOccursMultiple,
+    FootnoteCannotReferenceItself,
+    ReferencedElementShouldBeFootnote,
     CannotReferenceWithoutPageNumbering,
     TryEnablePageNumbering,
     CannotReferenceRaw,

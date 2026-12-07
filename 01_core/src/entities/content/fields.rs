@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/fields.md
-//! @prompt-hash 2fd3e416
+//! @prompt-hash d817ed0f
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -239,7 +239,10 @@ impl Content {
             (Content::Overline(e), "body") => Some(Value::Content(e.body.clone())),
             (Content::Strike(e), "body") => Some(Value::Content(e.body.clone())),
             (Content::FootnoteEntry(e), "note") => Some(Value::Content(e.note.clone())),
-            (Content::Footnote(e), "body") => Some(Value::Content(e.body.clone())),
+            (Content::Footnote(e), "body") => Some(match &e.reference {
+                Some(label) => Value::Label(label.clone()),
+                None => Value::Content(e.body.clone()),
+            }),
             (Content::Linebreak(e), f) => e.get_field(f),
             (Content::SmartQuote(e), "double") => {
                 Some(Value::Bool(e.double.unwrap_or(true)))

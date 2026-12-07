@@ -499,6 +499,8 @@
     "BibliographyEntryMissing": "a entrada `{0}` da bibliografia sumiu após a conversão",
     "FailedToDecodeImage": "falha ao decodificar a imagem ({0})",
     "LabelOccursMultiple": "o rótulo `<{0}>` ocorre várias vezes no documento",
+    "FootnoteCannotReferenceItself": "a nota de rodapé não pode referenciar a si mesma",
+    "ReferencedElementShouldBeFootnote": "o elemento referenciado deve ser uma nota de rodapé",
     "CannotReferenceWithoutPageNumbering": "não é possível referenciar sem numeração de página",
     "TryEnablePageNumbering": "você pode ativar a numeração de página com `#set page(numbering: \"1\")`",
     "CannotReferenceRaw": "não é possível referenciar um bloco raw diretamente, tente colocá-lo em uma figura",

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 54554e17
+//! @prompt-hash 72586291
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -1462,6 +1462,7 @@ impl Content {
             Content::Footnote(e) => rebuild_pre_node(|| Ok::<Content, Vec<crate::entities::source_result::SourceDiagnostic>>(Content::Footnote(Arc::new(FootnoteElem {
             body: e.body.map_content_pre_with_origin_inner(transform, origin)?,
             numbering: e.numbering.clone(),
+            reference: e.reference.clone(),
         })))),
             // P1473 — FootnoteEntry delega ao elemento.
             Content::FootnoteEntry(e) => rebuild_pre_node(|| Ok::<Content, Vec<crate::entities::source_result::SourceDiagnostic>>(Content::FootnoteEntry(Arc::new(FootnoteEntryElem {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash 6232dc4b
+//! @prompt-hash eaa6f9d6
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -2942,6 +2942,7 @@ pub fn introspect_with_page_running(
         engine,
         ctx,
     )?;
+    super::from_tags::apply_footnote_numberings(&mut construction.intr, engine, ctx)?;
     super::from_tags::apply_equation_supplements(
         &construction.tags,
         &mut construction.intr,

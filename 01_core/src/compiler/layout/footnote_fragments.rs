@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote_fragments.md
-//! @prompt-hash 64bfb748
+//! @prompt-hash 9adb360f
 //! @layer L1
 //! @updated 2026-10-26
 
@@ -1171,6 +1171,7 @@ mod tests {
                 crate::entities::elements::footnote::FootnoteElem {
                     body: Content::sequence(body),
                     numbering: None,
+                    reference: None,
                 },
             )),
         ];
@@ -1364,6 +1365,7 @@ mod tests {
                 crate::entities::elements::footnote::FootnoteElem {
                     body: Content::sequence(body),
                     numbering: None,
+                    reference: None,
                 },
             )),
         ]));
@@ -1387,6 +1389,7 @@ mod tests {
                 crate::entities::elements::footnote::FootnoteElem {
                     body: Content::text(word),
                     numbering: None,
+                    reference: None,
                 },
             ))
         };
@@ -1434,6 +1437,7 @@ mod tests {
                 crate::entities::elements::footnote::FootnoteElem {
                     body,
                     numbering: None,
+                    reference: None,
                 },
             )),
         ]));
@@ -1452,6 +1456,7 @@ mod tests {
                     crate::entities::elements::footnote::FootnoteElem {
                         body: Content::text("INNER"),
                         numbering: None,
+                        reference: None,
                     },
                 )));
             }

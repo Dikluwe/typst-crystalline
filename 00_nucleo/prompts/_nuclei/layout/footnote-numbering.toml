@@ -11,4 +11,9 @@ statement = "The accepted string pattern for a call and entry is the explicit Fo
 [[claims]]
 id = "reference-snapshot"
 level = "must"
-statement = "An actual labelled Footnote records its resolved marker text and introspected numbering field at its existing source Location using the same counter snapshot and lexical pattern. References use that original marker snapshot, independently of styles at the reference. No counter action, note, Location, callback phase or public carrier is added."
+statement = "An actual labelled declaring Footnote with a string pattern records its resolved marker text and introspected numbering field at its existing source Location using the same counter snapshot and lexical pattern. References use that original marker snapshot, independently of styles at the reference. No counter action, note, Location, callback phase or public carrier is added."
+
+[[claims]]
+id = "function-and-reference"
+level = "must"
+statement = "A numbering function receives the counter of the declaring Footnote with that Location as its context. The existing runtime introspection post-pass applies it before layout, and layout reads only the realized display. A labelled declaring note with a numbering function records that display as its resolved marker text. A Footnote whose body is a label steps no counter and produces no entry. It displays, with its own numbering, the counter of the Footnote that its label resolves to."

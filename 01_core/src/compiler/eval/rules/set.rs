@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash efadf8b4
+//! @prompt-hash d14d0e13
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -197,16 +197,11 @@ fn apply_set_rule(
         let args = call_dispatch::eval_args(set.args(), scopes, ctx, engine)?;
         let mut styles = engine.styles.clone();
         for arg in args.occurrence_sequence() {
-            // `none` e função: extensão existente e alcance ainda sem efeito.
             if !matches!(
                 (arg.name.as_deref(), &arg.value),
                 (Some("numbering"), Value::None)
             ) {
                 schema::check("footnote", &args)?;
-            }
-            if matches!(arg.value, Value::Func(_)) {
-                warn_no_effect(engine, "footnote", &arg, args.span);
-                continue;
             }
             styles = styles.push_custom("footnote.numbering", arg.value);
         }

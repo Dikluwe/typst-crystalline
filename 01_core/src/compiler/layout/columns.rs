@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns.md
-//! @prompt-hash eab3f771
+//! @prompt-hash c224d6ee
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -755,6 +755,7 @@ mod r8_column_note_tests {
             parts.push(Content::Footnote(std::sync::Arc::new(FootnoteElem {
                 body: Content::text("FIRST"),
                 numbering: None,
+                reference: None,
             })));
         }
         parts.push(Content::Colbreak(std::sync::Arc::new(ColbreakElem {

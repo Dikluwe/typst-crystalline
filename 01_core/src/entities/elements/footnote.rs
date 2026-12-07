@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/footnote.md
-//! @prompt-hash 0564aa8d
+//! @prompt-hash fd8664f8
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -12,8 +12,6 @@
 
 use std::sync::Arc;
 
-use ecow::EcoString;
-
 use crate::entities::content::Content;
 use crate::entities::elements::Element;
 use crate::entities::source_result::SourceResult;
@@ -22,7 +20,8 @@ use crate::entities::source_result::SourceResult;
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub struct FootnoteElem {
     pub body: Content,
-    pub numbering: Option<EcoString>,
+    pub numbering: Option<crate::entities::numbering::Numbering>,
+    pub reference: Option<crate::entities::label::Label>,
 }
 
 impl Element for FootnoteElem {
@@ -40,6 +39,7 @@ impl Element for FootnoteElem {
         Ok(Content::Footnote(Arc::new(FootnoteElem {
             body: self.body.map_content(transform)?,
             numbering: self.numbering.clone(),
+            reference: self.reference.clone(),
         })))
     }
 
@@ -50,6 +50,7 @@ impl Element for FootnoteElem {
         Content::Footnote(Arc::new(FootnoteElem {
             body: self.body.map_text(transform),
             numbering: self.numbering.clone(),
+            reference: self.reference.clone(),
         }))
     }
 
@@ -58,7 +59,10 @@ impl Element for FootnoteElem {
     /// `TableElem`, que exige caption + `table.numbering`).
     fn to_payload(&self) -> Option<crate::entities::element_payload::ElementPayload> {
         Some(crate::entities::element_payload::ElementPayload::Footnote {
-            counter_update: crate::entities::counter_update::CounterUpdate::step(),
+            counter_update: self
+                .reference
+                .is_none()
+                .then(crate::entities::counter_update::CounterUpdate::step),
         })
     }
 }
@@ -68,7 +72,25 @@ mod tests {
     use super::*;
 
     fn ex(body: Content) -> FootnoteElem {
-        FootnoteElem { body, numbering: None }
+        FootnoteElem { body, numbering: None, reference: None }
+    }
+
+    #[test]
+    fn reference_footnotes_do_not_step_the_counter() {
+        use crate::entities::element_payload::ElementPayload;
+        let reference = FootnoteElem {
+            body: Content::Empty,
+            numbering: None,
+            reference: Some(crate::entities::label::Label("fn".to_owned())),
+        };
+        assert!(matches!(
+            reference.to_payload(),
+            Some(ElementPayload::Footnote { counter_update: None })
+        ));
+        assert!(matches!(
+            ex(Content::text("a")).to_payload(),
+            Some(ElementPayload::Footnote { counter_update: Some(_) })
+        ));
     }
 
     #[test]

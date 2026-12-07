@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/references.md
-//! @prompt-hash 33f31b1b
+//! @prompt-hash b6d4a1dd
 //! @layer L1
 //! @updated 2026-09-18
 
@@ -323,7 +323,10 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
                     .unwrap_or_else(|| {
                         format_counter(
                             &[number],
-                            note.numbering.as_deref().unwrap_or("1"),
+                            note.numbering
+                                .as_ref()
+                                .and_then(|numbering| numbering.as_pattern())
+                                .unwrap_or("1"),
                         )
                         .unwrap_or_else(|| number.to_string())
                     });
@@ -860,6 +863,7 @@ mod issue_8935_residual_tests {
                     Content::Footnote(Arc::new(FootnoteElem {
                         body: Content::text("SECOND"),
                         numbering: Some(pattern.into()),
+                        reference: None,
                     })),
                 ),
             ]);

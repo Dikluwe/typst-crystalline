@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/populate.md
-//! @prompt-hash 4e0a5670
+//! @prompt-hash a2a6b129
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -280,8 +280,9 @@ pub(super) fn populate_intr_from_tag_start(
             // P1016: sem gate — toda a nota conta (o vanilla numera todas).
             let footnote_key =
                 CounterKey::Selector(Selector::Kind(ElementKind::Footnote));
-            intr.counters
-                .apply_at(footnote_key.clone(), counter_update.clone(), loc);
+            if let Some(update) = counter_update {
+                intr.counters.apply_at(footnote_key.clone(), update.clone(), loc);
+            }
             if let Some(label) = first_label {
                 intr.label_to_counter_key.insert(label.clone(), footnote_key);
             }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/footnote.md
-//! @prompt-hash 95f1dbb5
+//! @prompt-hash 75ff1952
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -59,7 +59,7 @@ fn p295_native_footnote_numbering_aceite_p502() {
     let r = native_footnote(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_ok(), "P502: numbering deve ser aceite em footnote()");
     if let Value::Content(Content::Footnote(e)) = r.unwrap() {
-        assert_eq!(e.numbering.as_deref(), Some("*"));
+        assert_eq!(e.numbering.as_ref().and_then(|n| n.as_pattern()), Some("*"));
     } else {
         panic!("esperado Content::Footnote");
     }

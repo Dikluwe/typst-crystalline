@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/from_tags.md
-//! @prompt-hash f1e0edc1
+//! @prompt-hash a41a66c7
 //! @layer L1
 //! @updated 2026-05-05
 //!
@@ -38,7 +38,9 @@ mod state_updates;
 pub(crate) use counter_updates::{apply_bundle_counter_funcs, resolve_filtered_counter};
 pub use counter_updates::{apply_counter_funcs, realize_page_counter_snapshot};
 pub(super) use displays::apply_state_displays_checked;
-pub use displays::{apply_counter_displays, apply_state_displays};
+pub use displays::{
+    apply_counter_displays, apply_footnote_numberings, apply_state_displays,
+};
 pub use equations::{
     apply_equation_numberings, apply_equation_supplements, realize_equation_elements,
 };
@@ -793,6 +795,58 @@ mod tests {
 
     // ── Passo 241 (M9d/M7+2; ADR-0081 IMPLEMENTADO parcial paralelo absoluto
     //     P240 M7+1) — apply_counter_displays paralelo apply_state_displays ──
+
+    #[test]
+    fn footnote_numbering_functions_display_the_declaration_counter() {
+        fn marker(
+            ctx: &mut crate::compiler::eval::EvalContext,
+            args: &crate::entities::args::Args,
+            _world: &dyn crate::contracts::world::World,
+            _current_file: crate::entities::file_id::FileId,
+        ) -> crate::entities::source_result::SourceResult<Value> {
+            assert!(ctx.in_context && ctx.current_location.is_some());
+            match args.items.as_slice() {
+                [Value::Int(n)] => Ok(Value::Str(format!("N{n}").into())),
+                other => panic!("one counter number expected: {other:?}"),
+            }
+        }
+        let numbering =
+            crate::entities::numbering::Numbering::Func(Func::native("marker", marker));
+        let label = crate::entities::label::Label("n".to_owned());
+        let body = Content::sequence(vec![
+            Content::footnote(Content::text("FIRST")),
+            Content::label_auto(
+                "n".to_owned(),
+                Content::footnote_with_numbering(
+                    Content::text("SECOND"),
+                    Some(numbering.clone()),
+                ),
+            ),
+            Content::footnote_reference(label.clone(), Some(numbering)),
+            Content::footnote(Content::text("THIRD")),
+        ]);
+        let mut intr = crate::compiler::introspect::introspect(&body);
+        let notes =
+            intr.query_by_kind(crate::entities::element_kind::ElementKind::Footnote);
+        assert_eq!(notes.len(), 4);
+        let key = CounterKey::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Footnote,
+        ));
+        assert_eq!(intr.flat_counter_at(&key, notes[3]), Some(3));
+        let world = make_world();
+        with_engine!(&world, |engine, ctx| {
+            apply_footnote_numberings(&mut intr, &mut engine, &mut ctx).unwrap();
+        });
+        let shown = |location| {
+            intr.counter_displays
+                .get(&(key.clone(), location))
+                .map(Content::plain_text)
+        };
+        assert_eq!(shown(notes[0]), None);
+        assert_eq!(shown(notes[1]).as_deref(), Some("N2"));
+        assert_eq!(shown(notes[2]).as_deref(), Some("N2"));
+        assert_eq!(intr.resolved_label_for(&label), Some("N2"));
+    }
 
     #[test]
     fn p241_apply_counter_displays_sem_callback_renderiza_formato_default() {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/checkpoint.md
-//! @prompt-hash 0a444e87
+//! @prompt-hash 4479c2cc
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -572,6 +572,7 @@ mod smoke {
             layouter.layout_content(&Content::Footnote(Arc::new(FootnoteElem {
                 body: Content::text("ROLLBACK_NOTE"),
                 numbering: None,
+                reference: None,
             })));
             if rejected_flush {
                 let checkpoint = layouter.capture_flow_suffix_checkpoint();

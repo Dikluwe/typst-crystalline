@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/footnote.md
-//! @prompt-hash a6662d39
+//! @prompt-hash c7df8a87
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -17,10 +17,10 @@ use crate::compiler::stdlib::{
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
+use crate::entities::numbering::Numbering;
 use crate::entities::source_result::SourceResult;
 use crate::entities::span::Span;
 use crate::entities::value::Value;
-use ecow::EcoString;
 
 // ── Passo 157A (ADR-0060 Fase 2 sub-passo 1) — table minimal ────────────────
 
@@ -33,21 +33,27 @@ pub fn native_footnote(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    let mut reference = None;
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(Value::Label(label)) => {
+            reference = Some(label.clone());
+            Content::Empty
+        }
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content", "label"], other)])
         }
         None => return Err(vec![missing_arg_diag(Span::detached(), "body")]),
     };
 
-    let mut numbering: Option<EcoString> = None;
+    let mut numbering: Option<Numbering> = None;
     for (k, v) in args.named.iter() {
         match k.as_str() {
             "numbering" => {
                 numbering = match v {
-                    Value::Str(s) => Some(s.clone()),
+                    Value::Str(s) => Some(Numbering::Pattern(s.clone())),
+                    Value::Func(f) => Some(Numbering::Func(f.clone())),
                     Value::None => None,
                     _ => {
                         return Err(vec![found_diag(
@@ -64,7 +70,10 @@ pub fn native_footnote(
         }
     }
 
-    Ok(Value::Content(Content::footnote_with_numbering(body, numbering)))
+    Ok(Value::Content(match reference {
+        Some(label) => Content::footnote_reference(label, numbering),
+        None => Content::footnote_with_numbering(body, numbering),
+    }))
 }
 
 // ── P1473 — `footnote.entry(note, separator?, clearance?, gap?, indent?)` ──
@@ -299,6 +308,29 @@ mod p1473_tests {
         assert_eq!(
             expect_err_message("footnote.entry(5)"),
             "ExpectedFound(content, integer)"
+        );
+    }
+
+    #[test]
+    fn footnote_accepts_label_bodies_and_numbering_functions() {
+        let value = expect_ok("footnote(<fn>)");
+        let Value::Content(Content::Footnote(note)) = &value else {
+            panic!("esperava footnote, obteve {value:?}");
+        };
+        assert_eq!(note.reference, Some(crate::entities::label::Label("fn".to_owned())));
+        let value = expect_ok("footnote(numbering: it => \"\", [asdf])");
+        let Value::Content(Content::Footnote(note)) = &value else {
+            panic!("esperava footnote, obteve {value:?}");
+        };
+        assert!(matches!(note.numbering, Some(Numbering::Func(_))));
+        assert_eq!(note.reference, None);
+        assert_eq!(
+            expect_err_message("footnote(1)"),
+            "ExpectedFound(content|label, integer)"
+        );
+        assert_eq!(
+            expect_err_message("footnote(numbering: 1, [a])"),
+            "ExpectedFound(string|function, integer)"
         );
     }
 

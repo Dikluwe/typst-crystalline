@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence.md
-//! @prompt-hash b01cb1fa
+//! @prompt-hash fb718949
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -970,6 +970,7 @@ mod r8_note_admission_tests {
             Content::Footnote(std::sync::Arc::new(FootnoteElem {
                 body,
                 numbering: None,
+                reference: None,
             })),
         ];
         layout(&mut l, &parts);
