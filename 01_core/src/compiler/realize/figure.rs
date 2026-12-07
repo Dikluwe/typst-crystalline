@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash f1a1ab84
+//! @prompt-hash 891db703
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -338,6 +338,74 @@ pub(in crate::compiler) fn placement_from_value(
             other,
         )]),
     }
+}
+
+/// The fields of a prepared Figure occurrence, as its show rules and queries see them.
+pub(in crate::compiler) fn synthesized_fields(
+    figure: &FigureElem,
+    styles: &StyleChain,
+    label: Option<&crate::entities::label::Label>,
+) -> Option<indexmap::IndexMap<ecow::EcoString, Value, rustc_hash::FxBuildHasher>> {
+    use crate::entities::elements::figure_caption::{
+        CaptionSynthesis, FigureCaptionElem,
+    };
+    use crate::entities::elements::Element;
+    let kind = figure.resolved_kind.as_ref()?;
+    let kind_value = figure.get_field("kind")?;
+    let supplement = figure.get_field("supplement").unwrap_or(Value::Auto);
+    let numbering = styles
+        .custom("figure.numbering")
+        .cloned()
+        .unwrap_or(Value::Str("1".into()));
+    let counter = Value::Counter(crate::entities::counter::Counter {
+        key: crate::compiler::introspect::figure_counters::figure_counter_key(kind),
+    });
+    let placement = figure
+        .get_field("placement")
+        .or_else(|| styles.custom("figure.placement").cloned())
+        .unwrap_or(Value::None);
+    let caption = figure.caption.as_ref().map_or(Value::None, |body| {
+        Value::Content(Content::FigureCaption(Arc::new(FigureCaptionElem {
+            position: None,
+            separator: None,
+            body: body.clone(),
+            synthesized: Some(Arc::new(CaptionSynthesis {
+                figure_kind: kind.clone(),
+                kind: kind_value.clone(),
+                supplement: supplement.clone(),
+                numbering: numbering.clone(),
+                counter: counter.clone(),
+            })),
+        })))
+    });
+    let mut fields = indexmap::IndexMap::default();
+    fields.insert("body".into(), Value::Content(figure.body.clone()));
+    fields.insert(
+        "alt".into(),
+        styles.custom("figure.alt").cloned().unwrap_or(Value::None),
+    );
+    fields.insert("placement".into(), placement);
+    fields.insert("scope".into(), Value::Str("column".into()));
+    fields.insert("caption".into(), caption);
+    fields.insert("kind".into(), kind_value);
+    fields.insert("supplement".into(), supplement);
+    fields.insert("numbering".into(), numbering);
+    fields.insert(
+        "gap".into(),
+        styles
+            .custom("figure.gap")
+            .cloned()
+            .unwrap_or(Value::Length(crate::entities::layout_types::Length::em(0.65))),
+    );
+    fields.insert(
+        "outlined".into(),
+        styles.custom("figure.outlined").cloned().unwrap_or(Value::Bool(true)),
+    );
+    fields.insert("counter".into(), counter);
+    if let Some(label) = label {
+        fields.insert("label".into(), Value::Label(label.clone()));
+    }
+    Some(fields)
 }
 
 fn resolve_placement(

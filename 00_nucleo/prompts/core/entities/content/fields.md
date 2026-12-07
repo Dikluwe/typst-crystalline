@@ -1,5 +1,5 @@
 # L0 — entities/content/fields
-Hash do Código: 6ebbce80
+Hash do Código: bc15c890
 
 
 **Layer:** L1
@@ -540,3 +540,11 @@ highlight Styled origin. Vanilla's synthesized defaults of other fields are
 not reproduced.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla `math.root` has the fields `index` (default none) and `radicand` (`lab/typst-original/crates/typst-library/src/math/root.rs:26–35`); `#show math.root: it => ... it.index == none` failed at base with `math.root does not have field "index"` (`01_core/src/entities/content/fields.rs:380`). What must hold: `MathRoot` exposes `index` (its content, or none) and `radicand`. RED-first test: `math_root_exposes_index_and_radicand`.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

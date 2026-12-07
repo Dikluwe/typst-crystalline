@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/markup
-Hash do Código: 0482c541
+Hash do Código: 3e4fa7ca
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -52,3 +52,11 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `ThemeFilesUnsupported`, `UrlMustNotBeEmpty`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla casts `none` to empty content for content parameters (`lab/typst-original/crates/typst-library/src/foundations/value.rs:191–193`); probe `#strong(none)#emph(none)x` renders `x` in vanilla and failed at base with `expected content, found none` (`01_core/src/compiler/stdlib/structural/markup.rs:41`, `:61`), which stopped `model/figure.typ` `figure-theorem`. What must hold: `strong(none)` and `emph(none)` produce the element with an empty body; other arguments keep their casts and errors. This extends the sentence “strong/emph wrap Content|Str with Bold(true)/Italic(true).” to Content|Str|none. RED-first test: `strong_and_emph_accept_none_as_empty_content`.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

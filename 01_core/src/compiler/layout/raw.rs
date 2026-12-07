@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/raw.md
-//! @prompt-hash ab779696
+//! @prompt-hash 10fc4128
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -380,6 +380,13 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     e: &RawElem,
 ) {
     use crate::entities::value::Value;
+    if e.lang.is_none() && e.options.theme_none.is_none() {
+        if let Some(Value::Str(lang)) = layouter.chain.custom("raw.lang") {
+            let mut prepared = e.clone();
+            prepared.lang = Some(lang.clone());
+            return layout(layouter, &prepared);
+        }
+    }
     // `tab-size`, `theme` and `align` from the call, else from `set raw`.
     let tab_size = e.options.tab_size.unwrap_or_else(|| {
         if let Some(Value::Int(size)) = layouter.chain.custom("raw.tab-size") {

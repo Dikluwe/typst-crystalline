@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 71802fd6
+//! @prompt-hash 12ac74cb
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -504,7 +504,15 @@ pub(super) fn content_set_fields(
         Content::Boxed(_) => &["width", "height"],
         Content::Block(block) if block.shape.is_some() => &["body"],
         Content::Block(_) => &["width", "height", "body"],
-        Content::FigureCaption(_) => &["position", "separator", "body"],
+        Content::FigureCaption(_) => &[
+            "position",
+            "separator",
+            "body",
+            "kind",
+            "supplement",
+            "numbering",
+            "counter",
+        ],
         Content::MathVec(_) => &["delim", "align", "gap", "children"],
         Content::MathCases(_) => &["delim", "reverse", "gap", "children"],
         Content::MathClassOverride(_) => &["class", "body"],

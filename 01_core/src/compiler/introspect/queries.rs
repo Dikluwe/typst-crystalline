@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/queries.md
-//! @prompt-hash ff45785e
+//! @prompt-hash f0cc066f
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -266,6 +266,14 @@ impl Introspector for TagIntrospector {
             }
         };
         if crate::compiler::eval::operators::equality::selector_contains_element(selector)
+            || matches!(
+                selector,
+                Selector::Or(_)
+                    | Selector::And(_)
+                    | Selector::Before { .. }
+                    | Selector::After { .. }
+                    | Selector::Within { .. }
+            )
         {
             result.sort_by_key(|location| self.counters.order_key(*location));
             result.dedup();
@@ -500,6 +508,22 @@ mod tests {
         assert_eq!(intr.query_first(ElementKind::Heading), Some(first));
         assert_eq!(intr.query_unique(ElementKind::Heading), None);
         assert_eq!(intr.query_unique(ElementKind::Figure), Some(second));
+    }
+
+    #[test]
+    fn composite_queries_return_document_order() {
+        let mut locator = Locator::new();
+        let first = locator.next();
+        let second = locator.next();
+        let third = locator.next();
+        let mut intr = TagIntrospector::empty();
+        intr.kind_index.insert(ElementKind::Heading, vec![first, third]);
+        intr.kind_index.insert(ElementKind::Figure, vec![second]);
+        let or = Selector::Or(ecow::eco_vec![
+            Selector::Kind(ElementKind::Figure),
+            Selector::Kind(ElementKind::Heading),
+        ]);
+        assert_eq!(intr.query(&or), vec![first, second, third]);
     }
 }
 

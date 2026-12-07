@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter/display.md
-//! @prompt-hash 51a657a1
+//! @prompt-hash 9752460e
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -101,6 +101,14 @@ pub(super) fn render(
         values.push(total);
     }
 
+    let matching = match args.items.as_slice() {
+        [] | [Value::Auto] => matching_numbering(counter, location, ctx),
+        [numbering @ (Value::Str(_) | Value::Func(_))] => Some(numbering.clone()),
+        _ => None,
+    };
+    if let Some(numbering) = &matching {
+        return apply_numbering(numbering, &values, location, scopes, ctx, engine, span);
+    }
     match args.items.as_slice() {
         [] | [Value::Auto] => {
             // **P844** (achado #52 de P831) — sem padrão explícito, usa
@@ -181,6 +189,103 @@ pub(super) fn render(
         }
         [other] => expected_found(span, &["string", "function", "auto"], other),
         _ => fail(span, MessageKey::UnexpectedArgument, vec![]),
+    }
+}
+
+/// The numbering of the counted element at the location, if it has one.
+fn matching_numbering(
+    counter: &Counter,
+    location: crate::entities::location::Location,
+    ctx: &EvalContext,
+) -> Option<Value> {
+    use crate::entities::element_kind::ElementKind;
+    let CounterKey::Selector(selector) = &counter.key else {
+        return None;
+    };
+    let mut base = selector;
+    while let Selector::Where { base: inner, .. } = base {
+        base = inner;
+    }
+    let element = ctx.introspector.elements.get(&location)?;
+    let body = element.content().source_body();
+    let kind = if matches!(body, Content::Heading(_)) {
+        ElementKind::Heading
+    } else if matches!(body, Content::Figure(_)) {
+        ElementKind::Figure
+    } else if matches!(body, Content::Equation(_)) {
+        ElementKind::Equation
+    } else if matches!(body, Content::Footnote(_)) {
+        ElementKind::Footnote
+    } else {
+        return None;
+    };
+    let counted = match base {
+        Selector::Kind(counted) => *counted == kind,
+        Selector::NativeElement(function) | Selector::Element { function, .. } => {
+            matches!(
+                (function.name(), kind),
+                (Some("heading"), ElementKind::Heading)
+                    | (Some("figure"), ElementKind::Figure)
+                    | (Some("equation" | "math.equation"), ElementKind::Equation)
+                    | (Some("footnote"), ElementKind::Footnote)
+            )
+        }
+        Selector::Label(_)
+        | Selector::Location(_)
+        | Selector::And(_)
+        | Selector::Or(_)
+        | Selector::Regex(_)
+        | Selector::Where { .. }
+        | Selector::Within { .. }
+        | Selector::Before { .. }
+        | Selector::After { .. } => false,
+    };
+    if !counted {
+        return None;
+    }
+    element
+        .fields()?
+        .get("numbering")
+        .filter(|numbering| matches!(numbering, Value::Str(_) | Value::Func(_)))
+        .cloned()
+}
+
+/// Apply a numbering with a context whose location is the counted location.
+fn apply_numbering(
+    numbering: &Value,
+    values: &[usize],
+    location: crate::entities::location::Location,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+    span: Span,
+) -> SourceResult<Value> {
+    match numbering {
+        Value::Func(callback) => {
+            let previous_context = std::mem::replace(&mut ctx.in_context, true);
+            let previous_location = ctx.current_location.replace(location);
+            let result = apply_func(
+                callback.clone(),
+                Args::positional(values.iter().map(|n| Value::Int(*n as i64)).collect()),
+                scopes,
+                ctx,
+                engine,
+            );
+            ctx.in_context = previous_context;
+            ctx.current_location = previous_location;
+            Ok(Value::Content(super::super::state::value_to_content(&result?)))
+        }
+        Value::Str(pattern) => {
+            let numbers: Vec<u32> = values.iter().map(|&n| n as u32).collect();
+            let text = super::super::numbering::format_pattern(
+                engine,
+                span,
+                pattern.as_str(),
+                &numbers,
+            )?;
+            Ok(Value::Content(Content::text(text)))
+        }
+        other => expected_found(span, &["string", "function", "auto"], other),
     }
 }
 
@@ -319,6 +424,44 @@ mod batch_f_tests {
             });
         }
     }
+    #[test]
+    fn display_uses_the_numbering_of_the_counted_element_at_the_location() {
+        use crate::entities::element_kind::ElementKind;
+        use crate::entities::location::Location;
+        with_engine(|engine| {
+            let location = Location::from_raw(7);
+            let key = CounterKey::Selector(Selector::Kind(ElementKind::Heading));
+            let mut ctx = EvalContext::new();
+            ctx.in_context = true;
+            ctx.current_location = Some(location);
+            ctx.introspector.counters.apply_at(
+                key.clone(),
+                crate::entities::counter_update::CounterUpdate::Set(vec![2]),
+                location,
+            );
+            let mut fields = indexmap::IndexMap::default();
+            fields.insert("numbering".into(), Value::Str("a)".into()));
+            ctx.introspector.elements.insert(
+                location,
+                crate::entities::value::IntrospectedContent::new(
+                    Content::heading(1, Content::text("H")),
+                    Some(fields),
+                ),
+            );
+            let result = render(
+                &Counter { key },
+                &Args::positional(vec![]),
+                &mut Scopes::new(None),
+                &mut ctx,
+                engine,
+                Span::detached(),
+            )
+            .unwrap();
+            let Value::Content(content) = result else { panic!("expected content") };
+            assert_eq!(content.plain_text(), "b)");
+        });
+    }
+
     #[test]
     fn batch_f_counter_context_error_precedes_named_validation() {
         with_engine(|engine| {

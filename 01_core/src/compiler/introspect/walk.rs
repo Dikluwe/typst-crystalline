@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 187b2de0
+//! @prompt-hash c8a6dd68
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -240,7 +240,7 @@ pub(crate) fn reserve_locations(content: &Content, locator: &mut Locator) {
         }
         Content::ShowRecipe(e) => return reserve_locations(&e.body, locator),
         Content::Styled(e) => return reserve_locations(&e.body, locator),
-        Content::Sequence(parts) => {
+        Content::Sequence(parts) | Content::MathSequence(parts) => {
             for part in parts.iter() {
                 reserve_locations(part, locator);
             }
@@ -297,7 +297,6 @@ pub(crate) fn reserve_locations(content: &Content, locator: &mut Locator) {
         | Content::EnumItem(_)
         | Content::Link(_)
         | Content::Equation(_)
-        | Content::MathSequence(_)
         | Content::Symbol(_)
         | Content::MathIdent(_)
         | Content::MathText(_)
@@ -1456,6 +1455,23 @@ pub(super) fn walk_at(
             Content::Heading(heading) => {
                 Some(heading::snapshot_fields(heading, chain, label_from_parent))
             }
+            Content::Raw(raw) => {
+                let mut fields: indexmap::IndexMap<_, _, _> =
+                    crate::compiler::eval::rules::apply::prepared_raw_fields(raw, chain)
+                        .into_iter()
+                        .collect();
+                if let Some(label) = label_from_parent {
+                    fields.insert("label".into(), Value::Label(label.clone()));
+                }
+                Some(fields)
+            }
+            Content::Figure(figure) => {
+                crate::compiler::realize::figure::synthesized_fields(
+                    figure,
+                    chain,
+                    label_from_parent,
+                )
+            }
             Content::Source(_)
             | Content::ShowRecipe(_)
             | Content::Realized(_)
@@ -1470,7 +1486,6 @@ pub(super) fn walk_at(
             | Content::HtmlFrame(_)
             | Content::Par { .. }
             | Content::Title(_)
-            | Content::Raw(_)
             | Content::ListItem(_)
             | Content::EnumItem(_)
             | Content::Link(_)
@@ -1515,7 +1530,6 @@ pub(super) fn walk_at(
             | Content::CounterUpdate(_)
             | Content::Outline(_)
             | Content::OutlineEntry(_)
-            | Content::Figure(_)
             | Content::FigureCaption(_)
             | Content::Image(_)
             | Content::Shape(_)
@@ -1615,6 +1629,11 @@ pub(super) fn walk_at(
     match content {
         Content::Source(_) | Content::Located(_) | Content::Realized(_) | Content::ShowRecipe(_) => unreachable!("carriers dispatched above"),
         Content::Sequence(seq) => {
+            for item in seq.iter() {
+                walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+            }
+        }
+        Content::MathSequence(seq) => {
             for item in seq.iter() {
                 walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
             }
@@ -1771,7 +1790,6 @@ pub(super) fn walk_at(
         | Content::CounterDisplay(_)
         | Content::Raw(_)
         | Content::Link(_)
-        | Content::MathSequence(_)
         | Content::Symbol(_) | Content::MathIdent(_)
         | Content::MathText(_)
         | Content::MathFrac(_)
@@ -2740,5 +2758,79 @@ mod footnote_columns_tests {
             intr.resolved_label_for(&crate::entities::label::Label("n".to_owned())),
             Some("a")
         );
+    }
+}
+
+#[cfg(test)]
+mod figure_counter_introspection_parity_tests {
+    use crate::entities::{
+        content::Content,
+        counter::CounterKey,
+        counter_update::CounterUpdate,
+        element_kind::ElementKind,
+        elements::figure::{FigureElem, FigureKind},
+        introspector::Introspector,
+        style::Styles,
+        value::Value,
+    };
+    use std::sync::Arc;
+
+    #[test]
+    fn counter_updates_inside_math_sequences_are_walked() {
+        let update =
+            Content::counter_update("t".to_string(), CounterUpdate::Set(vec![3]));
+        let body = Content::MathSequence(Arc::from(vec![
+            update,
+            Content::MathIdent("b".into()),
+        ]));
+        let intr =
+            crate::compiler::introspect::introspect(&Content::equation(body, false));
+        assert_eq!(
+            intr.counter_final_values(&CounterKey::Str("t".into())),
+            Some([3].as_slice())
+        );
+    }
+
+    #[test]
+    fn queried_figures_and_raws_carry_their_synthesized_fields() {
+        let figure = Content::Figure(Arc::new(FigureElem {
+            placement: None,
+            resolved_placement: None,
+            body: Content::text("F"),
+            caption: Some(Content::text("C")),
+            kind: None,
+            resolved_kind: Some(FigureKind::Name("x".into())),
+            supplement: None,
+            resolved_supplement: Some(Some(Content::text("X"))),
+        }));
+        let figure = Content::styled(
+            figure,
+            Styles::new().push_custom("figure.numbering", Value::Str("a".into())),
+        );
+        let raw = Content::styled(
+            Content::raw("r", None, false),
+            Styles::new().push_custom("raw.lang", Value::Str("rust".into())),
+        );
+        let intr = crate::compiler::introspect::introspect(&Content::sequence(vec![
+            Content::label("f", figure),
+            raw,
+        ]));
+        let figures = intr.query_by_kind(ElementKind::Figure);
+        let fields = intr.elements[&figures[0]].fields().expect("figure snapshot");
+        assert_eq!(fields.get("numbering"), Some(&Value::Str("a".into())));
+        assert_eq!(fields.get("supplement"), Some(&Value::Content(Content::text("X"))));
+        assert!(matches!(fields.get("counter"), Some(Value::Counter(_))));
+        assert!(matches!(fields.get("label"), Some(Value::Label(_))));
+        let Some(Value::Content(caption)) = fields.get("caption") else {
+            panic!("synthesized caption")
+        };
+        assert_eq!(caption.get_field("numbering"), Some(Value::Str("a".into())));
+        let raw = intr
+            .elements
+            .values()
+            .find(|entry| matches!(entry.content().source_body(), Content::Raw(_)))
+            .expect("queried raw");
+        let fields = raw.fields().expect("raw snapshot");
+        assert_eq!(fields.get("lang"), Some(&Value::Str("rust".into())));
     }
 }

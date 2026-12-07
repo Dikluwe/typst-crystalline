@@ -1,5 +1,5 @@
 # L0 — introspect/queries
-Hash do Código: 5d6d87e1
+Hash do Código: 5a673673
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/realization-order.toml sha256:958649ea9ebdd471f101874ff8cf94feb995ee037c43eb6e2f1d1ad19a151ef3
@@ -171,3 +171,11 @@ on a term strong, figure caption or footnote entry therefore answers the
 host's page (vanilla: probe values 1/1/1).
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla returns every `or`/`and` query in document order, deduplicated (`lab/typst-original/crates/typst-library/src/introspection/introspector.rs:215–245`). At base the result was sorted only for selectors containing an element function (`01_core/src/compiler/introspect/queries.rs:268`), so `selector(heading).before(<first>).or(selector(figure).before(<first>))` returned `([Cat], [A], [B], [D], [E])` (`introspection/query.typ` `query-complex`). What must hold: `Or`, `And`, `Before`, `After` and `Within` results are sorted by document order and deduplicated as element selectors already were; `Kind`, `Label` and `Location` keep their order. RED-first test: `composite_queries_return_document_order`.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

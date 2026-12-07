@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: b083965f
+Hash do Código: bcba3faa
 
 
 **Layer:** L1
@@ -570,3 +570,11 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Derived segments compare their controls and points; `CurveControl` compares by equality.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). `FigureCaptionElem` observation compares its new `synthesized` Figure data. `CaptionSynthesis` destructures exhaustively and compares `figure_kind` through the existing `FigureKind` relation (`01_core/src/compiler/eval/observation/elements.rs:991–1017`), then `supplement` and `numbering`; its `kind` and `counter` Values are pure projections of `figure_kind` and are not compared again, because an element-function Value is observed as `Unproven` even against itself (tests `figure_reference_eligibility_proves_only_exact_typed_kind_keys` and `figure_reference_eligibility_rejects_malformed_projection_slot_proofs`).
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

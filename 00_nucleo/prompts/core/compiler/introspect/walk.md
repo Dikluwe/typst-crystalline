@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: e1789716
+Hash do Código: a527a36d
 
 
 
@@ -855,3 +855,13 @@ here emit no occurrence (`laid_out_by_math`), because the math layouter
 lays them out in its own Layouter.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). **Measurement.** Vanilla queries return prepared elements with their synthesized fields (`lab/typst-original/crates/typst-realize/src/lib.rs:540–600`) and realization recurses into math so that every located element inside an equation gets its tag (`crates/typst-realize/src/lib.rs:303–335`). At base the snapshot match of this walk left Figure and Raw without fields (`01_core/src/compiler/introspect/walk.rs:1473`, `:1518`), and `MathSequence` was a leaf both in the walk (`:1774`) and in `reserve_locations` (`:300`), so `$#counter("test").update(3) + b$` was never counted (`math/spacing.typ` `math-spacing-ignorant`: `(0,) != (3,)`).
+
+**What must hold.** A prepared Figure stores the snapshot of `realize::figure::synthesized_fields` with the walk chain and label; a Raw stores the fields of `eval::rules::apply::prepared_raw_fields` with the chain (`lang` from `set raw`) and its label. The walk and `reserve_locations` descend into each child of a `MathSequence` in order, as for `Sequence`, so the two location sequences stay in step. RED-first tests: `counter_updates_inside_math_sequences_are_walked`, `queried_figures_and_raws_carry_their_synthesized_fields`.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

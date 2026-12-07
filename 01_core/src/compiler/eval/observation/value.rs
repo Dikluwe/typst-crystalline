@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/value.md
-//! @prompt-hash b365e031
+//! @prompt-hash d0c04920
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -1698,8 +1698,48 @@ impl ObservationEq for crate::entities::value::IntrospectedContent {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
         self.content()
             .observation_relation(other.content())
-            .and(self.fields().observation_relation(&other.fields()))
+            .and(snapshot_fields_relation(self, other))
     }
+}
+fn snapshot_figure_kind(
+    content: &crate::entities::content::Content,
+) -> Option<&crate::entities::elements::figure::FigureKind> {
+    use crate::entities::content::Content;
+    let mut current = content;
+    loop {
+        if let Content::Label(label) = current {
+            current = &label.body;
+        } else if let Content::Styled(styled) = current {
+            current = &styled.body;
+        } else if let Content::Figure(figure) = current {
+            return figure.resolved_kind.as_ref();
+        } else {
+            return None;
+        }
+    }
+}
+fn snapshot_fields_relation(
+    a: &crate::entities::value::IntrospectedContent,
+    b: &crate::entities::value::IntrospectedContent,
+) -> ObservationRelation {
+    let (Some(af), Some(bf)) = (a.fields(), b.fields()) else {
+        return a.fields().observation_relation(&b.fields());
+    };
+    let kinds = snapshot_figure_kind(a.content()).zip(snapshot_figure_kind(b.content()));
+    if af.len() != bf.len() {
+        return ObservationRelation::Different;
+    }
+    af.iter()
+        .zip(bf.iter())
+        .fold(ObservationRelation::Same, |r, ((ak, av), (bk, bv))| {
+            let value = match (ak.as_str(), kinds) {
+                ("kind" | "counter", Some((ka, kb))) if ak == bk => {
+                    ka.observation_relation(kb)
+                }
+                (_, None) | (_, Some(_)) => av.observation_relation(bv),
+            };
+            r.and(ak.observation_relation(bk)).and(value)
+        })
 }
 impl ObservationEq for crate::entities::location::Location {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {

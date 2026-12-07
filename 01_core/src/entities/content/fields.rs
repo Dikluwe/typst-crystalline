@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/fields.md
-//! @prompt-hash 5deb4f35
+//! @prompt-hash 33779852
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -359,6 +359,12 @@ impl Content {
             // **P844** (achado #47 de P831) — `query(<meta>).first().value`
             // (paridade vanilla `MetadataElem.value`).
             (Content::Metadata(e), "value") => Some(e.value.as_ref().clone()),
+            (Content::MathRoot(e), "index") => {
+                Some(e.index.clone().map_or(Value::None, Value::Content))
+            }
+            (Content::MathRoot(e), "radicand") => {
+                Some(Value::Content(e.radicand.clone()))
+            }
             (
                 Content::Empty
                 | Content::Text(..)
@@ -463,6 +469,28 @@ mod fields_tests {
     #[test]
     fn unsupported_field_is_absent() {
         assert_eq!(Content::Empty.get_field("missing"), None);
+    }
+
+    #[test]
+    fn math_root_exposes_index_and_radicand() {
+        use crate::entities::elements::math_root::MathRootElem;
+        use crate::entities::value::Value;
+        let root = |index| {
+            Content::MathRoot(std::sync::Arc::new(MathRootElem {
+                index,
+                radicand: Content::text("x"),
+                index_explicit: false,
+            }))
+        };
+        assert_eq!(root(None).get_field("index"), Some(Value::None));
+        assert_eq!(
+            root(Some(Content::text("3"))).get_field("index"),
+            Some(Value::Content(Content::text("3")))
+        );
+        assert_eq!(
+            root(None).get_field("radicand"),
+            Some(Value::Content(Content::text("x")))
+        );
     }
 }
 

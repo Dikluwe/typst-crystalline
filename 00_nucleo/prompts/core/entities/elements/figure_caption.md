@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/figure_caption` — `FigureCaptionElem`
-Hash do Código: af02d023
+Hash do Código: cfbb8236
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -72,3 +72,13 @@ authorized by field reflection.
 ## Historical record
 
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/figure_caption.md` preserves the original chronology and evidence.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla gives a Figure's caption the synthesized fields `kind`, `supplement`, `numbering` and `counter` (`lab/typst-original/crates/typst-library/src/model/figure.rs:410–418`, fields `:584–597`); a caption show rule reads them (`model/figure.typ` `figure-and-caption-show`). At base the carrier had no place for them (`01_core/src/entities/elements/figure_caption.rs:35–42`).
+
+What must hold: `FigureCaptionElem` gains `synthesized: Option<Arc<CaptionSynthesis>>`; `CaptionSynthesis` holds the Figure's resolved `figure_kind` and the Values of `kind`, `supplement`, `numbering` and `counter`. Only a Figure's prepared fields set it (`realize/figure.rs`, `synthesized_fields`); the constructor and `Content::figure_caption` leave it `None`, so a directly constructed caption still publishes only position, separator and body, and the carrier never infers defaults (claims `known-fields-order` and `no-standalone-synthesis` of the caption-projection nucleus hold: the data are the Figure's, projected after the known fields). `get_field` returns the stored synthesized values; maps and equality carry them unchanged. The separator default and `figure_location` stay unsynthesized. This replaces the contract sentence “Equality/hash include all three fields.” (now all four fields) and narrows “Synthesis of kind/supplement/numbering/counter/figure_location ... remain out of scope.” to `figure_location`, the separator default and the `realize()` text. RED-first test: `synthesized_caption_exposes_figure_fields`.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: a29588b9
+Hash do Código: 326198f1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e
@@ -310,3 +310,11 @@ paint, a solid control and the absence of tiling on this route.
 Tabs expand to the next multiple of the tab size (2 by default, else given or declared). `theme: none` turns highlighting off. A block's `align` aligns each line within its longest line.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). With `raw.lang` declared (`stdlib/layout.md`, same section), a raw without its own `lang` and without its own theme choice is laid out with the `set raw(lang:)` value, as vanilla resolves `lang` from the style chain (`lab/typst-original/crates/typst-library/src/text/raw.rs:361`). At base `layout` (`01_core/src/compiler/layout/raw.rs:378`) read only the element's `lang`. The call's own `lang` and the existing tab, theme and alignment paths are unchanged.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 684765c4
+//! @prompt-hash b9a0b09c
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -600,6 +600,33 @@ fn prepared_argument(
                 ),
                 located.location,
             );
+        } else if crate::compiler::realize::figure::is_figure(element) {
+            let mut chained = styles.clone();
+            let mut figure = element;
+            while let Content::Styled(styled) = figure {
+                chained = crate::entities::elements::table_cell::TableCellProperties::chain_styles(
+                    &chained,
+                    &styled.styles,
+                );
+                figure = styled.body.source_body();
+            }
+            let Content::Figure(figure) = figure else {
+                return Value::Content(node.clone());
+            };
+            match crate::compiler::realize::figure::synthesized_fields(
+                figure, &chained, label,
+            ) {
+                Some(fields) => {
+                    return Value::LocatedContent(
+                        crate::entities::value::IntrospectedContent::new(
+                            node.clone(),
+                            Some(fields),
+                        ),
+                        located.location,
+                    )
+                }
+                None => return Value::Content(node.clone()),
+            }
         } else if let Content::Raw(raw) = element {
             prepared_raw_fields(raw, styles).into_iter().collect()
         } else if let Some(table) =
@@ -618,7 +645,7 @@ fn prepared_argument(
     )
 }
 
-fn prepared_raw_fields(
+pub(in crate::compiler) fn prepared_raw_fields(
     raw: &crate::entities::elements::raw::RawElem,
     styles: &StyleChain,
 ) -> Vec<(EcoString, Value)> {
@@ -643,7 +670,14 @@ fn prepared_raw_fields(
     vec![
         ("text".into(), Value::Str(raw.text.clone())),
         ("block".into(), Value::Bool(raw.block)),
-        ("lang".into(), raw.lang.clone().map(Value::Str).unwrap_or(Value::None)),
+        (
+            "lang".into(),
+            raw.lang
+                .clone()
+                .map(Value::Str)
+                .or_else(|| styles.custom("raw.lang").cloned())
+                .unwrap_or(Value::None),
+        ),
         ("align".into(), align),
         ("syntaxes".into(), Value::Array(vec![])),
         ("theme".into(), if theme_none { Value::None } else { Value::Auto }),
@@ -1157,6 +1191,23 @@ mod string_transformation_tests {
             ("#show table: it => [#it.has(\"label\")]\n#table[A] <t>", "true"),
             ("#show heading: it => text(fill: red, it) + [!]\n= A", "A!"),
             ("#show heading: it => { [<]; it; [>] }\n= A", "<A>"),
+        ] {
+            let text = evaluate(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
+            assert_eq!(text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn show_recipes_receive_synthesized_figures() {
+        for (source, expected) in [
+            ("#show figure: it => repr(it.numbering)\n#figure([A], caption: [c])", "\"1\""),
+            ("#show figure: it => repr(it.numbering)\n#figure([A], numbering: \"a\")", "\"a\""),
+            ("#set figure(numbering: \"i\")\n#show figure: it => repr(it.numbering)\n#figure([A])", "\"i\""),
+            ("#show figure: it => repr(it.counter)\n#figure([A], kind: \"x\", supplement: [X])", "counter(figure.where(kind: \"x\"))"),
+            ("#show figure: it => repr((it.gap, it.outlined, it.supplement, it.kind))\n#figure(table[x])", "(0.65em, true, [Table], table)"),
+            ("#show figure: it => [#it.caption.supplement #it.caption.numbering #it.caption.body]\n#figure([A], caption: [c], supplement: [S])", "S 1 c"),
+            ("#show figure: it => it.caption\n#show figure.caption: it => [#it.supplement #it.body]\n#figure([A], caption: [c], supplement: [S])", "S c"),
+            ("#show figure: it => [#str(it.label) #it.has(\"counter\")]\n#figure([A]) <f>", "f true"),
         ] {
             let text = evaluate(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
             assert_eq!(text, expected, "{source}");

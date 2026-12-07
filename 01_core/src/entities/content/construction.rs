@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction.md
-//! @prompt-hash 4a750f86
+//! @prompt-hash 6e067363
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -475,7 +475,12 @@ impl Content {
         position: Option<crate::entities::elements::figure_caption::CaptionPosition>,
         separator: Option<Content>,
     ) -> Self {
-        Self::FigureCaption(Arc::new(FigureCaptionElem { position, separator, body }))
+        Self::FigureCaption(Arc::new(FigureCaptionElem {
+            position,
+            separator,
+            body,
+            synthesized: None,
+        }))
     }
 
     pub fn counter_display(

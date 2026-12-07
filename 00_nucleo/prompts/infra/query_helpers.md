@@ -1,5 +1,5 @@
 # L0 — Compiled query helper
-Hash do Código: 6eb5f1e4
+Hash do Código: 06b1e401
 
 
 **Layer:** L3
@@ -152,3 +152,11 @@ Removed, with their types `ParsedSelector`, `QuerySummary`, `SelectorKind` and `
 Tests: seven tests were re-pointed to `query_compiled_elements` with their count/content assertions (heading count, metadata values, empty result, invalid selector now `CompiledQueryError::Selector`, footnote count, metadata/figure order, label transport). Twenty-seven tests were deleted because their behavior existed only in the deleted code: fifteen `parse_selector` tests (including the `math.equation` alias and the element-kind names), six approximate-count tests (`list`, `enum`, `par`, `link`, `raw`, `quote`: the production path returns an empty list for these non-locatable kinds, a finding recorded here and not asserted), the two `has_any_text`/`count_variant` space and math controls and the four `batch_g` approximate-group tests.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). A queried Figure now carries a field snapshot that includes its `label` (`core/compiler/introspect/walk.md`, same section), so `query_compiled_elements` no longer wraps it in a label (it wraps only snapshot-less content, `03_infra/src/query_helpers.rs:83–98`, unchanged). The CLI output for `#figure[one] <fig-one>` queried by `<fig-one>` is identical for the base binary, the new binary and the pinned vanilla (`label` is `"<fig-one>"`). What must hold: the label-wrapper test `p1285_query_elements_transporta_label_sem_criar_match_extra` uses a metadata element (no snapshot), and `query_elements_carry_a_figure_label_in_its_snapshot_fields` checks that a figure keeps its label in its snapshot fields with exactly one match.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

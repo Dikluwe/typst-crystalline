@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 4318862b
+//! @prompt-hash f13f6a8d
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -942,6 +942,7 @@ impl Content {
                 .map(|s| s.map_content_pre_with_origin_inner(transform, origin))
                 .transpose()?,
             body: e.body.map_content_pre_with_origin_inner(transform, origin)?,
+            synthesized: e.synthesized.clone(),
         })))),
             // Content::Equation tem body: Box<Content> → container.
             // Modelo D (Lote 10 P325): Equation container delega ao elemento.

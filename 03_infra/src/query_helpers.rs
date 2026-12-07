@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash 0e67ac68
+//! @prompt-hash dc3723ce
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -233,13 +233,27 @@ mod tests {
 
     #[test]
     fn p1285_query_elements_transporta_label_sem_criar_match_extra() {
-        let elements = p1285_query_elements("#figure[one] <fig-one>\n", "<fig-one>");
+        let elements = p1285_query_elements("#metadata(1) <fig-one>\n", "<fig-one>");
         assert_eq!(elements.len(), 1);
         let Content::Label(label) = &elements[0] else {
             panic!("label deve envolver o elemento original: {:?}", elements[0]);
         };
         assert_eq!(label.name.as_str(), "fig-one");
-        assert!(matches!(label.body, Content::Figure(_)));
+        assert!(matches!(label.body, Content::Metadata(_)));
+    }
+
+    #[test]
+    fn query_elements_carry_a_figure_label_in_its_snapshot_fields() {
+        let values = run_query("#figure[one] <fig-one>\n", "<fig-one>").unwrap();
+        assert_eq!(values.len(), 1);
+        let Value::LocatedContent(content, _) = &values[0] else {
+            panic!("expected located query content, got {:?}", values[0]);
+        };
+        assert!(matches!(content.content(), Content::Figure(_)));
+        assert_eq!(
+            content.fields().and_then(|fields| fields.get("label")),
+            Some(&Value::Label(typst_core::entities::label::Label("fig-one".into())))
+        );
     }
 }
 

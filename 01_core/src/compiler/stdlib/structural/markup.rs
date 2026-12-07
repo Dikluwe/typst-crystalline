@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/markup.md
-//! @prompt-hash b10dee47
+//! @prompt-hash eff862bf
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -38,6 +38,7 @@ pub fn native_strong(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(Value::None) => Content::Empty,
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
@@ -58,6 +59,7 @@ pub fn native_emph(
     let body = match args.items.first() {
         Some(Value::Content(c)) => c.clone(),
         Some(Value::Str(s)) => Content::text(s.as_str()),
+        Some(Value::None) => Content::Empty,
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["content"], other)])
         }
@@ -211,4 +213,56 @@ pub fn native_link(
     };
 
     Ok(Value::Content(Content::link(url, body)))
+}
+
+#[cfg(test)]
+mod none_body_tests {
+    use super::*;
+    use crate::entities::font_book::FontBook;
+    use crate::entities::source::Source;
+    use crate::entities::world_types::{
+        Bytes, Datetime, FileError, FileResult, Font, Library,
+    };
+
+    struct NullWorld(Library, FontBook);
+
+    impl crate::contracts::world::World for NullWorld {
+        fn library(&self) -> &Library {
+            &self.0
+        }
+        fn book(&self) -> &FontBook {
+            &self.1
+        }
+        fn main(&self) -> FileId {
+            FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            None
+        }
+    }
+
+    #[test]
+    fn strong_and_emph_accept_none_as_empty_content() {
+        let world = NullWorld(Library::new(), FontBook::new());
+        let args = Args::positional(vec![Value::None]);
+        let mut ctx = EvalContext::new();
+        let file = FileId::from_raw(std::num::NonZeroU16::new(1).unwrap());
+        assert_eq!(
+            native_strong(&mut ctx, &args, &world, file).unwrap(),
+            Value::Content(Content::strong(Content::Empty))
+        );
+        assert!(native_emph(&mut ctx, &args, &world, file).is_ok());
+    }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash 77163dfe
+//! @prompt-hash e01e2683
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -1081,11 +1081,27 @@ impl ObservationEq for crate::entities::elements::figure::FigureElem {
 // P1473 — `figure.caption(...)`, escopo reduzido (construção sem síntese).
 impl ObservationEq for crate::entities::elements::figure_caption::FigureCaptionElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { position: _, separator: _, body: _ } = self;
+        let Self { position: _, separator: _, body: _, synthesized: _ } = self;
         ObservationRelation::Same
             .and(self.position.observation_relation(&other.position))
             .and(self.separator.observation_relation(&other.separator))
             .and(self.body.observation_relation(&other.body))
+            .and(self.synthesized.observation_relation(&other.synthesized))
+    }
+}
+impl ObservationEq for crate::entities::elements::figure_caption::CaptionSynthesis {
+    fn observation_relation(&self, other: &Self) -> ObservationRelation {
+        let Self {
+            figure_kind: _,
+            kind: _,
+            supplement: _,
+            numbering: _,
+            counter: _,
+        } = self;
+        ObservationRelation::Same
+            .and(self.figure_kind.observation_relation(&other.figure_kind))
+            .and(self.supplement.observation_relation(&other.supplement))
+            .and(self.numbering.observation_relation(&other.numbering))
     }
 }
 impl ObservationEq for crate::entities::elements::curve::CurveElem {

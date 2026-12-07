@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter.md
-//! @prompt-hash 052f03aa
+//! @prompt-hash 2c936f3c
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -93,6 +93,9 @@ pub fn native_counter(
         [Value::Str(key)] => {
             Ok(Value::Counter(Counter { key: CounterKey::Str(key.clone()) }))
         }
+        [Value::Label(label)] => Ok(Value::Counter(Counter {
+            key: CounterKey::Selector(Selector::Label(label.clone())),
+        })),
         [Value::Selector(selector)] => {
             crate::compiler::eval::bindings::validate_element_locatability(
                 selector, value_span,
@@ -741,6 +744,21 @@ mod tests {
     /// Antes deste passo errava com *"requer string, selector ou função de
     /// elemento"*; o vanilla devolve o contador
     /// (`#context counter(footnote).get()` → `(2,)` com duas notas).
+    #[test]
+    fn native_counter_accepts_a_label() {
+        let c = native_counter(
+            &mut EvalContext::new(),
+            &Args::positional(vec![Value::Label(Label("x".into()))]),
+            &null_world(),
+            test_file_id(),
+        )
+        .unwrap();
+        assert!(matches!(
+            c,
+            Value::Counter(Counter { key: CounterKey::Selector(Selector::Label(_)) })
+        ));
+    }
+
     #[test]
     fn p1016_native_counter_aceita_funcao_footnote() {
         use crate::compiler::stdlib::native_footnote;

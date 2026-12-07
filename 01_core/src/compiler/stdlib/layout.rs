@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout.md
-//! @prompt-hash 86e4ba92
+//! @prompt-hash a8059192
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -85,7 +85,7 @@ const LAYOUT_DECLARED: [(&str, &[&str]); 10] = [
     ("repeat", &["gap", "justify"]),
     ("outline", &["title", "depth", "target"]),
     ("quote", &["block", "quotes"]),
-    ("raw", &["tab-size", "align", "theme"]),
+    ("raw", &["tab-size", "align", "theme", "lang"]),
     ("figure.caption", &["position"]),
     ("pagebreak", &["to"]),
     ("linebreak", &["justify"]),
@@ -408,6 +408,19 @@ fn extract_alignment(args: &Args, default: Align2D) -> Align2D {
             | Value::SpotColorant(..) => None,
         })
         .unwrap_or(default)
+}
+
+#[cfg(test)]
+mod raw_lang_declaration_tests {
+    use super::*;
+
+    #[test]
+    fn set_raw_lang_is_declared() {
+        assert_eq!(
+            declare_layout("raw", "lang", &Value::Str("rust".into())),
+            Some(vec![("raw.lang".to_string(), Value::Str("rust".into()))])
+        );
+    }
 }
 
 #[cfg(test)]

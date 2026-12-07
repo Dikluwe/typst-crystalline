@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: 6051f56d
+Hash do Código: e9284126
 
 
 
@@ -752,3 +752,11 @@ Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locata
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla `has("label")` and `fields()` report the label (`crates/typst-library/src/foundations/content/mod.rs:536–543`, `:581–591`) and `func()` is the labelled element's function. Tekt treated the `Content::Label` wrapper as an element named `label`. `content_method_with_fields` now resolves a label wrapper: `has`/`at` of `label` answer from the wrapper, `fields()` is the body's fields plus `label`, other methods delegate to the body. This supersedes the earlier label scope-out only for reflection on labelled values; the wrapper representation is unchanged. `introspection/counter.typ:counter-display-matching-numbering-full` exposed `counter(it.func())` failing with `expected element` for `footnote`: vanilla footnote is a locatable element (`crates/typst-library/src/model/footnote.rs:63`). `content_elem_func` maps `Content::Footnote` to `native_footnote`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla lists a synthesized caption's fields as `position`, `separator`, `body`, `kind`, `supplement`, `numbering`, `counter` (`lab/typst-original/crates/typst-library/src/model/figure.rs:518–597`). The `fields()` candidates of `FigureCaption` (`01_core/src/compiler/eval/bindings/field_access/content_methods.rs:507` at base: position, separator, body) gain the four synthesized names after the known three; an absent value is still omitted, so a constructed caption projects as before.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

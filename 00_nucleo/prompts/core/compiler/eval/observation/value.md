@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/value
-Hash do Código: 0d8f52a1
+Hash do Código: 3cd80e99
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
@@ -114,3 +114,11 @@ observation is Different.
 The `SourceDiagnostic` observation relation also compares the new `keyed` and `keyed_hints` fields, by equality of their keys and typed arguments.
 
 Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). A queried Figure now carries `kind` and `counter` snapshot values that hold the kind function. For an element-function kind such as `raw`, `Func` observation is `Unproven` even against itself (`01_core/src/compiler/eval/observation/value.rs:1768–1812`), a decision the reference-eligibility tests keep; so with the generic field comparison `figure_v16_own_hidden_actual_query_result_preserves_full_reflexivity` failed on the new snapshot. What must hold: `IntrospectedContent` observation compares its content and then its snapshot fields in order; when both contents are a Figure (through labels and styled wrappers) with a resolved kind, the `kind` and `counter` fields, which are projections of that kind, are compared through the `FigureKind` relation (`observation/elements.rs:991–1017`); every other field, and every non-Figure snapshot, keeps the Value comparison. `Func` observation is unchanged. The existing regression test is the RED→GREEN check.
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

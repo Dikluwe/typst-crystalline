@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter/filtered_reads.md
-//! @prompt-hash cf87a520
+//! @prompt-hash 4c06cf1d
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -9,7 +9,8 @@ use super::*;
 /// Resolve `.get()` dentro ou fora de context.
 pub(crate) fn is_filtered_key(key: &CounterKey) -> bool {
     matches!(key, CounterKey::Selector(selector)
-        if crate::compiler::eval::operators::equality::selector_contains_element(selector))
+        if crate::compiler::eval::operators::equality::selector_contains_element(selector)
+            || matches!(selector, Selector::Label(_)))
 }
 
 pub(super) fn state_value(values: &[usize]) -> Value {

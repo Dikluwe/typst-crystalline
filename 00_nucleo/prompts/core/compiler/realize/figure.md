@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: bd9b4112
+Hash do Código: 2b9975d0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -282,3 +282,13 @@ Batch `batch8` (ADR-0133): the figure supplement and placement errors are keyed 
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla displays any recipe result (`crates/typst-library/src/foundations/styles.rs:497–525`). `#show figure: it => 42` displays `42`; the earlier test asserting the crystalline-only `ShowRuleMustReturnContent` rejection is reversed.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Figure, counter and introspection parity (2026-12-07)
+
+Measurement and the full section list are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section). Vanilla synthesizes the fields of a Figure occurrence (`lab/typst-original/crates/typst-library/src/model/figure.rs:345–431`) and materializes its settable fields (`:132–330`). At base this owner prepared kind, placement and supplement only (`01_core/src/compiler/realize/figure.rs:157–245`) and no caller could read `numbering`, `counter`, `gap`, `outlined`, `alt` or `scope`.
+
+What must hold: `synthesized_fields(figure, styles, label)` returns `None` for an unprepared Figure (no resolved kind). Otherwise it returns, in vanilla order, `body`, `alt` (`set figure(alt:)` or none), `placement` (resolved, set, or none), `scope` (`"column"`; Tekt has no figure scope argument), `caption` (none, or a `figure.caption` whose synthesis carries kind, supplement, numbering and counter), `kind`, `supplement` (resolved), `numbering` (style or `"1"`), `gap` (style or `0.65em`), `outlined` (style or true), `counter` (`counter(figure.where(kind: K))`, the key of `introspect::figure_counters::figure_counter_key`) and `label` when given. It runs no language function and changes no layout. Consumers: `eval/rules/apply.rs` (show-rule argument) and `introspect/walk.rs` (query snapshot).
+
+Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.

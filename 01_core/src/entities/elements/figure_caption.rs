@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/figure_caption.md
-//! @prompt-hash c294e669
+//! @prompt-hash 4eccb64a
 //! @layer L1
 //! @updated 2026-09-21
 //!
@@ -39,6 +39,17 @@ pub struct FigureCaptionElem {
     /// explicitamente; o default por idioma não é resolvido nesta fatia.
     pub separator: Option<Content>,
     pub body: Content,
+    pub synthesized: Option<Arc<CaptionSynthesis>>,
+}
+
+/// Fields a Figure synthesizes into its caption.
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub struct CaptionSynthesis {
+    pub figure_kind: crate::entities::elements::figure::FigureKind,
+    pub kind: crate::entities::value::Value,
+    pub supplement: crate::entities::value::Value,
+    pub numbering: crate::entities::value::Value,
+    pub counter: crate::entities::value::Value,
 }
 
 impl Element for FigureCaptionElem {
@@ -50,6 +61,10 @@ impl Element for FigureCaptionElem {
             "separator" => {
                 self.separator.as_ref().map(|body| Value::Content(body.clone()))
             }
+            "kind" => self.synthesized.as_ref().map(|s| s.kind.clone()),
+            "supplement" => self.synthesized.as_ref().map(|s| s.supplement.clone()),
+            "numbering" => self.synthesized.as_ref().map(|s| s.numbering.clone()),
+            "counter" => self.synthesized.as_ref().map(|s| s.counter.clone()),
             "position" => self.position.map(|position| {
                 Value::Align(Align2D {
                     h: None,
@@ -83,6 +98,7 @@ impl Element for FigureCaptionElem {
                 .map(|s| s.map_content(transform))
                 .transpose()?,
             body: self.body.map_content(transform)?,
+            synthesized: self.synthesized.clone(),
         })))
     }
 
@@ -94,6 +110,7 @@ impl Element for FigureCaptionElem {
             position: self.position,
             separator: self.separator.as_ref().map(|s| s.map_text(transform)),
             body: self.body.map_text(transform),
+            synthesized: self.synthesized.clone(),
         }))
     }
 }
@@ -108,6 +125,7 @@ mod tests {
             position: None,
             separator: None,
             body: Content::text("legenda"),
+            synthesized: None,
         };
         assert_eq!(fc.plain_text(), "legenda");
         assert!(!fc.is_empty());
@@ -116,6 +134,7 @@ mod tests {
             position: None,
             separator: None,
             body: Content::Empty,
+            synthesized: None,
         };
         assert!(vazia.is_empty());
     }
@@ -126,6 +145,7 @@ mod tests {
             position: Some(CaptionPosition::Top),
             separator: Some(Content::text("--")),
             body: Content::text("x"),
+            synthesized: None,
         };
         assert_eq!(fc.position, Some(CaptionPosition::Top));
         assert_eq!(fc.separator, Some(Content::text("--")));
@@ -137,6 +157,7 @@ mod tests {
             position: Some(CaptionPosition::Bottom),
             separator: Some(Content::text("ab")),
             body: Content::text("cd"),
+            synthesized: None,
         };
         let mut up = |s: &str| s.to_uppercase();
         match fc.map_text(&mut up) {
@@ -155,6 +176,7 @@ mod tests {
             position: Some(CaptionPosition::Top),
             separator: Some(Content::text("s")),
             body: Content::text("b"),
+            synthesized: None,
         };
         let mut f = |_c: &Content| -> SourceResult<Option<Content>> { Ok(None) };
         match fc.map_content(&mut f).unwrap() {
@@ -176,11 +198,13 @@ mod tests {
             position: Some(CaptionPosition::Top),
             separator: None,
             body: Content::text("x"),
+            synthesized: None,
         };
         let b = FigureCaptionElem {
             position: Some(CaptionPosition::Bottom),
             separator: None,
             body: Content::text("x"),
+            synthesized: None,
         };
         assert_ne!(a, b);
         let hash_of = |v: &FigureCaptionElem| {
@@ -203,6 +227,7 @@ mod caption_shape_tests {
             body: Content::text("C"),
             position: Some(CaptionPosition::Top),
             separator: Some(Content::text("S")),
+            synthesized: None,
         };
         assert_eq!(c.get_field("body"), Some(Value::Content(Content::text("C"))));
         assert_eq!(
@@ -213,5 +238,37 @@ mod caption_shape_tests {
         let unset = FigureCaptionElem { position: None, separator: None, ..c };
         assert!(unset.get_field("position").is_none());
         assert!(unset.get_field("kind").is_none());
+    }
+}
+
+#[cfg(test)]
+mod synthesis_tests {
+    use super::*;
+    use crate::entities::value::Value;
+
+    #[test]
+    fn synthesized_caption_exposes_figure_fields() {
+        let caption = FigureCaptionElem {
+            position: None,
+            separator: None,
+            body: Content::text("C"),
+            synthesized: Some(Arc::new(CaptionSynthesis {
+                figure_kind: crate::entities::elements::figure::FigureKind::Name(
+                    "x".into(),
+                ),
+                kind: Value::Str("x".into()),
+                supplement: Value::Content(Content::text("S")),
+                numbering: Value::Str("1".into()),
+                counter: Value::None,
+            })),
+        };
+        assert_eq!(
+            caption.get_field("supplement"),
+            Some(Value::Content(Content::text("S")))
+        );
+        assert_eq!(caption.get_field("numbering"), Some(Value::Str("1".into())));
+        assert_eq!(caption.get_field("separator"), None);
+        let plain = FigureCaptionElem { synthesized: None, ..caption };
+        assert_eq!(plain.get_field("supplement"), None);
     }
 }
