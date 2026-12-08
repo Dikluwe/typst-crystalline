@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: a860408f
+Hash do Código: 4842ce55
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -194,3 +194,20 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floa
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+Measured: vanilla `crates/typst-syntax/src/lexer.rs:1031-1062` leaves invalid non-decimal digits and out-of-range decimal integers to the AST (`Err(_) => Ok(())`, "Decimal integer errors are handled in the AST"), reports only an empty base literal (`expected a{n} {name} number`) and keeps `invalid {name} number` when a bad suffix also errs; `crates/typst-syntax/src/ast.rs:1455-1481` (`Int::get` returns `IntLiteralError::{PosOverflow, InvalidDigit}`), `crates/typst-eval/src/code.rs:195-204,439-503` and `crates/typst-eval/src/ops.rs:12-16,115-150` raise the errors when the literal is evaluated. Crystalline at the base lexed `9223372036854775808` as a float (`01_core/src/compiler/lexer/code.rs:178-189`) and turned every invalid base literal into a lexer error (`code.rs:231-237`), so `#let _ = () => 0b123` failed with `expected expression` (`foundations/int.typ` `int-bounds-invalid-no-syntax-error`) and `#9223372036854775808`, `#(-9223372036854775808)` compiled. Classification: language (syntax and observable diagnostics).
+
+Keys added to `message_keys!` with their English templates from the pinned vanilla: `ExpectedBinaryNumber`,
+`ExpectedOctalNumber`, `ExpectedHexadecimalNumber` (lexer), `IntegerInvalidBinaryDigits`,
+`IntegerInvalidOctalDigits`, `IntegerInvalidHexadecimalDigits` (`integer contains digits that are not valid
+for a/an {name} number`), `InvalidDigitSingle`, `InvalidDigitPair`, `InvalidDigitList`, `BaseAllowsDigits`,
+`FloatCouldApproximateInteger`, `TryAppendingDotForFloat`, `CannotWriteMinimumInteger`,
+`IntegersInitiallyPositive`, `TwoPow63DoesNotFitI64`, `TryWritingIntMin`. The `a`/`an` article of the
+invalid-digit and empty-literal messages is part of each key, one key per base, so the catalog stays
+translatable. No key lost its producer.
+
+Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

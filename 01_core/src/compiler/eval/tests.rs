@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 869d7eee
+//! @prompt-hash db489004
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -4456,7 +4456,7 @@ mod regressions {
     #[test]
     fn recursao_factorial() {
         let world = MockWorld::new(
-            "#let fact = (n) => if n <= 1 { 1 } else { n * fact(n - 1) }\n\
+            "#let fact(n) = if n <= 1 { 1 } else { n * fact(n - 1) }\n\
              #let r = fact(5)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
@@ -4467,7 +4467,7 @@ mod regressions {
     #[test]
     fn recursao_fibonacci() {
         let world = MockWorld::new(
-            "#let fib = (n) => if n <= 1 { n } else { fib(n - 1) + fib(n - 2) }\n\
+            "#let fib(n) = if n <= 1 { n } else { fib(n - 1) + fib(n - 2) }\n\
              #let r = fib(7)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
@@ -4482,7 +4482,7 @@ mod regressions {
         // Usa limite reduzido (50) para evitar stack overflow real do Rust em debug mode.
         // O mecanismo funciona identicamente a qualquer profundidade — 50 é suficiente para verificar.
         let world = MockWorld::new(
-            "#let inf = (n) => inf(n + 1)\n\
+            "#let inf(n) = inf(n + 1)\n\
              #let r = inf(0)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
@@ -6082,7 +6082,7 @@ mod regressions {
         // Recursão infinita com profundidade limite reduzida para teste (50)
         // Nota: A profundidade padrão em produção é 250 para suportar recursão legítima
         let world = MockWorld::new(
-            "#let f = (x) => f(x + 1)\n\
+            "#let f(x) = f(x + 1)\n\
              #let _ = f(0)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
@@ -6104,7 +6104,7 @@ mod regressions {
     fn recursao_moderada_passa() {
         // Recursão de 10 níveis — deve passar (limite é 250)
         let world = MockWorld::new(
-            "#let countdown = (n) => if n == 0 { 0 } else { countdown(n - 1) }\n\
+            "#let countdown(n) = if n == 0 { 0 } else { countdown(n - 1) }\n\
              #let resultado = countdown(10)",
         );
         let src = World::source(&world, World::main(&world)).unwrap();
@@ -11648,19 +11648,14 @@ mod regressions {
     }
 
     #[test]
-    fn p846_call_trace_arrow_closure_com_let_usa_nome_do_binding() {
-        // #57 — DIVERGÊNCIA documentada: `#let f = () => ...; #f()` — o
-        // vanilla mostra `while calling function` (closure sem nome); o
-        // cristalino nomeia a closure com o binding do `let` (extensão
-        // deliberada pré-existente, `bindings.rs` eval_let `set_name`),
-        // logo mostra `while calling \`f\``. Não introduzido por este passo.
+    fn p846_call_trace_arrow_closure_com_let_fica_sem_nome() {
         use crate::entities::source_result::Tracepoint;
         let world = MockWorld::new("#let f = () => { 1 + \"a\" }\n#f()\n");
         let src = world.source(world.main()).unwrap();
         let diags = eval_for_test(&world, &src).unwrap_err();
         let trace = &diags[0].trace;
         assert_eq!(trace.len(), 1, "{trace:?}");
-        assert_eq!(trace[0].v, Tracepoint::Call(Some("f".into())));
+        assert_eq!(trace[0].v, Tracepoint::Call(None));
         assert_eq!(src.span_to_line_col(trace[0].span), Some((2, 1)));
     }
 
@@ -21427,7 +21422,7 @@ mod regressions {
         let err = eval_for_test(&world, &world.source).unwrap_err();
         let found = err
             .iter()
-            .any(|d| d.described().contains("InvalidBaseNumber(hexadecimal, 0xZZ)"));
+            .any(|d| d.described().contains("IntegerInvalidHexadecimalDigits"));
         assert!(found, "erro de hex ausente: {err:?}");
     }
 
@@ -23507,11 +23502,14 @@ mod regressions {
 
     #[test]
     fn p744_repr_closure() {
-        let m =
-            p729_eval("#let f = (x) => x + 1\n#let a = repr(f)\n#let b = repr((x) => x)")
-                .unwrap();
+        let m = p729_eval(
+            "#let f = (x) => x + 1\n#let a = repr(f)\n#let b = repr((x) => x)\n#let g(x) = x\n#let c = repr(g)\n#let d = repr(g.with(1))",
+        )
+        .unwrap();
         assert_eq!(m.scope().get("a"), Some(&Value::Str("(..) => ..".into())));
         assert_eq!(m.scope().get("b"), Some(&Value::Str("(..) => ..".into())));
+        assert_eq!(m.scope().get("c"), Some(&Value::Str("g".into())));
+        assert_eq!(m.scope().get("d"), Some(&Value::Str("(..) => ..".into())));
     }
 
     // ── Passo 737 — counter/state como valores-tipo ────────────────────────

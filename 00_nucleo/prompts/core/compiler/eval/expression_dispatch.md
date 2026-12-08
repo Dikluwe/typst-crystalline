@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: 8f603b1d
+Hash do Código: fffffdea
 
 
 
@@ -696,3 +696,25 @@ Provenance: base commit `9e1942291` plus the uncommitted script-evaluation packa
 **Decided behavior.** `EvalContext::rule_statement` marks the next `eval_expr` call as a direct statement. `eval_expr` takes the flag on entry, so nested evaluations always see it cleared, and rejects a `SetRule` or `ShowRule` reached without it with `SetOnlyDirectlyInBlocks` or `ShowOnlyDirectlyInBlocks` at the rule span. The code-block statement loop sets the flag before each statement. RED-first test: `script_evaluation_rules_only_directly_in_blocks`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+Measured: vanilla `crates/typst-syntax/src/lexer.rs:1031-1062` leaves invalid non-decimal digits and out-of-range decimal integers to the AST (`Err(_) => Ok(())`, "Decimal integer errors are handled in the AST"), reports only an empty base literal (`expected a{n} {name} number`) and keeps `invalid {name} number` when a bad suffix also errs; `crates/typst-syntax/src/ast.rs:1455-1481` (`Int::get` returns `IntLiteralError::{PosOverflow, InvalidDigit}`), `crates/typst-eval/src/code.rs:195-204,439-503` and `crates/typst-eval/src/ops.rs:12-16,115-150` raise the errors when the literal is evaluated. Crystalline at the base lexed `9223372036854775808` as a float (`01_core/src/compiler/lexer/code.rs:178-189`) and turned every invalid base literal into a lexer error (`code.rs:231-237`), so `#let _ = () => 0b123` failed with `expected expression` (`foundations/int.typ` `int-bounds-invalid-no-syntax-error`) and `#9223372036854775808`, `#(-9223372036854775808)` compiled. Classification: language (syntax and observable diagnostics).
+
+What must hold: evaluating an Int literal parses its text in its base. An overflow errs `IntegerTooLarge`
+with hint `ValueDoesNotFitI64` and, for decimal literals, `FloatCouldApproximateInteger` and
+`TryAppendingDotForFloat(text)`. Invalid digits err `IntegerInvalidBinaryDigits`, `IntegerInvalidOctalDigits`
+or `IntegerInvalidHexadecimalDigits` with a digit hint (`InvalidDigitSingle`, `InvalidDigitPair` or
+`InvalidDigitList`) and `BaseAllowsDigits(name, digits)`. The vanilla digit hint carries its own sub-span;
+crystalline hints have no span, so it is reported on the literal's span (known mechanical divergence).
+When the operand of a unary minus is an overflowing Int literal and its evaluation fails, the error is
+replaced at the unary span: `CannotWriteMinimumInteger` with hints `IntegersInitiallyPositive`,
+`TwoPow63DoesNotFitI64` and `TryWritingIntMin` when the literal is 2^63, otherwise `IntegerTooSmall` with
+the overflow hints. Literals inside a closure body that is never called do not err. Tests:
+`int_literal_errors_happen_at_evaluation`, `negated_int_literal_overflow_names_the_minimum` (RED at the base,
+GREEN after). Measured after: the eleven `foundations/int.typ` sections touching these literals report the
+vanilla message, and `int-bounds-invalid-no-syntax-error` compiles with the vanilla render.
+
+Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

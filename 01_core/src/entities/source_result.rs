@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash c11b0c6f
+//! @prompt-hash eb645feb
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -669,6 +669,22 @@ message_keys! {
     InvalidFloatingPointNumber,
     NumberCannotHaveSuffix,
     InvalidBaseNumber,
+    ExpectedBinaryNumber,
+    ExpectedOctalNumber,
+    ExpectedHexadecimalNumber,
+    IntegerInvalidBinaryDigits,
+    IntegerInvalidOctalDigits,
+    IntegerInvalidHexadecimalDigits,
+    InvalidDigitSingle,
+    InvalidDigitPair,
+    InvalidDigitList,
+    BaseAllowsDigits,
+    FloatCouldApproximateInteger,
+    TryAppendingDotForFloat,
+    CannotWriteMinimumInteger,
+    IntegersInitiallyPositive,
+    TwoPow63DoesNotFitI64,
+    TryWritingIntMin,
     TryUsingDecimalNumber,
     ExpectedThing,
     UnexpectedToken,

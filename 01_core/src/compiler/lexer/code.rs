@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lexer/code.md
-//! @prompt-hash be947592
+//! @prompt-hash 021836b8
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -175,19 +175,6 @@ impl Lexer<'_> {
         let number = self.s.from(start);
         let suffix = self.s.eat_while(|c: char| c.is_ascii_alphanumeric() || c == '%');
 
-        // Parse large integer literals as floats
-        if base == 10 && !is_float {
-            if let Err(e) = i64::from_str_radix(number, base) {
-                if matches!(
-                    e.kind(),
-                    IntErrorKind::PosOverflow | IntErrorKind::NegOverflow
-                ) && number.parse::<f64>().is_ok()
-                {
-                    is_float = true;
-                }
-            }
-        }
-
         let mut suffix_result = match suffix {
             "" => Ok(None),
             "pt" | "mm" | "cm" | "in" | "deg" | "rad" | "em" | "fr" | "%" => Ok(Some(())),
@@ -228,13 +215,21 @@ impl Lexer<'_> {
                         vec![MessageArg::Type(name.to_string())],
                     ))
                 }
-                Err(_) => Err(Message::new(
+                Err(e) if *e.kind() == IntErrorKind::Empty => {
+                    Err(Message::plain(match base {
+                        2 => MessageKey::ExpectedBinaryNumber,
+                        8 => MessageKey::ExpectedOctalNumber,
+                        _ => MessageKey::ExpectedHexadecimalNumber,
+                    }))
+                }
+                Err(_) if suffix_result.is_err() => Err(Message::new(
                     MessageKey::InvalidBaseNumber,
                     vec![
                         MessageArg::Type(name.to_string()),
                         MessageArg::Text(number.to_string()),
                     ],
                 )),
+                Err(_) => Ok(()),
             }
         };
 
@@ -282,4 +277,64 @@ impl Lexer<'_> {
 mod smoke {
     #[test]
     fn module_compila_e_carrega() {}
+}
+
+#[cfg(test)]
+mod int_literal_parity_tests {
+    use crate::compiler::lexer::Lexer;
+    use crate::entities::source_result::MessageKey;
+    use crate::entities::syntax_kind::SyntaxKind;
+    use crate::entities::syntax_mode::SyntaxMode;
+
+    fn first(text: &str) -> (SyntaxKind, Vec<MessageKey>) {
+        let mut lexer = Lexer::new(text, SyntaxMode::Code);
+        let (kind, node) = lexer.next();
+        let keys = node
+            .errors()
+            .into_iter()
+            .flat_map(|e| {
+                let mut keys = vec![e.message.key];
+                keys.extend(e.hints.iter().map(|h| h.key));
+                keys
+            })
+            .collect();
+        (kind, keys)
+    }
+
+    #[test]
+    fn out_of_range_and_invalid_digit_literals_lex_as_int() {
+        for text in
+            ["9223372036854775808", "18446744073709551615", "0b123", "0o789", "0x123z4"]
+        {
+            assert_eq!(first(text), (SyntaxKind::Int, vec![]), "{text}");
+        }
+        assert_eq!(first("9223372036854775808.").0, SyntaxKind::Float);
+    }
+
+    #[test]
+    fn empty_base_literal_expects_digits() {
+        assert_eq!(
+            first("0x"),
+            (SyntaxKind::Error, vec![MessageKey::ExpectedHexadecimalNumber])
+        );
+        assert_eq!(
+            first("0o"),
+            (SyntaxKind::Error, vec![MessageKey::ExpectedOctalNumber])
+        );
+        assert_eq!(
+            first("0b"),
+            (SyntaxKind::Error, vec![MessageKey::ExpectedBinaryNumber])
+        );
+    }
+
+    #[test]
+    fn invalid_base_literal_with_bad_suffix_keeps_number_error() {
+        assert_eq!(
+            first("0b12u"),
+            (
+                SyntaxKind::Error,
+                vec![MessageKey::InvalidBaseNumber, MessageKey::InvalidNumberSuffix]
+            )
+        );
+    }
 }

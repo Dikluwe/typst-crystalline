@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: a4e30765
+Hash do Código: 9212719c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -192,3 +192,13 @@ log holds at least one read. It is read-only, does not alter recording,
 replay, validation or filtered-counter selection, and does not expose the log.
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of context re-execution without a pipeline phase change.
+
+## Measure and position parity (2026-12-07)
+
+**Measured.** Context block ids are fresh on each re-execution (`01_core/src/compiler/eval/expression_dispatch.rs:813`), so a measured block cannot be located by id. Vanilla resolves the location of measured content by key, taking the candidate closest after the base (`lab/typst-original/crates/typst-library/src/introspection/introspector.rs:414-421`).
+
+**Decided behavior.** `ContextReadRequest::ContextBlockLocation` records the location read of a measured context block and is replayed like any other read. `context_block_location` (`01_core/src/compiler/eval/context_reads.rs:130-155`) matches laid-out context blocks by the same closure (same function, or the same closure body span and equal captures) and returns the one with the smallest document-order distance after the base location, or `none`. It is not a non-convergence diagnostic source.
+
+Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.

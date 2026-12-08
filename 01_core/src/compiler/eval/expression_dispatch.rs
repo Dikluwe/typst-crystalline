@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash 64197a15
+//! @prompt-hash efe86d9c
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -147,7 +147,12 @@ fn eval_expr_inner(
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
     match expr {
-        Expr::Int(node) => Ok(Value::Int(node.get())),
+        Expr::Int(node) => {
+            let text = node.to_untyped().text_str();
+            int_literal(text).map(Value::Int).map_err(|error| {
+                vec![int_literal_error(node.to_untyped().span(), text, error)]
+            })
+        }
         Expr::Float(node) => Ok(Value::Float(node.get())),
         Expr::Str(node) => Ok(Value::Str(EcoString::from(node.get()?))),
         Expr::Bool(node) => Ok(Value::Bool(node.get())),
@@ -526,7 +531,8 @@ fn eval_expr_inner(
         }
 
         Expr::Unary(unary) => {
-            let operand = eval_expr(unary.expr(), scopes, ctx, engine)?;
+            let operand = eval_expr(unary.expr(), scopes, ctx, engine)
+                .map_err(|errors| negated_int_literal_error(unary, errors))?;
             operators::eval_unary_op(unary.op(), operand)
                 .map_err(|msg| message_diags(unary.span(), msg))
         }
@@ -873,6 +879,160 @@ fn eval_expr_inner(
             bindings::eval_destruct_assignment(node, scopes, ctx, engine)
         }
     }
+}
+
+#[derive(Debug, PartialEq)]
+enum IntLiteralError<'a> {
+    PosOverflow { decimal: bool, max_plus_one: bool },
+    InvalidDigit(u32, &'a str),
+}
+
+fn int_literal(text: &str) -> Result<i64, IntLiteralError<'_>> {
+    let (base, digits) = if let Some(rest) = text.strip_prefix("0x") {
+        (16, rest)
+    } else if let Some(rest) = text.strip_prefix("0o") {
+        (8, rest)
+    } else if let Some(rest) = text.strip_prefix("0b") {
+        (2, rest)
+    } else {
+        (10, text)
+    };
+    i64::from_str_radix(digits, base).map_err(|error| {
+        if *error.kind() == std::num::IntErrorKind::InvalidDigit {
+            IntLiteralError::InvalidDigit(if base == 10 { 16 } else { base }, digits)
+        } else {
+            IntLiteralError::PosOverflow {
+                decimal: base == 10,
+                max_plus_one: u64::from_str_radix(digits, base)
+                    == Ok(i64::MAX as u64 + 1),
+            }
+        }
+    })
+}
+
+fn int_literal_error(
+    span: Span,
+    text: &str,
+    error: IntLiteralError<'_>,
+) -> SourceDiagnostic {
+    use crate::entities::source_result::{Message, MessageArg, MessageKey};
+    match error {
+        IntLiteralError::PosOverflow { decimal, .. } => {
+            let diagnostic = SourceDiagnostic::error(
+                span,
+                Message::plain(MessageKey::IntegerTooLarge),
+            )
+            .with_hint(Message::plain(MessageKey::ValueDoesNotFitI64));
+            if decimal {
+                float_hints(diagnostic, text)
+            } else {
+                diagnostic
+            }
+        }
+        IntLiteralError::InvalidDigit(base, digits) => {
+            let ranges: &[std::ops::RangeInclusive<char>] = match base {
+                2 => &['2'..='9'],
+                8 => &['8'..='9'],
+                _ => &['g'..='z', 'G'..='Z'],
+            };
+            let bad: Vec<String> = ranges
+                .iter()
+                .flat_map(|range| range.clone().filter(|c| digits.contains(*c)))
+                .map(String::from)
+                .collect();
+            let digit_hint = match bad.as_slice() {
+                [digit] => Message::new(
+                    MessageKey::InvalidDigitSingle,
+                    vec![MessageArg::Text(digit.clone())],
+                ),
+                [first, last] => Message::new(
+                    MessageKey::InvalidDigitPair,
+                    vec![MessageArg::Text(first.clone()), MessageArg::Text(last.clone())],
+                ),
+                [digits @ .., last] => Message::new(
+                    MessageKey::InvalidDigitList,
+                    vec![
+                        MessageArg::Text(
+                            digits.iter().map(|digit| format!("`{digit}`, ")).collect(),
+                        ),
+                        MessageArg::Text(last.clone()),
+                    ],
+                ),
+                [] => Message::new(
+                    MessageKey::InvalidDigitList,
+                    vec![
+                        MessageArg::Text(String::new()),
+                        MessageArg::Text(String::new()),
+                    ],
+                ),
+            };
+            let (key, name, allowed) = match base {
+                2 => (MessageKey::IntegerInvalidBinaryDigits, "binary", "0-1"),
+                8 => (MessageKey::IntegerInvalidOctalDigits, "octal", "0-7"),
+                _ => (
+                    MessageKey::IntegerInvalidHexadecimalDigits,
+                    "hexadecimal",
+                    "0-9, a-f, A-F",
+                ),
+            };
+            SourceDiagnostic::error(span, Message::plain(key))
+                .with_hint(digit_hint)
+                .with_hint(Message::new(
+                    MessageKey::BaseAllowsDigits,
+                    vec![
+                        MessageArg::Type(name.to_string()),
+                        MessageArg::Text(allowed.to_string()),
+                    ],
+                ))
+        }
+    }
+}
+
+fn float_hints(diagnostic: SourceDiagnostic, text: &str) -> SourceDiagnostic {
+    use crate::entities::source_result::{Message, MessageArg, MessageKey};
+    diagnostic
+        .with_hint(Message::plain(MessageKey::FloatCouldApproximateInteger))
+        .with_hint(Message::new(
+            MessageKey::TryAppendingDotForFloat,
+            vec![MessageArg::Text(text.to_string())],
+        ))
+}
+
+fn negated_int_literal_error(
+    unary: crate::entities::ast::expr::Unary<'_>,
+    errors: Vec<SourceDiagnostic>,
+) -> Vec<SourceDiagnostic> {
+    use crate::entities::source_result::{Message, MessageKey};
+    let Expr::Int(node) = unary.expr() else { return errors };
+    if unary.op() != crate::entities::ast::expr::UnOp::Neg {
+        return errors;
+    }
+    let text = node.to_untyped().text_str();
+    let Err(IntLiteralError::PosOverflow { decimal, max_plus_one }) = int_literal(text)
+    else {
+        return errors;
+    };
+    let diagnostic = if max_plus_one {
+        SourceDiagnostic::error(
+            unary.span(),
+            Message::plain(MessageKey::CannotWriteMinimumInteger),
+        )
+        .with_hint(Message::plain(MessageKey::IntegersInitiallyPositive))
+        .with_hint(Message::plain(MessageKey::TwoPow63DoesNotFitI64))
+        .with_hint(Message::plain(MessageKey::TryWritingIntMin))
+    } else {
+        let diagnostic = SourceDiagnostic::error(
+            unary.span(),
+            Message::plain(MessageKey::IntegerTooSmall),
+        )
+        .with_hint(Message::plain(MessageKey::ValueDoesNotFitI64));
+        if decimal {
+            float_hints(diagnostic, text)
+        } else {
+            diagnostic
+        }
+    };
+    vec![diagnostic]
 }
 
 /// Inspect discarded static content for update nodes without evaluating callbacks.
@@ -1464,5 +1624,72 @@ mod value_cast_parity_tests {
         evaluate("{ if true { set text(red) }; [b] }");
         evaluate("{ show heading: it => it; 1 }");
         evaluate("[#set text(red); a]");
+    }
+
+    fn rejects_with_hints(expression: &str) -> (String, Vec<String>) {
+        let errors =
+            crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+                .0
+                .expect_err(expression);
+        (errors[0].described(), errors[0].described_hints())
+    }
+
+    #[test]
+    fn int_literal_errors_happen_at_evaluation() {
+        evaluate("{ let _ = () => 9223372036854775808; let _ = () => 0b123; 1 }");
+        assert_eq!(
+            rejects_with_hints("9223372036854775808"),
+            (
+                "IntegerTooLarge".to_string(),
+                vec![
+                    "ValueDoesNotFitI64".to_string(),
+                    "FloatCouldApproximateInteger".to_string(),
+                    "TryAppendingDotForFloat(9223372036854775808)".to_string(),
+                ]
+            )
+        );
+        assert_eq!(
+            rejects_with_hints("0x8000000000000000"),
+            ("IntegerTooLarge".to_string(), vec!["ValueDoesNotFitI64".to_string()])
+        );
+        assert_eq!(
+            rejects_with_hints("0o1078970"),
+            (
+                "IntegerInvalidOctalDigits".to_string(),
+                vec![
+                    "InvalidDigitPair(8, 9)".to_string(),
+                    "BaseAllowsDigits(octal, 0-7)".to_string(),
+                ]
+            )
+        );
+        assert_eq!(
+            rejects_with_hints("0b0123456789").1[0],
+            "InvalidDigitList(`2`, `3`, `4`, `5`, `6`, `7`, `8`, , 9)"
+        );
+        assert_eq!(rejects_with_hints("0x123z4").1[0], "InvalidDigitSingle(z)");
+    }
+
+    #[test]
+    fn negated_int_literal_overflow_names_the_minimum() {
+        assert_eq!(
+            rejects_with_hints("-9223372036854775808").0,
+            "CannotWriteMinimumInteger"
+        );
+        assert_eq!(
+            rejects_with_hints("-0x8000000000000000").0,
+            "CannotWriteMinimumInteger"
+        );
+        assert_eq!(
+            rejects_with_hints("-9223372036854775809"),
+            (
+                "IntegerTooSmall".to_string(),
+                vec![
+                    "ValueDoesNotFitI64".to_string(),
+                    "FloatCouldApproximateInteger".to_string(),
+                    "TryAppendingDotForFloat(9223372036854775809)".to_string(),
+                ]
+            )
+        );
+        assert_eq!(evaluate("-9223372036854775807"), Value::Int(-i64::MAX));
     }
 }

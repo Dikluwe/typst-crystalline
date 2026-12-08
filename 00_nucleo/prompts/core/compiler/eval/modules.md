@@ -1,5 +1,5 @@
 # L0 — compiler/eval/modules
-Hash do Código: a8e0579a
+Hash do Código: 159e4b5a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -397,3 +397,17 @@ Imports and includes report `CyclicImport`, `CannotImportFromUserFunctions`, `Ex
 The tests assert the keys of the syntax errors (for example `ExpectedThing(expression)`, `DuplicateArgument(x)`, `InvalidBaseNumber(hexadecimal, 0xZZ)`) in place of the former text or `External(...)` wrappers. The errors of the `World` path and package methods arrive as keyed `Message`s and become the diagnostic's message unchanged (`message_diags`), instead of `External` text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: An invalid package specification in an import reports the keyed message of `PackageSpecError` (`PackageSpecMissingAt`, `PackageSpecInvalidNamespace`, and the other `PackageSpec*` and `PackageVersion*` keys) instead of its text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+The import-syntax test `import_syntax_rejects_malformed_alias_items_and_wildcards_without_panic` uses the empty
+hexadecimal literal `0x` instead of `0xzz` as its second lexer error beside the invalid Unicode escape: invalid
+digits are evaluation errors since `00_nucleo/prompts/core/compiler/lexer/code.md` §"Miscellaneous evaluation
+parity (2026-12-07)" (vanilla `crates/typst-syntax/src/lexer.rs:1044-1055`), while an empty base literal remains
+a syntax error. The test still proves that a module with several syntax errors reports all of them with the
+import trace and no panic.
+
+Provenance: base commit `4d59d1f26` (clean tree) plus the uncommitted working tree of this package (2026-12-07,
+files listed by `git diff HEAD --stat`).
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

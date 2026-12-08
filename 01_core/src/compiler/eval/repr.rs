@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr.md
-//! @prompt-hash d5834061
+//! @prompt-hash ba64feec
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -293,7 +293,9 @@ mod tests {
             captured: std::sync::Arc::new(Scope::new()),
             capturer: Capturer::Function,
         });
-        assert_eq!(repr_value(&Value::Func(f)), "(..) => ..");
+        assert_eq!(repr_value(&Value::Func(f.clone())), "f");
+        let with = f.with(crate::entities::args::Args::positional(vec![]));
+        assert_eq!(repr_value(&Value::Func(with)), "(..) => ..");
     }
 
     #[test]

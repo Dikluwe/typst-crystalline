@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 2781664f
+Hash do Código: 0a0468cf
 
 
 **Layer:** L1
@@ -582,3 +582,13 @@ The tests assert the keys of the syntax errors (for example `ExpectedThing(expre
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Tekt's `show_return_error` (`ShowRuleMustReturnContent`) had no vanilla counterpart: vanilla displays any recipe result (`crates/typst-library/src/foundations/styles.rs:497–525`, `foundations/value.rs:191–207`); `layout/table.typ:table-cell-set` failed only in Tekt with `found array`. `show_result(value)` replaces it: a string becomes text, any other value is displayed through `markup_stream::value_to_display_content` (none displays nothing). The catalog key `ShowRuleMustReturnContent` lost its last producer and is removed. The earlier statement that `show_return_error` is `ShowRuleMustReturnContent` is superseded.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Measure and position parity (2026-12-07)
+
+**Measured.** `page(..)` must declare its arguments for get rules inside its body as vanilla does (`lab/typst-original/crates/typst-library/src/layout/page.rs:510-529`), and the stdlib page constructor had no access to the set-rule schema.
+
+**Decided behavior.** `set_declarations(element, args)` (`01_core/src/compiler/eval/rules.rs:64-69`) exposes, crate-internally, the same declarations a `set` rule of that element records, including the language shorthands.
+
+Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.

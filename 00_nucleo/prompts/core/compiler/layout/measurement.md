@@ -1,5 +1,5 @@
 # L0 — measurement
-Hash do Código: f2f775c0
+Hash do Código: 7204e59a
 
 
 
@@ -398,3 +398,13 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Measure and position parity (2026-12-07)
+
+**Measured.** Vanilla measures the frame size, so horizontal spacing counts toward the width: `measure(h(42pt)).width` is `42pt` and `measure[a#h(42pt)]` is the text plus `42pt` (pinned binary). Tekt returned only the ink extent, `0pt` for spacing.
+
+**Decided behavior.** For content that is not an outlined shape, `measure_content_in_area` returns the larger of the ink extent and the finite flow width of the measured sub-frame (`01_core/src/compiler/layout/measurement.rs:877-889`). Text-edge overrides inside the measured content (`text(top-edge: "bounds")` in `measure-baseline-math` and `issue-5180-measure-inline-math-bounds`) are still read from the outer style and remain open.
+
+Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.

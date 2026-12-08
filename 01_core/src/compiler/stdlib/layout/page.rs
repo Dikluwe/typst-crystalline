@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/page.md
-//! @prompt-hash 169c00f8
+//! @prompt-hash 563bc47f
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -222,6 +222,12 @@ pub fn native_page(
         Value::Content(content) => content.clone(),
         Value::Str(text) => Content::text(text),
         other => return Err(found_diags(args.span, &["content"], other)),
+    };
+    let declared = crate::compiler::eval::rules::set_declarations("page", args);
+    let body = if declared.is_empty() {
+        body
+    } else {
+        Content::styled(body, crate::entities::style::Styles::new().declare(declared))
     };
 
     let named_paper = match args.named.get("paper") {
@@ -594,5 +600,20 @@ mod value_cast_parity_tests {
     #[test]
     fn page_margin_dictionary_accepts_auto() {
         holds("type(page(margin: (top: 10pt, rest: auto))[x]) == content");
+    }
+
+    #[test]
+    fn page_body_carries_the_declared_page_arguments() {
+        use crate::entities::content::Content;
+        let Value::Content(Content::PageRun(page)) = evaluate("page(margin: 10pt)[x]")
+        else {
+            panic!("page did not build a page run");
+        };
+        let Content::Styled(styled) = &page.body else {
+            panic!("page body is not styled: {:?}", page.body);
+        };
+        let declared = &styled.styles.delta().declared;
+        assert!(declared.iter().any(|(key, value)| key == "page.margin"
+            && *value == Value::Length(crate::entities::layout_types::Length::pt(10.0))));
     }
 }

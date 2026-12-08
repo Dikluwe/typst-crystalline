@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/contextual_calls
-Hash do Código: 17e24e77
+Hash do Código: a8f73b40
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -83,3 +83,13 @@ Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, 
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Measure and position parity (2026-12-07)
+
+**Measured.** Vanilla `measure` lays the content out with a measurement locator linked to the current location (`lab/typst-original/crates/typst-library/src/layout/measure.rs:89-103`), so `context` blocks inside the measured content are realized and their output contributes to the size; the locator picks the matching element closest after the base location (`lab/typst-original/crates/typst-library/src/introspection/introspector.rs:414-421`). Tekt measured an unresolved context block as empty, so `measure(context c.display())` returned zero width.
+
+**Decided behavior.** Before measuring, `resolve_measured_contexts` (`01_core/src/compiler/eval/call_dispatch/contextual_calls.rs:196-253`) evaluates each context block in the measured body with its own style chain, at the location of the nearest matching laid-out block (a recorded `ContextBlockLocation` read), and substitutes its result; nested blocks are resolved the same way up to 64 levels. `measure-counter-width` now reports the vanilla widths. `measure-counter` and `measure-counter-multiple-times` still fail: the stabilization session does not re-execute the outer producer, and selecting it breaks producers that reuse a context block (`03_infra/src/pipeline/context_stabilization.rs:872-875`); that needs a session selection change and is left open.
+
+Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.

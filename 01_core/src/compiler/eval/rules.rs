@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 2b9fefe9
+//! @prompt-hash d2e785ab
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -60,6 +60,13 @@ pub(crate) fn check_declaration(
     args: &crate::entities::args::Args,
 ) -> crate::entities::source_result::SourceResult<()> {
     set::schema::check(element, args)
+}
+
+pub(crate) fn set_declarations(
+    element: &'static str,
+    args: &crate::entities::args::Args,
+) -> Vec<(ecow::EcoString, Value)> {
+    set::schema::declarations(element, args)
 }
 mod show;
 

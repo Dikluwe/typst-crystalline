@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/binding.md
-//! @prompt-hash 019f0a12
+//! @prompt-hash 3a8e878f
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -37,7 +37,7 @@ pub(in crate::compiler::eval) fn eval_let(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Value> {
-    let mut value = match binding.init() {
+    let value = match binding.init() {
         Some(init) => eval_expr(init, scopes, ctx, engine)?,
         None => Value::None,
     };
@@ -47,17 +47,6 @@ pub(in crate::compiler::eval) fn eval_let(
 
     match binding.kind() {
         LetBindingKind::Normal(pattern) => {
-            // P715 — nomeação pós-hoc só faz sentido para o caso simples (um
-            // único ident): permite recursão em `#let f = (n) => ...`. Padrões
-            // de desestruturação não têm um único "nome" candidato — o
-            // vanilla também não faz esta nomeação em `destructure()`
-            // (`typst-eval/binding.rs:45-57`), é uma extensão só do caso
-            // simples, preservada tal como estava.
-            if let Pattern::Normal(Expr::Ident(ident)) = pattern {
-                if let Value::Func(ref mut func) = value {
-                    func.set_name(ident.as_str().to_string());
-                }
-            }
             destructure_let(pattern, value, scopes, ctx, engine)?;
         }
         LetBindingKind::Closure(ident) => {
@@ -480,5 +469,12 @@ mod script_evaluation_parity_tests {
         holds(
             r#"{ let out = (); for n in (1, 2) { let (a, b) = if n == 1 { (1, 2) } else { continue }; out.push(a + b) }; out == (3,) }"#,
         );
+    }
+
+    #[test]
+    fn let_does_not_name_an_unnamed_closure() {
+        holds(r#"{ let f = 10; let f = () => f; type(f()) == int }"#);
+        holds(r#"{ let f = (x) => x; repr(f) == "(..) => .." }"#);
+        holds(r#"{ let f(x) = x; let g = f; repr(g) == "f" }"#);
     }
 }

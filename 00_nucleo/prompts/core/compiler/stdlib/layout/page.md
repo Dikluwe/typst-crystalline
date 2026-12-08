@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/page — page e geometria
-Hash do Código: 57240aa4
+Hash do Código: fe0adc7d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/page.rs`
@@ -32,3 +32,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** An `auto` side in the margin dictionary is the automatic margin.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Measure and position parity (2026-12-07)
+
+**Measured.** `layout/page.typ:issue-3671-get-from-page-call` failed only in Tekt: `page(margin: 10pt, context page.margin)` read the outer value because `native_page` built the page run without the set-rule declarations that get rules read. Vanilla `PageElem::construct` styles the whole body with the arguments it sets (`lab/typst-original/crates/typst-library/src/layout/page.rs:510-529`), so a get rule inside the body sees them.
+
+**Decided behavior.** When `page(..)` is called with arguments, its body is wrapped in a styled node that declares those arguments under the `page.*` keys produced by the set-rule schema (`01_core/src/compiler/stdlib/layout/page.rs:226-231`). Layout and page geometry are unchanged; only get rules observe the declarations.
+
+Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.

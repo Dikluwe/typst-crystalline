@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/context_reads.md
-//! @prompt-hash d60f66a5
+//! @prompt-hash ec8a232e
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -88,6 +88,9 @@ pub(crate) enum ContextReadRequest {
         location: crate::entities::location::Location,
     },
     OutlineEntryIndented(Box<OutlineEntryIndentedRead>),
+    ContextBlockLocation {
+        block: Arc<crate::entities::elements::context_block::ContextBlockElem>,
+    },
 }
 
 /// Actual ordered inputs consumed by heading-outline synthesis, including absence.
@@ -122,6 +125,54 @@ pub(super) fn outline_inputs(
         .map(|width| width.map_or(Value::None, Value::Float))
         .collect();
     Value::Array(vec![Value::Array(headings), Value::Array(widths)])
+}
+
+pub(super) fn context_block_location(
+    introspector: &crate::entities::introspector::TagIntrospector,
+    block: &crate::entities::elements::context_block::ContextBlockElem,
+    base: Option<crate::entities::location::Location>,
+) -> Value {
+    let base = base.map_or(0, |base| introspector.counters.order_key(base));
+    introspector
+        .kind_index
+        .get(&crate::entities::element_kind::ElementKind::ContextBlock)
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(|location| {
+            introspector.elements.get(location).is_some_and(|entry| {
+                matches!(
+                    entry.content(),
+                    Content::ContextBlock(other)
+                        if same_context_closure(&other.closure, &block.closure)
+                )
+            })
+        })
+        .min_by_key(|location| {
+            introspector.counters.order_key(*location).wrapping_sub(base)
+        })
+        .map_or(Value::None, Value::Location)
+}
+
+fn same_context_closure(
+    left: &crate::entities::func::Func,
+    right: &crate::entities::func::Func,
+) -> bool {
+    use crate::entities::func::FuncRepr;
+    if left == right {
+        return true;
+    }
+    let (FuncRepr::Closure(left), FuncRepr::Closure(right)) = (left.repr(), right.repr())
+    else {
+        return false;
+    };
+    left.body.span() == right.body.span()
+        && left.captured.len() == right.captured.len()
+        && left.captured.iter().zip(right.captured.iter()).all(
+            |((left_name, left_value), (right_name, right_value))| {
+                left_name == right_name && left_value.value() == right_value.value()
+            },
+        )
 }
 
 #[derive(Clone)]
@@ -465,6 +516,9 @@ impl EvalContext {
                 read.span,
             ),
             OutlineInputs { parent_key, depth } => Ok(outline_inputs(candidate, *parent_key, *depth)),
+            ContextBlockLocation { block } => {
+                Ok(context_block_location(candidate, block, read.location))
+            }
             OutlineEntryPage { location } => {
                 let mut scopes = crate::compiler::scopes::Scopes::new(None);
                 crate::compiler::stdlib::realize_outline_entry_page(
@@ -578,7 +632,8 @@ impl EvalContext {
                 | ContextReadRequest::LocationPosition { .. }
                 | ContextReadRequest::LocationPageNumbering { .. }
                 | ContextReadRequest::OutlineEntryPage { .. }
-                | ContextReadRequest::OutlineInputs { .. } => continue,
+                | ContextReadRequest::OutlineInputs { .. }
+                | ContextReadRequest::ContextBlockLocation { .. } => continue,
                 ContextReadRequest::OutlineEntryIndented(_) => continue,
             };
             let projections: Vec<_> = history
@@ -660,6 +715,45 @@ mod storage_budget_tests {
 
     fn eligibility_span() -> Span {
         Span::from_range(FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()), 9..12)
+    }
+
+    #[test]
+    fn context_block_location_picks_the_nearest_matching_block_from_the_base() {
+        use crate::entities::element_kind::ElementKind;
+        use crate::entities::elements::context_block::ContextBlockElem;
+        use crate::entities::func::Func;
+        use crate::entities::value::IntrospectedContent;
+        let ours = Func::native("ours", |_, _, _, _| Ok(Value::None));
+        let other = Func::native("other", |_, _, _, _| Ok(Value::None));
+        let block = |closure: &Func| ContextBlockElem { id: 0, closure: closure.clone() };
+        let mut locator = crate::entities::locator::Locator::new();
+        let locations = [locator.next(), locator.next(), locator.next()];
+        let mut introspector = crate::entities::introspector::TagIntrospector::empty();
+        introspector
+            .kind_index
+            .insert(ElementKind::ContextBlock, locations.to_vec());
+        for (location, closure) in locations.iter().zip([&ours, &other, &ours]) {
+            introspector.elements.insert(
+                *location,
+                IntrospectedContent::new(
+                    Content::ContextBlock(Arc::new(block(closure))),
+                    None,
+                ),
+            );
+        }
+        let target = block(&ours);
+        assert_eq!(
+            context_block_location(&introspector, &target, None),
+            Value::Location(locations[0])
+        );
+        assert_eq!(
+            context_block_location(&introspector, &target, Some(locations[1])),
+            Value::Location(locations[2])
+        );
+        assert_eq!(
+            context_block_location(&introspector, &block(&other), Some(locations[2])),
+            Value::Location(locations[1])
+        );
     }
 
     #[test]

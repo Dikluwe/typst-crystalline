@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/modules.md
-//! @prompt-hash 7ba88a91
+//! @prompt-hash 8141be12
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -716,7 +716,7 @@ mod import_syntax_tests {
             "#let or(x)=x",
             "#let x = \"unterminated",
             "#let x =",
-            "#let a = 0xzz\n#let b = \"\\u{110000}\"",
+            "#let a = 0x\n#let b = \"\\u{110000}\"",
         ] {
             for text in [
                 "#import \"bad.typ\" as sample",

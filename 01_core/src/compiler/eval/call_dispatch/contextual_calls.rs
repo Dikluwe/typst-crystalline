@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md
-//! @prompt-hash fa6fe27a
+//! @prompt-hash c183c1ae
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -50,6 +50,8 @@ pub(super) fn try_contextual_call(
                 }
                 let args = eval_args(call.args(), scopes, ctx, engine)?;
                 let body = extract_measure_body(&args)?;
+                let body =
+                    resolve_measured_contexts(body, call.span(), scopes, ctx, engine, 0)?;
                 let font_size = engine.styles.size();
                 let axis = |name: &str| match args.named.get(name) {
                     None | Some(Value::Auto) => Ok(None),
@@ -189,4 +191,63 @@ pub(super) fn try_contextual_call(
     }
 
     Ok(None)
+}
+
+const MEASURED_CONTEXT_DEPTH: usize = 64;
+
+fn resolve_measured_contexts(
+    body: crate::entities::content::Content,
+    span: Span,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+    depth: usize,
+) -> SourceResult<crate::entities::content::Content> {
+    let blocks = crate::compiler::realize::context_blocks::collect_context_blocks(
+        &body,
+        engine.styles,
+    );
+    if blocks.is_empty() || depth >= MEASURED_CONTEXT_DEPTH {
+        return Ok(body);
+    }
+    let mut ordered: Vec<_> = blocks.into_iter().collect();
+    ordered.sort_by_key(|(id, _)| *id);
+    let mut resolved = std::collections::HashMap::new();
+    for (id, (elem, chain)) in ordered {
+        let observed = ctx.observe_context_read(
+            super::super::context_reads::ContextReadRequest::ContextBlockLocation {
+                block: elem.clone(),
+            },
+            span,
+            Ok(super::super::context_reads::context_block_location(
+                &ctx.introspector,
+                &elem,
+                ctx.current_location,
+            )),
+        )?;
+        let location = if let Value::Location(location) = observed {
+            Some(location)
+        } else {
+            ctx.current_location
+        };
+        let previous_location = std::mem::replace(&mut ctx.current_location, location);
+        let previous_styles = std::mem::replace(engine.styles, chain);
+        let result = apply_func(
+            elem.closure.clone(),
+            Args::positional(vec![]),
+            scopes,
+            ctx,
+            engine,
+        );
+        *engine.styles = previous_styles;
+        ctx.current_location = previous_location;
+        let content = crate::compiler::stdlib::state::value_to_content(&result?);
+        resolved.insert(
+            id,
+            resolve_measured_contexts(content, span, scopes, ctx, engine, depth + 1)?,
+        );
+    }
+    Ok(crate::compiler::realize::context_substitution::substitute_context_blocks(
+        body, &resolved,
+    ))
 }

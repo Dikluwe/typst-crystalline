@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 0f850244
+Hash do Código: 4e2f8d04
 
 
 
@@ -870,3 +870,22 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`): vanilla displays any value a show recipe returns (`crates/typst-library/src/foundations/styles.rs:497–525`, `foundations/value.rs:191–207`), while Tekt rejected non-content results with the crystalline-only `ShowRuleMustReturnContent` (for example `layout/table.typ:table-cell-set`). `eval_show_rule_falha_explicita_tipo_retorno_invalido` now requires `#show heading: it => true` to display `true`; `show_rule_active_guards_limpos_apos_erro` keeps its guard-cleanup purpose with a recipe that fails through `panic`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+`p648_parse_error_hex_literal_errors` now expects `#let x = 0xZZ` to err with
+`IntegerInvalidHexadecimalDigits` at evaluation instead of the lexer's `InvalidBaseNumber`, following
+`00_nucleo/prompts/core/compiler/eval/expression_dispatch.md` §"Miscellaneous evaluation parity (2026-12-07)"
+(vanilla `crates/typst-syntax/src/lexer.rs:1053-1055`, `crates/typst-eval/src/code.rs:477-503`). `p744_repr_closure`
+also checks that a named closure reprs as its name and its `with` result as `(..) => ..`. The recursion regressions
+(`recursao_factorial`, `recursao_fibonacci`, `recursao_infinita_retorna_err_sem_crash`, `recursao_profunda_retorna_err`,
+`recursao_moderada_passa`) define their functions with `let f(n) = ...`, because an unnamed closure bound by
+`let f = (n) => ...` no longer sees itself (`00_nucleo/prompts/core/compiler/eval/bindings/binding.md`
+§"Miscellaneous evaluation parity (2026-12-07)"); vanilla `scripting/recursion.typ` `recursion-unnamed-invalid`
+reports `unknown variable `f`` there. `p846_call_trace_arrow_closure_com_let_fica_sem_nome` (formerly
+`..._usa_nome_do_binding`) expects the unnamed tracepoint `Call(None)`, measured as vanilla's
+`while calling function at tr.typ:2:1`; this removes the divergence #57 the test documented.
+
+Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/value
-Hash do Código: 16d8f976
+Hash do Código: afe15770
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -50,3 +50,24 @@ ADR-0127 mechanical continuous flow without suppression or a new contract.
 Preserve all repr tests and run suite/Clippy/build/rustdoc/lineage under 12 GiB.
 The previous diagnostic is lint RED; GREEN requires no new warning and preserved
 existing output.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+Measured: vanilla `crates/typst-library/src/foundations/func.rs:528-538` reprs a closure by its own name
+(`closure.name()`, set only by `let f(x) = ...`), `(..) => ..` when it has none, and every `.with(...)` result as
+`(..) => ..`. Crystalline at the base reprs every closure and every `With` as `(..) => ..`
+(`01_core/src/compiler/eval/repr/value.rs:63-64`, P744), so `foundations/repr.typ` `repr` failed with
+`"(..) => .." != "f"` and `#test (it)` in `scripting/call.typ` `call-basic` displayed `(..) => .. (it)` where
+vanilla displays `test (it)`. Classification: language (morphology of repr).
+
+What must hold: a closure's repr is its name when it has one, else `(..) => ..`; a `With` is always
+`(..) => ..`; native, element and plugin functions keep their names. This supersedes the P744 rule, stated
+only in the code, that named closures repr as `(..) => ..`; no L0 sentence is replaced. Tests: `p744_repr_closure` in `repr.rs` and in `tests.rs` (RED at the base,
+GREEN after). Remaining blocker of `foundations/repr.typ` `repr`, out of scope: the next assertion expects
+`gradient.linear(dir: rtl, space: rgb, ...)` for `dir: ttb`; vanilla `crates/typst-library/src/visualize/gradient.rs:1099-1107`
+labels a 90-degree angle `rtl` and 180 degrees `ttb`, a direction-naming bug not to be copied, and crystalline
+`01_core/src/compiler/eval/repr/paint.rs:178-203` prints no `dir`/`angle`/`space`/`relative` prefix at all.
+
+Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

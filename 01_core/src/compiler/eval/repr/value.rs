@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/value.md
-//! @prompt-hash 29ef0724
+//! @prompt-hash 491d60dc
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -56,12 +56,8 @@ pub fn repr_value(v: &Value) -> String {
         Value::Module(m) => format!("<module {}>", m.name()),
         Value::Datetime(d) => repr_datetime(d),
         Value::Func(f) => {
-            // **P744** — paridade vanilla medida: closures (anónimas ou
-            // nomeadas) repr como `"(..) => .."`; nativas usam o nome
-            // (`repr(rgb)` → `"rgb"`, P742); função sem nome mantém
-            // `"#function(...)"`.
-            if is_closure(f) {
-                "(..) => ..".to_string()
+            if let Some(repr) = closure_repr(f) {
+                repr
             } else if let Some(name) = f.name() {
                 if name.is_empty() {
                     "#function(...)".to_string()
@@ -182,8 +178,18 @@ pub fn repr_value(v: &Value) -> String {
 /// `duration(seconds: 1)`); zero → `duration()`. Durações negativas
 /// representam-se com componentes negativos (P850).
 /// Closures e qualquer aplicação parcial são anônimas na representação pública.
-pub(super) fn is_closure(f: &Func) -> bool {
-    matches!(f.repr(), FuncRepr::Closure(_) | FuncRepr::With(_))
+pub(super) fn closure_repr(f: &Func) -> Option<String> {
+    match f.repr() {
+        FuncRepr::Closure(closure) => {
+            Some(closure.name.clone().unwrap_or_else(|| "(..) => ..".to_string()))
+        }
+        FuncRepr::With(_) => Some("(..) => ..".to_string()),
+        FuncRepr::Native(_)
+        | FuncRepr::Format(..)
+        | FuncRepr::NativeWithEngine(_)
+        | FuncRepr::Element(_)
+        | FuncRepr::Plugin(_) => None,
+    }
 }
 
 /// Float com decimal sempre visível (evita "1" para 1.0).

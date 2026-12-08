@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash e10a0b34
+//! @prompt-hash 892a9e27
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -877,11 +877,15 @@ pub(in crate::compiler) fn measure_content_in_area(
     let width = if outlined(content) {
         // A moldura da forma, não a sua tinta.
         layouter.last_sub_frame_flow_width
-    } else if items.is_empty() {
-        0.0
     } else {
         let refs: Vec<&FrameItem> = items.iter().collect();
-        metrics.line_content_right(&refs)
+        let ink = if items.is_empty() { 0.0 } else { metrics.line_content_right(&refs) };
+        let flow = layouter.last_sub_frame_flow_width;
+        if flow.is_finite() {
+            ink.max(flow)
+        } else {
+            ink
+        }
     };
 
     // **P860** — a altura deve ser a do frame de layout do texto, não o
@@ -1435,6 +1439,32 @@ mod layout_feature_parity_tests {
         assert!(narrow <= 100.0 + 1e-6 && narrow < wide, "narrow={narrow} wide={wide}");
         assert!(lines > 2.0 * one_line, "lines={lines} one={one_line}");
         assert!(baseline < lines);
+    }
+
+    #[test]
+    fn horizontal_spacing_counts_toward_the_measured_width() {
+        use crate::entities::elements::h_space::{HSpaceElem, Spacing};
+        use crate::entities::layout_types::Length;
+        let chain = StyleChain::default_chain();
+        let space = Content::HSpace(std::sync::Arc::new(HSpaceElem {
+            amount: Spacing::Absolute(Length::pt(42.0)),
+            weak: false,
+            weak_explicit: false,
+        }));
+        let (width, _, _) =
+            measure_content_in_area(&space, &chain, &FixedMetrics, None, None);
+        assert!((width - 42.0).abs() < 1e-6, "width={width}");
+        let body = Content::sequence(vec![Content::text("a"), space]);
+        let (text, _, _) = measure_content_in_area(
+            &Content::text("a"),
+            &chain,
+            &FixedMetrics,
+            None,
+            None,
+        );
+        let (width, _, _) =
+            measure_content_in_area(&body, &chain, &FixedMetrics, None, None);
+        assert!((width - text - 42.0).abs() < 1e-6, "width={width} text={text}");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr
-Hash do Código: 3827cb36
+Hash do Código: be150db7
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/repr.rs`
@@ -236,3 +236,14 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+## Miscellaneous evaluation parity (2026-12-07)
+
+The unit test `p744_repr_closure` now expects a named closure to repr as its name (`f`) and its `with`
+result as `(..) => ..`, following `00_nucleo/prompts/core/compiler/eval/repr/value.md` §"Miscellaneous
+evaluation parity (2026-12-07)" (vanilla `crates/typst-library/src/foundations/func.rs:528-538`). Measured
+RED at the base, GREEN after.
+
+Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
+
+Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
