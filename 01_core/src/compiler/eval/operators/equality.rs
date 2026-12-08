@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 17de3538
+//! @prompt-hash 126f7b61
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -203,9 +203,24 @@ fn content_language_eq(a: &Content, b: &Content) -> bool {
             return false;
         }
     }
+    fn metadata(content: &Content) -> Option<&Value> {
+        if let Content::Metadata(element) = content {
+            return Some(&element.value);
+        }
+        if let Content::Source(e) = content {
+            return metadata(&e.body);
+        }
+        if let Content::Located(e) = content {
+            return metadata(&e.body);
+        }
+        None
+    }
     let (a, b) = (project(a), project(b));
     if let (Some(x), Some(y)) = (state_update(&a), state_update(&b)) {
         return x.key == y.key;
+    }
+    if let (Some(x), Some(y)) = (metadata(&a), metadata(&b)) {
+        return values_eq(x, y);
     }
     a == b
 }
@@ -1211,5 +1226,42 @@ mod script_evaluation_parity_tests {
         holds("[Hello<hi>] == [Hello]");
         holds("heading(supplement: [A])[B] == heading(supplement: [A])[B]");
         holds("heading(supplement: [A])[B] != heading(supplement: [C])[B]");
+    }
+}
+
+#[cfg(test)]
+mod metadata_language_tests {
+    use super::*;
+    use crate::entities::{
+        content::SourceContent, elements::metadata::MetadataElem, span::Span,
+    };
+    use std::sync::Arc;
+
+    fn metadata(value: Value, span: Span) -> Value {
+        Value::Content(Content::Source(Arc::new(SourceContent {
+            body: Content::Metadata(Arc::new(MetadataElem { value: Box::new(value) })),
+            span,
+        })))
+    }
+
+    #[test]
+    fn metadata_compares_by_its_value_across_occurrences() {
+        let a = metadata(
+            Value::Str("revoke".into()),
+            Span::from_raw(std::num::NonZeroU64::new(7).unwrap()),
+        );
+        let b = metadata(
+            Value::Str("revoke".into()),
+            Span::from_raw(std::num::NonZeroU64::new(9).unwrap()),
+        );
+        assert!(values_eq(&a, &b));
+        assert_eq!(apply_binary(BinOp::Eq, a.clone(), b.clone()), Ok(Value::Bool(true)));
+        assert_eq!(apply_binary(BinOp::Neq, a.clone(), b), Ok(Value::Bool(false)));
+        let c = metadata(
+            Value::Int(1),
+            Span::from_raw(std::num::NonZeroU64::new(7).unwrap()),
+        );
+        assert!(!values_eq(&a, &c));
+        assert!(!values_eq(&a, &Value::Content(Content::text("revoke"))));
     }
 }

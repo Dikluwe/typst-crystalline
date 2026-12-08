@@ -1,5 +1,5 @@
 # L0 — compiler/layout/realized
-Hash do Código: a6054b54
+Hash do Código: aa7b0d5c
 
 
 **Layer:** L1
@@ -105,3 +105,11 @@ Decided behavior: the fallback collection skips derived occurrences
 (`introspect::walk::is_derived_occurrence`). Ordinary origins are unchanged.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla keeps flow-level tags pending and flushes them before the next frame, after the spacing that precedes it (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:199-209`, `:663-667`); at the end of the flow it flushes them after trailing weak spacing has been trimmed (`distribute.rs:590-594`, `:298-313`). Tags inside a line sit at its baseline (`typst-layout/src/inline/line.rs:633-636`, `:696`). Measured: a context between paragraphs (`A`, parbreak, `#context here()`, `B`) was registered by `realized.rs:316-320` at the next baseline (base 35.16pt, vanilla 28.58pt).
+
+What must hold: `register_origins_with_policy` takes its point from the private `flow_tag_point`, which equals the raw cursor inside lines and sub-frames.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

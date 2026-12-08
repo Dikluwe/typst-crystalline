@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: aa27ce92
+Hash do Código: 02dfbcce
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -983,3 +983,11 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** `advance_locator_if_locatable` (`01_core/src/compiler/layout/mod.rs:1329`) takes a location step and records the position for a `Label` for which `introspect::locatable::label_owns_location` holds, mirroring the walk; a transported root location is kept for such a Label (`:1626`). Nothing is added to the frames except the existing position marker, so a label never changes layout.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla keeps flow-level tags pending and flushes them before the next frame, after the spacing that precedes it (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:199-209`, `:663-667`); at the end of the flow it flushes them after trailing weak spacing has been trimmed (`distribute.rs:590-594`, `:298-313`). Tags inside a line sit at its baseline (`typst-layout/src/inline/line.rs:633-636`, `:696`). Measured: occurrence positions captured by `advance_locator_if_locatable` (`mod.rs:1345-1355`) between paragraphs were the next baseline (base 35.16pt versus vanilla 28.58pt), and a labelled block was captured before its frame (`A`, `#block[B]<b>`: base x 19.45pt y 16.58pt, vanilla x 10pt y 28.58pt).
+
+What must hold: the occurrence position uses the private `flow_tag_point` of `position_marker.rs`. When the occurrence's own output is a block (its source body, through Label and Styled wrappers, is a Block), the Layouter's private `pending_frame_location` holds its Location for `block.rs` to re-record at the admitted frame; it is cleared after that content if no frame consumed it and never leaks to a later block.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — metrics
-Hash do Código: 431b7e07
+Hash do Código: 7c97c9ec
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -300,7 +300,7 @@ approved method, not another public contract/default/phase change.
 
 ### Exclusive owning obligation
 
-The provided resolved-run method converts requested tracking at outer size into an absolute paint tracking scaled by resolved paint_size/outer_size, preserving its sign. A zero/nonfinite outer size avoids division; existing capability and ordinary methods stay intact.
+The provided resolved-run method converts requested tracking into an absolute paint tracking resolved at the resolved paint size (absolute part unchanged, em part times paint_size), preserving its sign. A zero/nonfinite outer size avoids division; existing capability and ordinary methods stay intact.
 
 Require module RED→GREEN, expanded54-source matrix without changing thresholds or source membership, original15/R8/R9, A–H/R1–R7, full workspace/Clippy/fmt/Rustdoc/forward-reverse lineage, resource and preservation gates. Retain every failed candidate and its actual source state.
 
@@ -377,3 +377,17 @@ features. Current adoption uses disk-backed task targets, one Cargo job,12GiB AS
 to their original correction. Require real capture RED→GREEN, complete suites,
 lineage/ownership, source/effect/invalidation controls and measured before/after
 and pinned vanilla comparison. No commit is authorized by this adoption.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** `measure($sum_(i=1)^n i$)` gives height `6.85pt`, baseline `6.83pt` in vanilla and `6.83pt`/`6.83pt` in Tekt; `measure(text(top-edge: "bounds", bottom-edge: "bounds", $x_1$))` gives `6.89pt`/`4.42pt` in vanilla. `measure` lays content out through `Layouter<&dyn FontMetrics>` (`01_core/src/compiler/layout/measurement.rs:858`), and the borrowed-provider implementation (`01_core/src/compiler/layout/metrics.rs:504`) did not forward `text_ink_bounds`, `text_ink_bounds_signed`, `math_constants`, `glyph_to_char`, `glyph_ink_bounds`, `top_accent_attach`, `math_kern` or `line_content_right`. The trait defaults (cap-height ink, fallback MATH constants, no kerns) replaced the real font, so an equation measured `(10.696, 1.341)` instead of the page layout's `(8.087, 4.57)`.
+
+Synthesized superscript tracking: vanilla adds `Em::from_length(tracking, glyph.size)` to each glyph advance (`lab/typst-original/crates/typst-layout/src/inline/shaping.rs:1292-1307`), so the absolute part stays absolute and only the em part follows the script size (`measure(super(typographic: false, size: 0.5em, text(tracking: 1pt)[A B]))` is `2pt` wider than the untracked script). Tekt scaled the whole tracking by paint/outer size (`metrics.rs:149`, `1pt` became `0.5pt`).
+
+**Decided behavior.** The borrowed provider forwards every method the trait gives a default to, so a measured layout uses the same metrics as the page layout. The default resolved-run method carries tracking resolved at the script paint size: `abs + em × paint_size` (`metrics.rs:148-153`). This replaces the sentence “The provided resolved-run method converts requested tracking at outer size into an absolute paint tracking scaled by resolved paint_size/outer_size, preserving its sign.” in “Exclusive owning obligation”, which now states the paint-size resolution.
+
+Tests: `measure_borrowed_dynamic_provider_preserves_ink_and_math_overrides` and the tracked case of `r10_default_resolved_script_run_is_a_complete_source_partition` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

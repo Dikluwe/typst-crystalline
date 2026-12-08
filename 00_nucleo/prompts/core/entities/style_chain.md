@@ -1,5 +1,5 @@
 # Prompt L0 — StyleChain
-Hash do Código: e438f9dc
+Hash do Código: c86e19a4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -108,3 +108,13 @@ paint, a solid control and the absence of tiling on this route.
 A delta carries `declared`, the arguments of the set rule that produced it, read only by get rules. A delta holding only declarations is empty for every other purpose. `same_top` tells whether two chains share their top level. `declared_values(key)` yields the recorded values for a key, outermost first. `collapse` keeps every level's declarations, outermost first, and `diff_styles` carries the declarations a delta introduced over another.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** `set super(size:)` is recorded in the custom channel because `collapse` (`01_core/src/entities/style_chain.rs:418-493`) does not carry the typed `superscript_size` across set-rule boundaries; the typed field stays the carrier of `super(size:)`.
+
+**Decided behavior.** `superscript_size` walks the chain and, per level, returns the typed value first and otherwise the custom `super.size` length (`style_chain.rs:796-808`), so the innermost declaration wins whichever channel recorded it.
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

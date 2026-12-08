@@ -1,10 +1,32 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 0d9c7758
+//! @prompt-hash 922dc2c6
 //! @layer L1
 //! @updated 2026-10-17
 
 use super::*;
+
+fn take_enclosing_end(tags: &mut Vec<Tag>, start: usize) -> Option<Tag> {
+    let encloses = tags.len() > start + 1
+        && matches!(
+            (tags.get(start), tags.last()),
+            (Some(Tag::Start(first, _)), Some(Tag::End(last, _))) if first == last
+        );
+    if encloses {
+        tags.pop()
+    } else {
+        None
+    }
+}
+
+fn context_marker(content: &Content) -> bool {
+    let content = content.source_body();
+    if let Content::Located(located) = content {
+        matches!(located.body.source_body(), Content::ContextBlock(_))
+    } else {
+        matches!(content, Content::ContextBlock(_))
+    }
+}
 
 /// Sub-stores populated directamente durante walk via
 /// `populate_intr_from_tag_start` no momento de cada `Tag::Start`
@@ -1116,6 +1138,7 @@ pub(super) fn walk_at(
                 }
             }
             intr.original_walk_depth += 1;
+            let original_start = tags.len();
             if root_only_original(&e.original)
                 || crate::compiler::realize::figure::is_figure(&e.original)
             {
@@ -1148,6 +1171,7 @@ pub(super) fn walk_at(
                 );
             }
             intr.original_walk_depth -= 1;
+            let shown_end = take_enclosing_end(tags, original_start);
             walk_at(
                 &e.visual,
                 locator,
@@ -1161,6 +1185,7 @@ pub(super) fn walk_at(
                 RootVisit::Full,
                 math,
             );
+            tags.extend(shown_end);
             return;
         }
         Content::Source(e) => {
@@ -1653,9 +1678,16 @@ pub(super) fn walk_at(
     match content {
         Content::Source(_) | Content::Located(_) | Content::Realized(_) | Content::ShowRecipe(_) => unreachable!("carriers dispatched above"),
         Content::Sequence(seq) => {
-            for item in seq.iter() {
+            let shown = seq.len() == 2 && context_marker(&seq[0]);
+            let mut shown_end = None;
+            for (index, item) in seq.iter().enumerate() {
+                let start = tags.len();
                 walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+                if shown && index == 0 {
+                    shown_end = take_enclosing_end(tags, start);
+                }
             }
+            tags.extend(shown_end);
         }
         Content::MathSequence(seq) => {
             for item in seq.iter() {
@@ -2857,5 +2889,47 @@ mod figure_counter_introspection_parity_tests {
             .expect("queried raw");
         let fields = raw.fields().expect("raw snapshot");
         assert_eq!(fields.get("lang"), Some(&Value::Str("rust".into())));
+    }
+}
+
+#[cfg(test)]
+mod shown_output_tests {
+    use super::*;
+    use crate::entities::{
+        content::RealizedContent, elements::context_block::ContextBlockElem, func::Func,
+        selector::Selector,
+    };
+    use std::sync::Arc;
+
+    #[test]
+    fn a_shown_element_encloses_its_output() {
+        let realized = Content::Realized(Arc::new(RealizedContent {
+            original: Content::heading(1, Content::text("H")),
+            visual: Content::metadata(Value::None),
+        }));
+        let intr = introspect_with_introspector(&realized);
+        let within = Selector::Within {
+            base: Box::new(Selector::Kind(ElementKind::Metadata)),
+            ancestor: Box::new(Selector::Kind(ElementKind::Heading)),
+        };
+        assert_eq!(intr.query(&within).len(), 1);
+    }
+
+    #[test]
+    fn a_context_encloses_its_resolved_output() {
+        let context = Content::ContextBlock(Arc::new(ContextBlockElem {
+            id: 7,
+            closure: Func::native("unused", |_, _, _, _| Ok(Value::None)),
+        }));
+        let resolved =
+            Content::Sequence(vec![context, Content::metadata(Value::None)].into());
+        let intr = introspect_with_introspector(&resolved);
+        let shown = intr.query(&Selector::Kind(ElementKind::Metadata));
+        assert_eq!(shown.len(), 1);
+        let parent = intr.parent_locations.get(&shown[0]).copied().unwrap();
+        assert!(intr.element_at(parent).is_some_and(|element| matches!(
+            element.source_body(),
+            Content::ContextBlock(_)
+        )));
     }
 }

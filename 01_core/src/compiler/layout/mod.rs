@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 73a84240
+//! @prompt-hash ea9e9593
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -47,6 +47,17 @@ use crate::entities::{
 use ecow::EcoString;
 use hayagriva::citationberg::IndependentStyle;
 use std::sync::Arc;
+
+fn frame_body(content: &Content) -> bool {
+    let content = content.source_body();
+    if let Content::Label(label) = content {
+        frame_body(&label.body)
+    } else if let Content::Styled(styled) = content {
+        frame_body(&styled.body)
+    } else {
+        matches!(content, Content::Block(_))
+    }
+}
 
 /// P1133 — fronteira única `ShapeKind<Length> → ShapeKind<Pt>`.
 /// O layout ainda possui o font-size que dá significado ao componente `em`;
@@ -471,6 +482,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// P1493 — emite carriers geométricos privados para ContextBlock nesta passagem.
     pub(super) capture_html_context_markers: bool,
     position_captures: Vec<position_marker::Target>,
+    pending_frame_location: Option<Location>,
     link_capture: link_capture::Capture,
     /// Callback state for this concrete layout attempt. It is borrowed from
     /// the entrypoint and never escapes L1.
@@ -1094,6 +1106,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             cell_align: None, // P232
             capture_html_context_markers: false,
             position_captures: Vec::new(),
+            pending_frame_location: None,
             link_capture: link_capture::Capture::default(),
             locator: Locator::new(),
             locations_reserved: false,
@@ -1343,15 +1356,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // P204D: emit Position concrete single-pass.
             let page = std::num::NonZeroUsize::new(self.pages.len() + 1)
                 .expect("pages.len() + 1 >= 1");
-            let point = crate::entities::layout_types::Point {
-                x: self.regions.current.cursor_x,
-                y: self.regions.current.cursor_y,
-            };
+            let point = self.flow_tag_point();
             self.record_occurrence_position(
                 content,
                 loc,
                 crate::entities::position::Position { page, point },
             );
+            if frame_body(content) {
+                self.pending_frame_location = Some(loc);
+            }
         }
     }
 
@@ -1631,8 +1644,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         // P185C: gating Locator atómico no topo, antes do match.
         // Avança em sincronia com walk de introspect; current_location
         // fica disponível para consumers location-aware (P187/P188).
+        let pending_frame = self.pending_frame_location;
         self.advance_locator_if_locatable(content);
+        let own_frame = self.pending_frame_location != pending_frame;
         self.layout_content_body(content);
+        if own_frame {
+            self.pending_frame_location = None;
+        }
     }
 
     fn layout_content_body(&mut self, content: &Content) {

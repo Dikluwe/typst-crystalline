@@ -1,5 +1,5 @@
 # L0 — pagebreak
-Hash do Código: 63de39b8
+Hash do Código: d972e7b3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -80,3 +80,13 @@ Require source-bound assertional module RED→GREEN before runtime changes; actu
 Without `to:` in the call, `set pagebreak(to:)` applies.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla groups a run of tags between page breaks as page-level tags (`lab/typst-original/crates/typst-layout/src/pages/collect.rs:86-100`) and inserts them at the start of the next page, or at the end of the last page when no page follows (`typst-layout/src/pages/mod.rs:225-243`). Measured `locate-between-pages`: `<a>` before an initial weak break is (page 1, 0pt, 0pt) in vanilla and (1, 10pt, 10pt) in the base; `<c>` between a strong and a weak break is (2, 0pt, 0pt) in vanilla and (2, 10pt, 16.58pt) in the base (`pagebreak.rs:18-44` leaves the carriers at their cursor).
+
+What must hold: when a page break meets an empty page outside a sub-frame, every position carrier pending in the line or committed buffer is rebased to the page origin before the break is resolved, so it lands at the start of the page that receives it. Terminal carriers keep the existing projection to the end of the last effective page.
+
+RED→GREEN: `tag_page_tests::tags_alone_before_a_break_belong_to_the_start_of_the_next_page` (weak and strong).
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/figure_image.md
-//! @prompt-hash daad0a4c
+//! @prompt-hash c1cfcbca
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -654,4 +654,34 @@ fn png_bytes_invalid_source_diagnostic_includes_bytes() {
     )
     .unwrap_err();
     assert_eq!(described(&errors[0]), "ExpectedFound(path|string|bytes, integer)");
+}
+
+#[test]
+fn figure_scope_travels_as_a_figure_style_and_rejects_other_values() {
+    use crate::entities::{content::Content, style_chain::StyleChain};
+    for scope in ["column", "parent"] {
+        null_ctx!(ctx);
+        let args = pn(
+            vec![Value::Content(Content::text("X"))],
+            "scope",
+            Value::Str(scope.into()),
+        );
+        let Value::Content(Content::Styled(styled)) =
+            native_figure(&mut ctx, &args, &null_world(), test_file_id()).unwrap()
+        else {
+            panic!("styled Figure")
+        };
+        let chain = StyleChain::default_chain().push_styles(&styled.styles);
+        assert_eq!(chain.custom("figure.scope"), Some(&Value::Str(scope.into())));
+    }
+    for (value, message) in [
+        (Value::Str("page".into()), "Expected(\"column\"|\"parent\")"),
+        (Value::Int(1), "ExpectedFound(\"column\"|\"parent\", integer)"),
+    ] {
+        null_ctx!(ctx);
+        let args = pn(vec![Value::Content(Content::text("X"))], "scope", value);
+        let errors =
+            native_figure(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
+        assert_eq!(described(&errors[0]), message);
+    }
 }

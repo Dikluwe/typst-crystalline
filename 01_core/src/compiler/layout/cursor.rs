@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/cursor.md
-//! @prompt-hash 96b5821a
+//! @prompt-hash aa7167b6
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -325,6 +325,20 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
 
     pub(super) fn new_page(&mut self) {
         super::region_progress::next_region(self);
+        if !self.is_sub_frame
+            && !super::html_frame::items_have_causal_line(
+                &self.regions.current.current_line,
+            )
+        {
+            let point = crate::entities::layout_types::Point {
+                x: self.regions.current.line_start_x,
+                y: Pt(self.page_config.margin.top + self.cursor_y_top_reserve),
+            };
+            super::position_marker::rebase_markers(
+                &mut self.regions.current.current_line,
+                point,
+            );
+        }
     }
 
     /// Realiza o prefixo que cabe na região activa e conserva o restante para

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash 892a9e27
+//! @prompt-hash 5919eda4
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -8,7 +8,7 @@ use crate::entities::{
     content::Content,
     geometry::ShapeKind,
     image_sizer::{ImageSizer, NullImageSizer},
-    layout_types::{FrameItem, Pt, TextStyle},
+    layout_types::{FrameItem, Pt, SemanticKind, TextStyle},
     style_chain::StyleChain,
 };
 
@@ -907,6 +907,11 @@ pub(in crate::compiler) fn measure_content_in_area(
     let has_inline_frame = inline_ascent > 0.0 || inline_descent > 0.0;
 
     let (height, baseline) = if has_inline_frame {
+        let (text_ascent, text_descent) = if has_direct_text(&items) {
+            (text_ascent, text_descent)
+        } else {
+            (0.0, 0.0)
+        };
         let ascent = text_ascent.max(inline_ascent);
         let descent = text_descent.max(inline_descent);
         (ascent + descent, ascent)
@@ -920,6 +925,26 @@ pub(in crate::compiler) fn measure_content_in_area(
     };
 
     (width, height, baseline)
+}
+
+/// Whether text outside an inline formula contributes a line strut.
+fn has_direct_text(items: &[FrameItem]) -> bool {
+    items.iter().any(|item| match item {
+        FrameItem::Text { .. }
+        | FrameItem::TextShaped { .. }
+        | FrameItem::Glyph { .. } => true,
+        FrameItem::Semantic { kind, items, .. } => {
+            !matches!(kind, SemanticKind::Formula) && has_direct_text(items)
+        }
+        FrameItem::Link { items, .. } | FrameItem::TextReplacement { items, .. } => {
+            has_direct_text(items)
+        }
+        FrameItem::Group { .. }
+        | FrameItem::TextSeparator { .. }
+        | FrameItem::Line { .. }
+        | FrameItem::Image { .. }
+        | FrameItem::Shape { .. } => false,
+    })
 }
 
 /// Distance between the first and the last text baseline of a measured frame.
@@ -1465,6 +1490,57 @@ mod layout_feature_parity_tests {
         let (width, _, _) =
             measure_content_in_area(&body, &chain, &FixedMetrics, None, None);
         assert!((width - text - 42.0).abs() < 1e-6, "width={width} text={text}");
+    }
+
+    struct InkMetrics;
+    impl FontMetrics for InkMetrics {
+        fn advance(&self, t: &str, s: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(t, s, style)
+        }
+        fn vertical_metrics(&self, s: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(s, style)
+        }
+        fn cap_height(&self, s: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(s, style)
+        }
+        fn text_edges(&self, s: Pt, style: &TextStyle) -> (Pt, Pt) {
+            if style.math {
+                FixedMetrics.text_edges(s, style)
+            } else {
+                (s * 0.9, Pt(0.0))
+            }
+        }
+        fn text_ink_bounds(&self, _: &str, s: Pt, _: &TextStyle) -> (Pt, Pt) {
+            (s * 0.44, Pt(0.0))
+        }
+    }
+
+    #[test]
+    fn inline_math_alone_takes_its_line_extent_from_the_equation_frame() {
+        use crate::entities::{
+            elements::equation::EquationElem, style::Styles, value::Value,
+        };
+        let chain = StyleChain::default_chain();
+        let size = chain.size();
+        let math = Content::Equation(std::sync::Arc::new(EquationElem::new(
+            Content::MathIdent("x".into()),
+            false,
+        )));
+        let bounded = Content::styled(
+            Box::new(math.clone()),
+            Styles::new().push_custom("text.top-edge", Value::Str("bounds".into())),
+        );
+        let (_, height, baseline) =
+            measure_content_in_area(&bounded, &chain, &InkMetrics, None, None);
+        assert!((height - size * 0.44).abs() < 1e-6, "height={height}");
+        assert!((baseline - size * 0.44).abs() < 1e-6, "baseline={baseline}");
+        let (_, height, _) =
+            measure_content_in_area(&math, &chain, &InkMetrics, None, None);
+        assert!((height - size * 0.7).abs() < 1e-6, "height={height}");
+        let mixed = Content::sequence(vec![Content::text("a"), Content::Space, bounded]);
+        let (_, height, _) =
+            measure_content_in_area(&mixed, &chain, &InkMetrics, None, None);
+        assert!((height - size * 0.9).abs() < 1e-6, "height={height}");
     }
 
     #[test]

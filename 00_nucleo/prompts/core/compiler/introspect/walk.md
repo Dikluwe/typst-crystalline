@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: f9ec4b0b
+Hash do Código: 72cff693
 
 
 
@@ -885,3 +885,13 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** In `walk_at` (`01_core/src/compiler/introspect/walk.rs:1325`), a `Label` for which `label_owns_location` holds is emitted as its own occurrence before the payload branch: its location is the forced location of its Located carrier, otherwise the next step of the walk's location stream; it observes that location for counters and state, publishes a `NativeElement` start tag carrying the label through `populate_intr_from_tag_start`, stores the labelled content as the queried element and closes with the ordinary end tag after its body. The Label arm passes that location to `labelled::walk_label`. `laid_out_by_math` includes `Label`, so a label inside math keeps its earlier path. The sentence “absence of Block label query membership is a pre-existing nonlocatable-label projection gap, retained as open rather than silently expanding Label ownership.” of “Ordinary Block original root versus actual children” is replaced: a labelled ordinary Block is now queryable through its label occurrence; the Block itself stays non-locatable.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla pushes an element's start tag, then its shown output, then its end tag (`lab/typst-original/crates/typst-realize/src/lib.rs:411-430`), and `within` selects elements inside the ancestor's tag range (`typst-library/src/introspection/introspector.rs:274-300`). Measured `query-within`: `selector(strong).within(loc)` for a context's `here()` gives ([Local], [text]) in vanilla and () in the base; `selector(strong).within(figure)` gives ([nice], [rect]) and (); `selector.within(emph, quote)` with a footnote gives ([Hello],) and (). The base closes the original's tags before visiting the visual product (`walk.rs:1117-1162`) and context substitution pairs the marker with its output as siblings (`01_core/src/compiler/realize/context_substitution.rs:470-483`).
+
+What must hold: Realized visits origin then visual, but when the origin's tags form one enclosing Start…End pair its End is withheld until the visual has been walked. A two-part Sequence whose first part is a contextual marker (ContextBlock, or Located ContextBlock) withholds the marker's End until the resolved output has been walked. Start order, counters, Locations and index order are unchanged; only End placement moves, which `parent_index.rs` alone consumes. This refines “Realized visits origin then visual product”. `selector(strong).within(par)` stays open: paragraphs are grouped during layout, not introspection, so `par` has no occurrence to enclose them.
+
+RED→GREEN: `shown_output_tests::a_shown_element_encloses_its_output`, `shown_output_tests::a_context_encloses_its_resolved_output`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

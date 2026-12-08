@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/pagebreak.md
-//! @prompt-hash b7b10f0f
+//! @prompt-hash 27c527ed
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -17,6 +17,12 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     e: &PagebreakElem,
 ) {
     let empty = page_is_empty(layouter);
+    if empty && !layouter.is_sub_frame {
+        let origin = crate::entities::layout_types::Point::ZERO;
+        let current = &mut layouter.regions.current;
+        super::position_marker::rebase_markers(&mut current.current_line, origin);
+        super::position_marker::rebase_markers(&mut current.current_items, origin);
+    }
     let consume_boundary = empty
         && (layouter.page_run_boundary_empty
             || (!e.weak && layouter.weak_page_successor));
@@ -78,4 +84,39 @@ pub(super) fn page_is_empty<M: FontMetrics, S: ImageSizer>(
         && layouter.floats_pending.is_empty()
         && layouter.pending_footnote_bodies.is_empty()
         && layouter.pending_cell_tails.is_empty()
+}
+
+#[cfg(test)]
+mod tag_page_tests {
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::Point,
+        locator::Locator,
+        value::Value,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn tags_alone_before_a_break_belong_to_the_start_of_the_next_page() {
+        for weak in [true, false] {
+            let intr = TagIntrospector::empty();
+            let mut l = Layouter::new(
+                FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn Introspector).track(),
+            );
+            l.layout_content(&Content::metadata(Value::None));
+            l.layout_content(&Content::pagebreak(weak, None));
+            l.layout_content(&Content::text("B"));
+            let doc = l.finish();
+            let position =
+                doc.extracted_positions.position_of(Locator::new().next()).unwrap();
+            assert_eq!(position.page.get(), 1);
+            assert_eq!(position.point, Point::ZERO);
+        }
+    }
 }

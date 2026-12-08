@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/finish.md
-//! @prompt-hash 8b002bcb
+//! @prompt-hash e392670a
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -22,6 +22,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         let had_last_line =
             html_frame::items_have_causal_line(&self.regions.current.current_line);
         let had_terminal_paragraph = self.terminal_paragraph_line;
+        let terminal_tags = if had_last_line
+            || had_terminal_paragraph
+            || self.is_sub_frame
+            || self.initial_baseline_pending
+        {
+            Vec::new()
+        } else {
+            position_marker::take_markers(&mut self.regions.current.current_line)
+        };
         self.flush_line();
         let had_causal_last_line = had_last_line || had_terminal_paragraph;
         if had_causal_last_line {
@@ -36,6 +45,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             && !html_frame::items_have_material(&self.regions.current.current_items)
         {
             self.regions.current.cursor_y += Pt(-self.empty_paragraph_weak_spacing);
+        }
+        if !terminal_tags.is_empty() {
+            let mut terminal_tags = terminal_tags;
+            let end = crate::entities::layout_types::Point {
+                x: self.regions.current.line_start_x,
+                y: Pt(self
+                    .last_block_descent_y
+                    .unwrap_or(self.regions.current.cursor_y.0)),
+            };
+            position_marker::rebase_markers(&mut terminal_tags, end);
+            self.regions.current.current_items.extend(terminal_tags);
         }
 
         // **P867** — dimensões finais quando `width: auto` / `height: auto`.
@@ -389,5 +409,39 @@ mod r8_terminal_clearance_tests {
             (actual - (carrier + 16.5 + local)).abs() < 1e-8,
             "actual={actual}, carrier={carrier}, local={local}"
         );
+    }
+}
+
+#[cfg(test)]
+mod terminal_tag_tests {
+    use super::*;
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        locator::Locator,
+        value::Value,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn a_terminal_tag_after_a_paragraph_sits_at_the_end_of_the_flow() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::text("A"));
+        l.layout_content(&Content::Parbreak);
+        let end = l.last_block_descent_y.unwrap();
+        let next_baseline = l.regions.current.cursor_y.0;
+        l.layout_content(&Content::metadata(Value::None));
+        let doc = l.finish();
+        let position =
+            doc.extracted_positions.position_of(Locator::new().next()).unwrap();
+        assert_eq!(position.point.y.0, end);
+        assert!(position.point.y.0 < next_baseline);
     }
 }

@@ -1,5 +1,5 @@
 # L0 — references
-Hash do Código: 9b1861a1
+Hash do Código: 15546bb3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-numbering.toml sha256:3436aea5265f2a8dde1c1a5915b98f8fd8a3f3f211cc5f5ba8e5e9aa6a2638d4
@@ -269,3 +269,11 @@ Batch `batch8` (ADR-0133): the reference errors are keyed with the vanilla texts
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla keeps flow-level tags pending and flushes them before the next frame, after the spacing that precedes it (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:199-209`, `:663-667`); at the end of the flow it flushes them after trailing weak spacing has been trimmed (`distribute.rs:590-594`, `:298-313`). Tags inside a line sit at its baseline (`typst-layout/src/inline/line.rs:633-636`, `:696`). Measured: a label captured before its body between paragraphs (`references.rs:34-37`) used the next baseline (35.16pt) where the vanilla element starts at 28.58pt.
+
+What must hold: `layout_label` takes its pre-body point from the private `flow_tag_point`; the post-body registration and the committed-buffer rule are unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

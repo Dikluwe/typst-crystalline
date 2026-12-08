@@ -1,5 +1,5 @@
 # L0 — introspect/parent_index
-Hash do Código: 1f01298e
+Hash do Código: b4a70036
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -33,3 +33,13 @@ Keep the legacy balanced-source-tag parent builder. Planned physical constructio
 ### Acceptance and preserved boundaries
 
 Require owning L0 before productive code and actual functional RED→GREEN, complete source-packet/parent/authority proofs, fresh raw versus Located-alias controls, retained retries and no phantom dormant/measurement effects. Reuse the shared arena and existing strict read/Sink transactions. No additional public surface, default, field, phase or compatibility change beyond the frozen approved package; no global Frame introspection, copied histories, invented Location, I/O or observer weakening. Preserve old tests and immutable F/G receipts; maintain exhaustive closed decisions and validate full suites/build/strict lint/Clippy/Rustdoc/fmt/paths/forward and reverse lineage/Nucleus DAG. Unrelated bounded debts remain explicit.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla `within` covers every element inside the ancestor's tag range (`lab/typst-original/crates/typst-library/src/introspection/introspector.rs:274-300`). Measured `#quote(footnote[_Hello_])`: `selector.within(footnote, quote)` gives (emph(body: [Hello]),) in vanilla and () in the base, because `parent_index.rs:26-40` records no parent for Footnote starts.
+
+What must hold: Footnote starts record their enclosing Start like the other occurrence payloads; derived records sharing a Location remain excluded.
+
+RED→GREEN: `tests::a_footnote_records_its_enclosing_element`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

@@ -906,7 +906,9 @@
     "DetailAtPosition": "{0} em {1}:{2}",
     "DetailInFile": "{0} em {1}",
     "DetailInFileAt": "{0} em {1}:{2}:{3}",
-    "JoinedMessages": "{0}"
+    "JoinedMessages": "{0}",
+    "FigureParentNeedsFloat": "o posicionamento relativo ao pai só está disponível para figuras flutuantes",
+    "TryFigureFloat": "você pode ativar o posicionamento flutuante com `figure(placement: auto, ..)`"
   },
   "labels": {
     "error": "erro",

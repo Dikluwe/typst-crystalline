@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure.md
-//! @prompt-hash 891db703
+//! @prompt-hash d6897d2e
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -13,6 +13,7 @@ use crate::entities::elements::figure::{
 };
 use crate::entities::engine::Engine;
 use crate::entities::func::Func;
+use crate::entities::layout_types::PlaceScope;
 use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::style_chain::StyleChain;
@@ -385,7 +386,13 @@ pub(in crate::compiler) fn synthesized_fields(
         styles.custom("figure.alt").cloned().unwrap_or(Value::None),
     );
     fields.insert("placement".into(), placement);
-    fields.insert("scope".into(), Value::Str("column".into()));
+    fields.insert(
+        "scope".into(),
+        styles
+            .custom("figure.scope")
+            .cloned()
+            .unwrap_or(Value::Str("column".into())),
+    );
     fields.insert("caption".into(), caption);
     fields.insert("kind".into(), kind_value);
     fields.insert("supplement".into(), supplement);
@@ -408,19 +415,50 @@ pub(in crate::compiler) fn synthesized_fields(
     Some(fields)
 }
 
+pub(in crate::compiler) fn scope_from_value(
+    value: &Value,
+    span: Span,
+) -> SourceResult<PlaceScope> {
+    let accepted = ["\"column\"", "\"parent\""];
+    let Value::Str(scope) = value else {
+        return Err(crate::compiler::stdlib::found_diags(span, &accepted, value));
+    };
+    if scope.as_str() == "column" {
+        Ok(PlaceScope::Column)
+    } else if scope.as_str() == "parent" {
+        Ok(PlaceScope::Parent)
+    } else {
+        Err(vec![crate::compiler::stdlib::expected_diag(span, &accepted)])
+    }
+}
+
 fn resolve_placement(
     figure: &FigureElem,
     styles: &StyleChain,
     span: Span,
 ) -> SourceResult<FigurePlacement> {
-    if let Some(placement) = figure.placement {
-        return Ok(placement);
+    let placement = match figure.placement {
+        Some(placement) => placement,
+        None => styles
+            .custom("figure.placement")
+            .map(|v| placement_from_value(v, span))
+            .transpose()?
+            .unwrap_or(FigurePlacement::InFlow),
+    };
+    let parent = styles
+        .custom("figure.scope")
+        .map(|value| scope_from_value(value, span))
+        .transpose()?
+        == Some(PlaceScope::Parent);
+    if parent && placement == FigurePlacement::InFlow {
+        use crate::entities::source_result::{Message, MessageKey};
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            Message::new(MessageKey::FigureParentNeedsFloat, vec![]),
+        )
+        .with_hint(Message::new(MessageKey::TryFigureFloat, vec![]))]);
     }
-    styles
-        .custom("figure.placement")
-        .map(|v| placement_from_value(v, span))
-        .transpose()
-        .map(|value| value.unwrap_or(FigurePlacement::InFlow))
+    Ok(placement)
 }
 
 #[cfg(test)]
@@ -438,6 +476,24 @@ mod tests {
             resolved_supplement: None,
         }))
     }
+    #[test]
+    fn parent_scope_requires_a_floating_figure() {
+        use crate::entities::source_result::described;
+        let parent = StyleChain::default_chain()
+            .push_custom("figure.scope", Value::Str("parent".into()));
+        let errors = preview(&raw_figure(), &parent).unwrap_err();
+        assert_eq!(described(&errors[0]), "FigureParentNeedsFloat");
+        assert_eq!(
+            errors[0].hints[0].key,
+            crate::entities::source_result::MessageKey::TryFigureFloat
+        );
+        let floating = parent.push_custom("figure.placement", Value::Auto);
+        assert!(preview(&raw_figure(), &floating).is_ok());
+        let column = StyleChain::default_chain()
+            .push_custom("figure.scope", Value::Str("column".into()));
+        assert!(preview(&raw_figure(), &column).is_ok());
+    }
+
     fn kind(content: &Content) -> &FigureKind {
         let Content::Figure(e) = content else { panic!("not a Figure") };
         e.resolved_kind.as_ref().unwrap()

@@ -239,3 +239,18 @@ Receitas, fonte da sonda, comandos, hashes e validação completa estão em
 `lab/results/pdf-bbox-precision-2026-10-23/`. HEAD
 `cf21f47a3b63f0e9fc5308925e1d0b67925e7227`, working tree não commitado;
 UTC/diffstat/inputs exatos em `validated-state.json` e `snapshots/before.json`.
+
+
+### Âncora de título por topo do bloco — 2026-12-08
+
+Somente 07-multi-feature foi regenerado pelo harness existente
+(`UPDATE_P307B_SNAPSHOTS=1`, Compact/Disabled/epoch0), duas gerações com hash
+igual. A única diferença é o destino nomeado e o outline do subtítulo:
+`/XYZ 70.87 687.89` passa a `/XYZ 70.87 695.59`, porque a posição de um label
+capturada entre parágrafos usa agora o topo do elemento seguinte em vez da
+baseline da próxima linha (vanilla fixado: 696.5626). Tamanho inalterado,
+15126 bytes. Os outros oito PDFs ficaram byte-idênticos; os nove testes sem
+UPDATE passaram e `qpdf --check` não acusa erros.
+
+- 07-multi-feature: 15126 bytes, SHA-256 `da9ac23e2b03b80c48aaf659d6c3ec2219f34e0fa912ec35307a292c81bc8851`
+  (antes `4e6cfac9d5cc27672a75f1c5fe53c7141bc5239b3ecee06310236de2dfacc22a`).

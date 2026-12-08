@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: cbefba4d
+Hash do Código: c55eaa74
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -791,3 +791,15 @@ Set rules report `UnexpectedArgument`, `UnexpectedNamedArgument`, `DuplicateArgu
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** Vanilla `set super(size: 0.5em, typographic: false)` styles every later superscript (`measure(super[A B])` is `7.67pt` at `10pt`, the same as `super(size: 0.5em, typographic: false)[A B]`). Tekt warned “no effect yet” and measured `9.2pt` (the default 60 % synthesized size).
+
+**Decided behavior.** `set super` records `size` (a length) as the custom `super.size` and `typographic` (a boolean) as the custom `super.typographic` (`01_core/src/compiler/eval/rules/set.rs:1477-1486`); `StyleChain::superscript_size` reads `super.size` (`00_nucleo/prompts/core/entities/style_chain.md`), and the layout already reads `super.typographic`. `size: auto` and `baseline` keep the “no effect yet” warning. `set figure(scope:)` keeps its “no effect yet” warning (protected by `04_wiring/tests/language_and_export_contract.rs:1608-1618`); only the constructor argument is carried (`00_nucleo/prompts/core/compiler/stdlib/figure_image.md`).
+
+Test: `super_set_rule_carries_script_size_and_typographic_flag` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

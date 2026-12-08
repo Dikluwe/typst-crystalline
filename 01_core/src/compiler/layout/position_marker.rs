@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/position_marker.md
-//! @prompt-hash 1c86c4c4
+//! @prompt-hash 6414a2f8
 //! @layer L1
 
 use std::{collections::HashSet, num::NonZeroUsize};
@@ -77,6 +77,25 @@ pub(super) fn is_marker(item: &FrameItem) -> bool {
     decode(item).is_some()
 }
 
+fn rebase(item: &mut FrameItem, point: Point) {
+    let Some((index, _)) = decode(item) else {
+        return;
+    };
+    *item = marker(index, point);
+}
+
+pub(super) fn rebase_markers(items: &mut [FrameItem], point: Point) {
+    for item in items {
+        rebase(item, point);
+    }
+}
+
+pub(super) fn take_markers(items: &mut Vec<FrameItem>) -> Vec<FrameItem> {
+    let (markers, retained) = std::mem::take(items).into_iter().partition(is_marker);
+    *items = retained;
+    markers
+}
+
 /// Strip carriers while retaining the first visual occurrence of each capture.
 fn project(
     items: &mut Vec<FrameItem>,
@@ -140,6 +159,21 @@ fn project_terminal(
 }
 
 impl<M: FontMetrics, S: ImageSizer> Layouter<'_, M, S> {
+    pub(super) fn flow_tag_point(&self) -> Point {
+        let current = &self.regions.current;
+        let cursor = Point { x: current.cursor_x, y: current.cursor_y };
+        if self.is_sub_frame
+            || self.initial_baseline_pending
+            || (self.block_chain_active && current.cursor_y.0 <= self.prev_line_baseline)
+            || current.cursor_x.0 > current.line_start_x.0
+            || super::html_frame::items_have_causal_line(&current.current_line)
+        {
+            return cursor;
+        }
+        let (top, _) = self.metrics.text_edges(self.style.size, &self.style);
+        Point { x: current.line_start_x, y: cursor.y - top }
+    }
+
     fn capture_position(&mut self, target: Target, point: Point) {
         // The HTML island already carries its own contextual observations.
         if self.capture_html_context_markers {
@@ -611,5 +645,42 @@ mod tests {
             assert_eq!(doc.extracted_label_pages[&label], expected_page);
             assert_eq!(doc.extracted_label_positions[&label], projected.point);
         }
+    }
+}
+
+#[cfg(test)]
+mod flow_tag_tests {
+    use super::super::FixedMetrics;
+    use super::*;
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        locator::Locator,
+        value::Value,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn a_tag_between_paragraphs_takes_the_top_of_the_next_paragraph() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::text("A"));
+        l.layout_content(&Content::Parbreak);
+        let baseline = l.regions.current.cursor_y;
+        let (top, _) = l.metrics.text_edges(l.style.size, &l.style);
+        l.layout_content(&Content::metadata(Value::None));
+        l.layout_content(&Content::text("B"));
+        let doc = l.finish();
+        let position =
+            doc.extracted_positions.position_of(Locator::new().next()).unwrap();
+        assert_eq!(position.page.get(), 1);
+        assert_eq!(position.point.y, baseline - top);
+        assert!(position.point.y < baseline);
     }
 }

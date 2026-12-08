@@ -1,5 +1,5 @@
 # L0 — measurement
-Hash do Código: 7204e59a
+Hash do Código: 7d5ed7d6
 
 
 
@@ -408,3 +408,15 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** In vanilla a line's height is the maximum of its items; an inline equation brings its own frame, already resized to its text edges (`lab/typst-original/crates/typst-layout/src/math/mod.rs:83-99`). `measure(text(top-edge: "bounds", $x$))` is `4.42pt` in vanilla. `measure_content_in_area` added the outer chain's text edges whenever the plain text of the content was not empty (`01_core/src/compiler/layout/measurement.rs:892-913`), so the equation's own `bounds` edge was overridden by the outer cap height (`6.58pt`).
+
+**Decided behavior.** When the measured line carries inline extents, the outer text edges count only if the measured items contain text outside an inline formula (`has_direct_text`, `measurement.rs:931`); a formula alone takes its extent from its own frame. Together with the forwarding of ink and MATH metrics through the borrowed provider (`00_nucleo/prompts/core/compiler/layout/metrics.md`), `measure-baseline-math` and `issue-5180-measure-inline-math-bounds` now compile. This closes the open item named in “Measure and position parity (2026-12-07)”. `text(top-edge: "bounds")` on plain text is still resolved as cap height and remains open.
+
+Test: `inline_math_alone_takes_its_line_extent_from_the_equation_frame` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

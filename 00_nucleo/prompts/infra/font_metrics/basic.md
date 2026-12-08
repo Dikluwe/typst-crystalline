@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/basic
-Hash do Código: 93ebe699
+Hash do Código: 666cdf43
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/font_metrics/basic.rs`
@@ -247,7 +247,7 @@ approved method, not another public contract/default/phase change.
 
 ### Exclusive owning obligation
 
-The actual-face resolved style carries signed absolute tracking = original tracking at supplied outer size times actual paint_size/outer_size. Native scale1 preserves tracking; synthetic and explicit size use their actual scale. Keep original semantic morphology and outer line-edge contract.
+The actual-face resolved style carries signed absolute tracking = the original absolute part plus its em part times the actual paint_size. Native scale1 preserves tracking; synthetic and explicit size use their actual scale. Keep original semantic morphology and outer line-edge contract.
 
 Require module RED→GREEN, expanded54-source matrix without changing thresholds or source membership, original15/R8/R9, A–H/R1–R7, full workspace/Clippy/fmt/Rustdoc/forward-reverse lineage, resource and preservation gates. Retain every failed candidate and its actual source state.
 
@@ -273,3 +273,15 @@ no matching GID yields Some(0), unprovable data None. No family-name rules.
 
 Require real RED→GREEN, strict lineage/lint/full suites/build and fresh paired
 PDF/SVG, keeping all historical negative and performance/resource obligations.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** Vanilla applies tracking per glyph as `Em::from_length(tracking, glyph.size)` (`lab/typst-original/crates/typst-layout/src/inline/shaping.rs:1292-1307`): in a synthesized superscript the absolute part is unchanged and the em part follows the script size. `issue-text-tracking-synthesized-scripts` asserts that `1pt + 1em` adds `2 × (1pt + 0.5em)` at `size: 0.5em`. `resolved_superscript_style` (`03_infra/src/font_metrics/basic.rs:179`) scaled the whole tracking resolved at the outer size by paint/outer size.
+
+**Decided behavior.** The resolved style carries tracking resolved at the actual paint size: `abs + em × paint_size` (`basic.rs:200-203`). This replaces the sentence “The actual-face resolved style carries signed absolute tracking = original tracking at supplied outer size times actual paint_size/outer_size.” in the R10 section, which now states the paint-size resolution. Native scale 1 still preserves tracking.
+
+Test: `r10_real_face_runs_keep_absolute_tracking_and_scale_em_tracking` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

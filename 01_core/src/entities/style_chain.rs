@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash f9b28a33
+//! @prompt-hash 7ffded65
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -798,6 +798,9 @@ impl StyleChain {
         while let Some(n) = node {
             if let Some(v) = n.delta.superscript_size {
                 return Some(v);
+            }
+            if let Some(Value::Length(v)) = delta_custom(&n.delta, "super.size") {
+                return Some(*v);
             }
             node = n.parent.as_deref();
         }

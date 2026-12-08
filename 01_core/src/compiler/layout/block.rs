@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash cc994243
+//! @prompt-hash 12f630bc
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -299,6 +299,18 @@ pub(super) fn layout_frame<M: FontMetrics, S: ImageSizer>(
     };
     // Capture the physical frame origin before laying out its body.
     let start_y = layouter.regions.current.cursor_y.0;
+    if let Some(location) = layouter.pending_frame_location.take() {
+        let page = std::num::NonZeroUsize::new(layouter.pages.len() + 1).unwrap();
+        let point = crate::entities::layout_types::Point {
+            x: layouter.regions.current.line_start_x,
+            y: Pt(start_y),
+        };
+        layouter.record_location_position(
+            location,
+            crate::entities::position::Position { page, point },
+            false,
+        );
+    }
     layouter.flow_placement_end = None;
     // The body owns a fresh flow origin, independent of the parent's gap.
     layouter.block_chain_active = false;
@@ -1825,5 +1837,56 @@ mod active_finite_block_epoch_tests {
         let last = positions(&doc, "LAST");
         assert_eq!(last.len(), 1);
         assert!(last[0].0 > 1, "successor column must retain ordinary continuation");
+    }
+}
+
+#[cfg(test)]
+mod frame_start_tests {
+    use super::*;
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::{PageMarginSpec, PageMargins, Point},
+        locator::Locator,
+        sides::Sides,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn a_labelled_block_that_migrates_whole_is_located_at_its_frame() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            super::super::FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.page_config.width = 160.0;
+        l.page_config.height = 40.0;
+        l.page_config.margin = PageMargins::uniform(10.0);
+        l.page_config.margin_spec = PageMarginSpec::uniform(10.0);
+        l.regions.current.width = 160.0;
+        l.regions.current.height = 40.0;
+        l.regions.current.cursor_x = Pt(10.0);
+        l.regions.current.line_start_x = Pt(10.0);
+        l.regions.current.cursor_y = Pt(10.0);
+        l.layout_content(&Content::text("A"));
+        l.layout_content(&Content::Space);
+        let block = Content::block(
+            Content::text("B"),
+            None,
+            None,
+            Sides::uniform(Length::ZERO),
+            true,
+        );
+        l.layout_content(&Content::label("b", block));
+        let doc = l.finish();
+        assert_eq!(doc.pages.len(), 2);
+        assert!(doc.pages[1].plain_text().contains('B'));
+        let position =
+            doc.extracted_positions.position_of(Locator::new().next()).unwrap();
+        assert_eq!(position.page.get(), 2);
+        assert_eq!(position.point, Point { x: Pt(10.0), y: Pt(10.0) });
     }
 }

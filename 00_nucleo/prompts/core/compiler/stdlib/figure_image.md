@@ -1,5 +1,5 @@
 # Prompt L0 — `stdlib/figure_image` — imagens
-Hash do Código: ff040593
+Hash do Código: 498b0927
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -218,3 +218,13 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** Vanilla `figure` has a settable `scope: PlacementScope` field (`"column"` or `"parent"`, `lab/typst-original/crates/typst-library/src/model/figure.rs:183-202`). Tekt rejected `scope:` with “unexpected argument” (`columns-balanced-figures`).
+
+**Decided behavior.** `figure(scope:)` is accepted, validated by `scope_from_value` and carried as the figure's own style `figure.scope` (`01_core/src/compiler/stdlib/figure_image.rs:371`, `:407-413`). A parent-scoped float is laid out as a column float, as `place(scope: "parent", float: true)` already is; spanning all columns remains open.
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

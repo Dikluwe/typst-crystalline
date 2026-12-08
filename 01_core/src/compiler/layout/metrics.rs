@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/metrics.md
-//! @prompt-hash 9161ec08
+//! @prompt-hash 0a310d36
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -148,7 +148,7 @@ pub trait FontMetrics: Send + Sync {
         if size.0.is_finite() && size.0 != 0.0 {
             actual.tracking = style.tracking.map(|length| {
                 crate::entities::layout_types::Length::pt(
-                    length.resolve_pt(size.0) * actual.size.0 / size.0,
+                    length.resolve_pt(actual.size.0),
                 )
             });
         }
@@ -611,6 +611,43 @@ impl FontMetrics for &dyn FontMetrics {
     fn char_italics_correction(&self, c: char, size: Pt, style: &TextStyle) -> Pt {
         (*self).char_italics_correction(c, size, style)
     }
+
+    fn text_ink_bounds(&self, text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        (*self).text_ink_bounds(text, size, style)
+    }
+
+    fn text_ink_bounds_signed(
+        &self,
+        text: &str,
+        size: Pt,
+        style: &TextStyle,
+    ) -> (Pt, Pt) {
+        (*self).text_ink_bounds_signed(text, size, style)
+    }
+
+    fn math_constants(&self, style: &TextStyle) -> MathConstants {
+        (*self).math_constants(style)
+    }
+
+    fn glyph_to_char(&self, glyph_id: u16) -> Option<char> {
+        (*self).glyph_to_char(glyph_id)
+    }
+
+    fn glyph_ink_bounds(&self, glyph_id: u16, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        (*self).glyph_ink_bounds(glyph_id, size, style)
+    }
+
+    fn top_accent_attach(&self, c: char, size: Pt, style: &TextStyle) -> Option<Pt> {
+        (*self).top_accent_attach(c, size, style)
+    }
+
+    fn math_kern(&self, c: char, style: &TextStyle) -> MathGlyphKern {
+        (*self).math_kern(c, style)
+    }
+
+    fn line_content_right(&self, items: &[&FrameItem]) -> f64 {
+        (*self).line_content_right(items)
+    }
 }
 
 #[cfg(test)]
@@ -765,6 +802,14 @@ mod r10_contract_tests {
         assert_eq!(runs[0].1.baseline_offset.resolve_pt(6.6), -5.5);
         assert_eq!(runs[0].2, Pt(0.0));
         assert_eq!(FixedMetrics.text_superscript_runs("", Pt(11.0), &style)[0].0, 0..0);
+        use crate::entities::layout_types::Length;
+        let tracked = TextStyle {
+            superscript_size: Some(Length::em(0.5)),
+            tracking: Some(Length { em: 1.0, ..Length::pt(1.0) }),
+            ..style
+        };
+        let runs = FixedMetrics.text_superscript_runs("AB", Pt(10.0), &tracked);
+        assert_eq!(runs[0].1.tracking.unwrap().resolve_pt(runs[0].1.size.0), 6.0);
     }
     struct Supplied;
     impl FontMetrics for Supplied {
@@ -801,6 +846,80 @@ mod r10_contract_tests {
         assert_eq!(runs[0].0, 0..2);
         assert_eq!(runs[0].1.size, Pt(4.25));
         assert_eq!(runs[0].2, Pt(2.75));
+    }
+    struct Inked;
+    impl FontMetrics for Inked {
+        fn advance(&self, t: &str, s: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(t, s, style)
+        }
+        fn vertical_metrics(&self, s: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(s, style)
+        }
+        fn cap_height(&self, s: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(s, style)
+        }
+        fn text_edges(&self, s: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.text_edges(s, style)
+        }
+        fn text_ink_bounds(&self, _: &str, _: Pt, _: &TextStyle) -> (Pt, Pt) {
+            (Pt(4.42), Pt(0.11))
+        }
+        fn text_ink_bounds_signed(&self, _: &str, _: Pt, _: &TextStyle) -> (Pt, Pt) {
+            (Pt(-1.5), Pt(2.5))
+        }
+        fn math_constants(&self, _: &TextStyle) -> MathConstants {
+            MathConstants { upem: 1234.0, ..MathConstants::fallback() }
+        }
+        fn glyph_to_char(&self, glyph_id: u16) -> Option<char> {
+            (glyph_id == 7).then_some('x')
+        }
+        fn glyph_ink_bounds(&self, _: u16, _: Pt, _: &TextStyle) -> (Pt, Pt) {
+            (Pt(7.5), Pt(2.5))
+        }
+        fn top_accent_attach(&self, _: char, _: Pt, _: &TextStyle) -> Option<Pt> {
+            Some(Pt(1.25))
+        }
+        fn math_kern(&self, _: char, _: &TextStyle) -> MathGlyphKern {
+            let mut kern = MathGlyphKern::default();
+            kern.top_right.records.push(
+                crate::entities::glyph_variants::MathKernRecord {
+                    correction_height: None,
+                    kern_value: 3.0,
+                },
+            );
+            kern
+        }
+        fn line_content_right(&self, _: &[&FrameItem]) -> f64 {
+            99.0
+        }
+    }
+    #[test]
+    fn measure_borrowed_dynamic_provider_preserves_ink_and_math_overrides() {
+        let provider: &dyn FontMetrics = &Inked;
+        fn through<T: FontMetrics>(provider: T) {
+            let style = TextStyle::default();
+            assert_eq!(
+                provider.text_ink_bounds("x", Pt(10.0), &style),
+                (Pt(4.42), Pt(0.11))
+            );
+            assert_eq!(
+                provider.text_ink_bounds_signed("x", Pt(10.0), &style),
+                (Pt(-1.5), Pt(2.5))
+            );
+            assert_eq!(provider.math_constants(&style).upem, 1234.0);
+            assert_eq!(provider.glyph_to_char(7), Some('x'));
+            assert_eq!(
+                provider.glyph_ink_bounds(7, Pt(10.0), &style),
+                (Pt(7.5), Pt(2.5))
+            );
+            assert_eq!(provider.top_accent_attach('x', Pt(10.0), &style), Some(Pt(1.25)));
+            assert_eq!(
+                provider.math_kern('x', &style).top_right.records[0].kern_value,
+                3.0
+            );
+            assert_eq!(provider.line_content_right(&[]), 99.0);
+        }
+        through(provider);
     }
 }
 

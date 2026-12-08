@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/figure_image
-Hash do Código: aa590bef
+Hash do Código: 50887e13
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/figure_image.rs`
@@ -97,3 +97,11 @@ Apply the approved SVG extension while preserving original source and existing r
 Batch `batch4`: the tests of this owner read the diagnostics of `panic`, `assert` and the other migrated stdlib functions through `described`, and assert their key and arguments instead of their text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the tests of this owner assert the keys and arguments of the layout, realize, introspection and entity diagnostics instead of their former text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Decided behavior.** `figure_scope_travels_as_a_figure_style_and_rejects_other_values` checks that `scope: "column"` and `scope: "parent"` travel as `figure.scope` and that other strings and types are rejected with `expected "column" or "parent"` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

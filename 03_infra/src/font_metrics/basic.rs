@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/basic.md
-//! @prompt-hash 2348de80
+//! @prompt-hash 149d9350
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -200,7 +200,7 @@ pub(super) fn resolved_superscript_style(
     if size.0.is_finite() && size.0 != 0.0 {
         actual.tracking = style.tracking.map(|length| {
             typst_core::entities::layout_types::Length::pt(
-                length.resolve_pt(size.0) * actual.size.0 / size.0,
+                length.resolve_pt(actual.size.0),
             )
         });
     }
@@ -993,7 +993,7 @@ mod r10_resolved_tracking_tests {
     use super::*;
     use typst_core::entities::layout_types::Length;
     #[test]
-    fn r10_real_face_runs_scale_tracking_with_actual_script_paint_size() {
+    fn r10_real_face_runs_keep_absolute_tracking_and_scale_em_tracking() {
         let bytes = include_bytes!("../../fixtures/fonts/NimbusSans-Regular.otf");
         let face = Face::parse(bytes, 0).unwrap();
         let table = face.superscript_metrics().unwrap();
@@ -1010,7 +1010,7 @@ mod r10_resolved_tracking_tests {
                 let style = TextStyle {
                     superscript_native: Some(false),
                     superscript_size: explicit,
-                    tracking: Some(Length::pt(0.2)),
+                    tracking: Some(Length { em: 0.05, ..Length::pt(0.2) }),
                     ..native.clone()
                 };
                 let result = provider.text_superscript_runs("12", Pt(size), &style);
@@ -1028,7 +1028,7 @@ mod r10_resolved_tracking_tests {
                 );
                 assert_eq!(actual.superscript_native, Some(false));
                 assert!(
-                    (actual.tracking.unwrap().resolve_pt(paint) - 0.2 * paint / size)
+                    (actual.tracking.unwrap().resolve_pt(paint) - (0.2 + 0.05 * paint))
                         .abs()
                         < 1e-10
                 );

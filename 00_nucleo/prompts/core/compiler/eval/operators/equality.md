@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: fce4319a
+Hash do Código: b1621aa7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -419,3 +419,15 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: when dash is specified, equality also compares `dash_em`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** Vanilla compares metadata by its value (`metadata("revoke") == metadata("revoke")` is `true`, also inside a show rule; `par-show-styles` relies on it). In Tekt the Rust equality of `Metadata` is documented as always unequal (`00_nucleo/prompts/core/entities/content/equality.md`), so `content_language_eq` (`01_core/src/compiler/eval/operators/equality.rs:165`) returned `false` for `revoke == revoke` once the value was wrapped in its source span.
+
+**Decided behavior.** The language equality compares two metadata roots (through source and location wrappers) by `values_eq` of their values, like the existing state-update root case (`equality.rs:206-224`). The Rust `PartialEq` is unchanged.
+
+Test: `metadata_compares_by_its_value_across_occurrences` (RED before, GREEN after).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

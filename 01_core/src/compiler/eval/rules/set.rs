@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash d14d0e13
+//! @prompt-hash 7d2ddd41
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -1474,6 +1474,16 @@ fn apply_set_rule(
         let mut styles = engine.styles.clone();
         for arg in args.occurrence_sequence() {
             let name = arg.name.as_deref().unwrap_or_default();
+            if element == "super" {
+                if let ("size", Value::Length(length)) = (name, &arg.value) {
+                    styles = styles.push_custom("super.size", Value::Length(*length));
+                    continue;
+                }
+                if let ("typographic", Value::Bool(flag)) = (name, &arg.value) {
+                    styles = styles.push_custom("super.typographic", Value::Bool(*flag));
+                    continue;
+                }
+            }
             let declared = if crate::compiler::stdlib::list_like::kind_of(element)
                 .is_some()
             {
@@ -1667,5 +1677,26 @@ mod v16_c_structural_tests {
             true
         });
         assert!(found, "native alias set must retain its lexical pattern");
+    }
+    #[test]
+    fn super_set_rule_carries_script_size_and_typographic_flag() {
+        use crate::entities::{
+            content::Content, layout_types::Length, style_chain::StyleChain, value::Value,
+        };
+        let w = TestWorld::new("#set super(typographic: false, size: 0.5em)\nA#super[B]");
+        let m = crate::compiler::eval::tests::eval_for_test(&w, &w.source).unwrap();
+        let (mut size, mut synthesized) = (false, false);
+        m.content()
+            .expect("ordinary test module has content")
+            .visit_content_static(&mut |c| {
+                if let Content::Styled(styled) = c {
+                    let chain = StyleChain::default_chain().push_styles(&styled.styles);
+                    size |= chain.superscript_size() == Some(Length::em(0.5));
+                    synthesized |=
+                        chain.custom("super.typographic") == Some(&Value::Bool(false));
+                }
+                true
+            });
+        assert!(size && synthesized, "size={size} synthesized={synthesized}");
     }
 }

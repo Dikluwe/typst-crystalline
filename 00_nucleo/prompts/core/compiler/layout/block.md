@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: 40d28ba9
+Hash do Código: ed9c8a6f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -440,3 +440,13 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: a block whose four sides carry the same stroke keeps the existing uniform path (overhang included). Otherwise the sides are drawn with the shape side emission used by boxes, at the block's painted bounds and inserted before the body. No phase change.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla positions an element by its start tag, which the flow places with the element's first frame (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:663-667`). Measured: `A`, `#block[B]<b>` gives (1, 10pt, 28.58pt) in vanilla and (1, 19.45pt, 16.58pt) in the base, because the occurrence is captured before `block.rs:301` admits the frame; with a 40pt page (`locate-migrated-breakable`) vanilla gives (2, 10pt, 10pt) and the base (1, 19.45pt, 16.58pt).
+
+What must hold: when a block frame is admitted and the layouter holds a pending frame-start Location (set by `mod.rs` for an occurrence whose own output is that block), the Location is recorded again at the admitted origin (line start x, frame start y, current page); the latest-write rule makes this the observed position. The pending value is taken, so nested blocks never consume it.
+
+RED→GREEN: `frame_start_tests::a_labelled_block_that_migrates_whole_is_located_at_its_frame`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

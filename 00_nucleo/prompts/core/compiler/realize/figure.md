@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure
-Hash do Código: 2b9975d0
+Hash do Código: 5c589377
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -292,3 +292,15 @@ What must hold: `synthesized_fields(figure, styles, label)` returns `None` for a
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Measured.** Vanilla wraps a figure with a placement in a float carrying its scope and rejects a parent scope without one: “parent-scoped placement is only available for floating figures” with the hint “you can enable floating placement with `figure(placement: auto, ..)`” (`lab/typst-original/crates/typst-layout/src/rules.rs:334-347`). The synthesized `scope` field was always `"column"` (`01_core/src/compiler/realize/figure.rs:388`).
+
+**Decided behavior.** `scope_from_value` (`figure.rs:415`) casts `"column"`/`"parent"`; `resolve_placement` (`figure.rs:432`) reports `FigureParentNeedsFloat` with hint `TryFigureFloat` when the resolved scope is parent and the placement is in flow; the `scope` field reflects `figure.scope`.
+
+Test: `parent_scope_requires_a_floating_figure`.
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

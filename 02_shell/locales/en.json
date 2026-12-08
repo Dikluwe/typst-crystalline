@@ -906,7 +906,9 @@
     "DetailAtPosition": "{0} at {1}:{2}",
     "DetailInFile": "{0} in {1}",
     "DetailInFileAt": "{0} in {1}:{2}:{3}",
-    "JoinedMessages": "{0}"
+    "JoinedMessages": "{0}",
+    "FigureParentNeedsFloat": "parent-scoped placement is only available for floating figures",
+    "TryFigureFloat": "you can enable floating placement with `figure(placement: auto, ..)`"
   },
   "arity": {
     "MissingArgument": 1,
@@ -1815,7 +1817,9 @@
     "DetailAtPosition": 3,
     "DetailInFile": 2,
     "DetailInFileAt": 4,
-    "JoinedMessages": 1
+    "JoinedMessages": 1,
+    "FigureParentNeedsFloat": 0,
+    "TryFigureFloat": 0
   },
   "labels": {
     "error": "error",

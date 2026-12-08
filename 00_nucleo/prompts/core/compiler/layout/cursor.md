@@ -1,5 +1,5 @@
 # L0 — cursor
-Hash do Código: 6fb754f0
+Hash do Código: 2c0cb4d2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -270,3 +270,13 @@ float-drain transitions unchanged.
 A paragraph after weak spacing starts at that spacing exactly.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla flushes pending flow tags into the region that receives the next frame (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:199-209`, `:590-605`). Measured `locate-migrated-breakable`: a labelled block whose only line migrates is at (page 2, 10pt, 10pt) in vanilla; after the frame-start capture the base kept the stale page-1 y (28.58pt) on page 2 because `cursor.rs:326-328` advanced the region while the carrier waited in a line holding no material.
+
+What must hold: after `new_page` advances the region, if the pending line holds no causal content and the layouter is not a sub-frame, its position carriers are rebased to the new region's flow top: line start x and the page top margin plus the current top reserve. Lines with content keep the existing shift rules.
+
+RED→GREEN: `block::frame_start_tests::a_labelled_block_that_migrates_whole_is_located_at_its_frame`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

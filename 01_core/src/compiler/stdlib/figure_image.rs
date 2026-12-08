@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash 7d776937
+//! @prompt-hash 10968d8d
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -368,6 +368,7 @@ pub fn native_figure(
                     | "supplement"
                     | "numbering"
                     | "placement"
+                    | "scope"
                     | "gap"
                     | "outlined"
                     | "alt"
@@ -401,6 +402,14 @@ pub fn native_figure(
     let mut own = false;
     if let Some(value) = numbering {
         styles = styles.push_custom("figure.numbering", value);
+        own = true;
+    }
+    if let Some(value) = args.named.get("scope") {
+        crate::compiler::realize::figure::scope_from_value(
+            value,
+            value_span(Some("scope")),
+        )?;
+        styles = styles.push_custom("figure.scope", value.clone());
         own = true;
     }
     for name in ["gap", "outlined", "alt"] {

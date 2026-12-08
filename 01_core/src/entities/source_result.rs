@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash eb645feb
+//! @prompt-hash 408ab75e
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -962,6 +962,8 @@ message_keys! {
     DetailInFile,
     DetailInFileAt,
     JoinedMessages,
+    FigureParentNeedsFloat,
+    TryFigureFloat,
 }
 
 /// A typed argument of a [`Message`] (ADR-0133).

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 4842ce55
+Hash do Código: e52da670
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -211,3 +211,11 @@ translatable. No key lost its producer.
 Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Measure, columns and text parity (2026-12-08)
+
+**Decided behavior.** Two keys are appended for figure placement scope: `FigureParentNeedsFloat` and its hint `TryFigureFloat` (`01_core/src/entities/source_result.rs:965-966`), with English and Portuguese text in `02_shell/locales/` (vanilla text from `lab/typst-original/crates/typst-layout/src/rules.rs:343-346`).
+
+Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.

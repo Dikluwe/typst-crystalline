@@ -90,3 +90,13 @@ and verify current references through existing tests. Original receipts remain i
   other PDFs/fonts intact, MANIFEST/corpus/full suite without UPDATE. No vanilla
   byte identity or certification of all color spaces/transparency/stroke/extreme
   domains from this one fixture.
+
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Evidence: with HEAD `a2449c152` plus the uncommitted introspection parity package (`01_core/src/compiler/layout/{position_marker,references,...}.rs`), the workspace run recorded only `p307b_07_multi_feature` failing (`actual=15126B expected=15126B`). The byte diff is confined to the subheading's named destination and outline target: `/XYZ 70.87 687.89` became `/XYZ 70.87 695.59`, because `references.rs` now captures a label between paragraphs at the following element's top instead of the next baseline; the pinned vanilla places the same destination at `/XYZ 70.86614 696.5626`. This is an intentional observable change toward vanilla, not exporter mechanics.
+
+Scope: regenerate only 07-multi-feature with the existing harness and controls; two generations gave SHA-256 `da9ac23e2b03b80c48aaf659d6c3ec2219f34e0fa912ec35307a292c81bc8851`, the other eight references stayed byte-identical, the nine tests pass without UPDATE, `qpdf --check` reports no errors and MANIFEST records the old and new hashes. The binary comparison is unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+

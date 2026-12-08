@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/references.md
-//! @prompt-hash b6d4a1dd
+//! @prompt-hash e5c270c4
 //! @layer L1
 //! @updated 2026-09-18
 
@@ -31,10 +31,7 @@ pub(super) fn layout_label<M: FontMetrics, S: ImageSizer>(
     body: &Content,
     label: Label,
 ) {
-    let pos = Point {
-        x: layouter.regions.current.cursor_x,
-        y: layouter.regions.current.cursor_y,
-    };
+    let pos = layouter.flow_tag_point();
     layouter.layout_planned_child(
         crate::compiler::introspect::page_running::PlanEdge::LabelBody,
         body,

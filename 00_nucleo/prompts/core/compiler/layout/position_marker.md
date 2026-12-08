@@ -1,5 +1,5 @@
 # L0 — Private captured-position projection
-Hash do Código: 31311917
+Hash do Código: c7fadb49
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -88,3 +88,13 @@ callback, diagnostic suppression or relaxed gate is authorized.
 When terminal composition has omitted an optional weak/PageRun successor, project only the actual pending private position carriers onto the end of the final effective page, at x=0 and y=page height. Use their existing capture indices and normal latest-logical-write/first-visual-occurrence policy. No runtime-map scan/clamp, fake identity, frame paint, semantic replay or new public API. Preserve Packet geometric projection without changing deferred semantic anchors. Pending direct carriers are guaranteed nonmaterial by the terminal decision; do not reinterpret arbitrary discarded frames as terminal carriers.
 
 Require RED→GREEN for terminal Location/Label positions and actual source-derived metadata query, repeated weak breaks with following material, parity/strong/PageRun controls, marker-free output, latest writes, transformed positions, rollback and complete revalidation. This is continuous-flow ADR-0127; no default, public contract or phase change.
+
+## Introspection locate/query/tags parity (2026-12-08)
+
+Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4ddfc3d`), candidate from the uncommitted working tree (`01_core/src/compiler/introspect/{parent_index,walk}.rs`, `01_core/src/compiler/layout/{block,cursor,finish,mod,pagebreak,position_marker,realized,references}.rs`), pinned vanilla `lab/typst-original/target/release/typst` (prefix `e36333ee02be2066`), measured 2026-12-08 with the suite preamble (120pt page, 10pt margin, 10pt text). Vanilla keeps flow-level tags pending and flushes them before the next frame, after the spacing that precedes it (`lab/typst-original/crates/typst-layout/src/flow/distribute.rs:199-209`, `:663-667`); at the end of the flow it flushes them after trailing weak spacing has been trimmed (`distribute.rs:590-594`, `:298-313`). Tags inside a line sit at its baseline (`typst-layout/src/inline/line.rs:633-636`, `:696`). Measured: `A`, parbreak, `#context here().position().y`, `B` gives 28.58pt in vanilla and 35.16pt in the base, which records the next line's baseline because `mod.rs:1345-1355`, `realized.rs:316-320` and `references.rs:34-37` capture the raw cursor while the paragraph is closed. The same holds after `v(10pt)` (vanilla 32pt, base 38.58pt) and before a labelled block (vanilla 28.58pt, base 35.16pt).
+
+What must hold: the private `flow_tag_point` returns the raw cursor inside a line, inside a sub-frame, at a pending initial baseline, or when a block chain left the cursor at the geometric end of the previous frame; when the cursor stands on the baseline prepared for the next paragraph (no causal pending line, cursor at the line start), it returns that paragraph's top, the cursor minus the active style's text top, at the line start. `rebase_markers` rewrites only this owner's exact position carriers to a given point, and `take_markers` removes them from a buffer; neither touches HTML context or link carriers, indices or latest-write resolution. This narrows the sentence “Preserve producer's captured anchor rather than converting every anchor to vanilla baseline.” for flow-level tags only: inline anchors keep the producer's point.
+
+RED→GREEN: `flow_tag_tests::a_tag_between_paragraphs_takes_the_top_of_the_next_paragraph`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/realized.md
-//! @prompt-hash 6bb767d3
+//! @prompt-hash 4abd27ec
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -314,10 +314,7 @@ fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
             .collect();
     }
     let page = std::num::NonZeroUsize::new(layouter.pages.len() + 1).unwrap();
-    let point = crate::entities::layout_types::Point {
-        x: layouter.regions.current.cursor_x,
-        y: layouter.regions.current.cursor_y,
-    };
+    let point = layouter.flow_tag_point();
     for location in locations {
         if only_if_absent {
             layouter.locator.observe(location);
