@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/table_cell.md
-//! @prompt-hash 46062015
+//! @prompt-hash ea0d6b24
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -157,6 +157,7 @@ impl TableCellProperties {
             }
             if !cell.specified.dash {
                 out.dash = base.dash.clone();
+                out.dash_em = base.dash_em.clone();
                 out.specified.dash = base.specified.dash;
             }
             if !cell.specified.miter_limit {

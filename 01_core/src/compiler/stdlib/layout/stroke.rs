@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/stroke.md
-//! @prompt-hash 056647e6
+//! @prompt-hash e2a02980
 //! @layer L1
 //! @updated 2026-10-08
 //!
@@ -25,6 +25,37 @@ const DASH_ACCEPTED: [&str; 14] = [
     "none",
     "auto",
 ];
+
+/// Componentes em de um tracejado em array ou dicionário, se alguma é não nula.
+fn dash_em(value: Option<&Value>) -> Option<crate::entities::geometry::DashPattern> {
+    use crate::entities::geometry::{DashLength, DashPattern};
+    let (items, phase) = if let Some(Value::Array(items)) = value {
+        (items, None)
+    } else if let Some(Value::Dict(dict)) = value {
+        let Some(Value::Array(items)) = dict.get("array") else { return None };
+        (items, dict.get("phase"))
+    } else {
+        return None;
+    };
+    let em =
+        |value: &Value| if let Value::Length(length) = value { length.em } else { 0.0 };
+    let array: Vec<DashLength> = items
+        .iter()
+        .map(|item| {
+            if let Value::Str(_) = item {
+                DashLength::LineWidth
+            } else {
+                DashLength::Length(em(item))
+            }
+        })
+        .collect();
+    let phase = phase.map_or(0.0, em);
+    let given = phase != 0.0
+        || array.iter().any(|entry| {
+            *entry != DashLength::Length(0.0) && *entry != DashLength::LineWidth
+        });
+    given.then_some(DashPattern { array, phase })
+}
 
 /// ``expected "a", "b", or auto`` (with ``, found {type}`` when `found` is
 /// given): the language's error for a keyword argument of a stroke.
@@ -288,6 +319,7 @@ pub fn native_stroke(
         cap,
         join,
         dash,
+        dash_em: dash_em(args.named.get("dash")),
         miter_limit,
         specified: StrokeFields {
             paint: paint_specified,
@@ -502,6 +534,7 @@ pub(crate) fn positional_stroke(
                 None | Some(Value::Auto) => {}
                 Some(value) => {
                     stroke.dash = dash(value, span)?;
+                    stroke.dash_em = dash_em(Some(value));
                     stroke.specified.dash = true;
                 }
             }

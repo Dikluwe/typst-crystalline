@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/geometry
-Hash do Código: 829a2b33
+Hash do Código: 15d9781f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
@@ -36,3 +36,12 @@ lineage checks must remain valid; no unrelated consumer is authorized by this pr
 Observe `CellStrokes` by its own and grid per-side specifications.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `observation/geometry.rs:215-235` related every Stroke field; the new `dash_em` carrier of `entities/geometry.rs` must be related too.
+
+What must hold: Stroke observation compares `dash_em` with the other fields, so strokes that differ only in an em dash length are different.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

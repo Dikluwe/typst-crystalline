@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/identity.md
-//! @prompt-hash 860f986a
+//! @prompt-hash 5f8c5536
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -222,7 +222,19 @@ impl Content {
             Self::Figure(_) => "figure",
             Self::FigureCaption(_) => "figure.caption",
             Self::Image(_) => "image",
-            Self::Shape(_) => "shape",
+            Self::Shape(e) => {
+                use crate::entities::elements::shape::ShapeOrigin;
+                match e.origin {
+                    ShapeOrigin::Geometry => "shape",
+                    ShapeOrigin::Circle => "circle",
+                    ShapeOrigin::Rect => "rect",
+                    ShapeOrigin::Square => "square",
+                    ShapeOrigin::Ellipse => "ellipse",
+                    ShapeOrigin::Line => "line",
+                    ShapeOrigin::Polygon => "polygon",
+                    ShapeOrigin::Curve => "curve",
+                }
+            }
             Self::Curve(_) => "curve",
             Self::Transform(e) => match e.operation {
                 crate::entities::elements::transform::TransformOperation::Matrix(_) => {

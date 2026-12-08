@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash fe6ce5c5
+//! @prompt-hash 73a84240
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -1326,7 +1326,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         if self.generated_source_pending() {
             return;
         }
-        if is_locatable(content) {
+        if is_locatable(content)
+            || crate::compiler::introspect::locatable::label_owns_location(content)
+        {
             if let Some(location) = self.transported_root_location.take() {
                 self.current_location = Some(location);
                 return;
@@ -1620,7 +1622,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             | Content::ContextBlock(..)
             | Content::Dynamic(..) => {}
         }
-        if !is_locatable(content) && !matches!(content, Content::Styled(_)) {
+        if !is_locatable(content)
+            && !crate::compiler::introspect::locatable::label_owns_location(content)
+            && !matches!(content, Content::Styled(_))
+        {
             self.transported_root_location = None;
         }
         // P185C: gating Locator atómico no topo, antes do match.

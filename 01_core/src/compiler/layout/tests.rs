@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 412ad3ca
+//! @prompt-hash 1acd171e
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -11110,12 +11110,12 @@ mod tests_show_rule_integration {
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
                 fill: None,
-                stroke: Some(Stroke {
+                stroke: Some(crate::entities::sides::Sides::uniform(Some(Stroke {
                     paint: Paint::Solid(Color::rgb(10, 20, 30)),
                     thickness: crate::entities::layout_types::Length::pt(1.5),
                     overhang: false,
                     ..Stroke::default()
-                }),
+                }))),
                 spacing: None,
                 above: None,
                 below: None,
@@ -13057,12 +13057,12 @@ mod tests_show_rule_integration {
                 fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(
                     200, 200, 200,
                 ))), // P247
-                stroke: Some(Stroke {
+                stroke: Some(crate::entities::sides::Sides::uniform(Some(Stroke {
                     paint: Paint::Solid(Color::rgb(0, 0, 0)),
                     thickness: crate::entities::layout_types::Length::pt(1.0),
                     overhang: false,
                     ..Stroke::default()
-                }), // P247
+                }))), // P247
                 spacing: Some(Length::pt(5.0)),            // P250
                 above: Some(Length::pt(10.0)),             // P250
                 below: Some(Length::pt(8.0)),              // P250
@@ -13732,12 +13732,12 @@ mod tests_show_rule_integration {
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
                 fill: None,
-                stroke: Some(Stroke {
+                stroke: Some(crate::entities::sides::Sides::uniform(Some(Stroke {
                     paint: Paint::Solid(Color::rgb(0, 0, 0)),
                     thickness: crate::entities::layout_types::Length::pt(4.0),
                     overhang: false,
                     ..Stroke::default()
-                }),
+                }))),
                 spacing: None,
                 above: None,
                 below: None,
@@ -13781,12 +13781,12 @@ mod tests_show_rule_integration {
                 radius: Corners::uniform(Length::ZERO),
                 clip: false,
                 fill: None,
-                stroke: Some(Stroke {
+                stroke: Some(crate::entities::sides::Sides::uniform(Some(Stroke {
                     paint: Paint::Solid(Color::rgb(0, 0, 0)),
                     thickness: crate::entities::layout_types::Length::pt(4.0),
                     overhang: true,
                     ..Stroke::default()
-                }),
+                }))),
                 spacing: None,
                 above: None,
                 below: None,

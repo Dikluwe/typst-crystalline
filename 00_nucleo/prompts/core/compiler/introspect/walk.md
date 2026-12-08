@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: eb19aaf8
+Hash do Código: f9ec4b0b
 
 
 
@@ -877,3 +877,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figu
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** In `walk_at` (`01_core/src/compiler/introspect/walk.rs:1325`), a `Label` for which `label_owns_location` holds is emitted as its own occurrence before the payload branch: its location is the forced location of its Located carrier, otherwise the next step of the walk's location stream; it observes that location for counters and state, publishes a `NativeElement` start tag carrying the label through `populate_intr_from_tag_start`, stores the labelled content as the queried element and closes with the ordinary end tag after its body. The Label arm passes that location to `labelled::walk_label`. `laid_out_by_math` includes `Label`, so a label inside math keeps its earlier path. The sentence “absence of Block label query membership is a pre-existing nonlocatable-label projection gap, retained as open rather than silently expanding Label ownership.” of “Ordinary Block original root versus actual children” is replaced: a labelled ordinary Block is now queryable through its label occurrence; the Block itself stays non-locatable.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

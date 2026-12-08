@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash 5d17815f
+//! @prompt-hash cc994243
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -702,7 +702,8 @@ pub(super) fn layout_frame<M: FontMetrics, S: ImageSizer>(
         // vanilla). Default Rust construtor `overhang: false`
         // preserva bounds literais (backward compat literal
         // pré-P252; sentinela p252).
-        if let Some(ref s) = stroke {
+        let uniform = e.uniform_stroke();
+        if let Some(s) = uniform {
             if s.overhang {
                 // rationale: P1064 Classe 1B — semi-espessura de traço (thickness / 2.0)
                 let ov = s.thickness.resolve_pt(layouter.style.size.val()) / 2.0;
@@ -729,24 +730,55 @@ pub(super) fn layout_frame<M: FontMetrics, S: ImageSizer>(
         for entry in &mut layouter.pending_align_centering[pending_from..] {
             entry.0[0] += 1;
         }
-        let prepared_stroke = super::tiling::resolve_stroke(layouter, stroke.as_ref());
-        let prepared_fill = super::tiling::resolve_paint(layouter, fill.as_ref());
-        layouter.regions.current.current_items.insert(
-            items_before,
-            FrameItem::Shape {
-                pos,
-                kind: shape_kind,
-                width: outer_w,
-                height: outer_h,
-                fill: prepared_fill,
-                stroke: prepared_stroke,
-                // P273.6 — Block's own shape; gradient relative=parent
-                // resolve para contentor outer (saved_parent_bbox foi
-                // restaurado em parent_bbox antes desta emissão).
+        if let (None, Some(sides)) = (uniform, stroke) {
+            let outline = crate::entities::elements::shape::ShapeElem {
+                origin: crate::entities::elements::shape::ShapeOrigin::Geometry,
+                kind: crate::entities::geometry::ShapeKind::Rect,
+                relative_line: None,
+                rect_radius: None,
+                rect_stroke: Some(sides.clone()),
+                width: None,
+                height: None,
+                fill: fill.clone(),
+                stroke: None,
                 fill_rule: Default::default(),
-                parent_bbox_at_emit: layouter.parent_bbox,
-            },
-        );
+                extra: Default::default(),
+            };
+            let emitted_from = layouter.regions.current.current_items.len();
+            super::shape::emit_sides(
+                layouter,
+                &outline,
+                pos,
+                (outer_w, outer_h),
+                shape_kind,
+            );
+            let emitted: Vec<_> =
+                layouter.regions.current.current_items.drain(emitted_from..).collect();
+            layouter
+                .regions
+                .current
+                .current_items
+                .splice(items_before..items_before, emitted);
+        } else {
+            let prepared_stroke = super::tiling::resolve_stroke(layouter, uniform);
+            let prepared_fill = super::tiling::resolve_paint(layouter, fill.as_ref());
+            layouter.regions.current.current_items.insert(
+                items_before,
+                FrameItem::Shape {
+                    pos,
+                    kind: shape_kind,
+                    width: outer_w,
+                    height: outer_h,
+                    fill: prepared_fill,
+                    stroke: prepared_stroke,
+                    // P273.6 — Block's own shape; gradient relative=parent
+                    // resolve para contentor outer (saved_parent_bbox foi
+                    // restaurado em parent_bbox antes desta emissão).
+                    fill_rule: Default::default(),
+                    parent_bbox_at_emit: layouter.parent_bbox,
+                },
+            );
+        }
     }
 
     // 8. Restaura line_start_x e width (P243).

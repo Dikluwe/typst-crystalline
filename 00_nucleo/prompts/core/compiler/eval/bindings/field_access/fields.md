@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 6de8e43c
+Hash do Código: 10e0193f
 
 
 
@@ -614,3 +614,20 @@ Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/eval
 What must hold: an outline is presence content, so direct field access uses the declared fields of `content_methods`: a given field returns its value, a declared unset field fails with `field "indent" in outline is not known at this point`, and other names fail with `outline does not have field`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `fields.rs:878` classified `Content::Shape` as a legacy getter family, so `rect(stroke: red).stroke` failed. Base `fields.rs:1008-1021` projected the dash array and phase through points, so `stroke(dash: (3pt, "dot", 4em)).dash` gave `0pt` for `4em`; vanilla `visualize/stroke.rs:544-576` keeps `Length` until layout.
+
+What must hold: `Content::Shape` uses the declared-field access path, so field syntax agrees with `has`/`at`. The stroke `dash` field reports each length with its absolute and em parts (`Stroke::declared_dash`), and `"dot"` for line-width entries. Tests cover shape fields, em dashes and per-side block strokes.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** Field access on located content without a field snapshot whose content is labelled (`01_core/src/compiler/eval/bindings/field_access/fields.rs:539`) answers like labelled content: `label` is the label and every other field is read from the labelled element, so `query(<lab>).first().text` is the symbol's text as in vanilla.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

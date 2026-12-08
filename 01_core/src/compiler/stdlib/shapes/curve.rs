@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/curve.md
-//! @prompt-hash 50f09d36
+//! @prompt-hash 584b91e9
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -310,6 +310,7 @@ pub fn native_curve(
         fill_rule,
         extra: crate::entities::elements::shape::ShapeExtra {
             named: Some(Arc::new(args.named.clone())),
+            items: Some(Arc::new(args.items.clone())),
             ..Default::default()
         },
     }))))

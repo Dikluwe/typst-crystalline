@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/block` — `BlockElem`
-Hash do Código: 09249616
+Hash do Código: 6a401aa1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -144,3 +144,12 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `fill: Option<Paint>`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `block.rs:61` held `stroke: Option<Stroke>`; vanilla `layout/container.rs:307` holds `Sides<Option<Option<Stroke>>>`.
+
+What must hold: `BlockElem.stroke` is `Option<Sides<Option<Stroke>>>`; `uniform_stroke` returns the stroke shared by all four sides. This replaces the single-stroke field of the data contract.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/locatable.md
-//! @prompt-hash 9448193e
+//! @prompt-hash e02e9752
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -252,9 +252,88 @@ pub fn is_locatable(content: &Content) -> bool {
     }
 }
 
+/// A label whose target is no occurrence of its own carries the labelled
+/// element's location (vanilla `typst-realize/src/lib.rs:546-556`).
+pub fn label_owns_location(content: &Content) -> bool {
+    if let Content::Label(label) = content.source_body() {
+        !target_has_occurrence(&label.body)
+    } else {
+        false
+    }
+}
+
+/// Whether the walk's label propagation reaches an occurrence of the target
+/// itself, or the target is no element at all.
+fn target_has_occurrence(content: &Content) -> bool {
+    let content = content.source_body();
+    if let Content::ShowRecipe(e) = content {
+        target_has_occurrence(&e.body)
+    } else if let Content::Styled(e) = content {
+        is_locatable(content) || target_has_occurrence(&e.body)
+    } else if let Content::Par { body } = content {
+        target_has_occurrence(body)
+    } else if let Content::PdfArtifact(e) = content {
+        target_has_occurrence(&e.body)
+    } else if let Content::PageRun(e) = content {
+        target_has_occurrence(&e.body)
+    } else if let Content::HtmlFrame(e) = content {
+        target_has_occurrence(&e.body)
+    } else if let Content::ListItem(e) = content {
+        target_has_occurrence(&e.body)
+    } else if let Content::EnumItem(e) = content {
+        target_has_occurrence(&e.body)
+    } else {
+        matches!(
+            content,
+            Content::Located(_)
+                | Content::Realized(_)
+                | Content::Label(_)
+                | Content::Ref(_)
+                | Content::Empty
+                | Content::Space
+                | Content::SpaceFromNewline
+                | Content::Parbreak
+        ) || is_locatable(content)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn labels_on_nonlocatable_targets_own_a_location() {
+        let styled = |body| Content::styled(body, crate::entities::style::Styles::new());
+        for body in [
+            Content::text("t"),
+            Content::linebreak(),
+            Content::sequence(vec![Content::text("a"), Content::text("b")]),
+            styled(Content::text("s")),
+        ] {
+            assert!(
+                label_owns_location(&Content::label_auto("x", body.clone())),
+                "{body:?}"
+            );
+            assert!(label_owns_location(&Content::label("x", body)));
+        }
+        for body in [
+            Content::heading(1, Content::Empty),
+            styled(Content::heading(1, Content::Empty)),
+            Content::strong(Content::text("s")),
+            Content::equation(Content::Empty, true),
+            Content::reference("y"),
+            Content::Empty,
+            Content::Space,
+            Content::Parbreak,
+        ] {
+            assert!(
+                !label_owns_location(&Content::label_auto("x", body.clone())),
+                "{body:?}"
+            );
+        }
+        assert!(!label_owns_location(&Content::text("t")));
+        assert!(!is_locatable(&Content::label_auto("x", Content::text("t"))));
+    }
 
     #[test]
     fn p1339_own_emphasis_occurrences_are_locatable() {
@@ -655,6 +734,67 @@ mod locatable_elements_parity_tests {
         assert_eq!(sizes("enum", std_::native_enum), [3, 1]);
         assert_eq!(sizes("terms", std_::native_terms), [2]);
         assert_eq!(found(&intr, "strong", std_::native_strong).len(), 2);
+    }
+
+    fn realized(text: &str) -> TagIntrospector {
+        let id = FileId::from_raw(NonZeroU16::new(1).unwrap());
+        let doc = Doc {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(id, text.to_string()).expect("valid Source test fixture"),
+        };
+        let module = eval_for_test(&doc, &doc.source).expect("valid document fixture");
+        let (document, _) = crate::compiler::realize::realize_document(
+            module.content().expect("content"),
+            &doc,
+            &doc.source,
+            &crate::entities::element_registry::ElementRegistry::new(),
+            &TagIntrospector::empty(),
+            false,
+            crate::compiler::eval::EvalTarget::Paged,
+            crate::entities::compiler_features::Features::default(),
+        );
+        document.expect("realized document").introspector
+    }
+
+    #[test]
+    fn labelled_nonlocatable_elements_are_queryable_and_stay_unreferenceable() {
+        use crate::entities::label::Label;
+        let intr = realized(
+            "#block[B]<b>\n#h(0pt) #box[] <a>\n\n#sym.arrow<s>\nText <hey>\nText <hey>\n= H <h>\n",
+        );
+        let found = |name: &str| intr.query(&Selector::Label(Label(name.into())));
+        let unrealized = introspect(
+            "#block[B]<b>\n#h(0pt) #box[] <a>\n\n#sym.arrow<s>\nText <hey>\nText <hey>\n= H <h>\n",
+        );
+        for (name, count) in [("b", 1), ("a", 1), ("s", 1), ("hey", 2), ("h", 1)] {
+            assert_eq!(found(name).len(), count, "query(<{name}>)");
+            assert_eq!(
+                unrealized.query(&Selector::Label(Label(name.into()))).len(),
+                count,
+                "unrealized query(<{name}>)"
+            );
+        }
+        let arrow = found("s")[0];
+        let Content::Label(labelled) = intr.elements[&arrow].content().source_body()
+        else {
+            panic!("the labelled symbol is its own occurrence");
+        };
+        assert_eq!(labelled.body.get_field("text"), Some(Value::Str("→".into())));
+        for name in ["b", "a", "s", "hey"] {
+            assert!(
+                intr.unreferencable_label_kind(&Label(name.into())).is_some(),
+                "<{name}> stays unreferenceable"
+            );
+        }
+        assert!(intr.unreferencable_label_kind(&Label("h".into())).is_none());
+        assert_eq!(
+            intr.query(&Selector::Kind(
+                crate::entities::element_kind::ElementKind::Heading
+            ))
+            .len(),
+            1
+        );
     }
 
     #[test]

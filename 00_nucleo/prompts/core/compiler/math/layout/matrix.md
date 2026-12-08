@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: 3fa30a90
+Hash do Código: a424fbbc
 
 
 
@@ -253,3 +253,12 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Augment line color is projected to Solid Paint.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Stroke gained `dash_em` (`entities/geometry.rs`).
+
+What must hold: the augment stroke fold copies `dash_em` together with `dash`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

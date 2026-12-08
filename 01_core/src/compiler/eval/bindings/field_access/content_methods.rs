@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 8e745175
+//! @prompt-hash 0469987c
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -163,10 +163,11 @@ pub(super) fn content_field(
                 .unwrap_or(ContentField::Unset),
             _ => ContentField::Undeclared,
         },
-        Content::Block(block) if block.shape.is_some() => match field {
-            "body" => ContentField::Set(Value::Content(block.body.clone())),
-            _ => ContentField::Undeclared,
-        },
+        Content::Block(block) if block.shape.is_some() => {
+            let shape = block.shape.as_ref().expect("outlined block");
+            shape_field(shape, Some(&block.body), field)
+        }
+        Content::Shape(shape) => shape_field(shape, None, field),
         Content::Block(_) => match field {
             "width" | "height" | "body" => c
                 .get_field(field)
@@ -414,7 +415,6 @@ pub(super) fn content_field(
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
         | Content::FigureCaption(..)
-        | Content::Shape(..)
         | Content::Curve(..)
         | Content::Grid(..)
         | Content::GridHeader(..)
@@ -464,6 +464,25 @@ pub(super) fn content_field(
             None => ContentField::Undeclared,
         },
     }
+}
+
+/// Campo de uma forma: dado ao construtor, declarado sem valor, ou alheio.
+fn shape_field(
+    shape: &crate::entities::elements::shape::ShapeElem,
+    body: Option<&crate::entities::content::Content>,
+    field: &str,
+) -> ContentField {
+    use crate::compiler::stdlib::shape_frame::{shape_field_names, shape_fields};
+    if let (Some(body), "body") = (body, field) {
+        return ContentField::Set(Value::Content(body.clone()));
+    }
+    if !shape_field_names(shape.origin).contains(&field) {
+        return ContentField::Undeclared;
+    }
+    shape_fields(shape)
+        .into_iter()
+        .find(|(name, _)| *name == field)
+        .map_or(ContentField::Unset, |(_, value)| ContentField::Set(value))
 }
 
 /// **P829** — campos assentes de um content, na ordem de declaração do
@@ -517,7 +536,13 @@ pub(super) fn content_set_fields(
         Content::Empty | Content::Sequence(_) => &["children"],
         Content::HSpace(_) | Content::VSpace(_) => &["amount", "weak"],
         Content::Boxed(_) => &["width", "height"],
-        Content::Block(block) if block.shape.is_some() => &["body"],
+        Content::Block(block) if block.shape.is_some() => {
+            let shape = block.shape.as_ref().expect("outlined block");
+            crate::compiler::stdlib::shape_frame::shape_field_names(shape.origin)
+        }
+        Content::Shape(shape) => {
+            crate::compiler::stdlib::shape_frame::shape_field_names(shape.origin)
+        }
         Content::Block(_) => &["width", "height", "body"],
         Content::FigureCaption(_) => &[
             "position",
@@ -668,7 +693,6 @@ pub(super) fn content_set_fields(
         | Content::Label(..)
         | Content::CounterDisplay(..)
         | Content::CounterUpdate(..)
-        | Content::Shape(..)
         | Content::Curve(..)
         | Content::Grid(..)
         | Content::GridHeader(..)

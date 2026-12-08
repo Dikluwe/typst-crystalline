@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/geometry.md
-//! @prompt-hash 3c33a8da
+//! @prompt-hash 2ba76eeb
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -220,6 +220,7 @@ impl ObservationEq for crate::entities::geometry::Stroke {
             cap: _,
             join: _,
             dash: _,
+            dash_em: _,
             miter_limit: _,
             specified: _,
             overhang: _,
@@ -230,6 +231,7 @@ impl ObservationEq for crate::entities::geometry::Stroke {
             .and(self.cap.observation_relation(&other.cap))
             .and(self.join.observation_relation(&other.join))
             .and(self.dash.observation_relation(&other.dash))
+            .and(self.dash_em.observation_relation(&other.dash_em))
             .and(self.miter_limit.observation_relation(&other.miter_limit))
             .and(self.specified.observation_relation(&other.specified))
             .and(self.overhang.observation_relation(&other.overhang))

@@ -1,5 +1,5 @@
 # L0 — entities/content/tests/traversal
-Hash do Código: a379d9b6
+Hash do Código: c7660189
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/entities/content/tests/traversal.rs`
@@ -126,3 +126,12 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The fixture wraps the color in `Paint::Solid`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. The block entity's stroke became per-side.
+
+What must hold: the traversal fixture keeps the uniform stroke through `map_content`, checked through `uniform_stroke`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

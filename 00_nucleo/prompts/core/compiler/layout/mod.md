@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: ab2dc2c2
+Hash do Código: aa27ce92
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -975,3 +975,11 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** `advance_locator_if_locatable` (`01_core/src/compiler/layout/mod.rs:1329`) takes a location step and records the position for a `Label` for which `introspect::locatable::label_owns_location` holds, mirroring the walk; a transported root location is kept for such a Label (`:1626`). Nothing is added to the frames except the existing position marker, so a label never changes layout.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

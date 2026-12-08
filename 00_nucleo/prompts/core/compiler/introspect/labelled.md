@@ -1,5 +1,5 @@
 # L0 — introspect/labelled
-Hash do Código: 53673a96
+Hash do Código: 0b1cad5b
 
 ```text
 ```
@@ -363,3 +363,11 @@ native targets report "cannot reference text" (vanilla names the element,
 which needs a new message key and stays outside this package).
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** `walk_label` receives the location the walk emitted for the Label itself (`01_core/src/compiler/introspect/labelled.rs:253`). With such a location the label is already registered at its own occurrence: the label is recorded as unreferenceable with `classify_unreferencable_body` unless an earlier occurrence already classified it, and the body is walked once without label transfer. Without it, every earlier path (Ref originals, math equation roots, derived auto labels, explicit labels and the unreferenceable fallback) is unchanged. In page-running replay a Label node with its own planned location is classified the same way. This replaces, for a label that owns its location, “calls this descendant statically, without a second traversal or new Location” (“Derived-label walk”) and “without … inventing a Location for text” (page-running responsibility): the location is the ordinary occurrence allocated by realization or the location stream, as vanilla allocates one for every labelled element.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/stroke — stroke
-Hash do Código: 526ef359
+Hash do Código: 3b372813
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/stroke-paint-inputs.toml sha256:b92ae8f26e4ebe8d5b7d0f1ee0e346e97210a9afb4c00ed1c9c184f690a263a8
@@ -93,3 +93,12 @@ Batch `batch5`: `stroke` reports `ExpectedFound`, `Expected`, `UnexpectedArgumen
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `stroke.rs:340` and `:403` (and the named path at `:190`) kept only `length.abs`, so `4em` became `0pt`; vanilla `visualize/stroke.rs:544-576` keeps `Length` and resolves at layout.
+
+What must hold: both constructor paths also record the em part of each dash length and of the phase in `Stroke::dash_em` (absent when every em part is zero). Validation and the point part are unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

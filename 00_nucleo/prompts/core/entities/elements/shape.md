@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/shape` — `ShapeElem`
-Hash do Código: 9ed530cc
+Hash do Código: 8a1f423e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/shape.rs`
@@ -319,3 +319,12 @@ Geometry remains for shapes built internally. Add one crate-private record with 
 outset and the lexical named arguments, neutral by default; it takes part in equality,
 hash and observation. This supersedes the bare-line zero default and the clause that a
 shape has no content body: the body lives in the Block that carries the outline.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Polygon vertices and curve components were not kept.
+
+What must hold: `ShapeExtra` gains `items: Option<Arc<Vec<Value>>>`, the constructor's positional arguments, used only for field access.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

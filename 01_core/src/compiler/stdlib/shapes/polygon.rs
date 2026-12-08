@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/polygon.md
-//! @prompt-hash f50290e0
+//! @prompt-hash d0ea0251
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -67,6 +67,7 @@ pub fn native_polygon(
         fill_rule,
         extra: crate::entities::elements::shape::ShapeExtra {
             named: Some(Arc::new(args.named.clone())),
+            items: Some(Arc::new(args.items.clone())),
             ..Default::default()
         },
     }))))

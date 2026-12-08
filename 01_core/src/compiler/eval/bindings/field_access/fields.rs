@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 44f5d324
+//! @prompt-hash 05dddf3d
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -536,6 +536,13 @@ pub(in crate::compiler::eval) fn eval_value_field_access(
             let value = match c.fields() {
                 Some(fields) => fields.get(field).cloned(),
                 None => {
+                    if labelled_content(c.content()).is_some() {
+                        return eval_value_field_access(
+                            Value::Content(c.into_content()),
+                            field,
+                            span,
+                        );
+                    }
                     if is_presence_content(c.content())
                         || is_matrix_or_cell_content(c.content())
                     {
@@ -801,6 +808,7 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
         | Content::VSpace(_)
         | Content::Boxed(_)
         | Content::Block(_)
+        | Content::Shape(_)
         | Content::ListItem(_)
         | Content::EnumItem(_)
         | Content::TermItem(_)
@@ -875,7 +883,6 @@ fn is_presence_content(content: &crate::entities::content::Content) -> bool {
         | Content::OutlineEntry(..)
         | Content::Figure(..)
         | Content::FigureCaption(..)
-        | Content::Shape(..)
         | Content::Curve(..)
         | Content::GridHeader(..)
         | Content::GridFooter(..)
@@ -963,8 +970,7 @@ pub(in crate::compiler::eval) fn stroke_field(
     stroke: &crate::entities::geometry::Stroke,
     field: &str,
 ) -> Option<Value> {
-    use crate::entities::geometry::{DashLength, LineCap, LineJoin};
-    use crate::entities::layout_types::Length;
+    use crate::entities::geometry::{LineCap, LineJoin};
     use crate::entities::paint::Paint;
     let given = &stroke.specified;
     let value =
@@ -1005,19 +1011,15 @@ pub(in crate::compiler::eval) fn stroke_field(
         ),
         "dash" => value(
             given.dash,
-            stroke.dash.as_ref().map_or(Value::None, |dash| {
-                let array = dash
-                    .array
-                    .iter()
-                    .map(|entry| match entry {
-                        DashLength::Length(pt) => Value::Length(Length::pt(*pt)),
-                        DashLength::LineWidth => Value::Str("dot".into()),
-                    })
+            stroke.declared_dash().map_or(Value::None, |(array, phase)| {
+                let array = array
+                    .into_iter()
+                    .map(|entry| entry.map_or(Value::Str("dot".into()), Value::Length))
                     .collect();
                 let mut dict: IndexMap<EcoString, Value, FxBuildHasher> =
                     IndexMap::default();
                 dict.insert("array".into(), Value::Array(array));
-                dict.insert("phase".into(), Value::Length(Length::pt(dash.phase)));
+                dict.insert("phase".into(), Value::Length(phase));
                 Value::Dict(dict)
             }),
         ),
@@ -1736,6 +1738,61 @@ mod script_evaluation_parity_tests {
     }
 
     #[test]
+    fn shapes_expose_the_fields_given_to_their_constructor() {
+        holds(r##"repr(rect(stroke: red).stroke) == "rgb(\"#ff4136\")""##);
+        holds(
+            r##"repr(rect(stroke: (left: red)).stroke) == "(left: rgb(\"#ff4136\"))""##,
+        );
+        holds(
+            r#"{ let s = rect(stroke: (x: 1pt, rest: red)).stroke; s.keys() == ("left", "top", "right", "bottom") and s.left == stroke(1pt) and s.top == stroke(red) }"#,
+        );
+        holds(
+            r#"repr(square(size: 2pt).fields()) == "(width: 0% + 2pt, height: 0% + 2pt)""#,
+        );
+        holds(r#"repr(circle(radius: 2pt).width) == "0% + 4pt""#);
+        holds(r#"repr(rect(radius: (top-left: 1pt)).radius) == "(top-left: 0% + 1pt)""#);
+        holds(
+            r#"repr(rect(outset: (x: 1pt)).outset) == "(left: 0% + 1pt, right: 0% + 1pt)""#,
+        );
+        holds(
+            r#"repr(ellipse(height: 2pt)[a].fields()) == "(height: 0% + 2pt, body: [a])""#,
+        );
+        holds(
+            r#"repr(line(start: (1pt, 2pt), angle: 10deg).fields()) == "(start: (0% + 1pt, 0% + 2pt), angle: 10deg)""#,
+        );
+        holds(
+            r#"repr(polygon(fill: red, (0pt, 0pt), (1pt, 2pt)).vertices) == "((0% + 0pt, 0% + 0pt), (0% + 1pt, 0% + 2pt))""#,
+        );
+        holds(
+            r#"curve(fill-rule: "even-odd", curve.move((0pt, 0pt))).fill-rule == "even-odd""#,
+        );
+        holds(r#"repr(line(length: 5pt).length) == "0% + 5pt""#);
+        holds("rect(stroke: 4em + 2pt).stroke.thickness == 4em + 2pt");
+        holds(r#"rect().has("stroke") == false and rect().fields() == (:)"#);
+        holds(r#"rect(fill: red).at("stroke", default: 3) == 3"#);
+    }
+
+    #[test]
+    fn dash_lengths_keep_their_font_relative_part() {
+        holds(
+            r#"stroke(dash: (3pt, "dot", 4em)).dash == (array: (3pt, "dot", 4em), phase: 0pt)"#,
+        );
+        holds(
+            r#"stroke((dash: (array: (3pt, "dot", 4em), phase: 5em))).dash == (array: (3pt, "dot", 4em), phase: 5em)"#,
+        );
+        holds(
+            r#"repr(stroke(dash: (array: (3pt, 4em), phase: 2em))) == "(dash: (array: (3pt, 4em), phase: 2em))""#,
+        );
+        holds("stroke(dash: (3pt, 4em)) != stroke(dash: (3pt, 40pt))");
+    }
+
+    #[test]
+    fn blocks_take_one_stroke_per_side() {
+        holds("type(block(stroke: (left: 1.5pt + luma(180)))[x]) == content");
+        holds("type(block(stroke: (x: red, top: 1pt, rest: none))[x]) == content");
+    }
+
+    #[test]
     fn script_evaluation_arguments_named_fields() {
         holds(
             r#"{ let args = arguments(0, a: 2, b: arguments(5, c: 4)); args.a == 2 and args.b.c == 4 }"#,
@@ -1749,5 +1806,31 @@ mod script_evaluation_parity_tests {
         holds("[#text(red)[Hello]<hi>].label == <hi>");
         holds(r#"str([Hmm<hey>].label) == "hey""#);
         holds(r#"[Hello<hi>].text == "Hello""#);
+    }
+
+    #[test]
+    fn located_labelled_content_exposes_its_label_and_its_element_fields() {
+        use crate::entities::content::Content;
+        use crate::entities::span::Span;
+        use crate::entities::value::IntrospectedContent;
+        let location = crate::entities::locator::Locator::new().next();
+        let located = |field: &str| {
+            super::eval_value_field_access(
+                Value::LocatedContent(
+                    IntrospectedContent::new(
+                        Content::label_auto("lab", Content::text("Hello")),
+                        None,
+                    ),
+                    location,
+                ),
+                field,
+                Span::detached(),
+            )
+        };
+        assert_eq!(located("text").ok(), Some(Value::Str("Hello".into())));
+        assert_eq!(
+            located("label").ok(),
+            Some(Value::Label(crate::entities::label::Label("lab".into())))
+        );
     }
 }

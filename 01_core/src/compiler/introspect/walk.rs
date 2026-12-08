@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 122c4cbb
+//! @prompt-hash 0d9c7758
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -73,7 +73,8 @@ pub(super) fn record_derived_occurrence(
 pub(super) fn laid_out_by_math(content: &Content) -> bool {
     matches!(
         content,
-        Content::Title(_)
+        Content::Label(_)
+            | Content::Title(_)
             | Content::Raw(_)
             | Content::Link(_)
             | Content::Ref(_)
@@ -1321,6 +1322,23 @@ pub(super) fn walk_at(
         // Locatable elements parity (2026-12-04): the math layouter lays
         // these out in its own Layouter, which takes no step of this stream.
         None
+    } else if let (Content::Label(label), true) =
+        (content, super::locatable::label_owns_location(content))
+    {
+        let loc = forced_location.unwrap_or_else(|| locator.next());
+        intr.counters.observe_location(loc);
+        intr.state.observe_location(loc);
+        let info = ElementInfo {
+            payload: ElementPayload::NativeElement,
+            label: Some(Label(label.name.to_string())),
+        };
+        populate_intr_from_tag_start(intr, &info, loc);
+        intr.elements.insert(
+            loc,
+            crate::entities::value::IntrospectedContent::new(content.clone(), None),
+        );
+        tags.push(Tag::Start(loc, Box::new(info)));
+        Some(loc)
     } else if let Some(mut payload) = do_extract_payload(content) {
         let loc = forced_location.unwrap_or_else(|| locator.next());
         // F-5a de-bake (P364, §3a.9): a equação **não baka** mais o gate. O
@@ -1761,6 +1779,7 @@ pub(super) fn walk_at(
 
         Content::Label(e) => labelled::walk_label(
             e, locator, tags, intr, auto_label_counter, TraversalEnvironment { lang, chain, math },
+            emitted_loc,
         ),
 
         // Lote F-2 S5 (P335): arms populate Set*Numbering removidos com as variantes.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/representation.md
-//! @prompt-hash e56b7466
+//! @prompt-hash ec706a8d
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1213,12 +1213,12 @@ fn p247_block_variant_aceita_fill_stroke() {
             radius: Corners::uniform(Length::ZERO),
             clip: false,
             fill: Some(crate::entities::paint::Paint::Solid(Color::rgb(200, 0, 0))),
-            stroke: Some(Stroke {
+            stroke: Some(crate::entities::sides::Sides::uniform(Some(Stroke {
                 paint: Paint::Solid(Color::rgb(0, 0, 0)),
                 thickness: crate::entities::layout_types::Length::pt(2.0),
                 overhang: false,
                 ..Stroke::default()
-            }),
+            }))),
             spacing: None,
             above: None,
             below: None,
@@ -1231,7 +1231,7 @@ fn p247_block_variant_aceita_fill_stroke() {
             Some(crate::entities::paint::Paint::Solid(Color::rgb(200, 0, 0)))
         );
         assert_eq!(
-            e.stroke.as_ref().unwrap().thickness,
+            e.uniform_stroke().unwrap().thickness,
             crate::entities::layout_types::Length::pt(2.0)
         );
     } else {

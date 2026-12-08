@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/curve
-Hash do Código: a3726f75
+Hash do Código: 74c24678
 
 ## Ownership and evidence
 
@@ -108,3 +108,12 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Derived controls are kept as `CubicDerived`/`QuadDerived` segments and resolved by the shared `layout::curve::derived_segment`; explicit controls keep the previous segments. `relative: true` remains unmodelled (existing behavior; visual difference noted).
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Vanilla `curve.rs:92` exposes `components`; base kept no positional arguments.
+
+What must hold: the curve keeps its positional components in `ShapeExtra::items` for field access. Rendering is unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tiling.md
-//! @prompt-hash 805d5dc4
+//! @prompt-hash 1d39bdc5
 //! @layer L1
 
 use std::sync::Arc;
@@ -47,7 +47,7 @@ pub(super) fn prepare_stroke<M: FontMetrics, S: ImageSizer>(
         thickness: stroke.thickness.resolve_pt(layouter.style.size.val()),
         cap: stroke.cap,
         join: stroke.join,
-        dash: stroke.dash.clone(),
+        dash: stroke.resolve_dash(layouter.style.size.val()),
         miter_limit: stroke.miter_limit,
         specified: stroke.specified,
         overhang: stroke.overhang,

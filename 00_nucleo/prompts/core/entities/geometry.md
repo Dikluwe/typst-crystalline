@@ -1,5 +1,5 @@
 # Prompt L0 — geometry
-Hash do Código: 87e5566a
+Hash do Código: 5116c0c7
 
 **Layer:** L1, pure geometry; no I/O or font metrics. **Exclusive consumer:** `01_core/src/entities/geometry.rs`. Use existing domain Color/Paint dependencies;no additional external dependency or separate RgbaColor.
 
@@ -172,3 +172,12 @@ remains scalar. Keep all existing semantic assertions; update only their
 representation as necessary. Producers preserve full Length; layout consumers
 resolve against effective font size before scalar geometry. Repr preserves
 absolute/em components. RED→GREEN, build/tests and scoped lineage are required.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `geometry.rs:84` carried the dash in points only, and the stroke constructor discarded em parts. Vanilla `visualize/stroke.rs:544-576` keeps `Length` dash entries and resolves them at layout.
+
+What must hold: `Stroke` gains `dash_em: Option<DashPattern>`, the em parts aligned with `dash` (absent when all zero); `declared_dash` gives the declared lengths and `resolve_dash` the point pattern at a font size, equal to `dash` when `dash_em` is absent. `DashPattern`, `DashLength` and `FrameStroke` keep their types. This replaces the sentence "explicit lengths/phase use points" for the declarative Stroke; it still holds for the point part and for prepared strokes. The dash-length em debt noted under Issue 8894 is closed for dash entries and phase.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

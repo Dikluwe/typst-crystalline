@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/frame.md
-//! @prompt-hash f2044cfa
+//! @prompt-hash 5d18b838
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -232,6 +232,7 @@ fn build(
             )?,
             outset: sides(named.get("outset"), Rel::default(), span("outset"))?,
             named: Some(Arc::new(named.clone())),
+            items: None,
         },
     })
 }
@@ -525,6 +526,170 @@ pub(crate) fn declared_shape(e: &ShapeElem, chain: &StyleChain) -> Option<ShapeE
         | ShapeOrigin::Circle
         | ShapeOrigin::Ellipse => build(e.origin, &merged, &detached).ok(),
     }
+}
+
+/// Campos públicos de uma forma, na ordem em que o elemento os declara.
+pub(crate) fn shape_field_names(origin: ShapeOrigin) -> &'static [&'static str] {
+    match origin {
+        ShapeOrigin::Geometry => &[],
+        ShapeOrigin::Rect | ShapeOrigin::Square => {
+            &["width", "height", "fill", "stroke", "radius", "inset", "outset", "body"]
+        }
+        ShapeOrigin::Circle | ShapeOrigin::Ellipse => {
+            &["width", "height", "fill", "stroke", "inset", "outset", "body"]
+        }
+        ShapeOrigin::Line => &["start", "end", "length", "angle", "stroke"],
+        ShapeOrigin::Polygon => &["fill", "fill-rule", "stroke", "vertices"],
+        ShapeOrigin::Curve => &["fill", "fill-rule", "stroke", "components"],
+    }
+}
+
+/// Campos dados ao construtor de uma forma, como valores da linguagem.
+pub(crate) fn shape_fields(e: &ShapeElem) -> Vec<(&'static str, Value)> {
+    let Some(named) = e.extra.named.as_ref() else { return Vec::new() };
+    let sided = matches!(e.origin, ShapeOrigin::Rect | ShapeOrigin::Square);
+    shape_field_names(e.origin)
+        .iter()
+        .filter_map(|name| {
+            let given = named.get(*name);
+            let value = match *name {
+                "vertices" => Some(polygon_vertices(e)),
+                "components" => {
+                    e.extra.items.as_ref().map(|items| Value::Array(items.to_vec()))
+                }
+                "stroke" if sided => given.map(sided_stroke_value),
+                "stroke" => given.map(stroke_value),
+                "radius" => given.map(|value| {
+                    partial_corners(value).unwrap_or_else(|| relative_value(value))
+                }),
+                "inset" | "outset" => given.map(|value| match value {
+                    Value::Dict(_) => partial_sides(value).map_or_else(
+                        || value.clone(),
+                        |sides| {
+                            let side =
+                                |rel: Option<Rel<Length>>| rel.map(Value::Relative);
+                            collapse_sides(Sides::new(
+                                side(sides.left),
+                                side(sides.top),
+                                side(sides.right),
+                                side(sides.bottom),
+                            ))
+                        },
+                    ),
+                    other => relative_value(other),
+                }),
+                "start" | "end" => given.map(|value| match value {
+                    Value::Array(items) => {
+                        Value::Array(items.iter().map(relative_value).collect())
+                    }
+                    other => other.clone(),
+                }),
+                "width" | "height" | "length" => given.map(relative_value),
+                _ => given.cloned(),
+            };
+            value.map(|value| (*name, value))
+        })
+        .collect()
+}
+
+fn relative_value(value: &Value) -> Value {
+    relative(value).map_or_else(|| value.clone(), Value::Relative)
+}
+
+fn polygon_vertices(e: &ShapeElem) -> Value {
+    if let Some(items) = e.extra.items.as_ref() {
+        return Value::Array(
+            items
+                .iter()
+                .map(|item| match item {
+                    Value::Array(axes) => {
+                        Value::Array(axes.iter().map(relative_value).collect())
+                    }
+                    other => other.clone(),
+                })
+                .collect(),
+        );
+    }
+    let ShapeKind::Path(path) = &e.kind else { return Value::Array(Vec::new()) };
+    let axis = |pt: Pt| Value::Relative(Rel { rel: 0.0, abs: Length::pt(pt.0) });
+    Value::Array(
+        path.iter()
+            .filter_map(|item| match item {
+                PathItem::MoveTo(p) | PathItem::LineTo(p) => {
+                    Some(Value::Array(vec![axis(p.x), axis(p.y)]))
+                }
+                PathItem::CubicTo(..) | PathItem::ClosePath => None,
+            })
+            .collect(),
+    )
+}
+
+fn stroke_value(value: &Value) -> Value {
+    if matches!(value, Value::Auto | Value::None | Value::Stroke(_)) {
+        return value.clone();
+    }
+    crate::compiler::stdlib::layout::positional_stroke(value, Span::detached())
+        .map_or_else(|_| value.clone(), Value::from)
+}
+
+fn sided_stroke_value(value: &Value) -> Value {
+    let Value::Dict(dict) = value else { return stroke_value(value) };
+    if !dict.is_empty() && !sided_stroke(value) {
+        return stroke_value(value);
+    }
+    let side = |(name, axis): (&str, &str)| {
+        [name, axis, "rest"]
+            .into_iter()
+            .find_map(|key| dict.get(key))
+            .map(stroke_value)
+    };
+    let [left, top, right, bottom] = SIDES.map(side);
+    collapse_sides(Sides::new(left, top, right, bottom))
+}
+
+/// Um só valor quando os quatro lados coincidem; senão os lados dados.
+fn collapse_sides(sides: Sides<Option<Value>>) -> Value {
+    let uniform = sides.top == sides.left
+        && sides.right == sides.left
+        && sides.bottom == sides.left;
+    if let (Some(left), true) = (&sides.left, uniform) {
+        return left.clone();
+    }
+    let mut dict = Named::default();
+    for ((name, _), side) in
+        SIDES
+            .into_iter()
+            .zip([sides.left, sides.top, sides.right, sides.bottom])
+    {
+        if let Some(side) = side {
+            dict.insert(name.into(), side);
+        }
+    }
+    Value::Dict(dict)
+}
+
+fn partial_corners(value: &Value) -> Option<Value> {
+    let Value::Dict(dict) = value else { return None };
+    let take = |keys: [&str; 4]| {
+        keys.into_iter().find_map(|key| dict.get(key)).map(relative_value)
+    };
+    let corners = [
+        ("top-left", take(["top-left", "top", "rest", "left"])),
+        ("top-right", take(["top-right", "top", "rest", "right"])),
+        ("bottom-right", take(["bottom-right", "bottom", "rest", "right"])),
+        ("bottom-left", take(["bottom-left", "bottom", "rest", "left"])),
+    ];
+    let first = corners[0].1.clone();
+    if first.is_some() && corners.iter().all(|(_, corner)| *corner == first) {
+        return first;
+    }
+    let mut out = Named::default();
+    for (name, corner) in corners {
+        if let Some(corner) = corner {
+            out.insert(name.into(), corner);
+        }
+    }
+    Some(Value::Dict(out))
 }
 
 #[cfg(test)]

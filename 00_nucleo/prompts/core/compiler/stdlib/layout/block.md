@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: 6db88b40
+Hash do Código: d9f8861e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -54,3 +54,12 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `stdlib/layout/block.rs:137-140` parsed `stroke` with `specified_stroke` only, so `block(stroke: (left: ..))` failed with `unexpected key "left"`; vanilla `layout/container.rs:307` accepts sides.
+
+What must hold: `stroke` accepts a side dictionary (`left`, `top`, `right`, `bottom`, `x`, `y`, `rest`) through the box side parser, or one stroke for all sides; four absent sides mean no stroke. `#set block(stroke: ..)` with side dictionaries folds per side; an explicit stroke folds side by side over the declared one.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

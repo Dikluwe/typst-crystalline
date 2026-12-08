@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/shape.md
-//! @prompt-hash 59c5b603
+//! @prompt-hash 13bbeb45
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -66,6 +66,7 @@ pub(crate) struct ShapeExtra {
     pub(crate) inset: Sides<Rel<Length>>,
     pub(crate) outset: Sides<Rel<Length>>,
     pub(crate) named: Option<Arc<IndexMap<EcoString, Value, rustc_hash::FxBuildHasher>>>,
+    pub(crate) items: Option<Arc<Vec<Value>>>,
 }
 
 // `Hash` manual via `Debug` (paridade `content_hash`): `Value` (width/height)

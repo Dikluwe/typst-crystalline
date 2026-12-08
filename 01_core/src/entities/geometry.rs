@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/geometry.md
-//! @prompt-hash 204a1d06
+//! @prompt-hash 3f4d2e0d
 //! @layer L1
 //! @updated 2026-04-20
 
@@ -82,6 +82,8 @@ pub struct Stroke {
     pub cap: LineCap,
     pub join: LineJoin,
     pub dash: Option<DashPattern>,
+    /// Componentes em de `dash`, alinhadas com ele; ausentes quando nulas.
+    pub dash_em: Option<DashPattern>,
     pub miter_limit: f64,
     pub specified: StrokeFields,
     /// **P252** — `true` expande bounds Shape por `thickness/2` em
@@ -100,10 +102,54 @@ impl Default for Stroke {
             cap: LineCap::Butt,
             join: LineJoin::Miter,
             dash: None,
+            dash_em: None,
             miter_limit: 4.0,
             specified: StrokeFields::default(),
             overhang: false,
         }
+    }
+}
+
+impl Stroke {
+    /// O tracejado declarado: cada entrada `None` para `"dot"`, e a fase.
+    pub fn declared_dash(&self) -> Option<(Vec<Option<Length>>, Length)> {
+        let dash = self.dash.as_ref()?;
+        let em = |index: usize| match self.dash_em.as_ref().map(|em| em.array.get(index))
+        {
+            Some(Some(DashLength::Length(em))) => *em,
+            Some(Some(DashLength::LineWidth) | None) | None => 0.0,
+        };
+        let length = |abs: f64, em: f64| Length { em, ..Length::pt(abs) };
+        let array = dash
+            .array
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| match entry {
+                DashLength::Length(abs) => Some(length(*abs, em(index))),
+                DashLength::LineWidth => None,
+            })
+            .collect();
+        let phase = length(dash.phase, self.dash_em.as_ref().map_or(0.0, |em| em.phase));
+        Some((array, phase))
+    }
+
+    /// O tracejado com as componentes em resolvidas no tamanho de fonte.
+    pub fn resolve_dash(&self, font_size: f64) -> Option<DashPattern> {
+        if self.dash_em.is_none() {
+            return self.dash.clone();
+        }
+        let (array, phase) = self.declared_dash()?;
+        Some(DashPattern {
+            array: array
+                .into_iter()
+                .map(|entry| {
+                    entry.map_or(DashLength::LineWidth, |length| {
+                        DashLength::Length(length.resolve_pt(font_size))
+                    })
+                })
+                .collect(),
+            phase: phase.resolve_pt(font_size),
+        })
     }
 }
 
@@ -321,6 +367,43 @@ mod tests {
     use super::*;
     use crate::entities::layout_types::Color;
     use crate::entities::paint::Paint;
+
+    #[test]
+    fn dash_em_components_resolve_at_each_font_size() {
+        let stroke = Stroke {
+            dash: Some(DashPattern {
+                array: vec![
+                    DashLength::Length(3.0),
+                    DashLength::LineWidth,
+                    DashLength::Length(1.0),
+                ],
+                phase: 0.5,
+            }),
+            dash_em: Some(DashPattern {
+                array: vec![
+                    DashLength::Length(0.0),
+                    DashLength::LineWidth,
+                    DashLength::Length(4.0),
+                ],
+                phase: 2.0,
+            }),
+            ..Stroke::default()
+        };
+        let (array, phase) = stroke.declared_dash().unwrap();
+        assert_eq!(array[0], Some(Length::pt(3.0)));
+        assert_eq!(array[1], None);
+        assert_eq!(array[2], Some(Length { em: 4.0, ..Length::pt(1.0) }));
+        assert_eq!(phase, Length { em: 2.0, ..Length::pt(0.5) });
+        for size in [10.0, 20.0] {
+            let resolved = stroke.resolve_dash(size).unwrap();
+            assert_eq!(resolved.array[0], DashLength::Length(3.0));
+            assert_eq!(resolved.array[1], DashLength::LineWidth);
+            assert_eq!(resolved.array[2], DashLength::Length(1.0 + 4.0 * size));
+            assert_eq!(resolved.phase, 0.5 + 2.0 * size);
+        }
+        let absolute = Stroke { dash_em: None, ..stroke.clone() };
+        assert_eq!(absolute.resolve_dash(10.0), absolute.dash);
+    }
 
     #[test]
     fn p1224_stroke_complex_defaults_e_ordem_do_dash() {

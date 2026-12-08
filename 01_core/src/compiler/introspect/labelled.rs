@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/labelled.md
-//! @prompt-hash a6f555cc
+//! @prompt-hash 262b2f31
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -250,9 +250,29 @@ pub(super) fn walk_label(
     intr: &mut TagIntrospector,
     auto_label_counter: &mut usize,
     environment: super::walk::TraversalEnvironment<'_>,
+    own_location: Option<Location>,
 ) {
     let lang = environment.lang;
     let chain = environment.chain;
+    if own_location.is_some() {
+        intr.unreferencable_labels
+            .entry(Label(e.name.to_string()))
+            .or_insert_with(|| classify_unreferencable_body(&e.body));
+        super::walk::walk_at(
+            &e.body,
+            locator,
+            tags,
+            intr,
+            auto_label_counter,
+            lang,
+            chain,
+            None,
+            None,
+            super::walk::RootVisit::Full,
+            environment.math,
+        );
+        return;
+    }
     if environment.math && super::walk::is_equation_root(&e.body) {
         super::walk::walk_at(
             &e.body,

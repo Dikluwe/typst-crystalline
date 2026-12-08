@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/block.md
-//! @prompt-hash 14f32918
+//! @prompt-hash 7e353863
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -58,7 +58,7 @@ pub struct BlockElem {
     pub radius: Corners<Length>,
     pub clip: bool,
     pub fill: Option<crate::entities::paint::Paint>,
-    pub stroke: Option<Stroke>,
+    pub stroke: Option<Sides<Option<Stroke>>>,
     pub spacing: Option<Length>,
     pub above: Option<Length>,
     pub below: Option<Length>,
@@ -154,6 +154,16 @@ impl BlockElem {
             omitted: 0,
             shape: Some(shape),
         }
+    }
+
+    /// O traço comum aos quatro lados, se o houver.
+    pub fn uniform_stroke(&self) -> Option<&Stroke> {
+        let sides = self.stroke.as_ref()?;
+        let left = sides.left.as_ref()?;
+        [&sides.top, &sides.right, &sides.bottom]
+            .iter()
+            .all(|side| side.as_ref() == Some(left))
+            .then_some(left)
     }
 
     /// Nome do elemento quando o bloco é o corpo de uma forma.

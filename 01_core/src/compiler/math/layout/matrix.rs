@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash cbbee5b6
+//! @prompt-hash 6ce0ec29
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -362,6 +362,7 @@ fn fold_stroke(inner: &Stroke, outer: &Stroke) -> Stroke {
     }
     if !inner.specified.dash {
         result.dash = outer.dash.clone();
+        result.dash_em = outer.dash_em.clone();
     }
     if !inner.specified.miter_limit {
         result.miter_limit = outer.miter_limit;

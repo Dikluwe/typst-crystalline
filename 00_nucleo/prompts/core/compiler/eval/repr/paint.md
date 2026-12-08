@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/paint
-Hash do Código: b23a69d4
+Hash do Código: aca8ce42
 
 ## Ownership and evidence
 
@@ -34,3 +34,12 @@ Keep all other values, field-presence, validation/error priority, behavior and
 previous approvals. Point-only fixtures retain exactly their numeric values.
 The approved public/phase contract is bound in approval.json. RED→GREEN and
 full proportional validation plus forward/reverse lineage remain required.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `repr/paint.rs:148-161` printed dash entries and phase in points. Vanilla prints `(dash: (array: (3pt, 4em), phase: 2em))`.
+
+What must hold: dash entries and phase are printed as lengths with their em parts, from `Stroke::declared_dash`, using the existing length repr.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

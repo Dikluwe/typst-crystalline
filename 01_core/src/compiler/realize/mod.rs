@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 1c486c14
+//! @prompt-hash 0624e9d2
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -23,6 +23,7 @@ mod table_cells;
 use crate::compiler::eval::{EvalContext, EvalTarget};
 use crate::compiler::introspect::{
     extract_payload::extract_payload, introspect_with_introspector,
+    locatable::label_owns_location,
 };
 use crate::compiler::layout::FixedMetrics;
 use crate::contracts::world::World;
@@ -85,7 +86,7 @@ fn finish_occurrences(content: &Content, ctx: &mut EvalContext) -> SourceResult<
     if !page_running::needs_capture(content) {
         return content.map_content(&mut |node| {
             if !matches!(node, Content::Located(_) | Content::Realized(_))
-                && extract_payload(node).is_some()
+                && (extract_payload(node).is_some() || label_owns_location(node))
             {
                 Ok(Some(locate(node.clone(), ctx)))
             } else {
@@ -131,7 +132,7 @@ fn finish_occurrence_root(
     };
     if prepare_root
         && !matches!(processed, Content::Realized(_))
-        && extract_payload(&processed).is_some()
+        && (extract_payload(&processed).is_some() || label_owns_location(&processed))
     {
         Ok(locate(processed, ctx))
     } else {

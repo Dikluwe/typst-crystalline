@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 437a480f
+//! @prompt-hash 17de3538
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -1129,7 +1129,7 @@ fn stroke_eq(
         && (!a.thickness || x.thickness == y.thickness)
         && (!a.cap || x.cap == y.cap)
         && (!a.join || x.join == y.join)
-        && (!a.dash || x.dash == y.dash)
+        && (!a.dash || (x.dash == y.dash && x.dash_em == y.dash_em))
         && (!a.miter_limit || x.miter_limit == y.miter_limit)
 }
 

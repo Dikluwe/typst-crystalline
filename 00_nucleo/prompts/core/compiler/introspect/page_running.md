@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: 14e0e011
+Hash do Código: 0b2c13b7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -763,3 +763,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanc
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** The plan builder gives a Label for which `label_owns_location` holds a location like a payload-owning root (its forced location, otherwise a fresh allocation; `01_core/src/compiler/introspect/page_running.rs:713`). Replay emits its root through `walk::planned_root` outside math (`:2028`), and its end event records the label as unreferenceable with `classify_unreferencable_body` unless already classified. Labels on locatable targets and Ref originals keep their existing replay.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

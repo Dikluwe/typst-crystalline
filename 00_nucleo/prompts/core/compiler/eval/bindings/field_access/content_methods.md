@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: 78e44a60
+Hash do Código: a0a36771
 
 
 
@@ -768,3 +768,12 @@ Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree,
 What must hold: an outline's `indent` is a field when it was given in the call: `auto`, a relative length (a given length `L` reads `0% + L`), a function, or Tekt's boolean form; otherwise it is declared but unset. Not changed, with evidence of remaining divergence: `title`, `depth` and `target` are not yet fields here, because their given-or-default presence is not recorded separately; they remain undeclared.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `content_methods.rs:166-169` answered only `body` for a shape with a body and `:417` sent `Content::Shape` to the legacy getter, so `has`/`at`/`fields` saw no shape field. Vanilla declares them in `visualize/shape.rs:20-313`, `line.rs:19-49`, `polygon.rs:25-48` and `curve.rs:43-92`.
+
+What must hold: `Content::Shape` and a block that carries a shape answer `has`/`at`/`fields` from the shape's declared field list (`shape_field_names`) and the values given to its constructor (`shape_fields`): a given field is set, a declared field without a value is unset (`field "stroke" in rect is not known at this point`), any other name is undeclared. The body of an outlined block is always set. Fields follow the declaration order. Show-rule synthesis of default values for shapes is not part of this package; it needs a locatable occurrence.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

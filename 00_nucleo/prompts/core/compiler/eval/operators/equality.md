@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: 953255c7
+Hash do Código: fce4319a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -410,3 +410,12 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla content equality compares element fields only; the label and spans are not fields (`crates/typst-library/src/foundations/content/raw.rs:354–361`). `model/heading.typ:heading-trailing-whitespace` failed only in Tekt (`heading(...) != label("a")`), and `foundations/content.typ:content-spanned-field-equality` found `heading(supplement: [A])[B] == heading(supplement: [C])[B]` in Tekt because the comparison projection dropped the constructor styles that carry heading fields. The projection now replaces a label wrapper by its body, and two constructor headings additionally compare their constructor fields (all `heading.*` constructor entries except the marker) with language equality, so spans stay ignored.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `equality.rs:1132` compared only `dash`; a stroke with `4em` and one with `40pt` in the same entry would compare their point parts only. Vanilla compares the declared `Length` values.
+
+What must hold: when dash is specified, equality also compares `dash_em`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

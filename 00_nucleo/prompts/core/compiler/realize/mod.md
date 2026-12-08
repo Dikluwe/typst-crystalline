@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: d79c5425
+Hash do Código: c9ce0447
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -581,3 +581,11 @@ Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree 
 The `grid` preparation module is visible within `crate::compiler` (`pub(in crate::compiler)`) so that grid cell field reading in `stdlib/layout/grid` can tell a resolved cell (`is_resolved`, `pub(crate)`); no item outside the compiler sees it. Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/realize/grid.md` (same section).
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.
+
+## Labelled element locatability parity (2026-12-08)
+
+The measurement, the vanilla and Tekt evidence and the package results are in `00_nucleo/prompts/core/compiler/introspect/locatable.md` (same section).
+
+**Decided behavior.** Finishing occurrences (`finish_occurrences` and `finish_occurrence_root`, `01_core/src/compiler/realize/mod.rs:89` and `:135`) also locates a `Label` for which `introspect::locatable::label_owns_location` holds, after its children are finished, so a labelled element whose target has no occurrence of its own keeps one Location through realization, as vanilla's `prepare` does. Recipe application, show-rule matching and the treatment of every other node are unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.

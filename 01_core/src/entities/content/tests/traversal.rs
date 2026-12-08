@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/traversal.md
-//! @prompt-hash fc246ea8
+//! @prompt-hash bf310025
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -714,7 +714,7 @@ fn p247_block_map_content_preserva_fill_stroke() {
             radius: Corners::uniform(Length::ZERO),
             clip: false,
             fill: fill_orig.clone(),
-            stroke: stroke_orig.clone(),
+            stroke: stroke_orig.clone().map(|s| Sides::uniform(Some(s))),
             spacing: None,
             above: None,
             below: None,
@@ -724,7 +724,7 @@ fn p247_block_map_content_preserva_fill_stroke() {
     let mapped = b.map_content(&mut |x| Ok(Some(x.clone()))).unwrap();
     if let Content::Block(e) = &mapped {
         assert_eq!(e.fill, fill_orig);
-        assert_eq!(e.stroke, stroke_orig);
+        assert_eq!(e.uniform_stroke().cloned(), stroke_orig);
     } else {
         panic!("esperado Block após map_content");
     }

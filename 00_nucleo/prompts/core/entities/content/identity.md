@@ -1,5 +1,5 @@
 # L0 — entities/content/identity
-Hash do Código: 71d7fa9c
+Hash do Código: 2dc31757
 
 
 **Layer:** L1
@@ -229,3 +229,12 @@ Decided behavior: `elem_name` of a Styled carrying a highlight is
 does. Every other Styled remains `styled`.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Base `identity.rs:225` named every shape `shape`; vanilla names the element (`rect does not have field "foo"`).
+
+What must hold: `elem_name` of a shape is its constructor (`rect`, `square`, `circle`, `ellipse`, `line`, `polygon`, `curve`); internal `Geometry` shapes keep `shape`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

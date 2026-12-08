@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/paint.md
-//! @prompt-hash f29a11e4
+//! @prompt-hash 782a8493
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -94,7 +94,7 @@ pub(super) fn repr_color(c: &Color) -> String {
 /// (`visualize/stroke.rs:306-320`). `StrokeFields` preserva os slots
 /// automáticos mesmo depois de os valores resolvidos terem sido preenchidos.
 pub(in crate::compiler::eval) fn repr_stroke(s: &Stroke) -> String {
-    use crate::entities::geometry::{DashLength, LineCap, LineJoin};
+    use crate::entities::geometry::{LineCap, LineJoin};
     let complex = s.specified.cap
         || s.specified.join
         || s.specified.dash
@@ -145,19 +145,18 @@ pub(in crate::compiler::eval) fn repr_stroke(s: &Stroke) -> String {
         ));
     }
     if s.specified.dash {
-        if let Some(dash) = &s.dash {
-            let array = dash
-                .array
+        if let Some((array, phase)) = s.declared_dash() {
+            let array = array
                 .iter()
                 .map(|value| match value {
-                    DashLength::Length(value) => format_float_with_unit(*value, "pt"),
-                    DashLength::LineWidth => "\"dot\"".to_string(),
+                    Some(length) => super::measure::repr_length(length),
+                    None => "\"dot\"".to_string(),
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
             fields.push(format!(
                 "dash: (array: ({array}), phase: {})",
-                format_float_with_unit(dash.phase, "pt")
+                super::measure::repr_length(&phase)
             ));
         } else {
             fields.push("dash: none".to_string());

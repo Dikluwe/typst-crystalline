@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/frame
-Hash do Código: ba7bd906
+Hash do Código: 03ea76c8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -46,3 +46,12 @@ Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch5`: `rect`, `square`, `circle` and `ellipse` report `UnexpectedNamedArgument`, `UnexpectedArgument` and `ExpectedFound` as keyed messages. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+
+## Shape field and block stroke parity (2026-12-08)
+
+Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the vanilla oracle `lab/typst-original/target/release/typst` (pin in `lab/parity/vanilla.json`) ran every section of visualize/*.typ, layout/container.typ, styling/*.typ, layout/flow/*.typ and layout/table.typ with the shared test preamble. Only `visualize/stroke.typ` `stroke-fields-complex` (`shape does not have field "stroke"`) and `styling/show.typ` `show-selector-where` (`unexpected key "left"`) differed among the sections this package concerns. Vanilla `visualize/shape.rs`, `line.rs`, `polygon.rs` and `curve.rs` declare the fields measured with the oracle: `rect(..)[x].fields()` gives width, height, fill, stroke, radius, inset, outset and body in declaration order; `square(size: 2pt)` gives width and height; `circle(radius: 2pt)` gives width and height `0% + 4pt`; sides and corners collapse to one value when uniform (`layout/sides.rs:206-231`, `layout/corners.rs:148-173`).
+
+What must hold: `shape_field_names` lists each shape's fields; `shape_fields` projects the given constructor arguments into language values: lengths as relative lengths, strokes as stroke values (per side for rect and square), corners and sides with vanilla key precedence and collapse, line points as arrays of relative lengths, polygon vertices from the given points, curve components as given. `polygon.regular` keeps its `Geometry` origin and is not covered.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.

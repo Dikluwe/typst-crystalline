@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/layout_containers.md
-//! @prompt-hash 9f0f8812
+//! @prompt-hash 1f53fee1
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -171,7 +171,7 @@ fn p247_native_block_aceita_stroke_length_shorthand() {
     args.named.insert("stroke".into(), Value::Length(Length::pt(2.0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Block(e)) = r {
-        let s = e.stroke.clone().expect("stroke deveria ser Some");
+        let s = e.uniform_stroke().cloned().expect("stroke deveria ser Some");
         assert_eq!(s.thickness, crate::entities::layout_types::Length::pt(2.0));
     } else {
         panic!("esperado Content::Block");
@@ -280,7 +280,7 @@ fn p247_native_block_combina_fill_stroke_radius_clip_outset() {
             Some(crate::entities::paint::Paint::Solid(Color::rgb(50, 100, 150)))
         );
         assert_eq!(
-            e.stroke.clone().unwrap().thickness,
+            e.uniform_stroke().unwrap().thickness,
             crate::entities::layout_types::Length::pt(1.5)
         );
         assert_eq!(e.radius.top_left, Length::pt(3.0));
@@ -444,7 +444,7 @@ fn p252_native_block_stroke_length_atalho_overhang_default_true() {
     args.named.insert("stroke".into(), Value::Length(Length::pt(2.5)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Block(e)) = r {
-        let s = e.stroke.clone().expect("stroke deveria ser Some");
+        let s = e.uniform_stroke().cloned().expect("stroke deveria ser Some");
         assert_eq!(s.thickness, crate::entities::layout_types::Length::pt(2.5));
         assert!(
             s.overhang,
@@ -465,7 +465,7 @@ fn p252_native_block_stroke_color_atalho_overhang_default_true() {
         .insert("stroke".into(), Value::Color(Color::rgb(255, 0, 0)));
     let r = native_block(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Block(e)) = r {
-        let s = e.stroke.clone().expect("stroke deveria ser Some");
+        let s = e.uniform_stroke().cloned().expect("stroke deveria ser Some");
         assert_eq!(s.paint, Paint::Solid(Color::rgb(255, 0, 0)));
         assert_eq!(s.thickness, crate::entities::layout_types::Length::pt(1.0));
         assert!(

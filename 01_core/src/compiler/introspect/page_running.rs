@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash eaa6f9d6
+//! @prompt-hash a5c92408
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -710,6 +710,7 @@ impl PlanBuilder<'_> {
         } else if let Content::Located(located) = content {
             Some(located.location)
         } else if plan_owns_payload(content)
+            || super::locatable::label_owns_location(content)
             || matches!(content, Content::ContextBlock(block) if
                 crate::compiler::realize::reference_supplements::is_reference_supplement_producer(block))
         {
@@ -2022,6 +2023,9 @@ impl Construction {
                 && !(node.math && matches!(semantic, Content::Equation(_)))
                 && !(node.math && super::walk::laid_out_by_math(semantic)))
                 || internal_context
+                || (node.location.is_some()
+                    && !node.math
+                    && super::locatable::label_owns_location(semantic))
             {
                 let location = selected_location(node, &self.bibliography_keys)
                     .ok_or_else(|| invalid_plan(node.span))?;
@@ -2172,6 +2176,14 @@ impl Construction {
                                     self.tags.push(Tag::End(location, 0));
                                 }
                             }
+                        }
+                        if node.location.is_some() && !node.math {
+                            self.intr
+                                .unreferencable_labels
+                                .entry(name.clone())
+                                .or_insert_with(|| {
+                                    super::classify_unreferencable_body(&label.body)
+                                });
                         }
                         if target.is_none() && self.intr.labels.lookup(&name).is_none() {
                             self.intr.unreferencable_labels.insert(

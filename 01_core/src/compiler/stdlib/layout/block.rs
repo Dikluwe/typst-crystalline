@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/block.md
-//! @prompt-hash c81c961c
+//! @prompt-hash 197c1762
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -136,7 +136,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     // P726 — `stroke: none` aceite (= sem traço, paridade vanilla).
     let stroke = match args.named.get("stroke") {
         Some(Value::None) | None => None,
-        Some(val) => Some(specified_stroke(val, "block")?),
+        Some(val) => block_strokes(val, args.span)?,
     };
 
     // P250 — 4 named args novos: spacing/above/below (Length opcionais;
@@ -240,6 +240,25 @@ pub(crate) fn declare_block(
         return declare_sides(value, inherited);
     }
     if name == "stroke" {
+        let sided = |value: &Value| {
+            matches!(
+                crate::compiler::stdlib::shapes::box_strokes(
+                    Some(value),
+                    Span::detached()
+                ),
+                Ok(Some(_))
+            )
+        };
+        if !matches!(value, Value::None) && (sided(value) || inherited.is_some_and(sided))
+        {
+            block_strokes(value, Span::detached()).ok()?;
+            return Some(match inherited {
+                Some(base) => crate::compiler::stdlib::shape_frame::fold_stroke(
+                    value, base, "block",
+                ),
+                None => value.clone(),
+            });
+        }
         return declare_stroke(value, inherited, "block");
     }
     parse_block(&single(name, value.clone())).ok().map(|_| value.clone())
@@ -290,6 +309,38 @@ pub(crate) fn declare_stroke(
     Some(Value::from(TableCellProperties::fold_stroke(&stroke, base)))
 }
 
+/// Traço por lado; um traço único vale para os quatro lados.
+fn block_strokes(
+    value: &Value,
+    span: Span,
+) -> SourceResult<Option<Sides<Option<Stroke>>>> {
+    let sides = match crate::compiler::stdlib::shapes::box_strokes(Some(value), span)? {
+        Some(sides) => sides,
+        None => Sides::uniform(Some(specified_stroke(value, "block")?)),
+    };
+    let given = [&sides.left, &sides.top, &sides.right, &sides.bottom]
+        .iter()
+        .any(|side| side.is_some());
+    Ok(given.then_some(sides))
+}
+
+/// Combina, lado a lado, o traço explícito sobre o declarado.
+fn fold_block_strokes(
+    explicit: &Sides<Option<Stroke>>,
+    base: &Sides<Option<Stroke>>,
+) -> Sides<Option<Stroke>> {
+    let side = |new: &Option<Stroke>, base: &Option<Stroke>| match (new, base) {
+        (Some(new), base) => Some(TableCellProperties::fold_stroke(new, base.as_ref())),
+        (None, base) => base.clone(),
+    };
+    Sides::new(
+        side(&explicit.left, &base.left),
+        side(&explicit.top, &base.top),
+        side(&explicit.right, &base.right),
+        side(&explicit.bottom, &base.bottom),
+    )
+}
+
 /// Traço que conserva quais componentes o atalho especificou.
 pub(crate) fn specified_stroke(value: &Value, element: &str) -> SourceResult<Stroke> {
     let mut stroke = extract_stroke(value, element, "stroke")?;
@@ -321,9 +372,10 @@ pub(crate) fn declared_block(e: &BlockElem, chain: &StyleChain) -> Option<BlockE
         let Some(value) = declared(name) else { continue };
         let out = out.get_or_insert_with(|| e.clone());
         if *name == "stroke" && e.omitted & bit == 0 {
-            if let (Some(stroke), Value::Stroke(base)) = (&e.stroke, value) {
-                out.stroke =
-                    Some(TableCellProperties::fold_stroke(stroke, Some(base.as_ref())));
+            if let (Some(stroke), Ok(Some(base))) =
+                (&e.stroke, block_strokes(value, Span::detached()))
+            {
+                out.stroke = Some(fold_block_strokes(stroke, &base));
             }
             continue;
         }
