@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: d991c19e
+Hash do Código: b879d0b5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -997,3 +997,13 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of intr
 The `SmallCaps` arm passes `all` to `style_scope::layout_smallcaps`. This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Context reuse convergence parity (2026-12-09)
+
+Measurement: `introspection/locate.typ:locate-start-of-par` reads `locate(<c>).position().y` and `locate(<d>).position().y` for `#footnote[c]<c>C#footnote[d]<d>D` and expects them equal: vanilla places a footnote inside the paragraph, so its position comes from inline layout (both `53.74pt` with the suite preamble). At base `b2727bb0e` `advance_locator_if_locatable` (`01_core/src/compiler/layout/mod.rs:1359`) recorded every locatable with `flow_tag_point()`, which at the start of an empty line returns the line top (`cursor_y` minus the text top edge), so the footnote at the paragraph start got `47.16pt` while the one after `C` got `53.74pt`. The suite section passed at base only because the reading context was never executed again and saw `0pt` twice; once the context session revalidates unselected producers (`00_nucleo/prompts/infra/pipeline/context_stabilization.md`, same section) the difference became an assertion failure.
+
+What must hold: a `Footnote` occurrence records its position at the current cursor, as inline content does; every other locatable keeps `flow_tag_point()`. Test (RED at base, GREEN after): `footnote_at_a_paragraph_start_takes_its_inline_position`.
+
+Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`), base release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).

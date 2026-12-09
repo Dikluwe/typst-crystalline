@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/counter/display.md
-//! @prompt-hash 9752460e
+//! @prompt-hash 64cc40f6
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -102,6 +102,9 @@ pub(super) fn render(
     }
 
     let matching = match args.items.as_slice() {
+        [] | [Value::Auto] if matches!(counter.key, CounterKey::Page) => {
+            page_numbering_at(location, ctx, span)?
+        }
         [] | [Value::Auto] => matching_numbering(counter, location, ctx),
         [numbering @ (Value::Str(_) | Value::Func(_))] => Some(numbering.clone()),
         _ => None,
@@ -190,6 +193,29 @@ pub(super) fn render(
         [other] => expected_found(span, &["string", "function", "auto"], other),
         _ => fail(span, MessageKey::UnexpectedArgument, vec![]),
     }
+}
+
+fn page_numbering_at(
+    location: crate::entities::location::Location,
+    ctx: &EvalContext,
+    span: Span,
+) -> SourceResult<Option<Value>> {
+    use crate::entities::introspector::Introspector;
+    let numbering = match ctx.introspector.page_numbering(location) {
+        Some(crate::entities::numbering::Numbering::Pattern(pattern)) => {
+            Value::Str(pattern.clone())
+        }
+        Some(crate::entities::numbering::Numbering::Func(func)) => {
+            Value::Func(func.clone())
+        }
+        None => Value::None,
+    };
+    let observed = ctx.observe_context_read(
+        crate::compiler::eval::ContextReadRequest::LocationPageNumbering { location },
+        span,
+        Ok(numbering),
+    )?;
+    Ok(matches!(observed, Value::Str(_) | Value::Func(_)).then_some(observed))
 }
 
 /// The numbering of the counted element at the location, if it has one.
@@ -459,6 +485,56 @@ mod batch_f_tests {
             .unwrap();
             let Value::Content(content) = result else { panic!("expected content") };
             assert_eq!(content.plain_text(), "b)");
+        });
+    }
+
+    #[test]
+    fn page_counter_display_uses_the_page_numbering_at_the_location() {
+        use crate::entities::location::Location;
+        use std::num::NonZeroUsize;
+        with_engine(|engine| {
+            let first = Location::from_raw(3);
+            let second = Location::from_raw(4);
+            let mut ctx = EvalContext::new();
+            ctx.in_context = true;
+            ctx.current_location = Some(second);
+            let position = |page| crate::entities::position::Position {
+                page: NonZeroUsize::new(page).unwrap(),
+                point: crate::entities::layout_types::Point {
+                    x: crate::entities::layout_types::Pt(0.0),
+                    y: crate::entities::layout_types::Pt(0.0),
+                },
+            };
+            ctx.introspector.positions =
+                crate::entities::sealed_positions::SealedPositions::from_runtime(
+                    [(first, position(1)), (second, position(2))].into_iter().collect(),
+                );
+            ctx.introspector.page_store =
+                crate::entities::page_store::PageStore::from_runtime(
+                    NonZeroUsize::new(2).unwrap(),
+                    vec![
+                        Some(crate::entities::numbering::Numbering::Pattern(
+                            "(i)".into(),
+                        )),
+                        Some(crate::entities::numbering::Numbering::Pattern("A".into())),
+                    ],
+                    vec![Content::empty(), Content::empty()],
+                );
+            for (at, expected) in [(Value::Auto, "B"), (Value::Location(first), "(i)")] {
+                let mut args = Args::positional(vec![]);
+                args.named.insert("at".into(), at);
+                let result = render(
+                    &Counter { key: CounterKey::Page },
+                    &args,
+                    &mut Scopes::new(None),
+                    &mut ctx,
+                    engine,
+                    Span::detached(),
+                )
+                .unwrap();
+                let Value::Content(content) = result else { panic!("expected content") };
+                assert_eq!(content.plain_text(), expected);
+            }
         });
     }
 

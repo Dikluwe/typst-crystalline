@@ -1,5 +1,5 @@
 # L0 — Counter display
-Hash do Código: d9df98f8
+Hash do Código: 5177a047
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/page-counter-snapshot.toml sha256:49304f0982abfe05ab825b90082a3448976340a8eacfeee2daa7c7a343013bde
@@ -146,3 +146,13 @@ Measurement and the full section list are recorded in `00_nucleo/prompts/core/co
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Context reuse convergence parity (2026-12-09)
+
+Measurement: vanilla resolves the automatic numbering of `counter(page)` as the page numbering at the displayed location (`CounterKey::Page => loc.page_numbering(engine, span)`, `lab/typst-original/crates/typst-library/src/introspection/counter.rs:290–298`). At base `b2727bb0e` `matching_numbering` (`01_core/src/compiler/stdlib/counter/display.rs:196`, called at `:105`) returns `None` for every non-Selector key, and `render` fell back to the `page.numbering.pattern` style key, which is never set, so `#context counter(page).display(at: <first>)` on a page numbered `"(i)"` printed `1` where vanilla prints `(i)` (`introspection/counter.typ:counter-display-matching-numbering-page`).
+
+What must hold: without an explicit numbering, `counter(page).display()` reads `page_numbering` of the displayed location from the introspector, observed as the contextual read `LocationPageNumbering`, and applies a string or function result through `apply_numbering`. A page without numbering keeps the existing style keys and join. Other keys keep `matching_numbering`. Test (RED at base, GREEN after): `page_counter_display_uses_the_page_numbering_at_the_location`.
+
+Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`), base release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).

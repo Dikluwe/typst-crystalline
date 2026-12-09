@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: 45989711
+Hash do Código: dfd1e6ed
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -976,3 +976,27 @@ Tests (RED at base, GREEN after): `show_rule_demanding_introspection_runs_with_i
 Provenance: base commit `70774bc1b5479bc71d4e7083cd8120093789c2b1` (clean tree), release product binary SHA-256 `4c9f4eef61c449fc93b4140ad2dbb2a7c29ef12b64949c2610d65757c9e10197`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary SHA-256 `6166f5e60f0be04dbe9f4b66b746eaa5cb6b2a70ff6504a520512922236feb93`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Aprovar e seguir”): pipeline phase change approved under ADR-0127 — show-rule functions that demand introspection run as context producers.
+
+## Context reuse convergence parity (2026-12-09)
+
+Measurement at base `b2727bb0e` (release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`) against the pinned vanilla:
+
+- A `context` value placed several times shares one producer id. `Session::new` (`03_infra/src/pipeline/context_stabilization.rs:222`) received `None` from `ordered_blocks` and marked the session impossible, so `layout/flow/place.typ:place-float-counter` and `model/figure.typ:issue-4966-figure-float-counter` failed with “contextual stability could not be verified”, and the legacy path printed `7 7 7` for `#cd #c.update(5) #cd #c.update(7) #cd` (vanilla `0 5 7`). A producer that returns a reused context value repeats the same id inside its result (`:638`).
+- The validation loop skipped every unselected producer (`:1220`). In `layout/measure.typ:measure-counter` the outer context reads `measure(it)` of an inner context whose counter only changes after the selected producer runs; the outer producer, unselected, kept its first result and the test failed with `Assertion failed: 0pt != 42pt`.
+- Vanilla lays out the whole document again until the introspection constraint validates, up to five iterations (`lab/typst-original/crates/typst/src/lib.rs:140–182`); every context is evaluated again in each iteration, and each placement is its own element (`crates/typst-realize/src/lib.rs:353–418`).
+
+What must hold:
+
+- When `ordered_blocks` rejects the origin, `Session::new` asks `context_order::distinguish_repeated_blocks` for a rewrite with ids above every carried id. If the rewritten origin orders and `repeated_block_locations` finds a location for every placement, the session uses it, and the introspector it was given is copied once with `context_block_locations` extended by those locations. A placement without a recorded location (measured: a context value reused in a math attachment, `math/interactions.typ:math-text-size`, lost its attachment content) keeps the original origin. Otherwise the origin, the introspector and the impossible result are unchanged. The legacy fallback keeps its behaviour for every id that is still repeated.
+- Every producer result passes through `distinguish_repeated_blocks_in` inside the occurrence-arena evaluation, after `realize_table_insertions`, so repeated placements in a result receive ids from its own occurrence slots.
+- In a paged, non-bundle session, the validation loop checks each unselected paged producer that has an execution. When its recorded Location differs from the candidate's `context_block_locations` entry, or `context_reads_valid_for` reports its recorded reads invalid on the candidate, the producer becomes selected and invalidated and the candidate is not valid. HTML and bundle sessions keep the existing skip.
+
+This refines three existing sentences. “Actual duplicate IDs still make ordered topology impossible. The unselected legacy fallback retains first-ID order plus last-collected Arc/chain, one initial execution per ID, and its existing error/warning policy.” now applies only after the rewrite has failed, which includes every collision of distinct producers on one id (the existing `batch_g_legacy_duplicate_keeps_first_id_order_last_payload_chain_and_single_execution` and `batch_g_source_root_legacy_fallback_keeps_reverse_member_and_last_payload` pass unchanged). “Static evidence: the current Session selection originally targeted filtered counter/reference/HTML reads; the validation loop skips unselected producers.” no longer holds for paged sessions. “Select by an actually reached observation.” (ADR-0072) still holds: the new selections come from reads that the unselected execution actually recorded. The five-attempt budget, the terminal error for an unproven stability, error precedence and warning publication are unchanged.
+
+Tests (RED at base, GREEN after; the base CLI gives `7 7 7`, the stability error, the stability error and `0pt` for the first three programs): `reused_context_value_runs_at_each_placement`, `reused_context_value_in_selected_figure_counter_generation`, `measured_context_reads_its_first_placement_after_the_producer_is_revalidated`. `aligned_running_footer_displays_the_page_numbering_of_its_page` covers `introspection/counter.typ:counter-display-matching-numbering-page`, whose causes belong to `00_nucleo/prompts/core/compiler/layout/placement.md` and `00_nucleo/prompts/core/compiler/stdlib/counter/display.md` (same section); at base it fails with “page running source plan could not be verified”.
+
+Not closed: `layout/measure.typ:measure-counter-multiple-times` still fails with “array is empty”. Its contexts produce grid cells. The grid layout records positions for locatables inside those cells (five in the measured run) that the pagination-stability coverage check cannot match, so the session cannot prove stability. Those positions are recorded by the grid layout owners, outside this package.
+
+Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`); after: release binary SHA-256 `45247bb62c1748d2f82d3ec43e9a406b25b4efc250b693ebc3c1fe1c8ecb57ac` built from the uncommitted working tree of this package; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).

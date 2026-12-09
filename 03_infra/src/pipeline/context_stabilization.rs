@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 04eeadb1
+//! @prompt-hash d6152289
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -219,7 +219,39 @@ impl<'a> Session<'a> {
         features: Features,
         target: EvalTarget,
     ) -> Self {
-        let blocks = ordered_blocks(&origin, &StyleChain::default_chain());
+        let mut origin = origin;
+        let mut intr = std::borrow::Cow::Borrowed(intr);
+        let mut blocks = ordered_blocks(&origin, &StyleChain::default_chain());
+        if blocks.is_none() {
+            let mut next = 0u64;
+            if let Some((rewritten, groups)) =
+                typst_core::compiler::realize::context_order::distinguish_repeated_blocks(
+                    &origin,
+                    &mut |floor| {
+                        next = next.max(floor);
+                        next += 1;
+                        next - 1
+                    },
+                )
+            {
+                let located =
+                    typst_core::compiler::realize::context_order::repeated_block_locations(
+                        &intr, &groups,
+                    );
+                let rewritten_blocks =
+                    ordered_blocks(&rewritten, &StyleChain::default_chain());
+                if rewritten_blocks.is_some()
+                    && located.len() == groups.iter().map(Vec::len).sum::<usize>()
+                {
+                    let mut adjusted = intr.into_owned();
+                    adjusted.context_block_locations.extend(located);
+                    intr = std::borrow::Cow::Owned(adjusted);
+                    origin = rewritten;
+                    blocks = rewritten_blocks;
+                }
+            }
+        }
+        let intr: &TagIntrospector = &intr;
         let impossible = blocks.is_none();
         // Reused ids are legal on the legacy path. Keep its one evaluation per
         // id until effective selection establishes that a new session is due.
@@ -639,6 +671,11 @@ impl<'a> Session<'a> {
                             content,
                             ctx,
                             &mut engine,
+                        )
+                    })
+                    .map(|content| {
+                        typst_core::compiler::realize::context_order::distinguish_repeated_blocks_in(
+                            content, ctx,
                         )
                     })
                 },
@@ -1218,6 +1255,26 @@ impl<'a> Session<'a> {
             }
             for index in self.order() {
                 if !self.nodes[index].selected {
+                    if self.bundle_html_targets.is_some()
+                        || self.target != EvalTarget::Paged
+                        || self.nodes[index].target != EvalTarget::Paged
+                    {
+                        continue;
+                    }
+                    let Some(execution) = self.nodes[index].current.as_ref() else {
+                        continue;
+                    };
+                    let same_location =
+                        candidate.context_block_locations.get(&self.nodes[index].elem.id)
+                            == Some(&execution.location);
+                    let checked = self.with_replay_engine(index, |ctx, engine| {
+                        ctx.context_reads_valid_for(&candidate, engine)
+                    });
+                    if !same_location || matches!(checked, Ok(false)) {
+                        self.nodes[index].selected = true;
+                        self.nodes[index].invalid = true;
+                        valid = false;
+                    }
                     continue;
                 }
                 let execution = self.nodes[index].current.as_ref().unwrap();
@@ -3716,6 +3773,49 @@ mod readiness_physical_number_outline_tests {
         );
         assert!(warnings.is_empty(), "{warnings:?}");
         result.unwrap_or_else(|errors| panic!("actual source must compile: {errors:?}"))
+    }
+
+    fn words(program: &str) -> String {
+        let compiled = compile(format!(
+            "#set page(width:120pt,height:auto,margin:10pt)\n#set text(font:\"DejaVu Sans\")\n{program}"
+        ));
+        let mut text = Texts::default();
+        for page in &compiled.document.pages {
+            text.visit_items(&page.background);
+            text.visit_items(&page.items);
+            text.visit_items(&page.foreground);
+        }
+        text.0
+            .iter()
+            .map(|row| row.0.as_str())
+            .collect::<String>()
+            .split_whitespace()
+            .collect()
+    }
+
+    #[test]
+    fn reused_context_value_runs_at_each_placement() {
+        let reused = "#let c = counter(\"c\")\n#let cd = context c.display()\n#cd #c.update(5) #cd #c.update(7) #cd\n";
+        assert_eq!(words(reused), "057");
+        assert_eq!(words(&format!("#set page(header: [H])\n{reused}")), "057H");
+    }
+
+    #[test]
+    fn reused_context_value_in_selected_figure_counter_generation() {
+        let program = "#let c = context counter(figure.where(kind: image)).display()\n#c\n#figure(rect(c), caption: [A])\n#c\n#figure(rect(c), caption: [B])\n#c\n";
+        assert_eq!(words(program), "01Figure1:A12Figure2:B2");
+    }
+
+    #[test]
+    fn measured_context_reads_its_first_placement_after_the_producer_is_revalidated() {
+        let program = "#context {\n  let c = counter(\"c\")\n  let it = context c.get().first() * h(1pt)\n  c.update(42) + it\n  metadata(measure(it).width)\n}\n#context repr(query(metadata).first().value)\n";
+        assert_eq!(words(program), "42pt");
+    }
+
+    #[test]
+    fn aligned_running_footer_displays_the_page_numbering_of_its_page() {
+        let program = "#set page(numbering: \"(i)\", margin: (bottom: 20pt))\n#metadata(none) <first>\nSecond page:\n#context counter(page).display(at: <second>)\n\n#set page(numbering: \"A\", footer: align(center, {\"Page: \"; context counter(page).display()}))\n#metadata(none) <second>\nFirst page:\n#context counter(page).display(at: <first>)\n";
+        assert_eq!(words(program), "Secondpage:B(i)Firstpage:(i)Page:B");
     }
 
     #[test]

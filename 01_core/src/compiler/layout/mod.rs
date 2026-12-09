@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash f0f51133
+//! @prompt-hash dae34e4e
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -1356,7 +1356,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // P204D: emit Position concrete single-pass.
             let page = std::num::NonZeroUsize::new(self.pages.len() + 1)
                 .expect("pages.len() + 1 >= 1");
-            let point = self.flow_tag_point();
+            let point = if matches!(content.source_body(), Content::Footnote(_)) {
+                crate::entities::layout_types::Point {
+                    x: self.regions.current.cursor_x,
+                    y: self.regions.current.cursor_y,
+                }
+            } else {
+                self.flow_tag_point()
+            };
             self.record_occurrence_position(
                 content,
                 loc,
@@ -2613,6 +2620,24 @@ mod v16_d_tests {
         );
         let doc = l.finish();
         assert_eq!(doc.plain_text(), "BODY");
+    }
+
+    #[test]
+    fn footnote_at_a_paragraph_start_takes_its_inline_position() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::text("A"));
+        l.layout_content(&Content::Parbreak);
+        let before = (l.regions.current.cursor_x, l.regions.current.cursor_y);
+        l.layout_content(&Content::footnote(Content::text("c")));
+        let location = l.current_location.expect("a footnote is locatable");
+        let recorded = l.runtime.positions[&location].point;
+        assert_eq!((recorded.x, recorded.y), before);
     }
 
     #[test]

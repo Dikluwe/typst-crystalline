@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_order.md
-//! @prompt-hash 0a2770e4
+//! @prompt-hash 862adb5a
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -527,6 +527,145 @@ fn ordered_body_blocks(
     unique.then_some(ordered)
 }
 
+pub fn distinguish_repeated_blocks(
+    content: &Content,
+    fresh: &mut impl FnMut(u64) -> u64,
+) -> Option<(Content, Vec<Vec<u64>>)> {
+    let mut floor = 0;
+    let _ = content.map_content_pre(&mut |node| {
+        if let Content::ContextBlock(elem) = node {
+            floor = floor.max(elem.id.saturating_add(1));
+        }
+        Ok(None)
+    });
+    let mut placements = Placements::new();
+    let rewritten = distinguish_into(content, &mut || fresh(floor), &mut placements);
+    let groups: Vec<Vec<u64>> = placements
+        .into_iter()
+        .filter(|(_, _, ids)| ids.len() > 1)
+        .map(|(_, _, ids)| ids.into_iter().map(|(id, _)| id).collect())
+        .collect();
+    (!groups.is_empty()).then_some((rewritten, groups))
+}
+
+pub fn distinguish_repeated_blocks_in(
+    content: Content,
+    ctx: &mut crate::compiler::eval::EvalContext,
+) -> Content {
+    match distinguish_repeated_blocks(&content, &mut |floor| {
+        ctx.next_context_id = ctx.next_context_id.max(floor);
+        super::context_occurrences::next_context_id(ctx)
+    }) {
+        Some((rewritten, _)) => rewritten,
+        None => content,
+    }
+}
+
+pub fn repeated_block_locations(
+    intr: &crate::entities::introspector::TagIntrospector,
+    groups: &[Vec<u64>],
+) -> Vec<(u64, crate::entities::location::Location)> {
+    let placed = intr
+        .kind_index
+        .get(&crate::entities::element_kind::ElementKind::ContextBlock)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut found = Vec::new();
+    for ids in groups {
+        let locations: Vec<_> = placed
+            .iter()
+            .copied()
+            .filter(|location| {
+                intr.elements.get(location).is_some_and(|entry| {
+                    matches!(entry.content(), Content::ContextBlock(elem) if elem.id == ids[0])
+                })
+            })
+            .collect();
+        if locations.len() == ids.len() {
+            found.extend(ids.iter().copied().zip(locations));
+        }
+    }
+    found
+}
+
+type Placements = Vec<(
+    u64,
+    Arc<ContextBlockElem>,
+    Vec<(u64, Option<crate::entities::location::Location>)>,
+)>;
+
+fn distinguish_into(
+    content: &Content,
+    fresh: &mut impl FnMut() -> u64,
+    placements: &mut Placements,
+) -> Content {
+    fn place(
+        placements: &mut Placements,
+        elem: &Arc<ContextBlockElem>,
+        location: Option<crate::entities::location::Location>,
+        fresh: &mut impl FnMut() -> u64,
+    ) -> u64 {
+        let Some((_, first, ids)) =
+            placements.iter_mut().find(|(known, _, _)| *known == elem.id)
+        else {
+            placements.push((elem.id, elem.clone(), vec![(elem.id, location)]));
+            return elem.id;
+        };
+        if !Arc::ptr_eq(first, elem) {
+            return elem.id;
+        }
+        if let Some((id, _)) =
+            ids.iter().find(|(_, known)| location.is_some() && *known == location)
+        {
+            return *id;
+        }
+        let id = fresh();
+        ids.push((id, location));
+        id
+    }
+    fn with_root(body: &Content, elem: &ContextBlockElem, id: u64) -> Content {
+        if let Content::Source(source) = body {
+            let mut source = (**source).clone();
+            source.body = with_root(&source.body, elem, id);
+            return Content::Source(Arc::new(source));
+        }
+        Content::ContextBlock(Arc::new(ContextBlockElem {
+            id,
+            closure: elem.closure.clone(),
+        }))
+    }
+    content
+        .map_content_pre(&mut |node| {
+            if let Content::ContextBlock(elem) = node {
+                let id = place(placements, elem, None, fresh);
+                if id == elem.id {
+                    return Ok(Some(node.clone()));
+                }
+                return Ok(Some(with_root(node, elem, id)));
+            }
+            if let Content::Located(located) = node {
+                if let Content::ContextBlock(elem) =
+                    super::context_blocks::source_content_root(&located.body)
+                {
+                    let id = place(placements, elem, Some(located.location), fresh);
+                    if id == elem.id {
+                        return Ok(Some(node.clone()));
+                    }
+                    let mut located = (**located).clone();
+                    located.body = with_root(&located.body, elem, id);
+                    return Ok(Some(Content::Located(Arc::new(located))));
+                }
+            }
+            if let Content::PageRun(page) = node {
+                let mut page = (**page).clone();
+                page.body = distinguish_into(&page.body, fresh, placements);
+                return Ok(Some(Content::PageRun(Arc::new(page))));
+            }
+            Ok(None)
+        })
+        .expect("identity rewrite never fails")
+}
+
 #[cfg(test)]
 mod ordered_blocks_tests {
     use super::*;
@@ -638,6 +777,98 @@ mod source_order_tests {
             id,
             Func::native("ordered-witness", |_ctx, _args, _world, _file| Ok(Value::None)),
         )
+    }
+
+    fn located(
+        location: crate::entities::location::Location,
+        value: &Content,
+    ) -> Content {
+        Content::Located(Arc::new(LocatedContent {
+            location,
+            body: Content::Source(Arc::new(SourceContent {
+                span: Span::detached(),
+                body: value.clone(),
+            })),
+        }))
+    }
+
+    fn ids(content: &Content) -> Vec<u64> {
+        ordered_blocks(content, &StyleChain::default_chain())
+            .expect("distinct placements")
+            .iter()
+            .map(|(elem, _)| elem.id)
+            .collect()
+    }
+
+    #[test]
+    fn repeated_placements_receive_distinct_identities_above_every_carried_id() {
+        let value = empty(2);
+        let tree = Content::sequence(vec![
+            value.clone(),
+            empty(9),
+            value.clone(),
+            value.clone(),
+        ]);
+        assert!(ordered_blocks(&tree, &StyleChain::default_chain()).is_none());
+        let mut next = 0;
+        let (rewritten, groups) = distinguish_repeated_blocks(&tree, &mut |floor| {
+            next = next.max(floor);
+            next += 1;
+            next - 1
+        })
+        .expect("a repeated identity");
+        assert_eq!(groups, vec![vec![2, 10, 11]]);
+        assert_eq!(ids(&rewritten), vec![2, 9, 10, 11]);
+        let distinct = Content::sequence(vec![empty(1), empty(2)]);
+        assert!(distinguish_repeated_blocks(&distinct, &mut |floor| floor).is_none());
+        let colliding = Content::sequence(vec![empty(2), empty(2)]);
+        assert!(distinguish_repeated_blocks(&colliding, &mut |floor| floor).is_none());
+    }
+
+    #[test]
+    fn located_alias_keeps_its_identity_and_distinct_locations_are_distinguished() {
+        let mut locator = Locator::new();
+        let (first, second) = (locator.next(), locator.next());
+        let value = empty(4);
+        let tree = Content::sequence(vec![
+            located(first, &value),
+            located(first, &value),
+            located(second, &value),
+        ]);
+        let mut next = 0;
+        let (rewritten, groups) = distinguish_repeated_blocks(&tree, &mut |floor| {
+            next = next.max(floor);
+            next += 1;
+            next - 1
+        })
+        .expect("a second Location for one identity");
+        assert_eq!(groups, vec![vec![4, 5]]);
+        let Content::Sequence(parts) = &rewritten else { panic!("sequence") };
+        let Content::Located(last) = &parts[2] else { panic!("located") };
+        assert_eq!(last.location, second);
+        assert!(matches!(
+            crate::compiler::realize::context_blocks::source_content_root(&last.body),
+            Content::ContextBlock(elem) if elem.id == 5
+        ));
+        assert!(matches!(&last.body, Content::Source(_)));
+    }
+
+    #[test]
+    fn repeated_placements_take_their_introspected_locations_in_document_order() {
+        let value = empty(3);
+        let tree = Content::sequence(vec![value.clone(), Content::text("x"), value]);
+        let intr = crate::compiler::introspect::introspect_with_introspector(&tree);
+        let placed = intr
+            .kind_index
+            .get(&crate::entities::element_kind::ElementKind::ContextBlock)
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(placed.len(), 2);
+        assert_eq!(
+            repeated_block_locations(&intr, &[vec![3, 8]]),
+            vec![(3, placed[0]), (8, placed[1])]
+        );
+        assert!(repeated_block_locations(&intr, &[vec![3, 8, 9]]).is_empty());
     }
 
     #[test]

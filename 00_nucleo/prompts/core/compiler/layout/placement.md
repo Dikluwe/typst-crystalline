@@ -1,5 +1,5 @@
 # L0 — placement
-Hash do Código: 05840c60
+Hash do Código: 28f07560
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -322,3 +322,13 @@ What must hold: literals use `fractions: Default::default()` (no fractional spac
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Context reuse convergence parity (2026-12-09)
+
+Measurement: `introspection/counter.typ:counter-display-matching-numbering-page` puts `align(center, ...)` in a footer whose area is 14pt high (`margin.bottom` 20pt minus the 30% footer descent). The running footer is laid out in a bounded subframe whose cursor already holds the prepared first baseline (8.94pt at 10pt), so `cursor_y + sub_h` exceeded `page_bottom_limit()` and `layout_align` (`01_core/src/compiler/layout/placement.rs:383` at base `b2727bb0e`) called `new_page()` inside the subframe. That committed a parent page from the footer (`commit_page` through `region_progress::next_region`), which laid out the footer a second time and asked for the same `PageRunningKey` twice; the page-running plan then rejected the unmatched request with “page running source plan could not be verified”. The same holds for a static `footer: align(center, [...])` in that geometry. Vanilla lays out a marginal once with `layout_frame` in a single `Region` (`lab/typst-original/crates/typst-layout/src/pages/run.rs:205–216`); content that does not fit stays in that frame and no page is added. Paragraph lines in a subframe already never break (`region_progress::post_line` and `admit_next_text_line` require `!is_sub_frame`).
+
+What must hold: an Align body that does not fit opens a new page only outside a subframe. In a subframe it never commits a parent page; when the subframe is still empty it recovers its physical origin once by removing the prepared top edge, as after a region change, and otherwise it stays at the cursor and overflows the subframe. This refines the sentence “A newly opened outer region with a prepared baseline recovers its physical origin once; preserve local subframe bases and fit on a new page from its physical top.”: fitting on a new page applies to the page flow only. Test (RED at base, GREEN after): `overflowing_align_in_a_bounded_region_stays_in_that_region`.
+
+Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`), base release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
+
+Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).

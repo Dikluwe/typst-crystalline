@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/placement.md
-//! @prompt-hash b8470cfe
+//! @prompt-hash 6462a38f
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -379,8 +379,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         };
 
         // Verificar quebra de página com a altura do sub-frame.
-        if self.regions.current.cursor_y.0 + sub_h > self.page_bottom_limit() {
-            self.new_page();
+        if self.regions.current.cursor_y.0 + sub_h > self.page_bottom_limit()
+            && (!self.is_sub_frame || self.current_page_is_empty())
+        {
+            if !self.is_sub_frame {
+                self.new_page();
+            }
             if !self.initial_baseline_pending {
                 let (top, _) = self.metrics.text_edges(self.style.size, &self.style);
                 self.regions.current.cursor_y = self.regions.current.cursor_y - top;
@@ -1335,6 +1339,50 @@ mod block_align_regressions {
             y(&actual),
             y(&expected)
         );
+    }
+
+    #[test]
+    fn overflowing_align_in_a_bounded_region_stays_in_that_region() {
+        let intr = TagIntrospector::empty();
+        let layout = |body: &Content| {
+            let mut l = Layouter::new(
+                FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn crate::entities::introspector::Introspector).track(),
+            );
+            l.page_config.width = 100.0;
+            l.page_config.height = 100.0;
+            l.page_config.margin =
+                crate::entities::layout_types::PageMargins::uniform(0.0);
+            l.page_config.margin_spec =
+                crate::entities::layout_types::PageMarginSpec::uniform(0.0);
+            l.regions.current.width = 100.0;
+            l.regions.current.height = 100.0;
+            let region = crate::compiler::layout::sub_frame::SubLayoutRegion {
+                origin_x: 0.0,
+                width: 100.0,
+                height: Some(6.0),
+                align_rtl: false,
+                unconstrained_height: false,
+            };
+            let (_, items, _, _, _) = l.layout_sub_frame(body, region);
+            assert!(l.pages.is_empty(), "committed {} parent pages", l.pages.len());
+            items.iter().find_map(|it| {
+                if let FrameItem::Text { pos, .. } = it {
+                    Some(pos.y.0)
+                } else {
+                    None
+                }
+            })
+        };
+        let plain = layout(&Content::text("A")).unwrap();
+        let aligned = layout(&Content::align(
+            Align2D { h: Some(HAlign::Left), v: None },
+            Content::text("A"),
+        ))
+        .expect("the aligned body stays in the bounded region");
+        assert!((aligned - plain).abs() < 1e-6, "aligned={aligned} plain={plain}");
     }
 }
 
