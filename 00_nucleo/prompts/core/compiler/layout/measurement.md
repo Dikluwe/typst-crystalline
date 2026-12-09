@@ -1,5 +1,5 @@
 # L0 — measurement
-Hash do Código: 7d5ed7d6
+Hash do Código: 115f8852
 
 
 
@@ -420,3 +420,9 @@ Test: `inline_math_alone_takes_its_line_extent_from_the_equation_frame` (RED bef
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

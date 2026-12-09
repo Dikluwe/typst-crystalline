@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/content
-Hash do Código: 8f96a8e4
+Hash do Código: af753d32
 
 
 
@@ -93,3 +93,9 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Compare Symbol selected strings within the same variant for causal observation; never treat Text and Symbol as interchangeable.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Observation of `SmallCaps` relates `body` and `all`; a different `all` is a different observation. This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

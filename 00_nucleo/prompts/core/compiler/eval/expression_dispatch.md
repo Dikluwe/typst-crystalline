@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: fffffdea
+Hash do Código: 47fbba2a
 
 
 
@@ -718,3 +718,11 @@ vanilla message, and `int-bounds-invalid-no-syntax-error` compiles with the vani
 Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+Measurement: `model/par.typ:par-show-styles` compiles under the pinned vanilla (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). At base `bb216ad38` (clean tree, release SHA-256 `2f910b0ca475d10194123540fe43326b4a87c3a325f24bc98b217ea2763a7f31`) it fails with `maximum show rule depth exceeded`. The recipe stops only when `bibliography.title == revoke`, and it calls `set bibliography(title: revoke)` before returning `par[...]`. A probe that prints `repr(bibliography.title)` inside the recipe reads `metadata(value: "revoke")` on every nested call in vanilla and `auto` on every call in crystalline. Replacing the guard with `text.size` and `set text(size: …)` terminates in crystalline. In vanilla a code-block set rule always styles the rest of the block (`crates/typst-eval/src/code.rs:36-43`), whether or not the property has a typed effect. In crystalline a set rule without a typed or custom style records only `StyleDelta::declared` (`compiler/eval/rules/set.rs`, `record_declared`). `StyleDelta::is_empty` ignores `declared` (`01_core/src/entities/style_chain.rs:151-173`). As a result, the code tail (`01_core/src/compiler/eval/expression_dispatch.rs:269,416` at base) left the rest of the block unstyled. The product `par[...]` then re-matched the rule outside the declaration until the depth limit. This is language behavior: a set rule scopes the rest of its block for get rules.
+
+What must hold: a code-block set tail whose styles carry only declared values counts as styled. `styled_set_tail` is set, and the tail content is wrapped by `style_code_tail` with the flow-scope marker, exactly as for a tail with typed styles. A tail with neither styles nor declarations is unchanged. `StyleDelta::is_empty` keeps its contract; this owner tests the declarations explicitly. This refines the sentence "False/empty set adds no Styled" in "Lexical CodeBlock set tails": a set is empty only when it carries neither styles nor declared values. No other sentence of this prompt is replaced.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.

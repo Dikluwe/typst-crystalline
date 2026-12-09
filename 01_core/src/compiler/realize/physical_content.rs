@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/physical_content.md
-//! @prompt-hash 579332b1
+//! @prompt-hash a2cd5b07
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -195,7 +195,7 @@ pub fn has_reached_physical_content(content: &Content) -> bool {
                 found |= has_reached_physical_content(child);
             }
         }
-        Content::Par { body } | Content::SmallCaps { body } => {
+        Content::Par { body } | Content::SmallCaps { body, .. } => {
             found |= has_reached_physical_content(body)
         }
         Content::HtmlElem(e) => {

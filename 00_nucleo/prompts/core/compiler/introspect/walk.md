@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 72cff693
+Hash do Código: d3ceb604
 
 
 
@@ -895,3 +895,9 @@ What must hold: Realized visits origin then visual, but when the origin's tags f
 RED→GREEN: `shown_output_tests::a_shown_element_encloses_its_output`, `shown_output_tests::a_context_encloses_its_resolved_output`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

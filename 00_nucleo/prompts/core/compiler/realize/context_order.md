@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_order
-Hash do Código: 440429bf
+Hash do Código: 6bc62209
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_order.rs`
@@ -82,3 +82,9 @@ proof, §Closed actual-child ordering delegation, and the ordering part of
 §Closed producer recognition and transparent Source roots).
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

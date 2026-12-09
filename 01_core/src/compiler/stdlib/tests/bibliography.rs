@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/bibliography.md
-//! @prompt-hash 8ae8cec7
+//! @prompt-hash a4ff7d5e
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -133,9 +133,43 @@ fn native_bibliography_year_negativo_rejeitado() {
 fn native_bibliography_named_arg_desconhecido_rejeitado() {
     null_ctx!(ctx);
     let mut args = p(vec![Value::Array(vec![])]);
-    args.named.insert("full".into(), Value::Bool(true));
+    args.named.insert("foo".into(), Value::Bool(true));
     let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id());
-    assert!(r.is_err(), "full (scope-out per ADR-0054 graded) deve retornar Err");
+    assert!(r.is_err());
+}
+
+#[test]
+fn bibliography_full_accepts_only_booleans() {
+    null_ctx!(ctx);
+    let mut args = p(vec![Value::Array(vec![])]);
+    args.named.insert("full".into(), Value::Bool(true));
+    assert!(native_bibliography(&mut ctx, &args, &null_world(), test_file_id()).is_ok());
+    args.named.insert("full".into(), Value::Int(1));
+    let errors =
+        native_bibliography(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
+    assert_eq!(errors[0].described(), "ExpectedFound(boolean, integer)");
+}
+
+#[test]
+fn bibliography_reads_entries_and_style_from_bytes() {
+    use crate::entities::bytes::Bytes;
+    null_ctx!(ctx);
+    let bib =
+        "@article{entry1,\n  title={Title 1},\n  author={Author 1},\n  year={2021},\n}\n";
+    let style = r#"<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">
+  <info><title>Test</title><id>test</id></info>
+  <citation><layout><text variable="citation-number"/></layout></citation>
+  <bibliography><layout><text variable="title"/></layout></bibliography>
+</style>"#;
+    let mut args = p(vec![Value::Bytes(Bytes::new(bib.as_bytes().to_vec()))]);
+    args.named
+        .insert("style".into(), Value::Bytes(Bytes::new(style.as_bytes().to_vec())));
+    let r = native_bibliography(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
+    let Value::Content(Content::Bibliography(elem)) = r else { panic!("{r:?}") };
+    assert_eq!(elem.entries.len(), 1);
+    assert_eq!(elem.entries[0].key, "entry1");
+    assert_eq!(ctx.bibliography_styles.len(), 1);
 }
 
 #[test]

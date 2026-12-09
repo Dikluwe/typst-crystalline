@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl/plan.md
-//! @prompt-hash cd7aeebd
+//! @prompt-hash feb284b5
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -24,9 +24,31 @@ impl BibliographyPlan {
         let entries: Vec<_> = bib
             .items
             .iter()
-            .map(|item| Entry {
-                prefix: item.first_field.as_ref().map(super::elem_child_to_content),
-                body: super::elem_children_to_content(&item.content),
+            .map(|item| {
+                let margin = |child: &&hayagriva::ElemChild| {
+                    matches!(
+                        child,
+                        hayagriva::ElemChild::Elem(elem)
+                            if elem.display == Some(hayagriva::citationberg::Display::LeftMargin)
+                    )
+                };
+                let prefix: Vec<Content> = item
+                    .first_field
+                    .iter()
+                    .chain(item.content.0.iter().filter(margin))
+                    .map(super::elem_child_to_content)
+                    .collect();
+                let body = hayagriva::ElemChildren(
+                    item.content.0.iter().filter(|child| !margin(child)).cloned().collect(),
+                );
+                Entry {
+                    prefix: match prefix.len() {
+                        0 => None,
+                        1 => prefix.into_iter().next(),
+                        _ => Some(Content::sequence(prefix)),
+                    },
+                    body: super::elem_children_to_content(&body),
+                }
             })
             .collect();
         if entries.iter().any(|entry| entry.prefix.is_some()) {
@@ -128,6 +150,43 @@ mod tests {
                 Content::sequence(vec![Content::text("BODY"), Content::linebreak()])
             );
         }
+    }
+
+    #[test]
+    fn csl_display_moves_top_level_left_margin_into_the_prefix_and_blocks_others() {
+        use hayagriva::citationberg::Display;
+        let text = |text: &str| {
+            ElemChild::Text(Formatted {
+                text: text.into(),
+                formatting: Formatting::default(),
+            })
+        };
+        let elem = |display, inner: &str| {
+            ElemChild::Elem(hayagriva::Elem {
+                children: ElemChildren(vec![text(inner)]),
+                display: Some(display),
+                meta: None,
+            })
+        };
+        let mut bib = rendered(None, false);
+        bib.items[0].content = ElemChildren(vec![
+            text("T"),
+            elem(Display::LeftMargin, "|1|"),
+            elem(Display::Indent, "by"),
+            elem(Display::Block, "(E)"),
+        ]);
+        let BibliographyPlan::Columns(entries) = BibliographyPlan::from_rendered(&bib)
+        else {
+            panic!("a left-margin field is a prefix column")
+        };
+        assert_eq!(entries[0].prefix, Some(Content::text("|1|")));
+        let Content::Sequence(body) = &entries[0].body else { panic!() };
+        assert_eq!(body.len(), 3);
+        assert_eq!(body[0], Content::text("T"));
+        let Content::Block(indent) = &body[1] else { panic!("indent is block-level") };
+        assert_eq!(indent.inset.left, crate::entities::layout_types::Length::em(1.0));
+        let Content::Block(block) = &body[2] else { panic!("block is block-level") };
+        assert_eq!(block.inset.left, crate::entities::layout_types::Length::ZERO);
     }
 
     #[test]

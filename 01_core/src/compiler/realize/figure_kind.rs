@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/figure_kind.md
-//! @prompt-hash c7d6c360
+//! @prompt-hash d8f17b11
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -357,7 +357,7 @@ fn semantic_children(content: &Content, span: Span) -> SourceResult<Vec<Content>
         Content::Repeat(e) => children.push(e.body.clone()),
         Content::Columns(e) => children.push(e.body.clone()),
         Content::HtmlFrame(e) => children.push(e.body.clone()),
-        Content::Par { body } | Content::SmallCaps { body } => {
+        Content::Par { body } | Content::SmallCaps { body, .. } => {
             children.push((**body).clone())
         }
         Content::Sequence(parts) | Content::MathSequence(parts) => {

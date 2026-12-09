@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 922dc2c6
+//! @prompt-hash 158dd343
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1721,7 +1721,7 @@ pub(super) fn walk_at(
         Content::Emph(e)   => walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math),
 
         // P408: smallcaps é transparente ao walk (morfologia, não locatável).
-        Content::SmallCaps { body } => walk_at(body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math),
+        Content::SmallCaps { body, .. } => walk_at(body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math),
 
         // P856 — ListItem/EnumItem são transparentes ao walk para que labels
         // anexadas ao conteúdo de um item sejam processadas (paridade vanilla

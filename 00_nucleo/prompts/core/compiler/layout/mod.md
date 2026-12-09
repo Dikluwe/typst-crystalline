@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 02dfbcce
+Hash do Código: d991c19e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -991,3 +991,9 @@ Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4d
 What must hold: the occurrence position uses the private `flow_tag_point` of `position_marker.rs`. When the occurrence's own output is a block (its source body, through Label and Styled wrappers, is a Block), the Layouter's private `pending_frame_location` holds its Location for `block.rs` to re-record at the admitted frame; it is cleared after that content if no frame consumed it and never leaks to a later block.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+The `SmallCaps` arm passes `all` to `style_scope::layout_smallcaps`. This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

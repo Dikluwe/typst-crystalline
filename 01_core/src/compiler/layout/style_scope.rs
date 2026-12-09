@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/style_scope.md
-//! @prompt-hash 42f0afd8
+//! @prompt-hash 3ad3f104
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -251,13 +251,21 @@ pub(super) fn layout_emph<M: FontMetrics, S: ImageSizer>(
 pub(super) fn layout_smallcaps<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     body: &Content,
+    all: Option<bool>,
 ) {
     let prev = layouter.smallcaps;
+    let prev_chain = layouter.chain.clone();
     layouter.smallcaps = true;
+    if let Some(all) = all {
+        layouter.chain = layouter
+            .chain
+            .push_custom("smallcaps.all", crate::entities::value::Value::Bool(all));
+    }
     layouter.layout_planned_child(
         crate::compiler::introspect::page_running::PlanEdge::SmallCapsBody,
         body,
     );
+    layouter.chain = prev_chain;
     layouter.smallcaps = prev;
 }
 

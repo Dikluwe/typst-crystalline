@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/realize — Paragraph realization
-Hash do Código: e413e4a8
+Hash do Código: ab17b38a
 
 
 
@@ -219,3 +219,22 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+Measurement at base `bb216ad38` (clean tree, release SHA-256 `2f910b0ca475d10194123540fe43326b4a87c3a325f24bc98b217ea2763a7f31`) against the pinned vanilla (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`):
+
+- `#show par: it => {metadata("P"); it}` followed by code lines (`#let`, `#show`) and then a paragraph `B`. Crystalline shows the rule on extra paragraphs built only from the `Empty`/space carriers of those lines. This produces the extra leading paragraph gap in `model/par.typ:par-semantic`, `model/enum.typ:enum-par`, `model/list.typ:list-par` and `model/par.typ:par-show-children`. Vanilla shows the rule once. `realize_flow` (`01_core/src/compiler/eval/rules/realize.rs:189-201` at base) wraps every non-empty run in `Content::Par`, including runs made only of flow carriers.
+- `it.body` of the paragraph `B` is `sequence([B], [ ])` in crystalline and `[B]` in vanilla. Vanilla's `PAR` grouping (`crates/typst-realize/src/lib.rs:1061-1075`) triggers only on inline content; spaces are inner. The grouping trims trailing non-triggering items out of the group (`lib.rs:920-924`). So a paragraph never starts or ends with a space, and a carrier-only run is no paragraph.
+- A lone link evaluated outside a local `show par` rule and inserted after it (`#let L = link("x")[A]` then `#context { show par: …; L }`, the last case of `introspection/tags.typ:tags-grouping`) gets no paragraph in crystalline, so the rule never runs. Vanilla groups the link into a paragraph whose trunk styles are those of the context (`lib.rs:1206-1219`). `realize_scoped_flow` (`realize.rs:224` at base) made a paragraph only for a lone `Text`.
+
+This is language behavior (paragraph grouping and show-rule application, ADR-0107), not mechanics.
+
+What must hold: `realize_flow` gives each run between paragraph boundaries to `flush_paragraph`. That function leaves leading and trailing flow carriers (`is_flow_carrier`, or content that `Content::is_empty` reports empty) in the flow, wraps only the span from the first to the last non-carrier piece in `Content::Par`, and forms no paragraph for a carrier-only run. `realize_scoped_flow` wraps a lone `Link` as it wraps a lone `Text`. `is_lone_inline` recognizes such a lone link through `Source`, `Styled` and `ShowRecipe` carriers, so `compiler/realize/recipes` can choose the paragraph flow for a pending body. Block-level grouping, math preservation and the existing scoped-prefix rules are unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

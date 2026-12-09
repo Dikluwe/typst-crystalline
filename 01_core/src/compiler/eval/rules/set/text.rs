@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash 00e013b0
+//! @prompt-hash 98af4b26
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -221,6 +221,11 @@ pub(super) fn eval_set_text(
                             return Err(vec![expected_length_error(&other, span)]);
                         }
                     }
+                }
+                "spacing" => {
+                    let spacing =
+                        crate::compiler::stdlib::text_spacing(&val, value_span)?;
+                    *engine.styles = engine.styles.push_custom("text.spacing", spacing);
                 }
                 "lang" => {
                     // ADR-0052: valida via `Lang::from_str` (erro hard em

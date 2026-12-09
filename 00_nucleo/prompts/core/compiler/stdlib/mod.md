@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: b8c66b46
+Hash do Código: 7f16f456
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -239,3 +239,9 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of pr
 Directly reexport `structural::lr_symbol_pair` with `pub(crate)` beside `is_callable_lr_symbol`, for the math call evaluator (`00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, same section). No wrapper, logic or wider visibility.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Re-exports `text_spacing` from `stdlib/text` to the compiler (shared cast of `text.spacing`).
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

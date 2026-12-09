@@ -1,5 +1,5 @@
 # L0 — entities/content
-Hash do Código: 2c622664
+Hash do Código: e88b138c
 
 
 **Layer:** L1
@@ -330,3 +330,11 @@ Measured inputs: `lab/results/symbol-identity-2026-10-23/baseline.json`,
 the approved native leaf contract. This owner retains its existing responsibility.
 Declare the approved Symbol(EcoString) enum variant; no additional public types or signatures.
 Preserve all pre-existing working-tree changes, effects and other variants.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { all: bool = false, body }`; `typst-layout/src/rules.rs:659-661` turns it into `TextElem::smallcaps` `All`/`Minuscules`, and `typst-library/src/text/mod.rs:1431-1435` enables `smcp` and, for `All`, `c2sc`. `repr(smallcaps(all: true)[x].all)` is `true`, `smallcaps[x].has("all")` is `false`, and `#set smallcaps(all: true)` reaches every later smallcaps.
+
+`Content::SmallCaps` carries `all: Option<bool>` next to `body`: `None` means the field was not given (so `has("all")` is false and the set rule decides), `Some(b)` is the explicit field. Every rebuild of the variant (realization, time materialization, context substitution, traversal) preserves `all`; read-only visitors ignore it. Replaces the sentence "Modelo minimal: só `body` (sem atributos opcionais)" of the variant comment for this owner.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

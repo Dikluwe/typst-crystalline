@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 0a0468cf
+Hash do Código: 28d29201
 
 
 **Layer:** L1
@@ -592,3 +592,9 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+`compiler/realize/recipes` needs to know when a pending body is a lone inline link. That predicate is owned by `compiler/eval/rules/realize` (`00_nucleo/prompts/core/compiler/eval/rules/realize.md`, same section). This module re-exports `is_lone_inline` next to `realize_node` and `realize_paragraphs`, with the same crate visibility. No other export or behavior changes.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.

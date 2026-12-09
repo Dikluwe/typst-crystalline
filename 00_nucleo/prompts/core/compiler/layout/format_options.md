@@ -1,5 +1,5 @@
 # L0 — format options
-Hash do Código: f2d868df
+Hash do Código: 99c30cc4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -45,3 +45,9 @@ Continuous flow under ADR-0127 permits no public signature/trait/field, producti
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the fail-closed checks of the stored format options are the Crystalline-only keys `InternalOptionExpected`, `InternalPdfStandardUnrecognized` and `InternalPdfStandardsConflict`, and a format rule in a container is `FormatRuleInContainer`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`. Its tests build the variant with `all: None`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

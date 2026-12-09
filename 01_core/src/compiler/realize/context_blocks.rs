@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_blocks.md
-//! @prompt-hash 2688e09c
+//! @prompt-hash fabaf616
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -122,7 +122,7 @@ fn collect_context_blocks_into(
         Content::Repeat(e) => collect_context_blocks_into(&e.body, chain, map),
         Content::Transform(e) => collect_context_blocks_into(&e.body, chain, map),
         Content::Label(e) => collect_context_blocks_into(&e.body, chain, map),
-        Content::SmallCaps { body } | Content::Par { body } => {
+        Content::SmallCaps { body, .. } | Content::Par { body } => {
             collect_context_blocks_into(body, chain, map)
         }
         Content::Table(table) => {

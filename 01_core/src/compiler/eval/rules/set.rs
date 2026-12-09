@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash 7d2ddd41
+//! @prompt-hash ea125e95
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -1483,6 +1483,10 @@ fn apply_set_rule(
                     styles = styles.push_custom("super.typographic", Value::Bool(*flag));
                     continue;
                 }
+            }
+            if let ("smallcaps", "all", Value::Bool(flag)) = (element, name, &arg.value) {
+                styles = styles.push_custom("smallcaps.all", Value::Bool(*flag));
+                continue;
             }
             let declared = if crate::compiler::stdlib::list_like::kind_of(element)
                 .is_some()

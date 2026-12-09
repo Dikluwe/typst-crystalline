@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content.md
-//! @prompt-hash f81c5a72
+//! @prompt-hash 509830d5
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -840,10 +840,9 @@ pub enum Content {
     // (`smcp` / `c2sc`) — DEBT-53 scope-out XL. Neste passo materializa-se
     // o variant e o stdlib; o consumer em layout é stub transparente.
     //
-    // Modelo minimal: só `body` (sem atributos opcionais). Não segue o
-    // Modelo D para evitar um ficheiro de elemento só para um campo.
     SmallCaps {
         body: Box<Content>,
+        all: Option<bool>,
     },
 
     // ── Passo 156C (ADR-0061 Fase 1 sub-passo 1) — pad + hide ───────────

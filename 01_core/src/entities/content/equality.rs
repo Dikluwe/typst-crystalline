@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/equality.md
-//! @prompt-hash ce3ea666
+//! @prompt-hash e9648c0a
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -188,7 +188,10 @@ impl PartialEq for Content {
             (Self::Strike(a), Self::Strike(b)) => a == b,
             (Self::Overline(a), Self::Overline(b)) => a == b,
             // P408: smallcaps compara pelo body.
-            (Self::SmallCaps { body: a }, Self::SmallCaps { body: b }) => a == b,
+            (
+                Self::SmallCaps { body: a, all: x },
+                Self::SmallCaps { body: b, all: y },
+            ) => a == b && x == y,
             // Modelo D (Lote 9 P324): SmartQuote delega ao `Arc<…Elem>`.
             (Self::SmartQuote(a), Self::SmartQuote(b)) => a == b,
             (Self::PdfAttach(a), Self::PdfAttach(b)) => a == b,

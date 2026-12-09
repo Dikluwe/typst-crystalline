@@ -1,5 +1,5 @@
 # L0 — entities/content/identity
-Hash do Código: 2dc31757
+Hash do Código: 0ed124d2
 
 
 **Layer:** L1
@@ -238,3 +238,9 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: `elem_name` of a shape is its constructor (`rect`, `square`, `circle`, `ellipse`, `line`, `polygon`, `curve`); internal `Geometry` shapes keep `shape`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+The debug identity of `SmallCaps` keeps `small.caps(body)` when `all` is absent and includes the explicit flag otherwise, so distinct fields never share an identity.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

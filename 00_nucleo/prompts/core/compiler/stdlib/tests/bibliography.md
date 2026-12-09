@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/bibliography
-Hash do Código: e170d3ad
+Hash do Código: e82d2b0b
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/bibliography.rs`
@@ -20,3 +20,9 @@ lineage checks must remain valid; no unrelated consumer is authorized by this pr
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Tests cover `full` (accepted boolean, `ExpectedFound(boolean, integer)` otherwise), an unknown named argument still rejected, and entries plus a CSL style given as bytes. The former expectation that `full` is rejected is replaced (vanilla `bibliography.rs:169` declares it).
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

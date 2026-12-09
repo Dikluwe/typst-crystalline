@@ -1,5 +1,5 @@
 # L0 — entities/content/construction
-Hash do Código: 7aaa1209
+Hash do Código: 7e9d3bf7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -155,3 +155,9 @@ Measurement and the full owner list are recorded in `00_nucleo/prompts/core/comp
 Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+`Content::smallcaps(body)` builds the variant with `all: None` (field not given). This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

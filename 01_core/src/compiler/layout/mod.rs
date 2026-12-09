@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash ea9e9593
+//! @prompt-hash f0f51133
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -2127,7 +2127,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // a 80% do tamanho actual; maiúsculas e não-letras mantêm o
             // tamanho. O flag `self.smallcaps` sinaliza ao layout de `Text`
             // para fazer a segmentação por runs.
-            Content::SmallCaps { body } => style_scope::layout_smallcaps(self, body),
+            Content::SmallCaps { body, all } => {
+                style_scope::layout_smallcaps(self, body, *all)
+            }
 
             // ── Passo 154B (ADR-0060 Fase 1) — terms + divider ──────────────
             // Atomizado (ADR-0109, P381) → layout/divider.rs.

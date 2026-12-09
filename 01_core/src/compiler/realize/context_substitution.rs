@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_substitution.md
-//! @prompt-hash 75de3450
+//! @prompt-hash dd0d6a5d
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -342,9 +342,9 @@ fn substitute_context_blocks_if_changed(
             let body = substitute_context_blocks_if_changed(body, resolved, chain)?;
             return Some(Content::Par { body: Box::new(body) });
         }
-        Content::SmallCaps { body } => {
+        Content::SmallCaps { body, all } => {
             let body = substitute_context_blocks_if_changed(body, resolved, chain)?;
-            return Some(Content::SmallCaps { body: Box::new(body) });
+            return Some(Content::SmallCaps { body: Box::new(body), all: *all });
         }
         Content::Empty
         | Content::Text(..)

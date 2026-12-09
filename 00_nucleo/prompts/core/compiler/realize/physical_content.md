@@ -1,5 +1,5 @@
 # L0 — compiler/realize/physical_content
-Hash do Código: 66cb1c78
+Hash do Código: 88db781d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/physical_content.rs`
@@ -80,3 +80,9 @@ above were moved from
 §Immutable binding authority across partial physical discovery).
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

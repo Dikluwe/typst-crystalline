@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash 7ffded65
+//! @prompt-hash 26e30719
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -601,6 +601,16 @@ impl StyleChain {
     }
 
     /// Resolve `tracking` (Length inteiro, preservando abs+em).
+    /// Nearest `text.spacing` declaration.
+    pub fn spacing(
+        &self,
+    ) -> Option<crate::entities::rel::Rel<crate::entities::layout_types::Length>> {
+        match self.custom("text.spacing") {
+            Some(Value::Relative(rel)) => Some(*rel),
+            _ => None,
+        }
+    }
+
     pub fn tracking(&self) -> Option<crate::entities::layout_types::Length> {
         let mut node = self.0.as_deref();
         while let Some(n) = node {
@@ -933,6 +943,7 @@ impl From<&StyleChain> for TextStyle {
             // P836 — eixos explícitos (`#text(variations:)`), fold por tag
             // entre níveis da chain.
             variations: chain.variations(),
+            spacing: chain.spacing(),
         }
     }
 }

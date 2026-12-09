@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_session.md
-//! @prompt-hash cb688fb5
+//! @prompt-hash 9b3d2e73
 //! @layer L1
 //! @updated 2026-11-12
 use super::{
@@ -438,6 +438,13 @@ pub(super) fn style_payload(style: &TextStyle, bits: &mut Vec<u64>) -> Option<us
                 size = size.checked_add(value.len())?;
             }
         }
+    }
+    if let Some(spacing) = style.spacing {
+        bits.extend([
+            spacing.rel.to_bits(),
+            spacing.abs.abs.to_pt().to_bits(),
+            spacing.abs.em.to_bits(),
+        ]);
     }
     if let Some(vars) = &style.variations {
         size = size.checked_add(vars.0.len().checked_mul(8)?)?;

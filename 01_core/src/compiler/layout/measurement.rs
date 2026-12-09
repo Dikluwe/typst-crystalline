@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash 5919eda4
+//! @prompt-hash 9889c59c
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -469,7 +469,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             Content::Hide(e) => self.measure_content_constrained(&e.body, max_width),
 
             // P408: smallcaps — stub transparente em medição (paridade layout).
-            Content::SmallCaps { body } => {
+            Content::SmallCaps { body, .. } => {
                 self.measure_content_constrained(body, max_width)
             }
 

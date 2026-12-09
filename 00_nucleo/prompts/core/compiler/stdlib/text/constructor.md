@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 7feb1e1a
+Hash do Código: 87581245
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -110,3 +110,11 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** The body accepts a symbol. `font_family_name` reads a `(name, covers)` dictionary, validates `covers` (`"latin-in-cjk"` or a single-class regex, else the keyed error `CoverageRegexSingleClass` with hint `CoverageRegexPerLetter`) and yields the family name. Coverage filtering itself stays unimplemented (the existing `Covers` scope-out): a covered family is used for every character.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Length> = 100%`; `typst-layout/src/inline/shaping.rs:1274-1288` replaces each space advance by `spacing` relative to it, with the length converted at the glyph's own size (so `em` follows a synthesized script size). Base crystalline accepted `spacing` without effect (`stdlib/text/constructor.rs:306`, warning at `eval/rules/set/text.rs:608`) and measured `measure(super(text(spacing: 100% + 1pt + 1em)[A B])).width` as 7.66pt against vanilla 13.67pt; the candidate measures 13.67pt. Measured on 2026-12-08 with the section preamble of the upstream suite, base binary from HEAD `bb216ad38` and the candidate from the uncommitted working tree on that HEAD, against the pinned vanilla `lab/typst-original/target/release/typst`.
+
+`text(spacing:)` casts ratio, length or relative length to a relative length (`ExpectedFound(relative length, ..)` otherwise) and carries it as `text.spacing`. The shared cast `text_spacing` is used by `#set text` too.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

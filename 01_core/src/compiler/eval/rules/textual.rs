@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/textual.md
-//! @prompt-hash 92e90f96
+//! @prompt-hash ed07794d
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -369,10 +369,36 @@ pub(crate) fn realize_textual_parts(
     normalize_spaces: bool,
 ) -> SourceResult<Vec<bool>> {
     debug_assert_eq!(parts.len(), snapshots.len());
-    let mut consumed = vec![false; parts.len()];
-    if normalize_spaces {
-        space::normalize_markup_spaces(parts);
+    let repeats = if normalize_spaces {
+        space::normalize_markup_spaces_reporting_repeats(parts)
+    } else {
+        Vec::new()
+    };
+    let consumed = group_textual_parts(
+        parts,
+        snapshots,
+        style_boundaries,
+        ctx,
+        engine,
+        normalize_spaces,
+    )?;
+    for (index, space) in repeats {
+        if !consumed[index] && matches!(parts[index], Content::Empty) {
+            parts[index] = space;
+        }
     }
+    Ok(consumed)
+}
+
+fn group_textual_parts(
+    parts: &mut [Content],
+    snapshots: &[TextualSnapshot],
+    style_boundaries: &[(usize, Styles)],
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+    normalize_spaces: bool,
+) -> SourceResult<Vec<bool>> {
+    let mut consumed = vec![false; parts.len()];
     if !ctx.apply_show_rules {
         return Ok(consumed);
     }
@@ -835,5 +861,66 @@ mod tests {
             super::coalesce_pending_text(&wrap(generic), &active).unwrap(),
             Content::ShowRecipe(_)
         ));
+    }
+}
+
+#[cfg(test)]
+mod item_trivia_tests {
+    use crate::contracts::world::World;
+    use crate::entities::world_types::{
+        Bytes, Datetime, FileError, FileResult, Font, Library,
+    };
+    use crate::entities::{file_id::FileId, font_book::FontBook, source::Source};
+
+    struct MemoryWorld {
+        library: Library,
+        book: FontBook,
+        source: Source,
+    }
+    impl World for MemoryWorld {
+        fn library(&self) -> &Library {
+            &self.library
+        }
+        fn book(&self) -> &FontBook {
+            &self.book
+        }
+        fn main(&self) -> FileId {
+            self.source.id()
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Ok(self.source.clone())
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            None
+        }
+    }
+
+    #[test]
+    fn comment_trivia_between_nested_items_keeps_both_spaces() {
+        let text = "#let indented = [\n- a\n /**/- b\n/**/ - c\n   /*x\n   */ - d\n]\n\
+                    #let item = list.item\n\
+                    #let manual = {[ ]; item({[a]; [ ]; item[b]; [ ]; [ ]; \
+                    item({[c]; [ ]; [ ]; item[d]})}); [ ]}\n\
+                    #assert.eq(repr(indented), repr(manual))";
+        let world = MemoryWorld {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(
+                FileId::from_raw(std::num::NonZeroU16::new(1).unwrap()),
+                text.into(),
+            )
+            .expect("valid Source test fixture"),
+        };
+        let result = crate::compiler::eval::tests::eval_for_test(&world, &world.source);
+        assert!(result.is_ok(), "{:?}", result.err());
     }
 }

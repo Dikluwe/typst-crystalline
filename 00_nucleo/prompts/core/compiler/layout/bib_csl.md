@@ -1,5 +1,5 @@
 # L0 — bib csl
-Hash do Código: ef92dee8
+Hash do Código: fbe6f485
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -39,3 +39,11 @@ Require functional column RED with relative gutter/interentry margin before impl
 Batch `batch8` (ADR-0133): an unknown style is `UnknownStyle`, an empty key is `BibliographyEmptyKey`, a failed YAML conversion is `FailedToParse` with the parser text as `External`, and the missing entry after conversion is the Crystalline-only `BibliographyEntryMissing`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: `parse_csl_style` returns the CSL library's own error text (`Display`), without a wrapper of this repository; the caller shows it as `External` inside `failed to load CSL style ({0})`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/model/bibliography.rs:1453-1479` moves a top-level `display="left-margin"` element into the entry prefix (ignored inside block-level containers), wraps `display="block"` in a block and `display="indent"` in a pad whose left side is 1em (show-set at lines 361-368; `typst-layout/src/rules.rs:541-542`). Base crystalline appended a linebreak to all three (`layout/bib_csl.rs:406-411`) and kept only `first_field` as prefix (`bib_csl/plan.rs:28`). Measured on 2026-12-08 with the section preamble of the upstream suite, base binary from HEAD `bb216ad38` and the candidate from the uncommitted working tree on that HEAD, against the pinned vanilla `lab/typst-original/target/release/typst`.
+
+`display="block"` becomes a breakable block and `display="indent"` a block whose left inset is 1em; `left-margin` and `right-inline` inside a container stay inline. Replaces, for these three displays, the previous linebreak projection. `bibliography-csl-display` now renders at the vanilla size with 8 differing pixels at 72 dpi.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

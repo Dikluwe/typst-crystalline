@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash d2e785ab
+//! @prompt-hash 5942b64f
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -82,7 +82,7 @@ pub use self::outline::realize_outlines;
 pub(crate) use self::pdf::pdf_standards_conflict_diagnostic;
 use self::pdf::validate_pdf_page_range_element;
 use self::pdf::{pdf_expected, pdf_expected_found};
-pub(crate) use self::realize::{realize_node, realize_paragraphs};
+pub(crate) use self::realize::{is_lone_inline, realize_node, realize_paragraphs};
 pub(super) use self::set::eval_set_rule;
 pub(in crate::compiler::eval) use self::set::schema as set_schema;
 pub(super) use self::show::{capture_show_transformation, eval_show_rule};

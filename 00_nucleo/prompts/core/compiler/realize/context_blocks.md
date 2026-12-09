@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_blocks
-Hash do Código: 2d3eac9b
+Hash do Código: 177eee4a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_blocks.rs`
@@ -107,3 +107,9 @@ logic changes. Tests moved: the six `collect_context_blocks_*` tests from
 §Emitted Figure context topology, §Closed context collector decisions).
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

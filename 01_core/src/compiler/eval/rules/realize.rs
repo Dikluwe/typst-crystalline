@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/realize.md
-//! @prompt-hash a93657ff
+//! @prompt-hash 7f0ef6b4
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -186,19 +186,14 @@ pub(crate) fn realize_flow(content: &Content) -> Vec<Content> {
                     if matches!(piece.source_body(), Content::Parbreak)
                         || is_paragraph_node(&piece)
                     {
-                        if !current.is_empty() {
-                            out.push(Content::par(Content::sequence(current)));
-                            current = Vec::new();
-                        }
+                        flush_paragraph(&mut out, std::mem::take(&mut current));
                         out.push(piece);
                     } else {
                         current.push(piece);
                     }
                 }
             }
-            if !current.is_empty() {
-                out.push(Content::par(Content::sequence(current)));
-            }
+            flush_paragraph(&mut out, current);
             out
         }
         Content::Styled(styled) => vec![Content::styled(
@@ -206,6 +201,36 @@ pub(crate) fn realize_flow(content: &Content) -> Vec<Content> {
             styled.styles.clone(),
         )],
         other => vec![realize_node(other)],
+    }
+}
+
+/// A paragraph holds inline content only: flow carriers at its edges stay in
+/// the flow, and a run made only of carriers forms no paragraph.
+fn flush_paragraph(out: &mut Vec<Content>, mut current: Vec<Content>) {
+    let carrier = |piece: &Content| is_flow_carrier(piece) || piece.is_empty();
+    let start = current.iter().position(|piece| !carrier(piece));
+    let Some(start) = start else {
+        out.append(&mut current);
+        return;
+    };
+    let end = current
+        .iter()
+        .rposition(|piece| !carrier(piece))
+        .map_or(start, |end| end + 1);
+    let trailing = current.split_off(end);
+    let body = current.split_off(start);
+    out.append(&mut current);
+    out.push(Content::par(Content::sequence(body)));
+    out.extend(trailing);
+}
+
+/// A lone inline leaf that a scoped flow groups into a paragraph by itself.
+pub(crate) fn is_lone_inline(content: &Content) -> bool {
+    match content {
+        Content::Source(e) => is_lone_inline(&e.body),
+        Content::Styled(styled) => is_lone_inline(&styled.body),
+        Content::ShowRecipe(recipe) => is_lone_inline(&recipe.body),
+        other => matches!(other, Content::Link(_)),
     }
 }
 
@@ -221,7 +246,7 @@ pub(crate) fn realize_scoped_flow(content: &Content) -> Content {
         Content::Styled(styled) => {
             Content::styled(realize_scoped_flow(&styled.body), styled.styles.clone())
         }
-        Content::Text(_) => Content::par(realize_inline_node(content)),
+        Content::Text(_) | Content::Link(_) => Content::par(realize_inline_node(content)),
         other => realize_node(other),
     }
 }
@@ -418,7 +443,9 @@ pub(crate) fn realize_node(content: &Content) -> Content {
         Content::MathStyled(e) => realize_body!(e, Content::MathStyled),
 
         // Containers com body explícito inline.
-        Content::SmallCaps { body } => Content::smallcaps(realize_node(body)),
+        Content::SmallCaps { body, all } => {
+            Content::SmallCaps { body: Box::new(realize_node(body)), all: *all }
+        }
 
         // Containers com múltiplos conteúdos.
         Content::Figure(e) => {
@@ -669,5 +696,55 @@ mod v16_c_paragraph_tests {
             assert_one_frontier_paragraph(&once);
             assert_one_frontier_paragraph(&realize_paragraphs(once));
         }
+    }
+
+    fn paragraph_bodies(content: &Content) -> Vec<Content> {
+        let mut bodies = Vec::new();
+        content.visit_content_static(&mut |node| {
+            if let Content::Par { body } = node {
+                bodies.push(body.as_ref().clone());
+            }
+            true
+        });
+        bodies
+    }
+
+    #[test]
+    fn paragraph_parity_carrier_runs_form_no_paragraph() {
+        let flow = Content::sequence(vec![
+            Content::Empty,
+            Content::SpaceFromNewline,
+            Content::Empty,
+            Content::Parbreak,
+            Content::text("B"),
+            Content::Space,
+        ]);
+        let bodies = paragraph_bodies(&realize_paragraphs(flow));
+        assert_eq!(bodies.len(), 1);
+        assert_eq!(bodies[0], Content::sequence(vec![Content::text("B")]));
+    }
+
+    #[test]
+    fn paragraph_parity_lone_link_is_a_scoped_paragraph() {
+        let link = Content::link("x", Content::text("A"));
+        let bodies = paragraph_bodies(&realize_paragraphs(link.clone()));
+        assert_eq!(bodies.len(), 1);
+        assert!(is_lone_inline(&link));
+        assert!(!is_lone_inline(&Content::sequence(vec![link, Content::Space])));
+    }
+
+    #[test]
+    fn paragraph_parity_code_lines_do_not_show_an_empty_paragraph() {
+        let world = world("#show par: it => { metadata(\"P\"); it }\n#let x = 1\n\nB");
+        let (result, _) =
+            crate::compiler::eval::tests::eval_for_test_keep_sink(&world, &world.source);
+        let module = result.expect("paragraph rule must evaluate");
+        let content = module.content().expect("document emits content");
+        let mut effects = 0;
+        content.visit_content_static(&mut |node| {
+            effects += usize::from(matches!(node, Content::Metadata(_)));
+            true
+        });
+        assert_eq!(effects, 1, "{content:?}");
     }
 }

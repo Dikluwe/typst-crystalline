@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction.md
-//! @prompt-hash 4605091e
+//! @prompt-hash d36705ce
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -350,7 +350,7 @@ impl Content {
     /// Consumer real de small caps requer shaping OpenType (`smcp`/`c2sc`);
     /// até lá, o layout trata como stub transparente (ADR-0054 graded).
     pub fn smallcaps(body: Content) -> Self {
-        Self::SmallCaps { body: Box::new(body) }
+        Self::SmallCaps { body: Box::new(body), all: None }
     }
 
     /// **Passo 448** — `sub(body)`.

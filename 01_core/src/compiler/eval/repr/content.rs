@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/repr/content.md
-//! @prompt-hash fd212eba
+//! @prompt-hash 6768e32b
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -693,7 +693,7 @@ pub fn repr_content(c: &Content) -> String {
         Content::Underline(u) => format!("underline[{}]", repr_content(&u.body)),
         Content::Strike(s) => format!("strike[{}]", repr_content(&s.body)),
         Content::Overline(o) => format!("overline[{}]", repr_content(&o.body)),
-        Content::SmallCaps { body } => format!("smallcaps[{}]", repr_content(body)),
+        Content::SmallCaps { body, .. } => format!("smallcaps[{}]", repr_content(body)),
         Content::Pad(p) => format!("pad[{}]", repr_content(&p.body)),
         Content::Hide(h) => format!("hide[{}]", repr_content(&h.body)),
         Content::HSpace(h) => {

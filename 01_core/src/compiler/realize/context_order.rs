@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_order.md
-//! @prompt-hash afed00e6
+//! @prompt-hash 0a2770e4
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -126,7 +126,7 @@ fn ordered_body_blocks(
                 actual_children.push(&e.body);
                 true
             }
-            Content::Par { body } | Content::SmallCaps { body } => {
+            Content::Par { body } | Content::SmallCaps { body, .. } => {
                 actual_children.push(body);
                 true
             }

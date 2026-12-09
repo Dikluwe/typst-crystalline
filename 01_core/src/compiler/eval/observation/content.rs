@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/content.md
-//! @prompt-hash 11dd0499
+//! @prompt-hash c97e8f6b
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -600,10 +600,10 @@ impl ObservationEq for crate::entities::content::Content {
                 }
                 _ => ObservationRelation::Different,
             },
-            Self::SmallCaps { body: a0 } => match other {
-                Self::SmallCaps { body: b0 } => {
-                    ObservationRelation::Same.and(a0.observation_relation(b0))
-                }
+            Self::SmallCaps { body: a0, all: a1 } => match other {
+                Self::SmallCaps { body: b0, all: b1 } => ObservationRelation::Same
+                    .and(a0.observation_relation(b0))
+                    .and(a1.observation_relation(b1)),
                 _ => ObservationRelation::Different,
             },
             Self::Pad(a0) => match other {

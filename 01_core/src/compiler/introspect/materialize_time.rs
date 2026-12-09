@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 492ff1d1
+//! @prompt-hash 9ee47247
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -71,7 +71,10 @@ pub(super) fn materialize_time(
         Content::Emph(e)   => Content::emph(materialize_time(&e.body, intr, location)),
         // P408: smallcaps é container transparente para materialização de tempo
         // (o consumer real de small caps será aplicado no layout; DEBT-53).
-        Content::SmallCaps { body } => Content::smallcaps(materialize_time(body, intr, location)),
+        Content::SmallCaps { body, all } => Content::SmallCaps {
+            body: Box::new(materialize_time(body, intr, location)),
+            all: *all,
+        },
         // Modelo D (P316): Heading delegado; reconstrói via ctor.
         // P606 — preserva `outlined` e `bookmarked` durante materialização de tempo.
         // P829 — `with_body` preserva também `set_fields` (métodos has/at/fields).

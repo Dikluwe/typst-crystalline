@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: e0073002
+Hash do Código: 00e0a969
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -611,3 +611,11 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of pr
 Evidence: at base `fc94ba378` a prepared grid (`01_core/src/compiler/realize/recipes.rs:318`) and a generic container were realized by `realize_children` alone, so a `grid.cell` rule product replacing a cell left the grid's children without their positions. Decided behavior: after realizing the children of a grid, `recipes` hands the prepared grid and the result to `realize/grid::settle`, which keeps each resolved cell in its place; nothing else in the traversal, guards or replacements changes. Measurement and provenance are recorded in `00_nucleo/prompts/core/compiler/realize/grid.md` (same section).
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+Measurement: the last case of `introspection/tags.typ:tags-grouping` (`#case(link("A")[A])`, expected `"<p><a></a></p>"`) passes under the pinned vanilla. At base `bb216ad38` (release SHA-256 `2f910b0ca475d10194123540fe43326b4a87c3a325f24bc98b217ea2763a7f31`) it yields `"<a></a>"`. A reduced probe, `#let L = link("x")[A]` then `#context { show par: it => { metadata("p"); it }; L }`, queries `p` in vanilla and nothing in crystalline. Instrumented tracing at base showed the path. The body `L` reaches `realize_pending` as a pending recipe whose rules are the context's local rules (`par` plus `link`). Because not all of those rules are paragraph rules, `realize_pending` (`01_core/src/compiler/realize/recipes.rs:855-868` at base) realizes the body without forming paragraphs, so the new `show par` rule never sees a paragraph. Vanilla groups the lone inline link into a paragraph whose trunk styles are those of the context and applies the local rule (`crates/typst-realize/src/lib.rs:1061-1075,1206-1219`). A body that is a sequence already gets its paragraph from the nested markup recipe, which is why the four earlier cases already passed.
+
+What must hold: when a pending body is a lone inline link (`compiler/eval/rules::is_lone_inline`) and the pending scope has a paragraph rule that is not guarded, the body is realized through `realize_paragraphs`. The link therefore becomes a paragraph that the local rule can show. The all-paragraph-rule branch, sequence bodies, textual and sequence-marked recipes, guards and context-reuse identity (ADR-0072) are unchanged. There is no phase change.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.

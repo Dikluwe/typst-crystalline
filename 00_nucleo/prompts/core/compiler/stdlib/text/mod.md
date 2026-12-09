@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/text/mod
-Hash do Código: 95f3f177
+Hash do Código: c9ecc11a
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/mod.rs`
@@ -36,3 +36,9 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** `font_family_name` is re-exported inside `crate::compiler` next to `reject_self_relative`.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Re-exports `text_spacing` to the compiler (shared cast of `text.spacing`).
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

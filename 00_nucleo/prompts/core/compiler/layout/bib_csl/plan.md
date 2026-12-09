@@ -1,5 +1,5 @@
 # L0 — CSL bibliography plan
-Hash do Código: bb42d4da
+Hash do Código: 9ce94f4b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -26,3 +26,11 @@ This internal parity correction follows ADR-0127 continuous flow within layout, 
 Require functional column RED with relative gutter/interentry margin before implementation. Controls cover public cache (prior Content/signatures), prefix-free CSL, hanging/plain mode preservation, empty input, order/citations and rollback. Bilateral PDF compares list boxes/text while preserving indent/citation-grouping divergences in the report. Validate build/workspace/doctests, strict Clippy/Rustdoc, fmt, V1/V5/V15/V26 and reverse lineage; SARIF has no new error/warning. Reseal only after valid ownership/graph. Use MemoryMax12GiB/High8GiB/swap0, jobs1/debug0/incremental0, sequential heavy commands; no commit/push/release.
 
 Test projection with Columns and nonempty Plain/Hanging plus empty input; one passing mode does not prove all three. Tests may parameterize hanging false/true without duplicating assert bodies. Preserve informative V19 rather than suppressing it or artificially splitting identical projection to hide grouping.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/model/bibliography.rs:1453-1479` moves a top-level `display="left-margin"` element into the entry prefix (ignored inside block-level containers), wraps `display="block"` in a block and `display="indent"` in a pad whose left side is 1em (show-set at lines 361-368; `typst-layout/src/rules.rs:541-542`). Base crystalline appended a linebreak to all three (`layout/bib_csl.rs:406-411`) and kept only `first_field` as prefix (`bib_csl/plan.rs:28`).
+
+The entry prefix is `first_field` followed by every top-level `left-margin` element in order (a sequence when there is more than one); those elements leave the body. Extends "Columns takes precedence if any prefix exists": a left-margin field is a prefix.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash a5c92408
+//! @prompt-hash bdef6f0e
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -898,7 +898,9 @@ impl PlanBuilder<'_> {
                     }
                 }
                 Content::Par { body } => child!(PlanEdge::ParagraphBody, &**body),
-                Content::SmallCaps { body } => child!(PlanEdge::SmallCapsBody, &**body),
+                Content::SmallCaps { body, .. } => {
+                    child!(PlanEdge::SmallCapsBody, &**body)
+                }
                 Content::Heading(e) => child!(PlanEdge::HeadingBody, &e.body),
                 Content::Title(e) => child!(PlanEdge::TitleBody, &e.body),
                 Content::Strong(e) => child!(PlanEdge::StrongBody, &e.body),

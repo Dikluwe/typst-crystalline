@@ -1,5 +1,5 @@
 # L0 — Figure figure demands
-Hash do Código: d3ac2023
+Hash do Código: c2bcd608
 
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/introspect/figure_demands.rs`.
@@ -122,3 +122,9 @@ L0 and scoped reseal precede real RED, code and GREEN; valid V15/V26 precede rep
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`FigureCounterSnapshotUnverified`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

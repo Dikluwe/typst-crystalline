@@ -1,5 +1,5 @@
 # L0 — stdlib/text/smallcaps
-Hash do Código: 92715243
+Hash do Código: e502473b
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/smallcaps.rs`
@@ -21,3 +21,11 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `smallcaps()` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { all: bool = false, body }`; `typst-layout/src/rules.rs:659-661` turns it into `TextElem::smallcaps` `All`/`Minuscules`, and `typst-library/src/text/mod.rs:1431-1435` enables `smcp` and, for `All`, `c2sc`. `repr(smallcaps(all: true)[x].all)` is `true`, `smallcaps[x].has("all")` is `false`, and `#set smallcaps(all: true)` reaches every later smallcaps. Base crystalline rejected it (`stdlib/text/smallcaps.rs:39`, `unexpected argument: all`).
+
+smallcaps accepts the named `all`, which must be a boolean (`ExpectedFound(boolean, ..)`); any other named argument is `UnexpectedNamedArgument`. The constructor stores `Some(all)` only when given. Replaces "smallcaps requires exactly one Content|Str body and no named arguments" and "named uses the existing façade expect_no_named helper": the body rule is unchanged, named arguments are now limited to `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

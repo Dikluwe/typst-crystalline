@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md
-//! @prompt-hash 0469987c
+//! @prompt-hash edc6cce4
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -659,6 +659,7 @@ pub(super) fn content_set_fields(
         Content::Link(_) => &["dest", "body"],
         Content::Ref(_) => &["target", "supplement"],
         Content::Underline(_) | Content::Overline(_) | Content::Strike(_) => &["body"],
+        Content::SmallCaps { .. } => &["all", "body"],
         Content::FootnoteEntry(_) => &["note"],
         // Legacy body candidate, filtered by the getter; richer schemas remain uncertified.
         Content::Space
@@ -709,7 +710,6 @@ pub(super) fn content_set_fields(
         | Content::Asset { .. }
         | Content::PdfAttach(..)
         | Content::PdfArtifact(..)
-        | Content::SmallCaps { .. }
         | Content::Pad(..)
         | Content::Hide(..)
         | Content::Pagebreak(..)

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/semantic/content.md
-//! @prompt-hash e64e6ddc
+//! @prompt-hash 29a617bb
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -172,7 +172,7 @@ pub(super) fn content_to_semantic(
         Content::Sequence(children) | Content::MathSequence(children) => {
             structure::children(children, &mut fields)
         }
-        Content::Par { body } | Content::SmallCaps { body } => {
+        Content::Par { body } | Content::SmallCaps { body, .. } => {
             structure::body(body, &mut fields)
         }
         Content::Heading(heading) => structure::heading(heading, &mut fields),

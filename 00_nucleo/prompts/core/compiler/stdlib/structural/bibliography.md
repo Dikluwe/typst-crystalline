@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: a40a4363
+Hash do Código: 029550a6
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`
@@ -50,3 +50,11 @@ this decision. ADR-0127 continuous flow applies to nominal coverage only.
 A path read error comes from `read_path_value` as a keyed diagnostic (`ExpectedFound` or `External`); this owner only places it at the call span. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `StringMustNotBeEmpty`, `UnknownStyle`, `MissingArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/model/bibliography.rs:169` declares `full: bool`, and lines 1103-1112 add every entry to the rendered list when it is true; lines 450-506 decode a bytes source by trying YAML, then non-empty BibLaTeX, and otherwise report the format whose `:`/`{` count dominates; lines 571-584 load a CSL style from bytes. Base crystalline rejected `full` (`stdlib/structural/bibliography.rs:305`) and bytes (`:331`, message `expected path, string, bytes, or array, found bytes`). Measured on 2026-12-08 with the section preamble of the upstream suite, base binary from HEAD `bb216ad38` and the candidate from the uncommitted working tree on that HEAD, against the pinned vanilla `lab/typst-original/target/release/typst`.
+
+bibliography accepts `full: bool` (`ExpectedFound(boolean, ..)` otherwise). The current renderer already lists every loaded entry, which is the `full: true` behaviour; restricting the list to cited entries for `full: false` remains an existing divergence outside this package. A bytes source is decoded as UTF-8 and parsed by the owning eval helper (`parse_bibliography_data`); a bytes `style` is parsed as CSL by the same owner and registered for the element, whose textual style becomes the opaque `bytes:<hash>` so different style bytes keep distinct registry keys. This extends "explicit Str selects it": Str still selects a named/path style, bytes select inline CSL.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/content_methods
-Hash do Código: a0a36771
+Hash do Código: 3e464007
 
 
 
@@ -777,3 +777,11 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: `Content::Shape` and a block that carries a shape answer `has`/`at`/`fields` from the shape's declared field list (`shape_field_names`) and the values given to its constructor (`shape_fields`): a given field is set, a declared field without a value is unset (`field "stroke" in rect is not known at this point`), any other name is undeclared. The body of an outlined block is always set. Fields follow the declaration order. Show-rule synthesis of default values for shapes is not part of this package; it needs a locatable occurrence.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { all: bool = false, body }`; `typst-layout/src/rules.rs:659-661` turns it into `TextElem::smallcaps` `All`/`Minuscules`, and `typst-library/src/text/mod.rs:1431-1435` enables `smcp` and, for `All`, `c2sc`. `repr(smallcaps(all: true)[x].all)` is `true`, `smallcaps[x].has("all")` is `false`, and `#set smallcaps(all: true)` reaches every later smallcaps.
+
+`fields()` of a smallcaps lists `all` (when given) and `body`, in that order, like vanilla `(all: false, body: [x])`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

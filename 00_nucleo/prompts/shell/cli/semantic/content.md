@@ -1,5 +1,5 @@
 # L0 — Shell CLI semantic content projection
-Hash do Código: b5a9cdd0
+Hash do Código: 724864a8
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/semantic/content.rs`
@@ -141,3 +141,9 @@ The element name of a footnote entry is `entry`, as vanilla prints it
 `footnote.entry`.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

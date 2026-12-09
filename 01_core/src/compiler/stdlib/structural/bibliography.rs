@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md
-//! @prompt-hash 371fecec
+//! @prompt-hash e9d17e8a
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -302,8 +302,14 @@ pub fn native_bibliography(
 ) -> SourceResult<Value> {
     // Validar named args.
     for key in args.named.keys() {
-        if !["entries", "title", "style", "locale"].contains(&key.as_str()) {
+        if !["entries", "title", "style", "locale", "full"].contains(&key.as_str()) {
             return Err(vec![unexpected_named_diag(Span::detached(), key)]);
+        }
+    }
+    match args.named.get("full") {
+        None | Some(Value::Bool(_)) => {}
+        Some(other) => {
+            return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
         }
     }
 
@@ -328,7 +334,57 @@ pub fn native_bibliography(
                 )?;
                 (loaded, Some(path.into()))
             }
-            _ => (extract_bib_entries(Some(first))?, None),
+            Value::Bytes(bytes) => {
+                let content = std::str::from_utf8(bytes.as_slice()).map_err(|error| {
+                    crate::compiler::stdlib::loading::not_valid_utf8_diags(
+                        bytes.as_slice(),
+                        error.valid_up_to(),
+                        "bytes",
+                    )
+                })?;
+                (
+                    crate::compiler::eval::bibliography::parse_bibliography_data(
+                        content,
+                    )?,
+                    None,
+                )
+            }
+            Value::None
+            | Value::Bool(..)
+            | Value::Int(..)
+            | Value::Float(..)
+            | Value::Array(..)
+            | Value::Dict(..)
+            | Value::Module(..)
+            | Value::Datetime(..)
+            | Value::Func(..)
+            | Value::Content(..)
+            | Value::LocatedContent(..)
+            | Value::Auto
+            | Value::Length(..)
+            | Value::Relative(..)
+            | Value::Ratio(..)
+            | Value::Angle(..)
+            | Value::Color(..)
+            | Value::Stroke(..)
+            | Value::Fraction(..)
+            | Value::Align(..)
+            | Value::Location(..)
+            | Value::Gradient(..)
+            | Value::Regex(..)
+            | Value::Tiling(..)
+            | Value::Decimal(..)
+            | Value::Duration(..)
+            | Value::Version(..)
+            | Value::Selector(..)
+            | Value::Symbol(..)
+            | Value::Args(..)
+            | Value::State(..)
+            | Value::Counter(..)
+            | Value::Label(..)
+            | Value::Dir(..)
+            | Value::Type(..)
+            | Value::SpotColorant(..) => (extract_bib_entries(Some(first))?, None),
         }
     } else {
         (Vec::new(), None)
@@ -347,7 +403,26 @@ pub fn native_bibliography(
 
     // **P1034** — default do Typst vanilla para `bibliography.style` é "ieee".
     // `style: none` desactiva explicitamente (None); ausente usa default.
+    let style_data = match args.named.get("style") {
+        Some(Value::Bytes(bytes)) => {
+            let content = std::str::from_utf8(bytes.as_slice()).map_err(|error| {
+                crate::compiler::stdlib::loading::not_valid_utf8_diags(
+                    bytes.as_slice(),
+                    error.valid_up_to(),
+                    "bytes",
+                )
+            })?;
+            Some(crate::compiler::eval::bibliography::parse_style_data(content)?)
+        }
+        Some(_) | None => None,
+    };
     let style = match args.named.get("style") {
+        Some(Value::Bytes(bytes)) => {
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            bytes.as_slice().hash(&mut hasher);
+            Some(format!("bytes:{:016x}", hasher.finish()).into())
+        }
         Some(Value::Str(s)) => Some(s.clone()),
         Some(Value::None) => None,
         Some(_) => None,
@@ -405,7 +480,9 @@ pub fn native_bibliography(
         style,
         locale,
     };
-    if let Some(s) = &elem.style {
+    if let Some(resolved) = style_data {
+        ctx.register_bibliography_style(&elem, Arc::new(resolved));
+    } else if let Some(s) = &elem.style {
         let resolved = Arc::new(crate::compiler::eval::bibliography::resolve_style(
             world,
             current_file,

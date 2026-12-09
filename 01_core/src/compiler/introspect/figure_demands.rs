@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/figure_demands.md
-//! @prompt-hash fc69b3aa
+//! @prompt-hash adf2eb99
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -63,7 +63,7 @@ fn visit(
                 visit(child, intr, chain, None, span, out)?;
             }
         }
-        Content::Par { body } | Content::SmallCaps { body } => {
+        Content::Par { body } | Content::SmallCaps { body, .. } => {
             visit(body, intr, chain, None, span, out)?
         }
         Content::HtmlElem(e) => {

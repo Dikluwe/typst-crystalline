@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 3bad6e43
+//! @prompt-hash 758b23a2
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -864,6 +864,14 @@ fn realize_pending(
             crate::compiler::eval::rules::realize_node(&pending.body)
         };
         realize(&body, ctx, engine)
+    } else if crate::compiler::eval::rules::is_lone_inline(&pending.body)
+        && pending.rules.iter().any(|rule| {
+            selector_matching::is_par_rule(&rule.selector)
+                && !engine.active_guards.contains(&rule.id)
+        })
+    {
+        let body = crate::compiler::eval::rules::realize_paragraphs(pending.body.clone());
+        realize(&body, ctx, engine)
     } else {
         realize(&pending.body, ctx, engine)
     };
@@ -1178,6 +1186,29 @@ mod readiness_prepared_original_tests {
             ("#show figure:it=>it\n#figure([x],caption:[c])", ElementKind::Figure),
         ] {
             assert_single(source, kind);
+        }
+    }
+
+    fn metadata_count(source: &str) -> usize {
+        let module = evaluate_raw(source).expect(source);
+        let mut count = 0;
+        module.content().expect(source).visit_content_static(&mut |node| {
+            count += usize::from(matches!(
+                node,
+                crate::entities::content::Content::Metadata(_)
+            ));
+            true
+        });
+        count
+    }
+
+    #[test]
+    fn paragraph_parity_local_par_rule_groups_a_lone_link() {
+        for source in [
+            "#let L = link(\"x\")[A]\n#{ show par: it => { metadata(\"P\"); it }; L }",
+            "#let L = link(\"x\")[A]\n#{ show par: it => { metadata(\"P\"); it }; show link: it => it; L }",
+        ] {
+            assert_eq!(metadata_count(source), 1, "{source}");
         }
     }
 }

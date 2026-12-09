@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash 834e0c6a
+//! @prompt-hash ce8a0c52
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -336,6 +336,7 @@ fn resolve_parts(
         // P836 — eixos explícitos: o herdado (`style`, ex. vindo de
         // `Content::Styled` do constructor) vence; senão o fold da chain.
         variations: style.variations.clone().or(ns_variations),
+        spacing: chain.spacing().or(style.spacing),
     };
 
     // **P448/P471**: subscrito/sobrescrito reduzem o corpo e deslocam a baseline.

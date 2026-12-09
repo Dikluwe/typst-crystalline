@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 72586291
+//! @prompt-hash 33831d87
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -44,7 +44,7 @@ impl Content {
                     child.visit_content_static(visit);
                 }
             }
-            Content::Par { body } | Content::SmallCaps { body } => {
+            Content::Par { body } | Content::SmallCaps { body, .. } => {
                 body.visit_content_static(visit)
             }
             Content::HtmlElem(e) => {
@@ -535,8 +535,8 @@ impl Content {
             Content::Overline(e)  => rebuild_bottom_up_node(|| Ok(Some(e.map_content(transform)?))),
 
             // P408: smallcaps container — recurse em body (stub transparente).
-            Content::SmallCaps { body } => rebuild_bottom_up_node(|| Ok(body.map_content_if_changed(transform)?
-                .map(|body| Content::SmallCaps { body: Box::new(body) }))),
+            Content::SmallCaps { body, all } => rebuild_bottom_up_node(|| Ok(body.map_content_if_changed(transform)?
+                .map(|body| Content::SmallCaps { body: Box::new(body), all: *all }))),
 
             // Passo 156C / 156L: Pad / Hide containers — recurse em body;
             // sides é Copy primitivo (Sides<Option<Length>>).
@@ -1201,8 +1201,9 @@ impl Content {
         })))),
 
             // P408: smallcaps container — recurse em body (stub transparente).
-            Content::SmallCaps { body } => rebuild_pre_node(|| Ok(Content::SmallCaps {
+            Content::SmallCaps { body, all } => rebuild_pre_node(|| Ok(Content::SmallCaps {
                 body: Box::new(body.map_content_pre_with_origin_inner(transform, origin)?),
+                all: *all,
             })),
 
             // Passo 156C / 156L: Pad / Hide containers — recurse em body;
@@ -1612,8 +1613,9 @@ impl Content {
             Content::Overline(e)  => e.map_text(transform),
 
             // P408: smallcaps container — map_text recurse no body (stub).
-            Content::SmallCaps { body } => Content::SmallCaps {
+            Content::SmallCaps { body, all } => Content::SmallCaps {
                 body: Box::new(body.map_text(transform)),
+                all: *all,
             },
 
             // Passo 156C / 156L: Pad / Hide containers — recurse em body.

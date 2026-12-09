@@ -1,5 +1,5 @@
 # L0 — compiler/realize/figure_kind
-Hash do Código: 364f6a62
+Hash do Código: bcf00ff4
 
 Layer L1. Exclusive productive consumer: `01_core/src/compiler/realize/figure_kind.rs`.
 
@@ -80,3 +80,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the `kind` errors are keyed (`ExpectedElement`, `TypeHasNoConstructor`, `SymbolNotCallable`, `ExpectedFound`); `GridSourceOrderInvalid` is a Crystalline-only invariant. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

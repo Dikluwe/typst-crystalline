@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/format_options.md
-//! @prompt-hash b434ac16
+//! @prompt-hash 80f546af
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -509,6 +509,7 @@ mod tests {
                 body: Box::new(svg_pretty(Content::Empty, Value::Bool(true))),
             },
             Content::SmallCaps {
+                all: None,
                 body: Box::new(svg_pretty(Content::Empty, Value::Bool(false))),
             },
         ] {
@@ -661,6 +662,7 @@ mod tests {
                 body: Box::new(pdf_tagged(Content::Empty, Value::Bool(true))),
             },
             Content::SmallCaps {
+                all: None,
                 body: Box::new(pdf_pretty(Content::Empty, Value::Bool(false))),
             },
         ] {
@@ -891,6 +893,7 @@ mod tests {
                 body: Box::new(pdf_pages(Content::Empty, Value::Int(1))),
             },
             Content::SmallCaps {
+                all: None,
                 body: Box::new(pdf_pages(Content::Empty, dict_value(&[("from", 1)]))),
             },
         ] {
@@ -1116,6 +1119,7 @@ mod tests {
                 body: Box::new(pdf_standard(Content::Empty, standards_value(&["a-2b"]))),
             },
             Content::SmallCaps {
+                all: None,
                 body: Box::new(pdf_standard(Content::Empty, standards_value(&["1.4"]))),
             },
         ] {

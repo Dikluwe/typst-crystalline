@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/smallcaps.md
-//! @prompt-hash 3b0d10f9
+//! @prompt-hash c7148712
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -10,8 +10,9 @@
 //! forma B: a lógica vive no ficheiro da unidade, o hub é só fronteira.
 
 use crate::compiler::eval::EvalContext;
-use crate::compiler::stdlib::expect_no_named;
-use crate::compiler::stdlib::{found_diags, missing_arg_diags, unexpected_arg_diags};
+use crate::compiler::stdlib::{
+    found_diags, missing_arg_diags, unexpected_arg_diags, unexpected_named_diags,
+};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
@@ -26,8 +27,6 @@ use crate::entities::value::Value;
 // variant `Content::SmallCaps` e a stdlib; o consumer em layout é stub
 // transparente (output byte-idêntico ao body).
 //
-// Modelo minimal: só `body` (sem atributos opcionais). Aceita `content` ou
-// `string` como argumento posicional único; named args são rejeitados.
 
 /// `smallcaps(body)` → content embrulhado em `Content::SmallCaps`.
 pub fn native_smallcaps(
@@ -36,7 +35,14 @@ pub fn native_smallcaps(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    expect_no_named(&args.named)?;
+    let mut all = None;
+    for (key, value) in args.named.iter() {
+        match (key.as_str(), value) {
+            ("all", Value::Bool(flag)) => all = Some(*flag),
+            ("all", other) => return Err(found_diags(args.span, &["boolean"], other)),
+            (other, _) => return Err(unexpected_named_diags(args.span, other)),
+        }
+    }
 
     let body = match args.items.as_slice() {
         [Value::Content(c)] => c.clone(),
@@ -46,5 +52,5 @@ pub fn native_smallcaps(
         _ => return Err(unexpected_arg_diags(args.span)),
     };
 
-    Ok(Value::Content(Content::smallcaps(body)))
+    Ok(Value::Content(Content::SmallCaps { body: Box::new(body), all }))
 }

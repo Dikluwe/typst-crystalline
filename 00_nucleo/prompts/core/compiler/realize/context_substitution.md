@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_substitution
-Hash do Código: 5bf37a61
+Hash do Código: 60d745b0
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_substitution.rs`
@@ -97,3 +97,9 @@ catalogue, §Laboratory stable heading origin across indices, §Preserve unchang
 substitution owners).
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

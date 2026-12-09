@@ -1,5 +1,5 @@
 # L0 — text
-Hash do Código: 925c82dc
+Hash do Código: 8ce0a04c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-prefix-admission.toml sha256:b556a9f22e29d478ae1afac3e31427aeea3fa58f44a4aa04e46c86b90fb5779c
@@ -195,3 +195,11 @@ Every other element opens a boundary for text runs (see `mod` and
 (`typst-layout/src/inline/collect.rs:409-415`).
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { all: bool = false, body }`; `typst-layout/src/rules.rs:659-661` turns it into `TextElem::smallcaps` `All`/`Minuscules`, and `typst-library/src/text/mod.rs:1431-1435` enables `smcp` and, for `All`, `c2sc`. `repr(smallcaps(all: true)[x].all)` is `true`, `smallcaps[x].has("all")` is `false`, and `#set smallcaps(all: true)` reaches every later smallcaps.
+
+The existing synthesized small capitals (lowercase letters uppercased at 0.8x) also scale uppercase letters when `smallcaps.all` is true; other characters keep their size. The synthesis itself (instead of the font's `smcp`/`c2sc`) predates this package; `smallcaps-all` now compiles with the same page size as vanilla and glyph-level differences only.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

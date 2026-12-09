@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/fields.md
-//! @prompt-hash d817ed0f
+//! @prompt-hash 0a8fda04
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -349,9 +349,10 @@ impl Content {
                 Some(Value::Content(styled.body.clone()))
             }
             // P408: smallcaps expõe `body` para show rules (`it.body`).
-            (Content::SmallCaps { body }, "body") => {
+            (Content::SmallCaps { body, .. }, "body") => {
                 Some(Value::Content(body.as_ref().clone()))
             }
+            (Content::SmallCaps { all: Some(all), .. }, "all") => Some(Value::Bool(*all)),
             // P863: parágrafo expõe `body` para show rules.
             (Content::Par { body }, "body") => {
                 Some(Value::Content(body.as_ref().clone()))

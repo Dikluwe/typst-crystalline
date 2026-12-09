@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual
-Hash do Código: a9a07229
+Hash do Código: 948b53f9
 
 
 **Layer:** L1
@@ -365,3 +365,11 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 Symbol has a textual projection for compatible captured runs and coalescing. Mathematical realization excludes cross-element grouping explicitly using the existing recipe_math_depth; explicit math-symbol regex matching remains per element. Preserve textual consumption and guard rules.
 
 Candidate3-adjacent retains A♔B instead of R while the pinned oracle and pre-E binary produce R. Coalesce generic Symbol captures like text only in compatible environments, using the normalized Text target for native node-effect eligibility outside math; retain raw Symbol for reflection and preserve native effects inside math. Pending lexical coalescing recognizes Text or Symbol without prematurely applying effects.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+Measurement: `model/list.typ:list-indent-trivia-nesting` compiles under the pinned vanilla. At base `bb216ad38` (release SHA-256 `2f910b0ca475d10194123540fe43326b4a87c3a325f24bc98b217ea2763a7f31`) it panics because a nested item body holds `[ ], []` where vanilla holds `[ ], [ ]` (vanilla `crates/typst-eval/src/markup.rs:103-105` keeps every space). `realize_textual_parts` (`01_core/src/compiler/eval/rules/textual.rs:373-375` at base) normalized the flow in place, so a repeated space stayed `Empty` in the value. The space owner (`00_nucleo/prompts/core/compiler/eval/rules/textual/space.md`, same section) records the rejected wider variant.
+
+What must hold: when `normalize_spaces` is true, normalization still runs before the textual groups are formed, and grouping (`group_textual_parts`) behaves as before. After grouping, each repeated space that the space owner reports before a list item is written back into its slot, unless grouping consumed the slot or replaced it with content other than `Empty`. Consumed-slot semantics, deferred packets and the returned `consumed` vector are unchanged.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/identity.md
-//! @prompt-hash 5f8c5536
+//! @prompt-hash fb896eaa
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -558,7 +558,10 @@ fn fmt_content(c: &Content, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         Content::Underline(u) => write!(f, "underline({:?})", u),
         Content::Strike(s) => write!(f, "strike({:?})", s),
         Content::Overline(o) => write!(f, "overline({:?})", o),
-        Content::SmallCaps { body } => write!(f, "small.caps({:?})", body),
+        Content::SmallCaps { body, all: None } => write!(f, "small.caps({:?})", body),
+        Content::SmallCaps { body, all: Some(all) } => {
+            write!(f, "small.caps({all:?}, {:?})", body)
+        }
         Content::Pad(p) => write!(f, "pad({:?})", p),
         Content::Hide(h) => write!(f, "hide({:?})", h),
         Content::HSpace(_) => write!(f, "hspace"),

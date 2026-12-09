@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash b8ece0d4
+//! @prompt-hash fb2d1fbb
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -209,6 +209,10 @@ pub fn native_text(
                 let length = require_length(value, args.span)?;
                 styles.push(Style::Tracking(length));
             }
+            "spacing" => {
+                styles =
+                    styles.push_custom("text.spacing", text_spacing(value, args.span)?);
+            }
             "lang" => {
                 let lang = parse_text_lang(value, args.span)?;
                 styles.push(Style::Lang(lang));
@@ -313,6 +317,22 @@ pub fn native_text(
     let styled =
         if styles.is_empty() { body } else { Content::styled(Box::new(body), styles) };
     Ok(Value::Content(styled))
+}
+
+/// `text.spacing` as a relative length.
+pub(in crate::compiler) fn text_spacing(
+    value: &Value,
+    span: Span,
+) -> SourceResult<Value> {
+    use crate::entities::rel::Rel;
+    match value {
+        Value::Relative(rel) => Ok(Value::Relative(*rel)),
+        Value::Length(abs) => Ok(Value::Relative(Rel { rel: 0.0, abs: *abs })),
+        Value::Ratio(ratio) => {
+            Ok(Value::Relative(Rel { rel: ratio.0, abs: Length::ZERO }))
+        }
+        other => Err(found_diags(span, &["relative length"], other)),
+    }
 }
 
 /// Text paint has no own box: an explicit `relative: "self"` is invalid.

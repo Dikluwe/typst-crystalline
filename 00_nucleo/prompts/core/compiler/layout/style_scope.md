@@ -1,5 +1,5 @@
 # L0 — style scope
-Hash do Código: 89cc8e0f
+Hash do Código: afb8f879
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -78,3 +78,11 @@ Classification: approved public method plus private parity integration under ADR
 ### Exclusive owning obligation
 
 Before dispatching a superscript-owning Styled body, inspect only inert inline Text/Linebreak/Sequence/Styled/Strong/Emph carriers, pruning every other constructor and dynamic body. Retain a private mandatory-break flag for that lexical script scope; restore it after the original planned child dispatch. Do not execute/replace its children or infer scope from painted data. Nested independent script scopes determine their own flag; other styles inherit. Preserve tracking/source/planned edges/raw/heading behavior.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { all: bool = false, body }`; `typst-layout/src/rules.rs:659-661` turns it into `TextElem::smallcaps` `All`/`Minuscules`, and `typst-library/src/text/mod.rs:1431-1435` enables `smcp` and, for `All`, `c2sc`. `repr(smallcaps(all: true)[x].all)` is `true`, `smallcaps[x].has("all")` is `false`, and `#set smallcaps(all: true)` reaches every later smallcaps.
+
+`layout_smallcaps` scopes an explicit `all` as `smallcaps.all` in the chain for its body only (restoring the previous chain afterwards); without the field, the nearest set rule applies.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

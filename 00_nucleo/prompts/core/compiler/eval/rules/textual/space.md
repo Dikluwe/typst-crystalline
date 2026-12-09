@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual/space
-Hash do Código: d7d13730
+Hash do Código: e9730961
 
 
 
@@ -163,3 +163,13 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Paragraph show rule and list parity (2026-12-08)
+
+Measurement: section `model/list.typ:list-indent-trivia-nesting` (standard suite preamble, `--root lab/typst-original/tests`). The pinned vanilla compiles it. The base release binary (commit `bb216ad38`, clean tree, SHA-256 `2f910b0ca475d10194123540fe43326b4a87c3a325f24bc98b217ea2763a7f31`) panics because `repr` of the indented list differs from the manual one: inside an item body the second of two spaces separated only by a comment becomes `[]` instead of `[ ]`. Smaller probes give the same result for `[- a\n /**/- b\n/**/ - c]` and `[- a\n  - c\n    /*x\n    */ - d]`. Vanilla keeps every markup space as its own `SpaceElem` (`crates/typst-eval/src/markup.rs:103-105`) and collapses spaces only during realization (`crates/typst-realize/src/lib.rs:1206-1209`). In crystalline, `apply_space_run` (`01_core/src/compiler/eval/rules/textual/space.rs:836-846` at base) replaces every repeated space of a kept run with `Empty`. The coordinator then exposes the result as the value of the item body. This is a language difference in morphology (ADR-0107). Collapsing in the layout is mechanics.
+
+Restoring every repeated space was measured and rejected. With that variant, `Text <l> is`, `A #[_B #show: c => [*#c*]; C_] D` and the suite sections `styling/show.typ:show-bare-content-block` and `model/ref.typ:ref-form-page` render a double space, because the layout does not collapse spaces across a label or a style boundary.
+
+What must hold: `normalize_markup_spaces_reporting_repeats` normalizes exactly like `normalize_markup_spaces`. It also returns, with their original values, the repeated spaces of each non-discarded run whose next visible part is a list, enum or term item or a grouped list (`Content::Terms`). The coordinator may then restore those spaces in the value. These spaces precede a block-level item, so they produce no visible space. Every other run, the discard policy, the Unicode classification and index preservation stay unchanged. `normalize_markup_spaces` keeps its contract.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.

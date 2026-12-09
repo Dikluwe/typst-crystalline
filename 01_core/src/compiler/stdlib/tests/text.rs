@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/text.md
-//! @prompt-hash 2321fb88
+//! @prompt-hash c460ae42
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -204,7 +204,7 @@ fn p408_native_smallcaps_envolve_content() {
     let args = p(vec![Value::Content(Content::text("Hello"))]);
     let r = native_smallcaps(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     match r {
-        Value::Content(Content::SmallCaps { body }) => {
+        Value::Content(Content::SmallCaps { body, .. }) => {
             assert_eq!(body.plain_text(), "Hello");
         }
         other => panic!("esperado Content::SmallCaps, obtido {other:?}"),
@@ -218,11 +218,49 @@ fn p408_native_smallcaps_aceita_string() {
     let args = p(vec![Value::Str("World".into())]);
     let r = native_smallcaps(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     match r {
-        Value::Content(Content::SmallCaps { body }) => {
+        Value::Content(Content::SmallCaps { body, .. }) => {
             assert_eq!(body.plain_text(), "World");
         }
         other => panic!("esperado Content::SmallCaps, obtido {other:?}"),
     }
+}
+
+#[test]
+fn smallcaps_all_is_an_optional_boolean_field() {
+    use super::native_smallcaps;
+    null_ctx!(ctx);
+    let mut args = p(vec![Value::Str("A".into())]);
+    let plain = native_smallcaps(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
+    let Value::Content(plain) = plain else { panic!() };
+    assert_eq!(plain.get_field("all"), None);
+    args.named.insert("all".into(), Value::Bool(true));
+    let all = native_smallcaps(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
+    let Value::Content(all) = all else { panic!() };
+    assert!(matches!(all, Content::SmallCaps { all: Some(true), .. }));
+    assert_eq!(all.get_field("all"), Some(Value::Bool(true)));
+    assert_ne!(plain, all);
+    args.named.insert("all".into(), Value::Int(1));
+    let errors =
+        native_smallcaps(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
+    assert_eq!(described(&errors[0]), "ExpectedFound(boolean, integer)");
+}
+
+#[test]
+fn text_spacing_is_carried_as_a_relative_length() {
+    use crate::entities::{layout_types::Length, rel::Rel};
+    let span = crate::entities::span::Span::detached();
+    let cases = [
+        (
+            Value::Ratio(crate::entities::layout_types::Ratio(2.0)),
+            Rel { rel: 2.0, abs: Length::ZERO },
+        ),
+        (Value::Length(Length::pt(1.0)), Rel { rel: 0.0, abs: Length::pt(1.0) }),
+    ];
+    for (value, expected) in cases {
+        assert_eq!(super::text_spacing(&value, span).unwrap(), Value::Relative(expected));
+    }
+    let errors = super::text_spacing(&Value::Str("x".into()), span).unwrap_err();
+    assert_eq!(described(&errors[0]), "ExpectedFound(relative length, string)");
 }
 
 #[test]

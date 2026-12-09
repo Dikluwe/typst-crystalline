@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text_measure.md
-//! @prompt-hash b6751939
+//! @prompt-hash 9f4f1e14
 //! @layer L1
 //! @updated 2026-09-29
 
@@ -38,7 +38,13 @@ pub(super) fn word<M: FontMetrics + ?Sized>(
 }
 
 pub(super) fn space<M: FontMetrics + ?Sized>(metrics: &M, style: &TextStyle) -> Pt {
-    metrics.advance(" ", style.size, style)
+    let advance = metrics.advance(" ", style.size, style);
+    match style.spacing {
+        Some(spacing) => {
+            Pt(spacing.rel * advance.0 + spacing.abs.resolve_pt(style.size.0))
+        }
+        None => advance,
+    }
 }
 
 #[cfg(test)]
@@ -62,6 +68,18 @@ mod tests {
             Pt(77.0)
         }
     }
+    #[test]
+    fn word_spacing_scales_the_space_and_resolves_em_at_the_text_size() {
+        use crate::entities::{layout_types::Length, rel::Rel};
+        let mut style = TextStyle::regular(Pt(5.0));
+        assert_eq!(space(&Override, &style), Pt(1.0));
+        style.spacing = Some(Rel {
+            rel: 2.0,
+            abs: Length { em: 1.0, ..Length::pt(1.0) },
+        });
+        assert_eq!(space(&Override, &style), Pt(2.0 + 1.0 + 5.0));
+    }
+
     #[test]
     fn injected_override_remains_authoritative_without_vertical_demand() {
         let style = TextStyle::regular(Pt(12.0));

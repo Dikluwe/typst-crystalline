@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/textual/space.md
-//! @prompt-hash 7f40b8c5
+//! @prompt-hash a099d246
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -847,11 +847,38 @@ fn apply_space_run(parts: &mut [Content], start: usize, run: &SpaceRun) {
 }
 
 pub(crate) fn normalize_markup_spaces(parts: &mut [Content]) {
+    normalize_markup_spaces_reporting_repeats(parts);
+}
+
+/// Normalizes like [`normalize_markup_spaces`] and returns the repeated spaces
+/// of kept runs that precede a list item, with their original values, so the
+/// value keeps the trivia between the item markers.
+pub(crate) fn normalize_markup_spaces_reporting_repeats(
+    parts: &mut [Content],
+) -> Vec<(usize, Content)> {
+    let mut repeats = Vec::new();
     let mut from = 0;
     while let Some((start, run)) = next_space_run(parts, from) {
         from = run.end;
+        let before_item = next_visible(parts, run.end).is_some_and(|index| {
+            matches!(
+                space_boundary_content(&parts[index]),
+                Content::ListItem(_)
+                    | Content::EnumItem(_)
+                    | Content::TermItem(_)
+                    | Content::Terms(_)
+            )
+        });
+        if !run.discard && before_item {
+            for (index, part) in parts.iter().enumerate().take(run.end).skip(start + 1) {
+                if space_origin(part).is_some() {
+                    repeats.push((index, part.clone()));
+                }
+            }
+        }
         apply_space_run(parts, start, &run);
     }
+    repeats
 }
 
 pub(crate) fn normalize_markup_spaces_if_changed(
@@ -1299,5 +1326,34 @@ mod v16_whitespace_tests {
             ],
             &["T:a", "_", "L", "_", "T:b"],
         );
+    }
+}
+
+#[cfg(test)]
+mod item_trivia_tests {
+    use super::normalize_markup_spaces_reporting_repeats;
+    use crate::entities::content::Content;
+
+    #[test]
+    fn repeated_spaces_before_an_item_are_reported_with_their_origin() {
+        let mut parts = [
+            Content::text("c"),
+            Content::SpaceFromNewline,
+            Content::Space,
+            Content::list_item(Content::text("d")),
+        ];
+        let repeats = normalize_markup_spaces_reporting_repeats(&mut parts);
+        assert_eq!(repeats.len(), 1);
+        assert_eq!(repeats[0].0, 2);
+        assert!(matches!(repeats[0].1, Content::Space));
+        assert!(matches!(parts[2], Content::Empty));
+    }
+
+    #[test]
+    fn repeated_spaces_between_words_stay_collapsed() {
+        let mut parts =
+            [Content::text("a"), Content::Space, Content::Space, Content::text("b")];
+        assert!(normalize_markup_spaces_reporting_repeats(&mut parts).is_empty());
+        assert!(matches!(parts[2], Content::Empty));
     }
 }

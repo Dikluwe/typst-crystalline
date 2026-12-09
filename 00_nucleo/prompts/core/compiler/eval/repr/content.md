@@ -1,5 +1,5 @@
 # L0 — compiler/eval/repr/content
-Hash do Código: c13181a5
+Hash do Código: 101306ed
 
 
 
@@ -151,3 +151,9 @@ Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree,
 What must hold: the reprs of `frac`, `root`, `stretch`, the delimited group `lr(body: ..)`, `mid` and the over/under annotations (`overbrace`, `underbrace`, `overbracket`, `underbracket`, `overparen`, `underparen`, `overshell`, `undershell`) wrap their fields as vanilla's constructor form does. Math cases and matrices keep their existing cell text, and a math space inside a cell adds no text there, as before. Not changed, with evidence of remaining divergence: the reprs of `lr(size: .., body: ..)`, `accent`, `cases`, `mat`, `equation` and `pagebreak`, and the inner `sequence(..)` of an `lr`, `stretch`, `mid` or annotation body, still stay on one line; owner tests across eleven test modules fix their single-line text, and changing them is a separate package.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`. The existing `smallcaps[...]` projection is unchanged (its divergence from vanilla `smallcaps(all: .., body: ..)` predates this package).
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

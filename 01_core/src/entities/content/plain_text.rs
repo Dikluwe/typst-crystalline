@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/plain_text.md
-//! @prompt-hash a06a668a
+//! @prompt-hash 6ad157b4
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -51,7 +51,7 @@ impl Content {
             Self::Strike(e) => e.plain_text(),
             Self::Overline(e) => e.plain_text(),
             // P408: smallcaps é transparente para plain_text (stub).
-            Self::SmallCaps { body } => body.plain_text(),
+            Self::SmallCaps { body, .. } => body.plain_text(),
             // P287 — SmartQuote: paridade vanilla `PlainText for
             // Packed<SmartQuoteElem>` — emite fallback ASCII (`"` ou `'`).
             // Layouter resolve lang-aware (consumer pós-P287); plain_text

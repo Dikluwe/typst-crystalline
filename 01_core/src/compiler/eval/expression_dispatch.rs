@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash efe86d9c
+//! @prompt-hash 83a94632
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -266,7 +266,8 @@ fn eval_expr_inner(
                                 .local_delta_since(&before)
                                 .expect("set styles must descend from their entry"),
                         );
-                        styled_set_tail |= !styles.is_empty();
+                        styled_set_tail |=
+                            !styles.is_empty() || !styles.delta().declared.is_empty();
                         set_tail_rules = Arc::clone(local_engine.show_rules);
                         tails.push(CodeTail::Set(Box::new(CodeSetTail {
                             prefix: std::mem::replace(&mut output, Value::None),
@@ -413,7 +414,9 @@ fn eval_expr_inner(
                             if let Some(carrier) = tail.carrier {
                                 content = Content::sequence(vec![carrier, content]);
                             }
-                            if !tail.styles.is_empty() {
+                            if !tail.styles.is_empty()
+                                || !tail.styles.delta().declared.is_empty()
+                            {
                                 if crate::compiler::realize::table_cells_needed(&content)
                                 {
                                     tail.recipe.body = content.clone();
@@ -1379,6 +1382,27 @@ mod v16_c_effect_tests {
             assert_eq!(merged.styles.delta().fill, Some(blue.clone().into()));
             assert_eq!(merged.body.elem_name(), "text");
         }
+    }
+
+    #[test]
+    fn paragraph_parity_declaration_only_set_scopes_the_recipe_product() {
+        let world = world(
+            "#let product = { set bibliography(title: metadata(\"r\")); par[X] }\n\
+             #let plain = { par[X] }",
+        );
+        let (result, _) =
+            super::super::tests::eval_for_test_keep_sink(&world, &world.source);
+        let module = result.expect("a declaration-only set tail must evaluate");
+        let content = |name: &str| match module.scope().get(name) {
+            Some(Value::Content(content)) => content.clone(),
+            other => panic!("{name} must be content, found {other:?}"),
+        };
+        let product = content("product");
+        let Content::Styled(styled) = product.source_body() else {
+            panic!("the declaration must scope the tail: {product:?}")
+        };
+        assert!(!styled.styles.delta().declared.is_empty());
+        assert!(!matches!(content("plain").source_body(), Content::Styled(_)));
     }
 
     fn warning(text: &str) -> SourceDiagnostic {

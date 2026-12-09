@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: a7f7e632
+Hash do Código: 77ce0041
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -716,3 +716,9 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: existing block fixtures wrap their stroke in `Sides::uniform(Some(..))`; no assertion is relaxed.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+Tests cover `smallcaps(all:)` from the field and from the set rule, and `text.spacing` on separator advances (200% doubles, `100% + 1pt` adds 1pt). Measured on 2026-12-08 with the section preamble of the upstream suite, base binary from HEAD `bb216ad38` and the candidate from the uncommitted working tree on that HEAD, against the pinned vanilla `lab/typst-original/target/release/typst`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

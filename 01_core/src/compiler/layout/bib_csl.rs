@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl.md
-//! @prompt-hash cf77e047
+//! @prompt-hash 5f3e4dbb
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -403,13 +403,15 @@ fn elem_child_to_content(child: &ElemChild) -> Content {
         ElemChild::Text(t) => formatted_to_content(t),
         ElemChild::Elem(e) => {
             let inner = elem_children_to_content(&e.children);
+            use crate::entities::{layout_types::Length, sides::Sides};
+            let block = |left| {
+                let inset = Sides { left, ..Sides::uniform(Length::ZERO) };
+                Content::block(inner.clone(), None, None, inset, true)
+            };
             match e.display {
-                Some(Display::Block)
-                | Some(Display::Indent)
-                | Some(Display::LeftMargin) => {
-                    Content::sequence(vec![inner, Content::linebreak()])
-                }
-                _ => inner,
+                Some(Display::Block) => block(Length::ZERO),
+                Some(Display::Indent) => block(Length::em(1.0)),
+                Some(Display::LeftMargin) | Some(Display::RightInline) | None => inner,
             }
         }
         ElemChild::Markup(m) => Content::text(m.as_str()),

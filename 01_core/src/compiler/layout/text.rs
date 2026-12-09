@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text.md
-//! @prompt-hash 41397878
+//! @prompt-hash 77d3c4a9
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -206,12 +206,17 @@ fn layout_run<M: FontMetrics, S: ImageSizer>(
                 layouter.literal_script_break_pending = false;
                 if layouter.smallcaps {
                     const SCALE: f64 = 0.8;
+                    let all = matches!(
+                        layouter.chain.custom("smallcaps.all"),
+                        Some(crate::entities::value::Value::Bool(true))
+                    );
+                    let small = |c: char| c.is_lowercase() || (all && c.is_uppercase());
                     let chars: Vec<char> = part.chars().collect();
                     let mut i = 0;
                     while i < chars.len() {
-                        let is_lower = chars[i].is_lowercase();
+                        let is_lower = small(chars[i]);
                         let mut j = i;
-                        while j < chars.len() && chars[j].is_lowercase() == is_lower {
+                        while j < chars.len() && small(chars[j]) == is_lower {
                             j += 1;
                         }
                         let run: String = chars[i..j].iter().collect();

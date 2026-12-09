@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 1acd171e
+//! @prompt-hash 12b98924
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -1923,6 +1923,47 @@ fn p446_smallcaps_converte_minusculas_para_maiusculas() {
     let normal_count = items.iter().filter(|(_, size)| size.0 >= 11.0).count();
     assert!(scaled_count > 0, "deve haver runs de smallcaps menores");
     assert!(normal_count > 0, "maiúsculas mantêm tamanho normal");
+}
+
+#[test]
+fn smallcaps_all_also_scales_capitals_from_field_or_set_rule() {
+    for source in [
+        "#smallcaps(all: true)[Ab]",
+        "#set smallcaps(all: true)\n#smallcaps[Ab]",
+        "#smallcaps(all: false)[Ab]",
+    ] {
+        let doc = layout_test(source);
+        let sizes: Vec<_> = doc
+            .pages
+            .iter()
+            .flat_map(|p| p.items.iter())
+            .filter_map(|i| match i {
+                FrameItem::Text { style, .. } => Some(style.size.0),
+                _ => None,
+            })
+            .collect();
+        let all = !source.contains("false");
+        assert_eq!(sizes.iter().all(|size| *size < 11.0), all, "{source}: {sizes:?}");
+    }
+}
+
+#[test]
+fn text_spacing_widens_word_spaces() {
+    let width = |source: &str| {
+        let doc = layout_test(source);
+        doc.pages
+            .iter()
+            .flat_map(|p| p.items.iter())
+            .filter_map(|i| match i {
+                FrameItem::TextSeparator { advance, .. } => Some(advance.0),
+                _ => None,
+            })
+            .sum::<f64>()
+    };
+    let plain = width("A B");
+    assert!(plain > 0.0);
+    assert!((width("#set text(spacing: 200%)\nA B") - 2.0 * plain).abs() < 1e-9);
+    assert!((width("#text(spacing: 100% + 1pt)[A B]") - (plain + 1.0)).abs() < 1e-9);
 }
 
 #[test]

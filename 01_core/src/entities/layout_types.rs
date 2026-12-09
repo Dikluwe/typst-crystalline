@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash ba261c6d
+//! @prompt-hash bbe40338
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -265,6 +265,8 @@ pub struct TextStyle {
     /// sem variações explícitas. Consumido em L3 (shaper, font_metrics,
     /// pipeline/export) fundido com os eixos derivados de `FontVariant`.
     pub variations: Option<crate::entities::font_variations::FontVariations>,
+    /// Word spacing (`text.spacing`), relative to the space advance. `None` = 100%.
+    pub spacing: Option<crate::entities::rel::Rel<Length>>,
 }
 
 impl TextStyle {

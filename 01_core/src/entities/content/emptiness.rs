@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/emptiness.md
-//! @prompt-hash ad0187d9
+//! @prompt-hash 3a7963e2
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -79,7 +79,7 @@ impl Content {
             Self::Strike(e) => e.is_empty(),
             Self::Overline(e) => e.is_empty(),
             // P408: smallcaps é vazio sse o body for vazio (stub transparente).
-            Self::SmallCaps { body } => body.is_empty(),
+            Self::SmallCaps { body, .. } => body.is_empty(),
             // P287 — SmartQuote: nunca vazio (sempre emite 1 glyph).
             Self::SmartQuote(e) => e.is_empty(),
             Self::PdfAttach(e) => e.is_empty(),

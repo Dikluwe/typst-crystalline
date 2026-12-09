@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bibliography.md
-//! @prompt-hash f3dfe8b9
+//! @prompt-hash b8068d09
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -93,6 +93,48 @@ pub fn parse_bibliography(content: &str, path: &str) -> SourceResult<Vec<BibEntr
         .cloned()
         .map(hay_entry_to_bib_entry)
         .collect::<Result<Vec<_>, _>>()
+}
+
+/// Parses bibliography bytes without a path: YAML first, then non-empty
+/// BibLaTeX; when both fail, the error follows whether `:` or `{` is more
+/// frequent.
+pub fn parse_bibliography_data(content: &str) -> SourceResult<Vec<BibEntry>> {
+    let yaml = match hayagriva::io::from_yaml_str(content) {
+        Ok(library) => {
+            return library
+                .iter()
+                .cloned()
+                .map(hay_entry_to_bib_entry)
+                .collect::<Result<Vec<_>, _>>()
+        }
+        Err(error) => error,
+    };
+    let bib = match crate::compiler::eval::bibtex::parse_bibtex(content) {
+        Ok(entries) if !entries.is_empty() => return Ok(entries),
+        Ok(_) => None,
+        Err(error) => Some(error),
+    };
+    let colons = content.chars().filter(|c| *c == ':').count();
+    let braces = content.chars().filter(|c| *c == '{').count();
+    match bib {
+        Some(error) if braces >= colons => {
+            Err(failed_to_parse("BibLaTeX", MessageArg::Nested(Box::new(error.message))))
+        }
+        Some(_) | None => {
+            Err(failed_to_parse("YAML", MessageArg::External(yaml.to_string())))
+        }
+    }
+}
+
+/// Parses a CSL style given as bytes.
+pub fn parse_style_data(content: &str) -> SourceResult<IndependentStyle> {
+    crate::compiler::layout::bib_csl::parse_csl_style(content).map_err(|e| {
+        key_diags(
+            Span::detached(),
+            MessageKey::FailedToLoadCslStyle,
+            vec![MessageArg::External(e.to_string())],
+        )
+    })
 }
 
 /// Resolve uma string `style` para um `IndependentStyle` (P420).
@@ -195,6 +237,18 @@ fn person_to_string(person: &hayagriva::types::Person) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bibliography_data_guesses_yaml_then_biblatex() {
+        let bib = "@article{a,\n  title={T},\n  author={A},\n  year={2021},\n}\n";
+        assert_eq!(parse_bibliography_data(bib).unwrap()[0].key, "a");
+        let yaml = "b:\n  type: Article\n  title: T\n  author: A\n  date: 2020\n";
+        assert_eq!(parse_bibliography_data(yaml).unwrap()[0].key, "b");
+        let error = parse_bibliography_data("@article{").unwrap_err();
+        assert!(error[0].described().starts_with("FailedToParse(BibLaTeX"));
+        let error = parse_bibliography_data("a: [").unwrap_err();
+        assert!(error[0].described().starts_with("FailedToParse(YAML"));
+    }
 
     #[test]
     fn parse_bibliography_bib_basico() {

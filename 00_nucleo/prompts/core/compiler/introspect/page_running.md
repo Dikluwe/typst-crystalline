@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: 0b2c13b7
+Hash do Código: b12f21b8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -771,3 +771,9 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** The plan builder gives a Label for which `label_owns_location` holds a location like a payload-owning root (its forced location, otherwise a fresh allocation; `01_core/src/compiler/introspect/page_running.rs:713`). Replay emits its root through `walk::planned_root` outside math (`:2028`), and its end event records the label as unreferenceable with `classify_unreferencable_body` unless already classified. Labels on locatable targets and Ref originals keep their existing replay.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Spacing, smallcaps and bibliography parity (2026-12-08)
+
+This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
