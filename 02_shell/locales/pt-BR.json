@@ -293,7 +293,6 @@
     "TableVlineAsGridLine": "não é possível usar `table.vline` como linha de grade",
     "TableHeaderAsGridHeader": "não é possível usar `table.header` como cabeçalho de grade",
     "TableFooterAsGridFooter": "não é possível usar `table.footer` como rodapé de grade",
-    "RelativeCoordinateUnsupported": "uma coordenada relativa não pode ser resolvida durante a avaliação",
     "CurveUnknownSegmentKind": "tipo de segmento de curva desconhecido `{0}`",
     "CurveNeedsSegment": "a curva precisa de pelo menos um segmento",
     "CurveInfiniteSize": "não é possível criar uma curva com tamanho infinito",

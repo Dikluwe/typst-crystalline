@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/measurement.md
-//! @prompt-hash 9889c59c
+//! @prompt-hash 24d8660d
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -402,6 +402,17 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
 
                     let (_, width, height) = super::shape::resolve_relative_line(
                         line,
+                        width,
+                        relative_height,
+                        self.style.size.0,
+                    );
+                    return (width.min(max_width), height);
+                }
+                if let Some(vertices) = e.extra.vertices.as_ref() {
+                    let width =
+                        self.block_place_region.map_or(max_width, |region| region.w.0);
+                    let (_, width, height) = super::shape::resolve_relative_polygon(
+                        vertices,
                         width,
                         relative_height,
                         self.style.size.0,
@@ -1299,6 +1310,38 @@ mod r13_measurement_tests {
         assert_eq!(
             l.measure_content_constrained(&Content::Shape(e), 260.0),
             (152.0, 35.0)
+        );
+    }
+    #[test]
+    fn constrained_measurement_resolves_relative_polygon_vertices() {
+        let intr = crate::entities::introspector::TagIntrospector::empty();
+        let intr_dyn: &dyn crate::entities::introspector::Introspector = &intr;
+        let mut l = Layouter::new(
+            super::super::FixedMetrics,
+            NullImageSizer,
+            11.0,
+            intr_dyn.track(),
+        );
+        l.block_place_region = Some(Rect {
+            x: Pt::ZERO,
+            y: Pt::ZERO,
+            w: Pt(200.0),
+            h: Pt(100.0),
+        });
+        let Content::Shape(mut e) =
+            Content::shape(ShapeKind::Path(vec![]), None, None, None, None)
+        else {
+            panic!("shape")
+        };
+        let shape = std::sync::Arc::make_mut(&mut e);
+        shape.origin = crate::entities::elements::shape::ShapeOrigin::Polygon;
+        shape.extra.vertices = Some(std::sync::Arc::new(vec![
+            [Rel::zero(), Rel::zero()],
+            [Rel { rel: 1.0, abs: Length::ZERO }, Rel { rel: 0.0, abs: Length::em(2.0) }],
+        ]));
+        assert_eq!(
+            l.measure_content_constrained(&Content::Shape(e), 150.0),
+            (150.0, 22.0)
         );
     }
 }

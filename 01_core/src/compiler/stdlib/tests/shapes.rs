@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/shapes.md
-//! @prompt-hash 0692a112
+//! @prompt-hash a655e8b5
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -476,28 +476,23 @@ fn p732_polygon_com_stroke_explicito_preserva() {
 }
 
 #[test]
-fn p741_polygon_ratio_relativo_scope_out_mensagem() {
-    // **P741** — caminho real do utilizador: `50%` chega como
-    // `Value::Relative` (abs zero), não `Value::Ratio`. Antes de P741
-    // a mensagem era absurda ("expected relative length, found
-    // relative length"). O scope-out mantém-se (resolução exige
-    // altura de contentor inline, inexistente — custo medido no
-    // relatório do passo), agora com mensagem explícita.
+fn p741_polygon_relative_vertex_resolves_at_layout() {
     null_ctx!(ctx);
+    let half = crate::entities::rel::Rel {
+        rel: 0.5,
+        abs: crate::entities::layout_types::Length::ZERO,
+    };
     let args = Args::positional(vec![Value::Array(vec![
-        Value::Relative(crate::entities::rel::Rel {
-            rel: 0.5,
-            abs: crate::entities::layout_types::Length::ZERO,
-        }),
+        Value::Relative(half),
         Value::Length(crate::entities::layout_types::Length::pt(0.0)),
     ])]);
-    let err = native_polygon(&mut ctx, &args, &null_world(), test_file_id())
-        .expect_err("polygon com coordenada relativa deve ser scope-out (P741)");
-    let msg = err
-        .first()
-        .map(crate::entities::source_result::described)
-        .unwrap_or_default();
-    assert_eq!(msg, "RelativeCoordinateUnsupported", "msg: {msg}");
+    let Ok(Value::Content(Content::Shape(shape))) =
+        native_polygon(&mut ctx, &args, &null_world(), test_file_id())
+    else {
+        panic!("polygon with a relative vertex must evaluate");
+    };
+    let vertices = shape.extra.vertices.as_deref().expect("relative vertices");
+    assert_eq!(vertices[0][0], half);
 }
 
 #[test]

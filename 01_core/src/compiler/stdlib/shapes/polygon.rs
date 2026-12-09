@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/polygon.md
-//! @prompt-hash d0ea0251
+//! @prompt-hash 102ddeda
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -8,9 +8,8 @@ use super::*;
 
 /// `polygon(pt1, pt2, ...; fill?, stroke?)` → `Content::Shape { kind: Path, ... }`.
 ///
-/// Cada argumento posicional é um array `[x, y]` de `Length` — desde o
-/// Passo 734 só `Length` é aceite (paridade vanilla: "expected relative
-/// length, found integer/float"; ver `extract_vertex`).
+/// Cada argumento posicional é um array `[x, y]` de `Rel<Length>`; ver
+/// `extract_vertex`.
 /// Bbox calculada via `geometry::path_bbox` (analítica para CubicTo;
 /// equivalente a min/max para LineTo-only — P277 consolidação DEBT-33).
 pub fn native_polygon(
@@ -19,26 +18,62 @@ pub fn native_polygon(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    let vertices = args
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, val)| extract_vertex(val, i))
+        .collect::<SourceResult<Vec<_>>>()?;
+    let relative = vertices
+        .iter()
+        .flatten()
+        .any(|axis| axis.rel != 0.0 || axis.abs.em != 0.0);
+
+    let (fill, fill_rule, stroke) =
+        super::paint::path_paint(&args.named, "polygon", &|_| args.span)?;
+
+    if relative {
+        let unbounded = |value: f64| value.is_nan() || value == f64::INFINITY;
+        if vertices
+            .iter()
+            .flatten()
+            .any(|axis| unbounded(axis.abs.abs.to_pt()) || unbounded(axis.abs.em))
+        {
+            return Err(key_diags(args.span, MessageKey::PolygonInfiniteSize, vec![]));
+        }
+        return Ok(Value::Content(Content::Shape(Arc::new(ShapeElem {
+            origin: crate::entities::elements::shape::ShapeOrigin::Polygon,
+            rect_radius: None,
+            rect_stroke: None,
+            relative_line: None,
+            kind: ShapeKind::Path(Vec::new()),
+            width: None,
+            height: None,
+            fill,
+            stroke,
+            fill_rule,
+            extra: crate::entities::elements::shape::ShapeExtra {
+                named: Some(Arc::new(args.named.clone())),
+                items: Some(Arc::new(args.items.clone())),
+                vertices: Some(Arc::new(vertices)),
+                ..Default::default()
+            },
+        }))));
+    }
+
     let mut path_items: Vec<PathItem> = Vec::new();
-
-    for (i, val) in args.items.iter().enumerate() {
-        // **P734** — `extract_vertex`: só `Length` (paridade vanilla);
-        // números nus rejeitados com a mensagem do vanilla.
-        let (x, y) = extract_vertex(val, i)?;
-
+    for (i, [x, y]) in vertices.iter().enumerate() {
+        let point = Point { x: Pt(x.abs.abs.to_pt()), y: Pt(y.abs.abs.to_pt()) };
         if i == 0 {
-            path_items.push(PathItem::MoveTo(Point { x: Pt(x), y: Pt(y) }));
+            path_items.push(PathItem::MoveTo(point));
         } else {
-            path_items.push(PathItem::LineTo(Point { x: Pt(x), y: Pt(y) }));
+            path_items.push(PathItem::LineTo(point));
         }
     }
 
     if !path_items.is_empty() {
         path_items.push(PathItem::ClosePath);
     }
-
-    let (fill, fill_rule, stroke) =
-        super::paint::path_paint(&args.named, "polygon", &|_| args.span)?;
 
     // ref: lab/typst-original/crates/typst-layout/src/shapes.rs:321-323
     // The language measures a polygon from the origin: its size is the
@@ -267,6 +302,64 @@ mod tests {
         };
         assert_eq!(shape.width.as_deref(), Some(&Value::Float(40.0)));
         assert_eq!(shape.height.as_deref(), Some(&Value::Float(40.0)));
+    }
+
+    #[test]
+    fn relative_vertices_wait_for_the_region() {
+        use crate::entities::layout_types::Ratio;
+        use crate::entities::rel::Rel;
+        let items = vec![
+            vertex(0.0, 0.0),
+            Value::Array(vec![Value::Ratio(Ratio(1.0)), Value::Length(Length::pt(5.0))]),
+            Value::Array(vec![Value::Ratio(Ratio(0.5)), Value::Length(Length::em(1.0))]),
+        ];
+        let Value::Content(Content::Shape(shape)) =
+            call(native_polygon, Args::positional(items.clone())).unwrap()
+        else {
+            panic!("polygon must be a shape");
+        };
+        let at = |rel: f64, abs: Length| Rel { rel, abs };
+        assert_eq!(
+            shape.extra.vertices.as_deref().map(Vec::as_slice),
+            Some(
+                &[
+                    [at(0.0, Length::pt(0.0)), at(0.0, Length::pt(0.0))],
+                    [at(1.0, Length::ZERO), at(0.0, Length::pt(5.0))],
+                    [at(0.5, Length::ZERO), at(0.0, Length::em(1.0))],
+                ][..]
+            )
+        );
+        assert_eq!(shape.kind, ShapeKind::Path(Vec::new()));
+        assert_eq!((shape.width.as_deref(), shape.height.as_deref()), (None, None));
+        assert_eq!(shape.extra.items.as_deref(), Some(&items));
+    }
+
+    #[test]
+    fn absolute_vertices_keep_their_eval_geometry() {
+        let Value::Content(Content::Shape(shape)) = call(
+            native_polygon,
+            Args::positional(vec![vertex(0.0, 0.0), vertex(4.0, 2.0)]),
+        )
+        .unwrap() else {
+            panic!("polygon must be a shape");
+        };
+        assert_eq!(shape.extra.vertices, None);
+    }
+
+    #[test]
+    fn relative_vertices_still_reject_an_infinite_size() {
+        let args = Args::positional(vec![Value::Array(vec![
+            Value::Relative(crate::entities::rel::Rel {
+                rel: 0.5,
+                abs: Length::pt(f64::INFINITY),
+            }),
+            Value::Length(Length::pt(0.0)),
+        ])]);
+        let error = call(native_polygon, args).unwrap_err();
+        assert_eq!(
+            crate::entities::source_result::described(&error[0]),
+            "PolygonInfiniteSize"
+        );
     }
 
     #[test]

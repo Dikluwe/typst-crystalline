@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/frame.md
-//! @prompt-hash 5d18b838
+//! @prompt-hash 312befa6
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -233,6 +233,7 @@ fn build(
             outset: sides(named.get("outset"), Rel::default(), span("outset"))?,
             named: Some(Arc::new(named.clone())),
             items: None,
+            vertices: None,
         },
     })
 }

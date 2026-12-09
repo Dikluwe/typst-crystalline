@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/coordinates.md
-//! @prompt-hash c02e56c8
+//! @prompt-hash cfbb370d
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -31,16 +31,11 @@ pub(super) fn coord_component(val: &Value) -> Option<f64> {
     }
 }
 
-/// Vértice de `polygon`: só `Length` (paridade vanilla — **P734**).
-///
-/// O vanilla exige `Rel<Length>` nos vértices e rejeita números nus
-/// ("expected relative length, found integer/float", medido). `Ratio`
-/// (`50%`) é scope-out: o vanilla aceita (resolve no layout contra o
-/// contentor), mas o constructor cristalino corre em tempo de eval, sem
-/// dimensão de referência — erro explícito de scope-out. A restrição não
-/// se aplica a `curve` (interface por tuples, divergência intencional
-/// documentada — o vanilla rejeita tuples: "expected content, found array").
-pub(super) fn extract_vertex(val: &Value, index: usize) -> SourceResult<(f64, f64)> {
+/// Vértice de `polygon`: um `Rel<Length>` por eixo, resolvido no layout.
+pub(super) fn extract_vertex(
+    val: &Value,
+    index: usize,
+) -> SourceResult<[crate::entities::rel::Rel<Length>; 2]> {
     let arr = match val {
         Value::Array(a) if a.len() == 2 => a,
         Value::Array(_) => return Err(array_two_items()),
@@ -49,38 +44,18 @@ pub(super) fn extract_vertex(val: &Value, index: usize) -> SourceResult<(f64, f6
             return Err(found_diags(Span::detached(), &["array"], other));
         }
     };
-    let x = vertex_component(&arr[0])?;
-    let y = vertex_component(&arr[1])?;
-    Ok((x, y))
+    Ok([vertex_component(&arr[0])?, vertex_component(&arr[1])?])
 }
 
-pub(super) fn vertex_component(val: &Value) -> SourceResult<f64> {
+pub(super) fn vertex_component(
+    val: &Value,
+) -> SourceResult<crate::entities::rel::Rel<Length>> {
     match val {
-        Value::Length(l) => Ok(l.abs.to_pt()),
-        // Paridade verbatim do vanilla (medido): "integer", não "int".
-        Value::Int(_) => Err(found_diags(Span::detached(), &["relative length"], val)),
-        Value::Ratio(_) => Err(key_diags(
-            Span::detached(),
-            MessageKey::RelativeCoordinateUnsupported,
-            vec![],
-        )),
-        // **P741** — pré-P842 o caminho real do utilizador: `50%` chegava
-        // como `Value::Relative` com abs zero. Desde P842 (#32) chega como
-        // `Value::Ratio` (braço acima); este braço fica para `Relative`
-        // construídos por outras vias. A sonda de P741 mediu o vanilla:
-        // o ratio resolve contra o contentor em tempo de layout (x contra a
-        // largura, y contra a altura — medido exacto: `50%` ≡ `50pt` num
-        // box de 100pt, diff 0.0000%). O cristalino não tem altura de
-        // contentor inline disponível no emit do shape (Boxed usa
-        // `unconstrained_height`) — scope-out reforçado, custo no
-        // relatório do passo. Antes deste braço, `Relative` caía no
-        // `other` e produzia a mensagem absurda "expected relative
-        // length, found relative length".
-        Value::Relative(_) => Err(key_diags(
-            Span::detached(),
-            MessageKey::RelativeCoordinateUnsupported,
-            vec![],
-        )),
+        Value::Length(l) => Ok(crate::entities::rel::Rel { rel: 0.0, abs: *l }),
+        Value::Ratio(ratio) => {
+            Ok(crate::entities::rel::Rel { rel: ratio.0, abs: Length::ZERO })
+        }
+        Value::Relative(relative) => Ok(*relative),
         other => Err(found_diags(Span::detached(), &["relative length"], other)),
     }
 }
@@ -144,6 +119,29 @@ mod tests {
         assert_eq!(
             extract_coordinate(&Value::Array(vec![Value::Int(2), Value::Float(3.0)])),
             Some((2.0, 3.0))
+        );
+    }
+
+    #[test]
+    fn polygon_vertex_keeps_relative_and_em_components() {
+        use crate::entities::layout_types::Ratio;
+        use crate::entities::rel::Rel;
+        let mixed = Rel { rel: 0.1, abs: Length::em(1.0) };
+        let vertex = Value::Array(vec![Value::Ratio(Ratio(0.5)), Value::Relative(mixed)]);
+        assert_eq!(
+            extract_vertex(&vertex, 0).unwrap(),
+            [Rel { rel: 0.5, abs: Length::ZERO }, mixed]
+        );
+        let absolute = Value::Array(vec![
+            Value::Length(Length::pt(2.0)),
+            Value::Length(Length::em(3.0)),
+        ]);
+        assert_eq!(
+            extract_vertex(&absolute, 1).unwrap(),
+            [
+                Rel { rel: 0.0, abs: Length::pt(2.0) },
+                Rel { rel: 0.0, abs: Length::em(3.0) }
+            ]
         );
     }
 }

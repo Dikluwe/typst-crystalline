@@ -293,7 +293,6 @@
     "TableVlineAsGridLine": "cannot use `table.vline` as a grid line",
     "TableHeaderAsGridHeader": "cannot use `table.header` as a grid header",
     "TableFooterAsGridFooter": "cannot use `table.footer` as a grid footer",
-    "RelativeCoordinateUnsupported": "a relative coordinate cannot be resolved at evaluation time",
     "CurveUnknownSegmentKind": "unknown curve segment kind `{0}`",
     "CurveNeedsSegment": "curve needs at least one segment",
     "CurveInfiniteSize": "cannot create curve with infinite size",
@@ -1204,7 +1203,6 @@
     "TableVlineAsGridLine": 0,
     "TableHeaderAsGridHeader": 0,
     "TableFooterAsGridFooter": 0,
-    "RelativeCoordinateUnsupported": 0,
     "CurveUnknownSegmentKind": 1,
     "CurveNeedsSegment": 0,
     "CurveInfiniteSize": 0,
@@ -1981,10 +1979,6 @@
     "MiterLimitInvalid": {
       "kind": "crystalline-only",
       "reason": "the language does not validate the miter limit."
-    },
-    "RelativeCoordinateUnsupported": {
-      "kind": "crystalline-only",
-      "reason": "the language resolves a relative vertex against the container at layout, the constructor runs at evaluation."
     },
     "CurveUnknownSegmentKind": {
       "kind": "crystalline-only",

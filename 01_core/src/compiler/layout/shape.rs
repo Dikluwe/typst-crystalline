@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/shape.md
-//! @prompt-hash 800367e5
+//! @prompt-hash 83ffe7f7
 //! @layer L1
 //! @updated 2026-09-27
 //!
@@ -48,6 +48,40 @@ pub(super) fn resolve_relative_line(
         0.0_f64.max(start.x.0).max(end.x.0),
         0.0_f64.max(start.y.0).max(end.y.0),
     )
+}
+
+pub(super) fn resolve_relative_polygon(
+    vertices: &[[Rel<Length>; 2]],
+    width: f64,
+    height: f64,
+    font: f64,
+) -> (ShapeKind, f64, f64) {
+    let axis = |value: Rel<Length>, reference: f64| {
+        value.abs.resolve_pt(font)
+            + if value.rel == 0.0 { 0.0 } else { finite(value.rel * reference) }
+    };
+    let points: Vec<Point> = vertices
+        .iter()
+        .map(|[x, y]| Point { x: Pt(axis(*x, width)), y: Pt(axis(*y, height)) })
+        .collect();
+    let size = points
+        .iter()
+        .fold((0.0_f64, 0.0_f64), |(w, h), point| (w.max(point.x.0), h.max(point.y.0)));
+    let mut path: Vec<crate::entities::geometry::PathItem> = points
+        .iter()
+        .enumerate()
+        .map(|(i, point)| {
+            if i == 0 {
+                crate::entities::geometry::PathItem::MoveTo(*point)
+            } else {
+                crate::entities::geometry::PathItem::LineTo(*point)
+            }
+        })
+        .collect();
+    if !path.is_empty() {
+        path.push(crate::entities::geometry::PathItem::ClosePath);
+    }
+    (ShapeKind::Path(path), size.0, size.1)
 }
 
 /// **P767a** — espaçamento por defeito de um bloco de forma, equivalente ao
@@ -399,7 +433,12 @@ pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
     let relative_height = relative_height(layouter);
     let relative_geometry = e
         .relative_line
-        .map(|line| resolve_relative_line(line, relative_width, relative_height, font));
+        .map(|line| resolve_relative_line(line, relative_width, relative_height, font))
+        .or_else(|| {
+            e.extra.vertices.as_ref().map(|vertices| {
+                resolve_relative_polygon(vertices, relative_width, relative_height, font)
+            })
+        });
     let kind = relative_geometry.as_ref().map_or(kind, |geometry| &geometry.0);
     let outline =
         framed(e).then(|| frame(layouter, e, body, (relative_width, relative_height)));
@@ -810,6 +849,60 @@ mod r13_tests {
             [Rel { rel: -0.5, abs: Length::ZERO }, Rel::zero()],
             [10.0, 0.0, -130.0, 0.0, 10.0, 0.0],
         );
+    }
+    #[test]
+    fn relative_polygon_resolves_each_vertex_against_the_region() {
+        let intr = crate::entities::introspector::TagIntrospector::empty();
+        let intr_dyn: &dyn crate::entities::introspector::Introspector = &intr;
+        let mut l = Layouter::new(
+            super::super::FixedMetrics,
+            NullImageSizer,
+            11.0,
+            intr_dyn.track(),
+        );
+        l.block_place_region = Some(crate::entities::layout_types::Rect {
+            x: Pt::ZERO,
+            y: Pt::ZERO,
+            w: Pt(200.0),
+            h: Pt(100.0),
+        });
+        let crate::entities::content::Content::Shape(mut e) =
+            crate::entities::content::Content::shape(
+                ShapeKind::Path(vec![]),
+                None,
+                None,
+                None,
+                None,
+            )
+        else {
+            panic!("shape")
+        };
+        let at = |rel: f64, abs: Length| Rel { rel, abs };
+        let shape = std::sync::Arc::make_mut(&mut e);
+        shape.origin = ShapeOrigin::Polygon;
+        shape.extra.vertices = Some(std::sync::Arc::new(vec![
+            [at(0.2, Length::ZERO), Rel::zero()],
+            [at(0.6, Length::ZERO), at(0.0, Length::em(1.0))],
+            [at(0.0, Length::pt(-5.0)), at(0.5, Length::pt(3.0))],
+        ]));
+        layout(&mut l, &e);
+        let FrameItem::Shape { kind: ShapeKind::Path(path), width, height, .. } =
+            &l.regions.current.current_items[0]
+        else {
+            panic!("path")
+        };
+        use crate::entities::geometry::PathItem;
+        let point = |x: f64, y: f64| Point { x: Pt(x), y: Pt(y) };
+        assert_eq!(
+            path,
+            &vec![
+                PathItem::MoveTo(point(40.0, 0.0)),
+                PathItem::LineTo(point(120.0, 11.0)),
+                PathItem::LineTo(point(-5.0, 53.0)),
+                PathItem::ClosePath,
+            ]
+        );
+        assert_eq!((*width, *height), (120.0, 53.0));
     }
 }
 
