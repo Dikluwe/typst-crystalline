@@ -1,5 +1,5 @@
 # L0 — stack
-Hash do Código: ee45a268
+Hash do Código: 82221caa
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/block-inline-region.toml sha256:029c2929c9e294efceb796a5358a6f425f02ae91c519314080f413374f4f4403
@@ -444,3 +444,13 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Spacing children are absolute or fractional advances before the next frame (trailing spacing counts at the end); in a horizontal stack with a finite width fractions share the remainder and the stack takes the full width. Vertical fractional spacing stays zero because stack children are laid out with unbounded height (visual difference noted for `issue-1240-stack-v-fr`).
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Fractional flow spacing parity (2026-12-08)
+
+Measurement: `BlockElem` gained the field `fractions: FlowFractions` (fractional `above`/`below` and the `v(fr)` weakness marker), owned by `00_nucleo/prompts/core/entities/elements/block.md`; vanilla `layout/container.rs` keeps `above`/`below` as `Smart<Spacing>`. Every struct literal of `BlockElem` in this consumer must state the field.
+
+What must hold: literals use `fractions: Default::default()` (no fractional spacing) unless they construct flow spacing; behaviour of this consumer is unchanged.
+
+Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.

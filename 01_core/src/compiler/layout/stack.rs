@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/stack.md
-//! @prompt-hash b1ad20b3
+//! @prompt-hash 5cf8641e
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -919,6 +919,7 @@ mod stack_image_tests {
         let zero = Length::ZERO;
         let block =
             Content::Block(Arc::new(crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: display_math("x"),

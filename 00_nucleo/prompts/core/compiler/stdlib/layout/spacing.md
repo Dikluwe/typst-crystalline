@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/spacing — spacing and line breaks
-Hash do Código: 34de9dc5
+Hash do Código: fa3f9f5a
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/spacing.rs`
@@ -48,3 +48,13 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Fractional flow spacing parity (2026-12-08)
+
+Measurement: base `01_core/src/compiler/stdlib/layout/spacing.rs:100-110` turned `v(fr, weak: ..)` into a fractional block and dropped `weak`; vanilla `typst-layout/src/flow/collect.rs:150-157` keeps it as `Child::Fr(fr, weak as u8)`. Base renders of `spacing-fr-weak-collapse`/`standalone-start`/`standalone-end` differed from vanilla (word `0` at 47.64 instead of 19.04 in standalone-start).
+
+What must hold: the block produced by a fractional `v` records `fractions.spacing = Some(weak)`; other behaviour is unchanged. RED-first test: `fractional_v_keeps_its_weakness_for_flow`.
+
+Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.

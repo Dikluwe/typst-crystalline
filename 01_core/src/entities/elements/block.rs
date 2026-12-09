@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/block.md
-//! @prompt-hash 7e353863
+//! @prompt-hash 243412d3
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -24,6 +24,17 @@ use crate::entities::source_result::SourceResult;
 pub enum BlockHeight {
     Relative(Rel<Length>),
     Fractional(f64),
+}
+
+/// Espaçamento fracionário de flow de um bloco.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct FlowFractions {
+    /// Fração efetiva de `above` (ou de `spacing`).
+    pub above: Option<f64>,
+    /// Fração efetiva de `below` (ou de `spacing`).
+    pub below: Option<f64>,
+    /// `Some(weak)` quando o bloco é o próprio `v(fr)`.
+    pub spacing: Option<bool>,
 }
 
 /// Bits de `BlockElem::omitted`.
@@ -65,6 +76,8 @@ pub struct BlockElem {
     pub sticky: bool,
     /// Propriedades omitidas no construtor; zero conta todas como dadas.
     pub(crate) omitted: u32,
+    /// Espaçamentos fracionários de flow.
+    pub(crate) fractions: FlowFractions,
     /// Contorno de `rect`, `square`, `circle` ou `ellipse` com corpo.
     pub(crate) shape: Option<Arc<crate::entities::elements::shape::ShapeElem>>,
 }
@@ -96,6 +109,7 @@ impl BlockElem {
             below: None,
             sticky: false,
             omitted: 0,
+            fractions: FlowFractions::default(),
             shape: None,
         }
     }
@@ -152,6 +166,7 @@ impl BlockElem {
             below: None,
             sticky: false,
             omitted: 0,
+            fractions: FlowFractions::default(),
             shape: Some(shape),
         }
     }
@@ -217,6 +232,7 @@ mod tests {
 
     fn ex() -> BlockElem {
         BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("a"),

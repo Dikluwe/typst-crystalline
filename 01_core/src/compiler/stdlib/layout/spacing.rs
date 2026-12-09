@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/spacing.md
-//! @prompt-hash 817286b4
+//! @prompt-hash 633fdc00
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -108,7 +108,11 @@ pub fn native_v(
             block.named.insert("height".into(), Value::Fraction(fr));
             block.named.insert("above".into(), Value::Length(Length::ZERO));
             block.named.insert("below".into(), Value::Length(Length::ZERO));
-            super::native_block(ctx, &block, world, current_file)
+            let mut value = super::native_block(ctx, &block, world, current_file)?;
+            if let Value::Content(Content::Block(block)) = &mut value {
+                std::sync::Arc::make_mut(block).fractions.spacing = Some(weak);
+            }
+            Ok(value)
         }
     }
 }
@@ -212,5 +216,17 @@ mod value_cast_parity_tests {
         holds("type(h(-1fr)) == content");
         holds("type(v(-1fr)) == content");
         holds("type(h(-2pt)) == content");
+    }
+
+    #[test]
+    fn fractional_v_keeps_its_weakness_for_flow() {
+        for (expression, weak) in [("v(1fr, weak: true)", true), ("v(2fr)", false)] {
+            match evaluate(expression) {
+                Value::Content(crate::entities::content::Content::Block(block)) => {
+                    assert_eq!(block.fractions.spacing, Some(weak), "{expression}");
+                }
+                other => panic!("{expression}: {other:?}"),
+            }
+        }
     }
 }

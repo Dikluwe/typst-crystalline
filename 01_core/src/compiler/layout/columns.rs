@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/columns.md
-//! @prompt-hash c224d6ee
+//! @prompt-hash ecbd22dd
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -608,6 +608,7 @@ mod p1379_tests {
 
     fn fractional(text: &str, weight: f64) -> Content {
         Content::Block(Arc::new(BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text(text),

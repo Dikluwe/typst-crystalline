@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/figure.md
-//! @prompt-hash c500f37e
+//! @prompt-hash 765a9457
 //! @layer L1
 //! @updated 2026-06-26
 
@@ -952,6 +952,7 @@ mod readiness_frame_geometry {
                 corners::Corners, elements::block::BlockElem, sides::Sides,
             };
             Content::Block(Arc::new(BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: figure,

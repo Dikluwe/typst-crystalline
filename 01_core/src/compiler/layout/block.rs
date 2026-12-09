@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash 12f630bc
+//! @prompt-hash 94934112
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -1000,6 +1000,7 @@ mod literal_extent_regression {
             let text = format!("ABC{}", " ".repeat(spaces));
             let expected = l.metrics.text_width(&text, l.style.size, &l.style).0;
             let b = BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::styled(
@@ -1163,6 +1164,7 @@ mod a2_margin_priority_tests {
 
     fn block(text: &str) -> BlockElem {
         BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text(text),

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/block — block
-Hash do Código: d9f8861e
+Hash do Código: e6d38e6f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -63,3 +63,13 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: `stroke` accepts a side dictionary (`left`, `top`, `right`, `bottom`, `x`, `y`, `rest`) through the box side parser, or one stroke for all sides; four absent sides mean no stroke. `#set block(stroke: ..)` with side dictionaries folds per side; an explicit stroke folds side by side over the declared one.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Fractional flow spacing parity (2026-12-08)
+
+Measurement: `layout/spacing.typ:spacing-fr-weak-versus-fr-block-spacing` (`#block(above: 2fr, below: 0pt, height: 0pt)`) failed on the base with `expected relative length, fraction, or auto, found fraction` from `01_core/src/compiler/stdlib/layout/block.rs:145-158`; vanilla `typst-library/src/layout/container.rs` accepts `Smart<Spacing>` for `spacing`/`above`/`below`. Base `#set block(spacing: 1fr)` was ignored.
+
+What must hold: a fraction is accepted for `spacing`, `above` and `below`; the side length becomes zero and `fractions.above`/`below` record the weight of an explicit side, otherwise of `spacing`. `declared_block` carries the fraction of a declared side together with its length. Lengths keep their existing validation. RED-first test: `block_spacing_accepts_fractions_with_side_precedence`.
+
+Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.

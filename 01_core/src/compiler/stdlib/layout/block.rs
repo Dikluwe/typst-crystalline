@@ -1,13 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/block.md
-//! @prompt-hash 197c1762
+//! @prompt-hash 1acd4f2f
 //! @layer L1
 //! @updated 2026-09-30
 //!
 //! Comportamento de `stdlib/layout::block`.
 
 use super::*;
-use crate::entities::elements::block::{omitted, BlockElem};
+use crate::entities::elements::block::{omitted, BlockElem, FlowFractions};
 use crate::entities::elements::table_cell::TableCellProperties;
 use crate::entities::geometry::Stroke;
 use crate::entities::style_chain::StyleChain;
@@ -145,6 +145,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     let extract_block_length = |key: &str| -> SourceResult<Option<Length>> {
         match args.named.get(key) {
             None => Ok(None),
+            Some(Value::Fraction(_)) => Ok(Some(Length::ZERO)),
             Some(val) => {
                 let len = extract_length(val).ok_or_else(|| {
                     found_diags(args.span, &["relative length", "fraction", "auto"], val)
@@ -159,6 +160,22 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
     let spacing = extract_block_length("spacing")?;
     let above = extract_block_length("above")?;
     let below = extract_block_length("below")?;
+    let fraction = |key: &str| match args.named.get(key) {
+        Some(Value::Fraction(fr)) => Some(*fr),
+        Some(_) | None => None,
+    };
+    let side = |key: &str| {
+        if args.named.contains_key(key) {
+            fraction(key)
+        } else {
+            fraction("spacing")
+        }
+    };
+    let fractions = FlowFractions {
+        above: side("above"),
+        below: side("below"),
+        spacing: None,
+    };
     let sticky = match args.named.get("sticky") {
         Some(Value::Bool(b)) => *b,
         Some(other) => return Err(found_diags(args.span, &["boolean"], other)),
@@ -197,6 +214,7 @@ fn parse_block(args: &Args) -> SourceResult<BlockElem> {
         below,
         sticky,
         omitted: missing,
+        fractions,
     })
 }
 
@@ -388,8 +406,14 @@ pub(crate) fn declared_block(e: &BlockElem, chain: &StyleChain) -> Option<BlockE
             "clip" => out.clip = parsed.clip,
             "fill" => out.fill = parsed.fill,
             "stroke" => out.stroke = parsed.stroke,
-            "above" if e.omitted & omitted::SPACING != 0 => out.above = parsed.above,
-            "below" if e.omitted & omitted::SPACING != 0 => out.below = parsed.below,
+            "above" if e.omitted & omitted::SPACING != 0 => {
+                out.above = parsed.above;
+                out.fractions.above = parsed.fractions.above;
+            }
+            "below" if e.omitted & omitted::SPACING != 0 => {
+                out.below = parsed.below;
+                out.fractions.below = parsed.fractions.below;
+            }
             "sticky" => out.sticky = parsed.sticky,
             _ => {}
         }
@@ -485,6 +509,26 @@ mod value_cast_parity_tests {
         holds("type(block(width: -10%)[]) == content");
         holds("type(block(outset: -3pt, inset: (x: -1pt))[]) == content");
         holds("type(box(outset: (y: -2.5pt))[]) == content");
+    }
+
+    fn fractions(expression: &str) -> crate::entities::elements::block::FlowFractions {
+        match evaluate(expression) {
+            Value::Content(crate::entities::content::Content::Block(block)) => {
+                block.fractions
+            }
+            other => panic!("{expression}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn block_spacing_accepts_fractions_with_side_precedence() {
+        let both = fractions("block(spacing: 2fr)");
+        assert_eq!((both.above, both.below), (Some(2.0), Some(2.0)));
+        let above = fractions("block(above: 2fr, below: 0pt, height: 0pt)");
+        assert_eq!((above.above, above.below), (Some(2.0), None));
+        let over = fractions("block(spacing: 1fr, above: 3pt)");
+        assert_eq!((over.above, over.below), (None, Some(1.0)));
+        assert_eq!(fractions("block(above: 3pt)"), Default::default());
     }
 
     #[test]

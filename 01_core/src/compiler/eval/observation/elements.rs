@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash 5daf9e5d
+//! @prompt-hash 3e544493
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -629,6 +629,7 @@ impl ObservationEq for crate::entities::elements::block::BlockElem {
             below: _,
             sticky: _,
             omitted: _,
+            fractions: _,
             shape: _,
         } = self;
         ObservationRelation::Same
@@ -647,6 +648,11 @@ impl ObservationEq for crate::entities::elements::block::BlockElem {
             .and(self.below.observation_relation(&other.below))
             .and(self.sticky.observation_relation(&other.sticky))
             .and(self.omitted.observation_relation(&other.omitted))
+            .and(if self.fractions == other.fractions {
+                ObservationRelation::Same
+            } else {
+                ObservationRelation::Different
+            })
             .and(match (&self.shape, &other.shape) {
                 (Some(a), Some(b)) => a.observation_relation(b),
                 (None, None) => ObservationRelation::Same,

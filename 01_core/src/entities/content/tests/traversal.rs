@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/traversal.md
-//! @prompt-hash bf310025
+//! @prompt-hash 747299fd
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -655,6 +655,7 @@ fn p231_block_map_content_preserva_3_fields() {
     let radius_orig = Corners::uniform(Length::pt(2.0));
     let b = Content::Block(std::sync::Arc::new(
         crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("b"),
@@ -703,6 +704,7 @@ fn p247_block_map_content_preserva_fill_stroke() {
     });
     let b = Content::Block(std::sync::Arc::new(
         crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("p247map"),

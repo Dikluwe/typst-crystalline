@@ -1,5 +1,5 @@
 # L0 — Shell CLI eval/query serialization
-Hash do Código: 94a78ff8
+Hash do Código: ead0c874
 
 **Layer:** L2
 **Exclusive consumer:** `02_shell/src/cli/serialize.rs`
@@ -70,3 +70,11 @@ claim must distinguish emission from the complete product and report dispersion.
 Owner of `02_shell/src/cli/serialize.rs`, split from `00_nucleo/prompts/shell/cli.md` with no behavior change; `CliError` and the three serialization entrypoints stay reachable at `typst_shell::cli::`.
 
 Approved on 2026-12-03 (“vamos atomizar o cli”; “Sim, confirmo”): ADR-0109 atomization of the L2 CLI.
+
+## Gradient repr and tiling text fill parity (2026-12-08)
+
+Measurement: at base `e91b0cc2b` (clean tree) the eval serialization test `p1285_eval_version_e_fallbacks_preservam_repr_publica` (`02_shell/src/cli/serialize.rs:615-625`) expected a 180-degree linear gradient to serialize as `gradient.linear((oklab(...), 0%), ...)`, which was the base crystalline repr without the direction argument. Vanilla `crates/typst-library/src/visualize/gradient.rs:1096-1140` prints non-default linear directions before the stops; the gradient repr owner `00_nucleo/prompts/core/compiler/eval/repr/paint.md` now follows it and names 180 degrees `dir: rtl` (vanilla's `dir: ttb` label for 180 degrees at `gradient.rs:1103-1104` contradicts its own constructor and is not copied).
+
+What must hold: eval serialization keeps embedding the public repr unchanged; the expected JSON string of that gradient is `gradient.linear(dir: rtl, (oklab(65.95%, 0.2, 0.108), 0%), (oklab(56.22%, -0.05, -0.17), 100%))`. No serializer behavior changes and no L0 sentence is replaced.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/tests/representation.md
-//! @prompt-hash ec706a8d
+//! @prompt-hash 43134bff
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1105,6 +1105,7 @@ fn p231_block_variant_aceita_outset_radius_clip() {
     use crate::entities::sides::Sides;
     let b = Content::Block(std::sync::Arc::new(
         crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("body"),
@@ -1172,6 +1173,7 @@ fn p231_block_partial_eq_inclui_3_fields() {
     use crate::entities::sides::Sides;
     let mk = |clip: bool| {
         Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("."),
@@ -1202,6 +1204,7 @@ fn p247_block_variant_aceita_fill_stroke() {
     use crate::entities::sides::Sides;
     let b = Content::Block(std::sync::Arc::new(
         crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("p247"),
@@ -1287,6 +1290,7 @@ fn p247_block_partial_eq_inclui_fill_stroke() {
     use crate::entities::sides::Sides;
     let mk = |fill: Option<Color>| {
         Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("p247eq"),

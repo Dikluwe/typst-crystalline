@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/shell/cli/serialize.md
-//! @prompt-hash 9071657a
+//! @prompt-hash 279033d9
 //! @layer L2
 //! @updated 2026-12-03
 //!
@@ -621,7 +621,7 @@ mod tests {
         ));
         assert_eq!(
             serialize_eval(&gradient, EvalFormat::Json, false).unwrap(),
-            b"\"gradient.linear((oklab(65.95%, 0.2, 0.108), 0%), (oklab(56.22%, -0.05, -0.17), 100%))\"\n"
+            b"\"gradient.linear(dir: rtl, (oklab(65.95%, 0.2, 0.108), 0%), (oklab(56.22%, -0.05, -0.17), 100%))\"\n"
         );
 
         let mut tiling = Tiling::new(TilingBody::Color(Color::rgb(255, 0, 0)));

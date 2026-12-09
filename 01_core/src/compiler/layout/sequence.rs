@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence.md
-//! @prompt-hash fb718949
+//! @prompt-hash 7710d166
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -22,7 +22,8 @@ mod inline_prefix;
 #[cfg(test)]
 use self::fractional_preflight::fractional_region_remaining;
 use self::fractional_preflight::{
-    fractional_block, fractional_preflight, fractional_share, FractionalRegionBasis,
+    fractional_block, fractional_preflight, fractional_share, settle, spacing_block,
+    FractionalRegionBasis, Settled,
 };
 #[cfg(test)]
 use self::inline_prefix::{
@@ -248,7 +249,20 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
     let saved_chain = layouter.block_chain_active;
     let saved_descent = layouter.prev_block_equation_descent;
     let saved_fractional_height = layouter.fractional_block_height;
-    let distribution = fractional_preflight(layouter, parts, basis);
+    let settled = settle(
+        parts,
+        layouter.regions.current.current_items.is_empty()
+            && !super::html_frame::items_have_material(
+                &layouter.regions.current.current_line,
+            ),
+        |block| super::block::effective(layouter, block),
+    );
+    let distribution = fractional_preflight(layouter, parts, basis, settled.as_deref());
+    let settled_at = |index: usize| settled.as_ref().and_then(|s| s.get(index).copied());
+    let share = |weight: f64| {
+        distribution
+            .and_then(|(remaining, total, _)| fractional_share(remaining, weight, total))
+    };
     if let Some(prefix) =
         distribution.and_then(|(_, _, prefix)| prefix).filter(|p| p.multiline)
     {
@@ -256,9 +270,36 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
         layouter.text_segment_chain =
             super::paragraph::shared_chain(&parts[..prefix.block_index], &layouter.chain);
     }
-    let terminal_flow_index = parts.iter().rposition(|part| {
+    let terminal_flow_index = parts.iter().enumerate().rposition(|(index, part)| {
         !matches!(part, Content::Space | Content::SpaceFromNewline | Content::Empty)
+            && (settled.is_none() || !matches!(part, Content::Parbreak))
+            && settled_at(index) != Some(Settled::Skip)
     });
+    let terminal_run_start =
+        terminal_flow_index.filter(|_| settled.is_some()).map(|terminal| {
+            let boundary =
+                parts[..terminal].iter().enumerate().rposition(|(index, part)| {
+                    settled_at(index) != Some(Settled::Skip)
+                        && matches!(
+                            part.source_body(),
+                            Content::Block(_)
+                                | Content::VSpace(_)
+                                | Content::Parbreak
+                                | Content::Pagebreak(_)
+                                | Content::Colbreak(_)
+                        )
+                });
+            let from = boundary.map_or(0, |index| index + 1);
+            parts[from..=terminal]
+                .iter()
+                .position(|part| {
+                    !matches!(
+                        part,
+                        Content::Space | Content::SpaceFromNewline | Content::Empty
+                    )
+                })
+                .map_or(terminal, |offset| from + offset)
+        });
 
     let mut iter = parts.iter().peekable();
     let mut part_index = 0usize;
@@ -268,6 +309,10 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
     );
     let mut previous_tail = None;
     while let Some(part) = iter.next() {
+        if settled_at(part_index) == Some(Settled::Skip) {
+            part_index += 1;
+            continue;
+        }
         let tail = previous_tail.take();
         if part_index > 0
             && matches!(parts[part_index - 1].source_body(), Content::Parbreak)
@@ -467,6 +512,15 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
         }
 
         layouter.fractional_block_height = match (distribution, fractional_block(part)) {
+            (Some(_), Some(_))
+                if matches!(settled_at(part_index), Some(Settled::Spacing(_))) =>
+            {
+                match settled_at(part_index) {
+                    Some(Settled::Spacing(weight)) => share(weight),
+                    Some(Settled::Keep | Settled::Skip | Settled::Block { .. })
+                    | None => None,
+                }
+            }
             (Some((remaining, total, _)), Some(block)) => match block.height {
                 Some(BlockHeight::Fractional(weight)) => {
                     fractional_share(remaining, weight, total)
@@ -476,7 +530,14 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
             (None, _) => saved_fractional_height,
             _ => None,
         };
-        if distribution.is_some() && Some(part_index) == terminal_flow_index {
+        if distribution.is_some()
+            && Some(part_index)
+                == if settled.is_some() {
+                    terminal_run_start
+                } else {
+                    terminal_flow_index
+                }
+        {
             layouter.fractional_flow_tail_pending = true;
         }
         if distribution.is_some() && part_index > 0 {
@@ -496,15 +557,28 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
         let planning_guard = layouter.paragraph_planning_suppressed;
         let before_flow_break = parts[part_index + 1..]
             .iter()
-            .find(|part| {
+            .enumerate()
+            .find(|(offset, part)| {
                 !matches!(
                     part,
                     Content::Empty | Content::Space | Content::SpaceFromNewline
-                )
+                ) && settled_at(part_index + 1 + offset) != Some(Settled::Skip)
             })
-            .is_some_and(|part| {
+            .is_none_or(|(_, part)| {
                 matches!(part, Content::Pagebreak(_) | Content::Parbreak)
-            });
+            })
+            && settled.is_some()
+            || parts[part_index + 1..]
+                .iter()
+                .find(|part| {
+                    !matches!(
+                        part,
+                        Content::Empty | Content::Space | Content::SpaceFromNewline
+                    )
+                })
+                .is_some_and(|part| {
+                    matches!(part, Content::Pagebreak(_) | Content::Parbreak)
+                });
         if (terminal_flow_index == Some(part_index) || before_flow_break)
             && !super::html_frame::items_have_material(
                 &layouter.regions.current.current_line,
@@ -536,6 +610,19 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
         };
         let saved_child_allocation =
             std::mem::replace(&mut layouter.inline_allocation, child_allocation);
+        let (fraction_above, fraction_below) = match settled_at(part_index) {
+            Some(Settled::Block { above, below }) => (above, below),
+            Some(Settled::Keep | Settled::Skip | Settled::Spacing(_)) | None => {
+                (None, None)
+            }
+        };
+        if let Some(weight) = fraction_above {
+            let own =
+                std::mem::replace(&mut layouter.fractional_block_height, share(weight));
+            layouter
+                .layout_content(&spacing_block(Some(BlockHeight::Fractional(weight))));
+            layouter.fractional_block_height = own;
+        }
         if let Some(routes) = planned {
             let route = match routes {
                 PartRoutes::Source(routes) => routes.get(part_index).map(Some),
@@ -563,6 +650,22 @@ fn layout_parts<M: FontMetrics, S: ImageSizer>(
                 ),
                 part,
             );
+        }
+        if distribution.is_some()
+            && settled.is_some()
+            && Some(part_index) == terminal_flow_index
+            && parts[part_index + 1..]
+                .iter()
+                .any(|part| matches!(part.source_body(), Content::Parbreak))
+        {
+            layouter.fractional_flow_tail_pending = false;
+        }
+        if let Some(weight) = fraction_below {
+            let own =
+                std::mem::replace(&mut layouter.fractional_block_height, share(weight));
+            layouter
+                .layout_content(&spacing_block(Some(BlockHeight::Fractional(weight))));
+            layouter.fractional_block_height = own;
         }
         if let Some((group, parbreak)) = item_group_state {
             layouter.last_seen_item_group = group;
@@ -714,6 +817,7 @@ mod p1375_tests {
 
     fn fractional(weight: f64) -> Content {
         Content::Block(Arc::new(BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body: Content::text("body"),

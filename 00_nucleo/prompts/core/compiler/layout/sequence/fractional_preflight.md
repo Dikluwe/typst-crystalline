@@ -1,5 +1,5 @@
 # L0 — compiler/layout/sequence/fractional_preflight
-Hash do Código: fc16ae5c
+Hash do Código: 83db09ce
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -48,3 +48,13 @@ Internal parity follows continuous-flow ADR-0127: L0 first/RED→GREEN/revalidat
 Spacing controls retain explicit overrides/region/terminal/styles/Raw-Place-Align. Earlier scope/terminal-after 1fr/priority gaps are refined only where current whole-segment/multiline contracts say; negative constructor rejection and unmeasured mixed-strength collapse remain their separate obligations. Empty-prefix/no-margin and closed-line-bottom refuters remain unchanged, no shifted tail expectations.
 
 Multiline extension requires RED→GREEN all three measured cases, fonts/colors/margins/columns/restoration/checkpoints/subframes plus full suite/lineage. Preserve earlier scalar certificates and no partial open-line scope promotion. This completes neither all too-tall tails nor arbitrary prefix flow.
+
+## Fractional flow spacing parity (2026-12-08)
+
+Measurement: on a 100pt page `0 #v(1fr) 1 #v(1fr) 2` placed `1`/`2` at 46.46/73.88 on the base and 55.75/92.46 in vanilla; the fixed reservation of the legacy prefix/tail/leaf formulas (`fractional_preflight.rs:131-311` at the base) over-counted the middle paragraph. Vanilla `typst-layout/src/flow/distribute.rs:611-630` reserves exactly the used height of the laid-out flow without fractional items, and `distribute.rs:218-298` applies weakness levels: weak fr is dropped at a region start or end, collapses with earlier weak fr to the larger weight (lower weakness wins), is removed by a following strong fr, destroys following weak lengths and trims a preceding weak length; block fr spacing has weakness 2 (`flow/collect.rs:253-258`).
+
+What must hold: `settle` maps the parts of one sequence to `Keep`, `Skip`, `Spacing(weight)` or `Block { above, below }` with exactly those collapse rules (tags, placed content and strong lengths are looked beyond; a pagebreak/colbreak ends the region), and returns `None` when no part declares fractional spacing. The free space is the region remaining minus the height of an isolated sub-frame layout of the settled parts in which every fractional item is a zero-height block (trailing whitespace/parbreaks removed); a sequence whose parts declare no fractional spacing keeps the legacy prefix/tail/leaf reservation unchanged (applying the measurement there broke seven FixedMetrics controls in `compiler/layout/tests.rs`). This supersedes, for sequences with fractional spacing only, the sentences that make the measured prefix/tail/leaf formulas the source of the reservation, and the clause that leaves mixed-strength collapse as a separate obligation. RED-first tests: `fractional_flow_spacing_tests`. Not covered: `spacing-fr-overflow` (a paragraph line taller than the page already paginates on the base without fr), `spacing-fr-v-negative` (fractions inside grid cells) and `spacing-fr-h-negative` (inline spacing).
+
+Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
+
+Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.

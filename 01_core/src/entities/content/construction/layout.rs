@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/layout.md
-//! @prompt-hash fd87006f
+//! @prompt-hash 2df66133
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -308,6 +308,7 @@ impl Content {
     ) -> Self {
         Self::Block(Arc::new(BlockElem {
             shape: None,
+            fractions: Default::default(),
             body,
             width: width.map(|abs| crate::entities::rel::Rel { rel: 0.0, abs }),
             height: height.map(|abs| {

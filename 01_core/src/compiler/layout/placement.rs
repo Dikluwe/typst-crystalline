@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/placement.md
-//! @prompt-hash a7a3bb08
+//! @prompt-hash b8470cfe
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -1188,6 +1188,7 @@ mod block_align_regressions {
             l.style = TextStyle::from(&l.chain);
             let right = l.regions.current.width - l.page_config.margin.right;
             let b = BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::styled(

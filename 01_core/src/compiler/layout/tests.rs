@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 12b98924
+//! @prompt-hash 86487d02
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -639,6 +639,7 @@ fn p1373_full_height_block_moves_following_line_without_losing_it() {
 
     let full = |body| {
         Content::Block(std::sync::Arc::new(BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body,
@@ -5333,6 +5334,7 @@ fn p772f_measure_content_constrained_block_largura_explicita_nao_colapsa() {
         body: Content::text("x"),
     }));
     let block = Content::Block(std::sync::Arc::new(BlockElem {
+        fractions: Default::default(),
         shape: None,
         omitted: 0,
         body,
@@ -10599,6 +10601,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p231block"),
@@ -10701,6 +10704,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("clipped"),
@@ -10747,6 +10751,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("clipped-rect"),
@@ -10791,6 +10796,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("not-clipped"),
@@ -10868,6 +10874,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p243block"),
@@ -11052,6 +11059,7 @@ mod tests_show_rule_integration {
         );
         let block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: inner_pad,
@@ -11097,6 +11105,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p247fill"),
@@ -11140,6 +11149,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p247stroke"),
@@ -11189,6 +11199,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p247rounded"),
@@ -11237,6 +11248,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p247outset"),
@@ -11290,6 +11302,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("backcompat"),
@@ -11384,6 +11397,7 @@ mod tests_show_rule_integration {
         // breakable=true (default P156G): emit normal sem antecipar break.
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248brkt"),
@@ -11424,6 +11438,7 @@ mod tests_show_rule_integration {
         // breakable=false + body pequeno: cabe na actual; sem new_page.
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248brkf"),
@@ -11460,6 +11475,7 @@ mod tests_show_rule_integration {
         // height enorme — excede página (~595pt default test).
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248overlong"),
@@ -11505,6 +11521,7 @@ mod tests_show_rule_integration {
             Content::v_space(Length::pt(650.0), false),
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text("p248new"),
@@ -11542,6 +11559,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248cross"),
@@ -11832,6 +11850,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("ovf"),
@@ -11925,6 +11944,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("fillovf"),
@@ -12034,6 +12054,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("cross"),
@@ -12123,6 +12144,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248inset"),
@@ -12227,6 +12249,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("inner"),
@@ -12249,6 +12272,7 @@ mod tests_show_rule_integration {
             Content::v_space(Length::pt(600.0), false),
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: inner,
@@ -12282,6 +12306,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("radius cross"),
@@ -12420,6 +12445,7 @@ mod tests_show_rule_integration {
                     Content::v_space(Length::pt(620.0), false),
                     Content::Block(std::sync::Arc::new(
                         crate::entities::elements::block::BlockElem {
+                            fractions: Default::default(),
                             shape: None,
                             omitted: 0,
                             body: Content::text("p248outset"),
@@ -12493,6 +12519,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p248edge"),
@@ -12529,6 +12556,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("a"),
@@ -12574,6 +12602,7 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body,
@@ -12609,6 +12638,7 @@ mod tests_show_rule_integration {
         use crate::entities::layout_types::Length;
         use crate::entities::sides::Sides;
         Content::Block(std::sync::Arc::new(crate::entities::elements::block::BlockElem {
+            fractions: Default::default(),
             shape: None,
             omitted: 0,
             body,
@@ -12861,6 +12891,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b1 = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("sk1"),
@@ -13085,6 +13116,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("a4completo"),
@@ -13156,6 +13188,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("fxd"),
@@ -13252,6 +13285,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("auto"),
@@ -13424,6 +13458,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("tail"),
@@ -13511,6 +13546,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let inner_block = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("filltail"),
@@ -13627,6 +13663,7 @@ mod tests_show_rule_integration {
         let mk_cell = |label: &str| -> Content {
             let inner = Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text(label),
@@ -13762,6 +13799,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p252lit"),
@@ -13811,6 +13849,7 @@ mod tests_show_rule_integration {
         use crate::entities::sides::Sides;
         let b = Content::Block(std::sync::Arc::new(
             crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("p252ov"),
@@ -22240,6 +22279,7 @@ fn p898_align_horizon_apos_bloco_alto_alinha_contra_altura_final_da_pagina() {
     let margin = 15.0;
     let tall_height = 200.0;
     let tall_block = Content::Block(std::sync::Arc::new(BlockElem {
+        fractions: Default::default(),
         shape: None,
         omitted: 0,
         body: Content::text("TALL"),
@@ -22412,6 +22452,7 @@ fn p898_place_bottom_com_dy_sob_height_auto_aplica_dy_correctamente() {
             // Bloco alto para dar corpo à altura final da página.
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text("TALL"),
@@ -22848,6 +22889,7 @@ fn p908_place_aninhado_em_align_sob_height_auto_posicao_bate_com_formula() {
             )),
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text("TALL"),
@@ -22971,6 +23013,7 @@ fn p908_place_aninhado_em_align_duplo_sob_height_auto_posicao_bate_com_formula()
             )),
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text("TALL"),
@@ -23101,6 +23144,7 @@ fn p908_place_aninhado_em_transform_sob_height_auto_posicao_bate_com_formula() {
             )),
             Content::Block(std::sync::Arc::new(
                 crate::entities::elements::block::BlockElem {
+                    fractions: Default::default(),
                     shape: None,
                     omitted: 0,
                     body: Content::text("TALL"),

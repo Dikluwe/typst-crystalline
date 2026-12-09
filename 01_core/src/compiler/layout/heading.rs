@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/heading.md
-//! @prompt-hash 00f0de06
+//! @prompt-hash d8917247
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -205,6 +205,7 @@ mod a2_margin_priority_tests {
         let original_size = l.style.size;
         if !initial {
             let block = crate::entities::elements::block::BlockElem {
+                fractions: Default::default(),
                 shape: None,
                 omitted: 0,
                 body: Content::text("BEFORE"),
