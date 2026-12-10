@@ -1,5 +1,5 @@
 # L0 — introspect
-Hash do Código: f7790abc
+Hash do Código: abfc8b3a
 
 ```text
 Núcleos Tekt:
@@ -346,3 +346,11 @@ Decided behavior: the test counts only the automatic actions recorded at
 figure occurrences; the figure expectation itself is unchanged.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Locatable paragraphs (2026-12-10)
+
+The measurement, provenance and the walk's obligations are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). In vanilla every paragraph is a locatable element, so text in flow is enclosed by the tags of its paragraph and each paragraph steps its own element counter (`lab/typst-original/crates/typst-realize/src/lib.rs:1205–1219`).
+
+What must hold for this owner's tests: plain text at the root emits only the tags of its paragraph occurrence (`is_paragraph_occurrence`), and tag or counter-action counts that check citations, figures and other ordinary occurrences exclude paragraph occurrences. The sentence asserted by `walk_nao_emite_para_text_simples`, “text simples não deve emitir tags”, now reads: plain text emits only its paragraph's tags. Production code of this owner is unchanged.
+
+Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

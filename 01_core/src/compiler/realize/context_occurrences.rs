@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_occurrences.md
-//! @prompt-hash d333b2b3
+//! @prompt-hash 12d412eb
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -82,7 +82,9 @@ impl ContextOccurrenceArena {
         let mut locator = Locator::new();
         reserve_locations(origin, &mut locator);
         for location in introspect_with_introspector(origin).elements.keys() {
-            locator.observe(*location);
+            if !crate::compiler::introspect::walk::is_paragraph_occurrence(*location) {
+                locator.observe(*location);
+            }
         }
         let mut context_id_floor = 0;
         let mut rule_id_floor = 0;
@@ -517,6 +519,16 @@ mod tests {
         e.location
     }
 
+    fn ordinary_occurrences(content: &Content) -> usize {
+        introspect_with_introspector(content)
+            .elements
+            .keys()
+            .filter(|location| {
+                !crate::compiler::introspect::walk::is_paragraph_occurrence(**location)
+            })
+            .count()
+    }
+
     #[test]
     fn reserves_original_and_distinguishes_equal_producers_and_aliases() {
         let mut ctx = EvalContext::new();
@@ -529,7 +541,7 @@ mod tests {
         assert_ne!(location(&a), location(&origin));
         assert_ne!(location(&a), location(&b));
         let content = Content::sequence(vec![origin, a.clone(), a, b]);
-        assert_eq!(introspect_with_introspector(&content).elements.len(), 3);
+        assert_eq!(ordinary_occurrences(&content), 3);
     }
 
     #[test]
@@ -547,7 +559,7 @@ mod tests {
         let shrunk = arena.evaluate(&mut first, &mut ctx, equation);
         assert_eq!(location(&a), location(&shrunk));
         let current = Content::sequence(vec![shrunk, b]);
-        assert_eq!(introspect_with_introspector(&current).elements.len(), 2);
+        assert_eq!(ordinary_occurrences(&current), 2);
         let recovered = arena.evaluate(&mut first, &mut ctx, |ctx| {
             let _ = equation(ctx);
             equation(ctx)
@@ -581,12 +593,7 @@ mod tests {
         let mut frame = arena.frame();
         let content = arena.evaluate(&mut frame, &mut EvalContext::new(), equation);
         assert!(!intr.elements.contains_key(&location(&content)));
-        assert_eq!(
-            introspect_with_introspector(&Content::sequence(vec![origin, content]))
-                .elements
-                .len(),
-            3
-        );
+        assert_eq!(ordinary_occurrences(&Content::sequence(vec![origin, content])), 3);
     }
     #[test]
     fn figure_reference_template_context_ids_are_fresh_per_frame_and_stable_after_retry_growth(

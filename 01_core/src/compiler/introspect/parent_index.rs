@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/parent_index.md
-//! @prompt-hash 8760d508
+//! @prompt-hash 1027fb8b
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -43,8 +43,8 @@ pub(super) fn build_parent_index(tags: &[Tag]) -> HashMap<Location, Location> {
                 stack.push(*loc);
             }
             Tag::End(loc, _) => {
-                if stack.last() == Some(loc) {
-                    stack.pop();
+                if let Some(index) = stack.iter().rposition(|open| open == loc) {
+                    stack.remove(index);
                 }
             }
         }
@@ -74,5 +74,39 @@ mod tests {
             Tag::End(quote, 0),
         ];
         assert_eq!(build_parent_index(&tags).get(&note), Some(&quote));
+    }
+
+    #[test]
+    fn an_end_below_the_top_leaves_the_stack() {
+        let paragraph = Location::from_raw(1);
+        let context = Location::from_raw(2);
+        let later = Location::from_raw(3);
+        let start = |location| {
+            Tag::Start(
+                location,
+                Box::new(ElementInfo {
+                    payload: ElementPayload::NativeElement,
+                    label: None,
+                }),
+            )
+        };
+        let tags = vec![
+            start(context),
+            start(paragraph),
+            Tag::End(context, 0),
+            start(later),
+            Tag::End(later, 0),
+            Tag::End(paragraph, 0),
+        ];
+        assert_eq!(build_parent_index(&tags).get(&later), Some(&paragraph));
+        let tags = vec![
+            start(paragraph),
+            start(context),
+            Tag::End(paragraph, 0),
+            Tag::End(context, 0),
+            start(later),
+            Tag::End(later, 0),
+        ];
+        assert_eq!(build_parent_index(&tags).get(&later), None);
     }
 }

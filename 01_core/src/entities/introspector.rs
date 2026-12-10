@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/introspector.md
-//! @prompt-hash 83ee5a56
+//! @prompt-hash 97d392b5
 //! @layer L1
 //! @updated 2026-05-12
 //!
@@ -379,6 +379,28 @@ pub(crate) struct FigureCounterSnapshot {
     pub(crate) history: Vec<(Location, Vec<usize>)>,
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct OpenParagraph {
+    pub(crate) location: Location,
+    pub(crate) depth: usize,
+    pub(crate) body: Vec<crate::entities::content::Content>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ParagraphScope {
+    pub(crate) inline: bool,
+    pub(crate) depth: usize,
+    pub(crate) open: Option<OpenParagraph>,
+    pub(crate) wide: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ParagraphWalk {
+    pub(crate) scope: ParagraphScope,
+    pub(crate) issued: u64,
+    pub(crate) walks: usize,
+}
+
 /// A shared immutable introspection snapshot with isolated mutation.
 #[derive(Clone, Default)]
 pub struct TagIntrospector(Arc<TagIntrospectorData>);
@@ -404,6 +426,7 @@ impl std::fmt::Debug for TagIntrospector {
 #[derive(Clone, Default)]
 pub struct TagIntrospectorData {
     pub(crate) original_walk_depth: usize,
+    pub(crate) paragraph_walk: ParagraphWalk,
     pub(crate) figure_counter_snapshots: Vec<FigureCounterSnapshot>,
     pub labels: LabelRegistry,
     pub counters: CounterRegistry,
@@ -575,6 +598,7 @@ impl std::fmt::Debug for TagIntrospectorData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TagIntrospector")
             .field("original_walk_depth", &self.original_walk_depth)
+            .field("paragraph_walk", &self.paragraph_walk)
             .field("figure_counter_snapshots", &self.figure_counter_snapshots)
             .field("labels", &self.labels)
             .field("counters", &self.counters)

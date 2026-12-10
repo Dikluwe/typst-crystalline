@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 158dd343
+//! @prompt-hash b9a607ac
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -850,11 +850,527 @@ pub(super) enum RootVisit {
     PlannedRootOnly,
 }
 
+const PARAGRAPH_OCCURRENCE_BASE: u128 = 1 << 64;
+
+pub(crate) fn is_paragraph_occurrence(location: Location) -> bool {
+    location.as_u128() >= PARAGRAPH_OCCURRENCE_BASE
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ParagraphLead {
+    Inline,
+    Break,
+    Neutral,
+}
+
+enum ParagraphRole<'a> {
+    Structure(&'a Content),
+    Sequence(&'a [Content]),
+    Wrapper(&'a Content),
+    Leaf(ParagraphLead),
+}
+
+fn paragraph_role(content: &Content) -> ParagraphRole<'_> {
+    use ParagraphLead::{Break, Inline, Neutral};
+    use ParagraphRole::{Leaf, Sequence, Structure, Wrapper};
+    match content {
+        Content::Source(e) => Structure(&e.body),
+        Content::ShowRecipe(e) => Structure(&e.body),
+        Content::Styled(e) if e.styles.delta().highlight.is_none() => Structure(&e.body),
+        Content::Styled(e) => Wrapper(&e.body),
+        Content::Sequence(parts) => Sequence(parts),
+        Content::Located(e) => Wrapper(&e.body),
+        Content::Realized(e) => Wrapper(&e.visual),
+        Content::Label(e) => Wrapper(&e.body),
+        Content::Strong(e) => Wrapper(&e.body),
+        Content::Emph(e) => Wrapper(&e.body),
+        Content::Link(e) => Wrapper(&e.body),
+        Content::Underline(e) => Wrapper(&e.body),
+        Content::Strike(e) => Wrapper(&e.body),
+        Content::Overline(e) => Wrapper(&e.body),
+        Content::SmallCaps { body, .. } => Wrapper(body),
+        Content::Hide(e) => Wrapper(&e.body),
+        Content::PdfArtifact(e) => Wrapper(&e.body),
+        Content::HtmlFrame(e) => Wrapper(&e.body),
+        Content::Quote(e) if !e.block => Wrapper(&e.body),
+        Content::Text(text) if text.is_empty() => Leaf(Neutral),
+        Content::Equation(e) if e.block => Leaf(Break),
+        Content::Raw(e) if e.block => Leaf(Break),
+        Content::Text(_)
+        | Content::Symbol(_)
+        | Content::SmartQuote(_)
+        | Content::Linebreak(_)
+        | Content::HSpace(_)
+        | Content::Boxed(_)
+        | Content::Ref(_)
+        | Content::Cite(_)
+        | Content::Footnote(_)
+        | Content::CounterDisplay(_)
+        | Content::StateDisplay(_)
+        | Content::CounterDisplayCallback(_)
+        | Content::Equation(_)
+        | Content::Raw(_)
+        | Content::MathSequence(_)
+        | Content::MathIdent(_)
+        | Content::MathText(_)
+        | Content::MathFrac(_)
+        | Content::MathAttach(_)
+        | Content::MathPrimes(_)
+        | Content::MathRoot(_)
+        | Content::MathStretch(_)
+        | Content::MathDelimited(_)
+        | Content::MathLr(_)
+        | Content::MathMid(_)
+        | Content::MathOverbrace(_)
+        | Content::MathUnderbrace(_)
+        | Content::MathUnderbracket(_)
+        | Content::MathUnderparen(_)
+        | Content::MathUndershell(_)
+        | Content::MathOverbracket(_)
+        | Content::MathOverparen(_)
+        | Content::MathOvershell(_)
+        | Content::MathAlignPoint(_)
+        | Content::MathMatrix(_)
+        | Content::MathCases(_)
+        | Content::MathAccent(_)
+        | Content::MathCancel(_)
+        | Content::MathUnderline(_)
+        | Content::MathOverline(_)
+        | Content::MathVec(_)
+        | Content::MathClassOverride(_)
+        | Content::MathLimitsOverride(_)
+        | Content::MathUnderover(_)
+        | Content::MathOp(_)
+        | Content::MathStyled(_) => Leaf(Inline),
+        Content::Empty
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Metadata(_)
+        | Content::State(_)
+        | Content::StateUpdate(_)
+        | Content::CounterUpdate(_)
+        | Content::ContextBlock(_)
+        | Content::Dynamic(_)
+        | Content::PdfAttach(_)
+        | Content::HtmlElem(_)
+        | Content::Asset { .. }
+        | Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_) => Leaf(Neutral),
+        Content::Parbreak
+        | Content::Par { .. }
+        | Content::Heading(_)
+        | Content::Title(_)
+        | Content::ListItem(_)
+        | Content::EnumItem(_)
+        | Content::TermItem(_)
+        | Content::Terms(_)
+        | Content::Quote(_)
+        | Content::Figure(_)
+        | Content::FigureCaption(_)
+        | Content::Image(_)
+        | Content::Shape(_)
+        | Content::Curve(_)
+        | Content::Transform(_)
+        | Content::Grid(_)
+        | Content::GridHeader(_)
+        | Content::GridFooter(_)
+        | Content::GridCell(_)
+        | Content::Table(_)
+        | Content::TableHeader(_)
+        | Content::TableFooter(_)
+        | Content::TableCell(_)
+        | Content::SetPage(_)
+        | Content::PageRun(_)
+        | Content::Align(_)
+        | Content::Place(_)
+        | Content::Flush(_)
+        | Content::Divider(_)
+        | Content::Document { .. }
+        | Content::Pad(_)
+        | Content::VSpace(_)
+        | Content::Pagebreak(_)
+        | Content::Colbreak(_)
+        | Content::Stack(_)
+        | Content::Block(_)
+        | Content::Bibliography(_)
+        | Content::FootnoteEntry(_)
+        | Content::Repeat(_)
+        | Content::Columns(_)
+        | Content::Outline(_)
+        | Content::OutlineEntry(_) => Leaf(Break),
+    }
+}
+
+fn paragraph_lead(content: &Content) -> ParagraphLead {
+    match paragraph_role(content) {
+        ParagraphRole::Structure(inner) | ParagraphRole::Wrapper(inner) => {
+            paragraph_lead(inner)
+        }
+        ParagraphRole::Sequence(parts) => parts
+            .iter()
+            .map(paragraph_lead)
+            .find(|lead| *lead != ParagraphLead::Neutral)
+            .unwrap_or(ParagraphLead::Neutral),
+        ParagraphRole::Leaf(lead) => lead,
+    }
+}
+
+fn paragraph_breaks(content: &Content) -> bool {
+    match paragraph_role(content) {
+        ParagraphRole::Structure(inner) | ParagraphRole::Wrapper(inner) => {
+            paragraph_breaks(inner)
+        }
+        ParagraphRole::Sequence(parts) => parts.iter().any(paragraph_breaks),
+        ParagraphRole::Leaf(lead) => lead == ParagraphLead::Break,
+    }
+}
+
+fn paragraph_scope(
+    content: &Content,
+    walk: &crate::entities::introspector::ParagraphWalk,
+) -> Option<bool> {
+    let fragment = |body: &Content| Some(!paragraph_breaks(body));
+    match content {
+        Content::Figure(_) => Some(false),
+        Content::Block(e) => fragment(&e.body),
+        Content::Boxed(e) => fragment(&e.body),
+        Content::Place(e) => fragment(&e.body),
+        Content::Pad(e) => fragment(&e.body),
+        Content::Columns(e) => fragment(&e.body),
+        Content::Repeat(e) => fragment(&e.body),
+        Content::Transform(e) => fragment(&e.body),
+        Content::Footnote(e) => fragment(&e.body),
+        Content::Heading(e) => fragment(&e.body),
+        Content::Title(e) => fragment(&e.body),
+        Content::GridCell(e) => fragment(&e.body),
+        Content::PageRun(e) => fragment(&e.body),
+        Content::TableCell(e) => fragment(e.visual()),
+        Content::FigureCaption(e) => fragment(&e.body),
+        Content::FootnoteEntry(e) => fragment(&e.note),
+        Content::Quote(e) if e.block => fragment(&e.body),
+        Content::Stack(e) => Some(!e.children.iter().any(paragraph_breaks)),
+        Content::ListItem(e) => Some(
+            !(e.tight == Some(false) || walk.scope.wide || paragraph_breaks(&e.body)),
+        ),
+        Content::EnumItem(e) => Some(
+            !(e.tight == Some(false) || walk.scope.wide || paragraph_breaks(&e.body)),
+        ),
+        Content::TermItem(e) => Some(
+            !(walk.scope.wide
+                || paragraph_breaks(&e.term)
+                || paragraph_breaks(&e.description)),
+        ),
+        Content::Align(_) => Some(walk.scope.inline),
+        Content::Table(_)
+        | Content::Grid(_)
+        | Content::Terms(_)
+        | Content::Equation(_)
+        | Content::Outline(_)
+        | Content::OutlineEntry(_)
+        | Content::Bibliography(_) => Some(true),
+        Content::Source(_)
+        | Content::ShowRecipe(_)
+        | Content::Realized(_)
+        | Content::Located(_)
+        | Content::Empty
+        | Content::Text(_)
+        | Content::Symbol(_)
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Parbreak
+        | Content::Sequence(_)
+        | Content::HtmlElem(_)
+        | Content::HtmlFrame(_)
+        | Content::Par { .. }
+        | Content::Strong(_)
+        | Content::Emph(_)
+        | Content::Raw(_)
+        | Content::Link(_)
+        | Content::MathSequence(_)
+        | Content::MathIdent(_)
+        | Content::MathText(_)
+        | Content::MathFrac(_)
+        | Content::MathAttach(_)
+        | Content::MathPrimes(_)
+        | Content::MathRoot(_)
+        | Content::MathStretch(_)
+        | Content::MathDelimited(_)
+        | Content::MathLr(_)
+        | Content::MathMid(_)
+        | Content::MathOverbrace(_)
+        | Content::MathUnderbrace(_)
+        | Content::MathUnderbracket(_)
+        | Content::MathUnderparen(_)
+        | Content::MathUndershell(_)
+        | Content::MathOverbracket(_)
+        | Content::MathOverparen(_)
+        | Content::MathOvershell(_)
+        | Content::MathAlignPoint(_)
+        | Content::Linebreak(_)
+        | Content::MathMatrix(_)
+        | Content::MathCases(_)
+        | Content::MathAccent(_)
+        | Content::MathCancel(_)
+        | Content::MathUnderline(_)
+        | Content::MathOverline(_)
+        | Content::MathVec(_)
+        | Content::MathClassOverride(_)
+        | Content::MathLimitsOverride(_)
+        | Content::MathUnderover(_)
+        | Content::MathOp(_)
+        | Content::MathStyled(_)
+        | Content::Label(_)
+        | Content::Ref(_)
+        | Content::CounterDisplay(_)
+        | Content::CounterUpdate(_)
+        | Content::Image(_)
+        | Content::Shape(_)
+        | Content::Curve(_)
+        | Content::GridHeader(_)
+        | Content::GridFooter(_)
+        | Content::SetPage(_)
+        | Content::Flush(_)
+        | Content::Styled(_)
+        | Content::Divider(_)
+        | Content::Quote(_)
+        | Content::Document { .. }
+        | Content::Asset { .. }
+        | Content::SmartQuote(_)
+        | Content::PdfAttach(_)
+        | Content::PdfArtifact(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_)
+        | Content::SmallCaps { .. }
+        | Content::Hide(_)
+        | Content::HSpace(_)
+        | Content::VSpace(_)
+        | Content::Pagebreak(_)
+        | Content::Colbreak(_)
+        | Content::Cite(_)
+        | Content::TableHeader(_)
+        | Content::TableFooter(_)
+        | Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_)
+        | Content::Metadata(_)
+        | Content::State(_)
+        | Content::StateUpdate(_)
+        | Content::StateDisplay(_)
+        | Content::CounterDisplayCallback(_)
+        | Content::ContextBlock(_)
+        | Content::Dynamic(_) => None,
+    }
+}
+
+fn issue_paragraph(
+    intr: &mut TagIntrospector,
+    tags: &mut Vec<Tag>,
+    content: Content,
+) -> Location {
+    let location = Location::from_raw(
+        PARAGRAPH_OCCURRENCE_BASE | u128::from(intr.paragraph_walk.issued),
+    );
+    intr.paragraph_walk.issued += 1;
+    intr.counters.observe_location(location);
+    intr.state.observe_location(location);
+    let info = ElementInfo {
+        payload: ElementPayload::NativeElement,
+        label: None,
+    };
+    populate_intr_from_tag_start(intr, &info, location);
+    intr.elements.insert(
+        location,
+        crate::entities::value::IntrospectedContent::new(content, None),
+    );
+    tags.push(Tag::Start(location, Box::new(info)));
+    location
+}
+
+fn open_paragraph(intr: &mut TagIntrospector, tags: &mut Vec<Tag>, depth: usize) {
+    if intr.paragraph_walk.scope.open.is_some() {
+        return;
+    }
+    let location = issue_paragraph(intr, tags, Content::par(Content::Empty));
+    intr.paragraph_walk.scope.open = Some(crate::entities::introspector::OpenParagraph {
+        location,
+        depth,
+        body: Vec::new(),
+    });
+}
+
+fn collect_paragraph_part(intr: &mut TagIntrospector, content: &Content, depth: usize) {
+    if let Some(open) = &mut intr.paragraph_walk.scope.open {
+        if depth <= open.depth {
+            open.depth = depth;
+            open.body.push(content.clone());
+        }
+    }
+}
+
+fn close_paragraph(intr: &mut TagIntrospector, tags: &mut Vec<Tag>) {
+    let Some(open) = intr.paragraph_walk.scope.open.take() else { return };
+    let mut body = open.body;
+    while body.last().is_some_and(|part| {
+        matches!(
+            part.source_body(),
+            Content::Space | Content::SpaceFromNewline | Content::Empty
+        )
+    }) {
+        body.pop();
+    }
+    let paragraph = Content::par(Content::sequence(body));
+    tags.push(Tag::End(open.location, hash_content(&paragraph)));
+    intr.elements.insert(
+        open.location,
+        crate::entities::value::IntrospectedContent::new(paragraph, None),
+    );
+}
+
+fn enter_paragraph_scope(
+    intr: &mut TagIntrospector,
+    inline: bool,
+) -> crate::entities::introspector::ParagraphScope {
+    std::mem::replace(
+        &mut intr.paragraph_walk.scope,
+        crate::entities::introspector::ParagraphScope {
+            inline,
+            depth: 0,
+            open: None,
+            wide: false,
+        },
+    )
+}
+
+fn leave_paragraph_scope(
+    intr: &mut TagIntrospector,
+    tags: &mut Vec<Tag>,
+    saved: crate::entities::introspector::ParagraphScope,
+) {
+    close_paragraph(intr, tags);
+    intr.paragraph_walk.scope = saved;
+}
+
 #[expect(
     clippy::too_many_arguments,
     reason = "C008: A recursão adiciona forced_location e root traversal à mesma travessia"
 )]
 pub(super) fn walk_at(
+    content: &Content,
+    locator: &mut Locator,
+    tags: &mut Vec<Tag>,
+    intr: &mut TagIntrospector,
+    auto_label_counter: &mut usize,
+    lang: Option<&crate::entities::lang::Lang>,
+    chain: &StyleChain,
+    label_from_parent: Option<&Label>,
+    forced_location: Option<Location>,
+    root_visit: RootVisit,
+    math: bool,
+) {
+    if math || root_visit != RootVisit::Full || intr.original_walk_depth > 0 {
+        walk_node(
+            content,
+            locator,
+            tags,
+            intr,
+            auto_label_counter,
+            lang,
+            chain,
+            label_from_parent,
+            forced_location,
+            root_visit,
+            math,
+        );
+        return;
+    }
+    let outermost = intr.paragraph_walk.walks == 0;
+    intr.paragraph_walk.walks += 1;
+    let depth = intr.paragraph_walk.scope.depth;
+    let structural = matches!(
+        paragraph_role(content),
+        ParagraphRole::Structure(_) | ParagraphRole::Sequence(_)
+    );
+    if !structural && !intr.paragraph_walk.scope.inline {
+        match paragraph_lead(content) {
+            ParagraphLead::Inline => {
+                open_paragraph(intr, tags, depth);
+                collect_paragraph_part(intr, content, depth);
+            }
+            ParagraphLead::Break => close_paragraph(intr, tags),
+            ParagraphLead::Neutral => collect_paragraph_part(intr, content, depth),
+        }
+    }
+    if let Content::Par { .. } = content {
+        close_paragraph(intr, tags);
+        let location = issue_paragraph(intr, tags, content.clone());
+        let saved = enter_paragraph_scope(intr, true);
+        walk_node(
+            content,
+            locator,
+            tags,
+            intr,
+            auto_label_counter,
+            lang,
+            chain,
+            label_from_parent,
+            forced_location,
+            root_visit,
+            math,
+        );
+        leave_paragraph_scope(intr, tags, saved);
+        tags.push(Tag::End(location, hash_content(content)));
+    } else if let Some(inline) = paragraph_scope(content, &intr.paragraph_walk) {
+        let saved = enter_paragraph_scope(intr, inline);
+        if let Content::Terms(e) = content {
+            intr.paragraph_walk.scope.wide =
+                matches!(e.lexical("tight"), Some(Value::Bool(false)));
+        }
+        walk_node(
+            content,
+            locator,
+            tags,
+            intr,
+            auto_label_counter,
+            lang,
+            chain,
+            label_from_parent,
+            forced_location,
+            root_visit,
+            math,
+        );
+        leave_paragraph_scope(intr, tags, saved);
+    } else {
+        intr.paragraph_walk.scope.depth += 1;
+        walk_node(
+            content,
+            locator,
+            tags,
+            intr,
+            auto_label_counter,
+            lang,
+            chain,
+            label_from_parent,
+            forced_location,
+            root_visit,
+            math,
+        );
+        intr.paragraph_walk.scope.depth -= 1;
+    }
+    intr.paragraph_walk.walks -= 1;
+    if outermost {
+        close_paragraph(intr, tags);
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "C008: A recursão adiciona forced_location e root traversal à mesma travessia"
+)]
+fn walk_node(
     content: &Content,
     locator: &mut Locator,
     tags: &mut Vec<Tag>,
@@ -1791,12 +2307,15 @@ pub(super) fn walk_at(
                 record_derived_occurrence(intr, derived_caption(cap), None, host, 0);
             }
             if let Some(cap) = caption {
+                close_paragraph(intr, tags);
+                let scope = enter_paragraph_scope(intr, !paragraph_breaks(cap));
                 if e.resolved_kind.is_some() && matches!(chain.custom("figure.numbering"), None | Some(Value::Str(_))) {
                     if let Some(Some(supplement)) = &e.resolved_supplement {
                         walk_at(supplement, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
                     }
                 }
                 walk_at(cap, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+                leave_paragraph_scope(intr, tags, scope);
             }
         }
 
@@ -1950,7 +2469,14 @@ pub(super) fn walk_at(
         Content::Quote(e) => {
             walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
             if let Some(a) = &e.attribution {
+                let scope = e.block.then(|| {
+                    close_paragraph(intr, tags);
+                    enter_paragraph_scope(intr, !paragraph_breaks(a))
+                });
                 walk_at(a, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
+                if let Some(scope) = scope {
+                    leave_paragraph_scope(intr, tags, scope);
+                }
             }
         }
 
@@ -2931,5 +3457,100 @@ mod shown_output_tests {
             element.source_body(),
             Content::ContextBlock(_)
         )));
+    }
+}
+
+#[cfg(test)]
+mod paragraph_occurrence_tests {
+    use super::*;
+    use crate::entities::{elements::block::BlockElem, selector::Selector};
+    use std::sync::Arc;
+
+    fn paragraphs(intr: &TagIntrospector) -> Vec<Location> {
+        let mut found: Vec<Location> = intr
+            .elements
+            .iter()
+            .filter(|(_, entry)| matches!(entry.content(), Content::Par { .. }))
+            .map(|(location, _)| *location)
+            .collect();
+        found.sort_by_key(|location| intr.counters.order_key(*location));
+        found
+    }
+
+    fn strongs(intr: &TagIntrospector) -> Vec<Location> {
+        let mut found: Vec<Location> = intr
+            .elements
+            .iter()
+            .filter(|(_, entry)| matches!(entry.content(), Content::Strong(_)))
+            .map(|(location, _)| *location)
+            .collect();
+        found.sort_by_key(|location| intr.counters.order_key(*location));
+        found
+    }
+
+    fn block(body: Content) -> Content {
+        Content::Block(Arc::new(BlockElem::plain(body)))
+    }
+
+    #[test]
+    fn flow_text_forms_located_paragraphs() {
+        let content = Content::sequence(vec![
+            Content::strong(Content::text("s")),
+            Content::Space,
+            Content::text("a"),
+            Content::Parbreak,
+            Content::heading(1, Content::strong(Content::text("h"))),
+            Content::Parbreak,
+            Content::text("b"),
+        ]);
+        let intr = introspect_with_introspector(&content);
+        let pars = paragraphs(&intr);
+        assert_eq!(pars.len(), 2);
+        assert!(pars.iter().all(|location| is_derived_occurrence(*location)));
+        let strongs = strongs(&intr);
+        assert_eq!(strongs.len(), 2);
+        assert_eq!(intr.parent_locations.get(&strongs[0]), Some(&pars[0]));
+        assert_ne!(intr.parent_locations.get(&strongs[1]), Some(&pars[0]));
+        assert_ne!(intr.parent_locations.get(&strongs[1]), Some(&pars[1]));
+        let heading = intr.query_by_kind(ElementKind::Heading)[0];
+        assert!(!intr.parent_locations.contains_key(&heading));
+        let within = Selector::Within {
+            base: Box::new(Selector::Location(strongs[0])),
+            ancestor: Box::new(Selector::Location(pars[0])),
+        };
+        assert_eq!(intr.query(&within), vec![strongs[0]]);
+    }
+
+    #[test]
+    fn fragments_form_paragraphs_only_with_breaks() {
+        let lone = introspect_with_introspector(&block(Content::text("x")));
+        assert!(paragraphs(&lone).is_empty());
+        let broken = introspect_with_introspector(&block(Content::sequence(vec![
+            Content::text("x"),
+            Content::Parbreak,
+            Content::text("y"),
+        ])));
+        assert_eq!(paragraphs(&broken).len(), 2);
+        let heading =
+            introspect_with_introspector(&Content::heading(1, Content::text("h")));
+        assert!(paragraphs(&heading).is_empty());
+    }
+
+    #[test]
+    fn wide_list_items_hold_paragraphs() {
+        let list = |tight: bool| {
+            let mut named = indexmap::IndexMap::default();
+            named.insert("tight".into(), Value::Bool(tight));
+            Content::list_like(
+                crate::entities::elements::terms::ListKind::List,
+                vec![
+                    Content::list_item(Content::text("a")),
+                    Content::list_item(Content::text("b")),
+                ],
+                Some(Arc::new(named)),
+            )
+        };
+        assert!(paragraphs(&introspect_with_introspector(&list(true))).is_empty());
+        assert_eq!(paragraphs(&introspect_with_introspector(&list(false))).len(), 2);
     }
 }

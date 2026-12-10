@@ -1,5 +1,5 @@
 # L0 — Introspection query contract and stores
-Hash do Código: a7f8955f
+Hash do Código: 800bcb02
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -552,3 +552,11 @@ Later evidence in this package: the derived counter field was removed;
 only `derived_hosts` remains.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Locatable paragraphs (2026-12-10)
+
+See the measurement and evidence in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). At base `TagIntrospectorData` holds no paragraph scope, and the walk signature carries none (`01_core/src/compiler/introspect/walk.rs:857–875`), so the scope must live with the other transient walk state, as `original_walk_depth` does.
+
+Decided behavior: `TagIntrospectorData` gains the crate-internal field `paragraph_walk: ParagraphWalk`, listed by its Debug. `ParagraphWalk` is a crate-internal value type with `Clone`, `Debug` and `Default`: the current scope (whether it forms no paragraphs, `inline`; whether its list is wide, `wide`; the depth at which paragraph nodes are collected; the open paragraph with its Location, collection depth and the nodes it holds), the number of paragraph occurrences issued, and the nesting of hook-enabled walk calls, so the outermost call closes a paragraph left open. It is transient build scope, empty by Default; a completed walk leaves no paragraph open. Consumers: only the walk writes or reads it. No public field or trait changes.
+
+Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

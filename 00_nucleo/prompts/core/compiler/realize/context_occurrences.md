@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_occurrences
-Hash do Código: 3a14fe56
+Hash do Código: 1e325021
 
 **Layer:** L1. **Exclusive consumer:** `01_core/src/compiler/realize/context_occurrences.rs`.
 **Governance:** ADR-0107, ADR-0108, ADR-0127, ADR-0129, ADR-0130.
@@ -288,3 +288,11 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Locatable paragraphs (2026-12-10)
+
+See the measurement and evidence in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). At base `ContextOccurrenceArena::new` observes every element Location of the original's introspection (`01_core/src/compiler/realize/context_occurrences.rs:84–86`); a paragraph occurrence is numbered from `1 << 64`, outside the `Locator` range, and would make `Locator::observe` fail.
+
+What must hold: the arena skips paragraph occurrences (`is_paragraph_occurrence`) when it reserves the original's Locations; every other Location, derived ones included, is still observed as before.
+
+Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

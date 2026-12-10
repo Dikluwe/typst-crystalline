@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect.md
-//! @prompt-hash 76ab3317
+//! @prompt-hash 8dca7a15
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -921,7 +921,13 @@ mod tests {
     fn walk_nao_emite_para_text_simples() {
         let t = Content::text("plain");
         let tags = introspect_with_tags(&t);
-        assert!(tags.is_empty(), "text simples não deve emitir tags");
+        assert!(
+            tags.iter().all(|tag| match tag {
+                Tag::Start(location, _) | Tag::End(location, _) =>
+                    walk::is_paragraph_occurrence(*location),
+            }),
+            "text simples só emite o seu parágrafo"
+        );
     }
 
     #[test]
@@ -1304,7 +1310,7 @@ mod tests {
                 Tag::Start(_, info) => {
                     matches!(info.payload, ElementPayload::Citation { .. })
                 }
-                Tag::End(_, _) => true, // End não tem payload mas todos os Ends correspondem a Citations aqui
+                Tag::End(location, _) => !walk::is_paragraph_occurrence(*location),
             })
             .collect();
         assert_eq!(
@@ -1902,7 +1908,9 @@ mod tests {
             intr.counters
                 .actions()
                 .iter()
-                .filter(|event| event.key.is_none())
+                .filter(|event| {
+                    event.key.is_none() && !walk::is_paragraph_occurrence(event.location)
+                })
                 .count(),
             3
         );
@@ -1958,7 +1966,10 @@ mod tests {
                 intr.counters
                     .actions()
                     .iter()
-                    .filter(|event| event.key.is_none())
+                    .filter(|event| {
+                        event.key.is_none()
+                            && !walk::is_paragraph_occurrence(event.location)
+                    })
                     .count(),
                 1
             );
@@ -2039,7 +2050,9 @@ mod tests {
             intr.counters
                 .actions()
                 .iter()
-                .filter(|event| event.key.is_none())
+                .filter(|event| {
+                    event.key.is_none() && !walk::is_paragraph_occurrence(event.location)
+                })
                 .filter(|event| intr.elements.get(&event.location).is_some_and(|entry| {
                     crate::compiler::realize::figure::is_figure(entry.content())
                 }))
@@ -2325,7 +2338,9 @@ mod tests {
             intr.counters
                 .actions()
                 .iter()
-                .filter(|event| event.key.is_none())
+                .filter(|event| {
+                    event.key.is_none() && !walk::is_paragraph_occurrence(event.location)
+                })
                 .count(),
             0
         );
@@ -2356,7 +2371,10 @@ mod tests {
                 intr.counters
                     .actions()
                     .iter()
-                    .filter(|event| event.key.is_none())
+                    .filter(|event| {
+                        event.key.is_none()
+                            && !walk::is_paragraph_occurrence(event.location)
+                    })
                     .count(),
                 1
             );
@@ -3162,7 +3180,10 @@ mod tests {
                 intr.counters
                     .actions()
                     .iter()
-                    .filter(|event| event.key.is_none())
+                    .filter(|event| {
+                        event.key.is_none()
+                            && !walk::is_paragraph_occurrence(event.location)
+                    })
                     .count(),
                 1
             );

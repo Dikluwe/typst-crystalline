@@ -1,5 +1,5 @@
 # L0 — introspect/parent_index
-Hash do Código: b4a70036
+Hash do Código: b0f254f5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -43,3 +43,13 @@ What must hold: Footnote starts record their enclosing Start like the other occu
 RED→GREEN: `tests::a_footnote_records_its_enclosing_element`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Locatable paragraphs (2026-12-10)
+
+The measurement and provenance are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). Vanilla can close a paragraph's tags while an element that began inside it is still open: tags at a paragraph's start are included when they close within or after it (`lab/typst-original/crates/typst-realize/src/lib.rs:944–967`), so a `strong[S1\n\nS2]` or a context whose output holds a paragraph break spans the boundary. At base an End whose Location is not on top of the stack pops nothing (`01_core/src/compiler/introspect/parent_index.rs:43–47`), so every later Start would be recorded under the stale entry.
+
+What must hold: an End removes its Location from the stack wherever it is (the nearest entry from the top); a balanced sequence is unchanged. “Build parent relationships by pushing real Starts and popping Ends” keeps this meaning for overlapping ranges.
+
+RED→GREEN: `tests::an_end_below_the_top_leaves_the_stack`.
+
+Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
