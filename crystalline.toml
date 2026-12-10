@@ -176,8 +176,11 @@ types = ["MarkovChain", "LOREM_IPSUM", "LIBER_PRIMUS", "new", "learn", "iter_fro
 
 # P1283 — fonte declarativa exata usada pelo vanilla ratificado. Apenas dados
 # imutáveis e tipos de travessia do catálogo; sem I/O nem estado global mutável.
+# 2026-12-09 ("Liberar numbering") — os padrões de numeração usam os sistemas
+# numerais do codex, como o vanilla; apenas o enum nomeado e o erro de
+# representação, ambos puros e sem estado.
 [l1_allowed_external.codex]
-types = ["Def", "Module", "ModifierSet", "Symbol", "SYM", "EMOJI"]
+types = ["Def", "Module", "ModifierSet", "Symbol", "SYM", "EMOJI", "NamedNumeralSystem", "RepresentationError"]
 
 # P937 — mmap como referência estável de bytes sem cópia. L1 apenas recebe o
 # tipo já construído por L3; nunca cria mmap nem faz I/O de ficheiros.

@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/counter_format`
-Hash do Código: 4c221be3
+Hash do Código: e35dae6e
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/counter_format.rs`
@@ -23,9 +23,9 @@ This is historical evidence, not the current oracle identity.
 ## Contract
 
 Public pure format_counter(values:&[usize],pattern:&str)->Option<String>
-formats hierarchical values. Recognized tokens:1 decimal,I uppercase Roman
-(up to 3999; decimal fallback outside range),a lowercase alphabetic
-(a1..z26,aa27...),A uppercase equivalent. Other characters are literal prefixes
+formats hierarchical values. Recognized tokens are the shorthands of the codex
+named numeral systems; each value is represented by its token's system, and
+a value the system cannot represent is emitted in decimal. Other characters are literal prefixes
 or suffix. Empty values or no recognized token returns None.
 
 Consume values in order. All characters after the last token form one suffix,
@@ -70,3 +70,13 @@ under a separate contract; it is not authorized or declared complete here.
 
 The original specification and its construction chronology are preserved in
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/counter_format.md`. Historical observations are not a new parity certification.
+
+## Codex numeral systems in numbering (2026-12-09)
+
+**Measurement.** Base `d2d55ce89` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-10 UTC. Vanilla's numbering pattern takes its counting symbols from `NamedNumeralSystem::from_shorthand` and represents numbers with the codex system, falling back to `arabic` when a system cannot represent a number (`lab/typst-original/crates/typst-library/src/model/numbering.rs:256–291`, `:303`). At base this owner recognized only `1`, `I`, `i`, `a`, `A` (`01_core/src/entities/counter_format.rs:12`, `:108` at base), returned `None` for any other pattern, wrote Roman numbers above 3999 and zero in decimal (`:131`) and alphabetic zero as `?` (`:163`). Vanilla gives `numbering("I.", 0)` = `N.`, `numbering("α.", 241)` = `σμα.`, `numbering("一-①", 2, 3)` = `二-③`, `numbering("*", 7)` = `**`; `layout/flow/footnote.typ` `issue-4454-footnote-ref-numbering` (`*` footnote numbering) and `model/numbering.typ` `page-numbering-too-high` (`①` page numbering above 50, vanilla prints `100`) used the base fallbacks. Classification: the token set and the represented text are language morphology; the tables are mechanics.
+
+**What must hold.** `format_counter`, `is_numbering_token` and `count_numbering_tokens` use the codex named numeral systems through the existing codex dependency, with unchanged public signatures; the codex types stay private. A value outside the token's system is emitted in decimal (vanilla's `arabic` fallback; this owner has no sink, so the warning remains with the callers that have one). The pattern decomposition, extra-value repetition and extra-token truncation rules above are unchanged.
+
+Replaced sentence: “Recognized tokens:1 decimal,I uppercase Roman (up to 3999; decimal fallback outside range),a lowercase alphabetic (a1..z26,aa27...),A uppercase equivalent.” The “Remaining scope and duplicate implementation” statement that the other 20 symbols remain outside this contract is superseded; the duplicate body in `compiler/stdlib/numbering.rs` remains a separate owner.
+
+Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

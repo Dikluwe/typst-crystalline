@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash d6152289
+//! @prompt-hash 9e7e9a15
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -2704,7 +2704,7 @@ mod figure_pipeline_transaction_tests {
     const UPDATE: &str = r#"#counter(figure.where(kind:table)).update(n=>{let ignored=numbering("א",0);n})
 "#;
 
-    const WARNING: &str = "HebrewCannotRepresentZero";
+    const WARNING: &str = "NumeralSystemCannotRepresentZero(hebrew)";
 
     #[test]
     fn figure_pipeline_retains_only_accepted_implicit_warning_generation() {

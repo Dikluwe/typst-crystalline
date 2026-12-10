@@ -129,3 +129,11 @@ Provenance: base commit `f2e71ac7e` (clean tree; release product binary SHA-256 
 **What must hold.** Both locale catalogs drop `RelativeCoordinateUnsupported` (text, arity and classification), which lost its producer.
 
 Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices resolve at layout as in vanilla; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Codex numeral systems in numbering (2026-12-09)
+
+**Measurement.** Base `d2d55ce89` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-10 UTC; after: the uncommitted working tree of this package. Vanilla's numeral-system warnings are parameterized by the system's name (`lab/typst-original/crates/typst-library/src/model/numbering.rs:256–268`); the base catalogs held only the Hebrew and circled instances (`02_shell/locales/en.json:233–234` at base).
+
+**What must hold.** Both locale catalogs replace `HebrewCannotRepresentZero` and `NumeralTooLargeCircled` with `NumeralSystemCannotRepresentZero` (“the numeral system `{0}` cannot represent zero”, arity 1) and `NumeralTooLarge` (“the number {0} is too large to be represented with the `{1}` numeral system”, arity 2), English equal to the vanilla text and `pt-BR` translated with the same placeholders.
+
+Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

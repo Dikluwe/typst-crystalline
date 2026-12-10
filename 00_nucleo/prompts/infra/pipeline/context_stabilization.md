@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/context_stabilization
-Hash do Código: dfd1e6ed
+Hash do Código: f2370c32
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1000,3 +1000,11 @@ Not closed: `layout/measure.typ:measure-counter-multiple-times` still fails with
 Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`); after: release binary SHA-256 `45247bb62c1748d2f82d3ec43e9a406b25b4efc250b693ebc3c1fe1c8ecb57ac` built from the uncommitted working tree of this package; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Codex numeral systems in numbering (2026-12-09)
+
+**Measurement.** Base `d2d55ce89` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-10 UTC; after: the uncommitted working tree of this package. The Hebrew-zero warning these tests retain is now the keyed `NumeralSystemCannotRepresentZero` with the system name, with the same vanilla text.
+
+**What must hold.** The tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the warning-retention contracts are unchanged.
+
+Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

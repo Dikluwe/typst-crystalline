@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/numbering.md
-//! @prompt-hash b486e90f
+//! @prompt-hash 9feae422
 //! @layer L1
 //! @updated 2026-07-23
 //!
@@ -8,6 +8,8 @@
 //! formatação de padrões de numeração (`format_pattern`), reutilizado
 //! por `counter.display(pattern)` (`stdlib/counter.rs`).
 //! Extraído de `stdlib/structural.rs` no P847 (um ficheiro, um prompt).
+
+use codex::numeral_systems::{NamedNumeralSystem, RepresentationError};
 
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{found_diags, key_diags};
@@ -109,6 +111,11 @@ pub fn native_numbering(
             let formatted = format_pattern(engine, args.span, pat.as_str(), &numbers)?;
             Ok(Value::Str(formatted.into()))
         }
+        Value::Symbol(symbol) => {
+            let formatted =
+                format_pattern(engine, args.span, symbol.value.as_str(), &numbers)?;
+            Ok(Value::Str(formatted.into()))
+        }
         other => Err(found_diags(args.span, &["string", "function"], other)),
     }
 }
@@ -127,19 +134,7 @@ pub(crate) fn format_pattern(
         return Ok(String::new());
     }
 
-    let mut pieces = Vec::new();
-    let mut handled = 0;
-
-    for (i, c) in pat.char_indices() {
-        // P844: token `①` (circled numbers) adicionado — paridade
-        // vanilla `numbering("①", n)`.
-        if matches!(c, '1' | 'a' | 'A' | 'i' | 'I' | 'א' | '①') {
-            let prefix = &pat[handled..i];
-            pieces.push((prefix, c));
-            handled = i + c.len_utf8();
-        }
-    }
-    let suffix = &pat[handled..];
+    let (pieces, suffix) = pieces(pat);
 
     if pieces.is_empty() {
         return Err(key_diags(span, MessageKey::NumberingPatternNoSymbol, vec![]));
@@ -151,7 +146,7 @@ pub(crate) fn format_pattern(
     for (prefix, symbol) in &pieces {
         if let Some(&n) = numbers_iter.next() {
             result.push_str(prefix);
-            let formatted_num = format_numeral(engine, span, *symbol, n)?;
+            let formatted_num = format_numeral(engine, span, *symbol, n);
             result.push_str(&formatted_num);
         } else {
             break;
@@ -165,7 +160,7 @@ pub(crate) fn format_pattern(
             } else {
                 result.push_str(last_prefix);
             }
-            let formatted_num = format_numeral(engine, span, last_symbol, n)?;
+            let formatted_num = format_numeral(engine, span, last_symbol, n);
             result.push_str(&formatted_num);
         }
     }
@@ -174,45 +169,55 @@ pub(crate) fn format_pattern(
     Ok(result)
 }
 
-fn pieces(pattern: &str) -> (Vec<(&str, char)>, &str) {
+fn system(c: char) -> Option<NamedNumeralSystem> {
+    NamedNumeralSystem::from_shorthand(c.encode_utf8(&mut [0; 4]))
+}
+
+fn pieces(pattern: &str) -> (Vec<(&str, NamedNumeralSystem)>, &str) {
     let mut pieces = Vec::new();
     let mut handled = 0;
     for (i, c) in pattern.char_indices() {
-        if matches!(c, '1' | 'a' | 'A' | 'i' | 'I' | 'א' | '①') {
-            pieces.push((&pattern[handled..i], c));
+        if let Some(system) = system(c) {
+            pieces.push((&pattern[handled..i], system));
             handled = i + c.len_utf8();
         }
     }
     (pieces, &pattern[handled..])
 }
 
-/// Numeral sem avisos, para o layout; fora do sistema fica em decimal.
-fn plain_numeral(symbol: char, n: u32) -> String {
-    match symbol {
-        'a' => nth_alpha_char(n, false),
-        'A' => nth_alpha_char(n, true),
-        'i' => to_roman_numeral(n, false),
-        'I' => to_roman_numeral(n, true),
-        'א' if n > 0 => to_hebrew_numeral(n),
-        '①' if n <= 50 => to_circled_number(n),
-        _ => n.to_string(),
+fn represent(system: NamedNumeralSystem, n: u32) -> Result<String, Message> {
+    match system.system().represent(u64::from(n)) {
+        Ok(represented) => Ok(represented.to_string()),
+        Err(RepresentationError::Zero) => Err(Message::new(
+            MessageKey::NumeralSystemCannotRepresentZero,
+            vec![MessageArg::Name(system.name().into())],
+        )),
+        Err(RepresentationError::TooLarge) => Err(Message::new(
+            MessageKey::NumeralTooLarge,
+            vec![MessageArg::Int(i64::from(n)), MessageArg::Name(system.name().into())],
+        )),
     }
+}
+
+/// Numeral sem avisos, para o layout; fora do sistema fica em decimal.
+fn plain_numeral(system: NamedNumeralSystem, n: u32) -> String {
+    represent(system, n).unwrap_or_else(|_| n.to_string())
 }
 
 /// Todos os números segundo o padrão.
 pub(crate) fn numbering_text(pattern: &str, numbers: &[u32]) -> String {
     let (pieces, suffix) = pieces(pattern);
-    let Some(&(last_prefix, last_symbol)) = pieces.last() else {
+    let Some(&(last_prefix, last_system)) = pieces.last() else {
         return numbers.iter().map(|n| format!("{n}.")).collect();
     };
     let mut text = String::new();
     for (index, n) in numbers.iter().enumerate() {
-        let (prefix, symbol) = pieces.get(index).copied().unwrap_or((
+        let (prefix, system) = pieces.get(index).copied().unwrap_or((
             if last_prefix.is_empty() { suffix } else { last_prefix },
-            last_symbol,
+            last_system,
         ));
         text.push_str(prefix);
-        text.push_str(&plain_numeral(symbol, *n));
+        text.push_str(&plain_numeral(system, *n));
     }
     text + suffix
 }
@@ -223,187 +228,21 @@ pub(crate) fn numbering_level(pattern: &str, level: usize, number: u32) -> Strin
     let (Some(first), Some(last)) = (pieces.first(), pieces.last()) else {
         return format!("{number}.");
     };
-    let (_, symbol) = pieces.get(level).unwrap_or(last);
-    format!("{}{}{suffix}", first.0, plain_numeral(*symbol, number))
+    let (_, system) = pieces.get(level).unwrap_or(last);
+    format!("{}{}{suffix}", first.0, plain_numeral(*system, number))
 }
 
 fn format_numeral(
     engine: &mut Engine<'_>,
     span: Span,
-    symbol: char,
+    system: NamedNumeralSystem,
     n: u32,
-) -> SourceResult<String> {
-    match symbol {
-        '1' => Ok(n.to_string()),
-        'a' => Ok(nth_alpha_char(n, false)),
-        'A' => Ok(nth_alpha_char(n, true)),
-        'i' => Ok(to_roman_numeral(n, false)),
-        'I' => Ok(to_roman_numeral(n, true)),
-        'א' => {
-            if n == 0 {
-                engine.sink.warn_diagnostic(
-                    SourceDiagnostic::warning(
-                        span,
-                        Message::new(MessageKey::HebrewCannotRepresentZero, vec![]),
-                    )
-                    .with_hint(Message::new(MessageKey::WillBecomeHardError, vec![])),
-                );
-                Ok("0".to_string())
-            } else {
-                Ok(to_hebrew_numeral(n))
-            }
-        }
-        // **P844** (achado #53 de P831) — circled numbers. Medido no
-        // vanilla 0.15.0: 0 → "⓪"; 1..=50 → ①..㊿; >50 → warning
-        // "the number {n} is too large to be represented with the
-        // `arabic.o` numeral system" + fallback decimal.
-        '①' => {
-            if n > 50 {
-                engine.sink.warn_diagnostic(
-                    SourceDiagnostic::warning(
-                        span,
-                        Message::new(
-                            MessageKey::NumeralTooLargeCircled,
-                            vec![MessageArg::Int(i64::from(n))],
-                        ),
-                    )
-                    .with_hint(Message::new(MessageKey::WillBecomeHardError, vec![])),
-                );
-                Ok(n.to_string())
-            } else {
-                Ok(to_circled_number(n))
-            }
-        }
-        _ => Ok(n.to_string()),
-    }
-}
-
-/// **P844** — 0..=50 para número circulado (⓪, ①..⑳, ㉑..㉟, ㊱..㊿).
-fn to_circled_number(n: u32) -> String {
-    let ch = match n {
-        0 => '\u{24EA}',                                     // ⓪
-        1..=20 => char::from_u32(0x2460 + n - 1).unwrap(),   // ①..⑳
-        21..=35 => char::from_u32(0x3251 + n - 21).unwrap(), // ㉑..㉟
-        _ => char::from_u32(0x32B1 + n - 36).unwrap(),       // ㊱..㊿
-    };
-    ch.to_string()
-}
-
-fn nth_alpha_char(n: u32, upper: bool) -> String {
-    if n == 0 {
-        return "0".to_string();
-    }
-    let idx = ((n - 1) % 26) as u8;
-    let base = if upper { b'A' } else { b'a' };
-    let ch = (base + idx) as char;
-    let reps = ((n - 1) / 26 + 1) as usize;
-    ch.to_string().repeat(reps)
-}
-
-fn to_roman_numeral(mut n: u32, upper: bool) -> String {
-    if n == 0 {
-        return "0".to_string();
-    }
-    let mut roman = String::new();
-    const MAPPING: [(u32, &str); 13] = [
-        (1000, "m"),
-        (900, "cm"),
-        (500, "d"),
-        (400, "cd"),
-        (100, "c"),
-        (90, "xc"),
-        (50, "l"),
-        (40, "xl"),
-        (10, "x"),
-        (9, "ix"),
-        (5, "v"),
-        (4, "iv"),
-        (1, "i"),
-    ];
-    for &(val, sym) in &MAPPING {
-        while n >= val {
-            roman.push_str(sym);
-            n -= val;
-        }
-    }
-    if upper {
-        roman.to_uppercase()
-    } else {
-        roman
-    }
-}
-
-fn to_hebrew_numeral(mut n: u32) -> String {
-    if n == 0 {
-        return String::new();
-    }
-
-    let mut result = String::new();
-
-    let thousands = n / 1000;
-    if thousands > 0 {
-        result.push_str(&to_hebrew_numeral(thousands));
-        result.push('\'');
-        n %= 1000;
-    }
-
-    let hundreds = n / 100;
-    n %= 100;
-
-    let mut h_val = hundreds * 100;
-    while h_val > 0 {
-        if h_val >= 400 {
-            result.push('ת');
-            h_val -= 400;
-        } else if h_val >= 300 {
-            result.push('ש');
-            h_val -= 300;
-        } else if h_val >= 200 {
-            result.push('ר');
-            h_val -= 200;
-        } else if h_val >= 100 {
-            result.push('ק');
-            h_val -= 100;
-        }
-    }
-
-    if n == 15 {
-        result.push_str("טו");
-        return result;
-    }
-    if n == 16 {
-        result.push_str("טז");
-        return result;
-    }
-
-    let tens = n / 10;
-    let units = n % 10;
-
-    match tens {
-        1 => result.push('י'),
-        2 => result.push('כ'),
-        3 => result.push('ל'),
-        4 => result.push('מ'),
-        5 => result.push('נ'),
-        6 => result.push('ס'),
-        7 => result.push('ע'),
-        8 => result.push('פ'),
-        9 => result.push('צ'),
-        _ => {}
-    }
-
-    match units {
-        1 => result.push('א'),
-        2 => result.push('ב'),
-        3 => result.push('ג'),
-        4 => result.push('ד'),
-        5 => result.push('ה'),
-        6 => result.push('ו'),
-        7 => result.push('ז'),
-        8 => result.push('ח'),
-        9 => result.push('ט'),
-        _ => {}
-    }
-
-    result
+) -> String {
+    represent(system, n).unwrap_or_else(|message| {
+        engine.sink.warn_diagnostic(
+            SourceDiagnostic::warning(span, message)
+                .with_hint(Message::new(MessageKey::WillBecomeHardError, vec![])),
+        );
+        n.to_string()
+    })
 }

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: f073a0c9
+Hash do Código: 78434463
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -229,3 +229,11 @@ Provenance: base commit `f2e71ac7e` (clean tree; release product binary SHA-256 
 **What must hold.** `RelativeCoordinateUnsupported` lost its last producer and is removed from `MessageKey`.
 
 Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices resolve at layout as in vanilla; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Codex numeral systems in numbering (2026-12-09)
+
+**Measurement.** Base `d2d55ce89` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-10 UTC; after: the uncommitted working tree of this package. Vanilla reports a number a numeral system cannot represent with two templates parameterized by the system's name, “the numeral system `{name}` cannot represent zero” and “the number {n} is too large to be represented with the `{name}` numeral system” (`lab/typst-original/crates/typst-library/src/model/numbering.rs:256–268`); its suite expects them for `korean.syllable`, `arabic.o` and `arabic.oo` (`lab/typst-original/tests/suite/model/numbering.typ`). At base, `message_keys!` held only their Hebrew and circled instances, `HebrewCannotRepresentZero` and `NumeralTooLargeCircled` (`01_core/src/entities/source_result.rs:288–289` at base). Classification: observable diagnostics.
+
+**What must hold.** `message_keys!` replaces `HebrewCannotRepresentZero` and `NumeralTooLargeCircled` with `NumeralSystemCannotRepresentZero` (system name) and `NumeralTooLarge` (number, system name).
+
+Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

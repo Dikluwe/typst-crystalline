@@ -1,15 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/counter_format.md
-//! @prompt-hash 63e8312b
+//! @prompt-hash d78b64b5
 //! @layer L1
 //! @updated 2026-06-24
 //!
 //! Formatação de counters hierárquicos com patterns (P451).
-//! Subset suportado: "1.", "1.1", "I.", "(a)", "A.".
+
+use codex::numeral_systems::NamedNumeralSystem;
 
 /// Verifica se um caractere é um token de numeração reconhecido.
 pub fn is_numbering_token(ch: char) -> bool {
-    matches!(ch, '1' | 'I' | 'i' | 'a' | 'A')
+    token_kind(ch).is_some()
 }
 
 /// Conta o número de tokens de numeração num pattern.
@@ -50,7 +51,7 @@ pub fn format_counter(values: &[usize], pattern: &str) -> Option<String> {
     }
 
     // Decomposição em `(prefixo, token)` + sufixo único.
-    let mut pieces: Vec<(&str, TokenKind)> = Vec::new();
+    let mut pieces: Vec<(&str, NamedNumeralSystem)> = Vec::new();
     let mut handled = 0usize;
     for (i, ch) in pattern.char_indices() {
         if let Some(kind) = token_kind(ch) {
@@ -96,88 +97,15 @@ pub fn format_counter(values: &[usize], pattern: &str) -> Option<String> {
     Some(out)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TokenKind {
-    Arabic,
-    Roman,
-    RomanLower,
-    LetterLower,
-    LetterUpper,
+fn token_kind(ch: char) -> Option<NamedNumeralSystem> {
+    NamedNumeralSystem::from_shorthand(ch.encode_utf8(&mut [0; 4]))
 }
 
-fn token_kind(ch: char) -> Option<TokenKind> {
-    match ch {
-        '1' => Some(TokenKind::Arabic),
-        'I' => Some(TokenKind::Roman),
-        'i' => Some(TokenKind::RomanLower),
-        'a' => Some(TokenKind::LetterLower),
-        'A' => Some(TokenKind::LetterUpper),
-        _ => None,
-    }
-}
-
-fn format_level(value: usize, kind: TokenKind) -> String {
-    match kind {
-        TokenKind::Arabic => value.to_string(),
-        TokenKind::Roman => to_roman(value),
-        TokenKind::RomanLower => to_roman(value).to_lowercase(),
-        TokenKind::LetterLower => to_letters(value, false),
-        TokenKind::LetterUpper => to_letters(value, true),
-    }
-}
-
-/// Converte 1..=3999 para numeral romano maiúsculo.
-fn to_roman(mut n: usize) -> String {
-    if n == 0 || n > 3999 {
-        // Fora do range clássico: fallback para arábico.
-        return n.to_string();
-    }
-    let table: &[(usize, &str)] = &[
-        (1000, "M"),
-        (900, "CM"),
-        (500, "D"),
-        (400, "CD"),
-        (100, "C"),
-        (90, "XC"),
-        (50, "L"),
-        (40, "XL"),
-        (10, "X"),
-        (9, "IX"),
-        (5, "V"),
-        (4, "IV"),
-        (1, "I"),
-    ];
-    let mut out = String::new();
-    for &(value, symbol) in table {
-        while n >= value {
-            out.push_str(symbol);
-            n -= value;
-        }
-    }
-    out
-}
-
-/// Converte 1.. para letras (a, b, ..., z, aa, ab, ...).
-fn to_letters(n: usize, upper: bool) -> String {
-    if n == 0 {
-        return "?".to_string();
-    }
-    let base = 26;
-    let mut n = n;
-    let mut chars = Vec::new();
-    while n > 0 {
-        n -= 1;
-        chars.push((n % base) as u8);
-        n /= base;
-    }
-    chars.reverse();
-    chars
-        .iter()
-        .map(|&offset| {
-            let code = if upper { b'A' + offset } else { b'a' + offset };
-            code as char
-        })
-        .collect()
+fn format_level(value: usize, kind: NamedNumeralSystem) -> String {
+    kind.system()
+        .represent(value as u64)
+        .map(|represented| represented.to_string())
+        .unwrap_or_else(|_| value.to_string())
 }
 
 #[cfg(test)]
@@ -280,5 +208,19 @@ mod tests {
         assert_eq!(format_counter(&[1, 1, 1, 1], "1."), Some("1.1.1.1.".to_string()));
         // Romanos, o mesmo documento: I. / I.I. / I.I.I.
         assert_eq!(format_counter(&[1, 1, 1], "I."), Some("I.I.I.".to_string()));
+    }
+
+    #[test]
+    fn tokens_seguem_os_sistemas_numerais_do_codex() {
+        assert_eq!(format_counter(&[241], "α."), Some("σμα.".to_string()));
+        assert_eq!(format_counter(&[2, 3], "一-①"), Some("二-③".to_string()));
+        assert_eq!(format_counter(&[7], "*"), Some("**".to_string()));
+        assert_eq!(format_counter(&[4000], "I"), Some("I\u{305}V\u{305}".to_string()));
+        assert_eq!(format_counter(&[0], "I."), Some("N.".to_string()));
+        assert_eq!(format_counter(&[28], "a"), Some("ab".to_string()));
+        assert_eq!(format_counter(&[0], "a"), Some("0".to_string()));
+        assert_eq!(format_counter(&[51], "①"), Some("51".to_string()));
+        assert!(is_numbering_token('⓵'));
+        assert_eq!(count_numbering_tokens("1.α.ㄱ"), 3);
     }
 }

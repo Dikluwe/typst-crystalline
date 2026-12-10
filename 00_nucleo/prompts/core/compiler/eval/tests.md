@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 4e2f8d04
+Hash do Código: a67500c5
 
 
 
@@ -889,3 +889,11 @@ reports `unknown variable `f`` there. `p846_call_trace_arrow_closure_com_let_fic
 Provenance: base commit `4d59d1f26` (clean tree; release binary SHA-256 `7c784a548374f7ee83632c6cf562bcba3f6eee0222c61851de40de2c7168f6c3`) against the pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); after: the uncommitted working tree of this package (2026-12-07, files listed by `git diff HEAD --stat`). Sections were compiled with the standard suite preamble and `--root lab/typst-original/tests`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Codex numeral systems in numbering (2026-12-09)
+
+**Measurement.** Base `d2d55ce89` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-10 UTC; after: the uncommitted working tree of this package. The pinned vanilla evaluates every counting symbol of `lab/typst-original/tests/suite/model/numbering.typ` `numbering` (including a `sym.Alpha` pattern) and warns “the numeral system `korean.syllable` cannot represent zero” for `numbering("가", 0)`; at base crystalline rejected those patterns with `NumberingPatternNoSymbol`.
+
+**What must hold.** This owner's numbering tests assert vanilla-measured representations in the codex numeral systems (Greek, symbols, Chinese, Japanese, Korean, Arabic-Indic, Devanagari, Bengali, Armenian, double-circled, Latin 28 as `ab`, Roman zero `N`, Hebrew 3999), a symbol pattern, and the warnings `NumeralSystemCannotRepresentZero(name)` and `NumeralTooLarge(n, name)` through `described`; the Hebrew-zero test reads `NumeralSystemCannotRepresentZero(hebrew)`.
+
+Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).

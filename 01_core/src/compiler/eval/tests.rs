@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash db489004
+//! @prompt-hash 823eee5d
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -24162,8 +24162,79 @@ mod regressions {
 
     #[test]
     fn p793_hebrew_zero_warning() {
+        assert_eq!(
+            numbering_warnings("#let x = numbering(\"א\", 0)"),
+            vec!["NumeralSystemCannotRepresentZero(hebrew)"]
+        );
+    }
+
+    #[test]
+    fn numbering_uses_codex_numeral_systems() {
+        let cases = [
+            ("α", 241, "σμα"),
+            ("Α", 6, "ΣΤ"),
+            ("α", 0, "𐆊"),
+            ("*", 7, "**"),
+            ("一", 13, "十三"),
+            ("壹", 19, "拾玖"),
+            ("イ", 2256, "スス"),
+            ("い", 48, "いい"),
+            ("あ", 6, "か"),
+            ("ア", 8, "ク"),
+            ("가", 47, "다마"),
+            ("ㄱ", 47, "ㄷㅁ"),
+            ("\u{0661}", 1475, "١٤٧٥"),
+            ("\u{06F1}", 1475, "۱۴۷۵"),
+            ("\u{0967}", 0, "०"),
+            ("\u{09E7}", 10, "১০"),
+            ("\u{0995}", 64, "কহ"),
+            ("ա", 2025, "սիե"),
+            ("Ա", 24, "ԻԴ"),
+            ("⓵", 10, "⓾"),
+            ("a", 28, "ab"),
+            ("I", 0, "N"),
+            ("i", 4000, "i\u{305}v\u{305}"),
+            ("א", 3999, "תתתתתתתתתשצט"),
+            ("x1y2z", 3, "x3y2z"),
+        ];
+        for (pattern, n, expected) in cases {
+            let world =
+                MockWorld::new(&format!("#let x = numbering(\"{pattern}\", {n})"));
+            assert_eq!(
+                eval_let(&world, "x"),
+                Some(Value::Str(expected.into())),
+                "{pattern} {n}"
+            );
+        }
+    }
+
+    #[test]
+    fn numbering_accepts_symbol_pattern() {
+        let world = MockWorld::new("#let x = numbering(sym.Alpha, 241)");
+        assert_eq!(eval_let(&world, "x"), Some(Value::Str("ΣΜΑ".into())));
+    }
+
+    #[test]
+    fn numbering_codex_representation_warnings() {
+        assert_eq!(
+            numbering_warnings("#let x = numbering(\"가\", 0)"),
+            vec!["NumeralSystemCannotRepresentZero(korean.syllable)"]
+        );
+        assert_eq!(
+            numbering_warnings("#let x = numbering(\"⓵\", 11)"),
+            vec!["NumeralTooLarge(11, arabic.oo)"]
+        );
+        assert_eq!(
+            numbering_warnings("#let x = numbering(\"①\", 51)"),
+            vec!["NumeralTooLarge(51, arabic.o)"]
+        );
+        let world = MockWorld::new("#let x = numbering(\"a\", 0)");
+        assert_eq!(eval_let(&world, "x"), Some(Value::Str("0".into())));
+    }
+
+    fn numbering_warnings(source: &str) -> Vec<String> {
         use comemo::Track;
-        let world = MockWorld::new("#let x = numbering(\"א\", 0)");
+        let world = MockWorld::new(source);
         let src = World::source(&world, World::main(&world)).unwrap();
 
         let routines = Routines::new();
@@ -24181,12 +24252,10 @@ mod regressions {
             &registry,
         );
 
-        let diagnostics = sink.into_diagnostics();
-        assert!(!diagnostics.is_empty());
-        assert_eq!(
-            crate::entities::source_result::described(&diagnostics[0]),
-            "HebrewCannotRepresentZero"
-        );
+        sink.into_diagnostics()
+            .iter()
+            .map(crate::entities::source_result::described)
+            .collect()
     }
 
     #[test]

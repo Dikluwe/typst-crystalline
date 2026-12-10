@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 00d5ed1e
+//! @prompt-hash 7b8a46fc
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -3967,7 +3967,7 @@ BODYTWO"#,
     let (result, warnings) = compile_query_context(&world, &world.source);
     result.expect("repeated show header must compile");
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(warnings[0].described(), "HebrewCannotRepresentZero");
+    assert_eq!(warnings[0].described(), "NumeralSystemCannotRepresentZero(hebrew)");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 
@@ -3990,7 +3990,7 @@ BODY"#,
         "{errors:?}"
     );
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert_eq!(warnings[0].described(), "HebrewCannotRepresentZero");
+    assert_eq!(warnings[0].described(), "NumeralSystemCannotRepresentZero(hebrew)");
     assert_eq!(warnings[0].span.id(), Some(world.source.id()));
 }
 
