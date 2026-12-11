@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 758b23a2
+//! @prompt-hash 849de530
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -76,6 +76,12 @@ pub(super) fn realize_children(
         with_origin(origin, ctx, engine, |ctx, engine| {
             if std::mem::replace(&mut first, false) {
                 match node {
+                    Content::Located(located)
+                        if matches!(located.body.source_body(), Content::Ref(_)) =>
+                    {
+                        return super::reference_supplements::capture(node, ctx, engine)
+                            .map(Some);
+                    }
                     Content::Located(located) => {
                         if ctx.target == crate::compiler::eval::EvalTarget::Paged
                             && super::figure::is_captionless(&located.body)

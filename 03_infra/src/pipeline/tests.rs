@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash ff4804c6
+//! @prompt-hash 6df21fcf
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6300,4 +6300,77 @@ fn citations_from_references_are_numbered_by_first_use() {
         let text: String = doc.unwrap().plain_text().split_whitespace().collect();
         assert!(text.contains("[1]x[2]22[1]D.Bbb"), "{setup}: {text}");
     }
+}
+
+fn shown_reference_text(program: String) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.clone());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{program}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn show_rules_that_return_a_reference_keep_its_text() {
+    for (rules, expected) in [
+        ("#show ref: it => it", "Section1"),
+        ("#show ref: it => [(#it)]", "(Section1)"),
+        ("#show ref: it => box(it)", "Section1"),
+        ("#show ref: it => [#it #it]", "Section1Section1"),
+        ("#show ref: set text(red)", "Section1"),
+        (
+            "#show ref: it => [(#it)]\n#show ref: it => [<#it>]\n#show ref: set text(red)",
+            "<(Section1)>",
+        ),
+        ("#show ref: it => [X]", "X"),
+    ] {
+        let text = shown_reference_text(format!(
+            "#set heading(numbering: \"1.\")\n{rules}\n= A <a>\n@a"
+        ));
+        assert_eq!(text, format!("1.A{expected}"), "{rules}");
+    }
+}
+
+#[test]
+fn show_rules_that_return_a_reference_keep_its_supplement_and_form() {
+    let text = shown_reference_text(
+        "#set page(numbering: \"1\", footer: none)\n#show ref: it => [(#it)]\n\
+         #figure([F], caption: [C]) <f>\n@f @f[Sup] #ref(<f>, form: \"page\")"
+            .into(),
+    );
+    assert_eq!(text, "FFigure1:C(Figure1)(Sup1)(page1)");
+}
+
+#[test]
+fn a_shown_reference_is_one_occurrence() {
+    for rule in ["it => [(#it)]", "it => [#it #it]", "set text(red)"] {
+        let text = shown_reference_text(format!(
+            "#set heading(numbering: \"1.\")\n#show ref: {rule}\n= A <a>\n@a @a \
+             #context [n#query(ref).len()]"
+        ));
+        assert!(text.ends_with("Section1n2") || text.ends_with(")n2"), "{rule}: {text}");
+    }
+}
+
+#[test]
+fn a_shown_reference_reports_a_missing_label_at_the_reference() {
+    let program = "#show ref: it => it\n@nada";
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let errors = doc.unwrap_err();
+    let range = source.span_byte_range(errors[0].span).unwrap();
+    assert_eq!(&program[range], "@nada", "{errors:?}");
 }

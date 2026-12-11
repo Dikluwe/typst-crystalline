@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: d8d57fe5
+Hash do Código: daadc82a
 
 
 Layer: L1
@@ -729,3 +729,11 @@ Approved on 2026-12-07 (“Aprovar e seguir”): pipeline phase change approved 
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Shown reference keeps its origin (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “Shown reference keeps its occurrence”). Base `25fb9507b`: for `#show ref: it => it` followed by `@nada`, vanilla reports the missing label at `2:0`. Once the producer of a returned reference runs, crystalline would report it at `1:17`, the `it` of the rule, because `prepared_argument` (`01_core/src/compiler/eval/rules/apply.rs:639` at base) passed the located reference without the origin that the unlocated path already preserves (`:234` at base).
+
+**What must hold.** An argument without synthesized fields passes through `reference_supplements::preserve_origin` with the styles in force; that helper changes only references, and every other element reaches the rule as before. Rule selection, guards, cached results and replacements are unchanged.
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic text, default or pipeline phase changes.

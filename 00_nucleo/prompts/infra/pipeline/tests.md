@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 01481804
+Hash do Código: 4a5e0f30
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1293,3 +1293,7 @@ Two tests cover the citation occurrence (`00_nucleo/prompts/core/compiler/intros
 One test covers show rules on the bibliography (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Shown bibliography counts once”): a set rule, the identity rule and `none`, with and without page numbering, compile with a reference and count one title, or none when the bibliography is hidden.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## Shown references keep their text (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “Shown reference keeps its occurrence”). The tests compile references to a heading and to a figure under rules that return the reference, wrap it, repeat it, combine two rules or only set a style, and compare the text with vanilla's. They also require `query(ref)` to count each reference once and a page-form reference to keep its text. One test requires the error of a missing label to point to the reference.
