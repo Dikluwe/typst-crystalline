@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl.md
-//! @prompt-hash 4353fe10
+//! @prompt-hash 902e2e6a
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -23,7 +23,7 @@ pub(super) mod plan;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
@@ -53,23 +53,87 @@ pub struct BibRenderCache {
 
 pub(super) struct PreparedBibliography {
     pub(super) cache: BibRenderCache,
-    pub(super) plan: Option<Arc<plan::BibliographyPlan>>,
+    pub(super) plan: Option<Arc<BibliographyPlans>>,
     pub(super) locators: Option<Rc<CitationLocators>>,
+}
+
+#[derive(Debug)]
+struct PreparedEntries {
+    entries: Vec<Entry>,
+    cited: usize,
+    style: IndependentStyle,
+    locales: Vec<Locale>,
+}
+
+impl PreparedEntries {
+    fn cited(&self) -> &[Entry] {
+        &self.entries[..self.cited]
+    }
+
+    fn plan(&self, entries: &[Entry]) -> Option<Arc<plan::BibliographyPlan>> {
+        let mut driver = BibliographyDriver::new();
+        for entry in entries {
+            driver.citation(CitationRequest::from_items(
+                vec![CitationItem::with_entry(entry)],
+                &self.style,
+                &self.locales,
+            ));
+        }
+        driver
+            .finish(hayagriva::BibliographyRequest::new(&self.style, None, &self.locales))
+            .bibliography
+            .filter(|bibliography| !bibliography.items.is_empty())
+            .map(|bibliography| {
+                Arc::new(plan::BibliographyPlan::from_rendered(&bibliography))
+            })
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct BibliographyPlans {
+    prepared: Option<Arc<PreparedEntries>>,
+    cited: Option<Arc<plan::BibliographyPlan>>,
+    full: OnceLock<Option<Arc<plan::BibliographyPlan>>>,
+}
+
+impl BibliographyPlans {
+    fn new(prepared: Arc<PreparedEntries>) -> Self {
+        let cited = prepared.plan(prepared.cited());
+        Self {
+            prepared: Some(prepared),
+            cited,
+            full: OnceLock::new(),
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn cited(plan: plan::BibliographyPlan) -> Self {
+        Self {
+            prepared: None,
+            cited: Some(Arc::new(plan)),
+            full: OnceLock::new(),
+        }
+    }
+
+    pub(super) fn select(&self, full: bool) -> Option<Arc<plan::BibliographyPlan>> {
+        let Some(prepared) = self.prepared.as_ref().filter(|_| full) else {
+            return self.cited.clone();
+        };
+        self.full.get_or_init(|| prepared.plan(&prepared.entries)).clone()
+    }
 }
 
 type ContentAround = HashMap<String, (Content, Content)>;
 
 pub(super) struct CitationLocators {
-    entries: Vec<Entry>,
-    style: IndependentStyle,
-    locales: Vec<Locale>,
+    prepared: Arc<PreparedEntries>,
     around: HashMap<CitationForm, OnceCell<ContentAround>>,
 }
 
 impl CitationLocators {
-    fn new(entries: Vec<Entry>, style: IndependentStyle, locales: Vec<Locale>) -> Self {
+    fn new(prepared: Arc<PreparedEntries>) -> Self {
         let around = FORMS.into_iter().map(|form| (form, OnceCell::new())).collect();
-        Self { entries, style, locales, around }
+        Self { prepared, around }
     }
 
     pub(super) fn around(
@@ -80,14 +144,15 @@ impl CitationLocators {
         self.around
             .get(&form)?
             .get_or_init(|| {
+                let entries = self.prepared.cited();
                 let rendered = render_citations(
-                    &self.entries,
-                    &self.style,
-                    &self.locales,
+                    entries,
+                    &self.prepared.style,
+                    &self.prepared.locales,
                     form,
                     true,
                 );
-                self.entries
+                entries
                     .iter()
                     .zip(&rendered.citations)
                     .filter_map(|(entry, cite)| {
@@ -207,9 +272,8 @@ pub(super) fn prepare_cache(
 /// Usado pelo layout quando `BibliographyElem.resolved_style` foi preenchido
 /// em eval time (built-in ou custom `.csl`).
 ///
-/// **P533** — `citation_order` reordena as entries antes de renderizar a
-/// bibliografia, garantindo que estilos numéricos (ex: `ieee`) listam as
-/// referências pela ordem de primeira citação no documento.
+/// **P533** — com `citation_order`, a bibliografia lista as entries citadas,
+/// pela ordem de primeira citação no documento; sem ele, lista todas.
 pub fn build_cache_with_style(
     entries: &[BibEntry],
     independent: &IndependentStyle,
@@ -226,25 +290,32 @@ pub(super) fn prepare_cache_with_style(
     locale: Option<&str>,
     citation_order: Option<&[String]>,
 ) -> SourceResult<PreparedBibliography> {
-    let locales = build_locales(locale);
-
-    // **P547** — só reordenar por citation_order em estilos numéricos (ex: IEEE).
-    // Estilos autor-data (APA, Chicago, MLA) ordenam alfabeticamente pelo CSL.
-    let numeric = is_numeric_style(independent);
-    let mut ordered_entries: Vec<BibEntry> = entries.to_vec();
-    if numeric {
-        if let Some(order) = citation_order {
-            ordered_entries.sort_by_key(|e| {
-                order.iter().position(|k| k == &e.key).unwrap_or(usize::MAX)
-            });
-        }
+    let mut first: HashMap<&str, &BibEntry> = HashMap::new();
+    for entry in entries {
+        first.entry(entry.key.as_str()).or_insert(entry);
     }
-
-    let hay_entries: Vec<Entry> = ordered_entries
-        .iter()
-        .map(bib_entry_to_hayagriva)
-        .collect::<Result<Vec<_>, _>>()?;
-    if hay_entries.is_empty() {
+    let (ordered, cited) = match citation_order {
+        Some(order) => {
+            let mut ordered: Vec<&BibEntry> =
+                order.iter().filter_map(|key| first.remove(key.as_str())).collect();
+            let cited = ordered.len();
+            ordered.extend(
+                entries.iter().filter_map(|entry| first.remove(entry.key.as_str())),
+            );
+            (ordered, cited)
+        }
+        None => (entries.iter().collect(), entries.len()),
+    };
+    let prepared = Arc::new(PreparedEntries {
+        entries: ordered
+            .into_iter()
+            .map(bib_entry_to_hayagriva)
+            .collect::<Result<Vec<_>, _>>()?,
+        cited,
+        style: independent.clone(),
+        locales: build_locales(locale),
+    });
+    if prepared.entries.is_empty() {
         return Ok(PreparedBibliography {
             cache: BibRenderCache { citations: HashMap::new(), bibliography: None },
             plan: None,
@@ -253,47 +324,32 @@ pub(super) fn prepare_cache_with_style(
     }
 
     let mut citations: HashMap<CitationForm, HashMap<String, Content>> = HashMap::new();
-
     for form in FORMS {
-        let rendered = render_citations(&hay_entries, independent, &locales, form, false);
-        let mut map = HashMap::new();
-        for (i, entry) in hay_entries.iter().enumerate() {
-            if let Some(cite) = rendered.citations.get(i) {
-                map.insert(
-                    entry.key().to_string(),
-                    elem_children_to_content(&cite.citation),
-                );
-            }
-        }
+        let rendered = render_citations(
+            prepared.cited(),
+            &prepared.style,
+            &prepared.locales,
+            form,
+            false,
+        );
+        let map = prepared
+            .cited()
+            .iter()
+            .zip(&rendered.citations)
+            .map(|(entry, cite)| {
+                (entry.key().to_string(), elem_children_to_content(&cite.citation))
+            })
+            .collect();
         citations.insert(form, map);
     }
 
-    // Bibliografia: usa um driver novo com purpose None para obter o layout
-    // de referências completo.
-    let mut driver = BibliographyDriver::new();
-    for entry in &hay_entries {
-        driver.citation(CitationRequest::from_items(
-            vec![CitationItem::with_entry(entry)],
-            independent,
-            &locales,
-        ));
-    }
-    let rendered =
-        driver.finish(hayagriva::BibliographyRequest::new(independent, None, &locales));
-    let plan = rendered
-        .bibliography
-        .as_ref()
-        .map(|bib| Arc::new(plan::BibliographyPlan::from_rendered(bib)));
-    let bibliography = plan.as_ref().map(|plan| plan.legacy_content());
+    let plans = BibliographyPlans::new(prepared.clone());
+    let bibliography = plans.cited.as_ref().map(|plan| plan.legacy_content());
 
     Ok(PreparedBibliography {
         cache: BibRenderCache { citations, bibliography },
-        plan,
-        locators: Some(Rc::new(CitationLocators::new(
-            hay_entries,
-            independent.clone(),
-            locales,
-        ))),
+        plan: Some(Arc::new(plans)),
+        locators: Some(Rc::new(CitationLocators::new(prepared))),
     })
 }
 
@@ -313,18 +369,6 @@ pub fn resolve_style_name(name: &str) -> Option<IndependentStyle> {
 /// de layout e para tests unitários sem I/O.
 pub fn parse_csl_style(content: &str) -> Result<IndependentStyle, String> {
     IndependentStyle::from_xml(content).map_err(|e| e.to_string())
-}
-
-/// Devolve `true` se o style CSL declarar formato de citação numérico.
-fn is_numeric_style(independent: &IndependentStyle) -> bool {
-    independent.info.category.iter().any(|cat| {
-        matches!(
-            cat,
-            citationberg::StyleCategory::CitationFormat {
-                format: citationberg::CitationFormat::Numeric,
-            }
-        )
-    })
 }
 
 /// Constrói o slice de locales a passar ao hayagriva.
@@ -584,6 +628,56 @@ mod tests {
             another_pos < crystal_pos,
             "bibliografia deve listar k2 (Another Book) antes de k1 (Crystal Paper): {bib}"
         );
+    }
+
+    fn listed(prepared: &PreparedBibliography, full: bool) -> Vec<String> {
+        use plan::BibliographyPlan::{Columns, Hanging, Plain};
+        let Some(plan) = prepared.plan.as_ref().and_then(|plans| plans.select(full))
+        else {
+            return vec![];
+        };
+        let (Columns(entries) | Hanging(entries) | Plain(entries)) = plan.as_ref();
+        entries.iter().map(|entry| entry.body.plain_text()).collect()
+    }
+
+    #[test]
+    fn a_citation_order_lists_the_cited_entries_and_full_adds_the_rest() {
+        let order = |keys: &[&str]| -> Vec<String> {
+            keys.iter().map(|key| key.to_string()).collect()
+        };
+        for style in ["ieee", "apa"] {
+            let prepare = |keys: &[&str]| {
+                prepare_cache(&sample_entries(), Some(style), None, Some(&order(keys)))
+                    .unwrap()
+            };
+            let none = prepare(&[]);
+            assert!(listed(&none, false).is_empty(), "{style}");
+            assert_eq!(listed(&none, true).len(), 2, "{style}");
+            assert!(none.cache.bibliography.is_none(), "{style}");
+            let one = prepare(&["missing", "k2"]);
+            let cited = listed(&one, false);
+            assert_eq!(cited.len(), 1, "{style}: {cited:?}");
+            assert!(cited[0].contains("Another"), "{style}: {cited:?}");
+            assert_eq!(listed(&one, true).len(), 2, "{style}");
+            assert_eq!(one.cache.citations[&CitationForm::Normal].len(), 1, "{style}");
+        }
+        let one =
+            prepare_cache(&sample_entries(), Some("ieee"), None, Some(&order(&["k2"])))
+                .unwrap();
+        assert!(listed(&one, true)[0].contains("Another"));
+    }
+
+    #[test]
+    fn a_repeated_key_is_listed_once_by_its_first_entry() {
+        let mut entries = sample_entries();
+        entries.push(BibEntry::new("k1", "Other, Ann", "Later Copy", 2020));
+        let prepared =
+            prepare_cache(&entries, Some("ieee"), None, Some(&["k1".to_string()]))
+                .unwrap();
+        let cited = listed(&prepared, false);
+        assert_eq!(cited.len(), 1, "{cited:?}");
+        assert!(cited[0].contains("Crystal Paper"), "{cited:?}");
+        assert_eq!(listed(&prepared, true).len(), 2);
     }
 
     #[test]

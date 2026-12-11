@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash fd6ce4aa
+//! @prompt-hash d07644a1
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -638,7 +638,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// **P418** — cache pré-renderizado CSL para citações/bibliografia.
     /// Populado em `layout_with_introspector` antes do layout principal.
     pub(super) bib_render_cache: Option<crate::compiler::layout::bib_csl::BibRenderCache>,
-    bib_layout: Option<Arc<bib_csl::plan::BibliographyPlan>>,
+    bib_layout: Option<Arc<bib_csl::BibliographyPlans>>,
     citation_locators: Option<std::rc::Rc<bib_csl::CitationLocators>>,
     pending_bib_prefix: Option<bibliography::PendingPrefix>,
     paragraph_indent: paragraph_indent::State,

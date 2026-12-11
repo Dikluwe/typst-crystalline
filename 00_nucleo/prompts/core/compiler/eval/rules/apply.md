@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: d8d57fe5
+Hash do Código: 51081921
 
 
 Layer: L1
@@ -729,3 +729,9 @@ Approved on 2026-12-07 (“Aprovar e seguir”): pipeline phase change approved 
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The default title carries its own `heading.numbering` false (`00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md`, same section). When the show-set rules matched to a bibliography declare `heading.numbering` and the visual is still that bibliography, the visual gives up the title's own value, so the declaration of the show-set reaches the title. This reproduces the precedence of vanilla's built-in show-set: above `set heading`, below a show-set rule of the document. Both realization paths, ordinary and located, apply it.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

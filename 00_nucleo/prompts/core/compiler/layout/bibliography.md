@@ -1,5 +1,5 @@
 # L0 — bibliography
-Hash do Código: adfcbfb9
+Hash do Código: 9bfee731
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -79,3 +79,28 @@ In a planned pass, descend by BibliographyTitle for the actual supplied title on
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/mod.md` (same section). Every entry block, prefix and cached or fallback body is laid out through `layout_unindexed`, in the Columns, Hanging, Plain and legacy paths: generated entries take no location step and record no position, so locations after the bibliography match the introspection walk. The title is a source child and stays outside that operation. Geometry, order, text and the pending prefix and escape handling are unchanged.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+**Measurement.** Vanilla documents `full` as “whether to include all works from the given bibliography files, even those that weren't cited in the document”, default false (`lab/typst-original/crates/typst-library/src/model/bibliography.rs:161–169`). `render` gives the CSL driver the citation groups in document order and, only for `full`, one hidden item per entry in file order (`:1070–1112`). The built-in show-set of the element sets `heading.numbering` to none (`:361–368`), and `title` documents that a show-set rule can force a number (`:149–156`). Fifty probes compared the text of the PDF (`pdftotext -layout`) on 2026-12-11, base debug binary SHA-256 `4183c85064a193878db40df4cd3ff61c5d539f41c943274430728447f4682feb` built from commit `25fb9507b` merged with `21d397332` (the same tree as `cc3b1c813`, apart from one test line), against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). File order Zeta, Alpha, Mid:
+
+| Source | Vanilla list | Base list |
+|---|---|---|
+| no citation, `full` absent or `full: false` | empty, title kept | every entry |
+| no citation, `full: true` | Zeta, Alpha, Mid | equal |
+| `@mid` | Mid | Mid, Zeta, Alpha |
+| `@mid`, `full: true` | Mid, Zeta, Alpha | equal |
+| `#set bibliography(full: true)`, `@mid` | Mid, Zeta, Alpha | equal, because every entry was always listed |
+| the same with `full: false` in the call | Mid | every entry |
+| `apa` or `mla`, `@zeta` | Zeta | every entry |
+| `@mid` only in a footnote, page header, caption, `hide` or `context` | Mid | Mid, Zeta, Alpha |
+
+With `#set heading(numbering: "1.")` the title is “Bibliography”, takes no counter step and has no number in `outline()`; base printed “2. Bibliography” and numbered the next heading 3. `#show bibliography: set heading(numbering: "I.")` gives “II. Bibliography” in both.
+
+**Classification.** Which entries are listed, their order and the number of the title are language. One shared CSL preparation is mechanics. This closes the divergence recorded on 2026-12-08 in `00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md`.
+
+**What must hold.** The occurrence lists every entry when `full` is true: the element's own value if given, otherwise the `bibliography.full` style in force at the occurrence (from `set` and show-set), otherwise false. The private plan is selected with that value from `BibliographyPlans` (`00_nucleo/prompts/core/compiler/layout/bib_csl.md`, same section). The legacy fallback applies the same rule: entries in order of first citation, followed by the uncited ones only when the occurrence is full. A list without entries emits no body; the title remains, and even without a title the occurrence closes the preceding paragraph, as in vanilla, where `x`, `#bibliography(.., title: none)` and `y` on consecutive lines give two paragraphs. This replaces the condition “before a title or nonempty body” of the contract above. Supplied programmatic cache Content is used as given.
+
+**Limits.** Several bibliographies still share one preparation: each lists the citations of the whole document, and a full one lists the entries of every file. Vanilla assigns each citation to one bibliography (`:1010–1050`). The default title is not translated with `text.lang`, and `set bibliography(title: ..)` has no effect.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 035348d5
+Hash do Código: e74e0b93
 
 
 
@@ -915,3 +915,9 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The package `invalid_values_package` asserts through evaluation the refused and accepted values of `symbol`, dictionary keys, regex selectors, `cite`, `ref`, `datetime.today` and `at` outside of a context, with the messages measured in the owners of each check on the same date. The earlier citation tests of this owner write the key as a label, and `p1149_counter_static_at_e_display_preservam_label_literal` reads `counter.at` inside a context.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The two P420 tests that read the list of a bibliography without citations pass `full: true` (`00_nucleo/prompts/core/compiler/layout/bibliography.md`, same section, with the measurement).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

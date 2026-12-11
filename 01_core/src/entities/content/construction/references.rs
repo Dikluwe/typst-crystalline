@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction/references.md
-//! @prompt-hash ceec4574
+//! @prompt-hash 53f4d7fb
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -114,6 +114,7 @@ impl Content {
             entries,
             path: None,
             title,
+            full: Some(true),
             style: None,
             locale: None,
         }))
@@ -130,6 +131,7 @@ impl Content {
             entries,
             path: None,
             title,
+            full: Some(true),
             style,
             locale,
         }))
@@ -146,6 +148,7 @@ impl Content {
             entries: Vec::new(),
             path: Some(path.into()),
             title,
+            full: Some(true),
             style,
             locale,
         }))

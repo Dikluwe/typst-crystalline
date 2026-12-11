@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/convergence.md
-//! @prompt-hash cb944057
+//! @prompt-hash e0835bd1
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -490,6 +490,7 @@ mod a2_csl_tests {
             entries: vec![],
             path: Some("test.bib".into()),
             title: None,
+            full: None,
             style: style.map(Into::into),
             locale: Some("pt-PT".into()),
         }))

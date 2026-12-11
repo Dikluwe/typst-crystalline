@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 01fe4061
+Hash do Código: 499907bf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1023,3 +1023,9 @@ The Layouter also stores `citation_locators: Option<Rc<bib_csl::CitationLocators
 **Limit.** Vanilla introspects after layout, so `query(emph)` there also counts the elements inside rendered citations and bibliographies. Tekt does not count them, before or after this correction.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The behavior and the measurement are in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The Layouter stores `Option<Arc<bib_csl::BibliographyPlans>>` in `bib_layout` instead of a single plan; initialization, installation and absence are unchanged.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

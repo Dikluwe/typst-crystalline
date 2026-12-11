@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 9ee47247
+//! @prompt-hash 4be79dd4
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -382,6 +382,7 @@ pub(super) fn materialize_time(
                 entries: e.entries.clone(),
                 path: e.path.clone(),
                 title: e.title.as_ref().map(|t| materialize_time(t, intr, location)),
+                full: e.full,
                 style: e.style.clone(),
                 locale: e.locale.clone(),
             },

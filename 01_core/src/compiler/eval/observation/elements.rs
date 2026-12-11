@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash 3e544493
+//! @prompt-hash a159ef95
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -409,11 +409,19 @@ impl ObservationEq for crate::entities::elements::raw::RawElem {
 }
 impl ObservationEq for crate::entities::elements::bibliography::BibliographyElem {
     fn observation_relation(&self, other: &Self) -> ObservationRelation {
-        let Self { entries: _, path: _, title: _, style: _, locale: _ } = self;
+        let Self {
+            entries: _,
+            path: _,
+            title: _,
+            full: _,
+            style: _,
+            locale: _,
+        } = self;
         ObservationRelation::Same
             .and(self.entries.observation_relation(&other.entries))
             .and(self.path.observation_relation(&other.path))
             .and(self.title.observation_relation(&other.title))
+            .and(self.full.observation_relation(&other.full))
             .and(self.style.observation_relation(&other.style))
             .and(self.locale.observation_relation(&other.locale))
     }

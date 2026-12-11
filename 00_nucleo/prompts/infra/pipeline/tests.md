@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 01481804
+Hash do Código: 07c68375
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1293,3 +1293,9 @@ Two tests cover the citation occurrence (`00_nucleo/prompts/core/compiler/intros
 One test covers show rules on the bibliography (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Shown bibliography counts once”): a set rule, the identity rule and `none`, with and without page numbering, compile with a reference and count one title, or none when the bibliography is hidden.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The tests compile a bibliography of three entries and compare the text with vanilla's: absent, false and true `full`, with and without citations, from the call, from a set rule and from a show-set rule, in `ieee`, `apa` and `mla`, and an entry cited only through `cite`, inside a footnote or from a page header. Others require the default title to have no number, the next heading and the outline to skip it, a show-set rule to number it, and a heading show rule to read `none` as its numbering.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
