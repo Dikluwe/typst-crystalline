@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/reference_supplements.md
-//! @prompt-hash f0679b53
+//! @prompt-hash 82b40ef7
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -327,7 +327,26 @@ fn produce(
     let label = Label(reference.name.to_string());
     observe_target_eligibility(ctx, &label, span)?;
     if ctx.introspector.bib_entry_for_key(reference.name.as_str()).is_some() {
-        return Ok(passthrough(reference));
+        // The citation is a new element: the rules captured with the reference
+        // realize it next, as they do for a written `cite`. Contexts of the
+        // supplement are inserted here, so they take identifiers of their own.
+        let supplement = reference
+            .supplement
+            .as_ref()
+            .map(|supplement| {
+                supplement.map_content_pre(&mut |node| {
+                    let Content::ContextBlock(block) = node else { return Ok(None) };
+                    Ok(Some(Content::ContextBlock(
+                        context_occurrences::instantiate_context(block, ctx),
+                    )))
+                })
+            })
+            .transpose()?;
+        let citation = Content::cite(reference.name.as_str(), supplement, None);
+        return Ok(Value::Content(Content::Realized(Arc::new(RealizedContent {
+            original,
+            visual: citation.with_source_span(span),
+        }))));
     }
     let mut query =
         Args::positional(vec![Value::Selector(Selector::Label(label.clone()))]);

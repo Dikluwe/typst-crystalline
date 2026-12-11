@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 68926e98
+//! @prompt-hash 52c8078f
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1533,6 +1533,10 @@ fn walk_node(
                     || (matches!(e.body.source_body(), Content::Bibliography(_))
                         && intr.element_at(e.location).is_some_and(|original| {
                             matches!(original.source_body(), Content::Bibliography(_))
+                        }))
+                    || (matches!(e.body.source_body(), Content::Cite(_))
+                        && intr.element_at(e.location).is_some_and(|original| {
+                            matches!(original.source_body(), Content::Cite(_))
                         })))
             {
                 walk_at(
@@ -1557,7 +1561,8 @@ fn walk_node(
                     Content::Table(_)
                     | Content::Block(_)
                     | Content::Equation(_)
-                    | Content::Bibliography(_) => true,
+                    | Content::Bibliography(_)
+                    | Content::Cite(_) => true,
                     Content::Located(c) => root_only_original(&c.body),
                     Content::ShowRecipe(c) => root_only_original(&c.body),
                     Content::Source(_)
@@ -1657,7 +1662,6 @@ fn walk_node(
                     | Content::Stack(_)
                     | Content::Boxed(_)
                     | Content::TableCell(_)
-                    | Content::Cite(_)
                     | Content::Footnote(_)
                     | Content::FootnoteEntry(_)
                     | Content::TableHeader(_)
@@ -2208,6 +2212,7 @@ fn walk_node(
                 | Content::Block(_)
                 | Content::Equation(_)
                 | Content::Bibliography(_)
+                | Content::Cite(_)
         )
     {
         if let Some(loc) = emitted_loc {

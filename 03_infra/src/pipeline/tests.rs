@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 6df21fcf
+//! @prompt-hash 8a64d154
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6373,4 +6373,44 @@ fn a_shown_reference_reports_a_missing_label_at_the_reference() {
     let errors = doc.unwrap_err();
     let range = source.span_byte_range(errors[0].span).unwrap();
     assert_eq!(&program[range], "@nada", "{errors:?}");
+}
+
+#[test]
+fn show_cite_rules_reach_the_citation_of_a_reference() {
+    let wrap = "#show cite: it => [(#it)]\n";
+    for setup in ["", "#set page(numbering: \"1\")\n"] {
+        for (body, expected) in [
+            (format!("{wrap}@knuth"), "([1])11"),
+            (format!("{wrap}@knuth[p. 3]"), "([1,p.3])11"),
+            (format!("#show ref: it => [\\<#it\\>]\n{wrap}@knuth"), "<([1])>11"),
+            (format!("#show ref: it => it\n{wrap}@knuth, @knuth"), "([1]),([1])22"),
+            ("#show cite: it => [!]\n@knuth".into(), "!11"),
+            ("@knuth[p. #context 3]".into(), "[1,p.3]11"),
+        ] {
+            let body = format!(
+                "{setup}{body}#context query(cite).len()#context query(ref).len()"
+            );
+            let text = text_with_bibliography(&body, "");
+            assert!(text.starts_with(expected), "{body}: {text}");
+        }
+    }
+}
+
+#[test]
+fn show_cite_rules_keep_contexts_and_references_in_the_supplement() {
+    for setup in ["", "#set page(numbering: \"1\")\n"] {
+        for (body, expected) in [
+            ("#show cite: it => [(#it)]\n@knuth[p. #context 3]", "([1,p.3])1"),
+            ("#show cite: it => [(#it)]\n@knuth[p. @knuth]", "([1,p.([1])])2"),
+            (
+                "#show cite: it => it\n#cite(<knuth>, supplement: [p. @knuth])",
+                "[1,p.[1]]2",
+            ),
+            ("#show cite: set text(red)\n@knuth[p. #context 3]", "[1,p.3]1"),
+        ] {
+            let body = format!("{setup}{body}#context query(cite).len()");
+            let text = text_with_bibliography(&body, "");
+            assert!(text.starts_with(expected), "{body}: {text}");
+        }
+    }
 }
