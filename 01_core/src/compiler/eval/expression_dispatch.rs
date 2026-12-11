@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash 83a94632
+//! @prompt-hash 66447751
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -92,6 +92,16 @@ fn warn_discarded_output(output: &Value, ctx: &EvalContext, engine: &mut Engine<
             engine.sink.warn_diagnostic(warning);
         }
     }
+}
+
+fn dict_key(key: &Value, span: Span) -> SourceResult<EcoString> {
+    if let Value::Symbol(symbol) = key {
+        return Ok(symbol.value.clone());
+    }
+    let Value::Str(text) = key else {
+        return Err(crate::compiler::stdlib::found_diags(span, &["string"], key));
+    };
+    Ok(text.clone())
 }
 
 pub(crate) fn eval_expr(
@@ -723,13 +733,13 @@ fn eval_expr_inner(
         }
 
         // **P466** — dict literal `(a: 1, b: 2)` e `("a": 1)`.
-        // Dicts com chaves keyed não-string (ex.: regex) são deixados como
-        // `Value::None` para que callers especializados (ex.: `#set text(font:)`)
-        // possam inspeccionar o AST directamente.
+        // Um dict com chave regex é deixado como `Value::None` para que
+        // `#set text(font:)` possa inspeccionar o AST directamente.
         // **P718** — `..spread` mirror de `ast::Dict::eval` (vanilla
         // `code.rs:273-306`): `none` ignorado, `dict` estende, outro erra.
         Expr::Dict(dict) => {
             let mut map = indexmap::IndexMap::default();
+            let mut invalid_keys = Vec::new();
             for item in dict.items() {
                 match item {
                     crate::entities::ast::expr::DictItem::Named(named) => {
@@ -743,10 +753,16 @@ fn eval_expr_inner(
                             crate::entities::ast::expr::Expr::Str(node) => {
                                 EcoString::from(node.get()?)
                             }
-                            other => match eval_expr(other, scopes, ctx, engine)? {
-                                Value::Str(key) => key,
-                                _ => return Ok(Value::None),
-                            },
+                            other => {
+                                let key = eval_expr(other, scopes, ctx, engine)?;
+                                if matches!(key, Value::Regex(_)) {
+                                    return Ok(Value::None);
+                                }
+                                dict_key(&key, other.span()).unwrap_or_else(|errors| {
+                                    invalid_keys.extend(errors);
+                                    EcoString::new()
+                                })
+                            }
                         };
                         let value = eval_expr(keyed.expr(), scopes, ctx, engine)?;
                         map.insert(key, value);
@@ -766,6 +782,9 @@ fn eval_expr_inner(
                         }
                     }
                 }
+            }
+            if !invalid_keys.is_empty() {
+                return Err(invalid_keys);
             }
             Ok(Value::Dict(map))
         }

@@ -1,5 +1,5 @@
 # L0 — parse/patterns
-Hash do Código: 0b8fa132
+Hash do Código: b5a54375
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/parse/core.toml sha256:b6a95a7684745e45903417a81eabc019a17eb3b8fab9fe246e8840978d5d42c8
@@ -24,3 +24,11 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 ## Diagnostic catalog migration (ADR-0133)
 
 The parser's errors, hints and warnings are keyed messages instead of hardcoded text: `expected`/`expected_at` build `ExpectedThing` with the expected thing as a type-name argument, `hint`, `warn_at` and `wrap_error` take a `Message`, and the duplicate, sink, delimiter and depth errors have their own keys. Their English text is the pinned vanilla text (`crates/typst-syntax/src/parser.rs`), kept in the L2 catalog. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. `(a: 1, "a": 2)` was accepted, and `("a": 1, "a": 2)` named the key with its quotes: the keys were compared as source text. The pinned vanilla compares their values (`lab/typst-original/crates/typst-syntax/src/parser.rs:1149-1156`).
+
+**Decided behavior.** The key of a string in a dictionary or array group is its value, with escapes resolved, for the comparison and for the name in `DuplicateKey`. A string with an invalid escape is left to evaluation.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

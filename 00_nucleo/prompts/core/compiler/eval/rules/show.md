@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/show — Show rule evaluation
-Hash do Código: 0131b5c9
+Hash do Código: be502ccc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -425,3 +425,9 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** A symbol selector is the text selector of its current text; a symbol transformation is its symbol content.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** A regex as the selector of a show rule goes through `check_regex_selector` (`compiler/stdlib/foundations/selector.md`, same date, with the measurement) at the span of the selector. The base accepted `regex("")` and `regex("a*")`.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/selector.md
-//! @prompt-hash e9703da1
+//! @prompt-hash 9bdac11e
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -43,15 +43,12 @@ pub fn native_selector(
             Ok(Value::Selector(Selector::NativeElement(f.clone())))
         }
         [Value::Selector(selector)] => Ok(Value::Selector(selector.clone())),
-        [Value::Regex(regex)] if regex.pattern().is_empty() => {
-            Err(plain(Span::detached(), MessageKey::RegexSelectorEmpty))
+        [Value::Regex(regex)] => {
+            check_regex_selector(regex, value_span)?;
+            Ok(Value::Selector(Selector::Regex(regex.clone())))
         }
-        [Value::Regex(regex)] if regex.is_match("") => {
-            Err(plain(Span::detached(), MessageKey::RegexMatchesEmpty))
-        }
-        [Value::Regex(regex)] => Ok(Value::Selector(Selector::Regex(regex.clone()))),
         [Value::Str(text)] if text.is_empty() => {
-            Err(plain(Span::detached(), MessageKey::TextSelectorEmpty))
+            Err(plain(value_span, MessageKey::TextSelectorEmpty))
         }
         [Value::Str(s)]
             if matches!(
@@ -79,6 +76,20 @@ pub fn native_selector(
         )),
         _ => Err(arity_error(args.items.len(), &["target"])),
     }
+}
+
+/// Refuses a regex that cannot select any text.
+pub(in crate::compiler) fn check_regex_selector(
+    regex: &crate::entities::regex::Regex,
+    span: Span,
+) -> SourceResult<()> {
+    if regex.pattern().is_empty() {
+        return Err(plain(span, MessageKey::RegexSelectorEmpty));
+    }
+    if regex.is_match("") {
+        return Err(plain(span, MessageKey::RegexMatchesEmpty));
+    }
+    Ok(())
 }
 
 /// A keyed error without arguments at `span`.

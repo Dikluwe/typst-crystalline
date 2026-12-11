@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/foundations/mod
-Hash do Código: d24c39f4
+Hash do Código: 3cb9d9b8
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/mod.rs`
@@ -19,3 +19,9 @@ Do not reintroduce a global len function, add constructor logic, calendar/format
 ## Acceptance
 
 Preserve the specified language semantics, syntax, morphology, diagnostics, spans, defaults and public identities. Do not change signatures, compatibility, feature defaults or phase ownership through this documentary revision. Shared pinned claims remain authoritative; this prompt owns only its exclusive consumer. Architectural decisions follow ADR-0107, ADR-0108, ADR-0109, ADR-0127, ADR-0129 and ADR-0130.
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** The module re-exports `check_regex_selector` (`compiler/stdlib/foundations/selector.md`, same date).
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

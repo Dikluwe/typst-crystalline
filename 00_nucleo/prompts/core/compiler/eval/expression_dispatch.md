@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: 47fbba2a
+Hash do Código: 45ba2ce3
 
 
 
@@ -726,3 +726,11 @@ Measurement: `model/par.typ:par-show-styles` compiles under the pinned vanilla (
 What must hold: a code-block set tail whose styles carry only declared values counts as styled. `styled_set_tail` is set, and the tail content is wrapped by `style_code_tail` with the flow-scope marker, exactly as for a tail with typed styles. A tail with neither styles nor declarations is unchanged. `StyleDelta::is_empty` keeps its contract; this owner tests the declarations explicitly. This refines the sentence "False/empty set adds no Styled" in "Lexical CodeBlock set tails": a set is empty only when it carries neither styles nor declared values. No other sentence of this prompt is replaced.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. A dictionary with a key that is not a string evaluated to `none` without an error, and its remaining entries were not evaluated. The pinned vanilla evaluates every entry and returns one error per invalid key (`lab/typst-original/crates/typst-eval/src/code.rs:283-319`).
+
+**Decided behavior.** A key is a string or a symbol. Any other value adds `ExpectedFound(string, type)` at the key; the remaining entries are still evaluated, their errors come first, and the collected errors are returned at the end. One exception remains: a key that evaluates to a regex still gives `none` for the whole dictionary, because `#set text(font: (regex(..): ..))`, which only crystalline has, reads those keys from the syntax.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

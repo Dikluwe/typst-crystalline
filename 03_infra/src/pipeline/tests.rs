@@ -6256,11 +6256,7 @@ fn show_rules_on_a_bibliography_keep_its_references_and_one_title() {
 fn citation_supplements_take_the_locator_position_of_the_style() {
     for (body, style, expected) in [
         ("@knuth[p. _3_]", "ieee", "[1,p.3]"),
-        (
-            "#cite(\"knuth\", form: \"prose\", supplement: [p. 3])",
-            "apa",
-            "Knuth(1968,p.3)",
-        ),
+        ("#cite(<knuth>, form: \"prose\", supplement: [p. 3])", "apa", "Knuth(1968,p.3)"),
         ("@knuth[p. 3]", "chicago-author-date", "(Knuth1968,p.3)"),
         ("@knuth[p. 3]", "mla", "(Knuth,p.3)"),
     ] {

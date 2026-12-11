@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/bibliography
-Hash do Código: e82d2b0b
+Hash do Código: d5282b98
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/bibliography.rs`
@@ -26,3 +26,9 @@ Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed 
 Tests cover `full` (accepted boolean, `ExpectedFound(boolean, integer)` otherwise), an unknown named argument still rejected, and entries plus a CSL style given as bytes. The former expectation that `full` is rejected is replaced (vanilla `bibliography.rs:169` declares it).
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** The `cite` tests of this owner pass the key as a label, and a string key, empty or not, is refused (`compiler/stdlib/structural/bibliography.md`, same date, with the measurement).
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash f6f561b6
+//! @prompt-hash fb84a538
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -92,6 +92,7 @@ pub use crate::compiler::stdlib::figure_image::{
     native_figure, native_figure_caption, native_image,
 };
 pub(crate) use crate::compiler::stdlib::format::make_format_module;
+pub(in crate::compiler) use crate::compiler::stdlib::foundations::check_regex_selector;
 pub(crate) use crate::compiler::stdlib::foundations::float::dispatch_float_method_spanned;
 pub(crate) use crate::compiler::stdlib::foundations::selector::element_kind_of_native_func;
 pub use crate::compiler::stdlib::foundations::{
@@ -331,6 +332,26 @@ pub(in crate::compiler) fn found_length_diags(
         ),
         _ => diagnostic,
     }]
+}
+
+/// `expected label, found {type}`; a string gets a hint on how to write a label.
+pub(in crate::compiler) fn expected_label_diags(
+    span: Span,
+    found: &Value,
+) -> Vec<SourceDiagnostic> {
+    let diagnostic = found_diag(span, &["label"], found);
+    let Value::Str(text) = found else { return vec![diagnostic] };
+    let repr = MessageArg::Repr(crate::compiler::eval::repr::repr_value(found));
+    vec![diagnostic.with_hint(
+        if crate::compiler::lexer::is_valid_label_literal_id(text) {
+            Message::new(
+                MessageKey::TryLabelLiteral,
+                vec![MessageArg::Name(text.to_string()), repr],
+            )
+        } else {
+            Message::new(MessageKey::TryLabelFunction, vec![repr])
+        },
+    )]
 }
 
 /// `expected {accepted}, found {found}` where `found` is the offending value as written.

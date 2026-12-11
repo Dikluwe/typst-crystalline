@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: 7b40e77f
+Hash do Código: 035348d5
 
 
 
@@ -909,3 +909,9 @@ Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The package `option_contents_package` asserts, through evaluation, the accepted and refused contents of `numbering`, `first-line-indent`, `justification-limits`, caption `position`, raw `align` and vector `delim` in the set rule and in the constructor, with the messages measured in `compiler/eval/rules/set/schema.md` of the same date.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** The package `invalid_values_package` asserts through evaluation the refused and accepted values of `symbol`, dictionary keys, regex selectors, `cite`, `ref`, `datetime.today` and `at` outside of a context, with the messages measured in the owners of each check on the same date. The earlier citation tests of this owner write the key as a label, and `p1149_counter_static_at_e_display_preservam_label_literal` reads `counter.at` inside a context.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

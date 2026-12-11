@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/state.md
-//! @prompt-hash fcc1bb57
+//! @prompt-hash b06a7b03
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -104,12 +104,15 @@ fn state_at_dispatch(
 
     match first {
         Arg::Pos(Expr::Label(node)) => {
+            super::counter::need_context(ctx, span)?;
             let label = crate::entities::label::Label(node.get().to_string());
             let loc = resolve_label(&label, ctx)?;
             state_at_location(state, loc, ctx, engine, span)
         }
         Arg::Pos(expr) => {
             let value = eval_expr(expr, scopes, ctx, engine)?;
+            super::counter::check_at_selector(&value, expr.span())?;
+            super::counter::need_context(ctx, span)?;
             match value {
                 Value::Location(loc) => state_at_location(state, loc, ctx, engine, span),
                 Value::Label(label) => {
@@ -121,14 +124,7 @@ fn state_at_dispatch(
                     let loc = resolve_label(&label, ctx)?;
                     state_at_location(state, loc, ctx, engine, span)
                 }
-                Value::Str(_) => {
-                    Err(key_diags(span, MessageKey::TextNotLocatable, vec![]))
-                }
-                other => Err(found_diags(
-                    span,
-                    &["label", "function", "location", "selector"],
-                    &other,
-                )),
+                other => Err(super::counter::at_selector_diags(&other, expr.span())),
             }
         }
         Arg::Named(named) => {

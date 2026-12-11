@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 45b5c668
+//! @prompt-hash bb74a86b
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -285,6 +285,13 @@ message_keys! {
     PanickedWith,
     LabelNameEmpty,
     TryLabelFunction,
+    InvalidSymbolModifier,
+    DuplicateVariantModifier,
+    ModifiersUnordered,
+    DuplicateDefaultVariant,
+    DuplicateVariant,
+    VariantsOrderIrrelevant,
+    TryLabelLiteral,
     NumeralSystemCannotRepresentZero,
     NumeralTooLarge,
     WillBecomeHardError,
