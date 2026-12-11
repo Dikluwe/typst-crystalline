@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 365d0f54
+Hash do Código: b9c64ce9
 
 
 
@@ -911,3 +911,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 RED→GREEN: `paragraph_occurrence_tests::flow_text_forms_located_paragraphs`, `paragraph_occurrence_tests::fragments_form_paragraphs_only_with_breaks`, `paragraph_occurrence_tests::wide_list_items_hold_paragraphs`.
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Location reservation visits the active visual of a `TableCell`, `TableCellElem::visual()`, the one the walk indexes; this replaces “standalone/resolved visual when present” above.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

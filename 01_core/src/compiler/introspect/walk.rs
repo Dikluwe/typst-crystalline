@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash b9a607ac
+//! @prompt-hash 0358f0cc
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -295,13 +295,7 @@ pub(crate) fn reserve_locations(content: &Content, locator: &mut Locator) {
             return;
         }
         Content::TableCell(e) => {
-            let visual = e
-                .standalone
-                .as_ref()
-                .map(|r| &r.visual)
-                .or_else(|| e.resolved.as_ref().map(|r| &r.visual))
-                .unwrap_or(&e.body);
-            return reserve_locations(visual, locator);
+            return reserve_locations(e.visual(), locator);
         }
         Content::Empty
         | Content::Text(_)

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/outline.md
-//! @prompt-hash 56d55d9a
+//! @prompt-hash 050a63c6
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -33,15 +33,7 @@ fn contains_heading_outline(content: &Content) -> bool {
                     && e.footer.as_ref().is_some_and(contains_heading_outline))
                 || e.caption.as_ref().is_some_and(contains_heading_outline)
         }
-        Content::TableCell(e) => {
-            let visual = e
-                .standalone
-                .as_ref()
-                .map(|r| &r.visual)
-                .or_else(|| e.resolved.as_ref().map(|r| &r.visual))
-                .unwrap_or(&e.body);
-            contains_heading_outline(visual)
-        }
+        Content::TableCell(e) => contains_heading_outline(e.visual()),
         other => {
             let mut found = false;
             let traversal = other.map_content(&mut |node| {

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 53ef08c4
+Hash do Código: 10f53228
 
 
 
@@ -921,3 +921,9 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Completing a cell product (`finish_cell_product`) writes the completed visual to the `resolved` plan and to a coexisting `standalone` carrier, whose stage, guards and observed properties are unchanged. The selected finishing of the operational path still leaves the nonselected carrier untouched.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

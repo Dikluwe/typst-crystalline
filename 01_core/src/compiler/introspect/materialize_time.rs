@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/materialize_time.md
-//! @prompt-hash 9ee47247
+//! @prompt-hash 87ce220c
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -334,14 +334,9 @@ pub(super) fn materialize_time(
             r.cells=r.cells.iter().map(|c|materialize_time(c,intr,location)).collect();t.resolved=Some(std::sync::Arc::new(r));
             t.caption=t.caption.as_ref().map(|c|materialize_time(c,intr,location));Content::Table(std::sync::Arc::new(t))
         },
-        Content::TableCell(e) if e.standalone.is_some() => {
-            let mut c=e.as_ref().clone();let mut r=c.standalone.as_ref().unwrap().as_ref().clone();
-            r.visual=materialize_time(&r.visual,intr,location);c.standalone=Some(std::sync::Arc::new(r));Content::TableCell(std::sync::Arc::new(c))
-        },
-        Content::TableCell(e) if e.resolved.is_some() => {
-            let mut c=e.as_ref().clone();let mut r=c.resolved.as_ref().unwrap().as_ref().clone();
-            r.visual=materialize_time(&r.visual,intr,location);c.resolved=Some(std::sync::Arc::new(r));Content::TableCell(std::sync::Arc::new(c))
-        },
+        Content::TableCell(e) if e.stage().is_some() => Content::TableCell(Arc::new(
+            e.with_visual(materialize_time(e.visual(), intr, location)),
+        )),
         Content::Table(e) if e.items.is_some() => {
             let mut t = e.as_ref().clone();
             t.items = e.items.as_ref().map(|items| items.iter()

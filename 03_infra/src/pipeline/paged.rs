@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/paged.md
-//! @prompt-hash 496c61fb
+//! @prompt-hash 8a664daa
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -682,10 +682,10 @@ fn visit_body_context_blocks(
         }
         Content::TableCell(e) => {
             let visual = e
-                .standalone
+                .resolved
                 .as_ref()
                 .map(|r| &r.visual)
-                .or_else(|| e.resolved.as_ref().map(|r| &r.visual))
+                .or_else(|| e.standalone.as_ref().map(|r| &r.visual))
                 .unwrap_or(&e.body);
             visit_body_context_blocks(visual, true, visit);
         }

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/paged
-Hash do Código: f270c5e6
+Hash do Código: 29144c8b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -681,3 +681,9 @@ Batch `finalC`: The paged pipeline errors are keyed. A layout warning is passed 
 visit is unchanged.
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). The read-only visitor of context blocks follows the active visual of a `TableCell`: `resolved`, else `standalone`, else the raw body, as the mapper does.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

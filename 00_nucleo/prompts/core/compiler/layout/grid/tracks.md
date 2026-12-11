@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 98260438
+Hash do Código: 466a876a
 
 
 
@@ -328,3 +328,15 @@ Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstr
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Cell measurement allocates no locations (2026-12-11)
+
+**Measurement.** Base `25fb9507b` (clean tree, debug binary SHA-256 `7f7825f1d8ff264f5defd5154fb86bdc863ad368884a51e1c8af89209787df3f`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-11. The document `#set heading(numbering: "1.")`, `= A <a>`, `#table([*x*])`, `@a` compiles in vanilla and failed with `contextual stability could not be verified`. So did cells holding a reference, a heading, a counter step or a nested table, and tables inside a figure. A fixed row height, which is not measured, and a cell with a footnote, whose measurement was already discarded, compiled.
+
+**Cause.** `01_core/src/compiler/layout/grid/tracks.rs:10–42` measures `auto` tracks by laying the cell out in the live `Layouter`, and restored state only for cells with a footnote. The measured `*x*` took location 4 at y = 9.834pt and the emitted one took location 5. Introspection knows only location 4, so `pagination_stability` (`03_infra/src/pipeline/context_stabilization.rs:1954`) refused the sealed positions. Every later occurrence was shifted as well.
+
+**What must hold.** Measuring a cell, for an `auto` column or an `auto` row, leaves the location allocator where it was, for any cell. The emitted cell then receives the locations introspection gave it, and its final position replaces the one written while measuring under the same location. Only the allocator seed is saved for a cell without a footnote; cells with a footnote keep the complete rollback of issue 8935. Geometry, the measured-product cache and emission are unchanged.
+
+**Limits.** `grid` with content directly after it still lacks block spacing, which overlaps the text. It also happens without references. An `auto` column whose only cell content is a reference or a link measures no width, so its text wraps and overlaps the next column. Both defects exist before this change and are not addressed here.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

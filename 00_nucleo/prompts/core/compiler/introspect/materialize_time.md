@@ -1,5 +1,5 @@
 # L0 — introspect/materialize_time
-Hash do Código: cfec9b89
+Hash do Código: dcaca549
 
 
 
@@ -328,3 +328,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). A prepared `TableCell` materializes its active visual once and stores the product in the `resolved` plan and in a coexisting `standalone` carrier. Before, only the `standalone` copy was materialized when both existed.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

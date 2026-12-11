@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 27a55fb6
+Hash do Código: a2a60c4f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,3 +1283,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## References next to tables with locatable cells (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/grid/tracks.md` (section “Cell measurement allocates no locations”). One test compiles a reference to a numbered heading in documents whose `table` or `grid` cells hold strong text, a reference, a heading, a nested table, a spanning cell or a repeated header, and compares the text with vanilla's. Another test places a heading after such a table on the next page and requires `query(heading)` to report that page, which fails if measuring a cell takes a location.
+
+A third test compiles context blocks, references and recipes inside table cells and compares the text with vanilla's (`00_nucleo/prompts/core/entities/elements/table_cell.md`, section “One visual for a prepared table cell”). A fourth test repeats one context value in several cells and requires each cell to show the counter at its own place, on the paged and on the HTML target.

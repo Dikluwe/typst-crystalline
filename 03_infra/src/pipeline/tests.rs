@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7b8a46fc
+//! @prompt-hash dcd9c422
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6181,4 +6181,104 @@ fn lab_immutable_source_rejects_equal_text_different_revision() {
     INITIAL_LAYOUT_CALLS.with(|n| {
         assert_eq!(n.get(), 3, "same id/hash/bytes cannot certify another revision")
     });
+}
+
+fn referenced_heading_text(setup: &str, body: &str) -> String {
+    let program =
+        format!("{setup}#set heading(numbering: \"1.\")\n= A <a>\n{body}\n@a\n");
+    let world = crate::world::SystemWorld::for_stdin(".", program);
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{body}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn references_compile_next_to_tables_with_locatable_cells() {
+    for (setup, body, expected) in [
+        ("", "#table([*x*])", "1.AxSection1"),
+        ("", "#table([@a])", "1.ASection1Section1"),
+        ("", "#grid([@a])", "1.ASection1Section1"),
+        ("", "#grid([*x*])", "1.AxSection1"),
+        ("", "#table([= B <b>])", "1.A2.BSection1"),
+        ("", "#table([#table([*x*])])", "1.AxSection1"),
+        (
+            "",
+            "#table(columns: 2, table.cell(colspan: 2)[*x*], [y], [_z_])",
+            "1.AxyzSection1",
+        ),
+        (
+            "#set page(height: 3cm, margin: 5mm)\n",
+            "#table(table.header([*h*]), [*1*], [*2*], [*3*], [*4*])",
+            "1.Ah1h23h4Section1",
+        ),
+    ] {
+        assert_eq!(referenced_heading_text(setup, body), expected, "{body}");
+    }
+}
+
+#[test]
+fn heading_after_a_table_with_locatable_cells_keeps_its_location() {
+    let text = referenced_heading_text(
+        "#context query(heading).map(h => h.location().page())\n",
+        "#table([*x*], [_y_])\n#pagebreak()\n= Z",
+    );
+    assert_eq!(text, "(1,2)1.Axy2.ZSection1");
+}
+
+#[test]
+fn table_cells_show_their_context_blocks_and_references() {
+    for (body, expected) in [
+        ("#table([#context 7])", "1.A7Section1"),
+        ("#table([x #context [(#counter(heading).get().first())]])", "1.Ax(1)Section1"),
+        (
+            "#show table.cell: it => it\n#table([@a], [#context 7])",
+            "1.ASection17Section1",
+        ),
+        ("#show table.cell: strong\n#table([@a], [#context 7])", "1.ASection17Section1"),
+        (
+            "#table(table.header([@a]), [#context 7], table.footer([@a]))",
+            "1.ASection17Section1Section1",
+        ),
+        ("#table(columns: 2, [@a], [#table([@a])])", "1.ASection1Section1Section1"),
+    ] {
+        assert_eq!(referenced_heading_text("", body), expected, "{body}");
+    }
+}
+
+#[test]
+fn repeated_context_value_in_table_cells_is_evaluated_at_each_cell() {
+    let program = "#let c = counter(\"c\")\n#let k = context c.get().first()\n\
+        #table(columns: 3, [1] + c.update(1), k, [2] + c.update(2), k, k)";
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let text: String = doc.unwrap().plain_text().split_whitespace().collect();
+    assert_eq!(text, "11222");
+    let html = compile_to_html_string_with_features_and_serialization(
+        &world,
+        &source,
+        typst_core::entities::compiler_features::Features::html(),
+        crate::export::HtmlSerializationMode::Crystalline,
+    )
+    .0
+    .unwrap();
+    let cells: Vec<_> = html
+        .split("<td>")
+        .skip(1)
+        .map(|cell| cell.split("</td>").next().unwrap())
+        .collect();
+    assert_eq!(cells, ["1", "1", "2", "2", "2", ""]);
 }

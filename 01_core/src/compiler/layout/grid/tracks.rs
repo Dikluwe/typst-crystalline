@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash f10e73d0
+//! @prompt-hash 40e4e04d
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -20,8 +20,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             !note
         });
         let checkpoint = note.then(|| self.capture_flow_suffix_checkpoint());
+        let seed = self.locator.checkpoint();
         self.cell_frame_request = true;
         let product = self.layout_sub_frame(content, region);
+        self.locator = crate::entities::locator::Locator::from_seed(seed);
         if let Some(checkpoint) = checkpoint {
             let results = (
                 self.last_sub_frame_width,
@@ -1142,5 +1144,75 @@ mod issue_8935_tests {
         ));
         let text = l.finish().plain_text();
         assert_eq!(text.matches("NOTE").count(), 1, "actual emission: {text:?}");
+    }
+}
+
+#[cfg(test)]
+mod measurement_location_tests {
+    use super::*;
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        locator::Locator,
+    };
+    use comemo::Track;
+
+    fn strong_cell() -> Content {
+        Content::sequence(vec![Content::text("a"), Content::strong(Content::text("b"))])
+    }
+
+    #[test]
+    fn measuring_a_locatable_cell_allocates_no_location() {
+        for columns in [true, false] {
+            let intr = TagIntrospector::empty();
+            let mut l = Layouter::new(
+                FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn Introspector).track(),
+            );
+            let before = l.locator.checkpoint();
+            let body = Content::table(
+                vec![TrackSizing::Auto],
+                vec![TrackSizing::Auto],
+                vec![strong_cell()],
+            );
+            let input = GridMeasurementInput::uniform(Sides::uniform(Length::ZERO));
+            if columns {
+                l.resolve_grid_columns(&[TrackSizing::Auto], &[body], input, 120.0);
+            } else {
+                l.resolve_grid_rows(
+                    &[TrackSizing::Auto],
+                    &[body],
+                    1,
+                    &[120.0],
+                    &[10.0],
+                    input,
+                );
+            }
+            assert_eq!(l.locator.checkpoint(), before, "columns={columns}");
+        }
+    }
+
+    #[test]
+    fn emitted_cell_takes_the_first_location_after_its_table() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::table(
+            vec![TrackSizing::Auto],
+            vec![TrackSizing::Auto],
+            vec![strong_cell()],
+        ));
+        let mut expected = Locator::new();
+        expected.next();
+        expected.next();
+        assert_eq!(l.locator.checkpoint(), expected.checkpoint());
+        assert_eq!(l.runtime.positions.len(), 2);
     }
 }

@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/table_cell` — `TableCellElem`
-Hash do Código: 2598c6c8
+Hash do Código: f5150eb0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -520,3 +520,11 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: `TableCellProperties::fold_stroke` copies `dash_em` with `dash` when the cell does not specify a dash.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## One visual for a prepared table cell (2026-12-11)
+
+**Measurement.** Base `25fb9507b` against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-11. `#table([#context 5])` painted an empty cell, and `#set heading(numbering: "1.")`, `= A <a>`, `#table([@a])`, `@a` failed with `contextual stability could not be verified`; vanilla prints `5` and `Section 1`. A cell inside a table keeps a `resolved` plan and, since `realize_cell` (`01_core/src/compiler/realize/table_cells.rs:930`), a coexisting `standalone` carrier with a copy of the visual. The mapper changed the `standalone` copy while `visual()`, introspection and paged layout read the `resolved` one, so a context block or a prepared reference in a cell was produced in one copy and looked up in the other.
+
+**What must hold.** This is the audit the change-aware mapper section deferred, and it replaces its descent priority. The mapper transforms the active visual, the one `visual()` returns: `resolved`, else `standalone`, else the raw body. It calls the transform once, and when both carriers exist it stores the product in both, because the HTML renderer reads the `standalone` one (`00_nucleo/prompts/infra/export/html/document.md`). An unchanged active visual still returns `None`. Stage, guards, properties, presence and the raw body are kept.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

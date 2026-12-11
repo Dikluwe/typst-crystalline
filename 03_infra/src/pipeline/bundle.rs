@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/bundle.md
-//! @prompt-hash 6c4be3f6
+//! @prompt-hash 1667c511
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -613,32 +613,28 @@ fn bundle_html_visual_content(
         }
         Content::TableCell(cell) => {
             let mut cell = cell.as_ref().clone();
-            if let (true, Some(resolved)) = (table_row_slot, &cell.resolved) {
-                let mut resolved = resolved.as_ref().clone();
-                resolved.visual = bundle_html_visual_content(
-                    &resolved.visual,
-                    warnings,
-                    false,
-                    emitted,
-                    context,
-                    errors,
-                );
-                cell.resolved = Some(Arc::new(resolved));
-            } else if let Some(standalone) = &cell.standalone {
-                let mut standalone = standalone.as_ref().clone();
-                standalone.visual = bundle_html_visual_content(
-                    &standalone.visual,
-                    warnings,
-                    false,
-                    emitted,
-                    context,
-                    errors,
-                );
-                cell.standalone = Some(Arc::new(standalone));
+            let selected = match (&cell.resolved, &cell.standalone) {
+                (Some(resolved), _) if table_row_slot => Some(&resolved.visual),
+                (_, Some(standalone)) => Some(&standalone.visual),
+                _ => None,
+            };
+            let projected = bundle_html_visual_content(
+                selected.unwrap_or(&cell.body),
+                warnings,
+                false,
+                emitted,
+                context,
+                errors,
+            );
+            if selected.is_some() {
+                if let Some(standalone) = &mut cell.standalone {
+                    Arc::make_mut(standalone).visual = projected.clone();
+                }
+                if let Some(resolved) = &mut cell.resolved {
+                    Arc::make_mut(resolved).visual = projected;
+                }
             } else {
-                cell.body = bundle_html_visual_content(
-                    &cell.body, warnings, false, emitted, context, errors,
-                );
+                cell.body = projected;
             }
             Content::TableCell(Arc::new(cell))
         }
