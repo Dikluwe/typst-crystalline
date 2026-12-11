@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 0624e9d2
+//! @prompt-hash 85baefa2
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -554,6 +554,23 @@ pub fn realize_math_insertions(
         }
         std::mem::replace(engine.active_guards, guards)
     });
+    let old_locations = ctx.recipe_protected_locations.len();
+    let old_depth = ctx.occurrence_show_depth;
+    if let Some(crate::entities::value::Value::Array(occurrence)) =
+        engine.styles.custom("eval.context.occurrence")
+    {
+        if let [crate::entities::value::Value::Int(depth), crate::entities::value::Value::Array(locations)] =
+            occurrence.as_slice()
+        {
+            ctx.occurrence_show_depth = old_depth.max(*depth as usize);
+            ctx.recipe_protected_locations.extend(locations.iter().filter_map(
+                |location| match location {
+                    crate::entities::value::Value::Location(location) => Some(*location),
+                    _ => None,
+                },
+            ));
+        }
+    }
     let result = recipes::realize(&content, ctx, engine).and_then(|content| {
         if ctx.target == EvalTarget::Paged {
             lists::prepare(&lists::group(&content), ctx, engine)
@@ -561,6 +578,8 @@ pub fn realize_math_insertions(
             Ok(content)
         }
     });
+    ctx.recipe_protected_locations.truncate(old_locations);
+    ctx.occurrence_show_depth = old_depth;
     if let Some(rules) = previous_rules {
         *engine.show_rules = rules;
     }
@@ -653,8 +672,22 @@ fn prepare_context_recipe(
         guards,
         file: captured.map_or(engine.current_file, |recipe| recipe.file),
     }));
-    let styles = crate::entities::style::Styles::new()
+    let mut styles = crate::entities::style::Styles::new()
         .push_custom("eval.context.recipe", Value::Content(snapshot));
+    if ctx.occurrence_show_depth > 0 || !ctx.recipe_protected_locations.is_empty() {
+        styles = styles.push_custom(
+            "eval.context.occurrence",
+            Value::Array(vec![
+                Value::Int(ctx.occurrence_show_depth as i64),
+                Value::Array(
+                    ctx.recipe_protected_locations
+                        .iter()
+                        .map(|location| Value::Location(*location))
+                        .collect(),
+                ),
+            ]),
+        );
+    }
     if page_running::retains_context_styles(engine.styles) {
         page_running::transport_context(content, styles, ctx, engine)
     } else {

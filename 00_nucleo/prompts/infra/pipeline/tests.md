@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 27a55fb6
+Hash do Código: 286e4a10
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,3 +1283,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Show rule guards across context evaluation (2026-12-11)
+
+The measurement and decided behavior are in `00_nucleo/prompts/core/compiler/realize/mod.md` (same section). `context_result_keeps_show_rule_protection` compiles `#show quote: it => context it` and `heading`, `strong`, `table` and `figure` variants through the paged pipeline and requires the shown text once, and requires the existing depth error for a fresh `quote` returned from a context.
+
+Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.

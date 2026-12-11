@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7b8a46fc
+//! @prompt-hash 930325df
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -211,6 +211,47 @@ fn p1462_external_svg_observes_document_and_caller_precedence() {
     assert!(caller_pretty.contains("\n  <"));
     assert!(!caller_compact.contains("\n  <"));
     assert!(!default_compact.contains("\n  <"));
+}
+
+#[test]
+fn context_result_keeps_show_rule_protection() {
+    let text = |source: &str| {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .unwrap_or_else(|errors| panic!("{source}: {errors:?}"))
+            .plain_text()
+    };
+    for (source, control) in [
+        ("#show quote: it => context it\n#quote[a]", "#quote[a]"),
+        ("#show quote: it => context [#it #it]\n#quote[a]", "#quote[a] #quote[a]"),
+        ("#show quote: it => context context it\n#quote[a]", "#quote[a]"),
+        (
+            "#show heading: it => context it\n= A\n#context query(heading).len()",
+            "= A\n#context query(heading).len()",
+        ),
+        ("#show strong: it => context it\n*a*", "*a*"),
+        ("#show table: it => context it\n#table[a]", "#table[a]"),
+        ("#show figure: it => context it\n#figure[a]", "#figure[a]"),
+    ] {
+        assert_eq!(text(source), text(control), "{source}");
+    }
+    let world = mock_world("#show quote: it => context quote[b]\n#quote[a]");
+    let mut timings = Timings::default();
+    let (result, _) =
+        compile_to_paged_document_full_error(&world, &world.source, false, &mut timings);
+    let errors = result.unwrap_err();
+    assert!(
+        errors.iter().any(|error| error.message.key
+            == typst_core::entities::source_result::MessageKey::MaxShowRuleDepth),
+        "{errors:?}"
+    );
 }
 
 #[test]

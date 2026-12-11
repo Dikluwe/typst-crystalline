@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash 0967e6a8
+//! @prompt-hash b0f13760
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1250,7 +1250,7 @@ fn table(
             ctx.recipe_protected_locations.push(located.location);
         }
     }
-    let result = product.map_content_pre(&mut |child| {
+    let result = prepare_contexts(&product, ctx, engine)?.map_content_pre(&mut |child| {
         match child {
             Content::SetPage(_) | Content::PageRun(_) => {
                 let captured = super::page_running::capture(child, ctx, engine);
@@ -1403,6 +1403,28 @@ fn table(
     ctx.recipe_protected_locations.truncate(depth);
     engine.active_guards.truncate(guard_depth);
     result
+}
+
+/// Seal the contexts of a show product while its occurrence is protected.
+fn prepare_contexts(
+    content: &Content,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    content.map_content_pre(&mut |node| {
+        if let Content::Styled(styled) = node {
+            let old = engine.styles.clone();
+            *engine.styles =
+                TableCellProperties::chain_styles(engine.styles, &styled.styles);
+            let body = prepare_contexts(&styled.body, ctx, engine);
+            *engine.styles = old;
+            return Ok(Some(Content::styled(body?, styled.styles.clone())));
+        }
+        if let Content::ContextBlock(_) = node {
+            return Ok(Some(super::prepare_context_recipe(node.clone(), ctx, engine)));
+        }
+        Ok(None)
+    })
 }
 
 fn fold_align(cell: Option<Align2D>, table: Option<Align2D>) -> Option<Align2D> {

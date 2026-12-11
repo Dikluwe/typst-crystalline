@@ -1,5 +1,5 @@
 # L0 — compiler/eval/operators/equality
-Hash do Código: b1621aa7
+Hash do Código: 653d3477
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -431,3 +431,13 @@ Test: `metadata_compares_by_its_value_across_occurrences` (RED before, GREEN aft
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Nested metadata and state equality (2026-12-11)
+
+**Measured.** Base `25fb9507b` against the pinned vanilla (`lab/parity/vanilla.json`): `box[#metadata(1)] == box[#metadata(1)]`, `[a #metadata(1)] == [a #metadata(1.0)]`, `box[#state("x", 1)] == box[#state("x", 1)]` and `box[#state("x").update(1)] == box[#state("x").update(2)]` are `true` in vanilla and `false` in Tekt; `box[#metadata(1)] == box[#metadata(2)]`, `box[#state("x", 1)] == box[#state("x", 2)]`, `box[#state("x").update(1)] == box[#state("y").update(1)]` and `box[#metadata(1)] == box[]` are `false` in both. Vanilla compares these elements by their fields (`lab/typst-original/crates/typst-library/src/introspection/metadata.rs:23-28`); `content_language_eq` (`01_core/src/compiler/eval/operators/equality.rs:165`) compared them by value only at the root (`:218-224`) and fell back to the Rust equality inside other content, where they are never equal.
+
+**What must hold.** Inside compared content, metadata compares by `values_eq` of its value, a state by its key and `values_eq` of its initial value, and a state update by its key, as the root cases already do. The rest of each tree keeps the existing comparison. The Rust `PartialEq` is unchanged. `content_language_eq` is visible within the crate so that the show rule fixed point (`00_nucleo/prompts/core/compiler/eval/show_rule_termination.md`, same date) uses the same equality.
+
+Test: `nested_metadata_and_state_compare_by_their_fields` (RED before, GREEN after).
+
+Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of content equality without a pipeline phase change.

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 53ef08c4
+Hash do Código: 0b909cbc
 
 
 
@@ -921,3 +921,11 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Show rule guards across context evaluation (2026-12-11)
+
+The measurement, cause and decided behavior are in `00_nucleo/prompts/core/compiler/realize/mod.md` (same section). `#show table: it => context it` with `#table[a]` renders `a` in vanilla and overflowed the stack in Tekt even with the context snapshot carrying the protection: `table` (`01_core/src/compiler/realize/table_cells.rs:1206`) applies the table's own show rule and walks its product, but the contexts of that product were sealed only later by `recipes`, after the table's guards and protected Location had been removed.
+
+**What must hold.** While the product of a table's or grid's own show rule is walked with its guards and protected Location in force, each context in it is sealed through `realize::prepare_context_recipe` under the styles of its enclosing styled wrappers, before the existing walk. A later seal by `recipes` composes with this one. Cells, insertions and everything else in the walk are unchanged.
+
+Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.
