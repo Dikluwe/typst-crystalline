@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 636db771
+Hash do Código: 8e41cca9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -249,3 +249,9 @@ Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The catalog gains `InvalidNumberingPattern`, `LimitValueInvalid`, `LengthMustBeNegativeOrZero`, `LengthMustBePositiveOrZero` and `RatioMustBePositive`, with the pinned vanilla's English text, and loses the crystalline-only `NumberingPatternNoSymbol`. Measurement in `compiler/eval/rules/set/schema.md` of the same date.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** The catalog gains `InvalidSymbolModifier`, `DuplicateVariantModifier`, `ModifiersUnordered`, `DuplicateDefaultVariant`, `DuplicateVariant`, `VariantsOrderIrrelevant` and `TryLabelLiteral`, with the English text of the pinned vanilla. Measurement in `compiler/stdlib/foundations/cast.md` and `compiler/stdlib/structural/bibliography.md` of the same date.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

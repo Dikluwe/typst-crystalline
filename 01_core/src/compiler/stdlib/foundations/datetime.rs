@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/datetime.md
-//! @prompt-hash 98846c0a
+//! @prompt-hash 79b63e8f
 //! @layer L1
 //! @updated 2026-08-24
 
@@ -127,9 +127,16 @@ fn native_datetime_today(
         Some(Value::Int(hours)) => Some(Duration::from_hours(*hours)),
         Some(Value::Duration(duration)) => Some(*duration),
         Some(other) => {
-            return Err(expected(args, &["duration", "integer", "auto"], other))
+            return Err(crate::compiler::stdlib::found_diags(
+                crate::compiler::stdlib::layout::named_value_span(args, "offset"),
+                &["duration", "integer", "auto"],
+                other,
+            ))
         }
     };
+    if offset.is_some_and(|offset| offset.as_days() != 0) {
+        return Err(error(args, MessageKey::UnableToGetCurrentDate, vec![]));
+    }
     world
         .today(offset)
         .map(Value::Datetime)

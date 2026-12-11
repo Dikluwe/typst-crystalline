@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: 029550a6
+Hash do Código: e2a379ed
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`
@@ -58,3 +58,13 @@ Vanilla `typst-library/src/model/bibliography.rs:169` declares `full: bool`, and
 bibliography accepts `full: bool` (`ExpectedFound(boolean, ..)` otherwise). The current renderer already lists every loaded entry, which is the `full: true` behaviour; restricting the list to cited entries for `full: false` remains an existing divergence outside this package. A bytes source is decoded as UTF-8 and parsed by the owning eval helper (`parse_bibliography_data`); a bytes `style` is parsed as CSL by the same owner and registered for the element, whose textual style becomes the opaque `bytes:<hash>` so different style bytes keep distinct registry keys. This extends "explicit Str selects it": Str still selects a named/path style, bytes select inline CSL.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. `cite("key")` was accepted and `cite(<key>)` was refused with “expected label, found label”: the reverse of the language, whose key is a label (`lab/typst-original/crates/typst-library/src/model/cite.rs`).
+
+**Decided behavior.** The key of `cite(..)` is a label. Any other value, a string included, is `ExpectedFound(label, ..)` at the value, through the shared `expected_label_diags` (`compiler/stdlib/mod.md`). The key is checked before the named arguments. This replaces the string key described above, and `StringMustNotBeEmpty` is no longer produced here.
+
+**Limits.** A citation in a document without a bibliography still shows its key, where the pinned vanilla errs. The suite section `cite-no-bib` was hidden by the wrong cast error and is now accepted.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

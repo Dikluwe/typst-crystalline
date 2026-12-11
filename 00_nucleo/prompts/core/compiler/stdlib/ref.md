@@ -1,5 +1,5 @@
 # L0 — stdlib/ref
-Hash do Código: 7cdd9672
+Hash do Código: f69813c4
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/ref.rs`
@@ -21,3 +21,11 @@ Preserve the specified syntax, semantics, morphology, errors/hints/spans, defaul
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `ref()` are keyed (`ExpectedFound`, `Expected`, `MissingArgument`, with the vanilla hint `TryLabelFunction` for an empty string). The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. `ref("name")` was accepted as a label name; the target of the language is a label (`lab/typst-original/crates/typst-library/src/model/reference.rs`).
+
+**Decided behavior.** This section replaces the string target described above: the target of `ref(..)` is a label, and any other value is `expected_label_diags` at the value.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

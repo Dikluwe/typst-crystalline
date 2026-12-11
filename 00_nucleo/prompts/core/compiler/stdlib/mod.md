@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: c711dbda
+Hash do Código: fff8806b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -257,3 +257,9 @@ Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module re-exports, inside the compiler, `check_numbering_pattern`, `caption_position`, `check_first_line_indent`, `check_justification_limits`, `raw_align` and `math_vec_delim` for the set rules and the math evaluator. `ExpectedFound` and the key diagnostics are unchanged.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** `expected_label_diags(span, found)` is `ExpectedFound(label, type)`. For a string it adds the hint of the pinned vanilla (`lab/typst-original/crates/typst-library/src/foundations/cast.rs:345-355`): `TryLabelLiteral(name, repr)` when the string can be written as a label literal, `TryLabelFunction(repr)` otherwise. The module re-exports `check_regex_selector` inside the compiler.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

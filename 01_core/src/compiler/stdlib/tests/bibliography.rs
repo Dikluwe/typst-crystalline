@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/bibliography.md
-//! @prompt-hash a4ff7d5e
+//! @prompt-hash 2e3e2a8c
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -273,7 +273,7 @@ fn native_cite_so_key_posicional() {
     null_ctx!(ctx);
     let r = native_cite(
         &mut ctx,
-        &p(vec![Value::Str("smith2024".into())]),
+        &p(vec![Value::Label(crate::entities::label::Label("smith2024".into()))]),
         &null_world(),
         test_file_id(),
     )
@@ -290,7 +290,8 @@ fn native_cite_so_key_posicional() {
 #[test]
 fn native_cite_com_supplement() {
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("smith2024".into())]);
+    let mut args =
+        p(vec![Value::Label(crate::entities::label::Label("smith2024".into()))]);
     args.named.insert("supplement".into(), Value::Str("p. 42".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -325,7 +326,7 @@ fn native_cite_key_vazia_rejeitada() {
 #[test]
 fn native_cite_named_arg_desconhecido_rejeitado() {
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("style".into(), Value::Str("apa".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "style (scope-out per ADR-0054 graded) deve retornar Err");
@@ -335,7 +336,7 @@ fn native_cite_named_arg_desconhecido_rejeitado() {
 fn native_cite_form_normal_parse() {
     use crate::entities::citation_form::CitationForm;
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Str("normal".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -349,7 +350,7 @@ fn native_cite_form_normal_parse() {
 fn native_cite_form_prose_parse() {
     use crate::entities::citation_form::CitationForm;
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Str("prose".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -363,7 +364,7 @@ fn native_cite_form_prose_parse() {
 fn native_cite_form_author_parse() {
     use crate::entities::citation_form::CitationForm;
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Str("author".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -377,7 +378,7 @@ fn native_cite_form_author_parse() {
 fn native_cite_form_year_parse() {
     use crate::entities::citation_form::CitationForm;
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Str("year".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -390,7 +391,7 @@ fn native_cite_form_year_parse() {
 #[test]
 fn native_cite_form_auto_devolve_none() {
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Auto);
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Cite(e)) = r {
@@ -406,7 +407,7 @@ fn native_cite_form_auto_devolve_none() {
 #[test]
 fn native_cite_form_invalido_rejeitado() {
     null_ctx!(ctx);
-    let mut args = p(vec![Value::Str("k".into())]);
+    let mut args = p(vec![Value::Label(crate::entities::label::Label("k".into()))]);
     args.named.insert("form".into(), Value::Str("xpto".into()));
     let r = native_cite(&mut ctx, &args, &null_world(), test_file_id());
     assert!(r.is_err(), "form inválido deve retornar Err");

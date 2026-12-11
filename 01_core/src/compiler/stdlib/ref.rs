@@ -1,24 +1,27 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/ref.md
-//! @prompt-hash 8fc62869
+//! @prompt-hash b2dda6f8
 //! @layer L1
 //! @updated 2026-06-25
 //!
 //! `ref(name, supplement: ?)` — referência cruzada resolvida no layout (P462).
 
 use crate::compiler::eval::EvalContext;
-use crate::compiler::stdlib::{arity_diags, expected_diag, found_diag, found_diags};
+use crate::compiler::stdlib::layout::positional_value_span;
+use crate::compiler::stdlib::{
+    arity_diags, expected_diag, expected_label_diags, found_diag, found_diags,
+};
 use crate::contracts::world::World;
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
-use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
+use crate::entities::source_result::SourceResult;
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
 /// `ref(name, supplement: ?)` — P462. Emite `Content::Ref { name, supplement }`.
 ///
-/// - 1º arg posicional: nome do label (`Str`).
+/// - 1º arg posicional: o label (`Label`).
 /// - Named arg `supplement`: conteúdo prefixado ao número (`Content`).
 ///   Se omitido, usa o supplement default do tipo de elemento referenciado.
 pub fn native_ref(
@@ -28,20 +31,10 @@ pub fn native_ref(
     _current_file: FileId,
 ) -> SourceResult<Value> {
     let name = match args.items.first() {
-        Some(Value::Str(s)) if !s.is_empty() => s.clone(),
-        Some(Value::Str(_)) => {
-            return Err(vec![found_diag(
-                Span::detached(),
-                &["label"],
-                &Value::Str(String::new().into()),
-            )
-            .with_hint(Message::new(
-                MessageKey::TryLabelFunction,
-                vec![MessageArg::Repr("\"\"".to_string())],
-            ))])
+        Some(Value::Label(label)) => label.0.clone(),
+        Some(other) => {
+            return Err(expected_label_diags(positional_value_span(args, 0), other))
         }
-        Some(Value::Label(label)) => label.0.as_str().into(),
-        Some(other) => return Err(found_diags(Span::detached(), &["label"], other)),
         None => return Err(arity_diags(Span::detached(), 0, &["target"])),
     };
 
@@ -164,7 +157,9 @@ mod tests {
 
     #[test]
     fn native_ref_emite_content_ref() {
-        let args = Args::positional(vec![Value::Str("sec1".into())]);
+        let args = Args::positional(vec![Value::Label(crate::entities::label::Label(
+            "sec1".into(),
+        ))]);
         let v = call_ref(args).unwrap();
         let Value::Content(Content::Ref(e)) = v else {
             panic!("esperado Content::Ref, recebeu {:?}", v);
@@ -176,7 +171,9 @@ mod tests {
     #[test]
     fn native_ref_preserva_supplement() {
         let sup = Content::text("Section ");
-        let mut args = Args::positional(vec![Value::Str("sec1".into())]);
+        let mut args = Args::positional(vec![Value::Label(
+            crate::entities::label::Label("sec1".into()),
+        )]);
         args.named.insert("supplement".into(), Value::Content(sup.clone()));
         let v = call_ref(args).unwrap();
         let Value::Content(Content::Ref(e)) = v else {

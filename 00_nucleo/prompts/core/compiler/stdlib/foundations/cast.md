@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/cast
-Hash do Código: f9ce636e
+Hash do Código: 6170e4d2
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/foundations/cast.rs`
@@ -407,3 +407,15 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** Every U+2212 becomes `-` before parsing. RED-first test: `script_evaluation_float_minus_sign_in_exponent`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. Of 43 `symbol(..)` calls 9 agreed: the base accepted invalid, repeated and default modifiers given twice, stopped at the first error and had no position. The pinned vanilla validates all variants together (`lab/typst-original/crates/typst-library/src/foundations/symbol.rs:219-312`).
+
+**Decided behavior.** `symbol(..)` first casts every variant, returning the first wrong type or array length. It then validates them in order and returns all errors, each at its own argument: a value that is not one grapheme (`InvalidVariantValue`), a modifier that is not an identifier (`InvalidSymbolModifier`), a modifier repeated within a variant (`DuplicateVariantModifier` with the hint `ModifiersUnordered`), a second variant without modifiers (`DuplicateDefaultVariant`) and a set of modifiers already seen (`DuplicateVariant`, with the hint `VariantsOrderIrrelevant` when it was written in another order). A wrong value does not hide a wrong modifier of the same variant. A call without variants errs at the arguments.
+
+**After.** With the uncommitted working tree of this package, 206 calls covering every owner of this package went from 51 to 153 agreeing with the pinned vanilla, 40 of these 43. In the pinned upstream suite (3,829 sections) 16 sections left the class accepted only by crystalline and `cite-no-bib` entered it, from 51 to 36; no other section changed class.
+
+**Limits.** `calc.floor`, `calc.ceil` and `calc.trunc` still return the smallest integer for a float equal to it, which the pinned vanilla refuses although it is representable. Errors of a whole call are still reported at its arguments, and at no position for unknown named arguments of these functions.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

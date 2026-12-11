@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/selector
-Hash do Código: 69d7a5ea
+Hash do Código: 3f57f764
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -88,3 +88,11 @@ uses ADR-0127 continuous flow without new public contracts/defaults/phases.
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/selector.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. `selector(regex(..))` refused an empty pattern without a position, and `#show regex(..)` did not refuse it. Vanilla uses one check (`lab/typst-original/crates/typst-library/src/foundations/selector.rs:106-124`).
+
+**Decided behavior.** `check_regex_selector(regex, span)` refuses an empty pattern (`RegexSelectorEmpty`) and one that matches the empty text (`RegexMatchesEmpty`). `selector(..)` and the show rule share it, and `selector(..)` reports these and `TextSelectorEmpty` at the argument.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

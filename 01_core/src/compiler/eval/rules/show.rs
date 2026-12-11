@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/show.md
-//! @prompt-hash 387a2d18
+//! @prompt-hash 1c287e77
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -125,7 +125,13 @@ pub(crate) fn eval_show_rule(
                         Selector::Text(s.to_string())
                     }
                     // P393: regex(pattern) → selector regex sobre texto.
-                    Value::Regex(re) => Selector::Regex(re),
+                    Value::Regex(re) => {
+                        crate::compiler::stdlib::check_regex_selector(
+                            &re,
+                            sel_expr.span(),
+                        )?;
+                        Selector::Regex(re)
+                    }
                     // P791 — `<lbl>` → selector por label (paridade vanilla
                     // `Selector::Label`). Aplicação dedicada em
                     // `intercept_labelled` (não viaja pela travessia principal).

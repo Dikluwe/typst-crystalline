@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md
-//! @prompt-hash 08bfa14f
+//! @prompt-hash 839bc5e4
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -22,7 +22,10 @@ use crate::entities::symbol::{Symbol, SymbolVariant};
 use crate::entities::value::Value;
 use crate::entities::world_types::Datetime;
 
-use crate::compiler::stdlib::expect_no_named;
+use crate::compiler::eval::repr::repr_value;
+use crate::compiler::lexer::is_ident;
+use crate::compiler::stdlib::layout::positional_value_span;
+use crate::compiler::stdlib::{expect_no_named, found_diags, key_diag, key_diags};
 
 /// One keyed error (ADR-0133) at the call's arguments.
 fn fail<T>(
@@ -45,30 +48,14 @@ fn expected_found<T>(args: &Args, accepted: &[&str], found: &Value) -> SourceRes
     )
 }
 
-/// `expected {accepted}, found {type of found}` with no particular span.
-fn detached_expected_found<T>(accepted: &[&str], found: &Value) -> SourceResult<T> {
-    Err(vec![SourceDiagnostic::error(
-        Span::detached(),
-        Message::new(
-            MessageKey::ExpectedFound,
-            vec![
-                MessageArg::Types(accepted.iter().map(|name| name.to_string()).collect()),
-                MessageArg::Type(vanilla_type_name(found).to_string()),
-            ],
-        ),
-    )])
-}
-
 /// The error for a symbol variant value that is not one grapheme cluster.
-fn invalid_variant_value(value: &str) -> Vec<SourceDiagnostic> {
-    vec![SourceDiagnostic::error(
-        Span::detached(),
-        Message::new(
-            MessageKey::InvalidVariantValue,
-            vec![MessageArg::Repr(format!("{value:?}"))],
-        ),
+fn invalid_variant_value(value: &str, span: Span) -> SourceDiagnostic {
+    key_diag(
+        span,
+        MessageKey::InvalidVariantValue,
+        vec![MessageArg::Repr(repr_value(&Value::Str(value.into())))],
     )
-    .with_hint(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))]
+    .with_hint(Message::new(MessageKey::VariantValueOneGrapheme, vec![]))
 }
 
 /// The types `int` accepts, in the language's order.
@@ -535,56 +522,90 @@ pub fn native_symbol(
 
     expect_no_named(&args.named)?;
     if args.items.is_empty() {
-        return Err(vec![SourceDiagnostic::error(
-            Span::detached(),
-            Message::new(MessageKey::ExpectedAtLeastOneVariant, vec![]),
-        )]);
+        return Err(key_diags(args.span, MessageKey::ExpectedAtLeastOneVariant, vec![]));
     }
 
-    let mut variants: Vec<SymbolVariant> = Vec::with_capacity(args.items.len());
-    for v in args.items.iter() {
-        match v {
-            Value::Str(_) | Value::Symbol(_) => {
-                let s = symbol_variant_text(v);
-                if s.graphemes(true).count() != 1 {
-                    return Err(invalid_variant_value(&s));
-                }
-                variants.push((EcoString::default(), s));
-            }
-            Value::Array(arr) if arr.len() == 2 => {
-                let mods = match &arr[0] {
-                    Value::Str(_) | Value::Symbol(_) => symbol_variant_text(&arr[0]),
-                    other => {
-                        return detached_expected_found(&["string"], other);
-                    }
-                };
-                let value = match &arr[1] {
-                    Value::Str(_) | Value::Symbol(_) => {
-                        let s = symbol_variant_text(&arr[1]);
-                        if s.graphemes(true).count() != 1 {
-                            return Err(invalid_variant_value(&s));
-                        }
-                        s
-                    }
-                    other => {
-                        return detached_expected_found(&["string"], other);
-                    }
-                };
-                variants.push((mods, value));
-            }
-            Value::Array(_) => {
-                return Err(vec![SourceDiagnostic::error(
-                    Span::detached(),
-                    Message::new(MessageKey::VariantArrayTwoEntries, vec![]),
-                )]);
-            }
-            other => {
-                return detached_expected_found(&["string", "array"], other);
-            }
+    let variants = args
+        .items
+        .iter()
+        .enumerate()
+        .map(|(index, value)| {
+            let span = positional_value_span(args, index);
+            symbol_variant(value, span).map(|variant| (variant, span))
+        })
+        .collect::<SourceResult<Vec<_>>>()?;
+
+    let mut seen: Vec<(Vec<&str>, &str)> = Vec::new();
+    let mut errors = Vec::new();
+    for ((modifiers, text), span) in &variants {
+        if text.graphemes(true).count() != 1 {
+            errors.push(invalid_variant_value(text, *span));
+        }
+        match variant_modifiers(modifiers, &seen, *span) {
+            Ok(sorted) => seen.push((sorted, modifiers)),
+            Err(error) => errors.push(error),
         }
     }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
 
+    let variants = variants.into_iter().map(|(variant, _)| variant).collect();
     Ok(Value::Symbol(Symbol::runtime(variants)))
+}
+
+/// Casts a string, or an array of modifiers and text, to a variant.
+fn symbol_variant(value: &Value, span: Span) -> SourceResult<SymbolVariant> {
+    let is_text = |value: &Value| matches!(value, Value::Str(_) | Value::Symbol(_));
+    if is_text(value) {
+        return Ok((EcoString::default(), symbol_variant_text(value)));
+    }
+    let Value::Array(entries) = value else {
+        return Err(found_diags(span, &["string", "array"], value));
+    };
+    let [modifiers, text] = entries.as_slice() else {
+        return Err(key_diags(span, MessageKey::VariantArrayTwoEntries, vec![]));
+    };
+    for entry in [modifiers, text] {
+        if !is_text(entry) {
+            return Err(found_diags(span, &["string"], entry));
+        }
+    }
+    Ok((symbol_variant_text(modifiers), symbol_variant_text(text)))
+}
+
+/// The sorted modifiers of a variant, distinct from those already `seen`.
+fn variant_modifiers<'a>(
+    modifiers: &'a str,
+    seen: &[(Vec<&str>, &str)],
+    span: Span,
+) -> Result<Vec<&'a str>, SourceDiagnostic> {
+    let named = |key: MessageKey, text: &str| {
+        key_diag(span, key, vec![MessageArg::Repr(repr_value(&Value::Str(text.into())))])
+    };
+    let hint = |key: MessageKey| Message::new(key, vec![]);
+    let mut sorted: Vec<&str> =
+        if modifiers.is_empty() { Vec::new() } else { modifiers.split('.').collect() };
+    if let Some(invalid) = sorted.iter().find(|modifier| !is_ident(modifier)) {
+        return Err(named(MessageKey::InvalidSymbolModifier, invalid));
+    }
+    sorted.sort_unstable();
+    if let Some(pair) = sorted.windows(2).find(|pair| pair[0] == pair[1]) {
+        return Err(named(MessageKey::DuplicateVariantModifier, pair[0])
+            .with_hint(hint(MessageKey::ModifiersUnordered)));
+    }
+    let Some((_, written)) = seen.iter().find(|(other, _)| *other == sorted) else {
+        return Ok(sorted);
+    };
+    if modifiers.is_empty() {
+        return Err(key_diag(span, MessageKey::DuplicateDefaultVariant, vec![]));
+    }
+    let error = named(MessageKey::DuplicateVariant, modifiers);
+    Err(if *written == modifiers {
+        error
+    } else {
+        error.with_hint(hint(MessageKey::VariantsOrderIrrelevant))
+    })
 }
 
 fn symbol_variant_text(value: &Value) -> EcoString {

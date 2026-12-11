@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/parse/patterns.md
-//! @prompt-hash e2680f49
+//! @prompt-hash 8bf96e98
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -11,6 +11,7 @@
 use rustc_hash::FxHashSet;
 use std::mem;
 
+use crate::entities::ast::expr::Str;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
 use crate::entities::syntax_kind::SyntaxKind;
 use crate::entities::syntax_node::SyntaxNode;
@@ -212,7 +213,8 @@ fn array_or_dict_item(p: &mut Parser, state: &mut GroupState) {
 /// Extract a dictionary key from a node, if it is an identifier or string.
 fn node_key(node: &SyntaxNode) -> Option<String> {
     match node.kind() {
-        SyntaxKind::Ident | SyntaxKind::Str => Some(node.text().as_str().to_string()),
+        SyntaxKind::Ident => Some(node.text().as_str().to_string()),
+        SyntaxKind::Str => node.cast::<Str>()?.get().ok(),
         _ => None,
     }
 }

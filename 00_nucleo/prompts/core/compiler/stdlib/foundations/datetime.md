@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/datetime
-Hash do Código: 74d7d5ff
+Hash do Código: 3a117938
 
 **Baseline**: vanilla ratificado `a51e02804`
 
@@ -25,3 +25,11 @@ Preserve the specified language semantics, syntax, morphology, diagnostics, span
 ## Diagnostic catalog migration (ADR-0133)
 
 The error and hint messages built in `foundations/datetime.rs` are keyed messages (`SourceDiagnostic::error_key`, `with_hint_key`) instead of hardcoded text. Their English text is the pinned vanilla text for the same situation, kept in the L2 catalog (`02_shell/locales`), with a Portuguese translation; keys with no vanilla counterpart are documented `Crystalline-only:` on the key. Text that comes from outside the compiler is carried as `MessageArg::External`. Tests assert the key and arguments. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Invalid values at evaluation (2026-12-11)
+
+**Measurement.** Base `bdda106e1` (clean tree; release binary equivalent to it, SHA-256 `ce26244fedc02976432a7ddcfa1687f5ba4a7137ffd57ea5c0b1322414fd88d8`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11, comparing acceptance, message, hints and position. `datetime.today(offset: 24)` was accepted. The pinned vanilla builds a fixed offset of whole seconds, which only exists below one day in either direction, and errs otherwise (`lab/typst-original/crates/typst-kit/src/datetime.rs:98-110`).
+
+**Decided behavior.** An offset whose whole seconds reach 86,400 in either direction is `UnableToGetCurrentDate`, without asking the world. A wrong type is reported at the value.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

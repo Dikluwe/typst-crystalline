@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/mod.md
-//! @prompt-hash 8489724c
+//! @prompt-hash df7b71dc
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -40,6 +40,7 @@ pub use query::{
 };
 pub use regex_constructor::native_regex;
 pub use repr::native_repr;
+pub(in crate::compiler) use selector::check_regex_selector;
 pub use selector::native_selector;
 pub use str::{native_str, native_str_from_unicode};
 pub use ty::native_type;

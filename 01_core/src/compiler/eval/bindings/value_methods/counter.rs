@@ -1,10 +1,41 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/value_methods/counter.md
-//! @prompt-hash 819b89bb
+//! @prompt-hash 1f0bf194
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
+
+/// The error of a value that cannot be the selector of `at`.
+pub(super) fn at_selector_diags(value: &Value, span: Span) -> Vec<SourceDiagnostic> {
+    if matches!(value, Value::Str(_)) {
+        key_diags(span, MessageKey::TextNotLocatable, vec![])
+    } else {
+        found_diags(span, &["label", "function", "location", "selector"], value)
+    }
+}
+
+/// Refuses a value that cannot be the selector of `at`.
+pub(super) fn check_at_selector(value: &Value, span: Span) -> SourceResult<()> {
+    if matches!(
+        value,
+        Value::Label(_)
+            | Value::Location(_)
+            | Value::Content(crate::entities::content::Content::Label(_))
+    ) {
+        Ok(())
+    } else {
+        Err(at_selector_diags(value, span))
+    }
+}
+
+pub(super) fn need_context(ctx: &EvalContext, span: Span) -> SourceResult<()> {
+    if ctx.in_context {
+        Ok(())
+    } else {
+        Err(context_required_diags(span))
+    }
+}
 
 /// **P640** — Faz parse e validação dos argumentos de `counter.display(...)`.
 /// Devolve o argumento nomeado `at:` (se válido) e o argumento posicional
@@ -162,20 +193,15 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
             }
             match first {
                 Arg::Pos(Expr::Label(node)) => {
+                    need_context(ctx, span)?;
                     let label = crate::entities::label::Label(node.get().to_string());
                     counter_at(counter, label, ctx, scopes, engine, span)
                 }
                 Arg::Pos(expr) => {
                     let value = eval_expr(expr, scopes, ctx, engine)?;
+                    check_at_selector(&value, expr.span())?;
+                    need_context(ctx, span)?;
                     match value {
-                        Value::Str(s) => counter_at(
-                            counter,
-                            crate::entities::label::Label(s.to_string()),
-                            ctx,
-                            scopes,
-                            engine,
-                            span,
-                        ),
                         Value::Content(crate::entities::content::Content::Label(e)) => {
                             counter_at(
                                 counter,
@@ -192,11 +218,7 @@ pub(in crate::compiler::eval) fn eval_counter_method_value(
                         Value::Location(loc) => {
                             counter_at_location(counter, loc, ctx, scopes, engine, span)
                         }
-                        other => Err(found_diags(
-                            span,
-                            &["label", "function", "location", "selector"],
-                            &other,
-                        )),
+                        other => Err(at_selector_diags(&other, expr.span())),
                     }
                 }
                 Arg::Named(named) => {
@@ -256,11 +278,12 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
             if items.next().is_some() {
                 return Err(unexpected_arg_diags(span));
             }
-            let value = match arg {
-                Arg::Pos(Expr::Label(node)) => {
-                    Value::Label(crate::entities::label::Label(node.get().to_string()))
-                }
-                Arg::Pos(expr) => eval_expr(expr, scopes, ctx, engine)?,
+            let (value, value_span) = match arg {
+                Arg::Pos(Expr::Label(node)) => (
+                    Value::Label(crate::entities::label::Label(node.get().to_string())),
+                    node.span(),
+                ),
+                Arg::Pos(expr) => (eval_expr(expr, scopes, ctx, engine)?, expr.span()),
                 Arg::Named(named) => {
                     return Err(vec![unexpected_named_diag(
                         named.span(),
@@ -271,26 +294,16 @@ pub(in crate::compiler::eval) fn eval_counter_static_method_value(
                     return Err(unexpected_arg_diags(spread.span()));
                 }
             };
+            check_at_selector(&value, value_span)?;
+            need_context(ctx, span)?;
             match value {
                 Value::Label(label) => {
                     counter_at(&counter, label, ctx, scopes, engine, span)
                 }
-                Value::Str(label) => counter_at(
-                    &counter,
-                    crate::entities::label::Label(label.to_string()),
-                    ctx,
-                    scopes,
-                    engine,
-                    span,
-                ),
                 Value::Location(location) => {
                     counter_at_location(&counter, location, ctx, scopes, engine, span)
                 }
-                other => Err(found_diags(
-                    span,
-                    &["label", "function", "location", "selector"],
-                    &other,
-                )),
+                other => Err(at_selector_diags(&other, value_span)),
             }
         }
         "display" => {

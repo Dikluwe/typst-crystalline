@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 9b3a1a91
+//! @prompt-hash 14108af0
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -18765,7 +18765,7 @@ mod regressions {
 
     #[test]
     fn p421_repr_cite() {
-        let world = MockWorld::new("#repr(cite(\"key\"))");
+        let world = MockWorld::new("#repr(cite(<key>))");
         assert_eq!(p421_eval_plain_text(&world), "cite(<key>)");
     }
 
@@ -18785,7 +18785,7 @@ mod regressions {
 
     #[test]
     fn p468_cite_style_numeric_explicito() {
-        let world = MockWorld::new(r#"#cite("key", style: "numeric")"#);
+        let world = MockWorld::new(r#"#cite(<key>, style: "numeric")"#);
         let content = p468_eval_content(&world);
         match content {
             crate::entities::content::Content::Cite(c) => {
@@ -18801,7 +18801,7 @@ mod regressions {
 
     #[test]
     fn p468_cite_style_author_date_explicito() {
-        let world = MockWorld::new(r#"#cite("key", style: "author-date")"#);
+        let world = MockWorld::new(r#"#cite(<key>, style: "author-date")"#);
         let content = p468_eval_content(&world);
         match content {
             crate::entities::content::Content::Cite(c) => {
@@ -18816,7 +18816,7 @@ mod regressions {
 
     #[test]
     fn p468_cite_style_invalido_produz_erro() {
-        let world = MockWorld::new(r#"#cite("key", style: "foo")"#);
+        let world = MockWorld::new(r#"#cite(<key>, style: "foo")"#);
         assert!(eval_for_test(&world, &world.source).is_err());
     }
 
@@ -21329,11 +21329,11 @@ mod regressions {
         let world = MockWorld::new(
             "= Secção <sec>\n\
              #let c = counter(heading)\n\
-             #let at = counter.at(c, <sec>)\n\
+             #let at = context counter.at(c, <sec>)\n\
              #let shown = context counter.display(c, \"1 / 1\", at: <sec>, both: true)",
         );
         let module = eval_for_test(&world, &world.source).unwrap();
-        assert!(matches!(module.scope().get("at"), Some(Value::Array(_))));
+        assert!(matches!(module.scope().get("at"), Some(Value::Content(_))));
         assert!(matches!(module.scope().get("shown"), Some(Value::Content(_))));
     }
 
@@ -27493,41 +27493,41 @@ mod regressions {
         );
     }
 
+    struct TodayWorld {
+        inner: MockWorld,
+        offsets: std::sync::Mutex<Vec<Option<crate::entities::duration::Duration>>>,
+    }
+
+    impl World for TodayWorld {
+        fn library(&self) -> &Library {
+            self.inner.library()
+        }
+        fn book(&self) -> &FontBook {
+            self.inner.book()
+        }
+        fn main(&self) -> FileId {
+            self.inner.main()
+        }
+        fn source(&self, id: FileId) -> FileResult<Source> {
+            self.inner.source(id)
+        }
+        fn file(&self, id: FileId) -> FileResult<Bytes> {
+            self.inner.file(id)
+        }
+        fn font(&self, index: usize) -> Option<Font> {
+            self.inner.font(index)
+        }
+        fn today(
+            &self,
+            offset: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            self.offsets.lock().unwrap().push(offset);
+            Datetime::new_date(2024, 2, 29)
+        }
+    }
+
     #[test]
     fn p1146_datetime_today_injeta_duration_no_world() {
-        struct TodayWorld {
-            inner: MockWorld,
-            offsets: std::sync::Mutex<Vec<Option<crate::entities::duration::Duration>>>,
-        }
-
-        impl World for TodayWorld {
-            fn library(&self) -> &Library {
-                self.inner.library()
-            }
-            fn book(&self) -> &FontBook {
-                self.inner.book()
-            }
-            fn main(&self) -> FileId {
-                self.inner.main()
-            }
-            fn source(&self, id: FileId) -> FileResult<Source> {
-                self.inner.source(id)
-            }
-            fn file(&self, id: FileId) -> FileResult<Bytes> {
-                self.inner.file(id)
-            }
-            fn font(&self, index: usize) -> Option<Font> {
-                self.inner.font(index)
-            }
-            fn today(
-                &self,
-                offset: Option<crate::entities::duration::Duration>,
-            ) -> Option<Datetime> {
-                self.offsets.lock().unwrap().push(offset);
-                Datetime::new_date(2024, 2, 29)
-            }
-        }
-
         let world = TodayWorld {
             inner: MockWorld::new(
                 "#let local = datetime.today()\n\
@@ -34459,6 +34459,175 @@ mod regressions {
                     find_matrix_or_vec_delim(module.content().unwrap()),
                     Some(expected),
                     "{value}"
+                );
+            }
+        }
+    }
+
+    mod invalid_values_package {
+        use super::*;
+
+        fn errors(source: &str) -> Vec<String> {
+            let world = MockWorld::new(source);
+            let src = World::source(&world, World::main(&world)).unwrap();
+            match eval_for_test(&world, &src) {
+                Ok(_) => Vec::new(),
+                Err(errors) => errors
+                    .iter()
+                    .flat_map(|error| {
+                        std::iter::once(crate::entities::source_result::described(error))
+                            .chain(error.hints.iter().map(|hint| format!("hint {hint}")))
+                    })
+                    .collect(),
+            }
+        }
+
+        fn check(source: &str, expected: &[&str]) {
+            assert_eq!(errors(source), expected, "{source}");
+        }
+
+        #[test]
+        fn symbols_validate_all_their_variants() {
+            for (variants, expected) in [
+                (r#"("invalid. id!", "x")"#, &["InvalidSymbolModifier(\" id!\")"][..]),
+                (r#"("a..b", "x")"#, &["InvalidSymbolModifier(\"\")"]),
+                (
+                    r#"("a.a", "x")"#,
+                    &["DuplicateVariantModifier(\"a\")", "hint ModifiersUnordered"],
+                ),
+                (r#""x", "y""#, &["DuplicateDefaultVariant"]),
+                (r#""x", ("", "y")"#, &["DuplicateDefaultVariant"]),
+                (r#"("a.b", "x"), ("a.b", "y")"#, &["DuplicateVariant(\"a.b\")"]),
+                (
+                    r#"("a.b", "x"), ("b.a", "y")"#,
+                    &["DuplicateVariant(\"b.a\")", "hint VariantsOrderIrrelevant"],
+                ),
+                (
+                    r#""xy", "x", ("1", "y")"#,
+                    &[
+                        "InvalidVariantValue(\"xy\")",
+                        "hint VariantValueOneGrapheme",
+                        "DuplicateDefaultVariant",
+                        "InvalidSymbolModifier(\"1\")",
+                    ],
+                ),
+                (r#""xy", 1"#, &["ExpectedFound(string|array, integer)"]),
+            ] {
+                check(&format!("#symbol({variants})"), expected);
+            }
+            check(
+                r#"#let s = symbol("x", ("a", "y"), ("a.b", "z"))
+                #assert.eq(str(s.a.b), "z")"#,
+                &[],
+            );
+        }
+
+        #[test]
+        fn dictionary_keys_are_distinct_strings() {
+            check(
+                "#(true: false, 42: 3)",
+                &["ExpectedFound(string, boolean)", "ExpectedFound(string, integer)"],
+            );
+            check("#(1: oops)", &["UnknownVariable(oops)"]);
+            for source in [
+                r#"#(a: 1, "b": 2, "a": 3)"#,
+                r#"#("a": 1, a: 2)"#,
+                r#"#("a": 1, "a": 2)"#,
+                r#"#("\u{61}": 1, a: 2)"#,
+            ] {
+                assert!(
+                    errors(source).iter().any(|e| e == "DuplicateKey(a)"),
+                    "{source}: {:?}",
+                    errors(source)
+                );
+            }
+            check(r#"#let k = "a"; #assert.eq((a: 1, (k): 2), (a: 2))"#, &[]);
+        }
+
+        #[test]
+        fn regex_selectors_match_some_text() {
+            for (pattern, expected) in
+                [("", "RegexSelectorEmpty"), ("a*", "RegexMatchesEmpty")]
+            {
+                for source in [
+                    format!("#show regex(\"{pattern}\"): [x]\na"),
+                    format!("#show regex(\"{pattern}\"): set text(red)\na"),
+                    format!("#show selector(regex(\"{pattern}\")): [x]\na"),
+                ] {
+                    check(&source, &[expected]);
+                }
+            }
+            check("#show regex(\"a+\"): [x]\na", &[]);
+        }
+
+        #[test]
+        fn citations_and_references_take_labels() {
+            for name in ["cite", "ref"] {
+                check(
+                    &format!("#{name}(\"netwok\")"),
+                    &[
+                        "ExpectedFound(label, string)",
+                        "hint TryLabelLiteral(netwok, \"netwok\")",
+                    ],
+                );
+                check(
+                    &format!("#{name}(\"a b\", foo: 1)"),
+                    &["ExpectedFound(label, string)", "hint TryLabelFunction(\"a b\")"],
+                );
+                check(&format!("#{name}(1)"), &["ExpectedFound(label, integer)"]);
+                check(&format!("#{name}(<a>)#{name}(label(\"a b\"))"), &[]);
+            }
+        }
+
+        #[test]
+        fn selectors_of_at_need_a_context() {
+            let context = [
+                "ContextRequired",
+                "hint TryWrappingInContext",
+                "hint ContextShouldWrapDependents",
+            ];
+            for source in [
+                "#counter(\"key\").at(<l>)",
+                "#counter.at(counter(\"key\"), <l>)",
+                "#state(\"key\").at(<l>)",
+            ] {
+                check(source, &context);
+            }
+            check("#counter(\"key\").at(\"l\")", &["TextNotLocatable"]);
+        }
+
+        #[test]
+        fn offsets_of_today_stay_below_one_day() {
+            for (offset, accepted) in [
+                ("23", true),
+                ("-23", true),
+                ("duration(hours: 23, minutes: 59, seconds: 59)", true),
+                ("24", false),
+                ("-24", false),
+                ("duration(days: 1)", false),
+            ] {
+                let world = TodayWorld {
+                    inner: MockWorld::new(&format!("#datetime.today(offset: {offset})")),
+                    offsets: std::sync::Mutex::new(vec![]),
+                };
+                let source = World::source(&world, World::main(&world)).unwrap();
+                let found =
+                    eval_for_test(&world, &source).map(|_| ()).map_err(|errors| {
+                        errors
+                            .iter()
+                            .map(crate::entities::source_result::described)
+                            .collect::<Vec<_>>()
+                    });
+                let expected = if accepted {
+                    Ok(())
+                } else {
+                    Err(vec!["UnableToGetCurrentDate".to_string()])
+                };
+                assert_eq!(found, expected, "{offset}");
+                assert_eq!(
+                    world.offsets.lock().unwrap().is_empty(),
+                    !accepted,
+                    "{offset}"
                 );
             }
         }

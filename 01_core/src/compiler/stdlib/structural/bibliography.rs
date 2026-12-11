@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md
-//! @prompt-hash e9d17e8a
+//! @prompt-hash 31662496
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -15,8 +15,10 @@ use std::sync::Arc;
 use crate::entities::file_id::FileId;
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::layout::positional_value_span;
 use crate::compiler::stdlib::{
-    expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_named_diag,
+    expected_diag, expected_label_diags, found_diag, key_diag, missing_arg_diag,
+    unexpected_named_diag,
 };
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -525,15 +527,10 @@ pub fn native_cite(
 ) -> SourceResult<Value> {
     // key posicional obrigatório.
     let key = match args.items.first() {
-        Some(Value::Str(s)) if !s.is_empty() => s.to_string(),
-        Some(Value::Str(_)) => {
-            return Err(vec![key_diag(
-                Span::detached(),
-                MessageKey::StringMustNotBeEmpty,
-                vec![],
-            )])
+        Some(Value::Label(label)) => label.0.clone(),
+        Some(other) => {
+            return Err(expected_label_diags(positional_value_span(args, 0), other))
         }
-        Some(other) => return Err(vec![found_diag(Span::detached(), &["label"], other)]),
         None => return Err(vec![missing_arg_diag(Span::detached(), "key")]),
     };
 

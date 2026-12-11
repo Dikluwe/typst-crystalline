@@ -23,8 +23,8 @@ use crate::compiler::stdlib::state::{
     state_at_location, state_display, state_final, state_get,
 };
 use crate::compiler::stdlib::{
-    found_diags, key_diags, missing_arg_diags, unexpected_arg_diags,
-    unexpected_named_diag,
+    context_required_diags, found_diags, key_diags, missing_arg_diags,
+    unexpected_arg_diags, unexpected_named_diag,
 };
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::ast::expr::{Arg, Expr};
@@ -33,7 +33,9 @@ use crate::entities::counter::Counter;
 use crate::entities::element_kind::ElementKind;
 use crate::entities::engine::Engine;
 use crate::entities::selector::Selector;
-use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::entities::source_result::{
+    MessageArg, MessageKey, SourceDiagnostic, SourceResult,
+};
 use crate::entities::span::Span;
 use crate::entities::state::State;
 use crate::entities::value::Value;

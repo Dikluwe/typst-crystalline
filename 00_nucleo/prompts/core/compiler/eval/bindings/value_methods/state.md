@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/value_methods/state
-Hash do Código: c4636eb1
+Hash do Código: 708b838a
 
 ## Ownership and evidence
 
@@ -58,3 +58,9 @@ without inferring global benefit from representation alone.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (variable and field access, destructuring, method dispatch, counter/state/selector/color methods, element `where`) are keyed messages, with the vanilla English text measured on the pinned binary; text from outside the compiler is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Invalid values at evaluation (2026-12-11)
+
+**What must hold.** `state(..).at(<label>)` outside of a context is `ContextRequired` before the label is looked up, and a wrong argument is reported at the argument; measured with `counter(..).at(..)` in `compiler/eval/bindings/value_methods/counter.md` of the same date. The base reported a missing label instead.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
