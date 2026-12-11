@@ -1,13 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash 98af4b26
+//! @prompt-hash a39e1fe8
 //! @layer L1
 //! @updated 2026-11-01
 //!
 //! Branch `#set text`.
 
 use super::*;
-use crate::compiler::stdlib::reject_self_relative;
+use crate::compiler::stdlib::{
+    check_text_options, parse_text_lang, parse_text_style, parse_text_weight,
+    reject_leftover, reject_self_relative,
+};
 
 pub(super) fn eval_set_text(
     set: SetRule<'_>,
@@ -23,6 +26,7 @@ pub(super) fn eval_set_text(
     // `lang`/`font` permanece (paridade ADR-0033/0052/0053); só a **saída** muda
     // (typed → custom). O layout (merge arm) decodifica o Value de volta.
     let args = call_dispatch::eval_args(set.args(), scopes, ctx, engine)?;
+    check_text_options(&args)?;
     let mut remaining = args.clone();
     for property in ["size", "fill"] {
         if args.named.contains_key(property) {
@@ -75,12 +79,6 @@ pub(super) fn eval_set_text(
                 Arg::Pos(_) | Arg::Spread(_) => None,
             });
             match key.as_str() {
-                // P665: `bold` e `italic` como argumentos nomeados de `#set text`
-                // não existem no vanilla; o vanilla usa `weight: "bold"` e
-                // `style: "italic"`. Rejeitar para manter a linguagem alinhada.
-                "bold" | "italic" => {
-                    return Err(unexpected_named_diags(name_span, &key));
-                }
                 "size" => {
                     // P816 (achado #3c de P810): tipo errado deixa de ser
                     // ignorado em silêncio — erro hard `expected length,
@@ -123,78 +121,15 @@ pub(super) fn eval_set_text(
                     }
                 },
                 "weight" => {
-                    // Int direto ou nome simbólico (FontWeight::from_name) → u16
-                    // canónico em Value::Int. P636: rejeitar tipos inválidos.
-                    let span = value_span;
-                    match &val {
-                        Value::Int(n) => {
-                            if let Ok(w) = u16::try_from(*n) {
-                                *engine.styles = engine
-                                    .styles
-                                    .push_custom("text.weight", Value::Int(w as i64));
-                            } else {
-                                return Err(key_diags(
-                                    span,
-                                    MessageKey::FontWeightOutOfRange,
-                                    vec![],
-                                ));
-                            }
-                        }
-                        Value::Str(s) => {
-                            if let Some(fw) = FontWeight::from_name(s.as_str()) {
-                                *engine.styles = engine.styles.push_custom(
-                                    "text.weight",
-                                    Value::Int(fw.to_number() as i64),
-                                );
-                            } else {
-                                return Err(vec![expected_diag(
-                                    span,
-                                    &[
-                                        "integer",
-                                        "\"thin\"",
-                                        "\"extralight\"",
-                                        "\"light\"",
-                                        "\"regular\"",
-                                        "\"medium\"",
-                                        "\"semibold\"",
-                                        "\"bold\"",
-                                        "\"extrabold\"",
-                                        "\"black\"",
-                                    ],
-                                )]);
-                            }
-                        }
-                        Value::None => {}
-                        other => {
-                            return Err(vec![type_mismatch(
-                                "int or string",
-                                other,
-                                span,
-                            )]);
-                        }
-                    }
+                    let weight = parse_text_weight(&val, value_span)?;
+                    *engine.styles = engine
+                        .styles
+                        .push_custom("text.weight", Value::Int(weight as i64));
                 }
                 "style" => {
-                    // P665: `style` é a forma canónica do vanilla para itálico.
-                    // Aceita os três valores standard; guarda em `text.style`.
-                    let span = value_span;
-                    if let Value::Str(s) = &val {
-                        match s.as_str() {
-                            "normal" | "italic" | "oblique" => {
-                                *engine.styles = engine
-                                    .styles
-                                    .push_custom("text.style", Value::Str(s.clone()));
-                            }
-                            _ => {
-                                return Err(vec![expected_diag(
-                                    span,
-                                    &["\"normal\"", "\"italic\"", "\"oblique\""],
-                                )]);
-                            }
-                        }
-                    } else {
-                        return Err(vec![type_mismatch("string", &val, span)]);
-                    }
+                    let style = parse_text_style(&val, value_span)?;
+                    *engine.styles =
+                        engine.styles.push_custom("text.style", Value::Str(style));
                 }
                 "variations" => {
                     // P836 (achado #21 de P831): campo `#[fold] #[ghost]`
@@ -228,25 +163,10 @@ pub(super) fn eval_set_text(
                     *engine.styles = engine.styles.push_custom("text.spacing", spacing);
                 }
                 "lang" => {
-                    // ADR-0052: valida via `Lang::from_str` (erro hard em
-                    // inválido); guarda o código canónico (`Value::Str`).
-                    if let Value::Str(s) = val {
-                        match Lang::from_str(&s) {
-                            Ok(lang) => {
-                                *engine.styles = engine.styles.push_custom(
-                                    "text.lang",
-                                    Value::Str(lang.as_str().into()),
-                                );
-                            }
-                            Err(_) => {
-                                return Err(key_diags(
-                                    value_span,
-                                    MessageKey::ExpectedLanguageCode,
-                                    vec![],
-                                ));
-                            }
-                        }
-                    }
+                    let lang = parse_text_lang(&val, value_span)?;
+                    *engine.styles = engine
+                        .styles
+                        .push_custom("text.lang", Value::Str(lang.as_str().into()));
                 }
                 "font" => {
                     // P407 (DEBT-52): string/array/dict aceites. Inspeccionamos o
@@ -599,17 +519,7 @@ pub(super) fn eval_set_text(
                             engine.styles.push_custom("text.dir", Value::Auto);
                     }
                 }
-                _ => {
-                    // P816 (achado #3a de P810): nome fora da lista de
-                    // propriedades settable do `TextElem` vanilla é erro
-                    // hard `unexpected argument: {name}` (paridade
-                    // `foundations/args.rs:262`, exit 1). Nomes válidos no
-                    // vanilla mas ainda não capturados (ex.: `stroke`,
-                    // `stroke`, `baseline`) mantêm o warning de scope-out
-                    // do Passo 107 (encerra DEBT-49, hint ADR-0040).
-                    if !VANILLA_TEXT_SET_PROPS.contains(&key.as_str()) {
-                        return Err(unexpected_named_diags(name_span, &key));
-                    }
+                name if VANILLA_TEXT_SET_PROPS.contains(&name) => {
                     warn_unsupported_property(
                         engine,
                         name_span,
@@ -618,15 +528,12 @@ pub(super) fn eval_set_text(
                         Some("0040"),
                     );
                 }
+                _ => {}
             }
         }
     }
 
-    if let Some(arg) =
-        remaining.occurrence_sequence().iter().find(|arg| arg.name.is_none())
-    {
-        return Err(unexpected_arg_diags(arg.span));
-    }
+    reject_leftover(&remaining, args.span)?;
 
     Ok(Value::None)
 }
@@ -829,5 +736,48 @@ mod value_cast_parity_tests {
             Value::Content(_)
         ));
         holds("type(text(font: (name: \"Ubuntu\", covers: regex(\"a\")))[x]) == content");
+    }
+
+    #[test]
+    fn set_text_casts_every_option_before_applying_any() {
+        for (options, message) in [
+            ("features: false", "ExpectedFound(array|dictionary, boolean)"),
+            ("stylistic-set: 25", "StylisticSetRange"),
+            ("lang: none", "ExpectedFound(string, none)"),
+            ("dir: 1", "ExpectedFound(direction|auto, integer)"),
+            ("foo: 1, region: \"hey\"", "ExpectedRegionCode"),
+            ("region: \"hey\", lang: none", "ExpectedFound(string, none)"),
+            ("..(number-type: 2)", "ExpectedFound(\"lining\"|\"old-style\"|auto, integer)"),
+            ("foo: 1, [x]", "UnexpectedNamedArgument(foo)"),
+            ("[x], foo: 1", "UnexpectedArgument"),
+            ("style: 1", "ExpectedFound(\"normal\"|\"italic\"|\"oblique\", integer)"),
+            (
+                "weight: none",
+                "ExpectedFound(integer|\"thin\"|\"extralight\"|\"light\"|\"regular\"|\"medium\"|\"semibold\"|\"bold\"|\"extrabold\"|\"black\", none)",
+            ),
+        ] {
+            for source in [
+                format!("[#set text({options}); x]"),
+                format!("[#show: set text({options}); x]"),
+            ] {
+                let (result, warnings) = crate::compiler::eval::eval_expression(
+                    &TestWorld::default(),
+                    &source,
+                );
+                let error = result.expect_err(&source).remove(0);
+                assert_eq!(error.described(), message, "{source}");
+                assert!(warnings.is_empty(), "{source}: {warnings:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_valid_option_without_effect_keeps_its_warning() {
+        let (result, warnings) = crate::compiler::eval::eval_expression(
+            &TestWorld::default(),
+            "[#set text(features: (\"liga\",)); x]",
+        );
+        assert!(result.is_ok());
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
     }
 }

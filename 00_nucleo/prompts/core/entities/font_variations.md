@@ -1,5 +1,5 @@
 # L0 — Explicit OpenType variation axes
-Hash do Código: 06a8b54b
+Hash do Código: e90832b9
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/font_variations.rs`
@@ -122,3 +122,11 @@ regression/build/lint gates.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the axis tag and value errors are keyed with the vanilla texts (`TagPrintableAscii`, `TagLength`, `TagSpacePadding`, their hints and `TagOccurredAt`, `ExpectedFound`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Text option values (2026-12-10)
+
+**Measurement.** The pinned vanilla uses one tag cast for variations and features and prints the repr of the cluster and of the tag (`lab/typst-original/crates/typst-library/src/text/font/tag.rs:85-117`, `text/mod.rs:1412-1414`): `("e\u{301}",)` reports the cluster `"e\u{301}"` and `("a\nb",)` reports `"\n"`. The base iterated characters and printed raw text between quotes.
+
+**Decided behavior.** `validate_axis_tag` is visible to the crate and shared with `text.features`. It finds the first grapheme cluster outside printable ASCII. `TagInvalidCluster` and `TagOccurredAt` carry the repr as `MessageArg::Repr`, quotes and escapes included. This supersedes the chars-versus-grapheme limitation above.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

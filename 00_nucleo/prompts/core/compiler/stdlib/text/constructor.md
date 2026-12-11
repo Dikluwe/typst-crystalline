@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 87581245
+Hash do Código: 4504ef8d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -118,3 +118,27 @@ Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Leng
 `text(spacing:)` casts ratio, length or relative length to a relative length (`ExpectedFound(relative length, ..)` otherwise) and carries it as `text.spacing`. The shared cast `text_spacing` is used by `#set text` too.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Text option values (2026-12-10)
+
+**Measurement.** Base `621810f18` (clean tree; release binary SHA-256 `923ab9daf55c438f03591854ac6fc8f02dc948eacb12a63b0c6138cf1daf0575`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-10. 144 option lists were compiled as `#set text(..)`, `#show: set text(..)` and `#text(..)[x]`, comparing acceptance, message, hints and position: 58, 58 and 47 agreed. The pinned vanilla casts every occurrence of every settable option, in declaration order, before it looks at the body or at leftover arguments (`lab/typst-original/crates/typst-library/src/text/mod.rs:91-924`; casts at `:1303-1410`, `text/lang.rs:519-614`, `text/font/tag.rs:85-117`). The base constructor accepted any value of an option it does not apply (`constructor.rs:300-307`) and reported the others at the span of the whole call.
+
+**Decided behavior.** `check_text_options(args)` casts the named options in the order of `VANILLA_TEXT_SET_PROPS`, each occurrence at its own value span, and returns the first failure. `native_text` and `#set text` call it once before applying anything. Accepted values:
+
+- `fallback`, `overhang`, `kerning`, `ligatures`, `discretionary-ligatures`, `historical-ligatures`, `slashed-zero`, `fractions`: boolean; `hyphenate`: boolean or auto; `cjk-latin-spacing`: none or auto.
+- `stretch`: ratio; `size`, `tracking`, `baseline`: length; `spacing`: relative length; `stroke`: the shared stroke cast, or none.
+- `lang`: a two or three letter code. A failed `xx-YY` whose halves are both valid adds the hint `LangRegionSeparate`. `region`: none or a two byte ASCII code (`ExpectedRegionCode`). `script`: auto or a three to four byte ASCII code (`ExpectedScriptCode`).
+- `dir`: horizontal direction or auto.
+- `alternates`: boolean or an integer that fits 32 unsigned bits. `stylistic-set`: none, an integer in 1..=20, or an array of them (`StylisticSetRange`).
+- `number-type`: `"lining"`, `"old-style"` or auto; `number-width`: `"proportional"`, `"tabular"` or auto.
+- `features`: an array of tags, or a dictionary from tag to an integer that fits 32 unsigned bits. Tag errors are those of `validate_axis_tag`; every entry error ends with `TagOccurredAt(index, repr)`; an array entry that is not a string, or that contains `=`, also gets `FeaturesUseDictionary`.
+
+A string option admits a symbol. `font` is checked for its outer type only, and `none` is left to the family parsers, which refuse it: the crystalline dictionary with regex keys evaluates to `none` and is read from the syntax by `#set text`. Inner font errors stay with those parsers. After the body, the first leftover argument in source order, positional or unknown, is the error, at its own span. All other errors of the constructor use the span of the offending value.
+
+**After.** With the uncommitted working tree of this package all 144 lists agree in the three forms. A second set of 63 lists, written after the implementation, went from 36, 36 and 25 to 56, 56 and 57.
+
+**Limits.** The remaining differences of the second set predate this package: the shared stroke cast words a `dash` of a wrong type and several unknown keys differently; font dictionaries without `name` and, in `#set text`, arrays with a wrong entry have their own messages; a font that fails inside its parser is reported after the other options; and `weight` refuses integers outside 16 bits, which the pinned vanilla clamps.
+
+This package validates values. An option that had no effect still has none; `text(..)` stays silent about it and `#set text` keeps its warning.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

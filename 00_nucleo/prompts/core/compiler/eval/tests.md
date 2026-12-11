@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: a67500c5
+Hash do Código: d40f9ed9
 
 
 
@@ -897,3 +897,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction without
 **What must hold.** This owner's numbering tests assert vanilla-measured representations in the codex numeral systems (Greek, symbols, Chinese, Japanese, Korean, Arabic-Indic, Devanagari, Bengali, Armenian, double-circled, Latin 28 as `ab`, Roman zero `N`, Hebrew 3999), a symbol pattern, and the warnings `NumeralSystemCannotRepresentZero(name)` and `NumeralTooLarge(n, name)` through `described`; the Hebrew-zero test reads `NumeralSystemCannotRepresentZero(hebrew)`.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Text option values (2026-12-10)
+
+**What must hold.** The `text(variations:)` tests of this owner read the tag and the cluster as reprs, quotes included (`TagOccurredAt(0, "wgght")`, `TagInvalidCluster("€")`); the rendered text of these cases is unchanged.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

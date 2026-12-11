@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/text/mod
-Hash do Código: c9ecc11a
+Hash do Código: d311d11d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/text/mod.rs`
@@ -42,3 +42,9 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Re-exports `text_spacing` to the compiler (shared cast of `text.spacing`).
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Text option values (2026-12-10)
+
+Re-exports `check_text_options`, `parse_text_lang`, `parse_text_style`, `parse_text_weight` and `reject_leftover` to the compiler, so that `#set text` and `text(..)` share one cast per option (`00_nucleo/prompts/core/compiler/stdlib/text/constructor.md`).
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

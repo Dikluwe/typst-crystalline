@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 4c83ed67
+//! @prompt-hash 046859b4
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -537,6 +537,11 @@ message_keys! {
     TextCostsPartialHint,
     UnknownFontFamily,
     ExpectedLanguageCode,
+    LangRegionSeparate,
+    ExpectedRegionCode,
+    ExpectedScriptCode,
+    StylisticSetRange,
+    FeaturesUseDictionary,
     MaxLayoutDepth,
     TryReduceLayoutNesting,
     MaxHtmlDepth,

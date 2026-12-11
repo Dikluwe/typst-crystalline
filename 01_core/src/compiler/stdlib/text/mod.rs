@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/mod.md
-//! @prompt-hash 4ee397bf
+//! @prompt-hash c74601ae
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -24,7 +24,8 @@ mod smartquote;
 pub use case::{native_lower, native_replace, native_upper};
 pub use constructor::native_text;
 pub(in crate::compiler) use constructor::{
-    font_family_name, reject_self_relative, text_spacing,
+    check_text_options, font_family_name, parse_text_lang, parse_text_style,
+    parse_text_weight, reject_leftover, reject_self_relative, text_spacing,
 };
 pub use deco::{native_highlight, native_overline, native_strike, native_underline};
 pub use lorem::native_lorem;

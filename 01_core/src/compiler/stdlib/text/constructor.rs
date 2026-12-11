@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash fb2d1fbb
+//! @prompt-hash b510db70
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -16,17 +16,19 @@ use crate::compiler::eval::rules::{
 };
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
-    expected_diag, found_diags, key_diag, key_diags, message_diags, missing_arg_diags,
-    positional_named_diag, unexpected_arg_diags, unexpected_named_diags,
+    expected_diag, found_diag, found_diags, found_length_diags, key_diag, key_diags,
+    layout::positional_stroke, message_diag, missing_arg_diags, positional_named_diag,
+    unexpected_arg_diags, unexpected_named_diags,
 };
 use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::font_book::FontWeight;
 use crate::entities::font_list::{FontFamily, FontList};
+use crate::entities::font_variations::validate_axis_tag;
 use crate::entities::lang::Lang;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::{Message, MessageKey, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::style::{Style, Styles};
 use crate::entities::value::Value;
@@ -60,6 +62,7 @@ pub fn native_text(
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    check_text_options(args)?;
     let mut remaining = args.clone();
     let mut styles = Styles::new();
 
@@ -173,11 +176,7 @@ pub fn native_text(
             return Err(missing_arg_diags(args.span, "body"));
         }
     };
-    if let Some(arg) =
-        remaining.occurrence_sequence().iter().find(|arg| arg.name.is_none())
-    {
-        return Err(unexpected_arg_diags(argument_span(arg.span, args.span)));
-    }
+    reject_leftover(&remaining, args.span)?;
 
     // P865 — argumentos nomeados válidos em `#set text(...)` também são
     // válidos em `#text(...)`. A validação replica a de `eval_set_rule`
@@ -185,112 +184,81 @@ pub fn native_text(
     // (`Style` tipado ou canal custom `"text.<campo>"`).
     for (key, value) in args.named.iter() {
         let key_str = key.as_str();
+        let span = args
+            .occurrence_sequence()
+            .iter()
+            .rev()
+            .find(|arg| arg.name.as_ref() == Some(key))
+            .map_or(args.span, |arg| argument_span(arg.value_span, args.span));
         if key_str == "fill" || key_str == "size" {
             // Processados acima por busca tipada e sequência causal.
             continue;
         }
         if key_str == "variations" {
-            crate::entities::font_variations::FontVariations::from_value(
-                value, args.span,
-            )?;
+            crate::entities::font_variations::FontVariations::from_value(value, span)?;
             styles = styles.push_custom("text.variations", value.clone());
             continue;
         }
         match key_str {
             "weight" => {
-                let w = parse_text_weight(value, args.span)?;
+                let w = parse_text_weight(value, span)?;
                 styles.push(Style::Weight(w));
             }
             "style" => {
-                let s = parse_text_style(value, args.span)?;
+                let s = parse_text_style(value, span)?;
                 styles = styles.push_custom("text.style", Value::Str(s));
             }
             "tracking" => {
-                let length = require_length(value, args.span)?;
+                let length = require_length(value, span)?;
                 styles.push(Style::Tracking(length));
             }
             "spacing" => {
-                styles =
-                    styles.push_custom("text.spacing", text_spacing(value, args.span)?);
+                styles = styles.push_custom("text.spacing", text_spacing(value, span)?);
             }
             "lang" => {
-                let lang = parse_text_lang(value, args.span)?;
+                let lang = parse_text_lang(value, span)?;
                 styles.push(Style::Lang(lang));
             }
             "fallback" => {
                 if !matches!(value, Value::Bool(_)) {
-                    return Err(found_diags(args.span, &["boolean"], value));
+                    return Err(found_diags(span, &["boolean"], value));
                 }
                 styles = styles.push_custom("text.fallback", value.clone());
             }
             "font" => {
-                let font_list = parse_text_font(value, args.span)?;
+                let font_list = parse_text_font(value, span)?;
                 styles.push(Style::Font(font_list));
             }
             "top-edge" => {
-                let v = parse_text_edge(value, args.span, true)?;
+                let v = parse_text_edge(value, span, true)?;
                 styles = styles.push_custom("text.top-edge", v);
             }
             "bottom-edge" => {
-                let v = parse_text_edge(value, args.span, false)?;
+                let v = parse_text_edge(value, span, false)?;
                 styles = styles.push_custom("text.bottom-edge", v);
             }
             "costs" => {
-                let span = args
-                    .occurrences
-                    .as_ref()
-                    .and_then(|items| {
-                        items
-                            .iter()
-                            .rev()
-                            .find(|item| item.name.as_deref() == Some("costs"))
-                    })
-                    .map_or(args.span, |item| item.value_span);
                 for (key, value) in crate::compiler::text_costs::parse(value, span)? {
                     styles = styles.push_custom(key, value);
                 }
             }
-            "overhang" => {
-                let span = args
-                    .occurrences
-                    .as_ref()
-                    .and_then(|items| {
-                        items
-                            .iter()
-                            .rev()
-                            .find(|item| item.name.as_deref() == Some("overhang"))
-                    })
-                    .map_or(args.span, |item| item.value_span);
-                match value {
-                    Value::Bool(_) => {
-                        styles = styles.push_custom("text.overhang", value.clone())
-                    }
-                    other => return Err(found_diags(span, &["boolean"], other)),
+            "overhang" => match value {
+                Value::Bool(_) => {
+                    styles = styles.push_custom("text.overhang", value.clone())
                 }
-            }
-            "hyphenate" => {
-                let span = args
-                    .occurrences
-                    .as_ref()
-                    .and_then(|items| {
-                        items
-                            .iter()
-                            .rev()
-                            .find(|item| item.name.as_deref() == Some("hyphenate"))
-                    })
-                    .map_or(args.span, |item| item.value_span);
-                match value {
-                    Value::Bool(_) | Value::Auto => {
-                        styles = styles.push_custom("text.hyphenate", value.clone())
-                    }
-                    other => return Err(found_diags(span, &["boolean", "auto"], other)),
+                other => return Err(found_diags(span, &["boolean"], other)),
+            },
+            "hyphenate" => match value {
+                Value::Bool(_) | Value::Auto => {
+                    styles = styles.push_custom("text.hyphenate", value.clone())
                 }
-            }
+                other => return Err(found_diags(span, &["boolean", "auto"], other)),
+            },
             "dir" => {
                 if let Value::Dir(dir) = value {
                     if dir.is_vertical() {
                         return Err(key_diags(
-                            args.span,
+                            span,
                             MessageKey::TextDirectionHorizontal,
                             vec![],
                         ));
@@ -300,23 +268,289 @@ pub fn native_text(
                     styles = styles.push_custom("text.dir", Value::Auto);
                 }
             }
-            "bold" | "italic" => {
-                return Err(unexpected_named_diags(args.span, key_str));
-            }
-            _ => {
-                // P816: nome fora da lista de propriedades settable do
-                // `TextElem` vanilla → erro hard. Nomes dentro da lista mas
-                // ainda não capturados são aceites (scope-out) sem efeito.
-                if !VANILLA_TEXT_SET_PROPS.contains(&key_str) {
-                    return Err(unexpected_named_diags(args.span, key_str));
-                }
-            }
+            _ => {}
         }
     }
 
     let styled =
         if styles.is_empty() { body } else { Content::styled(Box::new(body), styles) };
     Ok(Value::Content(styled))
+}
+
+pub(in crate::compiler) fn check_text_options(args: &Args) -> SourceResult<()> {
+    let occurrences = args.occurrence_sequence();
+    for name in VANILLA_TEXT_SET_PROPS {
+        for arg in occurrences.iter().filter(|arg| arg.name.as_deref() == Some(*name)) {
+            check_text_option(
+                name,
+                &arg.value,
+                argument_span(arg.value_span, args.span),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn check_text_option(name: &str, value: &Value, span: Span) -> SourceResult<()> {
+    let admit = |accepted: bool, names: &[&str]| {
+        if accepted {
+            Ok(())
+        } else {
+            Err(found_length_diags(span, names, value))
+        }
+    };
+    match name {
+        "font" => admit(
+            matches!(
+                value,
+                Value::Str(_) | Value::Dict(_) | Value::Array(_) | Value::None
+            ),
+            &["string", "dictionary", "array"],
+        ),
+        "fallback"
+        | "overhang"
+        | "kerning"
+        | "ligatures"
+        | "discretionary-ligatures"
+        | "historical-ligatures"
+        | "slashed-zero"
+        | "fractions" => admit(matches!(value, Value::Bool(_)), &["boolean"]),
+        "style" => parse_text_style(value, span).map(drop),
+        "weight" => parse_text_weight(value, span).map(drop),
+        "stretch" => admit(matches!(value, Value::Ratio(_)), &["ratio"]),
+        "size" | "tracking" | "baseline" => {
+            admit(matches!(value, Value::Length(_)), &["length"])
+        }
+        "fill" => match value {
+            Value::Gradient(gradient) => reject_self_relative(gradient, span),
+            _ => admit(
+                matches!(value, Value::Color(_) | Value::Tiling(_)),
+                &["color", "gradient", "tiling"],
+            ),
+        },
+        "stroke" => {
+            if matches!(value, Value::Dict(_)) {
+                positional_stroke(value, span)?;
+                return Ok(());
+            }
+            admit(
+                matches!(
+                    value,
+                    Value::None
+                        | Value::Length(_)
+                        | Value::Color(_)
+                        | Value::Gradient(_)
+                        | Value::Tiling(_)
+                        | Value::Stroke(_)
+                ),
+                &[
+                    "length",
+                    "color",
+                    "gradient",
+                    "tiling",
+                    "dictionary",
+                    "stroke",
+                    "none",
+                ],
+            )
+        }
+        "spacing" => text_spacing(value, span).map(drop),
+        "cjk-latin-spacing" => {
+            admit(matches!(value, Value::None | Value::Auto), &["none", "auto"])
+        }
+        "top-edge" | "bottom-edge" => {
+            parse_text_edge(value, span, name == "top-edge").map(drop)
+        }
+        "lang" => parse_text_lang(value, span).map(drop),
+        "region" => match option_text(value) {
+            Some(code) => admit_code(code, &[2], MessageKey::ExpectedRegionCode, span),
+            None => admit(matches!(value, Value::None), &["string", "none"]),
+        },
+        "script" => match option_text(value) {
+            Some(code) => admit_code(code, &[3, 4], MessageKey::ExpectedScriptCode, span),
+            None => admit(matches!(value, Value::Auto), &["string", "auto"]),
+        },
+        "dir" => match value {
+            Value::Dir(dir) if dir.is_vertical() => {
+                Err(key_diags(span, MessageKey::TextDirectionHorizontal, vec![]))
+            }
+            _ => admit(
+                matches!(value, Value::Dir(_) | Value::Auto),
+                &["direction", "auto"],
+            ),
+        },
+        "hyphenate" => {
+            admit(matches!(value, Value::Bool(_) | Value::Auto), &["boolean", "auto"])
+        }
+        "costs" => crate::compiler::text_costs::parse(value, span).map(drop),
+        "alternates" => {
+            if let Value::Int(number) = value {
+                return fits_u32(*number).map_err(|key| key_diags(span, key, vec![]));
+            }
+            admit(matches!(value, Value::Bool(_)), &["boolean", "integer"])
+        }
+        "stylistic-set" => check_stylistic_set(value, span),
+        "number-type" => {
+            check_choice(value, &["\"lining\"", "\"old-style\"", "auto"], span)
+        }
+        "number-width" => {
+            check_choice(value, &["\"proportional\"", "\"tabular\"", "auto"], span)
+        }
+        "features" => check_features(value, span),
+        "variations" => {
+            crate::entities::font_variations::FontVariations::from_value(value, span)
+                .map(drop)
+        }
+        _ => Ok(()),
+    }
+}
+
+fn option_text(value: &Value) -> Option<&str> {
+    if let Value::Str(text) = value {
+        return Some(text.as_str());
+    }
+    let Value::Symbol(symbol) = value else { return None };
+    Some(symbol.value.as_str())
+}
+
+fn admit_code(
+    code: &str,
+    lengths: &[usize],
+    key: MessageKey,
+    span: Span,
+) -> SourceResult<()> {
+    if lengths.contains(&code.len()) && code.is_ascii() {
+        Ok(())
+    } else {
+        Err(key_diags(span, key, vec![]))
+    }
+}
+
+fn fits_u32(number: i64) -> Result<(), MessageKey> {
+    if number < 0 {
+        Err(MessageKey::NumberMustBeAtLeastZero)
+    } else if u32::try_from(number).is_err() {
+        Err(MessageKey::NumberTooLarge)
+    } else {
+        Ok(())
+    }
+}
+
+fn check_choice(value: &Value, choices: &[&str], span: Span) -> SourceResult<()> {
+    if matches!(value, Value::Auto) {
+        return Ok(());
+    }
+    let Value::Str(text) = value else {
+        return Err(found_diags(span, choices, value));
+    };
+    let quoted = format!("\"{text}\"");
+    if choices.contains(&quoted.as_str()) {
+        Ok(())
+    } else {
+        Err(vec![expected_diag(span, choices)])
+    }
+}
+
+fn check_stylistic_set(value: &Value, span: Span) -> SourceResult<()> {
+    let in_range = |number: &i64| {
+        if (1..=20).contains(number) {
+            Ok(())
+        } else {
+            Err(key_diags(span, MessageKey::StylisticSetRange, vec![]))
+        }
+    };
+    match value {
+        Value::None => Ok(()),
+        Value::Int(number) => in_range(number),
+        Value::Array(items) => {
+            let mut numbers = Vec::with_capacity(items.len());
+            for item in items {
+                let Value::Int(number) = item else {
+                    return Err(found_diags(span, &["integer"], item));
+                };
+                numbers.push(*number);
+            }
+            numbers.iter().try_for_each(in_range)
+        }
+        _ => Err(found_diags(span, &["none", "integer", "array"], value)),
+    }
+}
+
+fn check_features(value: &Value, span: Span) -> SourceResult<()> {
+    let occurred_at = |index: usize, repr: String| {
+        Message::new(
+            MessageKey::TagOccurredAt,
+            vec![MessageArg::Int(index as i64), MessageArg::Repr(repr)],
+        )
+    };
+    let check_tag = |tag: &str| {
+        validate_axis_tag(tag).map(drop).map_err(|(message, hints)| {
+            hints
+                .into_iter()
+                .fold(message_diag(span, message), |error, hint| error.with_hint(hint))
+        })
+    };
+    match value {
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                let text = option_text(item);
+                let checked = match text {
+                    Some(tag) => check_tag(tag),
+                    None => Err(found_diag(span, &["string"], item)),
+                };
+                if let Err(error) = checked {
+                    let repr = match item {
+                        Value::Str(tag) => format!("{:?}", tag.as_str()),
+                        _ => crate::compiler::eval::repr_value_for_serialization(item),
+                    };
+                    let error = error.with_hint(occurred_at(index, repr));
+                    return Err(vec![if text.is_none_or(|tag| tag.contains('=')) {
+                        error.with_hint(Message::new(
+                            MessageKey::FeaturesUseDictionary,
+                            vec![],
+                        ))
+                    } else {
+                        error
+                    }]);
+                }
+            }
+            Ok(())
+        }
+        Value::Dict(entries) => {
+            for (index, (tag, number)) in entries.iter().enumerate() {
+                let checked = check_tag(tag).and_then(|()| match number {
+                    Value::Int(number) => {
+                        fits_u32(*number).map_err(|key| key_diag(span, key, vec![]))
+                    }
+                    other => Err(found_diag(span, &["integer"], other)),
+                });
+                if let Err(error) = checked {
+                    return Err(vec![
+                        error.with_hint(occurred_at(index, format!("{tag:?}")))
+                    ]);
+                }
+            }
+            Ok(())
+        }
+        _ => Err(found_diags(span, &["array", "dictionary"], value)),
+    }
+}
+
+pub(in crate::compiler) fn reject_leftover(
+    remaining: &Args,
+    fallback: Span,
+) -> SourceResult<()> {
+    for arg in remaining.occurrence_sequence() {
+        let span = argument_span(arg.span, fallback);
+        match arg.name.as_deref() {
+            None => return Err(unexpected_arg_diags(span)),
+            Some(name) if !VANILLA_TEXT_SET_PROPS.contains(&name) => {
+                return Err(unexpected_named_diags(span, name))
+            }
+            Some(_) => {}
+        }
+    }
+    Ok(())
 }
 
 /// `text.spacing` as a relative length.
@@ -370,7 +604,10 @@ fn require_length(value: &Value, span: Span) -> SourceResult<Length> {
 }
 
 /// **P865** — valida `weight:` como `Int` (raw 0-1000) ou nome simbólico.
-fn parse_text_weight(value: &Value, span: Span) -> SourceResult<u16> {
+pub(in crate::compiler) fn parse_text_weight(
+    value: &Value,
+    span: Span,
+) -> SourceResult<u16> {
     match value {
         Value::Int(n) => {
             if let Ok(w) = u16::try_from(*n) {
@@ -388,7 +625,10 @@ fn parse_text_weight(value: &Value, span: Span) -> SourceResult<u16> {
 }
 
 /// **P865** — valida `style:` como uma das strings canónicas do vanilla.
-fn parse_text_style(value: &Value, span: Span) -> SourceResult<ecow::EcoString> {
+pub(in crate::compiler) fn parse_text_style(
+    value: &Value,
+    span: Span,
+) -> SourceResult<ecow::EcoString> {
     if let Value::Str(s) = value {
         match s.as_str() {
             "normal" | "italic" | "oblique" => Ok(s.clone()),
@@ -400,15 +640,32 @@ fn parse_text_style(value: &Value, span: Span) -> SourceResult<ecow::EcoString> 
 }
 
 /// **P865** — valida `lang:` como código BCP-47.
-fn parse_text_lang(value: &Value, span: Span) -> SourceResult<Lang> {
-    if let Value::Str(s) = value {
-        match Lang::from_str(s.as_str()) {
-            Ok(lang) => Ok(lang),
-            Err(message) => Err(message_diags(span, message)),
-        }
-    } else {
-        Err(found_diags(span, &["string"], value))
-    }
+pub(in crate::compiler) fn parse_text_lang(
+    value: &Value,
+    span: Span,
+) -> SourceResult<Lang> {
+    let Some(text) = option_text(value) else {
+        return Err(found_diags(span, &["string"], value));
+    };
+    Lang::from_str(text).map_err(|message| {
+        let error = message_diag(span, message);
+        vec![match text.split_once('-') {
+            Some((lang, region))
+                if Lang::from_str(lang).is_ok()
+                    && region.len() == 2
+                    && region.is_ascii() =>
+            {
+                error.with_hint(Message::new(
+                    MessageKey::LangRegionSeparate,
+                    vec![
+                        MessageArg::Text(lang.to_string()),
+                        MessageArg::Text(region.to_string()),
+                    ],
+                ))
+            }
+            _ => error,
+        }]
+    })
 }
 
 /// The family name of a `(name: .., covers: ..)` font dictionary, as a string.
@@ -637,5 +894,130 @@ mod value_cast_parity_tests {
     #[test]
     fn text_body_accepts_a_symbol() {
         holds("type(text(sym.diamond.small)) == content");
+    }
+
+    fn refused(expression: &str) -> crate::entities::source_result::SourceDiagnostic {
+        crate::compiler::eval::eval_expression(&TestWorld::default(), expression)
+            .0
+            .expect_err(expression)
+            .remove(0)
+    }
+
+    #[test]
+    fn options_without_effect_still_cast_their_value() {
+        for (option, message) in [
+            ("stretch: none", "ExpectedFound(ratio, none)"),
+            ("baseline: 1%", "ExpectedFound(length, ratio)"),
+            ("cjk-latin-spacing: 1pt", "ExpectedFound(none|auto, length)"),
+            ("kerning: 1", "ExpectedFound(boolean, integer)"),
+            ("region: \"hey\"", "ExpectedRegionCode"),
+            ("region: auto", "ExpectedFound(string|none, auto)"),
+            ("script: \"ab\"", "ExpectedScriptCode"),
+            ("script: none", "ExpectedFound(string|auto, none)"),
+            ("dir: none", "ExpectedFound(direction|auto, none)"),
+            ("alternates: -1", "NumberMustBeAtLeastZero"),
+            ("alternates: 99999999999", "NumberTooLarge"),
+            ("stylistic-set: 25", "StylisticSetRange"),
+            ("stylistic-set: (1, none)", "ExpectedFound(integer, none)"),
+            ("stylistic-set: false", "ExpectedFound(none|integer|array, boolean)"),
+            ("number-type: 2", "ExpectedFound(\"lining\"|\"old-style\"|auto, integer)"),
+            ("number-width: \"x\"", "Expected(\"proportional\"|\"tabular\"|auto)"),
+            ("features: false", "ExpectedFound(array|dictionary, boolean)"),
+            ("features: (liga: 1.5)", "ExpectedFound(integer, float)"),
+        ] {
+            let error = refused(&format!("text({option})[x]"));
+            assert_eq!(error.described(), message, "{option}");
+        }
+        for option in [
+            "stretch: 80%",
+            "stroke: none",
+            "stroke: 1pt + red",
+            "region: \"gb\"",
+            "script: \"math\"",
+            "alternates: 2",
+            "stylistic-set: (1, 20)",
+            "number-type: \"old-style\"",
+            "features: (\"liga\", \"a\")",
+            "features: (liga: 0)",
+        ] {
+            holds(&format!("type(text({option})[x]) == content"));
+        }
+    }
+
+    #[test]
+    fn feature_tags_explain_the_failing_entry() {
+        for (value, message, hints) in [
+            (
+                "(\"feat=2\",)",
+                "TagLength",
+                &[
+                    "TagCharacterCount(6)",
+                    "TagOccurredAt(0, \"feat=2\")",
+                    "FeaturesUseDictionary",
+                ][..],
+            ),
+            (
+                "(\"tag\", false)",
+                "ExpectedFound(string, boolean)",
+                &["TagOccurredAt(1, false)", "FeaturesUseDictionary"][..],
+            ),
+            (
+                "(\"e\\u{301}\",)",
+                "TagPrintableAscii",
+                &["TagInvalidCluster(\"e\\u{301}\")", "TagOccurredAt(0, \"e\\u{301}\")"]
+                    [..],
+            ),
+            (
+                "(liga: -1)",
+                "NumberMustBeAtLeastZero",
+                &["TagOccurredAt(0, \"liga\")"][..],
+            ),
+        ] {
+            let error = refused(&format!("text(features: {value})[x]"));
+            assert_eq!(error.described(), message, "{value}");
+            assert_eq!(error.described_hints(), hints, "{value}");
+        }
+    }
+
+    #[test]
+    fn options_are_cast_in_declaration_order_before_leftovers() {
+        for (call, message) in [
+            ("text(region: \"hey\", lang: none)[x]", "ExpectedFound(string, none)"),
+            (
+                "text(foo: 1, features: false)[x]",
+                "ExpectedFound(array|dictionary, boolean)",
+            ),
+            ("text(features: false)", "ExpectedFound(array|dictionary, boolean)"),
+            ("text(foo: 1)", "MissingArgument(body)"),
+            ("text([x], foo: 1, [y])", "UnexpectedNamedArgument(foo)"),
+            ("text([x], [y], foo: 1)", "UnexpectedArgument"),
+        ] {
+            assert_eq!(refused(call).described(), message, "{call}");
+        }
+    }
+
+    #[test]
+    fn an_invalid_option_is_reported_at_its_value() {
+        for value in ["true", "none"] {
+            for option in ["weight", "lang", "tracking", "font", "script", "stretch"] {
+                let call = format!("text({option}: {value})[x]");
+                let source = crate::entities::source::Source::new_with_parser(
+                    crate::contracts::world::World::main(&TestWorld::default()),
+                    call.clone(),
+                    crate::compiler::parse::parse_code,
+                )
+                .unwrap();
+                let range = source.span_byte_range(refused(&call).span).unwrap();
+                assert_eq!(&call[range], value, "{call}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_locale_in_lang_is_split_by_the_hint() {
+        let error = refused("text(lang: \"en-gb\")[x]");
+        assert_eq!(error.described(), "ExpectedLanguageCode");
+        assert_eq!(error.described_hints(), ["LangRegionSeparate(en, gb)"]);
+        assert!(refused("text(lang: \"en-xyz\")[x]").described_hints().is_empty());
     }
 }

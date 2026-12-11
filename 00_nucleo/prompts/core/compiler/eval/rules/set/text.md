@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: d6201897
+Hash do Código: ceb7f59a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -250,3 +250,11 @@ Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Leng
 `#set text(spacing:)` uses the shared cast and records `text.spacing`; it no longer emits the unsupported-property warning.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Text option values (2026-12-10)
+
+**Measurement.** Base `621810f18` (clean tree; release binary SHA-256 `923ab9daf55c438f03591854ac6fc8f02dc948eacb12a63b0c6138cf1daf0575`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-10. 144 option lists were compiled as `#set text(..)`, `#show: set text(..)` and `#text(..)[x]`, comparing acceptance, message, hints and position: 58, 58 and 47 agreed. The base warned that an unapplied option is not supported without looking at its value (`text.rs:580-603`), ignored a `lang` that is not a string, a `dir` that is neither direction nor auto and `weight: none`, and reported an unknown name before an invalid value.
+
+**Decided behavior.** After evaluating the arguments once, the rule calls `check_text_options`; only then does it apply options and warn. `weight`, `style` and `lang` use the constructor's casts instead of a copy. An unknown name is reported after the options, as the first leftover argument in source order together with positional ones. Valid but unapplied options keep the `SetPropertyUnsupported` warning.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

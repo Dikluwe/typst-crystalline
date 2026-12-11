@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: 7f16f456
+Hash do Código: dc875a23
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -245,3 +245,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math
 Re-exports `text_spacing` from `stdlib/text` to the compiler (shared cast of `text.spacing`).
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Text option values (2026-12-10)
+
+Re-exports `check_text_options`, `parse_text_lang`, `parse_text_style`, `parse_text_weight` and `reject_leftover` from `stdlib/text` to the compiler.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

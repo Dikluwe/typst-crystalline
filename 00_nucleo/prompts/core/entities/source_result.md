@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 78434463
+Hash do Código: 9b50388f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -237,3 +237,9 @@ Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices r
 **What must hold.** `message_keys!` replaces `HebrewCannotRepresentZero` and `NumeralTooLargeCircled` with `NumeralSystemCannotRepresentZero` (system name) and `NumeralTooLarge` (number, system name).
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Text option values (2026-12-10)
+
+**What must hold.** `message_keys!` gains `ExpectedRegionCode`, `ExpectedScriptCode`, `LangRegionSeparate` (language, region), `StylisticSetRange` and `FeaturesUseDictionary`, with the vanilla texts of `lab/typst-original/crates/typst-library/src/text/lang.rs:529-605` and `text/mod.rs:1337-1390`. `TagInvalidCluster` and `TagOccurredAt` take the value's repr, so their templates no longer add quotes.
+
+Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.

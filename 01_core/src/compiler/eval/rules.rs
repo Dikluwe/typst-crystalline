@@ -11,8 +11,6 @@ pub(crate) mod textual;
 
 use std::sync::Arc;
 
-use std::str::FromStr;
-
 use crate::compiler::scopes::Scopes;
 use crate::compiler::stdlib::{
     duplicate_arg_diag, expected_diag, found_diags, key_diags, unexpected_arg_diags,
@@ -28,8 +26,6 @@ use crate::entities::document_format_options::{
     PDF_STANDARD_NAMES,
 };
 use crate::entities::engine::Engine;
-use crate::entities::font_book::FontWeight;
-use crate::entities::lang::Lang;
 use crate::entities::show::{NodeKind, Selector, ShowRule, Transformation};
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,

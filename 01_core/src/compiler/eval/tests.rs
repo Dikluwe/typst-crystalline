@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 823eee5d
+//! @prompt-hash ebd40ce1
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -24402,7 +24402,7 @@ mod regressions {
             err[0].described_hints(),
             vec![
                 "TagCharacterCount(5)".to_string(),
-                "TagOccurredAt(0, wgght)".to_string(),
+                r#"TagOccurredAt(0, "wgght")"#.to_string(),
             ]
         );
     }
@@ -24415,7 +24415,10 @@ mod regressions {
         assert_eq!(err[0].described(), "TagLength");
         assert_eq!(
             err[0].described_hints(),
-            vec!["TagCharacterCount(0)".to_string(), "TagOccurredAt(0, )".to_string(),]
+            vec![
+                "TagCharacterCount(0)".to_string(),
+                r#"TagOccurredAt(0, "")"#.to_string(),
+            ]
         );
     }
 
@@ -24425,7 +24428,10 @@ mod regressions {
         let res = eval_variations_p836("#text(variations: (wght: \"bold\"))[x]");
         let err = res.expect_err("valor string deve falhar");
         assert_eq!(err[0].described(), "ExpectedFound(float, string)");
-        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, wght)".to_string()]);
+        assert_eq!(
+            err[0].described_hints(),
+            vec![r#"TagOccurredAt(0, "wght")"#.to_string()]
+        );
     }
 
     /// P836: char não-ASCII — `tag may contain only printable ASCII
@@ -24438,8 +24444,8 @@ mod regressions {
         assert_eq!(
             err[0].described_hints(),
             vec![
-                "TagInvalidCluster(€)".to_string(),
-                "TagOccurredAt(0, wg€t)".to_string(),
+                r#"TagInvalidCluster("€")"#.to_string(),
+                r#"TagOccurredAt(0, "wg€t")"#.to_string(),
             ]
         );
     }
@@ -24451,7 +24457,10 @@ mod regressions {
         let res = eval_variations_p836("#text(variations: (\"w g\": 1))[x]");
         let err = res.expect_err("espaço interior deve falhar");
         assert_eq!(err[0].described(), "TagSpacePadding");
-        assert_eq!(err[0].described_hints(), vec!["TagOccurredAt(0, w g)".to_string()]);
+        assert_eq!(
+            err[0].described_hints(),
+            vec![r#"TagOccurredAt(0, "w g")"#.to_string()]
+        );
     }
 
     /// P836: valor não-dict — `expected dictionary, found integer`
@@ -24474,7 +24483,7 @@ mod regressions {
             err[0].described_hints(),
             vec![
                 "TagCharacterCount(5)".to_string(),
-                "TagOccurredAt(0, wgght)".to_string(),
+                r#"TagOccurredAt(0, "wgght")"#.to_string(),
             ]
         );
     }
