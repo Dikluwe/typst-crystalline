@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 5942b64f
+//! @prompt-hash cd77e4ab
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -24,8 +24,8 @@ use crate::entities::ast::expr::{Arg, ArrayItem, DictItem, Expr};
 use crate::entities::ast::AstNode;
 use crate::entities::content::Content;
 use crate::entities::document_format_options::{
-    pdf_standard_from_name, PdfStandard, PdfStandards, PdfStandardsConflict,
-    PdfValidator, PdfVersion, PDF_STANDARD_NAMES,
+    pdf_standard_from_name, PdfStandards, PdfStandardsConflict, PdfValidator, PdfVersion,
+    PDF_STANDARD_NAMES,
 };
 use crate::entities::engine::Engine;
 use crate::entities::font_book::FontWeight;
@@ -1282,5 +1282,84 @@ mod tests {
                 .any(|e| e.described() == "FieldFeatureNotEnabled(html, html)"),
             "{html_errors:?}"
         );
+    }
+
+    #[test]
+    fn pdf_element_declares_the_same_options_as_format_pdf() {
+        for args in [
+            "standard: \"ua-1\"",
+            "standard: (\"1.4\", \"a-1b\")",
+            "standard: ()",
+            "tagged: false",
+            "tagged: auto",
+            "pretty: true",
+            "pages: (1, (from: 3))",
+            "pages: none",
+            "pages: 1, standard: \"1.5\", tagged: false, pretty: true",
+        ] {
+            let short = format!("#set pdf({args})\nHello");
+            let long = format!("#set format.pdf({args})\nHello");
+            let mut values = custom_values(&short);
+            let mut expected = custom_values(&long);
+            values.sort_by(|a, b| a.0.cmp(&b.0));
+            expected.sort_by(|a, b| a.0.cmp(&b.0));
+            assert!(!values.is_empty(), "{args}");
+            assert_eq!(values, expected, "{args}");
+            assert!(eval_warnings(&short).is_empty(), "{args}");
+        }
+    }
+
+    #[test]
+    fn pdf_element_is_selected_by_identity() {
+        for source in [
+            "#let p = pdf\n#set p(standard: \"1.4\")\nHello",
+            "#let p = format.pdf\n#set p(standard: \"1.4\")\nHello",
+            "#set std.pdf(standard: \"1.4\")\nHello",
+        ] {
+            assert_eq!(
+                custom_value(&custom_values(source), "format.pdf.standard"),
+                Some(&Value::Array(vec![Value::Str("1.4".into())])),
+                "{source}"
+            );
+        }
+        let errors = eval_err("#let pdf(..args) = none\n#set pdf(standard: \"1.4\")\nA");
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.described() == "OnlyElementFunctionsInSetRules"),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
+    fn pdf_element_rejects_invalid_options() {
+        for (args, key) in [
+            ("standard: \"x\"", "Expected("),
+            ("standard: none", "ExpectedFound("),
+            ("tagged: 1", "ExpectedFound(boolean|auto, integer)"),
+            ("pretty: 1", "ExpectedFound(boolean, integer)"),
+            ("pages: 0", "PageNumbersStartAtOne"),
+            ("nope: 1", "UnexpectedNamedArgument(nope)"),
+            ("\"a\"", "UnexpectedArgument"),
+            ("nope: 1, pretty: 1", "ExpectedFound(boolean, integer)"),
+        ] {
+            let errors = eval_err(&format!("#set pdf({args})\nHello"));
+            assert_eq!(errors.len(), 1, "{args}: {errors:?}");
+            assert!(errors[0].described().starts_with(key), "{args}: {errors:?}");
+        }
+    }
+
+    #[test]
+    fn pdf_element_accepts_spread_options() {
+        for source in [
+            "#set pdf(..(standard: \"1.4\"))\nHello",
+            "#set format.pdf(standard: \"1.7\", ..(standard: \"1.4\"))\nHello",
+        ] {
+            assert_eq!(
+                custom_value(&custom_values(source), "format.pdf.standard"),
+                Some(&Value::Array(vec![Value::Str("1.4".into())])),
+                "{source}"
+            );
+        }
     }
 }

@@ -1,5 +1,5 @@
 //! @prompt 00_nucleo/prompts/wiring/tests/format_pdf_standard.md
-//! @prompt-hash 26994e9d
+//! @prompt-hash 3c6978a2
 //!
 //! P1469 (RED — Agente B) — integração de binário para `pdf.standard`
 //! (`#set format.pdf(standard: ...)`) e a flag `compile --pdf-standard`.
@@ -297,4 +297,41 @@ fn p1469_cli_pdf_standard_conflicting_versions_is_rejected_before_compiling() {
         "mensagem de conflito reaproveitada ausente; stderr:\n{}",
         result.stderr
     );
+}
+
+#[test]
+fn pdf_element_standard_sets_the_header_version() {
+    for (standard, version) in [("1.4", "1.4"), ("a-2b", "1.7"), ("a-4", "2.0")] {
+        let source = format!("#set pdf(standard: \"{standard}\")\nHello");
+        let (result, pdf) = compile_pdf("element-version", &source, &[]);
+        assert!(result.success(), "{source}: {}", result.stderr);
+        assert_eq!(pdf_header_version(&pdf).as_deref(), Some(version), "{source}");
+        assert!(result.stderr.is_empty(), "{source}: {}", result.stderr);
+    }
+    let (result, pdf) = compile_pdf(
+        "element-cli",
+        "#set pdf(standard: \"1.4\")\nHello",
+        &["--pdf-standard=1.6"],
+    );
+    assert!(result.success(), "{}", result.stderr);
+    assert_eq!(pdf_header_version(&pdf).as_deref(), Some("1.6"));
+}
+
+#[test]
+fn pdf_element_ua1_requires_a_title_and_is_marked() {
+    let (result, _) =
+        compile_pdf("element-ua1", "#set pdf(standard: \"ua-1\")\nHello", &[]);
+    assert_eq!(result.code, Some(1), "{}", result.stderr);
+    assert!(
+        result.stderr.contains("PDF/UA-1 error: missing document title"),
+        "{}",
+        result.stderr
+    );
+    let (result, pdf) = compile_pdf(
+        "element-ua1-title",
+        "#set pdf(standard: \"ua-1\")\n#set document(title: [T])\nHello",
+        &[],
+    );
+    assert!(result.success(), "{}", result.stderr);
+    assert!(pdf.windows(12).any(|bytes| bytes == b"pdfuaid:part"));
 }

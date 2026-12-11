@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash ea125e95
+//! @prompt-hash ef6c9111
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -567,6 +567,11 @@ fn apply_set_rule(
         }
         return Ok(Value::None);
     }
+    if matches!(&target_function, Some(function) if matches!(function.repr(),
+        crate::entities::func::FuncRepr::Format(crate::entities::func::FormatElementKind::Pdf, _)))
+    {
+        return eval_set_pdf(set, scopes, ctx, engine);
+    }
     if let Expr::FieldAccess(fa) = set.target() {
         if fa.target().to_untyped().text_str() == "format"
             && fa.field().to_untyped().text_str() == "svg"
@@ -635,173 +640,6 @@ fn apply_set_rule(
             if let Some(ppi) = ppi {
                 *engine.styles =
                     engine.styles.push_custom("format.png.ppi", Value::Float(ppi));
-            }
-            return Ok(Value::None);
-        }
-        if fa.target().to_untyped().text_str() == "format"
-            && fa.field().to_untyped().text_str() == "pdf"
-        {
-            let mut seen_tagged = false;
-            let mut seen_pretty = false;
-            let mut seen_pages = false;
-            let mut seen_standard = false;
-            for arg in set.args().items() {
-                let Arg::Named(named) = arg else {
-                    return Err(unexpected_arg_diags(target_span));
-                };
-                let key = named.name().as_str();
-                if key != "tagged"
-                    && key != "pretty"
-                    && key != "pages"
-                    && key != "standard"
-                {
-                    return Err(unexpected_named_diags(
-                        named.name().to_untyped().span(),
-                        key,
-                    ));
-                }
-
-                if key == "tagged" {
-                    if seen_tagged {
-                        return Err(vec![duplicate_arg_diag(
-                            named.name().to_untyped().span(),
-                            "tagged",
-                        )]);
-                    }
-                    seen_tagged = true;
-
-                    let value = eval_expr(named.expr(), scopes, ctx, engine)?;
-                    if !matches!(value, Value::Auto | Value::Bool(_)) {
-                        return Err(found_diags(
-                            named.expr().span(),
-                            &["boolean", "auto"],
-                            &value,
-                        ));
-                    }
-                    *engine.styles =
-                        engine.styles.push_custom("format.pdf.tagged", value);
-                } else if key == "pretty" {
-                    if seen_pretty {
-                        return Err(vec![duplicate_arg_diag(
-                            named.name().to_untyped().span(),
-                            "pretty",
-                        )]);
-                    }
-                    seen_pretty = true;
-
-                    let value = eval_expr(named.expr(), scopes, ctx, engine)?;
-                    let Value::Bool(pretty) = value else {
-                        return Err(found_diags(
-                            named.expr().span(),
-                            &["boolean"],
-                            &value,
-                        ));
-                    };
-                    *engine.styles = engine
-                        .styles
-                        .push_custom("format.pdf.pretty", Value::Bool(pretty));
-                } else if key == "pages" {
-                    // **P1468** — `pages`: `Value::Int`/`Dict`/`Array`/`None`,
-                    // validado por completo aqui (mesmo momento do `set` que
-                    // `tagged`/`pretty`); o `Value` já validado é inserido tal
-                    // como recebido — a conversão para `PageRanges` tipado é
-                    // feita por `compiler/layout/format_options.rs`.
-                    if seen_pages {
-                        return Err(vec![duplicate_arg_diag(
-                            named.name().to_untyped().span(),
-                            "pages",
-                        )]);
-                    }
-                    seen_pages = true;
-
-                    let value = eval_expr(named.expr(), scopes, ctx, engine)?;
-                    let span = named.expr().span();
-                    match &value {
-                        Value::None => {}
-                        Value::Int(_) | Value::Dict(_) => {
-                            validate_pdf_page_range_element(&value, span)?;
-                        }
-                        Value::Array(items) => {
-                            for item in items {
-                                validate_pdf_page_range_element(item, span)?;
-                            }
-                        }
-                        other => {
-                            return Err(crate::compiler::stdlib::found_diags(
-                                span,
-                                &["integer", "dictionary", "array", "none"],
-                                other,
-                            ));
-                        }
-                    }
-                    *engine.styles = engine.styles.push_custom("format.pdf.pages", value);
-                } else {
-                    // **P1469** (escopo reduzido — contrato de linguagem) —
-                    // `standard`: `Value::Str`/`Array<Str>`, validado por
-                    // completo aqui (parsing dos 17 nomes + conflitos via
-                    // `PdfStandards::new`, só para validar — o valor
-                    // armazenado é o `Value::Array` normalizado, nunca o
-                    // tipo L1). Não aceita `Value::None` (diferente de
-                    // `pages`): a única forma de "documento não decide" é a
-                    // ausência do named.
-                    if seen_standard {
-                        return Err(vec![duplicate_arg_diag(
-                            named.name().to_untyped().span(),
-                            "standard",
-                        )]);
-                    }
-                    seen_standard = true;
-
-                    let value = eval_expr(named.expr(), scopes, ctx, engine)?;
-                    let span = named.expr().span();
-
-                    let names: Vec<PdfStandard> = match &value {
-                        Value::Str(s) => {
-                            let Some(standard) = pdf_standard_from_name(s.as_str())
-                            else {
-                                return Err(vec![pdf_expected(span, true)]);
-                            };
-                            vec![standard]
-                        }
-                        Value::Array(items) => {
-                            let mut collected = Vec::with_capacity(items.len());
-                            for item in items {
-                                match item {
-                                    Value::Str(s) => {
-                                        let Some(standard) =
-                                            pdf_standard_from_name(s.as_str())
-                                        else {
-                                            return Err(vec![pdf_expected(span, false)]);
-                                        };
-                                        collected.push(standard);
-                                    }
-                                    other => {
-                                        return Err(vec![pdf_expected_found(
-                                            span, false, other,
-                                        )]);
-                                    }
-                                }
-                            }
-                            collected
-                        }
-                        other => {
-                            return Err(vec![pdf_expected_found(span, true, other)]);
-                        }
-                    };
-
-                    if let Err(conflict) = PdfStandards::new(names.iter().copied()) {
-                        return Err(vec![pdf_standards_conflict_diagnostic(
-                            span, conflict,
-                        )]);
-                    }
-
-                    let normalized = match &value {
-                        Value::Str(_) => Value::Array(vec![value.clone()]),
-                        _ => value.clone(),
-                    };
-                    *engine.styles =
-                        engine.styles.push_custom("format.pdf.standard", normalized);
-                }
             }
             return Ok(Value::None);
         }
@@ -1529,6 +1367,97 @@ fn apply_set_rule(
     }
 
     eval_set_text(set, scopes, ctx, engine)
+}
+
+fn eval_set_pdf(
+    set: SetRule<'_>,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Value> {
+    const FIELDS: [&str; 4] = ["pages", "standard", "tagged", "pretty"];
+    let args = call_dispatch::eval_args(set.args(), scopes, ctx, engine)?;
+    let occurrences = args.occurrence_sequence();
+    let mut styles = engine.styles.clone();
+    for field in FIELDS {
+        let Some(arg) = occurrences
+            .iter()
+            .rev()
+            .find(|arg| arg.name.as_deref() == Some(field))
+        else {
+            continue;
+        };
+        let span = arg.value_span;
+        let value = match field {
+            "pages" => {
+                match &arg.value {
+                    Value::None => {}
+                    Value::Int(_) | Value::Dict(_) => {
+                        validate_pdf_page_range_element(&arg.value, span)?;
+                    }
+                    Value::Array(items) => {
+                        for item in items {
+                            validate_pdf_page_range_element(item, span)?;
+                        }
+                    }
+                    other => {
+                        return Err(found_diags(
+                            span,
+                            &["integer", "dictionary", "array", "none"],
+                            other,
+                        ));
+                    }
+                }
+                arg.value.clone()
+            }
+            "standard" => admit_pdf_standard(&arg.value, span)?,
+            "tagged" => {
+                if !matches!(arg.value, Value::Auto | Value::Bool(_)) {
+                    return Err(found_diags(span, &["boolean", "auto"], &arg.value));
+                }
+                arg.value.clone()
+            }
+            _ => {
+                if !matches!(arg.value, Value::Bool(_)) {
+                    return Err(found_diags(span, &["boolean"], &arg.value));
+                }
+                arg.value.clone()
+            }
+        };
+        styles = styles.push_custom(format!("format.pdf.{field}"), value);
+    }
+    if let Some(arg) = occurrences
+        .iter()
+        .find(|arg| !arg.name.as_deref().is_some_and(|name| FIELDS.contains(&name)))
+    {
+        return Err(match arg.name.as_deref() {
+            Some(name) => unexpected_named_diags(arg.span, name),
+            None => unexpected_arg_diags(arg.span),
+        });
+    }
+    *engine.styles = styles;
+    Ok(Value::None)
+}
+
+fn admit_pdf_standard(value: &Value, span: Span) -> SourceResult<Value> {
+    let (items, single) = match value {
+        Value::Str(_) => (vec![value.clone()], true),
+        Value::Array(items) => (items.clone(), false),
+        other => return Err(vec![pdf_expected_found(span, true, other)]),
+    };
+    let mut standards = Vec::with_capacity(items.len());
+    for item in &items {
+        let Value::Str(name) = item else {
+            return Err(vec![pdf_expected_found(span, false, item)]);
+        };
+        let Some(standard) = pdf_standard_from_name(name.as_str()) else {
+            return Err(vec![pdf_expected(span, single)]);
+        };
+        standards.push(standard);
+    }
+    PdfStandards::new(standards)
+        .map_err(|conflict| vec![pdf_standards_conflict_diagnostic(span, conflict)])?;
+    Ok(Value::Array(items))
 }
 
 fn not_an_element(set: &SetRule<'_>) -> Vec<SourceDiagnostic> {

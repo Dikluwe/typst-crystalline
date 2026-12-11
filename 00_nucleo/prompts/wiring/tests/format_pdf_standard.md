@@ -1,5 +1,5 @@
 # L0 — wiring/tests/format_pdf_standard
-Hash do Código: 90b72f8c
+Hash do Código: 5e3eba5d
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/format_pdf_standard.rs`
@@ -108,3 +108,9 @@ indexes, strict V1/V5/V15/V26/reverse lineage and diff --check. L0 first; reseal
 limited to authorized owners/code. Heavy jobs sequential under MemoryMax=12 GiB,
 MemorySwapMax=0, CARGO_BUILD_JOBS=1; freeze sources/L0/configuration during commands.
 No import-syntax mirror tests, unmeasured RAM/AI-gain claims or release publication.
+
+## PDF element set rules (2026-12-10)
+
+The compiled binary must honor `#set pdf(standard: ..)` as it honors `#set format.pdf(standard: ..)`: the header version follows the declared standard, the caller option still wins, `ua-1` without a title fails with `PDF/UA-1 error: missing document title` and, with a title, writes the `pdfuaid:part` marker, and no `has no effect yet` warning is printed. The marker identifies the declared standard; it is not evidence of structural conformity.
+
+Approved on 2026-12-10 (“Sim, começar”).

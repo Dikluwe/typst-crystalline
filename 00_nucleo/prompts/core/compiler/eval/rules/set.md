@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: e281327b
+Hash do Código: 4504341b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -811,3 +811,19 @@ Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { al
 `#set smallcaps(all: bool)` records `smallcaps.all` in the style chain instead of the `has no effect yet` warning.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## PDF element set rules (2026-12-10)
+
+**Measured.** In the pinned vanilla `pdf` and `format.pdf` are the same element: `#set pdf(..)`, `#set format.pdf(..)`, an alias and spread arguments all declare `pages`, `standard`, `tagged` and `pretty` (`lab/typst-original/crates/typst-pdf/src/format.rs:102-349`, `:835-872`), and export resolves them after the caller options (`typst-pdf/src/lib.rs:95-150`). At base `a080da2b7` the arm at `01_core/src/compiler/eval/rules/set.rs:642-644` recognized the target by the spelling `format.pdf`. `#set pdf(standard: "ua-1")` therefore reached the generic fallback, warned `pdf.standard has no effect yet` and exported a PDF without the PDF/UA marker and without its validation; invalid values, conflicts and unknown names were accepted. Of 46 option probes compared by exit code, messages, positions, header version, page count, tagging and profile markers, 5 agreed with vanilla through `pdf` and 33 through `format.pdf`. The suite had 88 sections that vanilla rejects with `missing document title` and Tekt accepted. Classification: the accepted spelling, the declared options and the errors are language; the spelling comparison was mechanics and contradicted the pinned `format-native-identity` nucleus.
+
+**Decided behavior.** The PDF arm selects the target by its `FuncRepr::Format(FormatElementKind::Pdf, _)` identity, never by spelling, as the HTML arm does. It evaluates the arguments once, so spread arguments equal written ones, and checks `pages`, `standard`, `tagged` and `pretty` in the element's declaration order, the last occurrence of a name winning. The first remaining argument is an unexpected argument reported at its own position. All declarations take effect together in the existing `format.pdf.*` style keys, after the whole rule was admitted. Accepted values, diagnostics, normalization of `standard`, root and container boundaries, option precedence and export stay with their owners. `pages`, `tagged` and `pretty` take effect through `pdf` because it is the same element; keeping them as ignored declarations would split one element in two.
+
+**Result.** Both names agree on 40 of the 46 probes. In the 3,829 suite sections, 114 leave the accepted-only-by-Tekt class (196 to 82): 95 report vanilla's message and 19 stop at the missing title while vanilla reports another PDF/UA error first. With a document title, the 137 sections that set PDF options show no regression, and those 19 checks, with one spot colorant check, remain accepted: they belong to the exporter and are not part of this package.
+
+**Limits.** The six remaining probe differences keep their previous results: three combined-option errors and the container error carry no position, one of those combined errors also omits the page-range warning, reading `pdf.standard` in a context fails, and a `show` rule of an element that sets PDF options is rejected as nested. A selection that matches no page still writes a PDF without pages where vanilla writes one blank page, as `format.pdf(pages:)` and `--pages` already did; the exporter owns it. This adds option resolution, not PDF/A or PDF/UA structural conformity.
+
+Tests: `pdf_element_declares_the_same_options_as_format_pdf`, `pdf_element_is_selected_by_identity`, `pdf_element_rejects_invalid_options` and `pdf_element_accepts_spread_options` in `01_core/src/compiler/eval/rules.rs`, and the binary controls of `04_wiring/tests/format_pdf_standard.rs`.
+
+Provenance: base commit `a080da2b7` in a clean detached worktree, release binary SHA-256 prefix `7aa491d0857409e9`, probes at 2026-12-10T22:07:50Z; pinned vanilla SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`.
+
+Approved on 2026-12-10 (“Sim, começar”): the document PDF standard takes effect on export, a vanilla-parity change of the default product behavior without a pipeline phase change.

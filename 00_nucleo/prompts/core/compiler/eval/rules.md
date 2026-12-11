@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 28d29201
+Hash do Código: 89b289aa
 
 
 **Layer:** L1
@@ -131,6 +131,7 @@ sets morphological presence bits or appears as fabricated explicit fields/repr.
 Unknown/duplicate names and invalid values fail before effective style mutation.
 
 Recognize dotted format targets structurally, not through an empty text_str.
+The PDF target is the element itself, through any of its names (2026-12-10).
 Empty rules are neutral; omitted fields never insert defaults or erase an earlier
 lexical decision. Preserve independent fields, schema diagnostics and ordering:
 
@@ -598,3 +599,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of meas
 `compiler/realize/recipes` needs to know when a pending body is a lone inline link. That predicate is owned by `compiler/eval/rules/realize` (`00_nucleo/prompts/core/compiler/eval/rules/realize.md`, same section). This module re-exports `is_lone_inline` next to `realize_node` and `realize_paragraphs`, with the same crate visibility. No other export or behavior changes.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.
+
+## PDF element set rules (2026-12-10)
+
+`00_nucleo/prompts/core/compiler/eval/rules/set.md`, section of the same name, selects the PDF element by identity, so `#set pdf(..)` declares what `#set format.pdf(..)` declares. This unit keeps the existing `format.pdf` controls unchanged and adds the controls of the `pdf` name, of aliases and homonyms, of invalid values and of spread arguments. No production item of this module changes.
+
+Approved on 2026-12-10 (“Sim, começar”).
