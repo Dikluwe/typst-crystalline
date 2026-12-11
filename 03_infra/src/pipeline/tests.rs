@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7b8a46fc
+//! @prompt-hash ff4804c6
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6181,4 +6181,127 @@ fn lab_immutable_source_rejects_equal_text_different_revision() {
     INITIAL_LAYOUT_CALLS.with(|n| {
         assert_eq!(n.get(), 3, "same id/hash/bytes cannot certify another revision")
     });
+}
+
+fn text_with_bibliography(body: &str, style: &str) -> String {
+    let program = format!(
+        "{body}\n#bibliography(bytes(\"@article{{knuth, title={{Art}}, author={{Knuth, Donald}}, year={{1968}}, journal={{J}}, volume={{3}}, doi={{10.1/abc}}}}\"), title: none{style})"
+    );
+    let world = crate::world::SystemWorld::for_stdin(".", program);
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{body}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn references_compile_in_a_document_with_a_bibliography() {
+    for (body, expected) in [
+        ("@knuth", "[1]"),
+        ("@knuth[p. 3]", "[1,p.3]"),
+        ("#ref(<knuth>)", "[1]"),
+        ("#set heading(numbering: \"1.\")\n= A <a>\n@a", "1.ASection1"),
+    ] {
+        let text = text_with_bibliography(body, "");
+        assert!(text.starts_with(expected), "{body}: {text}");
+    }
+}
+
+#[test]
+fn references_compile_with_every_bibliography_entry_layout() {
+    for (style, expected) in [("apa", "(Knuth,1968)"), ("mla", "(Knuth)")] {
+        let text = text_with_bibliography("@knuth", &format!(", style: \"{style}\""));
+        assert!(text.starts_with(expected), "{style}: {text}");
+    }
+}
+
+#[test]
+fn show_rules_on_a_bibliography_keep_its_references_and_one_title() {
+    for (rule, page, expected) in [
+        ("set text(8pt)", "", "1[1]Bibliography[1]Knuth"),
+        ("it => it", "", "1[1]Bibliography[1]Knuth"),
+        ("none", "", "0[1]"),
+        ("it => it", "#set page(numbering: \"1\")\n", "1[1]Bibliography[1]Knuth"),
+        ("none", "#set page(numbering: \"1\")\n", "0[1]"),
+    ] {
+        let program = format!(
+            "{page}#show bibliography: {rule}\n#context query(heading).len() @knuth\n#bibliography(bytes(\"@article{{knuth, title={{Art}}, author={{Knuth, Donald}}, year={{1968}}, journal={{J}}}}\"), style: \"ieee\")"
+        );
+        let world = crate::world::SystemWorld::for_stdin(".", program);
+        let source = world.source(world.main()).unwrap();
+        let (doc, _) = compile_to_paged_document_full_error(
+            &world,
+            &source,
+            false,
+            &mut Timings::default(),
+        );
+        let text: String = doc
+            .unwrap_or_else(|errors| panic!("{page}{rule}: {errors:?}"))
+            .plain_text()
+            .replace("D. Knuth", "Knuth")
+            .split_whitespace()
+            .collect();
+        assert!(text.starts_with(expected), "{page}{rule}: {text}");
+    }
+}
+
+#[test]
+fn citation_supplements_take_the_locator_position_of_the_style() {
+    for (body, style, expected) in [
+        ("@knuth[p. _3_]", "ieee", "[1,p.3]"),
+        (
+            "#cite(\"knuth\", form: \"prose\", supplement: [p. 3])",
+            "apa",
+            "Knuth(1968,p.3)",
+        ),
+        ("@knuth[p. 3]", "chicago-author-date", "(Knuth1968,p.3)"),
+        ("@knuth[p. 3]", "mla", "(Knuth,p.3)"),
+    ] {
+        let text = text_with_bibliography(body, &format!(", style: \"{style}\""));
+        assert!(text.starts_with(expected), "{style}: {text}");
+    }
+}
+
+#[test]
+fn heading_after_a_bibliography_keeps_its_location() {
+    let program = "@knuth #context query(heading).map(h => h.location().page())\n\
+        #bibliography(bytes(\"@article{knuth, title={Art}, author={Knuth, Donald}, year={1968}, journal={J}}\"), title: none)\n\
+        #pagebreak()\n= Z";
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let text: String = doc.unwrap().plain_text().split_whitespace().collect();
+    assert!(text.starts_with("[1](2,)"), "{text}");
+}
+
+#[test]
+fn citations_from_references_are_numbered_by_first_use() {
+    for setup in ["", "#set page(numbering: \"1\", header: [H])\n"] {
+        let program = format!(
+            "{setup}@bb x @aa #context [#query(cite).len() #query(ref).len()]\n\
+            #bibliography(bytes(\"@article{{aa, title={{A}}, author={{Aaa, D}}, year={{1968}}, journal={{J}}}}\n@article{{bb, title={{B}}, author={{Bbb, D}}, year={{1969}}, journal={{J}}}}\"), title: none)"
+        );
+        let world = crate::world::SystemWorld::for_stdin(".", program);
+        let source = world.source(world.main()).unwrap();
+        let (doc, _) = compile_to_paged_document_full_error(
+            &world,
+            &source,
+            false,
+            &mut Timings::default(),
+        );
+        let text: String = doc.unwrap().plain_text().split_whitespace().collect();
+        assert!(text.contains("[1]x[2]22[1]D.Bbb"), "{setup}: {text}");
+    }
 }

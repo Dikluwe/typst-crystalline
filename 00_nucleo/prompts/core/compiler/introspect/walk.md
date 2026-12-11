@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 365d0f54
+Hash do Código: ac0cc9d3
 
 
 
@@ -911,3 +911,19 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 RED→GREEN: `paragraph_occurrence_tests::flow_text_forms_located_paragraphs`, `paragraph_occurrence_tests::fragments_form_paragraphs_only_with_breaks`, `paragraph_occurrence_tests::wide_list_items_hold_paragraphs`.
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Citation occurrence of a prepared reference (2026-12-11)
+
+**Measurement.** Same base, pinned vanilla and date as `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Generated citation output without occurrences”). Once a document with a reference and a bibliography compiles, `@bb x @aa` with the entries `aa` and `bb` in this file order renders `[1] x [2]` in vanilla and `[2] x [1]` in Tekt; `query(cite).len()` and `query(ref).len()` are 2 and 2 in vanilla, 0 and 2 in Tekt; `@knuth[p. _3_]` still fails with `contextual stability could not be verified`. The copy that the reference producer returns continues the location of the captured `Ref` (`00_nucleo/prompts/core/compiler/realize/reference_supplements.md`), and `convert_refs` turns its visual into a `Cite`. The walk skips content whose location is already registered, so the citation and its supplement were never visited, and the first-citation order was empty. Vanilla realizes a bibliographic `ref` into a separate `cite` element; the order, the count and the numbers are language.
+
+**What must hold.** When the body of an already registered `Located` is the passthrough transport of a converted citation, the walk visits that `Cite` as a new occurrence with the next location step, and its supplement inside it. The registered `Ref` keeps its location. Other continued copies are still skipped.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Shown bibliography counts once (2026-12-11)
+
+**Measurement.** Base binary `ce26244fedc02976` (HEAD `bdda106e1`), candidate from this uncommitted working tree, pinned vanilla `e36333ee02be2066`, 2026-12-11. `#show bibliography: it => it` with `@bb` and an automatic title failed with `contextual stability could not be verified`; without a reference, `query(heading)` counted the title twice (base `(Bibliography, Bibliography, H)`, vanilla `(Bibliography, H)`), and with `#show bibliography: none` it counted a title that is not in the document (base 1, vanilla 0). The walk visited the title of the original and then skipped the produced copy at the registered location, while the layout places the title of the produced copy. Vanilla introspects only the produced content and the shown element itself.
+
+**What must hold.** A `Bibliography` original of `Realized` is visited like `Table`, `Figure`, `Block` and `Equation`: only its root is registered. A produced copy at the registered location is visited for its children. The count and the position of the title come from the produced content.
+
+Approved on 2026-12-11 (“Sim, commitar”).

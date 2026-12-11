@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash bdef6f0e
+//! @prompt-hash 737fdf70
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -669,6 +669,7 @@ struct PlanBuilder<'a> {
     nodes: Vec<PlanNode>,
     environments: Vec<PlanEnvironment>,
     conditional_ref: Option<PacketId>,
+    continues_reference: bool,
     original: bool,
 }
 
@@ -752,7 +753,9 @@ impl PlanBuilder<'_> {
         }
         if let Content::Ref(reference) = content {
             if self.allocate && !self.original {
-                let location = if let Some(location) = forced {
+                let location = if let Some(location) =
+                    forced.filter(|_| !self.continues_reference)
+                {
                     location
                 } else {
                     let located = crate::compiler::realize::locate(
@@ -1221,6 +1224,7 @@ impl PlanBuilder<'_> {
                 Content::Block(e) => child!(PlanEdge::BlockBody, &e.body),
                 Content::Repeat(e) => child!(PlanEdge::RepeatBody, &e.body),
                 Content::Columns(e) => child!(PlanEdge::ColumnsBody, &e.body),
+                Content::Bibliography(_) if role == PlanRole::OriginalOnly => {}
                 Content::Bibliography(e) => {
                     if let Some(title) = &e.title {
                         child!(PlanEdge::BibliographyTitle, title);
@@ -1342,6 +1346,11 @@ impl PlanBuilder<'_> {
         {
             let previous_conditional = self.conditional_ref;
             let previous_original = self.original;
+            let previous_continues = self.continues_reference;
+            self.continues_reference =
+                crate::compiler::realize::reference_supplements::continues_reference(
+                    content,
+                );
             self.original |= edge == PlanEdge::RealizedOriginal;
             if edge == PlanEdge::CitationSupplement && matches!(content, Content::Ref(_))
             {
@@ -1361,6 +1370,7 @@ impl PlanBuilder<'_> {
             )?;
             self.conditional_ref = previous_conditional;
             self.original = previous_original;
+            self.continues_reference = previous_continues;
             self.nodes[id.0].children.push((edge, packet));
         }
         Ok(id)
@@ -1419,6 +1429,7 @@ fn build_body(
         nodes: Vec::new(),
         environments: Vec::new(),
         conditional_ref: None,
+        continues_reference: false,
         original: false,
     };
     let environment =

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 27a55fb6
+Hash do Código: 7d7d3686
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,3 +1283,13 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## References in documents with a bibliography (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Generated citation output without occurrences”). The tests compile `@knuth`, `@knuth[p. 3]`, `#ref(<knuth>)` and a reference to a numbered heading together with a bibliography whose entry renders a journal name in italics, and compare the citation text with vanilla's. One test places a heading on the page after the bibliography and requires `query(heading)` to report page 2 for it, which fails if a generated entry takes a location step.
+
+Two tests cover the citation occurrence (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Citation occurrence of a prepared reference”): `@bb x @aa` is numbered by first citation and `query(cite)` and `query(ref)` both count 2, without a source plan and with one (page numbering). One test compares supplements with vanilla's text in four styles.
+
+One test covers show rules on the bibliography (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Shown bibliography counts once”): a set rule, the identity rule and `none`, with and without page numbering, compile with a reference and count one title, or none when the bibliography is hidden.
+
+Approved on 2026-12-11 (“Sim, commitar”).

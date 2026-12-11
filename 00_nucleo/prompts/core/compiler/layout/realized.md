@@ -1,5 +1,5 @@
 # L0 — compiler/layout/realized
-Hash do Código: aa7b0d5c
+Hash do Código: dc7a3005
 
 
 **Layer:** L1
@@ -113,3 +113,11 @@ Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4d
 What must hold: `register_origins_with_policy` takes its point from the private `flow_tag_point`, which equals the raw cursor inside lines and sub-frames.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Origins continue the document's locations (2026-12-11)
+
+**Measurement.** In `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Shown bibliography counts once”). The fallback of `register_origins_with_policy` introspected the original with a new locator, which numbered its unprepared descendants from its highest fixed location. With `@bb` and `#show bibliography: it => it` it recorded a title position at location 2, while the introspection of the document had already used that step.
+
+**What must hold.** The fallback walks `Realized` with the original and an empty visual, starting at the checkpoint of the layouter's locator and with its style chain. The registered origins are then the ones that the introspection of the document registers for the same original. Prepared origins and the exclusion of derived occurrences are unchanged. This supersedes the use of `introspect_with_introspector` in this unit.
+
+Approved on 2026-12-11 (“Sim, commitar”).

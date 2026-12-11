@@ -1,14 +1,18 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/realized.md
-//! @prompt-hash 4abd27ec
+//! @prompt-hash f5f5acb5
 //! @layer L1
 //! @updated 2026-10-16
 
 use super::{FontMetrics, ImageSizer, Layouter};
 use crate::compiler::introspect::extract_payload::extract_payload;
-use crate::entities::content::Content;
+use crate::compiler::introspect::walk;
+use crate::entities::content::{Content, RealizedContent};
+use crate::entities::introspector::TagIntrospector;
 use crate::entities::location::Location;
+use crate::entities::locator::Locator;
 use crate::entities::position::Position;
+use std::sync::Arc;
 
 fn needs_fresh_index(content: &Content) -> bool {
     let content = content.source_body();
@@ -304,7 +308,7 @@ fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
     let mut locations = Vec::new();
     if !prepared_locations(original, &mut locations) && only_if_absent {
         // Derived occurrences take no Locator step and have no own position.
-        locations = crate::compiler::introspect::introspect_with_introspector(original)
+        locations = introspect_origins(layouter, original)
             .elements
             .keys()
             .copied()
@@ -327,6 +331,29 @@ fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
             only_if_absent,
         );
     }
+}
+
+fn introspect_origins<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<'_, M, S>,
+    original: &Content,
+) -> TagIntrospector {
+    let realized = Content::Realized(Arc::new(RealizedContent {
+        original: original.clone(),
+        visual: Content::Empty,
+    }));
+    let mut locator = Locator::from_seed(layouter.locator.checkpoint());
+    let mut introspector = TagIntrospector::empty();
+    walk(
+        &realized,
+        &mut locator,
+        &mut Vec::new(),
+        &mut introspector,
+        &mut 0,
+        layouter.chain.lang().as_ref(),
+        &layouter.chain,
+        None,
+    );
+    introspector
 }
 
 fn block_equation_origin(content: &Content) -> bool {

@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: b12f21b8
+Hash do Código: 10966586
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -777,3 +777,15 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labe
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Citation occurrence of a prepared reference (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section); the planned path showed the same wrong order and count with a page header or numbering. A planned `Ref` reserved its citation at the forced location when it had one, which for the passthrough transport is the location of the captured `Ref`, so the index found that element registered and dropped the citation. While the builder visits the direct children of a passthrough transport, its private `continues_reference` flag is true and the `Ref` reserves a fresh citation location. A `Located` reference that is not such a copy keeps its location, so aliases still count once.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Shown bibliography counts once (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). In the original role a planned `Bibliography` has no title child, like the `Block` root; the produced copy plans its title. With page numbering, `#show bibliography: it => it` and a reference failed in the base with `page running source plan could not be verified`.
+
+Approved on 2026-12-11 (“Sim, commitar”).

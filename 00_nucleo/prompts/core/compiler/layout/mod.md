@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: b879d0b5
+Hash do Código: 01fe4061
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1007,3 +1007,19 @@ What must hold: a `Footnote` occurrence records its position at the current curs
 Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`), base release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Generated citation output without occurrences (2026-12-11)
+
+**Measurement.** Base `bdda106e1f4e6f014e746b3d9277fae33f978cf4` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), measured 2026-12-11. With `b.bib` holding `@article{knuth, title={Art}, author={Knuth, Donald}, year={1968}, journal={J}}` and `#bibliography("b.bib")`, each of `@knuth`, `@knuth[p. 3]`, `#ref(<knuth>)` and a numbered heading `= A <a>` referenced by `@a` fails in Tekt with `contextual stability could not be verified` and compiles in vanilla (`[1]`, `[1, p. 3]`, `[1]`, `Section 1`). Removing the bibliography makes the heading reference compile.
+
+**Cause.** A reference is prepared by a contextual producer, so the document enters the context session. CSL output holds `Emph` for the journal name (`01_core/src/compiler/layout/bib_csl.rs:439`), also `Strong`, `Underline` and `Link`, which are locatable (`Emph` since `888475498`). They exist only during layout, after introspection, yet `advance_locator_if_locatable` (`01_core/src/compiler/layout/mod.rs:1338`) took a location step and recorded a position for each. Instrumented runs showed sealed positions for `Location(2)` (the journal name at x 163.65pt) with no introspected counterpart, while every context read was proven and equal. `pagination_stability` (`03_infra/src/pipeline/context_stabilization.rs:1954`) requires every position to belong to an introspected location, so all five attempts were refused. Without the session the same step silently shifted the locations of later elements. The coverage check is correct; the layout violated the one-to-one step between the introspection walk and the layout.
+
+**Classification.** Compiling and the rendered text are language; the location step is mechanics.
+
+**What must hold.** The Layouter owns a private `unindexed_output: bool`, false by default, and the private operation `layout_unindexed(content)`, which lays out generated content with the field true and restores the previous value. While it is true, `advance_locator_if_locatable` takes no location step, records no position and keeps `current_location`, so the content belongs to the enclosing occurrence. The field changes no geometry, style, text or frame material other than the absent position marker. It is not part of a checkpoint: every checkpoint taken inside the operation is restored inside it. Only content that the compiler generates during layout, with no introspected counterpart, uses the operation; source children never do.
+
+The Layouter also stores `citation_locators: Option<Rc<bib_csl::CitationLocators>>`, None by default, installed by `convergence.rs` and read by `cite.rs`. It is constant during an attempt.
+
+**Limit.** Vanilla introspects after layout, so `query(emph)` there also counts the elements inside rendered citations and bibliographies. Tekt does not count them, before or after this correction.
+
+Approved on 2026-12-11 (“Sim, commitar”).

@@ -1,5 +1,5 @@
 # L0 — bib csl
-Hash do Código: fbe6f485
+Hash do Código: 25cbfee5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -47,3 +47,11 @@ Vanilla `typst-library/src/model/bibliography.rs:1453-1479` moves a top-level `d
 `display="block"` becomes a breakable block and `display="indent"` a block whose left inset is 1em; `left-margin` and `right-inline` inside a container stay inline. Replaces, for these three displays, the previous linebreak projection. `bibliography-csl-display` now renders at the vanilla size with 8 differing pixels at 72 dpi.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Generated citation output without occurrences (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/cite.md` (same section, “Supplement position”). `PreparedBibliography` also returns a private `CitationLocators`: it owns the converted entries, the style and the locales of the preparation and, on the first request for a form, renders each entry once with a transparent custom locator, using the same order and purpose as the cached citations. `around(form, key)` returns the generated Content before and after the locator. It returns None when the rendered citation prints no locator, prints it more than once, or prints it inside a block or indent display. CSL formatting applied to the locator itself is not transferred to the supplement. The public cache, its facades, its diagnostics and the cost of documents without supplements are unchanged; the lazy value is owned by one preparation and is not global state.
+
+The L1 whitelist entry of the existing `hayagriva` dependency in `crystalline.toml` gains the types that this rendering names: `LocatorPayload`, `Rendered`, `SpecificLocator` and `TransparentLocator`.
+
+Approved on 2026-12-11 (“Sim, commitar”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/references.md
-//! @prompt-hash e5c270c4
+//! @prompt-hash aed38374
 //! @layer L1
 //! @updated 2026-09-18
 
@@ -18,6 +18,7 @@ use crate::{
         introspector::Introspector,
         label::Label,
         layout_types::{LinkTarget, Point},
+        locator::Locator,
         selector::Selector,
         source_result::SourceDiagnostic,
     },
@@ -68,7 +69,20 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
             .as_ref()
             .and_then(|pass| pass.cursor.as_ref())
             .and_then(|cursor| cursor.plan.node(cursor.packet))
-            .and_then(|node| node.auxiliary_locations.first().copied());
+            .and_then(|node| node.auxiliary_locations.first().copied())
+            .or_else(|| {
+                if layouter.page_running_pass.is_some() {
+                    return None;
+                }
+                let next = Locator::from_seed(layouter.locator.checkpoint()).next();
+                layouter
+                    .introspector
+                    .element_at(next)
+                    .is_some_and(|element| {
+                        matches!(element.source_body(), Content::Cite(e) if e.key == cite.key)
+                    })
+                    .then_some(next)
+            });
         let previous_location = layouter.current_location;
         if let Some(location) = citation_location {
             layouter.locator.observe(location);

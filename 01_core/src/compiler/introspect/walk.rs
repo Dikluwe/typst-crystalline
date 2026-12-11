@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash b9a607ac
+//! @prompt-hash 68926e98
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1490,6 +1490,24 @@ fn walk_node(
                     RootVisit::Full,
                     math,
                 );
+            } else if let Some(citation) =
+                crate::compiler::realize::reference_supplements::converted_citation(
+                    e.body.source_body(),
+                )
+            {
+                walk_at(
+                    citation,
+                    locator,
+                    tags,
+                    intr,
+                    auto_label_counter,
+                    lang,
+                    chain,
+                    None,
+                    None,
+                    RootVisit::Full,
+                    math,
+                );
             } else if let Content::Table(t) = &e.body {
                 if t.resolved.is_some() && root_visit != RootVisit::OriginalOnly {
                     walk_table_visual(
@@ -1511,6 +1529,10 @@ fn walk_node(
                     || (matches!(e.body.source_body(), Content::Block(_))
                         && intr.element_at(e.location).is_some_and(|original| {
                             matches!(original.source_body(), Content::Block(_))
+                        }))
+                    || (matches!(e.body.source_body(), Content::Bibliography(_))
+                        && intr.element_at(e.location).is_some_and(|original| {
+                            matches!(original.source_body(), Content::Bibliography(_))
                         })))
             {
                 walk_at(
@@ -1532,7 +1554,10 @@ fn walk_node(
         Content::Realized(e) => {
             fn root_only_original(c: &Content) -> bool {
                 match c.source_body() {
-                    Content::Table(_) | Content::Block(_) | Content::Equation(_) => true,
+                    Content::Table(_)
+                    | Content::Block(_)
+                    | Content::Equation(_)
+                    | Content::Bibliography(_) => true,
                     Content::Located(c) => root_only_original(&c.body),
                     Content::ShowRecipe(c) => root_only_original(&c.body),
                     Content::Source(_)
@@ -1632,7 +1657,6 @@ fn walk_node(
                     | Content::Stack(_)
                     | Content::Boxed(_)
                     | Content::TableCell(_)
-                    | Content::Bibliography(_)
                     | Content::Cite(_)
                     | Content::Footnote(_)
                     | Content::FootnoteEntry(_)
@@ -2183,6 +2207,7 @@ fn walk_node(
                 | Content::Figure(_)
                 | Content::Block(_)
                 | Content::Equation(_)
+                | Content::Bibliography(_)
         )
     {
         if let Some(loc) = emitted_loc {

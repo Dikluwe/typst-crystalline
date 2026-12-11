@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash dae34e4e
+//! @prompt-hash fd6ce4aa
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -479,6 +479,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     pub(super) current_location: Option<Location>,
     pub(super) current_source_span: crate::entities::span::Span,
     transported_root_location: Option<Location>,
+    unindexed_output: bool,
     /// P1493 — emite carriers geométricos privados para ContextBlock nesta passagem.
     pub(super) capture_html_context_markers: bool,
     position_captures: Vec<position_marker::Target>,
@@ -638,6 +639,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// Populado em `layout_with_introspector` antes do layout principal.
     pub(super) bib_render_cache: Option<crate::compiler::layout::bib_csl::BibRenderCache>,
     bib_layout: Option<Arc<bib_csl::plan::BibliographyPlan>>,
+    citation_locators: Option<std::rc::Rc<bib_csl::CitationLocators>>,
     pending_bib_prefix: Option<bibliography::PendingPrefix>,
     paragraph_indent: paragraph_indent::State,
     pending_bib_escape: Option<paragraph_indent::Spec>,
@@ -1113,6 +1115,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             current_location: None,
             current_source_span: crate::entities::span::Span::detached(),
             transported_root_location: None,
+            unindexed_output: false,
             math_callback_pass: None,
             par_line_callback_pass: None,
             runtime:
@@ -1202,6 +1205,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // P418 — cache pré-renderizado de citações/bibliografia CSL.
             bib_render_cache: None,
             bib_layout: None,
+            citation_locators: None,
             pending_bib_prefix: None,
             paragraph_indent: paragraph_indent::State::default(),
             pending_bib_escape: None,
@@ -1336,7 +1340,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
     /// cursor_y) }`. Single canonical site — mirror do gating
     /// que set `current_location`. Idempotência via `insert`.
     fn advance_locator_if_locatable(&mut self, content: &Content) {
-        if self.generated_source_pending() {
+        if self.unindexed_output || self.generated_source_pending() {
             return;
         }
         if is_locatable(content)
@@ -1394,6 +1398,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         } else {
             self.record_location_position(location, position, false);
         }
+    }
+
+    pub(super) fn layout_unindexed(&mut self, content: &Content) {
+        let previous = std::mem::replace(&mut self.unindexed_output, true);
+        self.layout_content(content);
+        self.unindexed_output = previous;
     }
 
     pub fn layout_content(&mut self, content: &Content) {

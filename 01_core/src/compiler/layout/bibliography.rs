@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bibliography.md
-//! @prompt-hash 0d9f567f
+//! @prompt-hash 00d3eab1
 //! @layer L1
 //! @updated 2026-06-25
 //!
@@ -189,7 +189,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             BibliographyPlan::Hanging(entries) => layout_hanging(layouter, entries),
             BibliographyPlan::Plain(entries) => {
                 for entry in entries {
-                    layouter.layout_content(&entry_block(entry.body.clone()));
+                    layouter.layout_unindexed(&entry_block(entry.body.clone()));
                 }
             }
         }
@@ -197,7 +197,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         return;
     }
     if !body.is_empty() {
-        layouter.layout_content(&entry_block(body));
+        layouter.layout_unindexed(&entry_block(body));
     }
 }
 
@@ -222,7 +222,7 @@ fn layout_hanging<M: FontMetrics, S: ImageSizer>(
         let previous = layouter
             .pending_bib_escape
             .replace(super::paragraph_indent::Spec::escape(amount, dir));
-        layouter.layout_content(&Content::block(
+        layouter.layout_unindexed(&Content::block(
             entry.body.clone(),
             None,
             None,
@@ -273,7 +273,7 @@ fn layout_columns<M: FontMetrics, S: ImageSizer>(
     for entry in entries {
         if entry.body.is_empty() {
             let previous = layouter.pending_bib_prefix.take();
-            layouter.layout_content(&entry_block(
+            layouter.layout_unindexed(&entry_block(
                 entry.prefix.clone().unwrap_or(Content::Empty),
             ));
             layouter.pending_bib_prefix = previous;
@@ -287,7 +287,7 @@ fn layout_columns<M: FontMetrics, S: ImageSizer>(
             rtl,
         });
         let previous = std::mem::replace(&mut layouter.pending_bib_prefix, pending);
-        layouter.layout_content(&Content::block(
+        layouter.layout_unindexed(&Content::block(
             entry.body.clone(),
             None,
             None,

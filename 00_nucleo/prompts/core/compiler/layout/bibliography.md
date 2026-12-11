@@ -1,5 +1,5 @@
 # L0 — bibliography
-Hash do Código: cc3e0e80
+Hash do Código: adfcbfb9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -73,3 +73,9 @@ Require RED→GREEN before implementation and source→layout/bilateral controls
 The approved physical-page protocol is recorded in `lab/results/set-page-header-2026-10-21/review.md`; baseline source/owner evidence and actual semantic RED are preserved in `lab/results/set-page-header-implementation-2026-10-21/`. This consumer already dispatches the source child named below; ordinary layout_content intentionally isolates generated content and therefore cannot transport its source packet.
 
 In a planned pass, descend by BibliographyTitle for the actual supplied title only. Preserve one actual source occurrence, its source authority and inherited deferred anchor. Known generated render output remains unplanned and cannot acquire source membership. Measurements and repeated visual copies do not execute or admit the source again. Preserve all existing geometry, wrappers, diagnostics, cache behavior, zero-render cases and unplanned entrypoints. No new public API/default or phase is authorized here.
+
+## Generated citation output without occurrences (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/mod.md` (same section). Every entry block, prefix and cached or fallback body is laid out through `layout_unindexed`, in the Columns, Hanging, Plain and legacy paths: generated entries take no location step and record no position, so locations after the bibliography match the introspection walk. The title is a source child and stays outside that operation. Geometry, order, text and the pending prefix and escape handling are unchanged.
+
+Approved on 2026-12-11 (“Sim, commitar”).

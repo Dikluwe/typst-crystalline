@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bib_csl.md
-//! @prompt-hash 5f3e4dbb
+//! @prompt-hash 4353fe10
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -20,7 +20,9 @@
 
 pub(super) mod plan;
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::entities::source_result::{
@@ -32,7 +34,8 @@ use hayagriva::citationberg;
 use hayagriva::citationberg::{Display, IndependentStyle, Locale};
 use hayagriva::{
     BibliographyDriver, CitationItem, CitationRequest, CitePurpose, ElemChild,
-    ElemChildren, Entry, Formatted, Formatting,
+    ElemChildren, Entry, Formatted, Formatting, LocatorPayload, Rendered,
+    SpecificLocator, TransparentLocator,
 };
 
 use crate::entities::bib_entry::BibEntry;
@@ -51,6 +54,112 @@ pub struct BibRenderCache {
 pub(super) struct PreparedBibliography {
     pub(super) cache: BibRenderCache,
     pub(super) plan: Option<Arc<plan::BibliographyPlan>>,
+    pub(super) locators: Option<Rc<CitationLocators>>,
+}
+
+type ContentAround = HashMap<String, (Content, Content)>;
+
+pub(super) struct CitationLocators {
+    entries: Vec<Entry>,
+    style: IndependentStyle,
+    locales: Vec<Locale>,
+    around: HashMap<CitationForm, OnceCell<ContentAround>>,
+}
+
+impl CitationLocators {
+    fn new(entries: Vec<Entry>, style: IndependentStyle, locales: Vec<Locale>) -> Self {
+        let around = FORMS.into_iter().map(|form| (form, OnceCell::new())).collect();
+        Self { entries, style, locales, around }
+    }
+
+    pub(super) fn around(
+        &self,
+        form: CitationForm,
+        key: &str,
+    ) -> Option<&(Content, Content)> {
+        self.around
+            .get(&form)?
+            .get_or_init(|| {
+                let rendered = render_citations(
+                    &self.entries,
+                    &self.style,
+                    &self.locales,
+                    form,
+                    true,
+                );
+                self.entries
+                    .iter()
+                    .zip(&rendered.citations)
+                    .filter_map(|(entry, cite)| {
+                        let (mut before, mut after) = (Vec::new(), Vec::new());
+                        let mut slots = 0;
+                        split_at_locator(
+                            &cite.citation,
+                            &mut before,
+                            &mut after,
+                            &mut slots,
+                        );
+                        (slots == 1).then(|| {
+                            (
+                                entry.key().to_string(),
+                                (Content::sequence(before), Content::sequence(after)),
+                            )
+                        })
+                    })
+                    .collect()
+            })
+            .get(key)
+    }
+}
+
+const FORMS: [CitationForm; 4] =
+    [CitationForm::Normal, CitationForm::Prose, CitationForm::Author, CitationForm::Year];
+
+fn split_at_locator(
+    children: &ElemChildren,
+    before: &mut Vec<Content>,
+    after: &mut Vec<Content>,
+    slots: &mut usize,
+) {
+    for child in &children.0 {
+        match child {
+            ElemChild::Transparent { .. } => *slots += 1,
+            ElemChild::Elem(elem)
+                if !matches!(elem.display, Some(Display::Block | Display::Indent)) =>
+            {
+                split_at_locator(&elem.children, before, after, slots);
+            }
+            ElemChild::Elem(_)
+            | ElemChild::Text(_)
+            | ElemChild::Markup(_)
+            | ElemChild::Link { .. } => {
+                let side = if *slots == 0 { &mut *before } else { &mut *after };
+                side.push(elem_child_to_content(child));
+            }
+        }
+    }
+}
+
+fn render_citations(
+    entries: &[Entry],
+    style: &IndependentStyle,
+    locales: &[Locale],
+    form: CitationForm,
+    located: bool,
+) -> Rendered {
+    let mut driver = BibliographyDriver::new();
+    for entry in entries {
+        let mut item = CitationItem::with_entry(entry);
+        item.purpose = form_to_purpose(form);
+        item.locator = located.then(|| {
+            SpecificLocator(
+                citationberg::taxonomy::Locator::Custom,
+                LocatorPayload::Transparent(TransparentLocator::new(())),
+            )
+        });
+        driver.citation(CitationRequest::from_items(vec![item], style, locales));
+    }
+    driver.finish(hayagriva::BibliographyRequest::new(style, None, locales))
 }
 
 /// Style CSL default quando o documento não especifica outro.
@@ -139,33 +248,14 @@ pub(super) fn prepare_cache_with_style(
         return Ok(PreparedBibliography {
             cache: BibRenderCache { citations: HashMap::new(), bibliography: None },
             plan: None,
+            locators: None,
         });
     }
 
     let mut citations: HashMap<CitationForm, HashMap<String, Content>> = HashMap::new();
 
-    for form in [
-        CitationForm::Normal,
-        CitationForm::Prose,
-        CitationForm::Author,
-        CitationForm::Year,
-    ] {
-        let purpose = form_to_purpose(form);
-        let mut driver = BibliographyDriver::new();
-        for entry in &hay_entries {
-            let mut item = CitationItem::with_entry(entry);
-            item.purpose = purpose;
-            driver.citation(CitationRequest::from_items(
-                vec![item],
-                independent,
-                &locales,
-            ));
-        }
-        let rendered = driver.finish(hayagriva::BibliographyRequest::new(
-            independent,
-            None,
-            &locales,
-        ));
+    for form in FORMS {
+        let rendered = render_citations(&hay_entries, independent, &locales, form, false);
         let mut map = HashMap::new();
         for (i, entry) in hay_entries.iter().enumerate() {
             if let Some(cite) = rendered.citations.get(i) {
@@ -199,6 +289,11 @@ pub(super) fn prepare_cache_with_style(
     Ok(PreparedBibliography {
         cache: BibRenderCache { citations, bibliography },
         plan,
+        locators: Some(Rc::new(CitationLocators::new(
+            hay_entries,
+            independent.clone(),
+            locales,
+        ))),
     })
 }
 
