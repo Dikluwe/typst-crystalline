@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/mod
-Hash do Código: 3cc4f7dd
+Hash do Código: 8fefc3a8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/matrix-morphology.toml sha256:dced4bcb1e45b09423bb3b9739af4da3cd440d500d6a620e08e13219236d1735
@@ -187,3 +187,9 @@ Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed 
 Directly reexport `math::lr::lr_symbol_pair` with `pub(crate)` beside `is_callable_lr_symbol`, so the math call evaluator reads the language's left/right pair table from its owner (`00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, same section). No wrapper, logic or wider visibility.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**What must hold.** The module re-exports `check_first_line_indent`, `check_justification_limits`, `raw_align` and `math_vec_delim` to the standard library.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

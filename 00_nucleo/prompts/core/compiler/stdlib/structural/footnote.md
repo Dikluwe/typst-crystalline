@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/footnote — construction
-Hash do Código: ee6098e4
+Hash do Código: 7e0dee83
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/footnote.rs`
@@ -39,3 +39,9 @@ Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`Mis
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**What must hold.** `footnote(..)` checks a `numbering` pattern with `check_numbering_pattern` (`compiler/stdlib/numbering.md`, same date, with the measurement) at the span of the value, and reports `InvalidNumberingPattern` before applying anything from that option.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

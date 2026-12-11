@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/figure_image.md
-//! @prompt-hash 10968d8d
+//! @prompt-hash b73d0ee2
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -10,9 +10,9 @@
 use crate::compiler::eval::repr::repr_value;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
-    expected_diag, found_diags, key_diags, missing_arg_diags, positional_named_diag,
-    unexpected_arg_diag, unexpected_arg_diags, unexpected_named_diag,
-    unexpected_named_diags,
+    check_numbering_pattern, expected_diag, found_diags, key_diags, missing_arg_diags,
+    positional_named_diag, unexpected_arg_diag, unexpected_arg_diags,
+    unexpected_named_diag, unexpected_named_diags,
 };
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -301,6 +301,7 @@ pub fn native_figure(
     let numbering = match args.named.get("numbering") {
         None => None,
         Some(value @ (Value::Str(_) | Value::Func(_) | Value::None)) => {
+            check_numbering_pattern(value, value_span(Some("numbering")))?;
             Some(value.clone())
         }
         Some(
@@ -437,6 +438,25 @@ pub fn native_figure(
 
 // ── P1473 — `figure.caption(body, position?, separator?)` ───────────────────
 
+/// The outer vertical alignment of a caption.
+pub(in crate::compiler) fn caption_position(
+    value: &Value,
+    span: Span,
+) -> SourceResult<CaptionPosition> {
+    let Value::Align(align) = value else {
+        return Err(found_diags(span, &["alignment"], value));
+    };
+    match align {
+        Align2D { h: None, v: Some(VAlign::Top) } => Ok(CaptionPosition::Top),
+        Align2D { h: None, v: Some(VAlign::Bottom) } => Ok(CaptionPosition::Bottom),
+        _ => Err(key_diags(
+            span,
+            MessageKey::ExpectedTopBottomFound,
+            vec![MessageArg::Repr(repr_value(value))],
+        )),
+    }
+}
+
 /// `figure.caption(body, position?, separator?)` — constructor qualificado,
 /// escopo reduzido (construção sem síntese). `body` é `Content` posicional
 /// obrigatório; `position` é um valor de alinhamento (`Value::Align`,
@@ -474,25 +494,13 @@ pub fn native_figure_caption(
             return Err(missing_arg_diags(Span::detached(), "body"));
         }
     };
-    let position = match args.named.get("position") {
-        None => None,
-        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Top) })) => {
-            Some(CaptionPosition::Top)
-        }
-        Some(Value::Align(Align2D { h: None, v: Some(VAlign::Bottom) })) => {
-            Some(CaptionPosition::Bottom)
-        }
-        Some(other @ Value::Align(_)) => {
-            return Err(key_diags(
-                Span::detached(),
-                MessageKey::ExpectedTopBottomFound,
-                vec![MessageArg::Repr(repr_value(other))],
-            ));
-        }
-        Some(other) => {
-            return Err(found_diags(Span::detached(), &["alignment"], other));
-        }
-    };
+    let position = args
+        .named
+        .get("position")
+        .map(|value| {
+            caption_position(value, figure_argument_value_span(args, Some("position")))
+        })
+        .transpose()?;
     let separator = match args.named.get("separator") {
         None => None,
         Some(value) => Some(caption_content_value(

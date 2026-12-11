@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/mod.md
-//! @prompt-hash 6aa05ffe
+//! @prompt-hash 042b9c03
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -84,6 +84,7 @@ pub use lists::{
     native_enum, native_enum_item, native_list, native_list_item, native_terms,
     native_terms_item,
 };
+pub(in crate::compiler) use markup::raw_align;
 pub use markup::{native_emph, native_link, native_raw, native_strong};
 pub(crate) use math::abs::math_abs_from_args;
 pub use math::accent::native_accent;
@@ -106,6 +107,7 @@ pub(crate) use math::equation::{
 pub(crate) use math::lr::math_lr_from_args;
 pub(crate) use math::lr::{is_callable_lr_symbol, lr_symbol_pair};
 pub use math::make_math_module;
+pub(in crate::compiler) use math::math_vec_delim;
 pub(crate) use math::matrix::{apply_math_matrix_option, MathMatrixOptions};
 pub(crate) use math::mid::math_mid_from_args;
 pub(crate) use math::norm::math_norm_from_args;
@@ -121,6 +123,7 @@ pub use outline::{
     native_outline_entry_body, native_outline_entry_indented, native_outline_entry_inner,
     native_outline_entry_page, native_outline_entry_prefix,
 };
+pub(in crate::compiler) use par::{check_first_line_indent, check_justification_limits};
 pub use par::{native_par, native_par_line, native_parbreak};
 pub use quote::native_quote;
 pub(in crate::compiler) use table_grid::{

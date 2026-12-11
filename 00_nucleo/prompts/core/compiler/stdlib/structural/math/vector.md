@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/vector
-Hash do Código: dd3e2dc9
+Hash do Código: a42357ef
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/vector.rs`
@@ -114,3 +114,11 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Symbol content is read as its text, like a symbol.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. `#set math.vec(delim: ..)`, `math.vec(..)` and the `vec(..)` of a formula accepted 18 to 21 of 41 delimiter values that the pinned vanilla refuses, with names of their own (`"floor"`, `"||"`, `"chevron"`), while `mat` and `cases` already agreed on all 41. Vanilla uses one delimiter cast for the three (`lab/typst-original/crates/typst-library/src/math/matrix.rs:285-347`).
+
+**Decided behavior.** This section replaces the delimiter mapping, aliases and array fallback described above. `math_vec_delim` is `math_cases_delim` (`compiler/stdlib/structural/math/cases.md`) with an absent side as `'\0'`: one character that opens, closes or fences, its mirror on the other side, or exactly two sides. `math.vec(..)` reports each option at its own value.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

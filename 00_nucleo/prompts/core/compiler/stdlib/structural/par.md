@@ -1,5 +1,5 @@
 # Prompt L0 — `compiler/stdlib/structural/par` — `par` e `parbreak`
-Hash do Código: 68fe6b2b
+Hash do Código: 7b3c9e51
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -49,3 +49,16 @@ Require RED→GREEN before implementation and source→layout/bilateral controls
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`CannotBeConstructedManually`, `MissingArgument`, `UnexpectedArgument`, `UnexpectedNamedArgument`, `ExpectedFound`, `Expected`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. `par(..)` ignored any value of `first-line-indent` and `justification-limits`, and `#set par` checked only their type. The pinned vanilla casts both dictionaries (`lab/typst-original/crates/typst-library/src/model/par.rs:446-620` and `:642-700`).
+
+**Decided behavior.** Both functions report at the span of the whole option value and take other types as already checked.
+
+- `check_first_line_indent`: `amount`, then `all`, when present, are a length and a boolean. Any other key is `UnexpectedKeyValid`/`UnexpectedKeysValid` over `amount` and `all`.
+- `check_justification_limits`: `spacing`, then `tracking`, when present, are dictionaries that need `min` and `max` (`DictMissingKey`) and no other key. A `spacing` bound is a relative length whose ratio is above zero (`RatioMustBePositive`); a `tracking` bound is a length. The length of a `min` has no positive part (`LengthMustBeNegativeOrZero`) and that of a `max` no negative part (`LengthMustBePositiveOrZero`), in points and in em separately. These errors, and a wrong type of the bound, are nested in `LimitValueInvalid(key, field, reason)`, without hints. Keys outside `spacing` and `tracking` are refused last.
+
+The constructor admits both options through the shared declaration check, so types and contents fail as in `#set par`. Neither option gains an effect here.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

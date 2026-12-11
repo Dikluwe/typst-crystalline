@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout.md
-//! @prompt-hash 6f9929c0
+//! @prompt-hash 61a10faa
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -68,7 +68,7 @@ pub(super) use self::grid::extract_tracks;
 pub use self::grid::native_grid;
 pub(crate) use self::grid::{
     extract_gutters, grid_cell_fields, grid_child, grid_field, grid_fields, grid_spec,
-    named_value_span, prepared_table_fields, GRID_PROPERTIES,
+    named_value_span, positional_value_span, prepared_table_fields, GRID_PROPERTIES,
 };
 pub use self::hide::native_hide;
 pub use self::measure::extract_measure_body;

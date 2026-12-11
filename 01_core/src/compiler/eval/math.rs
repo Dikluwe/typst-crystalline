@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math.md
-//! @prompt-hash b2b452e8
+//! @prompt-hash e6686ff9
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -48,11 +48,3 @@ pub(super) use self::entry::eval_math_content;
 use self::{
     arguments::*, callee::*, construct::*, delimiters::*, expression::*, lookup::*,
 };
-
-#[cfg(test)]
-mod atomization_tests {
-    #[test]
-    fn delimiter_pair_keeps_floor_morphology() {
-        assert_eq!(super::delimiters::parse_delim_str("floor"), ('⌊', '⌋'));
-    }
-}

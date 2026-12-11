@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: dc875a23
+Hash do Código: c711dbda
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -251,3 +251,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 Re-exports `check_text_options`, `parse_text_lang`, `parse_text_style`, `parse_text_weight` and `reject_leftover` from `stdlib/text` to the compiler.
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Option contents (2026-12-11)
+
+**What must hold.** The module re-exports, inside the compiler, `check_numbering_pattern`, `caption_position`, `check_first_line_indent`, `check_justification_limits`, `raw_align` and `math_vec_delim` for the set rules and the math evaluator. `ExpectedFound` and the key diagnostics are unchanged.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

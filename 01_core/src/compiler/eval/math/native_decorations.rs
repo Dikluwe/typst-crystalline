@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_decorations.md
-//! @prompt-hash f9cc2e02
+//! @prompt-hash 69e10666
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -122,7 +122,7 @@ pub(super) fn dispatch_math_decoration(
                             &mut explicit,
                             named.name().as_str(),
                             &value,
-                            call.span(),
+                            named.expr().span(),
                             true,
                         )?;
                     }

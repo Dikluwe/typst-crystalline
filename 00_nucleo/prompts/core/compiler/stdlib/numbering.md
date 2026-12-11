@@ -1,5 +1,5 @@
 # L0 — stdlib/numbering
-Hash do Código: fe1dd401
+Hash do Código: 962b4b2a
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/numbering.rs`
@@ -65,3 +65,11 @@ Batch `batch4`: the errors of `numbering()` are keyed (`MissingArgument`, `Numbe
 Replaced sentences: “String patterns recognize 1, a, A, i, I, א and ①, preserving prefixes, numeral pieces and suffix.” and “Hebrew zero warns `the numeral system \`hebrew\` cannot represent zero` and emits decimal 0. Circled zero is ⓪; 1–50 use ①–㊿; larger values warn `the number {n} is too large to be represented with the \`arabic.o\` numeral system` and fall back to decimal. Preserve alphabetic, Roman and Hebrew formatting, including 15 -> טו.” The `batch4` paragraph's `HebrewCannotRepresentZero` and `NumeralTooLargeCircled` are superseded by the two keys above.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. `""`, `"(())"`, `"x"` and `"é"` were accepted as the `numbering` of `enum`, `heading`, `footnote`, `figure` and `math.equation`, and refused with a crystalline-only message by `page` and `numbering()`. The pinned vanilla refuses all of them when it casts the pattern (`lab/typst-original/crates/typst-library/src/model/numbering.rs:294-338`): “invalid numbering pattern”.
+
+**Decided behavior.** `check_numbering_pattern(value, span)` refuses a string or symbol without a counting symbol with `InvalidNumberingPattern`, and admits every other value, whose type is the caller's concern. Every entry of a `numbering` option calls it. `numbering()` checks the pattern before the numbers, at the pattern's own span, also when there is no number; a pattern of a wrong type and a wrong number are reported at their own spans too. `format_pattern` uses the same key. `NumberingPatternNoSymbol` leaves the catalog.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

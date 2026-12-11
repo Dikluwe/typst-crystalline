@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 046859b4
+//! @prompt-hash 45b5c668
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -288,7 +288,11 @@ message_keys! {
     NumeralSystemCannotRepresentZero,
     NumeralTooLarge,
     WillBecomeHardError,
-    NumberingPatternNoSymbol,
+    InvalidNumberingPattern,
+    LimitValueInvalid,
+    LengthMustBeNegativeOrZero,
+    LengthMustBePositiveOrZero,
+    RatioMustBePositive,
     PluginsUnsupported,
     ExpectedPluginFunction,
     ArrayTwoItems,

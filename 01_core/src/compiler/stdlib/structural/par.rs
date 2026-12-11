@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/par.md
-//! @prompt-hash 94adbce3
+//! @prompt-hash 7406bffe
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -13,14 +13,15 @@
 use crate::compiler::eval::rules::expected_length_error;
 use crate::compiler::eval::EvalContext;
 use crate::compiler::stdlib::{
-    expected_diag, found_diag, key_diag, missing_arg_diag, unexpected_arg_diag,
-    unexpected_named_diag,
+    expected_diag, found_diag, found_length_diags, key_diag, key_diags, missing_arg_diag,
+    unexpected_arg_diag, unexpected_keys_diag, unexpected_named_diag,
 };
-use crate::entities::args::Args;
+use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::content::Content;
 use crate::entities::file_id::FileId;
 use crate::entities::layout_types::Length;
-use crate::entities::source_result::{MessageKey, SourceResult};
+use crate::entities::rel::Rel;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -169,7 +170,19 @@ pub fn native_par(
                         styles.push_custom("par.hanging-indent", Value::Length(*length));
                 }
             }
-            "first-line-indent" | "justification-limits" => {}
+            "first-line-indent" | "justification-limits" => {
+                let span = crate::compiler::stdlib::layout::named_value_span(args, key);
+                let single = Args::from_occurrences(
+                    args.span,
+                    vec![ArgOccurrence {
+                        name: Some(key.clone()),
+                        value: value.clone(),
+                        span,
+                        value_span: span,
+                    }],
+                );
+                crate::compiler::eval::rules::check_declaration("par", &single)?;
+            }
             other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
@@ -183,6 +196,115 @@ pub fn native_par(
     } else {
         Content::styled(Box::new(body), styles)
     }))
+}
+
+fn finish<'a>(
+    keys: impl Iterator<Item = &'a ecow::EcoString>,
+    valid: &[&str],
+    span: Span,
+) -> SourceResult<()> {
+    let unknown: Vec<String> = keys
+        .filter(|key| !valid.contains(&key.as_str()))
+        .map(|key| key.to_string())
+        .collect();
+    if unknown.is_empty() {
+        Ok(())
+    } else {
+        Err(vec![unexpected_keys_diag(span, &unknown, valid)])
+    }
+}
+
+/// The entries of a `first-line-indent` dictionary.
+pub(in crate::compiler) fn check_first_line_indent(
+    value: &Value,
+    span: Span,
+) -> SourceResult<()> {
+    let Value::Dict(dict) = value else { return Ok(()) };
+    if let Some(amount) = dict.get("amount") {
+        if !matches!(amount, Value::Length(_)) {
+            return Err(found_length_diags(span, &["length"], amount));
+        }
+    }
+    if let Some(all) = dict.get("all") {
+        if !matches!(all, Value::Bool(_)) {
+            return Err(vec![found_diag(span, &["boolean"], all)]);
+        }
+    }
+    finish(dict.keys(), &["amount", "all"], span)
+}
+
+/// The entries and bounds of `justification-limits`.
+pub(in crate::compiler) fn check_justification_limits(
+    value: &Value,
+    span: Span,
+) -> SourceResult<()> {
+    let Value::Dict(dict) = value else { return Ok(()) };
+    for field in ["spacing", "tracking"] {
+        let Some(limits) = dict.get(field) else { continue };
+        let Value::Dict(limits) = limits else {
+            return Err(vec![found_diag(span, &["dictionary"], limits)]);
+        };
+        for key in ["min", "max"] {
+            let Some(bound) = limits.get(key) else {
+                return Err(key_diags(
+                    span,
+                    MessageKey::DictMissingKey,
+                    vec![MessageArg::Repr(format!("{key:?}"))],
+                ));
+            };
+            let checked = if field == "spacing" {
+                check_spacing_bound(bound, key, span)
+            } else {
+                check_tracking_bound(bound, key, span)
+            };
+            checked.map_err(|reason| {
+                key_diags(
+                    span,
+                    MessageKey::LimitValueInvalid,
+                    vec![
+                        MessageArg::Name(key.to_string()),
+                        MessageArg::Name(field.to_string()),
+                        MessageArg::Nested(Box::new(reason)),
+                    ],
+                )
+            })?;
+        }
+        finish(limits.keys(), &["min", "max"], span)?;
+    }
+    finish(dict.keys(), &["spacing", "tracking"], span)
+}
+
+fn check_spacing_bound(value: &Value, key: &str, span: Span) -> Result<(), Message> {
+    let bound = if let Value::Relative(relative) = value {
+        *relative
+    } else if let Value::Ratio(ratio) = value {
+        Rel { rel: ratio.get(), abs: Length::ZERO }
+    } else if let Value::Length(length) = value {
+        Rel { rel: 0.0, abs: *length }
+    } else {
+        return Err(found_diag(span, &["relative length"], value).message);
+    };
+    if bound.rel <= 0.0 {
+        return Err(Message::new(MessageKey::RatioMustBePositive, vec![]));
+    }
+    check_bound_sign(bound.abs, key)
+}
+
+fn check_tracking_bound(value: &Value, key: &str, span: Span) -> Result<(), Message> {
+    let Value::Length(length) = value else {
+        return Err(found_diag(span, &["length"], value).message);
+    };
+    check_bound_sign(*length, key)
+}
+
+fn check_bound_sign(length: Length, key: &str) -> Result<(), Message> {
+    if key == "min" && (length.abs.0 > 0.0 || length.em > 0.0) {
+        return Err(Message::new(MessageKey::LengthMustBeNegativeOrZero, vec![]));
+    }
+    if key == "max" && (length.abs.0 < 0.0 || length.em < 0.0) {
+        return Err(Message::new(MessageKey::LengthMustBePositiveOrZero, vec![]));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

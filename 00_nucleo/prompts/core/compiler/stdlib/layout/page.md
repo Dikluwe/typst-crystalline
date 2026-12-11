@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/page — page e geometria
-Hash do Código: fe0adc7d
+Hash do Código: d3743f42
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/page.rs`
@@ -42,3 +42,9 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**What must hold.** `page(..)` checks a `numbering` pattern with `check_numbering_pattern` (`compiler/stdlib/numbering.md`, same date, with the measurement) at the span of the value, and reports `InvalidNumberingPattern` before applying anything from that option.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

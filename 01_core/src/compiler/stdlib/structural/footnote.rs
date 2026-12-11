@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/footnote.md
-//! @prompt-hash c7df8a87
+//! @prompt-hash 4f187f09
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -51,6 +51,10 @@ pub fn native_footnote(
     for (k, v) in args.named.iter() {
         match k.as_str() {
             "numbering" => {
+                crate::compiler::stdlib::check_numbering_pattern(
+                    v,
+                    crate::compiler::stdlib::layout::named_value_span(args, "numbering"),
+                )?;
                 numbering = match v {
                     Value::Str(s) => Some(Numbering::Pattern(s.clone())),
                     Value::Func(f) => Some(Numbering::Func(f.clone())),

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_decorations
-Hash do Código: 9b22861d
+Hash do Código: c5c2fc97
 
 ## Ownership and evidence
 
@@ -22,3 +22,9 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Option contents (2026-12-11)
+
+**What must hold.** A named option of `vec(..)` is reported at the span of its value, as the pinned vanilla does, and no longer at the call; measured with `vec(1, 2, delim: ..)` in `compiler/stdlib/structural/math/vector.md` of the same date.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

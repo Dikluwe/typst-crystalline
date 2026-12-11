@@ -1,5 +1,5 @@
 # Prompt L0 — `stdlib/figure_image` — imagens
-Hash do Código: 498b0927
+Hash do Código: 8ae17a02
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/caption-projection.toml sha256:b57c37587932a65caedce0b0df5691463ad336b90126a978ea88a7c369432738
@@ -228,3 +228,11 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. `#set figure.caption(position: horizon)` was accepted; `figure.caption(..)` refused it without a position in the source. The pinned vanilla casts to an outer vertical alignment (`lab/typst-original/crates/typst-library/src/layout/align.rs:604-645`).
+
+**Decided behavior.** `caption_position(value, span)` gives the top or bottom position, `ExpectedTopBottomFound(repr)` for another alignment and `ExpectedFound(alignment, ..)` for another type. The set rule and the constructor share it, at the span of the value. `figure(numbering:)` checks its pattern (`compiler/stdlib/numbering.md`).
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

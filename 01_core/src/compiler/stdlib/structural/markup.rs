@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/markup.md
-//! @prompt-hash bc997ad4
+//! @prompt-hash 8e328ecc
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -126,12 +126,28 @@ pub fn native_raw(
     }))))
 }
 
+/// The horizontal alignment of raw lines.
+pub(in crate::compiler) fn raw_align(
+    value: &Value,
+    span: Span,
+) -> SourceResult<crate::entities::layout_types::HAlign> {
+    let Value::Align(align) = value else {
+        return Err(vec![found_diag(span, &["alignment"], value)]);
+    };
+    align.h.filter(|_| align.v.is_none()).ok_or_else(|| {
+        vec![key_diag(
+            span,
+            MessageKey::ExpectedHorizontalAlignment,
+            vec![MessageArg::Repr(crate::compiler::eval::repr::repr_value(value))],
+        )]
+    })
+}
+
 /// `tab-size`, `align` and `theme` of a `raw` call or `set raw`.
 pub(crate) fn raw_options(
     args: &Args,
 ) -> SourceResult<crate::entities::elements::raw::RawOptions> {
     use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
-    use crate::entities::layout_types::Align2D;
     let mut options = crate::entities::elements::raw::RawOptions::default();
     let span = |name: &str| crate::compiler::stdlib::layout::named_value_span(args, name);
     if let Some(value) = args.named.get("tab-size") {
@@ -148,10 +164,7 @@ pub(crate) fn raw_options(
         });
     }
     if let Some(value) = args.named.get("align") {
-        options.align = Some(match value {
-            Value::Align(Align2D { h: Some(h), v: None }) => *h,
-            other => return Err(vec![found_diag(span("align"), &["alignment"], other)]),
-        });
+        options.align = Some(raw_align(value, span("align"))?);
     }
     if let Some(value) = args.named.get("theme") {
         options.theme_none = Some(match value {

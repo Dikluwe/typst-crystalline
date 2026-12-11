@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/markup
-Hash do Código: 4e4e5426
+Hash do Código: dfacda98
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -72,3 +72,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figu
 Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), release product binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `model/link.typ`, `model/outline.typ`, `layout/flow/footnote.typ`, `model/ref.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. `#set raw(align: top)` was accepted, and `raw(align: top)` failed as “expected alignment, found alignment”. The pinned vanilla casts to a horizontal alignment (`lab/typst-original/crates/typst-library/src/text/raw.rs:381`).
+
+**Decided behavior.** `raw_align(value, span)` gives the horizontal alignment, `ExpectedHorizontalAlignment(repr)` for an alignment with a vertical part and `ExpectedFound(alignment, ..)` for another type. `raw_options` and the set rule share it.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

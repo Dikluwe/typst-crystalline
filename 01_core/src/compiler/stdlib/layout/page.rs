@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/page.md
-//! @prompt-hash 563bc47f
+//! @prompt-hash e4b9867b
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -432,6 +432,12 @@ pub fn native_page(
         }
         None => None,
     };
+    if let Some(value) = args.named.get("numbering") {
+        crate::compiler::stdlib::check_numbering_pattern(
+            value,
+            crate::compiler::stdlib::layout::named_value_span(args, "numbering"),
+        )?;
+    }
     let numbering = match args.named.get("numbering") {
         Some(Value::Str(value)) => {
             Some(Some(crate::entities::numbering::Numbering::Pattern(value.clone())))

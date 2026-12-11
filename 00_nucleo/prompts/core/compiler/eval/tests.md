@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: d40f9ed9
+Hash do Código: 7b40e77f
 
 
 
@@ -903,3 +903,9 @@ Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numer
 **What must hold.** The `text(variations:)` tests of this owner read the tag and the cluster as reprs, quotes included (`TagOccurredAt(0, "wgght")`, `TagInvalidCluster("€")`); the rendered text of these cases is unchanged.
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Option contents (2026-12-11)
+
+**What must hold.** The package `option_contents_package` asserts, through evaluation, the accepted and refused contents of `numbering`, `first-line-indent`, `justification-limits`, caption `position`, raw `align` and vector `delim` in the set rule and in the constructor, with the messages measured in `compiler/eval/rules/set/schema.md` of the same date.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

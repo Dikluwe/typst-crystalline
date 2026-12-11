@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/numbering.md
-//! @prompt-hash 9feae422
+//! @prompt-hash 9c449922
 //! @layer L1
 //! @updated 2026-07-23
 //!
@@ -12,6 +12,7 @@
 use codex::numeral_systems::{NamedNumeralSystem, RepresentationError};
 
 use crate::compiler::eval::EvalContext;
+use crate::compiler::stdlib::layout::positional_value_span;
 use crate::compiler::stdlib::{found_diags, key_diags};
 use crate::entities::args::Args;
 use crate::entities::content::Content;
@@ -70,24 +71,30 @@ pub fn native_numbering(
     }
 
     let pattern_val = &args.items[0];
+    let pattern_span = positional_value_span(args, 0);
+    if !matches!(pattern_val, Value::Str(_) | Value::Symbol(_) | Value::Func(_)) {
+        return Err(found_diags(pattern_span, &["string", "function"], pattern_val));
+    }
+    check_numbering_pattern(pattern_val, pattern_span)?;
     let numbers_args = &args.items[1..];
 
     let mut numbers = Vec::with_capacity(numbers_args.len());
-    for v in numbers_args {
+    for (index, v) in numbers_args.iter().enumerate() {
+        let span = positional_value_span(args, index + 1);
         match v {
             Value::Int(n) => {
                 if *n >= 0 {
                     numbers.push(*n as u32);
                 } else {
                     return Err(key_diags(
-                        args.span,
+                        span,
                         MessageKey::NumberMustBeAtLeastZero,
                         vec![],
                     ));
                 }
             }
             other => {
-                return Err(found_diags(args.span, &["integer"], other));
+                return Err(found_diags(span, &["integer"], other));
             }
         }
     }
@@ -116,7 +123,7 @@ pub fn native_numbering(
                 format_pattern(engine, args.span, symbol.value.as_str(), &numbers)?;
             Ok(Value::Str(formatted.into()))
         }
-        other => Err(found_diags(args.span, &["string", "function"], other)),
+        other => Err(found_diags(pattern_span, &["string", "function"], other)),
     }
 }
 
@@ -130,14 +137,14 @@ pub(crate) fn format_pattern(
     pat: &str,
     numbers: &[u32],
 ) -> SourceResult<String> {
-    if numbers.is_empty() {
-        return Ok(String::new());
-    }
-
     let (pieces, suffix) = pieces(pat);
 
     if pieces.is_empty() {
-        return Err(key_diags(span, MessageKey::NumberingPatternNoSymbol, vec![]));
+        return Err(key_diags(span, MessageKey::InvalidNumberingPattern, vec![]));
+    }
+
+    if numbers.is_empty() {
+        return Ok(String::new());
     }
 
     let mut result = String::new();
@@ -167,6 +174,25 @@ pub(crate) fn format_pattern(
 
     result.push_str(suffix);
     Ok(result)
+}
+
+/// Refuses a pattern without a counting symbol; other types are the caller's.
+pub(in crate::compiler) fn check_numbering_pattern(
+    value: &Value,
+    span: Span,
+) -> SourceResult<()> {
+    let pattern = if let Value::Str(text) = value {
+        text.as_str()
+    } else if let Value::Symbol(symbol) = value {
+        symbol.value.as_str()
+    } else {
+        return Ok(());
+    };
+    if pattern.chars().any(|c| system(c).is_some()) {
+        Ok(())
+    } else {
+        Err(key_diags(span, MessageKey::InvalidNumberingPattern, vec![]))
+    }
 }
 
 fn system(c: char) -> Option<NamedNumeralSystem> {

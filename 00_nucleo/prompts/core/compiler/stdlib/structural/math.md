@@ -1,5 +1,5 @@
 # L0 — native math catalog and composition
-Hash do Código: 38ffdf45
+Hash do Código: 7d0fc8df
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/math-native-bridges.toml sha256:99bae094b60a12dbe90a88c5e32df53c0422584e53097bdad7892943337ca219
@@ -95,3 +95,9 @@ The complete original owner is archived at `lab/history/prompt-consolidation-202
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch4`: the tests of the math style functions assert their now keyed messages. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Option contents (2026-12-11)
+
+**What must hold.** The module re-exports `math_vec_delim` inside the compiler (`compiler/stdlib/structural/math/vector.md`, same date).
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

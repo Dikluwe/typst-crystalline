@@ -233,7 +233,11 @@
     "NumeralSystemCannotRepresentZero": "the numeral system `{0}` cannot represent zero",
     "NumeralTooLarge": "the number {0} is too large to be represented with the `{1}` numeral system",
     "WillBecomeHardError": "this will become a hard error in the future",
-    "NumberingPatternNoSymbol": "numbering pattern must contain a counting symbol such as '1', 'a', or 'i'",
+    "InvalidNumberingPattern": "invalid numbering pattern",
+    "LimitValueInvalid": "`{0}` value of `{1}` is invalid ({2})",
+    "LengthMustBeNegativeOrZero": "length must be negative or zero",
+    "LengthMustBePositiveOrZero": "length must be positive or zero",
+    "RatioMustBePositive": "ratio must be positive",
     "PluginsUnsupported": "plugins are not supported by this world",
     "ExpectedPluginFunction": "expected plugin function",
     "ArrayTwoItems": "array must contain exactly two items",
@@ -1148,7 +1152,11 @@
     "NumeralSystemCannotRepresentZero": 1,
     "NumeralTooLarge": 2,
     "WillBecomeHardError": 0,
-    "NumberingPatternNoSymbol": 0,
+    "InvalidNumberingPattern": 0,
+    "LimitValueInvalid": 3,
+    "LengthMustBeNegativeOrZero": 0,
+    "LengthMustBePositiveOrZero": 0,
+    "RatioMustBePositive": 0,
     "PluginsUnsupported": 0,
     "ExpectedPluginFunction": 0,
     "ArrayTwoItems": 0,
@@ -1933,10 +1941,6 @@
     "HeadingLevelTooLarge": {
       "kind": "crystalline-only",
       "reason": "the heading level is limited to 1 through 6."
-    },
-    "NumberingPatternNoSymbol": {
-      "kind": "crystalline-only",
-      "reason": "the language accepts a pattern without a counting symbol."
     },
     "PluginsUnsupported": {
       "kind": "crystalline-only",

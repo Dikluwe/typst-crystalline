@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: 4504341b
+Hash do Código: f7a8787d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -827,3 +827,9 @@ Tests: `pdf_element_declares_the_same_options_as_format_pdf`, `pdf_element_is_se
 Provenance: base commit `a080da2b7` in a clean detached worktree, release binary SHA-256 prefix `7aa491d0857409e9`, probes at 2026-12-10T22:07:50Z; pinned vanilla SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`.
 
 Approved on 2026-12-10 (“Sim, começar”): the document PDF standard takes effect on export, a vanilla-parity change of the default product behavior without a pipeline phase change.
+
+## Option contents (2026-12-11)
+
+**What must hold.** `#set math.equation` and `#set par.line` checks a `numbering` pattern with `check_numbering_pattern` (`compiler/stdlib/numbering.md`, same date, with the measurement) at the span of the value, and reports `InvalidNumberingPattern` before applying anything from that option.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash ef6c9111
+//! @prompt-hash 66342bcc
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -665,6 +665,7 @@ fn apply_set_rule(
                                 span,
                             )]);
                         }
+                        crate::compiler::stdlib::check_numbering_pattern(&value, span)?;
                     }
                     "number-align" => match &value {
                         Value::Auto => {}
@@ -790,9 +791,10 @@ fn apply_set_rule(
                 None
             });
             match numbering {
-                Some((_, Ok(Value::Str(s)))) => {
+                Some((span, Ok(value @ Value::Str(_)))) => {
+                    crate::compiler::stdlib::check_numbering_pattern(&value, span)?;
                     *engine.styles =
-                        engine.styles.push_custom("equation.numbering", Value::Str(s));
+                        engine.styles.push_custom("equation.numbering", value);
                 }
                 Some((_, Ok(Value::None))) => {
                     // Limpa a numeração no escopo (None = ausente).

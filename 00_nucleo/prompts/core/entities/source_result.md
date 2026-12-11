@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 9b50388f
+Hash do Código: 636db771
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -243,3 +243,9 @@ Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numer
 **What must hold.** `message_keys!` gains `ExpectedRegionCode`, `ExpectedScriptCode`, `LangRegionSeparate` (language, region), `StylisticSetRange` and `FeaturesUseDictionary`, with the vanilla texts of `lab/typst-original/crates/typst-library/src/text/lang.rs:529-605` and `text/mod.rs:1337-1390`. `TagInvalidCluster` and `TagOccurredAt` take the value's repr, so their templates no longer add quotes.
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Option contents (2026-12-11)
+
+**What must hold.** The catalog gains `InvalidNumberingPattern`, `LimitValueInvalid`, `LengthMustBeNegativeOrZero`, `LengthMustBePositiveOrZero` and `RatioMustBePositive`, with the pinned vanilla's English text, and loses the crystalline-only `NumberingPatternNoSymbol`. Measurement in `compiler/eval/rules/set/schema.md` of the same date.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

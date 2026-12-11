@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/equation.md
-//! @prompt-hash 815134bb
+//! @prompt-hash 9af4f1b6
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -109,6 +109,13 @@ pub fn native_math_equation(
             },
             "numbering" => match value {
                 Value::Str(_) | Value::Func(_) | Value::None => {
+                    crate::compiler::stdlib::check_numbering_pattern(
+                        value,
+                        crate::compiler::stdlib::layout::named_value_span(
+                            args,
+                            "numbering",
+                        ),
+                    )?;
                     numbering = Some(value.clone());
                 }
                 other => {

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/heading
-Hash do Código: 249c048b
+Hash do Código: b5c5098d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/heading-constructor-supplement.toml sha256:af78eb902348b843414064edfa2fd67612f8eb8ffba669f804dcf1d1be8f1da4
@@ -91,3 +91,9 @@ offset plus depth, with the declared offset used only when the argument is omitt
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBePositive`, `HeadingLevelTooLarge`, `NumberMustBeAtLeastZero`, `MissingArgument`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Option contents (2026-12-11)
+
+**What must hold.** `heading(..)` checks a `numbering` pattern with `check_numbering_pattern` (`compiler/stdlib/numbering.md`, same date, with the measurement) at the span of the value, and reports `InvalidNumberingPattern` before applying anything from that option.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

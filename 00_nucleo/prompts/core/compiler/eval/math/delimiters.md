@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/delimiters
-Hash do Código: 44e37b28
+Hash do Código: 851f3922
 
 ## Ownership and evidence
 
@@ -70,3 +70,11 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Symbol content is read as the symbol it came from.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Option contents (2026-12-11)
+
+**Measurement.** Base `78f9e14b2` (clean tree; release binary SHA-256 `e49163fec05716aed994ea59c5e09f490a0249ee6270f40f051896daa51d4c14`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-11. The `vec(..)` of a formula had a second copy of the permissive delimiter mapping (`delimiters.rs:9-197`).
+
+**Decided behavior.** This section replaces the local delimiter parsers: `apply_syntax_vec_option` reads `delim` through the shared `math_vec_delim` (`compiler/stdlib/structural/math/vector.md`). `parse_delim_val`, `parse_delim_char` and `parse_delim_str` leave this owner with their tests.
+
+Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).

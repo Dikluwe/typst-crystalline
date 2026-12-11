@@ -66,8 +66,7 @@ pub(super) fn dispatch_math_attachment(
                         // `eval_math_arg_value`/`Expr::Bool` nunca
                         // dispara para a sintaxe bare do vanilla
                         // (`limits(body, inline: false)`, sem `#`).
-                        // Caso especial, mesmo padrão de
-                        // `parse_delim_val` para `delim: "["`.
+                        // Caso especial.
                         match n.expr() {
                             Expr::MathIdent(id) if id.get() == "true" => {
                                 inline = true;

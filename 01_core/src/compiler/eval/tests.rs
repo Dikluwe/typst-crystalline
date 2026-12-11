@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash ebd40ce1
+//! @prompt-hash 9b3a1a91
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -34285,6 +34285,182 @@ mod regressions {
                 .unwrap();
             eval_result("#table(table.header(), [a], table.footer())").unwrap();
             eval_result("#grid(grid.header(), [a], grid.footer())").unwrap();
+        }
+    }
+
+    mod option_contents_package {
+        use super::*;
+
+        fn errors(source: &str) -> Vec<String> {
+            let world = MockWorld::new(source);
+            let src = World::source(&world, World::main(&world)).unwrap();
+            match eval_for_test(&world, &src) {
+                Ok(_) => Vec::new(),
+                Err(errors) => {
+                    errors.iter().map(crate::entities::source_result::described).collect()
+                }
+            }
+        }
+
+        fn accepts(source: &str) {
+            assert_eq!(errors(source), Vec::<String>::new(), "{source}");
+        }
+
+        fn refuses(source: &str, message: &str) {
+            assert_eq!(errors(source), [message], "{source}");
+        }
+
+        #[test]
+        fn numbering_patterns_need_a_counting_symbol() {
+            for pattern in [r#""""#, r#""(())""#, r#""x""#] {
+                for source in [
+                    format!("#set enum(numbering: {pattern})"),
+                    format!("#set heading(numbering: {pattern})"),
+                    format!("#set footnote(numbering: {pattern})"),
+                    format!("#set figure(numbering: {pattern})"),
+                    format!("#set math.equation(numbering: {pattern})"),
+                    format!("#set par.line(numbering: {pattern})"),
+                    format!("#set page(numbering: {pattern})"),
+                    format!("#enum(numbering: {pattern})[x]"),
+                    format!("#heading(numbering: {pattern})[x]"),
+                    format!("#footnote(numbering: {pattern})[x]"),
+                    format!("#figure(numbering: {pattern})[x]"),
+                    format!("#math.equation(numbering: {pattern}, $x$)"),
+                    format!("#page(numbering: {pattern})[x]"),
+                    format!("#numbering({pattern}, 1)"),
+                    format!("#numbering({pattern})"),
+                ] {
+                    refuses(&source, "InvalidNumberingPattern");
+                }
+            }
+            accepts("#set enum(numbering: \"a)\")\n#set heading(numbering: none)");
+            accepts("#set enum(numbering: n => [a])\n#set page(numbering: \"— 1 —\")");
+        }
+
+        #[test]
+        fn first_line_indent_casts_its_entries() {
+            for (value, message) in [
+                ("(amount: 2em, all: none)", "ExpectedFound(boolean, none)"),
+                ("(amount: none, all: none)", "ExpectedFound(length, none)"),
+                ("(amount: 1%)", "ExpectedFound(length, ratio)"),
+                ("(foo: 1)", "UnexpectedKeyValid(foo, amount&all)"),
+                (
+                    "(amount: 1em, foo: 2, bar: 1)",
+                    "UnexpectedKeysValid(foo&bar, amount&all)",
+                ),
+            ] {
+                refuses(&format!("#set par(first-line-indent: {value})"), message);
+                refuses(&format!("#par(first-line-indent: {value})[x]"), message);
+            }
+            refuses(
+                "#par(first-line-indent: none)[x]",
+                "ExpectedFound(length|dictionary, none)",
+            );
+            for value in ["1em", "(:)", "(all: true)", "(amount: 1pt, all: false)"] {
+                accepts(&format!("#set par(first-line-indent: {value})"));
+                accepts(&format!("#par(first-line-indent: {value})[x]"));
+            }
+        }
+
+        #[test]
+        fn justification_limits_cast_their_bounds() {
+            let negative = "LengthMustBeNegativeOrZero()";
+            let positive = "LengthMustBePositiveOrZero()";
+            let ratio = "RatioMustBePositive()";
+            let limit = |key: &str, field: &str, reason: &str| {
+                let reason = reason.trim_end_matches("()");
+                format!("LimitValueInvalid({key}, {field}, {reason})")
+            };
+            for (value, message) in [
+                (
+                    "(tracking: (min: 90%, max: 110%))",
+                    limit("min", "tracking", "ExpectedFound(length, ratio)"),
+                ),
+                ("(tracking: (min: 1em, max: -1em))", limit("min", "tracking", negative)),
+                (
+                    "(tracking: (min: 1pt - 1em, max: 0pt))",
+                    limit("min", "tracking", negative),
+                ),
+                (
+                    "(tracking: (min: -1em, max: -1em))",
+                    limit("max", "tracking", positive),
+                ),
+                (
+                    "(spacing: (min: 100% - 10pt, max: 120% - 1pt))",
+                    limit("max", "spacing", positive),
+                ),
+                ("(spacing: (min: -50% - 1pt, max: 1%))", limit("min", "spacing", ratio)),
+                ("(spacing: (min: 1pt, max: 1%))", limit("min", "spacing", ratio)),
+                ("(spacing: (max: 100%))", "DictMissingKey(\"min\")".into()),
+                ("(spacing: none)", "ExpectedFound(dictionary, none)".into()),
+                (
+                    "(spacing: (min: 1%, max: 1%, foo: 1))",
+                    "UnexpectedKeyValid(foo, min&max)".into(),
+                ),
+                ("(foo: 1)", "UnexpectedKeyValid(foo, spacing&tracking)".into()),
+            ] {
+                refuses(&format!("#set par(justification-limits: {value})"), &message);
+                refuses(&format!("#par(justification-limits: {value})[x]"), &message);
+            }
+            refuses(
+                "#par(justification-limits: 1)[x]",
+                "ExpectedFound(dictionary, integer)",
+            );
+            for value in [
+                "(:)",
+                "(spacing: (min: 100% - 10pt, max: 120% + 1pt))",
+                "(tracking: (min: -0.01em, max: 0.02em))",
+            ] {
+                accepts(&format!("#set par(justification-limits: {value})"));
+                accepts(&format!("#par(justification-limits: {value})[x]"));
+            }
+        }
+
+        #[test]
+        fn caption_position_and_raw_alignment_are_restricted() {
+            for (value, repr) in [("horizon", "horizon"), ("top + left", "left + top")] {
+                let caption = format!("ExpectedTopBottomFound({repr})");
+                refuses(&format!("#set figure.caption(position: {value})"), &caption);
+                refuses(&format!("#figure.caption(position: {value})[x]"), &caption);
+                let lines = format!("ExpectedHorizontalAlignment({repr})");
+                refuses(&format!("#set raw(align: {value})"), &lines);
+                refuses(&format!("#raw(\"x\", align: {value})"), &lines);
+            }
+            accepts("#set figure.caption(position: top)\n#set raw(align: center)");
+        }
+
+        #[test]
+        fn vector_delimiters_are_those_of_matrices() {
+            for (value, message) in [
+                (r#""""#, "ExpectedExactlyOneCharacter"),
+                (r#""floor""#, "ExpectedExactlyOneCharacter"),
+                (r#""||""#, "ExpectedExactlyOneCharacter"),
+                (r#""%""#, "InvalidDelimiter(%)"),
+                ("sym.percent", "InvalidDelimiter(%)"),
+                (r#"("%", none)"#, "InvalidDelimiter(%)"),
+                (r#"(none, "%")"#, "InvalidDelimiter(%)"),
+                (r#"("(",)"#, "ExpectedDelimiterCount(2, 1)"),
+            ] {
+                refuses(&format!("#set math.vec(delim: {value})"), message);
+                refuses(&format!("#math.vec($1$, delim: {value})"), message);
+                refuses(&format!("$vec(1, delim: #{value})$"), message);
+            }
+            for (value, expected) in [
+                (r#""[""#, ('[', ']')),
+                (r#"")""#, ('(', ')')),
+                (r#""⌊""#, ('⌊', '⌋')),
+                (r#"("[", none)"#, ('[', '\0')),
+                ("none", ('\0', '\0')),
+            ] {
+                let world = MockWorld::new(&format!("$vec(1, delim: #{value})$"));
+                let src = World::source(&world, World::main(&world)).unwrap();
+                let module = eval_for_test(&world, &src).unwrap();
+                assert_eq!(
+                    find_matrix_or_vec_delim(module.content().unwrap()),
+                    Some(expected),
+                    "{value}"
+                );
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/page.md
-//! @prompt-hash 9ac71ebd
+//! @prompt-hash a594fbf4
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -232,6 +232,7 @@ pub(super) fn eval_set_page(
                     }
                 },
                 "numbering" => {
+                    crate::compiler::stdlib::check_numbering_pattern(&val, span)?;
                     numbering = match val {
                         Value::Str(s) => {
                             Some(Some(crate::entities::numbering::Numbering::Pattern(s)))

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/vector.md
-//! @prompt-hash 6199012d
+//! @prompt-hash b8eec9de
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -38,84 +38,13 @@ impl Default for MathVecOptions {
     }
 }
 
-fn vec_delim_char(value: &Value) -> Option<char> {
-    match value {
-        Value::None => Some('\0'),
-        Value::Str(text) => text.chars().next(),
-        Value::Symbol(symbol) => symbol.value.chars().next(),
-        Value::Bool(_)
-        | Value::Int(_)
-        | Value::Float(_)
-        | Value::Array(_)
-        | Value::Dict(_)
-        | Value::Module(_)
-        | Value::Datetime(_)
-        | Value::Func(_)
-        | Value::Content(_)
-        | Value::LocatedContent(_, _)
-        | Value::Auto
-        | Value::Length(_)
-        | Value::Relative(_)
-        | Value::Ratio(_)
-        | Value::Angle(_)
-        | Value::Color(_)
-        | Value::Stroke(_)
-        | Value::Fraction(_)
-        | Value::Align(_)
-        | Value::Location(_)
-        | Value::Gradient(_)
-        | Value::Regex(_)
-        | Value::Tiling(_)
-        | Value::Bytes(_)
-        | Value::Decimal(_)
-        | Value::Duration(_)
-        | Value::Version(_)
-        | Value::Selector(_)
-        | Value::Args(_)
-        | Value::State(_)
-        | Value::Counter(_)
-        | Value::Label(_)
-        | Value::Dir(_)
-        | Value::Path(_)
-        | Value::Type(_)
-        | Value::SpotColorant(_) => None,
-    }
-}
-
-fn vec_delim_string(text: &str) -> (char, char) {
-    match text {
-        "(" | ")" => ('(', ')'),
-        "[" | "]" => ('[', ']'),
-        "{" | "}" => ('{', '}'),
-        "|" => ('|', '|'),
-        "||" | "|||" => ('‖', '‖'),
-        "⌊" | "floor" => ('⌊', '⌋'),
-        "⌈" | "ceil" => ('⌈', '⌉'),
-        "<" | ">" | "chevron" => ('⟨', '⟩'),
-        "" | "none" => ('\0', '\0'),
-        other => {
-            let mut chars = other.chars();
-            let left = chars.next().unwrap_or('\0');
-            (left, chars.next().unwrap_or(left))
-        }
-    }
-}
-
-pub(crate) fn math_vec_delim(value: &Value, span: Span) -> SourceResult<(char, char)> {
-    match value {
-        Value::None => Ok(('\0', '\0')),
-        Value::Str(text) => Ok(vec_delim_string(text.as_str())),
-        Value::Symbol(symbol) => Ok(vec_delim_string(symbol.value.as_str())),
-        Value::Content(Content::Symbol(symbol)) => Ok(vec_delim_string(symbol.as_str())),
-        Value::Array(values) => {
-            let left = values.first().and_then(vec_delim_char).unwrap_or('\0');
-            let right = values.get(1).and_then(vec_delim_char).unwrap_or(left);
-            Ok((left, right))
-        }
-        other => {
-            Err(vec![found_diag(span, &["array", "none", "symbol", "string"], other)])
-        }
-    }
+/// The delimiter cast of matrices, with an absent side as `'\0'`.
+pub(in crate::compiler) fn math_vec_delim(
+    value: &Value,
+    span: Span,
+) -> SourceResult<(char, char)> {
+    let (open, close) = super::cases::math_cases_delim(value, span)?;
+    Ok((open.unwrap_or('\0'), close.unwrap_or('\0')))
 }
 
 /// Aplica um named de `math.vec`; set rules usam `explicit = false`.
@@ -187,7 +116,8 @@ pub fn native_math_vec(
 
     let mut options = MathVecOptions::default();
     for (name, value) in &args.named {
-        apply_math_vec_option(&mut options, name, value, args.span, true)?;
+        let span = crate::compiler::stdlib::layout::named_value_span(args, name);
+        apply_math_vec_option(&mut options, name, value, span, true)?;
     }
     Ok(Value::Content(math_vec_content(children, options)))
 }
@@ -213,49 +143,5 @@ mod p1292_c_vec_tests {
             assert!(options.gap.abs.is_zero());
             assert!(options.explicit.gap);
         }
-    }
-}
-
-#[cfg(test)]
-mod v16_math_value_tests {
-    use super::*;
-    use crate::entities::symbol::Symbol;
-
-    #[test]
-    fn v16_math_value_vector_char_keeps_none_unicode_and_neutral_types() {
-        for (value, expected) in [
-            (Value::None, Some('\0')),
-            (Value::Str("".into()), None),
-            (Value::Str("⟦⟧".into()), Some('⟦')),
-            (Value::Symbol(Symbol::new("←→", "arrow")), Some('←')),
-            (Value::Array(vec![]), None),
-            (Value::Bool(false), None),
-            (Value::Int(1), None),
-            (Value::Auto, None),
-        ] {
-            assert_eq!(vec_delim_char(&value), expected, "{value:?}");
-        }
-    }
-
-    #[test]
-    fn v16_math_value_vector_array_fallback_and_top_level_error_are_preserved() {
-        for (values, expected) in [
-            (vec![], ('\0', '\0')),
-            (vec![Value::Str("[".into())], ('[', '[')),
-            (vec![Value::Int(2), Value::Str("]".into())], ('\0', ']')),
-            (vec![Value::Str("[".into()), Value::Bool(false)], ('[', '[')),
-            (vec![Value::Str("[".into()), Value::None], ('[', '\0')),
-        ] {
-            assert_eq!(
-                math_vec_delim(&Value::Array(values), Span::detached()).unwrap(),
-                expected
-            );
-        }
-        let errors = math_vec_delim(&Value::Int(1), Span::detached()).unwrap_err();
-        assert_eq!(
-            crate::entities::source_result::described(&errors[0]),
-            "ExpectedFound(array|none|symbol|string, integer)"
-        );
-        assert_eq!(errors[0].span, Span::detached());
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/schema.md
-//! @prompt-hash a84d797b
+//! @prompt-hash 796c6b7b
 //! @layer L1
 //! @updated 2026-11-24
 //!
@@ -8,13 +8,16 @@
 
 use crate::compiler::eval::bindings::native_element_fields;
 use crate::compiler::stdlib::{
-    expected_diag, found_length_diags, unexpected_arg_diags, unexpected_named_diags,
+    caption_position, check_first_line_indent, check_justification_limits,
+    check_numbering_pattern, expected_diag, found_length_diags, math_vec_delim,
+    raw_align, unexpected_arg_diags, unexpected_named_diags,
 };
 use crate::entities::args::{ArgOccurrence, Args};
 use crate::entities::func::{Func, FuncRepr};
 use crate::entities::layout_types::Length;
 use crate::entities::rel::Rel;
 use crate::entities::source_result::SourceResult;
+use crate::entities::span::Span;
 use crate::entities::value::Value;
 use ecow::EcoString;
 
@@ -99,7 +102,7 @@ fn check_argument(
         return Err(unexpected_named_diags(arg.span.or(args.span), name));
     };
     if types.is_empty() || admits(types, &arg.value) {
-        return Ok(());
+        return check_content(element, name, &arg.value, arg.value_span.or(args.span));
     }
     let literal = types.contains('"') && matches!(arg.value, Value::Str(_));
     let accepted: Vec<&str> = type_names(types).collect();
@@ -108,6 +111,23 @@ fn check_argument(
         return Err(vec![expected_diag(span, &accepted)]);
     }
     Err(found_length_diags(span, &accepted, &arg.value))
+}
+
+fn check_content(
+    element: &str,
+    name: &str,
+    value: &Value,
+    span: Span,
+) -> SourceResult<()> {
+    match (element, name) {
+        (_, "numbering") => check_numbering_pattern(value, span),
+        ("par", "first-line-indent") => check_first_line_indent(value, span),
+        ("par", "justification-limits") => check_justification_limits(value, span),
+        ("figure.caption", "position") => caption_position(value, span).map(drop),
+        ("raw", "align") => raw_align(value, span).map(drop),
+        ("math.vec", "delim") => math_vec_delim(value, span).map(drop),
+        _ => Ok(()),
+    }
 }
 
 fn type_names(types: &str) -> impl Iterator<Item = &str> {

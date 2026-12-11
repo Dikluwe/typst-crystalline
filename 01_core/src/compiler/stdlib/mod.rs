@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash e5f95147
+//! @prompt-hash f6f561b6
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -87,6 +87,7 @@ pub use crate::compiler::stdlib::assert::{
 pub(crate) use crate::compiler::stdlib::calc::calc_abs;
 pub use crate::compiler::stdlib::calc::make_calc_module;
 pub use crate::compiler::stdlib::eval::native_eval;
+pub(in crate::compiler) use crate::compiler::stdlib::figure_image::caption_position;
 pub use crate::compiler::stdlib::figure_image::{
     native_figure, native_figure_caption, native_image,
 };
@@ -117,6 +118,7 @@ pub use crate::compiler::stdlib::counter::{
     native_counter_step,
 };
 pub use crate::compiler::stdlib::label::native_label;
+pub(in crate::compiler) use crate::compiler::stdlib::numbering::check_numbering_pattern;
 pub use crate::compiler::stdlib::numbering::{native_numbering, realize_numbering};
 pub(crate) use crate::compiler::stdlib::numbering::{numbering_level, numbering_text};
 pub use crate::compiler::stdlib::panic::native_panic;
@@ -143,7 +145,8 @@ pub(in crate::compiler) use layout::{
 pub(in crate::compiler) use shapes::frame as shape_frame;
 pub(in crate::compiler) use structural::lists as list_like;
 pub(in crate::compiler) use structural::{
-    declare_table, declared_table, insert_table_declarations, table_alignment,
+    check_first_line_indent, check_justification_limits, declare_table, declared_table,
+    insert_table_declarations, math_vec_delim, raw_align, table_alignment,
     table_alignment_at,
 };
 
