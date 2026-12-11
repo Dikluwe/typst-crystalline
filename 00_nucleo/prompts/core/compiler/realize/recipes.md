@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 00e0a969
+Hash do Código: 8b8c32a2
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -619,3 +619,13 @@ Measurement: the last case of `introspection/tags.typ:tags-grouping` (`#case(lin
 What must hold: when a pending body is a lone inline link (`compiler/eval/rules::is_lone_inline`) and the pending scope has a paragraph rule that is not guarded, the body is realized through `realize_paragraphs`. The link therefore becomes a paragraph that the local rule can show. The all-paragraph-rule branch, sequence bodies, textual and sequence-marked recipes, guards and context-reuse identity (ADR-0072) are unchanged. There is no phase change.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show rules without a pipeline phase change.
+
+## Shown reference keeps its occurrence (2026-12-11)
+
+**Measurement.** Base `25fb9507b` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). With `#set heading(numbering: "1.")`, `= A <a>` and `@a`, the rule `#show ref: it => [(#it)]` gives `(Section 1)` in vanilla and `()` in crystalline; `it => it` and `set text(red)` give an empty reference, and so does a reference to a figure or to a bibliography entry. Vanilla continues the same element with its location and only revokes the applied rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`), so the built-in rule then shows it.
+
+**Cause.** The rule returns the located occurrence, `Located(Ref, L)`. `realize_children` (`01_core/src/compiler/realize/recipes.rs:87–104` at base) descended into its body and rebuilt the `Located` wrapper around the result, while `capture` (`01_core/src/compiler/realize/reference_supplements.rs:232–236` at base) gave the producer a second location `M`. The walk already knows `L` from the original of the `Realized` pair and does not descend into that wrapper (`01_core/src/compiler/introspect/walk.rs:1464–1530` at base), so the producer was never registered, never ran and printed nothing.
+
+**What must hold.** `realize_children` hands a located reference whole to `reference_supplements::capture` and returns the result without another `Located` wrapper, so that the producer is the visual of the occurrence and the walk reaches it. Rule selection, guards, depth limits and every other located element are unchanged.
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 27a55fb6
+Hash do Código: 0537419d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,3 +1283,7 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Shown references keep their text (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “Shown reference keeps its occurrence”). The tests compile references to a heading and to a figure under rules that return the reference, wrap it, repeat it, combine two rules or only set a style, and compare the text with vanilla's. They also require `query(ref)` to count each reference once and a page-form reference to keep its text. One test requires the error of a missing label to point to the reference.
