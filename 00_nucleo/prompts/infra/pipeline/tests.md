@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 8574e252
+Hash do Código: cfc9dc1f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1299,3 +1299,7 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect
 ## Descendants of a shown element count once per copy (2026-12-12)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Descendants of a shown element count once per copy”). The tests compare with vanilla a counter stepped in a heading shown twice, three times, dropped and shown through `it.body`; a strong shown twice; a `metadata` query; a `state` update; a footnote; a step in a context and in the inner product of a shown strong.
+
+## Copies of a shown entry in a product (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Copies of a shown entry in a product”). The tests compile `#outline()` under `outline.entry` rules that return a copy of `it` inside a larger product, with and without `context`, twice, with the level, the page and a numbered heading, and compare the text, without fill dots and word joiners, with vanilla's.

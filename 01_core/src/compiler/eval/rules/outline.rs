@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/outline.md
-//! @prompt-hash 56d55d9a
+//! @prompt-hash 7ff94772
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -117,6 +117,75 @@ fn direct_entry_alias(
     let Content::OutlineEntry(_) = original.body.source_body() else { return None };
     let Content::OutlineEntry(_) = visual.body.source_body() else { return None };
     Some(visual.body.source_body())
+}
+
+/// Copies of the shown entry inside a recipe product take the entry's default
+/// visual, as vanilla shows each copy of `it` with its own show step.
+fn default_entry_copies(
+    realized: Content,
+    relevant: &[ShowRule],
+    label: &crate::entities::label::Label,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    let Content::Realized(done) = &realized else { return Ok(realized) };
+    let Content::Located(original) = done.original.source_body() else {
+        return Ok(realized);
+    };
+    let location = original.location;
+    let visual = done.visual.map_content_pre(&mut |node| {
+        let Content::Located(copy) = node.source_body() else { return Ok(None) };
+        if copy.location != location {
+            return Ok(None);
+        }
+        let entry = copy.body.source_body();
+        let Content::OutlineEntry(_) = entry else { return Ok(None) };
+        Ok(Some(Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+            original: node.clone(),
+            visual: default_entry_visual(entry, relevant, label, ctx, engine)?,
+        }))))
+    })?;
+    Ok(Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+        original: done.original.clone(),
+        visual,
+    })))
+}
+
+/// The output of a context inside an outline: an entry it returns that no
+/// rule transformed takes the entry's default visual.
+pub(crate) fn default_context_entries(
+    content: Content,
+    _ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    let Some(Value::Array(stored)) = engine.styles.custom("outline.entry.default") else {
+        return Ok(content);
+    };
+    let [Value::Location(location), Value::Content(shown)] = stored.as_slice() else {
+        return Ok(content);
+    };
+    content.map_content_pre(&mut |node| {
+        if let Content::Realized(_) = node {
+            return Ok(Some(node.clone()));
+        }
+        match node.source_body() {
+            Content::Located(copy)
+                if copy.location == *location
+                    && matches!(copy.body.source_body(), Content::OutlineEntry(_)) =>
+            {
+                Ok(Some(shown.clone()))
+            }
+            _ => Ok(None),
+        }
+    })
+}
+
+fn entry_of(original: &Content) -> &Content {
+    let mut node = original.source_body();
+    while let Content::Located(located) = node {
+        node = located.body.source_body();
+    }
+    node
 }
 
 fn default_entry_visual(
@@ -300,6 +369,7 @@ pub(crate) fn realize_heading_outline(
             let has_transform = relevant
                 .iter()
                 .any(|rule| !matches!(rule.transform, Transformation::Style(_)));
+            let mut entry_styles = parent_styles.clone();
             let realized = if has_transform {
                 let previous_realizing = ctx.realizing_show_rules;
                 ctx.realizing_show_rules = true;
@@ -314,6 +384,33 @@ pub(crate) fn realize_heading_outline(
                 } else {
                     None
                 };
+                if alias.is_none() {
+                    if let Content::Realized(done) = &realized {
+                        if let Content::Located(original) = done.original.source_body() {
+                            // A context in the product may return a copy of
+                            // the entry: it is shown with the default visual.
+                            let shown = Content::Realized(Arc::new(
+                                crate::entities::content::RealizedContent {
+                                    original: done.original.clone(),
+                                    visual: default_entry_visual(
+                                        entry_of(&done.original),
+                                        &relevant,
+                                        label,
+                                        ctx,
+                                        engine,
+                                    )?,
+                                },
+                            ));
+                            entry_styles = entry_styles.push_custom(
+                                "outline.entry.default",
+                                Value::Array(vec![
+                                    Value::Location(original.location),
+                                    Value::Content(shown),
+                                ]),
+                            );
+                        }
+                    }
+                }
                 if let Some((original, entry)) = alias {
                     Content::Realized(Arc::new(
                         crate::entities::content::RealizedContent {
@@ -324,7 +421,7 @@ pub(crate) fn realize_heading_outline(
                         },
                     ))
                 } else {
-                    realized
+                    default_entry_copies(realized, &relevant, label, ctx, engine)?
                 }
             } else {
                 let visual = default_entry_visual(&entry, &relevant, label, ctx, engine)?;
@@ -333,7 +430,7 @@ pub(crate) fn realize_heading_outline(
                     visual,
                 }))
             };
-            parts.push(Content::styled(Box::new(realized), parent_styles.clone()));
+            parts.push(Content::styled(Box::new(realized), entry_styles));
         }
         let body = crate::compiler::realize::finish_outline_insertion(
             Content::sequence(parts),

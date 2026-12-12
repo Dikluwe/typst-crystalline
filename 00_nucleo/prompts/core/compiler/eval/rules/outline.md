@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/outline — Synthesized outlines
-Hash do Código: f4030baf
+Hash do Código: 1ac78093
 
 
 Layer: L1
@@ -312,3 +312,17 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Copies of a shown entry in a product (2026-12-12)
+
+**Measurement.** Base `e330e9760` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-12, compiling `#outline()` and `= A` under an `outline.entry` rule. Vanilla shows `x A … 1` for `it => [x #it]` and crystalline `xxA`; `[y#it]`, `block(it)`, `strong(it)` and `context it` lose the fill and the page; `context [x #it]` gives `xxA`, with two headings `x x Ax x B` (vanilla `x A … 1 x B … 1`), and `[#it.level #it]`, `[#here().page() #it]` and a numbered heading behave the same. `it => it`, `[#it]`, a show-set rule and `context [x]` already match.
+
+**Cause.** `realize_heading_outline` gives the entry's default visual only to a product that is the entry itself (`direct_entry_alias`, `01_core/src/compiler/eval/rules/outline.rs:109–120` at base). A copy of `it` inside a larger product stays an unrealized entry: `finish_outline_insertion` later realizes the outline body, the rule runs on the copy again (the second `x`), and layout draws only the entry's body. A context in the product returns its copy when it runs, after the outline realization, with no record of the shown occurrence, so the same happens there.
+
+**What must hold.**
+- In a recipe product that is not the entry itself, each copy of the entry (its location, an `OutlineEntry` body) becomes a `Realized` pair of the copy and the entry's default visual, once per copy.
+- For such a product the owner also computes that pair once, for the entry's location, and keeps it in a private style `outline.entry.default` (an array of the location and the content) on the `Styled` wrapper that already carries the entry's parent styles. It does not wrap a context of the product: any new wrapper there breaks contextual stabilization (measured: an empty `Styled` around the context fails it).
+- `default_context_entries` replaces, in the output of a context run under that style, each unrealized copy of the entry at the stored location with the stored pair, before that output is realized, so the rule does not run on it again. Other content and other locations are untouched; `Realized` subtrees are not entered.
+- `strong(it)`, `emph(it)` and `underline(it)` take the default visual but still differ from vanilla in layout: `#strong(par[A #box(width: 1fr, repeat[.]) 1])` already loses the text at base, a separate defect. `outline(target: figure)` keeps its own path (title and rules differ from vanilla with or without `context`) and is out of this section.
+
+Classification (ADR-0127): vanilla-parity correction of the outline realization; no public signature, diagnostic, default or pipeline phase changes. The private style key is internal.

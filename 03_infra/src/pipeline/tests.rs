@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 008bb107
+//! @prompt-hash 7e5bdc09
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6397,5 +6397,28 @@ fn descendants_of_a_shown_element_count_once_per_copy() {
         ("#show heading: it => [#it #it]\n= A <a>\n#context query(<a>).len()", "AA1"),
     ] {
         assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+#[test]
+fn copies_of_a_shown_outline_entry_keep_the_default_entry() {
+    for (rule, body, expected) in [
+        ("it => [x #it]", "= A", "ContentsxA1A"),
+        ("it => [y#it]", "= A", "ContentsyA1A"),
+        ("it => block(it)", "= A", "ContentsA1A"),
+        ("it => [#it #it]", "= A", "ContentsA1A1A"),
+        ("it => context it", "= A", "ContentsA1A"),
+        ("it => context [x #it]", "= A", "ContentsxA1A"),
+        ("it => context [x #it]", "= A\n= B", "ContentsxA1xB1AB"),
+        ("it => context [#it.level #it]", "= A\n== B", "Contents1A12B1AB"),
+        ("it => context [#here().page() #it]", "#pagebreak()\n= A", "Contents1A2A"),
+        ("it => context [x]", "= A", "ContentsxA"),
+    ] {
+        let program = format!("#show outline.entry: {rule}\n#outline()\n{body}");
+        let text: String = shown_reference_text(program.clone())
+            .chars()
+            .filter(|c| *c != '.' && *c != '\u{2060}')
+            .collect();
+        assert_eq!(text, expected, "{program}");
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 3350c29c
+//! @prompt-hash f21abd3f
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -559,13 +559,16 @@ pub fn realize_math_insertions(
     });
     let (previous_depth, previous_protected, previous_guard_len) =
         enter_context_occurrence(engine.styles, ctx, engine.active_guards, true);
-    let result = recipes::realize(&content, ctx, engine).and_then(|content| {
-        if ctx.target == EvalTarget::Paged {
-            lists::prepare(&lists::group(&content), ctx, engine)
-        } else {
-            Ok(content)
-        }
-    });
+    let result =
+        crate::compiler::eval::rules::default_context_entries(content, ctx, engine)
+            .and_then(|content| recipes::realize(&content, ctx, engine))
+            .and_then(|content| {
+                if ctx.target == EvalTarget::Paged {
+                    lists::prepare(&lists::group(&content), ctx, engine)
+                } else {
+                    Ok(content)
+                }
+            });
     ctx.occurrence_show_depth = previous_depth;
     ctx.recipe_protected_locations.truncate(previous_protected);
     engine.active_guards.truncate(previous_guard_len);
