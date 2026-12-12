@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash f827b359
+//! @prompt-hash 65ec2b1c
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -1340,9 +1340,33 @@ fn admit_frame_start<M: FontMetrics, S: ImageSizer>(
 pub(super) fn admit_prepared_top<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
 ) -> bool {
-    let spacing =
-        super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0);
-    admit_frame_start(layouter, spacing, false)
+    match declared_margin(layouter, "block.above") {
+        Some(above) => admit_frame_start(layouter, above, true),
+        None => {
+            let spacing = super::paragraph::spacing_for_size(
+                &layouter.chain,
+                layouter.style.size.0,
+            );
+            admit_frame_start(layouter, spacing, false)
+        }
+    }
+}
+
+pub(super) fn declared_margin<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    edge: &str,
+) -> Option<f64> {
+    let font = layouter.style.size.val();
+    for key in [edge, "block.spacing"] {
+        let value = layouter.chain.custom(key);
+        if let Some(Value::Length(length)) = value {
+            return Some(length.resolve_pt(font));
+        }
+        if value == Some(&Value::Auto) {
+            return None;
+        }
+    }
+    None
 }
 
 /// Admit one already-prepared whole-region frame without dispatching its source.

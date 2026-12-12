@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: f989d3c9
+Hash do Código: 79f8dcfe
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -277,7 +277,7 @@ Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-pa
 
 **Decided behavior.** A grid built by the `grid` constructor (its `spec` is present) enters and leaves the flow as a block. `begin_source_block` ends the paragraph indent, admits the frame with the block spacing above and starts a new baseline chain. The prepared table without caption uses the same two functions. Grids built by Crystalline itself without `spec` keep the raw placement.
 
-**Limits.** `#set block(spacing: ..)` does not reach the spacing around a grid or table, which still uses the paragraph spacing.
+**Limits.** `#set block(spacing: ..)` did not reach the spacing around a grid or table, which used the paragraph spacing; section "Block spacing around a source grid" corrects this.
 
 Provenance: commit `57c3a8e0b` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the product binary built from that commit, comparing the glyph positions of the SVG export.
 
@@ -292,3 +292,15 @@ Approved on 2026-12-12 (“Corrija a sobreposição do texto depois do grid”):
 Provenance: commit `7a1058c60` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing the glyph positions of the SVG export and 100 ppi renders.
 
 Approved on 2026-12-12 (“Corrija o grid no topo da célula”): vanilla-parity correction without a pipeline phase change.
+
+## Block spacing around a source grid (2026-12-12)
+
+**Measurement.** In vanilla the grid's block takes `above`, `below` and `spacing` from the block styles (`lab/typst-original/crates/typst-layout/src/rules.rs:704-706`), so `#set block(spacing: 30pt)` and `#show grid: set block(spacing: 30pt)` space a grid exactly as they space a `#block`. Crystalline admitted the grid and left it with the paragraph spacing (`01_core/src/compiler/layout/block.rs:1340-1346`, `01_core/src/compiler/layout/grid.rs:318-321`), while a `#block` in the same place already matched vanilla. With `#set block(spacing: 30pt)`, text, grid, text put the grid text at 27.84pt and the following text at 48.28pt instead of 44.64pt and 81.88pt; `#set block(above: 5pt, below: 40pt)` gave 27.84pt and 48.28pt instead of 19.64pt and 66.88pt; `#set block(spacing: 2em)` at 20pt gave 42.44pt and 79.60pt instead of 58.44pt and 111.60pt. `#show table: set block(spacing: 3pt)` reached neither a table nor a grid.
+
+**Decided behavior.** `admit_prepared_top` admits the frame with the block's `above` (else `spacing`) declared in the style chain, resolved against the current text size, as an explicit margin; without one, the paragraph spacing as an automatic margin, as before. `end_source_block` leaves the block's `below` (else `spacing`) pending in the same way, explicit when declared. The collapse with the neighbouring margins is the one a `#block` uses. At the top of a cell no spacing applies, as before.
+
+**Limits.** A fractional block spacing around a grid or table falls back to the paragraph spacing.
+
+Provenance: commit `d0b5dc528` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija o block(spacing:) ignorado em volta do grid”): vanilla-parity correction without a pipeline phase change.

@@ -246,4 +246,4 @@ Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keye
 
 ## A source grid is a block (2026-12-12)
 
-The prepared table without caption enters and leaves the flow through `begin_source_block` and `end_source_block` of the grid engine, the same functions a source grid uses, also at the top of a cell (section "A source grid at the top of a cell" there). The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block".
+The prepared table without caption enters and leaves the flow through `begin_source_block` and `end_source_block` of the grid engine, the same functions a source grid uses, also at the top of a cell (section "A source grid at the top of a cell" there). The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block". Its block spacing follows section "Block spacing around a source grid" there.

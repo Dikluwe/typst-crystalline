@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash 2e8f6e5c
+//! @prompt-hash ca666862
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -315,10 +315,12 @@ pub(super) fn end_source_block<M: FontMetrics, S: ImageSizer>(
     layouter.last_flush_advance = 0.0;
     layouter.line_assumed_ascent = None;
     layouter.initial_baseline_pending = false;
-    layouter.prev_block_below_pending =
-        super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0);
+    let below = super::block::declared_margin(layouter, "block.below");
+    layouter.prev_block_below_pending = below.unwrap_or_else(|| {
+        super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0)
+    });
     layouter.block_chain_active = true;
-    layouter.prev_margin_is_parbreak = true;
+    layouter.prev_margin_is_parbreak = below.is_none();
     layouter.record_flow_placement_end(end);
     layouter.paragraph_indent = block.indent;
 }
@@ -769,6 +771,43 @@ mod smoke {
         let height = alone.regions.current.cursor_y.0 - start;
         let gap = after.regions.current.cursor_y.0 - height - line;
         assert!(gap > 13.2 - 1e-8, "gap {gap}");
+    }
+
+    fn declare(l: &mut Layouter<'_, FixedMetrics, NullImageSizer>, key: &str, pt: f64) {
+        l.chain = l.chain.push_custom(
+            key,
+            crate::entities::value::Value::Length(
+                crate::entities::layout_types::Length::pt(pt),
+            ),
+        );
+    }
+
+    #[test]
+    fn source_grid_keeps_the_declared_block_below() {
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        declare(&mut l, "block.below", 30.0);
+        l.layout_content(&source_grid());
+        let bottom = l.regions.current.cursor_y.0;
+        l.layout_content(&Content::text("AFTER"));
+        let top = l.metrics.text_edges(l.style.size, &l.style).0 .0;
+        assert!((l.regions.current.cursor_y.0 - bottom - 30.0 - top).abs() < 1e-8);
+    }
+
+    #[test]
+    fn source_grid_starts_the_declared_block_above_below_preceding_prose() {
+        let intr = TagIntrospector::empty();
+        let gap = |above: Option<f64>| {
+            let mut l = layouter(&intr);
+            if let Some(above) = above {
+                declare(&mut l, "block.spacing", above);
+            }
+            l.layout_content(&Content::text("BEFORE"));
+            let line = l.regions.current.cursor_y.0;
+            l.layout_content(&source_grid());
+            l.regions.current.cursor_y.0 - line
+        };
+        assert!((gap(None) - gap(Some(5.0)) - 8.2).abs() < 1e-8);
     }
 
     fn texts(items: &[FrameItem], dy: f64, out: &mut Vec<(String, f64)>) {
