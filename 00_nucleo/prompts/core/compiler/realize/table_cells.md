@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 53ef08c4
+Hash do Código: 0ab1a27b
 
 
 
@@ -921,3 +921,11 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Delayed contexts in a shown table (2026-12-12)
+
+The measurement and the cause of the general defect are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). With that correction, `#show table: it => context [x#it]` with `#table([a])` still reports the show depth limit, where vanilla prints `x a`; `#show table: it => context it` does the same, while `grid` and `table.cell` already match vanilla. `table` (`01_core/src/compiler/realize/table_cells.rs:1206–1406` at base `db50e6562` plus that working tree) protects the table's location only while it walks the rule's product, and `walk_node` (`:444–630`) leaves a `ContextBlock` untouched, so the block is prepared after the protection is gone.
+
+**What must hold.** When the table walk reaches a `ContextBlock`, it hands the block to `realize::record_context_occurrence`, which records the current show depth and protected occurrences while the table is still protected. It returns the block unchanged when there is nothing to record, and returns the show depth diagnostic when the depth is already reached. Nothing else in the walk, rule selection, guards or replacements changes.
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.

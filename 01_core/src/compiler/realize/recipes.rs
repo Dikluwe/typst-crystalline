@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 849de530
+//! @prompt-hash 3379be30
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -278,6 +278,7 @@ fn visit(
     }
     match node {
         Content::ContextBlock(block) => {
+            super::refuse_deep_context(block, ctx)?;
             let content = if super::context_occurrences::instantiating_template(ctx)
                 && !super::reference_supplements::is_reference_supplement_producer(block)
             {

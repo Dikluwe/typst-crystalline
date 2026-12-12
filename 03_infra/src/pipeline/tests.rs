@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash f83a53f2
+//! @prompt-hash 627428fa
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6254,4 +6254,84 @@ fn a_shown_reference_reports_a_missing_label_at_the_reference() {
     let errors = doc.unwrap_err();
     let range = source.span_byte_range(errors[0].span).unwrap();
     assert_eq!(&program[range], "@nada", "{errors:?}");
+}
+
+#[test]
+fn show_rules_that_return_their_element_in_a_context_keep_its_text() {
+    for (program, expected) in [
+        ("#show heading: it => context [#it]\n= A", "A"),
+        ("#show heading: it => context context [#it]\n= A", "A"),
+        ("#show link: it => context [#it]\n#link(\"a\")[b]", "b"),
+        (
+            "#set heading(numbering: \"1.\")\n\
+             #show ref: it => context [#it #here().page()]\n= Sec <a>\n@a",
+            "1.SecSection11",
+        ),
+        (
+            "#show heading: it => context [#it]\n\
+             #show heading: it => context [(#it)]\n= A\n== B",
+            "(A)(B)",
+        ),
+        ("#show list: it => context [x#it]\n- a\n- b", "x•a•b"),
+        ("#show terms: it => context [x#it]\n/ a: b", "xab"),
+        ("#show table: it => context [x#it]\n#table([a], [b])", "xab"),
+        ("#show table: it => context it\n#table([a])", "a"),
+        (
+            "#show table: it => context [x#it]\n#show table.cell: it => [y#it]\n#table([a])",
+            "xya",
+        ),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+fn show_depth_error(program: &str) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let errors = doc.err().unwrap_or_else(|| panic!("{program} compiled"));
+    assert_eq!(
+        errors[0].message.key,
+        typst_core::entities::source_result::MessageKey::MaxShowRuleDepth,
+        "{program}"
+    );
+    let range = source.span_byte_range(errors[0].span).unwrap();
+    program[range].to_string()
+}
+
+#[test]
+fn endless_show_rules_in_a_context_report_the_show_depth() {
+    for (program, at) in [
+        ("#show list: it => context list([b])\n- a", "list([b])"),
+        ("#show table: it => context table([b])\n#table([a])", "table([b])"),
+        ("#let f(n) = context f(n + 1)\n#f(0)", "f(n + 1)"),
+    ] {
+        assert_eq!(show_depth_error(program), at, "{program}");
+    }
+    // Vanilla points at `= B` and `link("x")[q]`; markup inside a context body
+    // has no origin of its own yet, so only the enclosing body is required.
+    for (program, at) in [
+        ("#show heading: it => context [= B]\n= A", "= B"),
+        (
+            "#show link: it => context [#link(\"x\")[q]]\n#link(\"a\")[b]",
+            "link(\"x\")[q]",
+        ),
+    ] {
+        let found = show_depth_error(program);
+        assert!(found.contains(at), "{program}: {found}");
+    }
+}
+
+#[test]
+fn nested_contexts_share_the_show_depth_limit() {
+    let nested = |count: usize| {
+        format!("#let f(n) = if n == 0 [x] else {{ context f(n - 1) }}\n#f({count})")
+    };
+    assert_eq!(shown_reference_text(nested(64)), "x");
+    assert_eq!(show_depth_error(&nested(65)), "f(n - 1)");
 }

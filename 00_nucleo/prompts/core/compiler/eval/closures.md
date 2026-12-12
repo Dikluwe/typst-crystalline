@@ -1,5 +1,5 @@
 # L0 — compiler/eval/closures
-Hash do Código: f34f86be
+Hash do Código: 3de2d1a1
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/eval/closures.rs`
@@ -83,3 +83,11 @@ Provenance: base commit `9e1942291` (clean tree); probes compiled each upstream 
 **Decided behavior.** A spread parameter is kept in `params` as a `ClosureParam` whose `pattern` is the `Spread` node and whose `name` is the sink name (empty when unnamed); `sink_name` keeps its meaning. `apply_closure` counts the positional parameters, consumes the sink's share at the sink's position and binds the rest after the loop (named first, then the sink's positionals); an unnamed sink binds nothing. The caller's flow is set aside before the body and restored afterwards. RED-first tests: `script_evaluation_argument_sinks`, `script_evaluation_flow_survives_calls`.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of script evaluation.
+
+## Origin of a context's result (2026-12-12)
+
+The measurement is in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). For `#let f(n) = context f(n + 1)`, `#show list: it => context list([b])` and `#show table: it => context table([b])`, vanilla reports the show depth limit at the context's body (`f(n + 1)`, `list([b])`, `table([b])`): call results take the span of their call. Once the recursion is bounded, crystalline reported it with no position, because the content returned by a context closure had no origin (`01_core/src/compiler/eval/closures.rs:182–207` at base `db50e6562`).
+
+**What must hold.** When a closure captured by `context` returns content with no origin of its own, that content takes the span of the closure's body through the existing `Source` carrier. Content that already has an origin, other values and every other closure are unchanged. The carrier is transparent to equality and fields.
+
+Classification (ADR-0127): vanilla-parity correction of a diagnostic position; no public signature, default or pipeline phase changes.

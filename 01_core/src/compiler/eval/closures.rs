@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/closures.md
-//! @prompt-hash cb8f6cee
+//! @prompt-hash 34f00a54
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -196,6 +196,15 @@ pub(super) fn apply_closure(
     };
     let inner_flow = std::mem::replace(&mut ctx.flow, outer_flow);
     let output = output?;
+    // A context's result without an origin takes its body's, as call results do.
+    let output = match output {
+        Value::Content(content)
+            if matches!(closure.capturer, crate::entities::scope::Capturer::Context) =>
+        {
+            Value::Content(content.with_source_span(closure.body.span()))
+        }
+        other => other,
+    };
 
     // P635 — consumir FlowEvent ao sair da closure.
     match inner_flow {
