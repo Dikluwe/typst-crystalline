@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/table.md
-//! @prompt-hash 66d4de36
+//! @prompt-hash 534ed1f1
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -31,21 +31,11 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // The prepared source table is a block; Grid itself also serves raw
     // programmatic callers and does not own this Table margin boundary.
     let prepared_flow = e.resolved.is_some() && e.caption.is_none();
-    let table_indent = if prepared_flow {
-        super::paragraph_indent::end(layouter);
-        let indent = std::mem::replace(
-            &mut layouter.paragraph_indent,
-            super::paragraph_indent::State::inline(),
-        );
-        let (origin, _) = super::block::admit_prepared_frame(layouter);
-        layouter.regions.current.cursor_y = origin.y;
+    let table_indent = prepared_flow.then(|| {
+        let indent = super::grid::begin_source_block(layouter);
         layouter.initial_baseline_pending = true;
-        layouter.block_chain_active = false;
-        layouter.prev_margin_is_parbreak = false;
-        Some(indent)
-    } else {
-        None
-    };
+        indent
+    });
     // P459 — ler `table.numbering` da chain e computar prefixo se houver caption.
     let numbering_pattern =
         layouter.chain.custom("table.numbering").and_then(|v| match v {
@@ -220,20 +210,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     });
 
     if let Some(indent) = table_indent {
-        let end = layouter.regions.current.cursor_y.0;
-        layouter.prev_line_baseline = end;
-        layouter.prev_block_equation_descent = 0.0;
-        layouter.last_equation_descent = 0.0;
-        layouter.last_block_descent_y = Some(end);
-        layouter.last_flush_advance = 0.0;
-        layouter.line_assumed_ascent = None;
-        layouter.initial_baseline_pending = false;
-        layouter.prev_block_below_pending =
-            super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0);
-        layouter.block_chain_active = true;
-        layouter.prev_margin_is_parbreak = true;
-        layouter.record_flow_placement_end(end);
-        layouter.paragraph_indent = indent;
+        super::grid::end_source_block(layouter, indent);
     }
 
     // P1288 — a árvore semântica é paralela e visualmente vazia. O grid

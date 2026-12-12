@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash 94934112
+//! @prompt-hash f827b359
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -1288,7 +1288,7 @@ fn admit_frame_start<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     above_pt: f64,
     has_custom_above: bool,
-) {
+) -> bool {
     let had_line =
         super::html_frame::items_have_causal_line(&layouter.regions.current.current_line);
     if had_line
@@ -1328,9 +1328,21 @@ fn admit_frame_start<M: FontMetrics, S: ImageSizer>(
             let (top, _) =
                 layouter.metrics.text_edges(layouter.style.size, &layouter.style);
             layouter.regions.current.cursor_y = layouter.regions.current.cursor_y - top;
+        } else {
+            layouter.prev_block_below_pending = 0.0;
+            return false;
         }
     }
     layouter.prev_block_below_pending = 0.0;
+    true
+}
+
+pub(super) fn admit_prepared_top<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+) -> bool {
+    let spacing =
+        super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0);
+    admit_frame_start(layouter, spacing, false)
 }
 
 /// Admit one already-prepared whole-region frame without dispatching its source.

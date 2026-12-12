@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash db8c97b9
+//! @prompt-hash 9eec5657
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -231,6 +231,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             }
         }
     }
+    let indent = e.spec.is_some().then(|| begin_source_block(layouter));
     layouter.layout_grid(GridLayoutInput {
         header_groups: &header_groups,
         footer_group,
@@ -249,6 +250,43 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         stroke: e.stroke.as_ref(),
         fill: e.fill.as_ref(),
     });
+    if let Some(indent) = indent {
+        end_source_block(layouter, indent);
+    }
+}
+
+pub(super) fn begin_source_block<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut super::Layouter<M, S>,
+) -> super::paragraph_indent::State {
+    super::paragraph_indent::end(layouter);
+    let indent = std::mem::replace(
+        &mut layouter.paragraph_indent,
+        super::paragraph_indent::State::inline(),
+    );
+    layouter.initial_baseline_pending = super::block::admit_prepared_top(layouter);
+    layouter.block_chain_active = false;
+    layouter.prev_margin_is_parbreak = false;
+    indent
+}
+
+pub(super) fn end_source_block<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut super::Layouter<M, S>,
+    indent: super::paragraph_indent::State,
+) {
+    let end = layouter.regions.current.cursor_y.0;
+    layouter.prev_line_baseline = end;
+    layouter.prev_block_equation_descent = 0.0;
+    layouter.last_equation_descent = 0.0;
+    layouter.last_block_descent_y = Some(end);
+    layouter.last_flush_advance = 0.0;
+    layouter.line_assumed_ascent = None;
+    layouter.initial_baseline_pending = false;
+    layouter.prev_block_below_pending =
+        super::paragraph::spacing_for_size(&layouter.chain, layouter.style.size.0);
+    layouter.block_chain_active = true;
+    layouter.prev_margin_is_parbreak = true;
+    layouter.record_flow_placement_end(end);
+    layouter.paragraph_indent = indent;
 }
 
 /// A placed cell with its position written back, so the shared engine
@@ -642,6 +680,93 @@ mod smoke {
     use crate::entities::image_sizer::NullImageSizer;
     use crate::entities::introspector::{Introspector, TagIntrospector};
     use comemo::Track;
+
+    fn source_grid() -> Content {
+        Content::Grid(std::sync::Arc::new(GridElem {
+            spec: Some(std::sync::Arc::new(GridSpec::default())),
+            source_order: None,
+            columns: vec![crate::entities::layout_types::TrackSizing::Auto],
+            rows: vec![],
+            cells: vec![Content::text("x"), Content::text("y")],
+            hlines: vec![],
+            vlines: vec![],
+            gutter: None,
+            align: None,
+            inset: crate::entities::sides::Sides::uniform(
+                crate::entities::layout_types::Length::ZERO,
+            ),
+            header: None,
+            footer: None,
+            stroke: None,
+            fill: None,
+        }))
+    }
+
+    fn layouter(intr: &TagIntrospector) -> Layouter<'_, FixedMetrics, NullImageSizer> {
+        Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (intr as &dyn Introspector).track(),
+        )
+    }
+
+    #[test]
+    fn source_grid_keeps_following_prose_one_block_spacing_below() {
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        l.layout_content(&source_grid());
+        let bottom = l.regions.current.cursor_y.0;
+        l.layout_content(&Content::text("AFTER"));
+        let top = l.metrics.text_edges(l.style.size, &l.style).0 .0;
+        assert!((l.regions.current.cursor_y.0 - bottom - 13.2 - top).abs() < 1e-8);
+    }
+
+    #[test]
+    fn source_grid_starts_one_block_spacing_below_preceding_prose() {
+        let intr = TagIntrospector::empty();
+        let mut alone = layouter(&intr);
+        let start = alone.regions.current.cursor_y.0;
+        alone.layout_content(&source_grid());
+        let mut after = layouter(&intr);
+        after.layout_content(&Content::text("BEFORE"));
+        let line = after.regions.current.cursor_y.0;
+        after.layout_content(&source_grid());
+        let height = alone.regions.current.cursor_y.0 - start;
+        let gap = after.regions.current.cursor_y.0 - height - line;
+        assert!(gap > 13.2 - 1e-8, "gap {gap}");
+    }
+
+    fn first_text_y(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> f64 {
+        l.regions
+            .current
+            .current_items
+            .iter()
+            .find_map(|item| match item {
+                crate::entities::layout_types::FrameItem::Text { pos, .. }
+                | crate::entities::layout_types::FrameItem::TextShaped { pos, .. } => {
+                    Some(pos.y.0)
+                }
+                _ => None,
+            })
+            .expect("text")
+    }
+
+    #[test]
+    fn source_grid_at_the_top_of_a_cell_keeps_its_rows_at_the_top() {
+        let outer = |cell: Content| {
+            let Content::Grid(grid) = source_grid() else { unreachable!() };
+            let mut grid = grid.as_ref().clone();
+            grid.cells = vec![cell];
+            Content::Grid(std::sync::Arc::new(grid))
+        };
+        let intr = TagIntrospector::empty();
+        let mut nested = layouter(&intr);
+        nested.layout_content(&outer(source_grid()));
+        let mut plain = layouter(&intr);
+        plain.layout_content(&outer(Content::text("x")));
+        assert!((first_text_y(&nested) - first_text_y(&plain)).abs() < 1e-8);
+    }
 
     #[test]
     fn p1043_grid_stroke_top_coalesce_isolada() {

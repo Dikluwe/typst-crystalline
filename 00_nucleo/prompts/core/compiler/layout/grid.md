@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: d7421cba
+Hash do Código: 1f68e680
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -270,3 +270,15 @@ Batch `batch8` (ADR-0133): the header conflict of a cell is `CellConflictsWithHe
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## A source grid is a block (2026-12-12)
+
+**Measurement.** Vanilla lays out a grid and a table in the same way: inside a block (`lab/typst-original/crates/typst-layout/src/rules.rs:544-546` and `lab/typst-original/crates/typst-layout/src/rules.rs:704-706`). A grid therefore ends the paragraph before it and takes the block spacing above and below it. Crystalline gave this only to a prepared table (`01_core/src/compiler/layout/table.rs:31-47`, `01_core/src/compiler/layout/table.rs:221-235`). After `#grid([x], [y])`, the following text started right below the last row: at 92.58pt instead of 105.78pt, 13.2pt (1.2em) too high. Text before the grid shared the grid's first line (92.49pt instead of 98.54pt for both).
+
+**Decided behavior.** A grid built by the `grid` constructor (its `spec` is present) enters and leaves the flow as a block. `begin_source_block` ends the paragraph indent, admits the frame with the block spacing above and starts a new baseline chain. At the start of a cell the cursor holds the first baseline instead of a top; there the baseline stays fixed and the grid engine finds its top itself, as it did before this change, so a grid at the top of a cell keeps its rows where they were. The prepared table without caption uses the same two functions and then leaves the baseline pending, as it did before this change. Grids built by Crystalline itself without `spec` keep the raw placement.
+
+**Limits.** A grid or table at the top of a cell was already wrong before this change and stays so. The cell moves its text and its lines by different amounts, so either the text or the lines sit 7.24pt (one text top edge at 11pt) off. The cell is also measured short by that amount. `#table(table([x], [y]), [z])` keeps the inner lines right and the inner text low. `#grid(grid([a], [b]), [c])` keeps the inner text right and puts `c` on the line of `b`. `#set block(spacing: ..)` does not reach the spacing around a grid or table, which still uses the paragraph spacing.
+
+Provenance: commit `57c3a8e0b` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the product binary built from that commit, comparing the glyph positions of the SVG export.
+
+Approved on 2026-12-12 (“Corrija a sobreposição do texto depois do grid”): vanilla-parity correction without a pipeline phase change.

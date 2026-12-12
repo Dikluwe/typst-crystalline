@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: e8eb2f91
+Hash do Código: ce60de58
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -460,3 +460,7 @@ What must hold: literals use `fractions: Default::default()` (no fractional spac
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Prepared top of a source grid or table (2026-12-12)
+
+`admit_frame_start` reports whether it left the cursor at the geometric top of the new frame. It does not when the frame opens a legacy sub-frame (a cell) with nothing before it: there the cursor stays on the first baseline. `admit_prepared_top` admits a prepared block with the paragraph spacing and returns that report, so a source grid or table leaves the baseline pending only on a geometric top. The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block".
