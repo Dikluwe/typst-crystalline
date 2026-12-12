@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash 40e4e04d
+//! @prompt-hash ffeb77cd
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -269,7 +269,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         let _ = visual.map_content_pre(&mut |c| {
                             if matches!(
                                 c,
-                                Content::Table(_) | Content::Raw(_) | Content::Terms(_)
+                                Content::Table(_)
+                                    | Content::Grid(_)
+                                    | Content::Raw(_)
+                                    | Content::Terms(_)
                             ) {
                                 nested_table = true;
                                 return Ok(Some(c.clone()));

@@ -1,5 +1,5 @@
 # L0 — table
-Hash do Código: 3e0d31a6
+Hash do Código: ab0e33af
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42

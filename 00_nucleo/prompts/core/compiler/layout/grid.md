@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 79f8dcfe
+Hash do Código: fe503114
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -304,3 +304,13 @@ Approved on 2026-12-12 (“Corrija o grid no topo da célula”): vanilla-parity
 Provenance: commit `d0b5dc528` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
 
 Approved on 2026-12-12 (“Corrija o block(spacing:) ignorado em volta do grid”): vanilla-parity correction without a pipeline phase change.
+
+## A nested grid is as wide as its columns (2026-12-12)
+
+**Measurement.** In vanilla a grid's frame is as wide as its columns and gutters. The `FrameItem::Group` that wraps a source grid at the top of a cell took the right edge of its items (section "A source grid at the top of a cell"), which leaves out the right inset of the last column. An `auto` column holding `grid(inset: 3pt, [a], [bbbb])` was 3pt narrower than in vanilla.
+
+**Decided behavior.** `layout_grid` returns the right edge of its last column (the last column start plus its width), or nothing when it lays out no columns. `end_source_block` makes the group as wide as the larger of that edge and the right edge of the items. The measurement of an `auto` column is in `00_nucleo/prompts/core/compiler/layout/grid/tracks.md`, section "A nested grid in an auto column".
+
+Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.

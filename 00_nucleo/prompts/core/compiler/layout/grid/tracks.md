@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 466a876a
+Hash do Código: 2703f5af
 
 
 
@@ -340,3 +340,17 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 **Limits.** `grid` with content directly after it still lacks block spacing, which overlaps the text. It also happens without references. An `auto` column whose only cell content is a reference or a link measures no width, so its text wraps and overlaps the next column. Both defects exist before this change and are not addressed here.
 
 Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## A nested grid in an auto column (2026-12-12)
+
+**Measurement.** Vanilla measures an `auto` column by laying out each cell (`lab/typst-original/crates/typst-layout/src/grid/layouter.rs:967`, `measure_auto_columns`), so a cell holding a grid is as wide as that grid. Crystalline sent a nested table, raw text or a term list through the sub-frame measurement (`01_core/src/compiler/layout/grid/tracks.rs:268-276`), but a nested grid reached the static measurement, which gives a grid zero width (`01_core/src/compiler/layout/measurement.rs:769`). `#grid(columns: 2, grid([a], [b]), [c])` put `c` at x = 70.87pt, on top of `a`, instead of 76.29pt.
+
+The measured width was also the right edge of the grid's text: with `inset: 3pt` the inner grid lost its right inset, so `#grid(columns: 3, gutter: 4pt, grid(inset: 3pt, [a], [bbbb]), [c], [d])` put `c` at 38.69pt instead of 41.69pt. In vanilla the grid's frame is as wide as its columns.
+
+**What must hold.** A cell whose visual contains a grid is measured for an `auto` column through the sub-frame, like a nested table, so the column is as wide as the grid it holds. `layout_grid` returns the right edge of its last column, and the frame of a source grid at the top of a cell is at least that wide (`00_nucleo/prompts/core/compiler/layout/grid.md`, section "A nested grid is as wide as its columns"). Other cells keep their measurement.
+
+**Limits.** An `auto` column whose only cell content is a reference or a link still measures no width. When the outer grid also has a fractional column, an `auto` column is measured in its share of the width, not in the whole width as in vanilla, so a nested grid with fractional columns there is narrower than in vanilla.
+
+Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.

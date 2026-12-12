@@ -184,7 +184,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         .as_ref()
         .filter(|r| r.footer_start < r.num_rows)
         .and_then(|r| footer_repeat.map(|repeat| (r.footer_start, repeat)));
-    layouter.layout_grid(super::grid::GridLayoutInput {
+    let right = layouter.layout_grid(super::grid::GridLayoutInput {
         header_groups: leading.as_deref().unwrap_or_else(|| {
             e.resolved.as_ref().map_or(&[], |r| r.header_groups.as_slice())
         }),
@@ -206,7 +206,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     });
 
     if let Some(block) = table_block {
-        super::grid::end_source_block(layouter, block);
+        super::grid::end_source_block(layouter, block, right);
     }
 
     // P1288 — a árvore semântica é paralela e visualmente vazia. O grid

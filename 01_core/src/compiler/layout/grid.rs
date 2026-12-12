@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash ca666862
+//! @prompt-hash bde23f81
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -232,7 +232,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         }
     }
     let block = e.spec.is_some().then(|| begin_source_block(layouter));
-    layouter.layout_grid(GridLayoutInput {
+    let right = layouter.layout_grid(GridLayoutInput {
         header_groups: &header_groups,
         footer_group,
         columns: &e.columns,
@@ -251,7 +251,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         fill: e.fill.as_ref(),
     });
     if let Some(block) = block {
-        end_source_block(layouter, block);
+        end_source_block(layouter, block, right);
     }
 }
 
@@ -282,14 +282,17 @@ pub(super) fn begin_source_block<M: FontMetrics, S: ImageSizer>(
 pub(super) fn end_source_block<M: FontMetrics, S: ImageSizer>(
     layouter: &mut super::Layouter<M, S>,
     block: SourceBlock,
+    right: Option<f64>,
 ) {
     let end = layouter.regions.current.cursor_y.0;
     if let Some((items_before, pending_before, top)) = block.frame {
         let items_before = items_before.min(layouter.regions.current.current_items.len());
         let mut items: Vec<FrameItem> =
             layouter.regions.current.current_items.drain(items_before..).collect();
-        let width =
-            layouter.metrics.line_content_right(&items.iter().collect::<Vec<_>>());
+        let width = layouter
+            .metrics
+            .line_content_right(&items.iter().collect::<Vec<_>>())
+            .max(right.unwrap_or(0.0));
         for item in &mut items {
             super::helpers::shift_frame_item_y(item, -top);
         }
@@ -363,7 +366,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     pub(super) fn layout_grid<H: LayoutHLine, V: LayoutVLine>(
         &mut self,
         input: GridLayoutInput<'_, H, V>,
-    ) {
+    ) -> Option<f64> {
         let GridLayoutInput {
             header_groups,
             footer_group,
@@ -404,7 +407,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                         row,
                     ));
                     self.cell_align = saved_cell_align;
-                    return;
+                    return None;
                 }
             };
         let source_routes = match row_groups::planned_sources(
@@ -418,7 +421,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             Err(errors) => {
                 self.layout_errors.extend(errors);
                 self.cell_align = saved_cell_align;
-                return;
+                return None;
             }
         };
         if source_routes
@@ -434,7 +437,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 ),
             ));
             self.cell_align = saved_cell_align;
-            return;
+            return None;
         }
         let cells: &[Content] = &combined_cells;
 
@@ -453,7 +456,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 Err(errors) => {
                     self.layout_errors.extend(errors);
                     self.cell_align = saved_cell_align;
-                    return;
+                    return None;
                 }
             }
         } else if !prepared {
@@ -463,7 +466,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 Err(errors) => {
                     self.layout_errors.extend(errors);
                     self.cell_align = saved_cell_align;
-                    return;
+                    return None;
                 }
             }
         } else {
@@ -558,7 +561,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     self.layout_errors.extend(diagnostics);
                     self.cell_align = saved_cell_align;
                     self.grid_row_gaps = saved_row_gaps;
-                    return;
+                    return None;
                 }
             }
         };
@@ -576,7 +579,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                         );
                         self.cell_align = saved_cell_align;
                         self.grid_row_gaps = saved_row_gaps;
-                        return;
+                        return None;
                     };
                     route.clone()
                 } else {
@@ -700,6 +703,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // cell_origin_* save/restore pattern P84.6).
         self.cell_align = saved_cell_align;
         self.grid_row_gaps = saved_row_gaps;
+        col_starts
+            .iter()
+            .zip(&resolved_widths)
+            .map(|(start, width)| start + width)
+            .next_back()
     }
 }
 
@@ -810,22 +818,29 @@ mod smoke {
         assert!((gap(None) - gap(Some(5.0)) - 8.2).abs() < 1e-8);
     }
 
-    fn texts(items: &[FrameItem], dy: f64, out: &mut Vec<(String, f64)>) {
+    fn texts(items: &[FrameItem], at: Point, out: &mut Vec<(String, Point)>) {
         for item in items {
             if let FrameItem::Text { pos, text, .. }
             | FrameItem::TextShaped { pos, text, .. } = item
             {
-                out.push((text.to_string(), dy + pos.y.0));
+                out.push((text.to_string(), Point { x: at.x + pos.x, y: at.y + pos.y }));
             } else if let FrameItem::Group { pos, items, .. } = item {
-                texts(items, dy + pos.y.0, out);
+                texts(items, Point { x: at.x + pos.x, y: at.y + pos.y }, out);
             }
         }
     }
 
-    fn text_ys(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> Vec<(String, f64)> {
+    fn text_points(
+        l: &Layouter<'_, FixedMetrics, NullImageSizer>,
+    ) -> Vec<(String, Point)> {
         let mut out = Vec::new();
-        texts(&l.regions.current.current_items, 0.0, &mut out);
+        let origin = Point { x: Pt::ZERO, y: Pt::ZERO };
+        texts(&l.regions.current.current_items, origin, &mut out);
         out
+    }
+
+    fn text_ys(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> Vec<(String, f64)> {
+        text_points(l).into_iter().map(|(text, at)| (text, at.y.0)).collect()
     }
 
     fn first_text_y(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> f64 {
@@ -843,6 +858,26 @@ mod smoke {
         let ys = text_ys(&l);
         let y = |t: &str| ys.iter().find(|(s, _)| s == t).expect(t).1;
         assert!((y("z") - y("y") - (y("y") - y("x"))).abs() < 1e-8, "{ys:?}");
+    }
+
+    #[test]
+    fn source_grid_in_an_auto_column_is_as_wide_as_itself() {
+        let row = |first: Content| {
+            let Content::Grid(grid) = source_grid() else { unreachable!() };
+            let mut grid = grid.as_ref().clone();
+            grid.columns = vec![
+                crate::entities::layout_types::TrackSizing::Auto,
+                crate::entities::layout_types::TrackSizing::Auto,
+            ];
+            grid.cells = vec![first, Content::text("z")];
+            let intr = TagIntrospector::empty();
+            let mut l = layouter(&intr);
+            l.layout_content(&Content::Grid(std::sync::Arc::new(grid)));
+            let points = text_points(&l);
+            let x = |t: &str| points.iter().find(|(s, _)| s == t).expect(t).1.x.0;
+            x("z") - x("x")
+        };
+        assert!((row(source_grid()) - row(Content::text("x"))).abs() < 1e-8);
     }
 
     #[test]
