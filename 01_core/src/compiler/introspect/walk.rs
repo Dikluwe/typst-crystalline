@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash b9a607ac
+//! @prompt-hash e8ad79d9
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1526,6 +1526,37 @@ fn walk_node(
                     RootVisit::ChildrenOnly,
                     math,
                 );
+            } else if root_visit != RootVisit::OriginalOnly && intr.original_walk_depth == 0 {
+                // A shown copy of a known occurrence: a context producer made by
+                // realizing it is new; the rest came with the original.
+                let _ = e.body.map_content_pre(&mut |node| {
+                    let mut producer = node.source_body();
+                    if let Content::Located(located) = producer {
+                        producer = located.body.source_body();
+                    }
+                    let block =
+                        if let Content::ContextBlock(block) = producer { Some(block) } else { None };
+                    if block.is_some_and(|block| {
+                        !intr.context_block_locations.contains_key(&block.id)
+                    }) {
+                        walk_at(
+                            node,
+                            locator,
+                            tags,
+                            intr,
+                            auto_label_counter,
+                            lang,
+                            chain,
+                            None,
+                            None,
+                            RootVisit::Full,
+                            math,
+                        );
+                        Ok(Some(node.clone()))
+                    } else {
+                        Ok(None)
+                    }
+                });
             }
             return;
         }

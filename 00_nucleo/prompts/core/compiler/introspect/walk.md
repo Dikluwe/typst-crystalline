@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 365d0f54
+Hash do Código: d7675cb2
 
 
 
@@ -911,3 +911,15 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 RED→GREEN: `paragraph_occurrence_tests::flow_text_forms_located_paragraphs`, `paragraph_occurrence_tests::fragments_form_paragraphs_only_with_breaks`, `paragraph_occurrence_tests::wide_list_items_hold_paragraphs`.
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Products inside a shown copy of an occurrence (2026-12-12)
+
+**Measurement.** Base `c5febbb66` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-12. `#show heading: it => [y#it]` with `#show strong: it => context [x#it]` and `= A *b*` gives `y A xb` in vanilla and `y A` in crystalline; so does `context [x]` (vanilla `y Ax`), a `link` rule with `context`, a show-set rule (`#show heading: set text(red)`) on the outer element, an outer `emph` or `list` rule, and a nested list under `#show list: it => context [x #it]` (vanilla `x • ax ‣ c`, crystalline `x • a`). The same rules give vanilla's text with `it.body` instead of `it`, with an outer element that is not locatable (`block`), with an inner rule without `context`, and with a context written in the source (`= A #context [k]` gives `y Ak`).
+
+**Cause.** The outer rule returns its occurrence, `Located(L1)`. Realizing that copy shows the inner element, and the inner rule's context becomes a new `Realized` product inside the copy, with a producer that exists only there. `walk_at` registers `L1` from the original of the outer `Realized` pair and, for a copy of a known location, descends only into figures, equations and blocks (`01_core/src/compiler/introspect/walk.rs:1450–1530` at base), so it never meets the inner product: its producer is never registered, never runs and prints nothing. A context written in the source is in the original as well and is registered there. Vanilla realizes the body of the shown element again, so its products take part in introspection.
+
+**What must hold.** When the walk meets a copy of a known location outside an original walk and none of the existing branches applies, it searches the copy's body for context producers whose id has no location yet, a `ContextBlock` alone or under its `Located`, and walks each one as an ordinary node. It walks nothing else in the copy and does not register the copy again. A producer already located, as one written in the source, keeps its single registration. Figures, equations, blocks, tables, reference copies and the original walk keep their existing handling.
+
+Walking the whole products instead was measured and refused. The original walk already registers the inner element at its own location, so the product's original would count it again: with `#show heading: it => [y#it]` and `#show strong: it => [x#it]`, `query(strong).len()` would give `2` (vanilla and base `1`). Counts inside a copy shown twice stay as at base and differ from vanilla, an open residual of the same origin: with `#show heading: it => [#it #it]`, a counter stepped in the inner product gives `0` (vanilla `2`), `query(strong).len()` gives `1` (vanilla `2`), and a counter step written in the heading gives `1` (vanilla `2`).
+
+Classification (ADR-0127): vanilla-parity correction of the introspection walk; no public signature, diagnostic, default or pipeline phase changes.

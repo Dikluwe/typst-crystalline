@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 627428fa
+//! @prompt-hash 7b7a6432
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6334,4 +6334,33 @@ fn nested_contexts_share_the_show_depth_limit() {
     };
     assert_eq!(shown_reference_text(nested(64)), "x");
     assert_eq!(show_depth_error(&nested(65)), "f(n - 1)");
+}
+
+#[test]
+fn products_inside_a_shown_copy_of_an_occurrence_keep_their_text() {
+    for (program, expected) in [
+        (
+            "#show heading: it => [y#it]\n#show strong: it => context [x#it]\n= A *b*",
+            "yAxb",
+        ),
+        ("#show heading: it => [y#it]\n#show strong: it => context [x]\n= A *b*", "yAx"),
+        (
+            "#show heading: it => [y#it]\n#show link: it => context [x#it]\n\
+             = A #link(\"q\")[b]",
+            "yAxb",
+        ),
+        (
+            "#show heading: set text(red)\n#show strong: it => context [x#it]\n= A *b*",
+            "Axb",
+        ),
+        ("#show emph: it => [y#it]\n#show strong: it => context [x#it]\n_A *b*_", "yAxb"),
+        ("#show list: it => context [x #it]\n- a\n  - c", "x•ax‣c"),
+        (
+            "#show heading: it => [y#it]\n#show strong: it => [x#it]\n= A *b*\n\
+             #context query(strong).len()",
+            "yAxb1",
+        ),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
 }

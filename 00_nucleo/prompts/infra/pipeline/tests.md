@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 64f1dc61
+Hash do Código: 94afd5b0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1291,3 +1291,7 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/re
 ## Show rules that return their element inside a context (2026-12-11)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). The tests compile rules on several elements that return the element inside one or two contexts, alone or with another rule on the same element, and compare the text with vanilla's. They require endless rules and endless contexts to report the show depth limit instead of aborting, at vanilla's position where the context body is code (`list([b])`, `table([b])`, `f(n + 1)`, `f(n - 1)`). Where the body is markup, vanilla points at the repeated element inside it (`= B`, `link("x")[q]`); markup evaluated inside a context has no origin of its own (`01_core/src/compiler/eval/expression_dispatch.rs:129–131` records one only while rules are deferred), so those tests require only a position that encloses the element. They require 64 nested contexts to compile and 65 to fail.
+
+## Products inside a shown copy of an occurrence (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Products inside a shown copy of an occurrence”). The tests compile an outer rule that returns its element, or only sets a style, over an inner element shown by a rule with `context`, and a nested list under a list rule with `context`, and compare the text with vanilla's. They also require `query(strong)` to count a shown strong once inside a shown heading, as in vanilla.
