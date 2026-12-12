@@ -1,5 +1,5 @@
 # L0 — references
-Hash do Código: 15546bb3
+Hash do Código: 392e1aa7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-numbering.toml sha256:3436aea5265f2a8dde1c1a5915b98f8fd8a3f3f211cc5f5ba8e5e9aa6a2638d4
@@ -277,3 +277,9 @@ Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4d
 What must hold: `layout_label` takes its pre-body point from the private `flow_tag_point`; the post-body registration and the committed-buffer rule are unchanged.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Citation occurrence of a prepared reference (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). In a pass without a source plan, the citation that this unit lays out takes the next location step when the introspection registered there a `Cite` with the same key, and records its position there, as the planned pass already does with the reserved citation location. Otherwise no step is taken: the element is the converted `Cite` itself, or the introspection did not convert the reference. The second case is a bibliography hidden by a show rule (`#show bibliography: none`), whose keys `00_nucleo/prompts/core/compiler/introspect/bibliography.md` does not collect; there the citation keeps the number of the entry in the file (vanilla numbers it by first citation), as before this change.
+
+Approved on 2026-12-11 (“Sim, commitar”).

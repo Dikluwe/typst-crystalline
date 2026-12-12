@@ -1,5 +1,5 @@
 # L0 — compiler/layout/checkpoint
-Hash do Código: 5b3eb6d9
+Hash do Código: 48bee62b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -487,3 +487,9 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The checkpoint keeps and restores the `Option<Arc<bib_csl::BibliographyPlans>>` of `bib_layout` by shared reference (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

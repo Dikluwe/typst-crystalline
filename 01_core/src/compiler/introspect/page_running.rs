@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash 61a84e24
+//! @prompt-hash df57523d
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -669,6 +669,7 @@ struct PlanBuilder<'a> {
     nodes: Vec<PlanNode>,
     environments: Vec<PlanEnvironment>,
     conditional_ref: Option<PacketId>,
+    continues_reference: bool,
     original: bool,
     uncopied_note: bool,
 }
@@ -753,7 +754,9 @@ impl PlanBuilder<'_> {
         }
         if let Content::Ref(reference) = content {
             if self.allocate && !self.original {
-                let location = if let Some(location) = forced {
+                let location = if let Some(location) =
+                    forced.filter(|_| !self.continues_reference)
+                {
                     location
                 } else {
                     let located = crate::compiler::realize::locate(
@@ -1346,6 +1349,11 @@ impl PlanBuilder<'_> {
             let previous_conditional = self.conditional_ref;
             let previous_original = self.original;
             let previous_note = self.uncopied_note;
+            let previous_continues = self.continues_reference;
+            self.continues_reference =
+                crate::compiler::realize::reference_supplements::continues_reference(
+                    content,
+                );
             self.original |= edge == PlanEdge::RealizedOriginal;
             if let (PlanEdge::RealizedOriginal, Content::Realized(shown)) =
                 (edge, content)
@@ -1371,6 +1379,7 @@ impl PlanBuilder<'_> {
             self.conditional_ref = previous_conditional;
             self.original = previous_original;
             self.uncopied_note = previous_note;
+            self.continues_reference = previous_continues;
             self.nodes[id.0].children.push((edge, packet));
         }
         Ok(id)
@@ -1429,6 +1438,7 @@ fn build_body(
         nodes: Vec::new(),
         environments: Vec::new(),
         conditional_ref: None,
+        continues_reference: false,
         original: false,
         uncopied_note: false,
     };

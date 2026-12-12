@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/bibliography.md
-//! @prompt-hash 0d9f567f
+//! @prompt-hash d79e6be4
 //! @layer L1
 //! @updated 2026-06-25
 //!
@@ -148,19 +148,24 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     b: &BibliographyElem,
 ) {
-    let body = if let Some(content) = layouter
+    let full = b.full.unwrap_or_else(|| {
+        matches!(
+            layouter.chain.custom("bibliography.full"),
+            Some(crate::entities::value::Value::Bool(true))
+        )
+    });
+    let plan = layouter.bib_layout.clone().and_then(|plans| plans.select(full));
+    let body = if plan.is_some() {
+        Content::Empty
+    } else if let Some(content) = layouter
         .bib_render_cache
         .as_ref()
         .and_then(|cache| cache.bibliography.clone())
     {
         content
     } else {
-        fallback_body(layouter, b)
+        fallback_body(layouter, b, full)
     };
-    if b.title.is_none() && body.is_empty() {
-        return;
-    }
-
     let previous_segment = layouter
         .text_segment_chain
         .clone()
@@ -173,7 +178,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         );
         layouter.flush_line();
     }
-    if let Some(plan) = layouter.bib_layout.clone() {
+    if let Some(plan) = plan {
         use super::bib_csl::plan::BibliographyPlan;
         let bibliography_chain = layouter.chain.clone();
         layouter.chain = layouter.chain.push_custom(
@@ -189,7 +194,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             BibliographyPlan::Hanging(entries) => layout_hanging(layouter, entries),
             BibliographyPlan::Plain(entries) => {
                 for entry in entries {
-                    layouter.layout_content(&entry_block(entry.body.clone()));
+                    layouter.layout_unindexed(&entry_block(entry.body.clone()));
                 }
             }
         }
@@ -197,7 +202,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         return;
     }
     if !body.is_empty() {
-        layouter.layout_content(&entry_block(body));
+        layouter.layout_unindexed(&entry_block(body));
     }
 }
 
@@ -222,7 +227,7 @@ fn layout_hanging<M: FontMetrics, S: ImageSizer>(
         let previous = layouter
             .pending_bib_escape
             .replace(super::paragraph_indent::Spec::escape(amount, dir));
-        layouter.layout_content(&Content::block(
+        layouter.layout_unindexed(&Content::block(
             entry.body.clone(),
             None,
             None,
@@ -273,7 +278,7 @@ fn layout_columns<M: FontMetrics, S: ImageSizer>(
     for entry in entries {
         if entry.body.is_empty() {
             let previous = layouter.pending_bib_prefix.take();
-            layouter.layout_content(&entry_block(
+            layouter.layout_unindexed(&entry_block(
                 entry.prefix.clone().unwrap_or(Content::Empty),
             ));
             layouter.pending_bib_prefix = previous;
@@ -287,7 +292,7 @@ fn layout_columns<M: FontMetrics, S: ImageSizer>(
             rtl,
         });
         let previous = std::mem::replace(&mut layouter.pending_bib_prefix, pending);
-        layouter.layout_content(&Content::block(
+        layouter.layout_unindexed(&Content::block(
             entry.body.clone(),
             None,
             None,
@@ -301,11 +306,16 @@ fn layout_columns<M: FontMetrics, S: ImageSizer>(
 fn fallback_body<M: FontMetrics, S: ImageSizer>(
     layouter: &Layouter<M, S>,
     b: &BibliographyElem,
+    full: bool,
 ) -> Content {
     // Fallback P418/P468: reordena entries por ordem de primeira citação.
     // Entries não citadas ficam no final (na ordem original).
     let citation_order: Vec<String> = layouter.introspector.citation_order().to_vec();
-    let mut ordered: Vec<_> = b.entries.iter().collect();
+    let mut ordered: Vec<_> = b
+        .entries
+        .iter()
+        .filter(|e| full || citation_order.contains(&e.key))
+        .collect();
     ordered.sort_by_key(|e| {
         citation_order.iter().position(|k| k == &e.key).unwrap_or(usize::MAX)
     });
@@ -349,6 +359,7 @@ mod a2_bib_flow_tests {
             },
             path: None,
             title: title.then(|| Content::heading(1, Content::text("TITLE"))),
+            full: Some(true),
             style: None,
             locale: None,
         }
@@ -436,28 +447,42 @@ mod a2_bib_flow_tests {
     }
 
     #[test]
-    fn a2_bib_flow_empty_body_does_not_flush_or_add_margin() {
-        let intr = TagIntrospector::empty();
-        let mut l = Layouter::new(
-            FixedMetrics,
-            NullImageSizer,
-            12.0,
-            (&intr as &dyn Introspector).track(),
-        );
-        l.layout_content(&Content::text("CITE"));
-        let before = (
-            l.regions.current.cursor_x,
-            l.regions.current.cursor_y,
-            l.regions.current.current_line.len(),
-        );
-        layout(&mut l, &bibliography(false, false));
+    fn a2_bib_flow_empty_body_closes_the_paragraph_without_margin() {
+        let position = |content: &[Content]| {
+            let rows =
+                crate::compiler::layout::layout(&Content::sequence(content.into()))
+                    .pages
+                    .iter()
+                    .flat_map(|page| {
+                        crate::compiler::layout::tests::frame_items_recursive(&page.items)
+                    })
+                    .filter_map(|item| match item {
+                        FrameItem::Text { text, pos, .. } => {
+                            Some((text.to_string(), pos.x.0, pos.y.0))
+                        }
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>();
+            y(&rows, "OUTSIDE")
+        };
+        let (cite, outside) = (Content::text("CITE"), Content::text("OUTSIDE"));
+        for full in [None, Some(false), Some(true)] {
+            let empty = Content::Bibliography(std::sync::Arc::new(BibliographyElem {
+                full,
+                ..bibliography(false, false)
+            }));
+            assert_eq!(
+                position(&[cite.clone(), empty, outside.clone()]),
+                position(&[cite.clone(), Content::Parbreak, outside.clone()])
+            );
+        }
+        let uncited = Content::Bibliography(std::sync::Arc::new(BibliographyElem {
+            full: None,
+            ..bibliography(false, true)
+        }));
         assert_eq!(
-            before,
-            (
-                l.regions.current.cursor_x,
-                l.regions.current.cursor_y,
-                l.regions.current.current_line.len()
-            )
+            position(&[cite.clone(), uncited, outside.clone()]),
+            position(&[cite, Content::Parbreak, outside])
         );
     }
 }
@@ -481,6 +506,7 @@ mod a2_structure_tests {
             ],
             path: None,
             title: None,
+            full: Some(true),
             style: Some("ieee".into()),
             locale: None,
         }));
@@ -531,7 +557,10 @@ mod a2_structure_tests {
     }
     #[test]
     fn a2_structure_checkpoint_restores_same_shared_plan() {
-        use super::super::{bib_csl::plan::BibliographyPlan, FixedMetrics};
+        use super::super::{
+            bib_csl::{plan::BibliographyPlan, BibliographyPlans},
+            FixedMetrics,
+        };
         use crate::entities::{
             image_sizer::NullImageSizer,
             introspector::{Introspector, TagIntrospector},
@@ -544,13 +573,15 @@ mod a2_structure_tests {
             12.0,
             (&intr as &dyn Introspector).track(),
         );
-        let plan = Arc::new(BibliographyPlan::Hanging(vec![]));
+        let plan = Arc::new(BibliographyPlans::cited(BibliographyPlan::Hanging(vec![])));
         l.bib_layout = Some(plan.clone());
         let checkpoint = l.capture_flow_suffix_checkpoint();
-        l.bib_layout = Some(Arc::new(BibliographyPlan::Columns(vec![])));
+        l.bib_layout =
+            Some(Arc::new(BibliographyPlans::cited(BibliographyPlan::Columns(vec![]))));
         l.restore_flow_suffix_checkpoint(checkpoint);
         assert!(Arc::ptr_eq(l.bib_layout.as_ref().unwrap(), &plan));
-        assert!(matches!(l.bib_layout.as_deref(), Some(BibliographyPlan::Hanging(_))));
+        let restored = l.bib_layout.as_ref().and_then(|plans| plans.select(false));
+        assert!(matches!(restored.as_deref(), Some(BibliographyPlan::Hanging(_))));
     }
     #[test]
     fn a2_structure_prefix_follows_admitted_body() {
@@ -564,6 +595,7 @@ mod a2_structure_tests {
             )],
             path: None,
             title: None,
+            full: Some(true),
             style: Some("ieee".into()),
             locale: None,
         }));

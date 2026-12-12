@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: af852a25
+Hash do Código: 877f88ff
 
 
 
@@ -912,6 +912,22 @@ RED→GREEN: `paragraph_occurrence_tests::flow_text_forms_located_paragraphs`, `
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
 
+## Citation occurrence of a prepared reference (2026-12-11)
+
+**Measurement.** Same base, pinned vanilla and date as `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Generated citation output without occurrences”). Once a document with a reference and a bibliography compiles, `@bb x @aa` with the entries `aa` and `bb` in this file order renders `[1] x [2]` in vanilla and `[2] x [1]` in Tekt; `query(cite).len()` and `query(ref).len()` are 2 and 2 in vanilla, 0 and 2 in Tekt; `@knuth[p. _3_]` still fails with `contextual stability could not be verified`. The copy that the reference producer returns continues the location of the captured `Ref` (`00_nucleo/prompts/core/compiler/realize/reference_supplements.md`), and `convert_refs` turns its visual into a `Cite`. The walk skips content whose location is already registered, so the citation and its supplement were never visited, and the first-citation order was empty. Vanilla realizes a bibliographic `ref` into a separate `cite` element; the order, the count and the numbers are language.
+
+**What must hold.** When the body of an already registered `Located` is the passthrough transport of a converted citation, the walk visits that `Cite` as a new occurrence with the next location step, and its supplement inside it. The registered `Ref` keeps its location. Other continued copies are still skipped.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Shown bibliography counts once (2026-12-11)
+
+**Measurement.** Base binary `ce26244fedc02976` (HEAD `bdda106e1`), candidate from this uncommitted working tree, pinned vanilla `e36333ee02be2066`, 2026-12-11. `#show bibliography: it => it` with `@bb` and an automatic title failed with `contextual stability could not be verified`; without a reference, `query(heading)` counted the title twice (base `(Bibliography, Bibliography, H)`, vanilla `(Bibliography, H)`), and with `#show bibliography: none` it counted a title that is not in the document (base 1, vanilla 0). The walk visited the title of the original and then skipped the produced copy at the registered location, while the layout places the title of the produced copy. Vanilla introspects only the produced content and the shown element itself.
+
+**What must hold.** A `Bibliography` original of `Realized` is visited like `Table`, `Figure`, `Block` and `Equation`: only its root is registered. A produced copy at the registered location is visited for its children. The count and the position of the title come from the produced content.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
 ## Shown elements introspect only their product (2026-12-11)
 
 Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
@@ -929,5 +945,7 @@ A footnote is the exception, because vanilla lays out its entry for every regist
 **Result.** On the same 591 documents, without the paragraph column, the agreeing documents go from 260 to 453, and from 140 to 421 with `#set page(numbering: "1")`; none stops agreeing. Open, with the same result before and after: `it => it` on an element that is not locatable fails with `maximum show rule depth exceeded` when its body holds a labelled `metadata`, `it => context it` overflows the stack, a footnote whose marker is replaced does not lay out its entry, `quote`, `box`, `pad`, `align`, `columns`, `place`, `hide` and `repeat` do not expose `body` to a rule, `link` bodies are not visited, and `query(par)` is empty in the planned path. A derived occurrence exists once per host, so two copies of a term list count its terms once; in the planned path two copies of a note count its body twice.
 
 This replaces “Do not generalize to arbitrary originals” in “Measured Equation membership and original snapshots (2026-10-29)” and “do not reclassify arbitrary containers as empty or change generic alias policy” in “Ordinary Block original root versus actual children”. Filtering queries, deduplication by value and cleared snapshots stay forbidden.
+
+The root-only visit of a `Bibliography` original in “Shown bibliography counts once” is a case of this rule.
 
 RED→GREEN: `shown_product_tests`.

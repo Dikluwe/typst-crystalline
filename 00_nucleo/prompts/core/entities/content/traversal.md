@@ -1,5 +1,5 @@
 # L0 — entities/content/traversal
-Hash do Código: 2222e2b6
+Hash do Código: c60fab89
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -768,3 +768,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The pre-order rebuild of a bibliography keeps its `full` with the other fields (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

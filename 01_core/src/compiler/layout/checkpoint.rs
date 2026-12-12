@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/checkpoint.md
-//! @prompt-hash 4479c2cc
+//! @prompt-hash 32563879
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -95,7 +95,7 @@ pub(in crate::compiler) struct FlowSuffixCheckpoint {
     attachments_len: usize,
     artifact_marker_id: u64,
     bib_render_cache: Option<crate::compiler::layout::bib_csl::BibRenderCache>,
-    bib_layout: Option<std::sync::Arc<super::bib_csl::plan::BibliographyPlan>>,
+    bib_layout: Option<std::sync::Arc<super::bib_csl::BibliographyPlans>>,
     pending_bib_prefix: Option<super::bibliography::PendingPrefix>,
     paragraph_indent: super::paragraph_indent::State,
     pending_bib_escape: Option<super::paragraph_indent::Spec>,

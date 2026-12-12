@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 9d6e2a49
+//! @prompt-hash f413d73c
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1557,6 +1557,24 @@ fn walk_node(
                 // its selected supplement is new content.
                 walk_at(
                     child,
+                    locator,
+                    tags,
+                    intr,
+                    auto_label_counter,
+                    lang,
+                    chain,
+                    None,
+                    None,
+                    RootVisit::Full,
+                    math,
+                );
+            } else if let Some(citation) =
+                crate::compiler::realize::reference_supplements::converted_citation(
+                    e.body.source_body(),
+                )
+            {
+                walk_at(
+                    citation,
                     locator,
                     tags,
                     intr,

@@ -1,5 +1,5 @@
 # L0 — cite
-Hash do Código: 452fd034
+Hash do Código: 938b4da0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -55,3 +55,13 @@ private adapter. Preserve all forms, style and empty-supplement precedence,
 public signatures, errors, geometry and language morphology. Require actual
 bibliography/non-bibliography controls and causal source supplement membership
 with no generic Ref-field traversal or layout callback.
+
+## Generated citation output without occurrences (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/mod.md` (same section). Cached CSL Content, which can hold `Emph`, `Strong`, `Underline` or `Link`, is laid out through `layout_unindexed`, because introspection never sees it: it takes no location step and records no position. The supplement is a source child and keeps its `CitationSupplement` edge outside that operation. The text-only local fallbacks hold no locatable element and are unchanged.
+
+**Supplement position.** Measured with the same binaries and files: `@knuth[p. 3]` renders `[1, p. 3]` in vanilla, while this unit painted the supplement after the cached citation, `[1]p. 3`. Vanilla passes the supplement to the CSL style as a transparent locator (`lab/typst-original/crates/typst-library/src/model/bibliography.rs:1163-1170`, `:1439`), so the style decides the separator and the place inside its delimiters. When `citation_locators` gives the generated content around the locator for the form and key (`00_nucleo/prompts/core/compiler/layout/bib_csl.md`, same section), this unit lays out the content before it through `layout_unindexed`, then the supplement through its `CitationSupplement` edge, then the content after it through `layout_unindexed`. When the style prints no locator, the former order stays.
+
+**Limit.** A style without a locator for the form (`nature`, or the Author and Year forms) drops the supplement in vanilla; here it still follows the citation, as before this correction.
+
+Approved on 2026-12-11 (“Sim, commitar”).

@@ -1,5 +1,5 @@
 # L0 — paragraph_indent
-Hash do Código: d2f9af74
+Hash do Código: 30194208
 
 
 **Layer:** L1
@@ -112,3 +112,9 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+Test-only: the bibliography controls install their plan through `BibliographyPlans::cited` and state `full: None` in the element literal (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

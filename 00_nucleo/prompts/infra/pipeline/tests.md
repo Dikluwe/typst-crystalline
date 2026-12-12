@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 97e1821a
+Hash do Código: 64f2f329
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,6 +1283,22 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## References in documents with a bibliography (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Generated citation output without occurrences”). The tests compile `@knuth`, `@knuth[p. 3]`, `#ref(<knuth>)` and a reference to a numbered heading together with a bibliography whose entry renders a journal name in italics, and compare the citation text with vanilla's. One test places a heading on the page after the bibliography and requires `query(heading)` to report page 2 for it, which fails if a generated entry takes a location step.
+
+Two tests cover the citation occurrence (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Citation occurrence of a prepared reference”): `@bb x @aa` is numbered by first citation and `query(cite)` and `query(ref)` both count 2, without a source plan and with one (page numbering). One test compares supplements with vanilla's text in four styles.
+
+One test covers show rules on the bibliography (`00_nucleo/prompts/core/compiler/introspect/walk.md`, section “Shown bibliography counts once”): a set rule, the identity rule and `none`, with and without page numbering, compile with a reference and count one title, or none when the bibliography is hidden.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The tests compile a bibliography of three entries and compare the text with vanilla's: absent, false and true `full`, with and without citations, from the call, from a set rule and from a show-set rule, in `ieee`, `apa` and `mla`, and an entry cited only through `cite`, inside a footnote or from a page header. Others require the default title to have no number, the next heading and the outline to skip it, a show-set rule to number it, and a heading show rule to read `none` as its numbering.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
 
 ## Shown elements introspect only their product (2026-12-11)
 

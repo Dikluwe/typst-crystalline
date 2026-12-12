@@ -1,5 +1,5 @@
 # L0 — bib csl
-Hash do Código: fbe6f485
+Hash do Código: 0a7cb5aa
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -47,3 +47,23 @@ Vanilla `typst-library/src/model/bibliography.rs:1453-1479` moves a top-level `d
 `display="block"` becomes a breakable block and `display="indent"` a block whose left inset is 1em; `left-margin` and `right-inline` inside a container stay inline. Replaces, for these three displays, the previous linebreak projection. `bibliography-csl-display` now renders at the vanilla size with 8 differing pixels at 72 dpi.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Generated citation output without occurrences (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/cite.md` (same section, “Supplement position”). `PreparedBibliography` also returns a private `CitationLocators`: it owns the converted entries, the style and the locales of the preparation and, on the first request for a form, renders each entry once with a transparent custom locator, using the same order and purpose as the cached citations. `around(form, key)` returns the generated Content before and after the locator. It returns None when the rendered citation prints no locator, prints it more than once, or prints it inside a block or indent display. CSL formatting applied to the locator itself is not transferred to the supplement. The public cache, its facades, its diagnostics and the cost of documents without supplements are unchanged; the lazy value is owned by one preparation and is not global state.
+
+The L1 whitelist entry of the existing `hayagriva` dependency in `crystalline.toml` gains the types that this rendering names: `LocatorPayload`, `Rendered`, `SpecificLocator` and `TransparentLocator`.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement).
+
+**What must hold.** With a citation order, the preparation converts every entry once, in this order: the entries of the cited keys by first citation, then the remaining entries in supplied order, each key once and by its first entry. Conversion diagnostics therefore still cover uncited entries. The cached citations, the citation locators and the cited list are rendered from the cited prefix only, for every style; a CSL style that sorts its bibliography still sorts it. This replaces the reordering restricted to numeric styles. Without a citation order every entry counts as cited, so the public facades keep their signatures and their behavior for that input; with one, they list the cited entries.
+
+`PreparedBibliography.plan` becomes `Option<Arc<BibliographyPlans>>`, a private pair: the plan of the cited list, rendered during the preparation, and the plan of the full list, rendered on the first request from the same converted entries, style and locales. `select(full)` returns the requested plan, or None when the style defines no bibliography or the list has no entries. The extra CSL pass happens only for a full occurrence and renders a different list; it never reconstructs boundaries. The lazy value belongs to one preparation and is not global state.
+
+**Limit.** Citations are rendered without the uncited entries of a full bibliography, so a year suffix that only an uncited entry would cause is absent.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

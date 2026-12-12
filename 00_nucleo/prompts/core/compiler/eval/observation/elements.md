@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: 3aa85475
+Hash do Código: 9f2b20a8
 
 
 **Layer:** L1
@@ -606,3 +606,9 @@ What must hold: `BlockElem` observation is `Different` when `fractions` differ; 
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+`BibliographyElem` gained `full: Option<bool>` (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section). Its observation is `Different` when `full` differs; the other fields keep their relation.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

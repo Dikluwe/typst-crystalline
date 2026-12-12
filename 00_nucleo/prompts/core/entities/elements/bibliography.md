@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/bibliography` — `BibliographyElem`
-Hash do Código: 2d2262d7
+Hash do Código: 65591f68
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/bibliography.rs`
@@ -18,6 +18,7 @@ pub struct BibliographyElem {
     pub entries: Vec<BibEntry>,
     pub path: Option<EcoString>,
     pub title: Option<Content>,
+    pub full: Option<bool>,
     pub style: Option<EcoString>,
     pub locale: Option<EcoString>,
 }
@@ -42,3 +43,11 @@ The original rendering slice explicitly excluded URLs, multiple bibliography fil
 ## Historical record
 
 `lab/history/prompt-consolidation-2026-10-18/records/00_nucleo/prompts/core/entities/elements/bibliography.md` preserves the original evidence and chronology.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The carrier gains `full: Option<bool>`: Some for the value given in the call, None when the styles in force decide. It takes part in equality, hash and `style_key`, and both maps retain it. `plain_text`, `is_empty` and the payload still cover every entry, since the element does not know the citations.
+
+Contract note (ADR-0127): this changes the public shape of an entity whose fields this L0 lists. Consumers were inspected: `compiler/stdlib/structural/bibliography.rs`, `compiler/layout/bibliography.rs`, `compiler/eval/observation/elements.rs`, `compiler/introspect/materialize_time.rs`, `entities/content/traversal.rs` and `entities/content/construction/references.rs`.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md
-//! @prompt-hash 31662496
+//! @prompt-hash 166e1c54
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -24,6 +24,7 @@ use crate::entities::args::Args;
 use crate::entities::content::Content;
 use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
+use crate::entities::style::Styles;
 use crate::entities::value::Value;
 
 /// The styles the language accepts for `cite(style:)`, as its message lists them.
@@ -284,7 +285,7 @@ fn extract_bib_entries(
 /// - `locale: Str` (named); locale override (ex: `"en-US"`, `"pt-PT"`).
 ///
 /// **Atributos vanilla scope-out** per ADR-0054 graded:
-/// `sources` (parsing externo), `full`, `lang`, `region`.
+/// `sources` (parsing externo), `lang`, `region`.
 /// Refinos futuros NÃO reservados per política P158.
 ///
 /// **P418** — input cristalino continua literal; quando `style` é
@@ -308,12 +309,13 @@ pub fn native_bibliography(
             return Err(vec![unexpected_named_diag(Span::detached(), key)]);
         }
     }
-    match args.named.get("full") {
-        None | Some(Value::Bool(_)) => {}
+    let full = match args.named.get("full") {
+        None => None,
+        Some(Value::Bool(full)) => Some(*full),
         Some(other) => {
             return Err(vec![found_diag(Span::detached(), &["boolean"], other)])
         }
-    }
+    };
 
     // P419: primeiro arg posicional pode ser path (Str) ou entries (Array/Dict).
     let (entries, path) = if let Some(named) = args.named.get("entries") {
@@ -400,7 +402,10 @@ pub fn native_bibliography(
         Some(Value::Str(s)) => Some(Content::text(s.as_str())),
         Some(Value::None) => None,
         Some(other) => Some(Content::text(other.type_name())),
-        None => Some(Content::heading(1, Content::text("Bibliography"))),
+        None => Some(Content::styled(
+            Content::heading(1, Content::text("Bibliography")),
+            Styles::new().push_custom("heading.numbering", Value::Bool(false)),
+        )),
     };
 
     // **P1034** — default do Typst vanilla para `bibliography.style` é "ieee".
@@ -479,6 +484,7 @@ pub fn native_bibliography(
         entries,
         path,
         title,
+        full,
         style,
         locale,
     };

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/reference_supplements.md
-//! @prompt-hash a79bf441
+//! @prompt-hash 5014dcd9
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -141,6 +141,16 @@ pub fn is_reference_supplement_producer(block: &ContextBlockElem) -> bool {
 #[doc(hidden)]
 pub fn prepared_reference_supplement(content: &Content) -> Option<&Content> {
     guarded_reference(content, false)?.supplement.as_ref()
+}
+
+pub(in crate::compiler) fn continues_reference(content: &Content) -> bool {
+    guarded_reference(content, true).is_some()
+}
+
+pub(in crate::compiler) fn converted_citation(content: &Content) -> Option<&Content> {
+    let Content::Styled(styled) = content else { return None };
+    (token_matches(&styled.styles, true) && matches!(styled.body, Content::Cite(_)))
+        .then_some(&styled.body)
 }
 
 /// Map its actual child once, preserving the compiler's root-only transport.

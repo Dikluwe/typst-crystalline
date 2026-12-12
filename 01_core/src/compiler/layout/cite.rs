@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/cite.md
-//! @prompt-hash 648bcacc
+//! @prompt-hash 0f5ab11d
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -38,12 +38,19 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         .cloned()
     {
         layouter.last_cited_key = Some(e.key.clone());
-        layouter.layout_content(&content);
-        if let Some(s) = &e.supplement {
-            layouter.layout_planned_child(
-                crate::compiler::introspect::page_running::PlanEdge::CitationSupplement,
-                s,
-            );
+        let Some(supplement) = &e.supplement else {
+            layouter.layout_unindexed(&content);
+            return;
+        };
+        let locators = layouter.citation_locators.clone();
+        let around = locators.as_ref().and_then(|l| l.around(form, &e.key));
+        layouter.layout_unindexed(around.map_or(&content, |(before, _)| before));
+        layouter.layout_planned_child(
+            crate::compiler::introspect::page_running::PlanEdge::CitationSupplement,
+            supplement,
+        );
+        if let Some((_, after)) = around {
+            layouter.layout_unindexed(after);
         }
         return;
     }

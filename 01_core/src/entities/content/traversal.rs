@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 33831d87
+//! @prompt-hash 2fae2c3b
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -1445,6 +1445,7 @@ impl Content {
             entries: e.entries.clone(),
             path: e.path.clone(),
             title: e.title.as_ref().map(|t| t.map_content_pre_with_origin_inner(transform, origin)).transpose()?,
+            full: e.full,
             style: e.style.clone(),
             locale: e.locale.clone(),
         })))),

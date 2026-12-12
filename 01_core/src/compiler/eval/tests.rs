@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 14108af0
+//! @prompt-hash 213f2fc6
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -18464,8 +18464,9 @@ mod regressions {
 
     #[test]
     fn p420_bibliography_custom_csl_path_rende_titulo() {
-        let mut world =
-            MockWorld::new(r#"#bibliography("refs.bib", style: "custom.csl")"#);
+        let mut world = MockWorld::new(
+            r#"#bibliography("refs.bib", style: "custom.csl", full: true)"#,
+        );
         world.add_file(
             "refs.bib",
             br#"
@@ -18489,7 +18490,8 @@ mod regressions {
 
     #[test]
     fn p420_bibliography_built_in_ieee_continua_funcional() {
-        let mut world = MockWorld::new(r#"#bibliography("refs.bib", style: "ieee")"#);
+        let mut world =
+            MockWorld::new(r#"#bibliography("refs.bib", style: "ieee", full: true)"#);
         world.add_file(
             "refs.bib",
             br#"

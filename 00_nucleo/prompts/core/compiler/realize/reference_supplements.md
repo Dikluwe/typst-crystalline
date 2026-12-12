@@ -1,5 +1,5 @@
 # L0 — compiler/realize/reference_supplements
-Hash do Código: 299720bd
+Hash do Código: e6afa5e3
 
 Layer L1. Exclusive productive consumer:
 `01_core/src/compiler/realize/reference_supplements.rs`.
@@ -201,3 +201,9 @@ at the producer's current location (`ctx.current_location`), so the walk and
 layout reuse that location. The walk still visits the prepared supplement.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Citation occurrence of a prepared reference (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). This owner, which alone knows the passthrough token, offers two crate-private classifiers: `continues_reference(content)` holds for the passthrough transport of a `Ref`, and `converted_citation(content)` returns the `Cite` of a passthrough transport that `convert_refs` converted. They execute nothing and change no transport.
+
+Approved on 2026-12-11 (“Sim, commitar”).

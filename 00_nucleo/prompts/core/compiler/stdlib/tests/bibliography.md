@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/tests/bibliography
-Hash do Código: d5282b98
+Hash do Código: 8e741f2a
 
 **Layer:** L1 test-only
 **Exclusive consumer:** `01_core/src/compiler/stdlib/tests/bibliography.rs`
@@ -32,3 +32,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 **What must hold.** The `cite` tests of this owner pass the key as a label, and a string key, empty or not, is refused (`compiler/stdlib/structural/bibliography.md`, same date, with the measurement).
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The tests assert that `full` reaches the element as given and is None when absent, and that the default title is a heading whose own styles turn the numbering off (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

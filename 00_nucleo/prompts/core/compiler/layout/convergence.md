@@ -1,5 +1,5 @@
 # L0 — Layout attempt convergence
-Hash do Código: ab54d680
+Hash do Código: a783f178
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-plan.toml sha256:5c68aee638a285b125399ae9198883a90ae27a0c3a89f68e0765b86fa84b8197
@@ -190,3 +190,15 @@ without a seed. Projected inputs use their local store outside memo admission.
 Certify seedless replay only when the first pass returns a complete trace
 after the existing callback and coverage checks. Keep all later iterations
 and page-store publication on the existing convergence path.
+
+## Generated citation output without occurrences (2026-12-11)
+
+Both coordinators install the `CitationLocators` of the prepared bibliography (`00_nucleo/prompts/core/compiler/layout/bib_csl.md`, same section) in every attempt, next to the cache and the plan, and share one instance between attempts. Nothing else changes in the fixpoint.
+
+Approved on 2026-12-11 (“Sim, commitar”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The coordinators install the `BibliographyPlans` of the prepared bibliography in every attempt, as they did with the single plan (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)). The test literal of this owner states `full: None`.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 856881c8
+//! @prompt-hash d16ee1c0
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6250,4 +6250,255 @@ fn lab_immutable_source_rejects_equal_text_different_revision() {
     INITIAL_LAYOUT_CALLS.with(|n| {
         assert_eq!(n.get(), 3, "same id/hash/bytes cannot certify another revision")
     });
+}
+
+fn text_with_bibliography(body: &str, style: &str) -> String {
+    let program = format!(
+        "{body}\n#bibliography(bytes(\"@article{{knuth, title={{Art}}, author={{Knuth, Donald}}, year={{1968}}, journal={{J}}, volume={{3}}, doi={{10.1/abc}}}}\"), title: none{style})"
+    );
+    let world = crate::world::SystemWorld::for_stdin(".", program);
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{body}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn references_compile_in_a_document_with_a_bibliography() {
+    for (body, expected) in [
+        ("@knuth", "[1]"),
+        ("@knuth[p. 3]", "[1,p.3]"),
+        ("#ref(<knuth>)", "[1]"),
+        ("#set heading(numbering: \"1.\")\n= A <a>\n@a", "1.ASection1"),
+    ] {
+        let text = text_with_bibliography(body, "");
+        assert!(text.starts_with(expected), "{body}: {text}");
+    }
+}
+
+#[test]
+fn references_compile_with_every_bibliography_entry_layout() {
+    for (style, expected) in [("apa", "(Knuth,1968)"), ("mla", "(Knuth)")] {
+        let text = text_with_bibliography("@knuth", &format!(", style: \"{style}\""));
+        assert!(text.starts_with(expected), "{style}: {text}");
+    }
+}
+
+#[test]
+fn show_rules_on_a_bibliography_keep_its_references_and_one_title() {
+    for (rule, page, expected) in [
+        ("set text(8pt)", "", "1[1]Bibliography[1]Knuth"),
+        ("it => it", "", "1[1]Bibliography[1]Knuth"),
+        ("none", "", "0[1]"),
+        ("it => it", "#set page(numbering: \"1\")\n", "1[1]Bibliography[1]Knuth"),
+        ("none", "#set page(numbering: \"1\")\n", "0[1]"),
+    ] {
+        let program = format!(
+            "{page}#show bibliography: {rule}\n#context query(heading).len() @knuth\n#bibliography(bytes(\"@article{{knuth, title={{Art}}, author={{Knuth, Donald}}, year={{1968}}, journal={{J}}}}\"), style: \"ieee\")"
+        );
+        let world = crate::world::SystemWorld::for_stdin(".", program);
+        let source = world.source(world.main()).unwrap();
+        let (doc, _) = compile_to_paged_document_full_error(
+            &world,
+            &source,
+            false,
+            &mut Timings::default(),
+        );
+        let text: String = doc
+            .unwrap_or_else(|errors| panic!("{page}{rule}: {errors:?}"))
+            .plain_text()
+            .replace("D. Knuth", "Knuth")
+            .split_whitespace()
+            .collect();
+        assert!(text.starts_with(expected), "{page}{rule}: {text}");
+    }
+}
+
+#[test]
+fn citation_supplements_take_the_locator_position_of_the_style() {
+    for (body, style, expected) in [
+        ("@knuth[p. _3_]", "ieee", "[1,p.3]"),
+        ("#cite(<knuth>, form: \"prose\", supplement: [p. 3])", "apa", "Knuth(1968,p.3)"),
+        ("@knuth[p. 3]", "chicago-author-date", "(Knuth1968,p.3)"),
+        ("@knuth[p. 3]", "mla", "(Knuth,p.3)"),
+    ] {
+        let text = text_with_bibliography(body, &format!(", style: \"{style}\""));
+        assert!(text.starts_with(expected), "{style}: {text}");
+    }
+}
+
+#[test]
+fn heading_after_a_bibliography_keeps_its_location() {
+    let program = "@knuth #context query(heading).map(h => h.location().page())\n\
+        #bibliography(bytes(\"@article{knuth, title={Art}, author={Knuth, Donald}, year={1968}, journal={J}}\"), title: none)\n\
+        #pagebreak()\n= Z";
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let text: String = doc.unwrap().plain_text().split_whitespace().collect();
+    assert!(text.starts_with("[1](2,)"), "{text}");
+}
+
+#[test]
+fn citations_from_references_are_numbered_by_first_use() {
+    for setup in ["", "#set page(numbering: \"1\", header: [H])\n"] {
+        let program = format!(
+            "{setup}@bb x @aa #context [#query(cite).len() #query(ref).len()]\n\
+            #bibliography(bytes(\"@article{{aa, title={{A}}, author={{Aaa, D}}, year={{1968}}, journal={{J}}}}\n@article{{bb, title={{B}}, author={{Bbb, D}}, year={{1969}}, journal={{J}}}}\"), title: none)"
+        );
+        let world = crate::world::SystemWorld::for_stdin(".", program);
+        let source = world.source(world.main()).unwrap();
+        let (doc, _) = compile_to_paged_document_full_error(
+            &world,
+            &source,
+            false,
+            &mut Timings::default(),
+        );
+        let text: String = doc.unwrap().plain_text().split_whitespace().collect();
+        assert!(text.contains("[1]x[2]22[1]D.Bbb"), "{setup}: {text}");
+    }
+}
+
+const THREE_ENTRIES: &str =
+    "@book{zeta, author={Zeta, Ann}, title={Zulu}, year={2001}, publisher={ZP}} \
+    @book{alpha, author={Alpha, Bob}, title={Able}, year={2002}, publisher={AP}} \
+    @book{mid, author={Mid, Cy}, title={Mike}, year={2003}, publisher={MP}}";
+
+fn text_with_three_entries(program: &str) -> String {
+    let program = program.replace("BIB", &format!("bytes(\"{THREE_ENTRIES}\")"));
+    let world = crate::world::SystemWorld::for_stdin(".", program.clone());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{program}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn bibliography_lists_only_the_cited_entries_unless_full() {
+    const MID: &str = "[1]C.Mid,Mike.MP,2003.";
+    const MID_THEN_REST: &str =
+        "[1]C.Mid,Mike.MP,2003.[2]A.Zeta,Zulu.ZP,2001.[3]B.Alpha,Able.AP,2002.";
+    for (program, expected) in [
+        ("x\n#bibliography(BIB)", "xBibliography".to_string()),
+        ("x\n#bibliography(BIB, full: false)", "xBibliography".to_string()),
+        ("x\n#bibliography(BIB, title: none)\ny", "xy".to_string()),
+        (
+            "x\n#bibliography(BIB, full: true)",
+            "xBibliography[1]A.Zeta,Zulu.ZP,2001.[2]B.Alpha,Able.AP,2002.[3]C.Mid,Mike.MP,2003."
+                .to_string(),
+        ),
+        ("x @mid\n#bibliography(BIB)", format!("x[1]Bibliography{MID}")),
+        ("x #cite(<mid>)\n#bibliography(BIB)", format!("x[1]Bibliography{MID}")),
+        ("x #hide[@mid]\n#bibliography(BIB)", format!("xBibliography{MID}")),
+        (
+            "x @mid\n#bibliography(BIB, full: true)",
+            format!("x[1]Bibliography{MID_THEN_REST}"),
+        ),
+        (
+            "#set bibliography(full: true)\nx @mid\n#bibliography(BIB)",
+            format!("x[1]Bibliography{MID_THEN_REST}"),
+        ),
+        (
+            "#set bibliography(full: true)\nx @mid\n#bibliography(BIB, full: false)",
+            format!("x[1]Bibliography{MID}"),
+        ),
+        (
+            "#show bibliography: set bibliography(full: true)\nx @mid\n#bibliography(BIB)",
+            format!("x[1]Bibliography{MID_THEN_REST}"),
+        ),
+        (
+            "x @mid x @zeta x @mid\n#bibliography(BIB)",
+            format!("x[1]x[2]x[1]Bibliography{MID}[2]A.Zeta,Zulu.ZP,2001."),
+        ),
+        ("x\n#bibliography(BIB, style: \"apa\")", "xBibliography".to_string()),
+        (
+            "x @zeta\n#bibliography(BIB, style: \"apa\")",
+            "x(Zeta,2001)BibliographyZeta,A.(2001).Zulu.ZP.".to_string(),
+        ),
+        (
+            "x @zeta\n#bibliography(BIB, style: \"apa\", full: true)",
+            "x(Zeta,2001)BibliographyAlpha,B.(2002).Able.AP.Mid,C.(2003).Mike.MP.Zeta,A.(2001).Zulu.ZP."
+                .to_string(),
+        ),
+        (
+            "x @zeta\n#bibliography(BIB, style: \"mla\")",
+            "x(Zeta)BibliographyZeta,Ann.Zulu.ZP,2001.".to_string(),
+        ),
+    ] {
+        assert_eq!(text_with_three_entries(program), expected, "{program}");
+    }
+}
+
+#[test]
+fn citations_outside_the_body_text_keep_their_bibliography_entry() {
+    for (program, citation) in [
+        ("x#footnote[see @mid]\n#bibliography(BIB)", "see[1]"),
+        ("#set page(header: [H @mid])\nx\n#bibliography(BIB)", "x"),
+        ("x #context [@mid]\n#bibliography(BIB)", "x[1]"),
+        ("#figure([F], caption: [C @mid])\n#bibliography(BIB)", "C[1]"),
+        ("#bibliography(BIB)\nx @mid", "x[1]"),
+    ] {
+        let text = text_with_three_entries(program);
+        assert!(text.contains(citation), "{program}: {text}");
+        assert!(text.contains("[1]C.Mid,Mike.MP,2003."), "{program}: {text}");
+        assert!(!text.contains("Zeta") && !text.contains("Alpha"), "{program}: {text}");
+    }
+}
+
+#[test]
+fn bibliography_title_is_numbered_only_by_a_show_set_rule() {
+    const ENTRY: &str = "[1]C.Mid,Mike.MP,2003.";
+    for page in ["", "#set page(numbering: \"1\")\n"] {
+        for (setup, expected) in [
+            ("", format!("1.Ax[1]Bibliography{ENTRY}(1,)2.B")),
+            (
+                "#show bibliography: set heading(numbering: \"I.\")\n",
+                format!("1.Ax[1]II.Bibliography{ENTRY}(2,)3.B"),
+            ),
+            (
+                "#show bibliography: set text(8pt)\n",
+                format!("1.Ax[1]Bibliography{ENTRY}(1,)2.B"),
+            ),
+            (
+                "#show bibliography: it => it\n",
+                format!("1.Ax[1]Bibliography{ENTRY}(1,)2.B"),
+            ),
+        ] {
+            let text = text_with_three_entries(&format!(
+                "{page}#set heading(numbering: \"1.\")\n{setup}= A\nx @mid\n#bibliography(BIB)\n#context counter(heading).get()\n= B"
+            ));
+            assert!(text.starts_with(&expected), "{page}{setup}: {text}");
+        }
+    }
+    let outlined = text_with_three_entries(
+        "#set heading(numbering: \"1.\")\n#outline()\n= A\n#bibliography(BIB)\n= B",
+    );
+    assert!(
+        outlined.contains("Bibliography") && !outlined.contains("2.Bibliography"),
+        "{outlined}"
+    );
+    assert!(outlined.ends_with("1.ABibliography2.B"), "{outlined}");
+    let shown = text_with_three_entries(
+        "#set heading(numbering: \"1.\")\n#show heading: it => [(#it.body)#repr(it.numbering)]\n= A\n#bibliography(BIB)",
+    );
+    assert_eq!(shown, "(A)\"1.\"(Bibliography)none");
 }

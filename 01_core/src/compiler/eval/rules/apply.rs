@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash b9a0b09c
+//! @prompt-hash 3074fbb2
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -315,6 +315,7 @@ fn apply_show_rules_inner(
                 let mut delta = set_chain.collapse();
                 mark_heading_show_set(&mut delta, node, &work);
                 mark_bibliography_hanging(&mut delta, node, &work);
+                work = release_title_numbering(work, &delta);
                 raw_overrides = raw_show_set_overrides(&delta);
                 if !delta.is_empty() {
                     work = Content::styled(Box::new(work), Styles::from_delta(delta));
@@ -514,6 +515,41 @@ fn mark_bibliography_hanging(
                 .push(("bibliography.hanging-override".into(), Value::Length(length)));
         }
     }
+}
+
+fn release_title_numbering(
+    visual: Content,
+    delta: &crate::entities::style_chain::StyleDelta,
+) -> Content {
+    if !delta
+        .custom
+        .iter()
+        .any(|(key, _)| key.as_str() == "heading.numbering")
+    {
+        return visual;
+    }
+    if let Content::Source(source) = &visual {
+        return release_title_numbering(source.body.clone(), delta)
+            .with_source_span(source.span);
+    }
+    if let Content::Located(located) = &visual {
+        return Content::Located(Arc::new(crate::entities::content::LocatedContent {
+            location: located.location,
+            body: release_title_numbering(located.body.clone(), delta),
+        }));
+    }
+    let Content::Bibliography(bibliography) = &visual else { return visual };
+    let Some(Content::Styled(title)) = &bibliography.title else { return visual };
+    let own = Styles::new().push_custom("heading.numbering", Value::Bool(false));
+    if title.styles != own {
+        return visual;
+    }
+    Content::Bibliography(Arc::new(
+        crate::entities::elements::bibliography::BibliographyElem {
+            title: Some(title.body.clone()),
+            ..bibliography.as_ref().clone()
+        },
+    ))
 }
 
 /// Productive locatables retain their identity across aliases. The legacy
@@ -820,6 +856,7 @@ fn realize_occurrence(
         let mut delta = set_chain.collapse();
         mark_heading_show_set(&mut delta, &node, &work);
         mark_bibliography_hanging(&mut delta, &node, &work);
+        work = release_title_numbering(work, &delta);
         let raw_overrides = raw_show_set_overrides(&delta);
         let wrapped = !delta.is_empty();
         if wrapped {

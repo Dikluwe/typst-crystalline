@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/bibliography.md
-//! @prompt-hash 47db646a
+//! @prompt-hash f9e4a18a
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -38,6 +38,7 @@ pub struct BibliographyElem {
     /// `entries` são carregadas em eval time a partir deste path.
     pub path: Option<EcoString>,
     pub title: Option<Content>,
+    pub full: Option<bool>,
     /// **P418** — CSL style: nome built-in (ex: `"ieee"`, `"apa"`) ou path `.csl`.
     pub style: Option<EcoString>,
     /// **P418** — CSL locale override (ex: `"en-US"`, `"pt-PT"`). `None` usa locale do style.
@@ -86,6 +87,7 @@ impl Element for BibliographyElem {
             entries: self.entries.clone(),
             path: self.path.clone(),
             title: self.title.as_ref().map(|t| t.map_content(transform)).transpose()?,
+            full: self.full,
             style: self.style.clone(),
             locale: self.locale.clone(),
         })))
@@ -99,6 +101,7 @@ impl Element for BibliographyElem {
             entries: self.entries.clone(),
             path: self.path.clone(),
             title: self.title.as_ref().map(|t| t.map_text(transform)),
+            full: self.full,
             style: self.style.clone(),
             locale: self.locale.clone(),
         }))
@@ -126,6 +129,7 @@ mod tests {
             entries: vec![entry()],
             path: None,
             title: None,
+            full: None,
             style: None,
             locale: None,
         }
@@ -143,6 +147,7 @@ mod tests {
             entries: vec![],
             path: None,
             title: None,
+            full: None,
             style: None,
             locale: None,
         }
@@ -151,6 +156,7 @@ mod tests {
             entries: vec![],
             path: None,
             title: Some(Content::text("Refs")),
+            full: None,
             style: None,
             locale: None,
         }
@@ -163,6 +169,7 @@ mod tests {
             entries: vec![entry()],
             path: None,
             title: Some(Content::text("a")),
+            full: None,
             style: None,
             locale: None,
         };
@@ -208,6 +215,7 @@ mod tests {
                 entries: vec![],
                 path: None,
                 title: None,
+                full: None,
                 style: None,
                 locale: None,
             })
@@ -220,6 +228,7 @@ mod tests {
             entries: vec![],
             path: None,
             title: None,
+            full: None,
             style: Some("ieee".into()),
             locale: None,
         };
@@ -227,6 +236,7 @@ mod tests {
             entries: vec![],
             path: None,
             title: None,
+            full: None,
             style: Some("apa".into()),
             locale: None,
         };
@@ -234,6 +244,7 @@ mod tests {
             entries: vec![],
             path: None,
             title: None,
+            full: None,
             style: Some("ieee".into()),
             locale: Some("en-US".into()),
         };
@@ -248,6 +259,7 @@ mod tests {
             entries: vec![entry()],
             path: None,
             title: Some(Content::text("Refs")),
+            full: None,
             style: Some("ieee".into()),
             locale: Some("en-US".into()),
         };
@@ -255,11 +267,23 @@ mod tests {
             entries: vec![entry()],
             path: None,
             title: Some(Content::text("Refs")),
+            full: None,
             style: Some("ieee".into()),
             locale: Some("en-US".into()),
         };
         assert_eq!(a, b);
         assert_eq!(a.style_key(), b.style_key());
         assert_ne!(a.style_key(), ex().style_key());
+    }
+
+    #[test]
+    fn full_takes_part_in_identity_and_survives_the_maps() {
+        let listed = BibliographyElem { full: Some(true), ..ex() };
+        assert_ne!(listed, ex());
+        assert_ne!(listed.style_key(), ex().style_key());
+        let mapped = listed.map_content(&mut |_| Ok(None)).unwrap();
+        assert!(matches!(&mapped, Content::Bibliography(e) if e.full == Some(true)));
+        let mapped = listed.map_text(&mut |text| text.to_string());
+        assert!(matches!(&mapped, Content::Bibliography(e) if e.full == Some(true)));
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/convergence.md
-//! @prompt-hash 8b72c2b8
+//! @prompt-hash e0835bd1
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -111,6 +111,9 @@ pub(super) fn run<M: FontMetrics + Clone, S: ImageSizer + Clone>(
         l.bib_layout = prepared_bibliography
             .as_ref()
             .and_then(|prepared| prepared.plan.clone());
+        l.citation_locators = prepared_bibliography
+            .as_ref()
+            .and_then(|prepared| prepared.locators.clone());
         l.locator = Locator::from_seed(location_start);
         l.layout_errors = layout_errors.clone();
 
@@ -307,6 +310,9 @@ pub(super) fn run_planned<M: FontMetrics + Clone, S: ImageSizer + Clone>(
         l.bib_layout = prepared_bibliography
             .as_ref()
             .and_then(|prepared| prepared.plan.clone());
+        l.citation_locators = prepared_bibliography
+            .as_ref()
+            .and_then(|prepared| prepared.locators.clone());
         l.locator = Locator::from_seed(location_start);
         l.layout_errors = layout_errors.clone();
 
@@ -484,6 +490,7 @@ mod a2_csl_tests {
             entries: vec![],
             path: Some("test.bib".into()),
             title: None,
+            full: None,
             style: style.map(Into::into),
             locale: Some("pt-PT".into()),
         }))

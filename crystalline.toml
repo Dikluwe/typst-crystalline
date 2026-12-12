@@ -153,6 +153,7 @@ types = ["Decimal", "prelude", "RoundingStrategy", "MathematicalOps"]  # ADR-011
 types = [
     "BibliographyDriver", "CitationItem", "CitationRequest", "CitePurpose",
     "ElemChild", "ElemChildren", "Entry", "Formatted", "Formatting",
+    "LocatorPayload", "Rendered", "SpecificLocator", "TransparentLocator",
     "Library", "RenderedBibliography", "BibliographyRequest", "new",
     "archive", "ArchivedStyle", "locales",
     "citationberg", "Display", "IndependentStyle", "Locale", "Style", "FontStyle", "FontVariant", "FontWeight", "TextDecoration",

@@ -1,5 +1,5 @@
 # L0 — introspect/materialize_time
-Hash do Código: cfec9b89
+Hash do Código: 01e7b1a1
 
 
 
@@ -328,3 +328,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Cited entries and unnumbered title (2026-12-11)
+
+Materializing time inside a bibliography title keeps `full` together with the other fields of the element (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section).
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

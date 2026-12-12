@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_indent.md
-//! @prompt-hash 096f18d8
+//! @prompt-hash 0f400586
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -817,11 +817,13 @@ mod tests {
                 Value::Length(Length::pt(value)),
             );
         }
-        l.bib_layout = Some(Arc::new(plan));
+        l.bib_layout =
+            Some(Arc::new(super::super::bib_csl::BibliographyPlans::cited(plan)));
         let b = Content::Bibliography(Arc::new(BibliographyElem {
             entries: vec![BibEntry::new("a", "Author", WORDS, 2020)],
             path: None,
             title: None,
+            full: None,
             style: Some("mla".into()),
             locale: None,
         }));

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/bibliography
-Hash do Código: e2a379ed
+Hash do Código: 5166513d
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/bibliography.rs`
@@ -68,3 +68,13 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 **Limits.** A citation in a document without a bibliography still shows its key, where the pinned vanilla errs. The suite section `cite-no-bib` was hidden by the wrong cast error and is now accepted.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Cited entries and unnumbered title (2026-12-11)
+
+The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement).
+
+**What must hold.** The element carries the `full` given in the call as `Some(value)` and None when it is absent. This replaces the sentence of 2026-12-08 that left the restriction to cited entries outside its package. Without a `title` argument the title is the level 1 heading “Bibliography” with `heading.numbering` false in its own styles, so it has no number and takes no counter step under `set heading(numbering: ..)`. `title: none` and an explicit title are unchanged.
+
+**Limit.** An explicit title is still not wrapped in a heading, so it is absent from `outline()` and does not take the heading styles.
+
+Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.

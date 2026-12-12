@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/bibliography.md
-//! @prompt-hash 2e3e2a8c
+//! @prompt-hash 9f68049f
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -67,10 +67,17 @@ fn p479_native_bibliography_default_titulo_e_heading() {
         native_bibliography(&mut ctx, &p(vec![]), &null_world(), test_file_id()).unwrap();
     if let Value::Content(Content::Bibliography(e)) = r {
         let title = e.title.as_ref().expect("P479: default title deve ser Some");
+        let Content::Styled(styled) = title else {
+            panic!("P479: default title deve desligar a numeração, obtido {title:?}");
+        };
         assert!(
-            matches!(title, Content::Heading(_)),
-            "P479: default title deve ser Content::Heading, obtido {:?}",
-            title
+            matches!(styled.body, Content::Heading(_)),
+            "P479: default title deve ser Content::Heading, obtido {title:?}"
+        );
+        assert_eq!(
+            styled.styles,
+            crate::entities::style::Styles::new()
+                .push_custom("heading.numbering", Value::Bool(false))
         );
         assert_eq!(title.plain_text(), "Bibliography");
     } else {
@@ -148,6 +155,24 @@ fn bibliography_full_accepts_only_booleans() {
     let errors =
         native_bibliography(&mut ctx, &args, &null_world(), test_file_id()).unwrap_err();
     assert_eq!(errors[0].described(), "ExpectedFound(boolean, integer)");
+}
+
+#[test]
+fn bibliography_carries_the_given_full_and_leaves_it_open_otherwise() {
+    null_ctx!(ctx);
+    for (given, expected) in
+        [(None, None), (Some(true), Some(true)), (Some(false), Some(false))]
+    {
+        let mut args = p(vec![]);
+        if let Some(full) = given {
+            args.named.insert("full".into(), Value::Bool(full));
+        }
+        let r =
+            native_bibliography(&mut ctx, &args, &null_world(), test_file_id()).unwrap();
+        assert!(
+            matches!(&r, Value::Content(Content::Bibliography(e)) if e.full == expected)
+        );
+    }
 }
 
 #[test]
