@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/table.md
-//! @prompt-hash 534ed1f1
+//! @prompt-hash 7fe3ce8a
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -31,11 +31,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     // The prepared source table is a block; Grid itself also serves raw
     // programmatic callers and does not own this Table margin boundary.
     let prepared_flow = e.resolved.is_some() && e.caption.is_none();
-    let table_indent = prepared_flow.then(|| {
-        let indent = super::grid::begin_source_block(layouter);
-        layouter.initial_baseline_pending = true;
-        indent
-    });
+    let table_block = prepared_flow.then(|| super::grid::begin_source_block(layouter));
     // P459 — ler `table.numbering` da chain e computar prefixo se houver caption.
     let numbering_pattern =
         layouter.chain.custom("table.numbering").and_then(|v| match v {
@@ -209,8 +205,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         fill: e.fill.as_ref(),
     });
 
-    if let Some(indent) = table_indent {
-        super::grid::end_source_block(layouter, indent);
+    if let Some(block) = table_block {
+        super::grid::end_source_block(layouter, block);
     }
 
     // P1288 — a árvore semântica é paralela e visualmente vazia. O grid

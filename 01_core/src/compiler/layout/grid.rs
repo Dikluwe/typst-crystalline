@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash 9eec5657
+//! @prompt-hash 2e8f6e5c
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -231,7 +231,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             }
         }
     }
-    let indent = e.spec.is_some().then(|| begin_source_block(layouter));
+    let block = e.spec.is_some().then(|| begin_source_block(layouter));
     layouter.layout_grid(GridLayoutInput {
         header_groups: &header_groups,
         footer_group,
@@ -250,30 +250,64 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         stroke: e.stroke.as_ref(),
         fill: e.fill.as_ref(),
     });
-    if let Some(indent) = indent {
-        end_source_block(layouter, indent);
+    if let Some(block) = block {
+        end_source_block(layouter, block);
     }
+}
+
+pub(super) struct SourceBlock {
+    indent: super::paragraph_indent::State,
+    frame: Option<(usize, usize, f64)>,
 }
 
 pub(super) fn begin_source_block<M: FontMetrics, S: ImageSizer>(
     layouter: &mut super::Layouter<M, S>,
-) -> super::paragraph_indent::State {
+) -> SourceBlock {
     super::paragraph_indent::end(layouter);
     let indent = std::mem::replace(
         &mut layouter.paragraph_indent,
         super::paragraph_indent::State::inline(),
     );
-    layouter.initial_baseline_pending = super::block::admit_prepared_top(layouter);
+    let frame = (!super::block::admit_prepared_top(layouter)).then_some((
+        layouter.regions.current.current_items.len(),
+        layouter.pending_align_centering.len(),
+        layouter.regions.current.cursor_y.0,
+    ));
+    layouter.initial_baseline_pending = true;
     layouter.block_chain_active = false;
     layouter.prev_margin_is_parbreak = false;
-    indent
+    SourceBlock { indent, frame }
 }
 
 pub(super) fn end_source_block<M: FontMetrics, S: ImageSizer>(
     layouter: &mut super::Layouter<M, S>,
-    indent: super::paragraph_indent::State,
+    block: SourceBlock,
 ) {
     let end = layouter.regions.current.cursor_y.0;
+    if let Some((items_before, pending_before, top)) = block.frame {
+        let items_before = items_before.min(layouter.regions.current.current_items.len());
+        let mut items: Vec<FrameItem> =
+            layouter.regions.current.current_items.drain(items_before..).collect();
+        let width =
+            layouter.metrics.line_content_right(&items.iter().collect::<Vec<_>>());
+        for item in &mut items {
+            super::helpers::shift_frame_item_y(item, -top);
+        }
+        let pending_from = pending_before.min(layouter.pending_align_centering.len());
+        for entry in &mut layouter.pending_align_centering[pending_from..] {
+            entry.0[0] -= items_before;
+            entry.0.insert(0, items_before);
+        }
+        layouter.regions.current.current_items.push(FrameItem::Group {
+            paint_root: true,
+            pos: Point { x: Pt::ZERO, y: Pt(top) },
+            matrix: crate::entities::layout_types::TransformMatrix::identity(),
+            clip_mask: None,
+            inner_width: width,
+            inner_height: (end - top).max(0.0),
+            items,
+        });
+    }
     layouter.prev_line_baseline = end;
     layouter.prev_block_equation_descent = 0.0;
     layouter.last_equation_descent = 0.0;
@@ -286,7 +320,7 @@ pub(super) fn end_source_block<M: FontMetrics, S: ImageSizer>(
     layouter.block_chain_active = true;
     layouter.prev_margin_is_parbreak = true;
     layouter.record_flow_placement_end(end);
-    layouter.paragraph_indent = indent;
+    layouter.paragraph_indent = block.indent;
 }
 
 /// A placed cell with its position written back, so the shared engine
@@ -737,19 +771,39 @@ mod smoke {
         assert!(gap > 13.2 - 1e-8, "gap {gap}");
     }
 
+    fn texts(items: &[FrameItem], dy: f64, out: &mut Vec<(String, f64)>) {
+        for item in items {
+            if let FrameItem::Text { pos, text, .. }
+            | FrameItem::TextShaped { pos, text, .. } = item
+            {
+                out.push((text.to_string(), dy + pos.y.0));
+            } else if let FrameItem::Group { pos, items, .. } = item {
+                texts(items, dy + pos.y.0, out);
+            }
+        }
+    }
+
+    fn text_ys(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> Vec<(String, f64)> {
+        let mut out = Vec::new();
+        texts(&l.regions.current.current_items, 0.0, &mut out);
+        out
+    }
+
     fn first_text_y(l: &Layouter<'_, FixedMetrics, NullImageSizer>) -> f64 {
-        l.regions
-            .current
-            .current_items
-            .iter()
-            .find_map(|item| match item {
-                crate::entities::layout_types::FrameItem::Text { pos, .. }
-                | crate::entities::layout_types::FrameItem::TextShaped { pos, .. } => {
-                    Some(pos.y.0)
-                }
-                _ => None,
-            })
-            .expect("text")
+        text_ys(l).first().expect("text").1
+    }
+
+    #[test]
+    fn source_grid_at_the_top_of_a_cell_makes_the_cell_as_tall_as_itself() {
+        let Content::Grid(grid) = source_grid() else { unreachable!() };
+        let mut outer = grid.as_ref().clone();
+        outer.cells = vec![source_grid(), Content::text("z")];
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        l.layout_content(&Content::Grid(std::sync::Arc::new(outer)));
+        let ys = text_ys(&l);
+        let y = |t: &str| ys.iter().find(|(s, _)| s == t).expect(t).1;
+        assert!((y("z") - y("y") - (y("y") - y("x"))).abs() < 1e-8, "{ys:?}");
     }
 
     #[test]

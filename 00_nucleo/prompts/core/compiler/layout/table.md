@@ -1,5 +1,5 @@
 # L0 — table
-Hash do Código: 83fa2d75
+Hash do Código: 3e0d31a6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -246,4 +246,4 @@ Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keye
 
 ## A source grid is a block (2026-12-12)
 
-The prepared table without caption enters and leaves the flow through `begin_source_block` and `end_source_block` of the grid engine, the same functions a source grid uses, and then leaves the baseline pending as before, also at the top of a cell. The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block".
+The prepared table without caption enters and leaves the flow through `begin_source_block` and `end_source_block` of the grid engine, the same functions a source grid uses, also at the top of a cell (section "A source grid at the top of a cell" there). The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block".
