@@ -6502,3 +6502,41 @@ fn bibliography_title_is_numbered_only_by_a_show_set_rule() {
     );
     assert_eq!(shown, "(A)\"1.\"(Bibliography)none");
 }
+
+#[test]
+fn fractional_box_repeat_keeps_its_line_through_hanging_paragraph_and_heading() {
+    let page = "#set page(width: 180pt, height: auto, margin: 10pt)\n";
+    let line = "Q #box(width: 1fr, repeat[.]) Z";
+    let measure = |body: &str| {
+        let doc = p1502_compile_paged(&format!("{page}{body}\n"));
+        let text = doc.plain_text();
+        let items = &doc.pages[0].items;
+        let q = p1408_text_x(items, "Q").expect("prefix Q must exist");
+        let dot = p1408_text_x(items, ".").expect("repeated dot must exist");
+        let z = p1408_text_x(items, "Z").expect("suffix Z must exist");
+        (text.matches('.').count(), q, dot, z)
+    };
+    let plain = measure(line);
+    let strong = measure(&format!("#strong[{line}]"));
+    for control in [plain, strong] {
+        assert!(
+            control.0 > 1 && control.1 < control.2 && control.3 > 150.0,
+            "{control:?}"
+        );
+    }
+    for (control, body) in [
+        (plain, format!("#par(hanging-indent: 1em)[{line}]")),
+        (plain, format!("= H <a>\n#link(<a>)[{line}]")),
+        (strong, format!("#strong(par(hanging-indent: 1em)[{line}])")),
+        (strong, format!("#strong(block(par(hanging-indent: 1em)[{line}]))")),
+        (strong, format!("= H <a>\n#strong(link(<a>)[{line}])")),
+    ] {
+        let actual = measure(&body);
+        assert_eq!(actual.0, control.0, "{body}: {actual:?} vs {control:?}");
+        for (a, c) in
+            [(actual.1, control.1), (actual.2, control.2), (actual.3, control.3)]
+        {
+            assert!((a - c).abs() < 0.01, "{body}: {actual:?} vs {control:?}");
+        }
+    }
+}

@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_allocation.md
-//! @prompt-hash d73ab37d
+//! @prompt-hash acb83ce0
 //! @layer L1
-//! @updated 2026-10-21
+//! @updated 2026-12-12
 //!
 //! Immutable scope assignments for certified inline fractional layout.
 
@@ -287,6 +287,12 @@ impl<M: FontMetrics> Certificate<'_, M> {
                 // Only positively classified lexical fields and channels are
                 // transparent; unknown custom scopes remain opaque.
                 if !styles_supported(&v.styles, &v.body) {
+                    // An opaque style cannot reach the exterior line through a
+                    // flow boundary; that body certifies its own scope.
+                    if independent(&v.body) {
+                        self.close();
+                        return Draft::Independent;
+                    }
                     self.valid = false;
                     return Draft::Blocked;
                 }
@@ -450,10 +456,19 @@ impl<M: FontMetrics> Certificate<'_, M> {
                 self.close();
                 Draft::Independent
             }
+            Content::Heading(_) => {
+                // A block-level heading closes the exterior line and leaves
+                // the next one a fresh scope; its own body stays opaque.
+                self.close();
+                Draft::Blocked
+            }
+            Content::Label(v) if labelled_heading(&v.body) => {
+                self.close();
+                Draft::Blocked
+            }
             Content::ShowRecipe(_)
             | Content::HtmlElem(_)
             | Content::HtmlFrame(_)
-            | Content::Heading(_)
             | Content::Title(_)
             | Content::Raw(_)
             | Content::ListItem(_)
@@ -567,7 +582,12 @@ fn unassigned_draft(content: &Content) -> Option<Draft> {
             if styles_supported(&v.styles, &v.body) {
                 return unassigned_draft(&v.body);
             }
-            Draft::Blocked
+            // An opaque style over a flow boundary routes as that boundary.
+            if independent(&v.body) {
+                Draft::Independent
+            } else {
+                Draft::Blocked
+            }
         }
         Content::Boxed(v) => {
             if v.width_fraction.is_some() {
@@ -773,12 +793,13 @@ fn safe_style(chain: &StyleChain, style: &TextStyle) -> bool {
         && !matches!(chain.custom("par.justify"), Some(Value::Bool(true)))
         && chain.custom("raw.defaults.active").is_none()
         && chain.custom("raw.block.active").is_none()
-        && chain.custom("par.hanging-indent").is_none()
         && chain.custom("par.first-line-indent").is_none()
 }
 
 fn wrap_style(chain: &StyleChain, style: &TextStyle) -> bool {
+    // Continuation budgets do not include a hanging indent.
     matches!(style.dir, None | Some(Dir::LTR))
+        && chain.custom("par.hanging-indent").is_none()
         && matches!(chain.custom("par.justify"), None | Some(Value::Bool(false)))
         && matches!(
             chain.custom("text.hyphenate"),
@@ -789,6 +810,22 @@ fn wrap_style(chain: &StyleChain, style: &TextStyle) -> bool {
             Some(Value::Str(strategy)) => strategy.as_str() == "simple",
             _ => false,
         }
+}
+
+/// A label attached to a heading keeps the heading's block-level boundary.
+fn labelled_heading(content: &Content) -> bool {
+    let mut current = content.source_body();
+    loop {
+        if let Content::Located(v) = current {
+            current = v.body.source_body();
+            continue;
+        }
+        if let Content::Label(v) = current {
+            current = v.body.source_body();
+            continue;
+        }
+        return matches!(current, Content::Heading(_));
+    }
 }
 
 fn finish(draft: Draft, widths: &[Option<f64>]) -> Option<Arc<Node>> {
@@ -1473,16 +1510,21 @@ mod tests {
         assert_eq!(assigned(child(&nested, 1)), Some(60.0));
     }
     #[test]
-    fn fraction_demand_opaque_style_cannot_restart_an_independent_scope() {
-        let opaque = Content::styled(
-            Content::Parbreak,
-            Styles::new().push_custom("fraction.unknown", Value::Bool(true)),
-        );
-        let (tree, calls) =
-            demand_scope(&[Content::text("P"), opaque, Content::text("Q")]);
+    fn fraction_demand_opaque_style_routes_only_a_flow_boundary_body_independently() {
+        let unknown = || Styles::new().push_custom("fraction.unknown", Value::Bool(true));
+        let (tree, calls) = demand_scope(&[
+            Content::text("P"),
+            Content::styled(Content::Parbreak, unknown()),
+            Content::styled(Content::text("R"), unknown()),
+            Content::text("Q"),
+        ]);
         assert!(
-            matches!(child(&tree, 1).as_deref(), Some(Node::Blocked)),
-            "opaque wrapper must not become None"
+            child(&tree, 1).is_none(),
+            "an opaque style over a flow boundary takes that boundary's route"
+        );
+        assert!(
+            matches!(child(&tree, 2).as_deref(), Some(Node::Blocked)),
+            "an opaque style over inline content stays Blocked"
         );
         assert_eq!(calls, 0);
         let refused = scope(
