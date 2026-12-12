@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash e8ad79d9
+//! @prompt-hash 16118a24
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -842,6 +842,24 @@ pub(super) fn is_equation_root(mut content: &Content) -> bool {
         }
     }
 }
+/// An element occurrence whose descendants are realized in the shown copies,
+/// not in the original: vanilla counts them once per emitted copy.
+fn shown_element(original: &Content) -> bool {
+    let mut root = original.source_body();
+    loop {
+        if let Content::Located(located) = root {
+            root = located.body.source_body();
+        } else if let Content::ShowRecipe(recipe) = root {
+            root = recipe.body.source_body();
+        } else if let Some((heading, _)) = root.constructor_heading() {
+            root = heading.source_body();
+        } else {
+            break;
+        }
+    }
+    super::extract_payload::extract_payload(root).is_some()
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RootVisit {
     Full,
@@ -1526,6 +1544,35 @@ fn walk_node(
                     RootVisit::ChildrenOnly,
                     math,
                 );
+            } else if root_visit != RootVisit::OriginalOnly
+                && intr.original_walk_depth == 0
+                && intr.shallow_originals.contains(&e.location)
+                && intr.element_at(e.location).is_some_and(|original| {
+                    std::mem::discriminant(original.source_body())
+                        == std::mem::discriminant(e.body.source_body())
+                })
+            {
+                // A shown copy of an occurrence realizes its children again.
+                let mut first = true;
+                let _ = e.body.source_body().map_content_pre(&mut |node| {
+                    if std::mem::replace(&mut first, false) {
+                        return Ok(None);
+                    }
+                    walk_at(
+                        node,
+                        locator,
+                        tags,
+                        intr,
+                        auto_label_counter,
+                        lang,
+                        chain,
+                        None,
+                        None,
+                        RootVisit::Full,
+                        math,
+                    );
+                    Ok(Some(node.clone()))
+                });
             } else if root_visit != RootVisit::OriginalOnly && intr.original_walk_depth == 0 {
                 // A shown copy of a known occurrence: a context producer made by
                 // realizing it is new; the rest came with the original.
@@ -1686,8 +1733,10 @@ fn walk_node(
             }
             intr.original_walk_depth += 1;
             let original_start = tags.len();
+            let shallow = shown_element(&e.original);
             if root_only_original(&e.original)
                 || crate::compiler::realize::figure::is_figure(&e.original)
+                || shallow
             {
                 walk_at(
                     &e.original,
@@ -1718,6 +1767,11 @@ fn walk_node(
                 );
             }
             intr.original_walk_depth -= 1;
+            if let (true, Some(Tag::Start(location, _))) =
+                (shallow, tags.get(original_start))
+            {
+                intr.shallow_originals.insert(*location);
+            }
             let shown_end = take_enclosing_end(tags, original_start);
             walk_at(
                 &e.visual,
@@ -2208,13 +2262,14 @@ fn walk_node(
     }
 
     if root_visit == RootVisit::OriginalOnly
-        && matches!(
-            content,
-            Content::Table(_)
-                | Content::Figure(_)
-                | Content::Block(_)
-                | Content::Equation(_)
-        )
+        && (emitted_loc.is_some()
+            || matches!(
+                content,
+                Content::Table(_)
+                    | Content::Figure(_)
+                    | Content::Block(_)
+                    | Content::Equation(_)
+            ))
     {
         if let Some(loc) = emitted_loc {
             tags.push(Tag::End(loc, hash_content(content)));

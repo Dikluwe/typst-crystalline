@@ -1,5 +1,5 @@
 # L0 — Introspection query contract and stores
-Hash do Código: 800bcb02
+Hash do Código: 0e2db04e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -560,3 +560,8 @@ See the measurement and evidence in `00_nucleo/prompts/core/compiler/introspect/
 Decided behavior: `TagIntrospectorData` gains the crate-internal field `paragraph_walk: ParagraphWalk`, listed by its Debug. `ParagraphWalk` is a crate-internal value type with `Clone`, `Debug` and `Default`: the current scope (whether it forms no paragraphs, `inline`; whether its list is wide, `wide`; the depth at which paragraph nodes are collected; the open paragraph with its Location, collection depth and the nodes it holds), the number of paragraph occurrences issued, and the nesting of hook-enabled walk calls, so the outermost call closes a paragraph left open. It is transient build scope, empty by Default; a completed walk leaves no paragraph open. Consumers: only the walk writes or reads it. No public field or trait changes.
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Shown elements registered without descendants (2026-12-12)
+
+See the measurement and cause in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Descendants of a shown element count once per copy”). The walk registers a shown element's original without its descendants and must later walk, once per copy, the children of the copies with that location; a repeated `Located` alias that no show rule produced must still be indexed once (`v16_walk_entry_located_alias_is_indexed_once`). Add crate-private `shallow_originals: HashSet<Location>`, empty by Default, holding the locations whose original the walk registered that way. Like `original_walk_depth` it is transient walk state, not query data, cache or public API; only the walk owner writes and reads it.
+

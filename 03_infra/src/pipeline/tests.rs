@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7b7a6432
+//! @prompt-hash 008bb107
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6360,6 +6360,41 @@ fn products_inside_a_shown_copy_of_an_occurrence_keep_their_text() {
              #context query(strong).len()",
             "yAxb1",
         ),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+#[test]
+fn descendants_of_a_shown_element_count_once_per_copy() {
+    let count = "\n#context [c#counter(\"c\").get().first()]";
+    for (program, expected) in [
+        ("#show heading: it => [#it #it]\n= A #counter(\"c\").step()", "AAc2"),
+        ("#show heading: it => [#it #it #it]\n= A #counter(\"c\").step()", "AAAc3"),
+        ("#show heading: it => [x]\n= A #counter(\"c\").step()", "xc0"),
+        ("#show heading: it => [#it.body #it.body]\n= A #counter(\"c\").step()", "AAc2"),
+        ("#show heading: it => [#it]\n= A #counter(\"c\").step()", "Ac1"),
+        ("#show strong: it => [#it #it]\n*A #counter(\"c\").step()*", "AAc2"),
+        ("#show heading: it => [#it #it]\n= A #context counter(\"c\").step()", "AAc2"),
+        (
+            "#show heading: it => [#it #it]\n#show strong: it => [x#counter(\"c\").step()#it]\n\
+             = A *b*",
+            "AxbAxbc2",
+        ),
+    ] {
+        let program = format!("{program}{count}");
+        assert_eq!(shown_reference_text(program.clone()), expected, "{program}");
+    }
+    for (program, expected) in [
+        ("#show heading: it => [#it #it]\n= A #metadata(\"m\")\n#context query(metadata).len()", "AA2"),
+        ("#show heading: it => [#it #it]\n= A *b*\n#context query(strong).len()", "AbAb2"),
+        (
+            "#show heading: it => [#it #it]\n= A #state(\"s\").update(x => x + 1)\n\
+             #context state(\"s\", 0).get()",
+            "AA2",
+        ),
+        ("#show heading: it => [#it #it]\n= A #footnote[f]", "A1A21f2f"),
+        ("#show heading: it => [#it #it]\n= A <a>\n#context query(<a>).len()", "AA1"),
     ] {
         assert_eq!(shown_reference_text(program.into()), expected, "{program}");
     }

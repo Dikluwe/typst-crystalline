@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/introspector.md
-//! @prompt-hash 97d392b5
+//! @prompt-hash 92faf982
 //! @layer L1
 //! @updated 2026-05-12
 //!
@@ -426,6 +426,7 @@ impl std::fmt::Debug for TagIntrospector {
 #[derive(Clone, Default)]
 pub struct TagIntrospectorData {
     pub(crate) original_walk_depth: usize,
+    pub(crate) shallow_originals: std::collections::HashSet<Location>,
     pub(crate) paragraph_walk: ParagraphWalk,
     pub(crate) figure_counter_snapshots: Vec<FigureCounterSnapshot>,
     pub labels: LabelRegistry,
@@ -598,6 +599,7 @@ impl std::fmt::Debug for TagIntrospectorData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TagIntrospector")
             .field("original_walk_depth", &self.original_walk_depth)
+            .field("shallow_originals", &self.shallow_originals)
             .field("paragraph_walk", &self.paragraph_walk)
             .field("figure_counter_snapshots", &self.figure_counter_snapshots)
             .field("labels", &self.labels)

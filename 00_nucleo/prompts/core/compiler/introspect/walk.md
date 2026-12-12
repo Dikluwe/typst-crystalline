@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: d7675cb2
+Hash do Código: cc4392e9
 
 
 
@@ -920,6 +920,18 @@ Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable
 
 **What must hold.** When the walk meets a copy of a known location outside an original walk and none of the existing branches applies, it searches the copy's body for context producers whose id has no location yet, a `ContextBlock` alone or under its `Located`, and walks each one as an ordinary node. It walks nothing else in the copy and does not register the copy again. A producer already located, as one written in the source, keeps its single registration. Figures, equations, blocks, tables, reference copies and the original walk keep their existing handling.
 
-Walking the whole products instead was measured and refused. The original walk already registers the inner element at its own location, so the product's original would count it again: with `#show heading: it => [y#it]` and `#show strong: it => [x#it]`, `query(strong).len()` would give `2` (vanilla and base `1`). Counts inside a copy shown twice stay as at base and differ from vanilla, an open residual of the same origin: with `#show heading: it => [#it #it]`, a counter stepped in the inner product gives `0` (vanilla `2`), `query(strong).len()` gives `1` (vanilla `2`), and a counter step written in the heading gives `1` (vanilla `2`).
+Walking the whole products instead was measured and refused. The original walk already registers the inner element at its own location, so the product's original would count it again: with `#show heading: it => [y#it]` and `#show strong: it => [x#it]`, `query(strong).len()` would give `2` (vanilla and base `1`). Counts inside a copy shown twice were an open residual of the same origin, closed by the next section.
+
+Classification (ADR-0127): vanilla-parity correction of the introspection walk; no public signature, diagnostic, default or pipeline phase changes.
+
+## Descendants of a shown element count once per copy (2026-12-12)
+
+**Measurement.** Base `b9533265d` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-12, with `#context counter("c").get().first()` after the element. `#show heading: it => [#it #it]` over `= A #counter("c").step()` gives `2` in vanilla and `1` in crystalline; `[#it #it #it]` gives `3`/`1`; `[x]`, which drops the body, gives `0`/`1`; `[#it.body #it.body]` gives `2`/`3`. The same holds for `strong`, `emph`, `list` and `figure` rules, a `metadata` or `strong` query (`2`/`1`), a `state` update (`2`/`1`), a footnote in the heading (vanilla `A1 A2`, crystalline `A1 A1`), a step inside a context in the heading (`2`/`0`) and a step in the inner product of a shown strong (`2`/`0`). Heading counters, labels and a single `#it` already match.
+
+**Cause.** A `Realized` pair walks its original in full and its visual after it. The original's descendants are registered once there, whether or not the rule keeps the body; a copy `it` of the element in the visual has the original's location, which the walk does not enter again, so a second copy adds nothing and `it.body` copies add to the original's count.
+
+Vanilla realizes the shown element's body only inside the products the rule returns: each copy of `it` realizes the body again and a dropped body is never realized.
+
+**What must hold.** When the original of a `Realized` pair is a locatable element (through `Located`, a show-recipe carrier, or the heading constructor), the walk registers only the element itself there, not its descendants. It records that location in `shallow_originals` (`00_nucleo/prompts/core/entities/introspector.md`). Each copy with a recorded location and the same element kind walks the copy's children as new content, once per copy; the copy itself is not registered again. Tables, figures, blocks, equations and reference copies keep their own handling, and a copy whose kind differs from the original keeps the producer-only search of the previous section.
 
 Classification (ADR-0127): vanilla-parity correction of the introspection walk; no public signature, diagnostic, default or pipeline phase changes.

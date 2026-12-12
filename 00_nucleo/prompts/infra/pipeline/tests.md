@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 94afd5b0
+Hash do Código: 8574e252
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1295,3 +1295,7 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/mo
 ## Products inside a shown copy of an occurrence (2026-12-12)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Products inside a shown copy of an occurrence”). The tests compile an outer rule that returns its element, or only sets a style, over an inner element shown by a rule with `context`, and a nested list under a list rule with `context`, and compare the text with vanilla's. They also require `query(strong)` to count a shown strong once inside a shown heading, as in vanilla.
+
+## Descendants of a shown element count once per copy (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Descendants of a shown element count once per copy”). The tests compare with vanilla a counter stepped in a heading shown twice, three times, dropped and shown through `it.body`; a strong shown twice; a `metadata` query; a `state` update; a footnote; a step in a context and in the inner product of a shown strong.
