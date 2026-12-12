@@ -1,5 +1,5 @@
 # L0 — compiler/eval/show_rule_termination
-Hash do Código: 9d9ea99c
+Hash do Código: 66fd7216
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/table/cell-occurrence.toml sha256:bba33b336e651ccd6d41f88b0e16449932d0a986de1ee2cc3c1fdf5c8fb8c6dc
@@ -130,3 +130,15 @@ empty-file eval warning merely to claim parity.
 ## Diagnostic catalog migration (ADR-0133)
 
 The cycle and depth errors are `ShowRuleCycle`, `ShowRuleLoopRepeated`, `MaxShowRuleDepth` and `ShowRuleRecursionCyclic` or `ShowRuleRecursionNonConvergent`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Fixed point under language equality (2026-12-11)
+
+**Measured.** Base `25fb9507b` (debug binary SHA-256 `924d7cf7296e14636a221787a672f2be6bf0a2621c679b40c326dea0b0ac7868`) against the pinned vanilla (`lab/parity/vanilla.json`). `#show box: it => it` with `#box[a #metadata(1)<m>]` renders `a` in vanilla and fails in Tekt with `maximum show rule depth exceeded`; so do `block`, `pad`, `align`, `grid`, `stack`, `place`, `hide`, `move`, `smallcaps` and `rect`, an unlabelled `#box[#metadata(1)]` and a body with `state("x").update(1)`. Without such an element the same rule compiles.
+
+**Cause.** The fixed point compared canonical forms with the Rust equality (`01_core/src/compiler/eval/show_rule_termination.rs:77`), in which `Metadata`, `State` and `StateUpdate` are never equal (`01_core/src/entities/content/equality.rs:224-227`). Returning `it` therefore never reached a fixed point and the loop ran to the depth limit.
+
+**What must hold.** A step also reaches the morphological fixed point when its product equals the previous form under the language equality (`compiler/eval/operators/equality`), the `==` the loop has stood for since P345. Cycle detection, the depth limit, its errors and the prepared-Cell exception are unchanged. A rule whose product is a new element of the same form, such as `#show box: it => box(metadata(2))`, now converges as `#show box: it => box[x]` already did; vanilla ends both at the depth limit, the divergence this loop already records (P347d).
+
+Test: `fixed_point_when_language_equal` in this module (RED before, GREEN after).
+
+Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.

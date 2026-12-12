@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/show_rule_termination.md
-//! @prompt-hash fdc31f40
+//! @prompt-hash b736c6f5
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -74,7 +74,11 @@ where
         let new_canon = work.morph_canon();
 
         // Desfecho 1b — ponto-fixo morfológico (output re-escreve para a mesma forma).
-        if new_canon == canon {
+        if new_canon == canon
+            || crate::compiler::eval::operators::equality::content_language_eq(
+                &new_canon, &canon,
+            )
+        {
             return Ok((work, any_applied));
         }
 
@@ -162,6 +166,24 @@ mod tests {
         let content = Content::text("x");
         let result = run_show_rule_loop(content.clone(), |_c| Ok(None), 64, false);
         assert_eq!(result.unwrap().0.plain_text(), "x");
+    }
+
+    #[test]
+    fn fixed_point_when_language_equal() {
+        use crate::entities::elements::metadata::MetadataElem;
+        use crate::entities::value::Value;
+        let content = Content::sequence(vec![
+            Content::text("a"),
+            Content::Metadata(std::sync::Arc::new(MetadataElem {
+                value: Box::new(Value::Int(1)),
+            })),
+        ]);
+        let returned = content.clone();
+        let result =
+            run_show_rule_loop(content, |_| Ok(Some((returned.clone(), 1))), 64, false);
+        let (product, applied) = result.expect("returning the element is a fixed point");
+        assert!(applied);
+        assert_eq!(product.plain_text(), "a");
     }
 
     #[test]

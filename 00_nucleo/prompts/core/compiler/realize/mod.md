@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: c9ce0447
+Hash do Código: 668a0193
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -589,3 +589,15 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** Finishing occurrences (`finish_occurrences` and `finish_occurrence_root`, `01_core/src/compiler/realize/mod.rs:89` and `:135`) also locates a `Label` for which `introspect::locatable::label_owns_location` holds, after its children are finished, so a labelled element whose target has no occurrence of its own keeps one Location through realization, as vanilla's `prepare` does. Recipe application, show-rule matching and the treatment of every other node are unchanged.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Show rule guards across context evaluation (2026-12-11)
+
+**Measured.** Base `25fb9507b`, debug binary SHA-256 `924d7cf7296e14636a221787a672f2be6bf0a2621c679b40c326dea0b0ac7868`, against the pinned vanilla (`lab/parity/vanilla.json`, binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). `#show quote: it => context it` with `#quote[a]` renders `“a”` in vanilla; Tekt overflows the stack and aborts. The same holds for `heading`, `strong`, `table`, `figure`, `context [#it #it]`, `context context it` and a later `query(heading)`. A fresh element, `#show quote: it => context quote[b]`, ends in vanilla with `maximum show rule depth exceeded`; Tekt overflows.
+
+**Cause.** Vanilla marks the shown element itself with the rule's guard (`lab/typst-original/crates/typst-realize/src/lib.rs:384`, `:491`), so `it` returned later from a context is not shown again by that rule. In Tekt the occurrence is protected by its Location while its product is realized (`01_core/src/compiler/realize/recipes.rs:698-705`), and a located occurrence ignores the active guards unless its Location is protected (`recipes.rs:593-615`). `prepare_context_recipe` (`01_core/src/compiler/realize/mod.rs:620`) captured the rules and guards for the later evaluation but not the protected Locations nor the show depth, and `realize_math_insertions` (`mod.rs:530`) starts that evaluation with a fresh context. The returned `it` therefore counted as a fresh occurrence, the rule produced a new context, and each evaluation nested inside the previous one with depth zero.
+
+**What must hold.** When a context is prepared inside a show rule product, its snapshot also records the protected Locations and the show depth in force. Realizing the context's result restores them for the duration of that realization: the returned `it` keeps its protection and a fresh element nested through contexts reaches the existing depth limit and its error. Rules, guards, the order of recipes and contexts without a show rule are unchanged. There is no phase change.
+
+Test: `context_result_keeps_show_rule_protection` in `03_infra/src/pipeline/tests.rs` (RED before, GREEN after).
+
+Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.

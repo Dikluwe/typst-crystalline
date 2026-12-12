@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/operators/equality.md
-//! @prompt-hash 126f7b61
+//! @prompt-hash 621ed663
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -162,7 +162,7 @@ pub(crate) fn values_eq(a: &Value, b: &Value) -> bool {
 
 /// Comparison-only projection: Styled identity is its child, not its map.
 /// Keep the public morphology projection and Rust equality untouched.
-fn content_language_eq(a: &Content, b: &Content) -> bool {
+pub(crate) fn content_language_eq(a: &Content, b: &Content) -> bool {
     fn project(content: &Content) -> Content {
         content
             .morph_canon()
@@ -222,7 +222,36 @@ fn content_language_eq(a: &Content, b: &Content) -> bool {
     if let (Some(x), Some(y)) = (metadata(&a), metadata(&b)) {
         return values_eq(x, y);
     }
-    a == b
+    fn split(content: &Content) -> (Content, Vec<Content>) {
+        let mut fields = Vec::new();
+        let rest = content
+            .map_content(&mut |node| {
+                if matches!(
+                    node,
+                    Content::Metadata(_) | Content::State(_) | Content::StateUpdate(_)
+                ) {
+                    fields.push(node.clone());
+                    return Ok(Some(Content::Empty));
+                }
+                Ok(None)
+            })
+            .expect("content equality: field split is total");
+        (rest, fields)
+    }
+    fn same_fields(a: &Content, b: &Content) -> bool {
+        if let (Content::Metadata(x), Content::Metadata(y)) = (a, b) {
+            return values_eq(&x.value, &y.value);
+        }
+        if let (Content::State(x), Content::State(y)) = (a, b) {
+            return x.key == y.key && values_eq(&x.init, &y.init);
+        }
+        if let (Content::StateUpdate(x), Content::StateUpdate(y)) = (a, b) {
+            return x.key == y.key;
+        }
+        false
+    }
+    let ((a, x), (b, y)) = (split(&a), split(&b));
+    a == b && x.len() == y.len() && x.iter().zip(&y).all(|(x, y)| same_fields(x, y))
 }
 
 /// Normalize only comparison roots, including a Located body's suppressed root.
@@ -1226,6 +1255,18 @@ mod script_evaluation_parity_tests {
         holds("[Hello<hi>] == [Hello]");
         holds("heading(supplement: [A])[B] == heading(supplement: [A])[B]");
         holds("heading(supplement: [A])[B] != heading(supplement: [C])[B]");
+    }
+
+    #[test]
+    fn nested_metadata_and_state_compare_by_their_fields() {
+        holds("box[#metadata(1)] == box[#metadata(1)]");
+        holds("[a #metadata(1)] == [a #metadata(1.0)]");
+        holds("box[#metadata(1)] != box[#metadata(2)]");
+        holds("box[#metadata(1)] != box[]");
+        holds(r#"box[#state("x", 1)] == box[#state("x", 1)]"#);
+        holds(r#"box[#state("x", 1)] != box[#state("x", 2)]"#);
+        holds(r#"box[#state("x").update(1)] == box[#state("x").update(2)]"#);
+        holds(r#"box[#state("x").update(1)] != box[#state("y").update(1)]"#);
     }
 }
 
