@@ -1,5 +1,5 @@
 # L0 — outline
-Hash do Código: 7e335956
+Hash do Código: 4c37d0d5
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -48,3 +48,11 @@ through the layout hub's observation accessor. At b9914ad09 outline.rs:119–129
 this reads the map even when a label is absent. The realized body continues
 through its own existing route. Figure and table list maps keep their
 existing convergence comparisons. This is an internal convergence observation.
+
+## Realized figure outlines (2026-12-12)
+
+Measurement (HEAD `e330e9760770554aa7959ac10ee82b26eafb4a02`, clean tree, debug binary SHA-256 `a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`; cases and output in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`, 2026-12-12T20:59Z); cause in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”).
+
+What must hold: an outline of any target with a realized body dispatches that body exactly as the Headings branch does; the LoF/LoT string paths remain only as the fallback for an outline without a realized body. The destination-link helper takes the link target (a label destination or a Location) from its caller instead of only a label.
+
+Approved on 2026-12-12 (“Approve phase change”): figure outlines move from layout to the post-introspection eval realization (ADR-0127 pipeline phase change), as a vanilla-parity correction.

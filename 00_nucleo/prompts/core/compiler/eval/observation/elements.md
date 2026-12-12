@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: 3aa85475
+Hash do Código: fb139650
 
 
 **Layer:** L1
@@ -606,3 +606,9 @@ What must hold: `BlockElem` observation is `Different` when `fractions` differ; 
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Image figure outline target (2026-12-12)
+
+`OutlineTarget` gains `Images` (`00_nucleo/prompts/core/entities/elements/outline.md`, section “Image figure target”). What must hold: two targets observe the same only when they are the same variant, `Images` included.
+
+Approved on 2026-12-12 (“Approve phase change”) with the figure-outline parity correction.

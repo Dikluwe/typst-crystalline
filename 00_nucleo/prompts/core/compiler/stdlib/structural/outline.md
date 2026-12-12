@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/outline — outline constructors and Entry surface
-Hash do Código: 80bae5ec
+Hash do Código: eab6b740
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/outline.rs`
@@ -151,3 +151,9 @@ Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree,
 What must hold: a symbol given to `indent` casts to the accent function of `00_nucleo/prompts/core/compiler/stdlib/structural/math/accent.md` or the left/right function of `00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, and is then a function indent; a symbol with neither fails with the `SymbolNotCallable` key. The given indent is readable as the `indent` field (`00_nucleo/prompts/core/compiler/eval/bindings/field_access/content_methods.md`, same section).
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Image figure target (2026-12-12)
+
+Measurement (HEAD `e330e9760770554aa7959ac10ee82b26eafb4a02`, clean tree, debug binary SHA-256 `a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`; cases and output in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`, 2026-12-12T20:59Z): `figure.where(kind: image)` was cast to the all-figures target. What must hold: it casts to `OutlineTarget::Images` (`00_nucleo/prompts/core/entities/elements/outline.md`); `figure` and the `"figures"` string stay the all-figures target.
+
+Approved on 2026-12-12 (“Approve phase change”): figure outlines move from layout to the post-introspection eval realization (ADR-0127 pipeline phase change), as a vanilla-parity correction.

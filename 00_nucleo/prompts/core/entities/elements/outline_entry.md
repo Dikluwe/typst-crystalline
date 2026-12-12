@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/outline_entry` — `OutlineEntryElem`
-Hash do Código: b0bfd5c9
+Hash do Código: bf0af16d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -107,3 +107,11 @@ Measurement and the full owner list are recorded in `00_nucleo/prompts/core/comp
 Provenance: base commit `1932bf904033b238808912cdd03d05317cb19aef` (clean tree), base release binary SHA-256 `ae579e09fc067a0774443e96bcfe07e51bef6f46c37bc7ca34165cf57cd7104e`; after: uncommitted working tree of this package; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of internal link destinations without a pipeline phase change.
+
+## Figure entries (2026-12-12)
+
+Measurement (HEAD `e330e9760770554aa7959ac10ee82b26eafb4a02`, clean tree, debug binary SHA-256 `a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`; cases and output in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`, 2026-12-12T20:59Z); cause and contract in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”). Vanilla `figure.rs:492-498`: a figure's outline body is its caption body, or empty without caption.
+
+What must hold: `body()` also accepts a Figure (through the same Source/Located traversal), returning its caption body or empty content when it has no caption; other non-heading elements keep the `cannot outline` error.
+
+Approved on 2026-12-12 (“Approve phase change”): figure outlines move from layout to the post-introspection eval realization (ADR-0127 pipeline phase change), as a vanilla-parity correction.

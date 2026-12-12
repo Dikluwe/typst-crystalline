@@ -1,0 +1,5 @@
+#outline(target: figure, indent: auto)
+#set figure(numbering: n => [(#n)])
+#figure([F], caption: [C])
+#pagebreak()
+#figure([G], caption: [D])

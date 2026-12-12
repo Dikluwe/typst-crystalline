@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7e5bdc09
+//! @prompt-hash 895b5ee1
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6421,4 +6421,106 @@ fn copies_of_a_shown_outline_entry_keep_the_default_entry() {
             .collect();
         assert_eq!(text, expected, "{program}");
     }
+}
+
+fn figure_outline_text(program: &str) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.to_string());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{program}: {errors:?}"))
+        .plain_text()
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '\u{2060}')
+        .collect()
+}
+
+#[test]
+fn figure_outlines_realize_entries_as_vanilla_does() {
+    let none = "#set outline.entry(fill: none)\n";
+    let fig = "#figure([F], caption: [C])";
+    for (program, expected) in [
+        (format!("{none}#outline(target: figure)\n{fig}"), "ContentsFigure1C1FFigure1:C"),
+        (
+            format!("{none}#show outline.entry: it => [x #it]\n#outline(target: figure)\n{fig}"),
+            "ContentsxFigure1C1FFigure1:C",
+        ),
+        // A context product runs where the physical channel is selected (here
+        // by page numbering); see the limits in the owning L0.
+        (
+            format!(
+                "#set page(numbering: \"1\")\n{none}\
+                 #show outline.entry: it => context [x #it]\n\
+                 #outline(target: figure)\n{fig}"
+            ),
+            "ContentsxFigure1C1FFigure1:C",
+        ),
+        (
+            format!(
+                "#show outline.entry: it => [(#it.body())]\n#outline(target: figure)\n\
+                 {fig}\n#figure([G])"
+            ),
+            "Contents(C)()FFigure1:CG",
+        ),
+        (
+            format!("#set text(lang: \"pt\")\n{none}#outline(target: figure)\n{fig}"),
+            "SumárioFigura1C1FFigura1:C",
+        ),
+        (
+            format!(
+                "#set heading(numbering: \"1.\")\n{none}#outline(target: figure)\n= H\n\
+                 {fig}\n#figure(table[a], caption: [T])\n\
+                 #figure([I], caption: [I])"
+            ),
+            "ContentsFigure1C1Table1T1Figure2I11.HFFigure1:CaTable1:TIFigure2:I",
+        ),
+        (
+            format!(
+                "{none}#outline(target: figure.where(kind: table))\n\
+                 #figure(table[a], caption: [T])\n{fig}"
+            ),
+            "ContentsTable1T1aTable1:TFFigure1:C",
+        ),
+        (
+            format!(
+                "{none}#outline(target: figure.where(kind: image))\n\
+                 #figure([I], caption: [I])\n#figure(table[a], caption: [T])\n{fig}"
+            ),
+            "ContentsFigure1I1Figure2C1IFigure1:IaTable1:TFFigure2:C",
+        ),
+        (
+            format!(
+                "#show outline.entry: it => \
+                 [#it.prefix()/#it.body()/#it.page()/#it.level/#it.element.kind;]\n\
+                 #outline(target: figure)\n{fig}\n#figure(table[a], caption: [T])"
+            ),
+            "ContentsFigure1/C/1/1/imageTable1/T/1/1/tableFFigure1:CaTable1:T",
+        ),
+    ] {
+        assert_eq!(figure_outline_text(&program), expected, "{program}");
+    }
+    // The caption of a figure without supplement is a separate debt.
+    let text = figure_outline_text(&format!(
+        "{none}#outline(target: figure)\n#figure([F], caption: [C], outlined: false)\n\
+         #figure([G], caption: [D], numbering: none)\n#figure([H], numbering: none)\n\
+         #figure([K], caption: [E], numbering: \"a\", supplement: [Fig.])\n\
+         #figure([L], caption: [E2], supplement: none)"
+    ));
+    assert!(text.starts_with("ContentsD1Fig.bE13E21FFigure1:C"), "{text}");
+    // Function numbering of the caption itself is a separate debt.
+    let text = figure_outline_text(&format!(
+        "{none}#set figure(numbering: n => [(#n)])\n#outline(target: figure)\n{fig}\n\
+         #pagebreak()\n#figure([G], caption: [D])"
+    ));
+    assert!(text.starts_with("ContentsFigure(1)C1Figure(2)D2"), "{text}");
+    // The default fill spans the line, as for heading entries. Its order
+    // relative to the page number is a separate debt of multi-word prefixes.
+    let text =
+        figure_outline_text(&format!("#outline(target: figure, title: [Figs])\n{fig}"));
+    assert!(text.starts_with("FigsFigure1C"), "{text}");
+    assert!(text.matches('.').count() > 20, "{text}");
 }

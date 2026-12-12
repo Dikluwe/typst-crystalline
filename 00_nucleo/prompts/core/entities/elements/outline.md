@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/outline` — `OutlineElem`
-Hash do Código: d538b20d
+Hash do Código: 09e10c96
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/elements/outline.rs`
@@ -67,3 +67,11 @@ The original specification and its construction chronology are preserved in
 `given` records title and depth presence; `with_declarations` applies declared ones the call left out.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Image figure target (2026-12-12)
+
+Measurement (HEAD `e330e9760770554aa7959ac10ee82b26eafb4a02`, clean tree, debug binary SHA-256 `a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`; cases and output in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`, 2026-12-12T20:59Z): `outline(target: figure.where(kind: image))` listed table and text figures too (vanilla lists only image figures).
+
+What must hold: `OutlineTarget` gains `Images`, the figures of kind `image`; `Figures` stays every figure kind and `Tables` the figures of kind `table`.
+
+Approved on 2026-12-12 (“Approve phase change”): figure outlines move from layout to the post-introspection eval realization (ADR-0127 pipeline phase change), as a vanilla-parity correction.

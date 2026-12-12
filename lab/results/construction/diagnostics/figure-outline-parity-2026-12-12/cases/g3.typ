@@ -1,0 +1,6 @@
+#outline(target: figure)
+#figure([F], caption: [C], outlined: false)
+#figure([G], caption: [D], numbering: none)
+#figure([H], numbering: none)
+#figure([K], caption: [E], numbering: "a", supplement: [Fig.])
+#figure([L], caption: [*E2*], supplement: none)

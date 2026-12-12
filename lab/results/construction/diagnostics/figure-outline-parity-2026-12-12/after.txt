@@ -1,0 +1,72 @@
+base HEAD 23ed9d26daea6aa041e4a3b8f83c1c161bcf0bfa + uncommitted:
+ 18 files changed, 517 insertions(+), 121 deletions(-)
+00_nucleo/prompts/core/compiler/eval/context_reads.md
+00_nucleo/prompts/core/compiler/eval/observation/elements.md
+00_nucleo/prompts/core/compiler/eval/rules/outline.md
+00_nucleo/prompts/core/compiler/layout/outline.md
+00_nucleo/prompts/core/compiler/layout/style_scope.md
+00_nucleo/prompts/core/compiler/stdlib/structural/outline.md
+00_nucleo/prompts/core/entities/elements/outline.md
+00_nucleo/prompts/core/entities/elements/outline_entry.md
+00_nucleo/prompts/infra/pipeline/tests.md
+01_core/src/compiler/eval/context_reads.rs
+01_core/src/compiler/eval/observation/elements.rs
+01_core/src/compiler/eval/rules/outline.rs
+01_core/src/compiler/layout/outline.rs
+01_core/src/compiler/layout/style_scope.rs
+01_core/src/compiler/stdlib/structural/outline.rs
+01_core/src/entities/elements/outline.rs
+01_core/src/entities/elements/outline_entry.rs
+03_infra/src/pipeline/tests.rs
+UTC 2026-12-12T22:18:46Z; crystalline debug sha256 d126471e17d1c8f6855157927208d00177e245fbb937323fa1c66cf84f2c318b; vanilla sha256 e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b
+DIF f1.typ
+   V: Contents Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: Contents Figure 1 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . F Figure 1: C 
+DIF f2.typ
+   V: Contents x Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: Contents x Figure 1 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . F Figure 1: C 
+DIF f3.typ
+   V: Contents Table 1 T . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 a Table 1: T F Figure 1: C 
+   C: Contents Table 1 T . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . a Table 1: T F Figure 1: C 
+DIF f4.typ
+   V: Figs Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H F Figure 1: C G Figure 2: D 
+   C: Figs Figure 1 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . Figure 2 D . . . ⁠1 .................................................................................................. H F Figure 1: C G Figure 2: D 
+DIF f5.typ
+   V: Contents Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Table 1 T . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 I . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 1. H F Figure 1: C a Table 1: T Figure 2: I 
+   C: Contents Figure 1 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . Table 1 T . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . Figure 2 I. . ⁠1 ................................................................................................... 1. H F Figure 1: C a Table 1: T Figure 2: I 
+DIF f6.typ
+   V: Contents x Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: Contents F Figure 1: C 
+DIF f7.typ
+   V: Sumário Figura 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figura 1: C 
+   C: Sumário Figura 1 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . F Figura 1: C 
+OK  f9.typ: Contents C F Figure 1: C G 
+OK  f10.typ: Contents Figure 1 C ⁠1 F Figure 1: C 
+DIF g1.typ
+   V: Contents Figure 1 I . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 1: I a Table 1: T F Figure 2: C 
+   C: Contents Figure 1 I. . ⁠1 ................................................................................................... Figure 2 C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . Figure 1: I a Table 1: T F Figure 2: C 
+DIF g3.typ
+   V: Contents D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Fig. b E . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 3 E2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C G D H K Fig. b: E L E2 
+   C: Contents D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Fig. b E . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 E2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C G D H K Fig. b: E L 3: E2 
+DIF g4.typ
+   V: Contents Figure (1) C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure (2) D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠2 F Figure (1): C G Figure (2): D 
+   C: Contents Figure (1) C . . . ⁠1. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . Figure (2) D . . . ⁠2 ................................................................................................ F C G D 
+OK  g5.typ: Contents Figure 1 / C / 1 / 1 / imageTable 1 / T / 1 / 1 / table F Figure 1: C a Table 1: T 
+DIF s4.typ
+   V: Contents Table 1 T ⁠1 Figure 1 C ⁠1 a Table 1: T F Figure 1: C 
+   C: Contents Table 1 T ⁠1 Figure 1 C 1⁠ a Table 1: T F Figure 1: C 
+DIF s5.typ
+   V: Contents H . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H a Table 1: T 
+   C: error: contextual stability could not be verified   ┌─ s5.typ:1:0 
+DIF s11.typ
+   V: H a Table 1: T 1 
+   C: error: contextual stability could not be verified   ┌─ s11.typ:1:0 
+OK  s14.typ: Contents x Figure 1 C ⁠1 F Figure 1: C 1 
+DIF d4.typ
+   V: Contents x F Figure 1: C 
+   C: Contents F Figure 1: C 
+DIF q3.typ
+   V: Contents Figure 1 H . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H 
+   C: Contents Figure 1 H . . . ⁠1 .................................................................................................. H 
+OK  p1.typ: Contents 1. H . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 1. H 
+OK  h1.typ: Contents x H ⁠1 H 

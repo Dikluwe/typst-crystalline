@@ -1,5 +1,5 @@
 # L0 — style scope
-Hash do Código: afb8f879
+Hash do Código: 684ad98a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -86,3 +86,9 @@ Vanilla `typst-library/src/text/smallcaps.rs:44-55` declares `SmallcapsElem { al
 `layout_smallcaps` scopes an explicit `all` as `smallcaps.all` in the chain for its body only (restoring the previous chain afterwards); without the field, the nearest set rule applies.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Outline destination by Location (2026-12-12)
+
+Measurement (HEAD `e330e9760770554aa7959ac10ee82b26eafb4a02`, clean tree, debug binary SHA-256 `a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee`; pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`; cases and output in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`, 2026-12-12T20:59Z); contract in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”). What must hold: the private `outline.link.destination` style accepts a Location as well as a label string; a Location links to that element's position (`LinkTarget::Location`), a string to the named destination as before.
+
+Approved on 2026-12-12 (“Approve phase change”): figure outlines move from layout to the post-introspection eval realization (ADR-0127 pipeline phase change), as a vanilla-parity correction.

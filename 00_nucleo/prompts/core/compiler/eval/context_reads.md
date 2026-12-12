@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: 9212719c
+Hash do Código: 8c4a1297
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -202,3 +202,11 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of co
 Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.
+
+## Figure outline inputs (2026-12-12)
+
+Measurement (uncommitted tree on `23ed9d26d` with the figure-outline package, debug build, 2026-12-12; cases in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`): in the running channel the first figure-outline execution saw no figure entries; with only heading inputs observed, nothing redid it, so a `context` product in its entries never ran unless an outlined heading existed (vanilla prints it).
+
+What must hold: `ContextReadRequest::OutlineInputs` also carries the outline target. For Headings `outline_inputs` is unchanged. For a figure target it returns the figure snapshots in document order (Location, kind name, caption body, resolved supplement, `numbering` and `outlined` fields, the values of the snapshot's `counter` at the Location), not the whole figure element, whose table body is not observation-comparable (observing it made `outline(target: figure)` with a table figure fail with “contextual stability could not be verified”) and the same prefix widths. It observes the inputs of `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”) without filtering them.
+
+Approved on 2026-12-12 (“Approve phase change”) with the figure-outline parity correction.

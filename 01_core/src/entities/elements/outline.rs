@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/outline.md
-//! @prompt-hash bc13b279
+//! @prompt-hash 59c33538
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -29,7 +29,11 @@ use crate::entities::style::Styles;
 pub enum OutlineTarget {
     #[default]
     Headings,
+    /// Figures of every kind.
     Figures,
+    /// Figures of kind `image` (`figure.where(kind: image)`).
+    Images,
+    /// Figures of kind `table`.
     Tables,
 }
 

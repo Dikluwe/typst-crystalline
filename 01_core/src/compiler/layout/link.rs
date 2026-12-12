@@ -723,7 +723,9 @@ mod fragment_regressions {
             super::super::outline::layout_destination_link(
                 l,
                 &lines(),
-                Label("target".into()),
+                crate::entities::layout_types::LinkTarget::Destination(Label(
+                    "target".into(),
+                )),
             );
             l.layout_content(&Content::text("Q"));
         });

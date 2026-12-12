@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: cfc9dc1f
+Hash do Código: d40d79d4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1303,3 +1303,6 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/introspect
 ## Copies of a shown entry in a product (2026-12-12)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Copies of a shown entry in a product”). The tests compile `#outline()` under `outline.entry` rules that return a copy of `it` inside a larger product, with and without `context`, twice, with the level, the page and a numbered heading, and compare the text, without fill dots and word joiners, with vanilla's.
+## Figure outlines (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”). The tests compare with vanilla the text of `outline(target: figure)` (localized `Contents` title, `Figure 1` prefix, full-width fill), an `outline.entry` show rule with and without `context`, `it.body()`, `outline.entry(fill: none)`, `lang: "pt"`, per-kind numbering across image, table and text figures, `figure.where(kind: table)` and `figure.where(kind: image)`, `outlined: false`, `numbering: none` and an empty supplement.

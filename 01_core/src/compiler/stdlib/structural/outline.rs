@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/outline.md
-//! @prompt-hash 4bc17e35
+//! @prompt-hash d46d7791
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -718,7 +718,7 @@ fn outline_target(value: &Value) -> Option<OutlineTarget> {
     if kind_of(&value) == Some(ElementKind::Table) {
         Some(OutlineTarget::Tables)
     } else if matches!(&value, Value::Func(func) if func.name() == Some("image")) {
-        Some(OutlineTarget::Figures)
+        Some(OutlineTarget::Images)
     } else {
         None
     }

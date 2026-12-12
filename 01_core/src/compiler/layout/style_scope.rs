@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/style_scope.md
-//! @prompt-hash 3ad3f104
+//! @prompt-hash 6067fb18
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -135,15 +135,21 @@ pub(super) fn layout_styled<M: FontMetrics, S: ImageSizer>(
     });
     let outline_destination =
         styles.delta().custom.iter().rev().find_map(|(key, value)| {
-            match (key.as_str(), value) {
-                ("outline.link.destination", Value::Str(label)) => {
-                    Some(crate::entities::label::Label(label.to_string()))
-                }
-                _ => None,
+            if key.as_str() != "outline.link.destination" {
+                return None;
             }
+            if let Value::Location(location) = value {
+                return Some(crate::entities::layout_types::LinkTarget::Location(
+                    *location,
+                ));
+            }
+            let Value::Str(label) = value else { return None };
+            Some(crate::entities::layout_types::LinkTarget::Destination(
+                crate::entities::label::Label(label.to_string()),
+            ))
         });
-    if let Some(label) = outline_destination {
-        outline::layout_destination_link(layouter, body, label);
+    if let Some(target) = outline_destination {
+        outline::layout_destination_link(layouter, body, target);
     } else if pdf_label {
         let cursor = layouter.planned_child_cursor(
             crate::compiler::introspect::page_running::PlanEdge::StyledBody,
