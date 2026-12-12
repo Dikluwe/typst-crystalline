@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 7b8a46fc
+//! @prompt-hash 30c24358
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -262,6 +262,34 @@ fn single_evaluation_context_query_sees_original_and_generated() {
         compile_to_paged_document_full_error(&world, &world.source, false, &mut timings);
     let text = result.expect("contextual query must render").plain_text();
     assert!(text.contains("Original | Generated"), "{text:?}");
+}
+
+#[test]
+fn shown_elements_introspect_only_their_product() {
+    for page in ["", "#set page(numbering: \"1\")\n"] {
+        for source in [
+            "#show par: it => it\ntext #box[= A]\n\n#context assert.eq(query(heading).len(), 1)",
+            "#show quote: it => it\n#set heading(numbering: \"1.\")\n= A <a>\n@a #quote[*x*]\n\n#context assert.eq(query(strong).len(), 1)",
+            "#show quote: none\n#quote[*x*]\n\n#context assert.eq(query(strong).len(), 0)",
+            "#let c = counter(\"c\")\n#show quote: it => it + it\n#quote[#c.step()]\n\n#context assert.eq(c.final(), (2,))",
+            "#show figure: it => it.body\n#figure([*x*], caption: [*c*])\n\n#context assert.eq(query(strong).len(), 1)",
+            "#set math.equation(numbering: \"(1)\")\n#show box: it => [p #it]\n#box[$ x $ <e>] @e",
+            "#show heading: it => strong(it)\n#set heading(numbering: \"1.\")\n= B <b>\n@b\n\n#context assert.eq(query(<b>).len(), 1)",
+            "#show footnote: none\na#footnote[*x*]\n\n#context assert.eq(query(strong).len(), 1)",
+            "#show footnote: it => [p#it]\n= A <a>\n#set heading(numbering: \"1.\")\n= B <b>\n@b a#footnote[*x*]\n\n#context assert.eq(query(strong).len(), 1)",
+        ] {
+            let world = mock_world(&format!("{page}{source}"));
+            let (result, _) = compile_to_paged_document_full_error(
+                &world,
+                &world.source,
+                false,
+                &mut Timings::default(),
+            );
+            if let Err(errors) = result {
+                panic!("{page}{source}: {errors:?}");
+            }
+        }
+    }
 }
 
 #[test]

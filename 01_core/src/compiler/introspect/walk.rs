@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash b9a607ac
+//! @prompt-hash 9d6e2a49
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -58,6 +58,15 @@ pub(crate) fn is_derived_occurrence(location: Location) -> bool {
     location.as_u128() >= DERIVED_OCCURRENCE_BASE
 }
 
+fn derived_location(host: Location, slot: usize) -> Option<Location> {
+    let slot = u32::try_from(slot).ok().filter(|slot| *slot < 1 << 24)?;
+    (host.as_u128() < 1 << 39).then(|| {
+        Location::from_raw(
+            DERIVED_OCCURRENCE_BASE | (host.as_u128() << 24) | u128::from(slot),
+        )
+    })
+}
+
 /// Records an occurrence vanilla realizes from `host` (term `strong`,
 /// `figure.caption`, `footnote.entry`) at the current point of document
 /// order. It takes no Locator step, so ordinary occurrences keep the Location
@@ -72,15 +81,7 @@ pub(super) fn record_derived_occurrence(
     slot: usize,
 ) {
     let Some(host) = host else { return };
-    let (Ok(slot), true) = (u32::try_from(slot), host.as_u128() < 1 << 39) else {
-        return;
-    };
-    if slot >= 1 << 24 {
-        return;
-    }
-    let location = Location::from_raw(
-        DERIVED_OCCURRENCE_BASE | (host.as_u128() << 24) | u128::from(slot),
-    );
+    let Some(location) = derived_location(host, slot) else { return };
     intr.counters.observe_location(location);
     intr.state.observe_location(location);
     intr.derived_hosts.insert(location, host);
@@ -585,6 +586,7 @@ pub(super) struct TraversalEnvironment<'a> {
     pub(super) lang: Option<&'a crate::entities::lang::Lang>,
     pub(super) chain: &'a StyleChain,
     pub(super) math: bool,
+    pub(super) root_visit: RootVisit,
 }
 
 /// Scope belongs to the actual typed parent, independently of Locations/paint.
@@ -712,6 +714,79 @@ pub(super) fn child_math_scope(content: &Content, math: bool) -> bool {
         | Content::Underline(_)
         | Content::VSpace(_) => math,
     }
+}
+
+pub(super) fn carries_root(content: &Content) -> bool {
+    if let Content::Styled(styled) = content {
+        styled.styles.delta().highlight.is_none()
+    } else {
+        matches!(
+            content,
+            Content::Source(_)
+                | Content::Located(_)
+                | Content::ShowRecipe(_)
+                | Content::Realized(_)
+                | Content::Label(_)
+        )
+    }
+}
+
+fn carried_body(content: &Content) -> Option<&Content> {
+    if let Content::Source(e) = content {
+        Some(&e.body)
+    } else if let Content::Located(e) = content {
+        Some(&e.body)
+    } else if let Content::ShowRecipe(e) = content {
+        Some(&e.body)
+    } else if let Content::Label(e) = content {
+        Some(&e.body)
+    } else if let (Content::Styled(e), true) = (content, carries_root(content)) {
+        Some(&e.body)
+    } else {
+        None
+    }
+}
+
+fn occurrence_root(mut content: &Content) -> &Content {
+    while let Some(body) = carried_body(content) {
+        if super::locatable::label_owns_location(content) {
+            break;
+        }
+        content = body;
+    }
+    content.source_body()
+}
+
+pub(super) fn is_occurrence(content: &Content) -> bool {
+    do_extract_payload(occurrence_root(content)).is_some()
+}
+
+pub(crate) fn copied_note(original: &Content, visual: &Content) -> Option<Location> {
+    if !matches!(occurrence_root(original), Content::Footnote(_)) {
+        return None;
+    }
+    let mut carrier = Some(original);
+    let mut location = None;
+    while let Some(content) = carrier {
+        if let Content::Located(e) = content {
+            location = Some(e.location);
+        }
+        carrier = carried_body(content);
+    }
+    let mut copied = false;
+    let _ = visual.map_content_pre(&mut |node| {
+        if let Content::Located(e) = node {
+            copied |= Some(e.location) == location
+                && matches!(occurrence_root(&e.body), Content::Footnote(_));
+        }
+        Ok(None)
+    });
+    location.filter(|_| copied)
+}
+
+pub(super) fn uncopied_note(shown: &crate::entities::content::RealizedContent) -> bool {
+    matches!(occurrence_root(&shown.original), Content::Footnote(_))
+        && copied_note(&shown.original, &shown.visual).is_none()
 }
 
 pub(super) fn is_equation_root(mut content: &Content) -> bool {
@@ -1271,7 +1346,10 @@ pub(super) fn walk_at(
     root_visit: RootVisit,
     math: bool,
 ) {
-    if math || root_visit != RootVisit::Full || intr.original_walk_depth > 0 {
+    if math
+        || matches!(root_visit, RootVisit::OriginalOnly | RootVisit::PlannedRootOnly)
+        || intr.original_walk_depth > 0
+    {
         walk_node(
             content,
             locator,
@@ -1503,15 +1581,10 @@ fn walk_node(
                     );
                 }
             } else if root_visit != RootVisit::OriginalOnly
-                && (crate::compiler::realize::figure::is_figure(&e.body)
-                    || (matches!(e.body.source_body(), Content::Equation(_))
-                        && intr.element_at(e.location).is_some_and(|original| {
-                            matches!(original.source_body(), Content::Equation(_))
-                        }))
-                    || (matches!(e.body.source_body(), Content::Block(_))
-                        && intr.element_at(e.location).is_some_and(|original| {
-                            matches!(original.source_body(), Content::Block(_))
-                        })))
+                && intr.element_at(e.location).is_some_and(|shown| {
+                    std::mem::discriminant(occurrence_root(shown))
+                        == std::mem::discriminant(occurrence_root(&e.body))
+                })
             {
                 walk_at(
                     &e.body,
@@ -1530,134 +1603,29 @@ fn walk_node(
             return;
         }
         Content::Realized(e) => {
-            fn root_only_original(c: &Content) -> bool {
-                match c.source_body() {
-                    Content::Table(_) | Content::Block(_) | Content::Equation(_) => true,
-                    Content::Located(c) => root_only_original(&c.body),
-                    Content::ShowRecipe(c) => root_only_original(&c.body),
-                    Content::Source(_)
-                    | Content::Realized(_)
-                    | Content::Empty
-                    | Content::Text(_)
-                    | Content::Space
-                    | Content::SpaceFromNewline
-                    | Content::Parbreak
-                    | Content::Sequence(_)
-                    | Content::HtmlElem(_)
-                    | Content::HtmlFrame(_)
-                    | Content::Par { .. }
-                    | Content::Heading(_)
-                    | Content::Title(_)
-                    | Content::Strong(_)
-                    | Content::Emph(_)
-                    | Content::Raw(_)
-                    | Content::ListItem(_)
-                    | Content::EnumItem(_)
-                    | Content::Link(_)
-                    | Content::MathSequence(_)
-                    | Content::Symbol(_)
-                    | Content::MathIdent(_)
-                    | Content::MathText(_)
-                    | Content::MathFrac(_)
-                    | Content::MathAttach(_)
-                    | Content::MathPrimes(_)
-                    | Content::MathRoot(_)
-                    | Content::MathStretch(_)
-                    | Content::MathDelimited(_)
-                    | Content::MathLr(_)
-                    | Content::MathMid(_)
-                    | Content::MathOverbrace(_)
-                    | Content::MathUnderbrace(_)
-                    | Content::MathUnderbracket(_)
-                    | Content::MathUnderparen(_)
-                    | Content::MathUndershell(_)
-                    | Content::MathOverbracket(_)
-                    | Content::MathOverparen(_)
-                    | Content::MathOvershell(_)
-                    | Content::MathAlignPoint(_)
-                    | Content::Linebreak(_)
-                    | Content::MathMatrix(_)
-                    | Content::MathCases(_)
-                    | Content::MathAccent(_)
-                    | Content::MathCancel(_)
-                    | Content::MathUnderline(_)
-                    | Content::MathOverline(_)
-                    | Content::MathVec(_)
-                    | Content::MathClassOverride(_)
-                    | Content::MathLimitsOverride(_)
-                    | Content::MathUnderover(_)
-                    | Content::MathOp(_)
-                    | Content::MathStyled(_)
-                    | Content::Label(_)
-                    | Content::Ref(_)
-                    | Content::CounterDisplay(_)
-                    | Content::CounterUpdate(_)
-                    | Content::Outline(_)
-                    | Content::OutlineEntry(_)
-                    | Content::Figure(_)
-                    | Content::FigureCaption(_)
-                    | Content::Image(_)
-                    | Content::Shape(_)
-                    | Content::Curve(_)
-                    | Content::Transform(_)
-                    | Content::Grid(_)
-                    | Content::GridHeader(_)
-                    | Content::GridFooter(_)
-                    | Content::GridCell(_)
-                    | Content::SetPage(_)
-                    | Content::PageRun(_)
-                    | Content::Align(_)
-                    | Content::Place(_)
-                    | Content::Flush(_)
-                    | Content::Styled(_)
-                    | Content::Divider(_)
-                    | Content::Terms(_)
-                    | Content::TermItem(_)
-                    | Content::Quote(_)
-                    | Content::Document { .. }
-                    | Content::Asset { .. }
-                    | Content::SmartQuote(_)
-                    | Content::PdfAttach(_)
-                    | Content::PdfArtifact(_)
-                    | Content::Underline(_)
-                    | Content::Strike(_)
-                    | Content::Overline(_)
-                    | Content::SmallCaps { .. }
-                    | Content::Pad(_)
-                    | Content::Hide(_)
-                    | Content::HSpace(_)
-                    | Content::VSpace(_)
-                    | Content::Pagebreak(_)
-                    | Content::Colbreak(_)
-                    | Content::Stack(_)
-                    | Content::Boxed(_)
-                    | Content::TableCell(_)
-                    | Content::Bibliography(_)
-                    | Content::Cite(_)
-                    | Content::Footnote(_)
-                    | Content::FootnoteEntry(_)
-                    | Content::TableHeader(_)
-                    | Content::TableFooter(_)
-                    | Content::GridHLine(_)
-                    | Content::GridVLine(_)
-                    | Content::TableHLine(_)
-                    | Content::TableVLine(_)
-                    | Content::Repeat(_)
-                    | Content::Columns(_)
-                    | Content::Metadata(_)
-                    | Content::State(_)
-                    | Content::StateUpdate(_)
-                    | Content::StateDisplay(_)
-                    | Content::CounterDisplayCallback(_)
-                    | Content::ContextBlock(_)
-                    | Content::Dynamic(_) => false,
-                }
-            }
             intr.original_walk_depth += 1;
             let original_start = tags.len();
-            if root_only_original(&e.original)
-                || crate::compiler::realize::figure::is_figure(&e.original)
-            {
+            walk_at(
+                &e.original,
+                locator,
+                tags,
+                intr,
+                auto_label_counter,
+                lang,
+                chain,
+                label_from_parent,
+                None,
+                RootVisit::OriginalOnly,
+                math,
+            );
+            if uncopied_note(e) {
+                let host = tags[original_start..].iter().find_map(|tag| {
+                    if let Tag::Start(location, _) = tag {
+                        Some(*location)
+                    } else {
+                        None
+                    }
+                });
                 walk_at(
                     &e.original,
                     locator,
@@ -1666,28 +1634,18 @@ fn walk_node(
                     auto_label_counter,
                     lang,
                     chain,
-                    label_from_parent,
                     None,
-                    RootVisit::OriginalOnly,
-                    math,
-                );
-            } else {
-                walk_at(
-                    &e.original,
-                    locator,
-                    tags,
-                    intr,
-                    auto_label_counter,
-                    lang,
-                    chain,
-                    label_from_parent,
-                    None,
-                    RootVisit::Full,
+                    host,
+                    RootVisit::ChildrenOnly,
                     math,
                 );
             }
             intr.original_walk_depth -= 1;
             let shown_end = take_enclosing_end(tags, original_start);
+            if root_visit == RootVisit::OriginalOnly {
+                tags.extend(shown_end);
+                return;
+            }
             walk_at(
                 &e.visual,
                 locator,
@@ -1696,7 +1654,7 @@ fn walk_node(
                 auto_label_counter,
                 lang,
                 chain,
-                label_from_parent,
+                label_from_parent.filter(|_| !is_occurrence(&e.original)),
                 None,
                 RootVisit::Full,
                 math,
@@ -2176,15 +2134,26 @@ fn walk_node(
         return;
     }
 
-    if root_visit == RootVisit::OriginalOnly
-        && matches!(
-            content,
-            Content::Table(_)
-                | Content::Figure(_)
-                | Content::Block(_)
-                | Content::Equation(_)
-        )
-    {
+    if root_visit == RootVisit::OriginalOnly && !carries_root(content) {
+        if let Content::Heading(h) = content {
+            heading::walk_heading(
+                h,
+                emitted_loc,
+                locator,
+                tags,
+                intr,
+                auto_label_counter,
+                lang,
+                chain,
+                root_visit,
+            );
+        } else if let (Content::OutlineEntry(_), Some(location)) = (content, emitted_loc)
+        {
+            intr.kind_index
+                .entry(ElementKind::OutlineEntry)
+                .or_default()
+                .push(location);
+        }
         if let Some(loc) = emitted_loc {
             tags.push(Tag::End(loc, hash_content(content)));
         }
@@ -2246,7 +2215,7 @@ fn walk_node(
         Content::EnumItem(e) => walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, label_from_parent, None, RootVisit::Full, child_math),
 
         Content::Heading(h) => heading::walk_heading(
-            h, emitted_loc, locator, tags, intr, auto_label_counter, lang, chain,
+            h, emitted_loc, locator, tags, intr, auto_label_counter, lang, chain, root_visit,
         ),
 
         Content::Title(e) => {
@@ -2328,8 +2297,16 @@ fn walk_node(
             }
         }
 
+        Content::Label(e) if root_visit == RootVisit::ChildrenOnly => {
+            let (forced, visit) = if super::locatable::label_owns_location(content) {
+                (None, RootVisit::Full)
+            } else {
+                (forced_location, RootVisit::ChildrenOnly)
+            };
+            walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, forced, visit, math);
+        }
         Content::Label(e) => labelled::walk_label(
-            e, locator, tags, intr, auto_label_counter, TraversalEnvironment { lang, chain, math },
+            e, locator, tags, intr, auto_label_counter, TraversalEnvironment { lang, chain, math, root_visit },
             emitted_loc,
         ),
 
@@ -2539,6 +2516,10 @@ fn walk_node(
         // P295 — Footnote walk em body (locatable infrastructure não
         // aplicada em Fase 1; body recurse preserva counters/labels
         // dentro para passes futuros).
+        Content::Footnote(_) if root_visit == RootVisit::ChildrenOnly
+            && forced_location
+                .and_then(|host| derived_location(host, 1))
+                .is_some_and(|entry| intr.elements.contains_key(&entry)) => {}
         Content::Footnote(e) => {
             walk_at(&e.body, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
             // Locatable elements parity (2026-12-04): vanilla lays out one
@@ -2628,12 +2609,12 @@ fn walk_node(
             let pushed = chain.push_styles(styles);
             // A highlight origin is its own occurrence: its body neither
             // reuses the forced location nor inherits its label.
-            let (label, forced) = if emitted_loc.is_some() {
-                (None, None)
+            let (label, forced, visit) = if styles.delta().highlight.is_some() {
+                (None, None, RootVisit::Full)
             } else {
-                (label_from_parent, forced_location)
+                (label_from_parent, forced_location, root_visit)
             };
-            walk_at(body, locator, tags, intr, auto_label_counter, lang, &pushed, label, forced, root_visit, math);
+            walk_at(body, locator, tags, intr, auto_label_counter, lang, &pushed, label, forced, visit, math);
         }
 
         Content::Outline(outline) => {
@@ -3457,6 +3438,121 @@ mod shown_output_tests {
             element.source_body(),
             Content::ContextBlock(_)
         )));
+    }
+}
+
+#[cfg(test)]
+mod shown_product_tests {
+    use super::*;
+    use crate::entities::content::{LocatedContent, RealizedContent};
+    use std::sync::Arc;
+
+    fn realized(original: Content, visual: Content) -> Content {
+        Content::Realized(Arc::new(RealizedContent { original, visual }))
+    }
+
+    fn located(id: u128, body: Content) -> Content {
+        Content::Located(Arc::new(LocatedContent {
+            location: Location::from_raw(id),
+            body,
+        }))
+    }
+
+    fn marker() -> Content {
+        Content::metadata(Value::None)
+    }
+
+    fn count(content: &Content, kind: ElementKind) -> usize {
+        introspect_with_introspector(content)
+            .query(&Selector::Kind(kind))
+            .len()
+    }
+
+    fn derived(content: &Content) -> usize {
+        introspect_with_introspector(content)
+            .elements
+            .values()
+            .filter(|entry| matches!(entry.content(), Content::FootnoteEntry(_)))
+            .count()
+    }
+
+    #[test]
+    fn a_replaced_element_hides_its_children() {
+        for original in [
+            Content::quote(marker(), None, true, true),
+            Content::strong(marker()),
+            Content::smallcaps(marker()),
+            Content::heading(1, marker()),
+            Content::Par { body: Box::new(marker()) },
+            Content::label("l", Content::strong(marker())),
+            Content::sequence(vec![marker(), Content::text("x")]),
+            realized(Content::strong(marker()), marker()),
+        ] {
+            let shown = realized(original.clone(), Content::Empty);
+            assert_eq!(count(&shown, ElementKind::Metadata), 0, "{original:?}");
+        }
+        let shown = realized(Content::heading(1, marker()), Content::Empty);
+        assert_eq!(count(&shown, ElementKind::Heading), 1);
+    }
+
+    #[test]
+    fn each_copy_of_the_shown_element_visits_its_children() {
+        let copy = |child| located(3, Content::strong(located(child, marker())));
+        let raw = located(3, Content::strong(marker()));
+        for copies in 0..3 {
+            let visual = Content::sequence((0..copies).map(|n| copy(10 + n)).collect());
+            let intr = introspect_with_introspector(&realized(raw.clone(), visual));
+            let strongs = intr
+                .elements
+                .values()
+                .filter(|entry| matches!(entry.content(), Content::Strong(_)))
+                .count();
+            assert_eq!(strongs, 1);
+            assert_eq!(
+                intr.query(&Selector::Kind(ElementKind::Metadata)).len(),
+                copies as usize
+            );
+        }
+    }
+
+    #[test]
+    fn a_shown_heading_keeps_one_outline_entry() {
+        let heading = || located(3, Content::heading(1, marker()));
+        let intr = introspect_with_introspector(&realized(heading(), heading()));
+        assert_eq!(intr.query(&Selector::Kind(ElementKind::Heading)).len(), 1);
+        assert_eq!(intr.outlined_heading_locations.len(), 1);
+        assert_eq!(intr.query(&Selector::Kind(ElementKind::Metadata)).len(), 1);
+    }
+
+    #[test]
+    fn the_label_stays_on_the_shown_element() {
+        let shown = Content::label_auto(
+            "b",
+            realized(
+                located(3, Content::heading(1, Content::text("B"))),
+                located(4, Content::strong(located(3, Content::text("B")))),
+            ),
+        );
+        let intr = introspect_with_introspector(&shown);
+        let label = Selector::Label(Label("b".into()));
+        assert_eq!(intr.query(&label), vec![Location::from_raw(3)]);
+    }
+
+    #[test]
+    fn a_shown_note_lays_out_one_entry() {
+        let raw = || located(3, Content::footnote(marker()));
+        let copy = || located(3, Content::footnote(located(9, marker())));
+        for visual in [
+            Content::Empty,
+            Content::text("x"),
+            copy(),
+            Content::sequence(vec![copy(), copy()]),
+        ] {
+            let shown = realized(raw(), visual);
+            assert_eq!(derived(&shown), 1);
+            assert_eq!(count(&shown, ElementKind::Metadata), 1);
+        }
+        assert_eq!(count(&realized(raw(), marker()), ElementKind::Metadata), 2);
     }
 }
 

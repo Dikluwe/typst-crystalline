@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 27a55fb6
+Hash do Código: 02ea73c0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1283,3 +1283,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** The physical-request tests compare the retained warning with `NumeralSystemCannotRepresentZero(hebrew)`; the retention contracts are unchanged.
 
 Approved on 2026-12-09 (“Liberar numbering”): numbering uses the codex numeral systems through the existing codex dependency; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Shown elements introspect only their product (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section).
+
+**What must hold.** `shown_elements_introspect_only_their_product` compiles whole documents, with and without page numbering, whose assertions state the vanilla counts: a shown paragraph holds one heading, a shown quote next to a heading reference compiles, a removed element leaves no child, a copied element repeats its counter step, a figure replaced by its body has no caption, and a label inside a shown box occurs once.

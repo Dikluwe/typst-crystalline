@@ -1,5 +1,5 @@
 # L0 — introspect/labelled
-Hash do Código: 0b1cad5b
+Hash do Código: 7d7222c5
 
 ```text
 ```
@@ -371,3 +371,9 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** `walk_label` receives the location the walk emitted for the Label itself (`01_core/src/compiler/introspect/labelled.rs:253`). With such a location the label is already registered at its own occurrence: the label is recorded as unreferenceable with `classify_unreferencable_body` unless an earlier occurrence already classified it, and the body is walked once without label transfer. Without it, every earlier path (Ref originals, math equation roots, derived auto labels, explicit labels and the unreferenceable fallback) is unchanged. In page-running replay a Label node with its own planned location is classified the same way. This replaces, for a label that owns its location, “calls this descendant statically, without a second traversal or new Location” (“Derived-label walk”) and “without … inventing a Location for text” (page-running responsibility): the location is the ordinary occurrence allocated by realization or the location stream, as vanilla allocates one for every labelled element.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Shown elements introspect only their product (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). `walk_label` reads the root visit from its borrowed traversal environment and passes it to the labelled body, so a label in the original of a `Realized` reaches the root occurrence and not its children. A produced copy of a label at its registered location is handled by the walk, which visits the body without adding the label again.

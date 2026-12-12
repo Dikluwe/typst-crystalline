@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/heading.md
-//! @prompt-hash bab1cc4a
+//! @prompt-hash 6c5a7c0e
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -168,7 +168,12 @@ pub(super) fn walk_heading(
     auto_label_counter: &mut usize,
     lang: Option<&Lang>,
     chain: &StyleChain,
+    root_visit: super::walk::RootVisit,
 ) {
+    if root_visit == super::walk::RootVisit::ChildrenOnly {
+        walk(&h.body, locator, tags, intr, auto_label_counter, lang, chain, None);
+        return;
+    }
     // Modelo D (P316): Heading delegado; re-bind dos campos.
     let level = &h.level;
     let body = &h.body;
@@ -245,7 +250,9 @@ pub(super) fn walk_heading(
     // HeadingForToc pós-recursão (P200B).
     let frozen_body = materialize_time(body, &*intr, auto_loc);
 
-    walk(body, locator, tags, intr, auto_label_counter, lang, chain, None);
+    if root_visit != super::walk::RootVisit::OriginalOnly {
+        walk(body, locator, tags, intr, auto_label_counter, lang, chain, None);
+    }
 
     // P196B: emit Tag auto-toc pós-recursão (ADR-0069).
     // Reusa Location alocada para Heading (locatable; walk

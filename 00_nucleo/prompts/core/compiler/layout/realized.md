@@ -1,5 +1,5 @@
 # L0 — compiler/layout/realized
-Hash do Código: aa7b0d5c
+Hash do Código: 2687ed07
 
 
 **Layer:** L1
@@ -113,3 +113,11 @@ Provenance: base binary from clean HEAD `a2449c152` (SHA-256 prefix `d701621ae4d
 What must hold: `register_origins_with_policy` takes its point from the private `flow_tag_point`, which equals the raw cursor inside lines and sub-frames.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Origins continue the document's locations (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+**Measurement.** In `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Shown elements introspect only their product”). The fallback of `register_origins_with_policy` introspected an unprepared original with a new locator, children included. The index of the document holds only the root of that original, so the fallback recorded positions for occurrences that the document does not have, at locations that belong to other elements.
+
+**What must hold.** The fallback walks a `Realized` with the original and an empty visual, starting at the checkpoint of the layouter's locator and with its style chain. The registered origins are then the ones that the introspection of the document registers for the same original. A footnote whose product holds a copy of the note registers only its own location, because the copy brings the body: with `#show footnote: it => it`, a heading reference and `a#footnote[*x*]` the base failed with `contextual stability could not be verified`. Prepared origins and the exclusion of derived occurrences are unchanged. This supersedes the use of `introspect_with_introspector` in this unit.

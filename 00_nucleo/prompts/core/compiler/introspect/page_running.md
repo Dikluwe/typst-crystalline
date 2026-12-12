@@ -1,5 +1,5 @@
 # L0 — Source plans and incremental physical-page introspection
-Hash do Código: b12f21b8
+Hash do Código: 27e21b68
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -777,3 +777,11 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labe
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Shown elements introspect only their product (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). The planned path kept the same children of the original. A planned node in the original role has children only when it is a carrier: `Source`, `Located`, `ShowRecipe`, a `Styled` that is not an occurrence, `Label` and `Realized`, whose original is its only child there. The carrier passes the original role on. Every other original is a leaf: it reserves no location and admits no event for its stored children. A `Footnote` original whose product holds no copy of the note keeps its body, because its entry is still laid out. The rule replaces the separate cases of `Equation`, `Figure`, `Table`, `Block` and `OutlineEntry`, and the sentence “Do not generalize to arbitrary originals” of “Measured Equation membership and original snapshots (2026-10-29)”. The produced content is planned as before, except that it receives the label of the original only when the original is not an occurrence.
+
+RED→GREEN: `page_running_shown_original_is_a_leaf`.

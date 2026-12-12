@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/labelled.md
-//! @prompt-hash 262b2f31
+//! @prompt-hash 4f37a999
 //! @layer L1
 //! @updated 2026-08-18
 //!
@@ -254,6 +254,7 @@ pub(super) fn walk_label(
 ) {
     let lang = environment.lang;
     let chain = environment.chain;
+    let root_visit = environment.root_visit;
     if own_location.is_some() {
         intr.unreferencable_labels
             .entry(Label(e.name.to_string()))
@@ -268,7 +269,7 @@ pub(super) fn walk_label(
             chain,
             None,
             None,
-            super::walk::RootVisit::Full,
+            root_visit,
             environment.math,
         );
         return;
@@ -284,7 +285,7 @@ pub(super) fn walk_label(
             chain,
             None,
             None,
-            super::walk::RootVisit::Full,
+            root_visit,
             true,
         );
         return;
@@ -313,7 +314,7 @@ pub(super) fn walk_label(
             chain,
             None,
             None,
-            super::walk::RootVisit::Full,
+            root_visit,
             environment.math,
         );
         return;
@@ -335,7 +336,7 @@ pub(super) fn walk_label(
             chain,
             Some(&label),
             None,
-            super::walk::RootVisit::Full,
+            root_visit,
             environment.math,
         );
         // P788: o `label_to_counter_key.remove(&label)` que aqui
@@ -401,7 +402,7 @@ pub(super) fn walk_label(
             chain,
             Some(&label),
             None,
-            super::walk::RootVisit::Full,
+            root_visit,
             environment.math,
         );
         let known_after = intr.label_to_counter_key.contains_key(&label)

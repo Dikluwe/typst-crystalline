@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 365d0f54
+Hash do Código: af852a25
 
 
 
@@ -911,3 +911,23 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 RED→GREEN: `paragraph_occurrence_tests::flow_text_forms_located_paragraphs`, `paragraph_occurrence_tests::fragments_form_paragraphs_only_with_breaks`, `paragraph_occurrence_tests::wide_list_items_hold_paragraphs`.
 
 Approved on 2026-12-10 (“Liberar query-within”): paragraphs become locatable occurrences for introspection as in vanilla; reviewed and approved by the user on 2026-12-10 (“Aprovar e commitar”).
+
+## Shown elements introspect only their product (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+**Measurement.** Base `25fb9507b` (clean tree), debug binary of that tree, against the pinned vanilla (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), measured 2026-12-11. A body with `metadata`, a link, a counter step, `strong` and a labelled text was placed in 40 elements under 13 show rules, with 17 further documents; 343 of the 591 documents differed. With `#show par: it => it`, `= A` and `text #box[= A]`, `query(heading).len()` is 2 in Tekt and 1 in vanilla. With `#show quote: none`, or a fixed replacement, the hidden strong text, label, metadata and counter step still count once in Tekt and not at all in vanilla; with `it => it + it` vanilla counts the body twice and Tekt once. With `#show quote: it => it`, `#set heading(numbering: "1.")`, `= A <a>` and `@a #quote[*x*]` Tekt fails with `contextual stability could not be verified` and vanilla compiles. The walk visited the children of the original and then skipped a produced copy whose location was already registered, except for `Table`, `Figure`, `Block` and `Equation`. The layout places the children of the produced copy. Vanilla emits the tags of the shown element and realizes only the output of the rule (`lab/typst-original/crates/typst-realize/src/lib.rs:411-430`).
+
+**Classification.** Which elements a document holds, their count, counters, labels and whether it compiles are language. Location numbers are mechanics.
+
+**What must hold.** In the original of a `Realized` the walk registers only the root occurrence, with its fields, label, counter action and derived outline data, and visits none of its children. `Source`, `Located`, `ShowRecipe`, a `Styled` that is not an occurrence, a `Label` and the original of a nested `Realized` lead to that root; a `Sequence` has no root. A `Located` copy at a registered location whose element has the same kind as the registered one is the shown element itself: its root is not registered again and its children are visited, once per copy. That visit keeps the paragraph scope of the element. The derived occurrences of a figure caption and a term item come from it, so a replaced element has none. The outline title and the outline record come from the produced outline. A `Located` of another kind at a registered location is still skipped.
+
+The label of the original belongs to its root occurrence. The product receives it only when the original is not an occurrence: with `#show heading: it => emph(it)` and `= B <b>`, the base counted `<b>` twice and `@b` failed with `label <b> occurs multiple times in the document`.
+
+A footnote is the exception, because vanilla lays out its entry for every registered note, whatever its marker shows: with `#show footnote: none` the note body still counts once, and with `it => it + it` it also counts once. The body and the entry come from the first produced copy of the note, or from the original when the product holds no copy.
+
+**Result.** On the same 591 documents, without the paragraph column, the agreeing documents go from 260 to 453, and from 140 to 421 with `#set page(numbering: "1")`; none stops agreeing. Open, with the same result before and after: `it => it` on an element that is not locatable fails with `maximum show rule depth exceeded` when its body holds a labelled `metadata`, `it => context it` overflows the stack, a footnote whose marker is replaced does not lay out its entry, `quote`, `box`, `pad`, `align`, `columns`, `place`, `hide` and `repeat` do not expose `body` to a rule, `link` bodies are not visited, and `query(par)` is empty in the planned path. A derived occurrence exists once per host, so two copies of a term list count its terms once; in the planned path two copies of a note count its body twice.
+
+This replaces “Do not generalize to arbitrary originals” in “Measured Equation membership and original snapshots (2026-10-29)” and “do not reclassify arbitrary containers as empty or change generic alias policy” in “Ordinary Block original root versus actual children”. Filtering queries, deduplication by value and cleared snapshots stay forbidden.
+
+RED→GREEN: `shown_product_tests`.

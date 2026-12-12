@@ -1,14 +1,18 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/realized.md
-//! @prompt-hash 4abd27ec
+//! @prompt-hash 6559e0ab
 //! @layer L1
 //! @updated 2026-10-16
 
 use super::{FontMetrics, ImageSizer, Layouter};
 use crate::compiler::introspect::extract_payload::extract_payload;
-use crate::entities::content::Content;
+use crate::compiler::introspect::walk;
+use crate::entities::content::{Content, RealizedContent};
+use crate::entities::introspector::TagIntrospector;
 use crate::entities::location::Location;
+use crate::entities::locator::Locator;
 use crate::entities::position::Position;
+use std::sync::Arc;
 
 fn needs_fresh_index(content: &Content) -> bool {
     let content = content.source_body();
@@ -285,26 +289,31 @@ fn prepared_locations(content: &Content, locations: &mut Vec<Location>) -> bool 
 pub(super) fn register_origins<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<'_, M, S>,
     original: &Content,
+    visual: &Content,
 ) {
-    register_origins_with_policy(layouter, original, true);
+    register_origins_with_policy(layouter, original, Some(visual));
 }
 
 pub(super) fn reanchor_stack_origins<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     original: &Content,
 ) {
-    register_origins_with_policy(layouter, original, false);
+    register_origins_with_policy(layouter, original, None);
 }
 
 fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     original: &Content,
-    only_if_absent: bool,
+    visual: Option<&Content>,
 ) {
+    let only_if_absent = visual.is_some();
+    let copied_note = visual.and_then(|visual| walk::copied_note(original, visual));
     let mut locations = Vec::new();
-    if !prepared_locations(original, &mut locations) && only_if_absent {
+    if let Some(location) = copied_note {
+        locations.push(location);
+    } else if !prepared_locations(original, &mut locations) && only_if_absent {
         // Derived occurrences take no Locator step and have no own position.
-        locations = crate::compiler::introspect::introspect_with_introspector(original)
+        locations = introspect_origins(layouter, original)
             .elements
             .keys()
             .copied()
@@ -327,6 +336,29 @@ fn register_origins_with_policy<M: FontMetrics, S: ImageSizer>(
             only_if_absent,
         );
     }
+}
+
+fn introspect_origins<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<'_, M, S>,
+    original: &Content,
+) -> TagIntrospector {
+    let realized = Content::Realized(Arc::new(RealizedContent {
+        original: original.clone(),
+        visual: Content::Empty,
+    }));
+    let mut locator = Locator::from_seed(layouter.locator.checkpoint());
+    let mut introspector = TagIntrospector::empty();
+    walk(
+        &realized,
+        &mut locator,
+        &mut Vec::new(),
+        &mut introspector,
+        &mut 0,
+        layouter.chain.lang().as_ref(),
+        &layouter.chain,
+        None,
+    );
+    introspector
 }
 
 fn block_equation_origin(content: &Content) -> bool {
@@ -595,7 +627,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         super::parbreak::layout(layouter);
     }
     if !layouter.register_planned_original() {
-        register_origins(layouter, original);
+        register_origins(layouter, original, visual);
     }
     if separate {
         super::paragraph::layout_with_edge(

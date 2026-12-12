@@ -1,5 +1,5 @@
 # L0 — introspect/heading
-Hash do Código: 6ebeee0a
+Hash do Código: 82e71e6d
 
 ```text
 Núcleos Tekt:
@@ -301,3 +301,9 @@ Evidence: vanilla’s prepared heading in a show rule has the same field set as 
 Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.
+
+## Shown elements introspect only their product (2026-12-11)
+
+Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
+
+The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). `walk_heading` receives the root visit. For the original of a `Realized` it publishes the automatic label, the outline entry and the bookmark and does not visit the body; for a produced copy at the registered location it visits only the body. A shown heading therefore keeps one outline entry and its children come from the product.

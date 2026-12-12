@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/page_running.md
-//! @prompt-hash bdef6f0e
+//! @prompt-hash 61a84e24
 //! @layer L1
 //! @updated 2026-10-21
 
@@ -670,6 +670,7 @@ struct PlanBuilder<'a> {
     environments: Vec<PlanEnvironment>,
     conditional_ref: Option<PacketId>,
     original: bool,
+    uncopied_note: bool,
 }
 
 impl PlanBuilder<'_> {
@@ -823,7 +824,10 @@ impl PlanBuilder<'_> {
                     role: PlanRole::PreparedReference,
                 });
             }
-        } else {
+        } else if role != PlanRole::OriginalOnly
+            || super::walk::carries_root(content)
+            || (self.uncopied_note && matches!(content, Content::Footnote(_)))
+        {
             match content {
                 Content::Source(source) => children.push(PlanChild {
                     edge: PlanEdge::SourceBody,
@@ -883,14 +887,18 @@ impl PlanBuilder<'_> {
                         forced: None,
                         role: PlanRole::OriginalOnly,
                     });
-                    children.push(PlanChild {
-                        edge: PlanEdge::RealizedVisual,
-                        content: realized.visual.clone(),
-                        environment,
-                        label,
-                        forced: None,
-                        role: PlanRole::VisualOnly,
-                    });
+                    if role != PlanRole::OriginalOnly {
+                        children.push(PlanChild {
+                            edge: PlanEdge::RealizedVisual,
+                            content: realized.visual.clone(),
+                            environment,
+                            label: label.filter(|_| {
+                                !super::walk::is_occurrence(&realized.original)
+                            }),
+                            forced: None,
+                            role: PlanRole::VisualOnly,
+                        });
+                    }
                 }
                 Content::Sequence(parts) => {
                     for (index, part) in parts.iter().enumerate() {
@@ -907,7 +915,6 @@ impl PlanBuilder<'_> {
                 Content::Emph(e) => child!(PlanEdge::EmphBody, &e.body),
                 Content::ListItem(e) => child!(PlanEdge::ListItemBody, &e.body),
                 Content::EnumItem(e) => child!(PlanEdge::EnumItemBody, &e.body),
-                Content::Equation(_) if role == PlanRole::OriginalOnly => {}
                 Content::Equation(e) => child!(PlanEdge::EquationBody, &e.body),
                 Content::Label(e) => children.push(PlanChild {
                     edge: PlanEdge::LabelBody,
@@ -915,11 +922,12 @@ impl PlanBuilder<'_> {
                     environment,
                     label: Some(Label(e.name.to_string())),
                     forced: None,
-                    role: PlanRole::Canonical,
+                    role: if role == PlanRole::OriginalOnly {
+                        PlanRole::OriginalOnly
+                    } else {
+                        PlanRole::Canonical
+                    },
                 }),
-                Content::Figure(e) if role == PlanRole::OriginalOnly => {
-                    let _ = e;
-                }
                 Content::Figure(e) => {
                     child!(PlanEdge::FigureBody, &e.body);
                     if let Some(caption) = &e.caption {
@@ -941,9 +949,6 @@ impl PlanBuilder<'_> {
                     if let Some(separator) = &e.separator {
                         child!(PlanEdge::FigureCaptionSeparator, separator);
                     }
-                }
-                Content::Table(e) if role == PlanRole::OriginalOnly => {
-                    let _ = e;
                 }
                 Content::Table(e) => {
                     if let Some(caption) = &e.caption {
@@ -1217,7 +1222,6 @@ impl PlanBuilder<'_> {
                 Content::Pad(e) => child!(PlanEdge::PadBody, &e.body),
                 Content::Hide(e) => child!(PlanEdge::HideBody, &e.body),
                 Content::Boxed(e) => child!(PlanEdge::BoxedBody, &e.body),
-                Content::Block(_) if role == PlanRole::OriginalOnly => {}
                 Content::Block(e) => child!(PlanEdge::BlockBody, &e.body),
                 Content::Repeat(e) => child!(PlanEdge::RepeatBody, &e.body),
                 Content::Columns(e) => child!(PlanEdge::ColumnsBody, &e.body),
@@ -1243,7 +1247,6 @@ impl PlanBuilder<'_> {
                         child!(PlanEdge::OutlineRealizedBody, body);
                     }
                 }
-                Content::OutlineEntry(_) if role == PlanRole::OriginalOnly => {}
                 Content::OutlineEntry(e) => {
                     if let Ok(body) = e.body() {
                         child!(PlanEdge::OutlineEntryBody, &body);
@@ -1342,7 +1345,13 @@ impl PlanBuilder<'_> {
         {
             let previous_conditional = self.conditional_ref;
             let previous_original = self.original;
+            let previous_note = self.uncopied_note;
             self.original |= edge == PlanEdge::RealizedOriginal;
+            if let (PlanEdge::RealizedOriginal, Content::Realized(shown)) =
+                (edge, content)
+            {
+                self.uncopied_note = super::walk::uncopied_note(shown);
+            }
             if edge == PlanEdge::CitationSupplement && matches!(content, Content::Ref(_))
             {
                 self.conditional_ref = Some(id);
@@ -1361,6 +1370,7 @@ impl PlanBuilder<'_> {
             )?;
             self.conditional_ref = previous_conditional;
             self.original = previous_original;
+            self.uncopied_note = previous_note;
             self.nodes[id.0].children.push((edge, packet));
         }
         Ok(id)
@@ -1420,6 +1430,7 @@ fn build_body(
         environments: Vec::new(),
         conditional_ref: None,
         original: false,
+        uncopied_note: false,
     };
     let environment =
         builder.environment_id(None, EnvironmentOrigin::Root, chain.clone());
@@ -4057,6 +4068,41 @@ SECOND
                 .query_by_kind(ElementKind::Metadata),
             vec![actual]
         );
+    }
+    #[test]
+    fn page_running_shown_original_is_a_leaf() {
+        use crate::entities::{
+            content::{LocatedContent, RealizedContent},
+            element_kind::ElementKind,
+            introspector::Introspector,
+            locator::Locator,
+            value::Value,
+        };
+        let mut locator = Locator::new();
+        let root = locator.next();
+        let child = locator.next();
+        let located = |location, body| {
+            Content::Located(Arc::new(LocatedContent { location, body }))
+        };
+        let marker = || Content::metadata(Value::None);
+        for wrap in [
+            (|body| Content::quote(body, None, true, true)) as fn(Content) -> Content,
+            Content::strong,
+            |body| Content::heading(1, body),
+            |body| Content::label("l", Content::strong(body)),
+            |body| Content::sequence(vec![body, Content::text("x")]),
+        ] {
+            let index = |visual| {
+                let shown = Content::Realized(Arc::new(RealizedContent {
+                    original: wrap(marker()),
+                    visual,
+                }));
+                source_only_index(&membership_body(&shown))
+                    .query_by_kind(ElementKind::Metadata)
+            };
+            assert!(index(Content::Empty).is_empty());
+            assert_eq!(index(located(root, wrap(located(child, marker())))), vec![child]);
+        }
     }
     #[test]
     fn readiness_equation_membership_planned_raw_inner_phase_is_still_required() {
