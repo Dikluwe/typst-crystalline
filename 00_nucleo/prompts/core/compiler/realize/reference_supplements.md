@@ -1,5 +1,5 @@
 # L0 — compiler/realize/reference_supplements
-Hash do Código: e6afa5e3
+Hash do Código: 2b328647
 
 Layer L1. Exclusive productive consumer:
 `01_core/src/compiler/realize/reference_supplements.rs`.
@@ -207,3 +207,27 @@ Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locata
 The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). This owner, which alone knows the passthrough token, offers two crate-private classifiers: `continues_reference(content)` holds for the passthrough transport of a `Ref`, and `converted_citation(content)` returns the `Cite` of a passthrough transport that `convert_refs` converted. They execute nothing and change no transport.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## Shown reference keeps its occurrence (2026-12-11)
+
+**Measurement.** Base `25fb9507b` (clean tree) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). With `#set heading(numbering: "1.")`, `= A <a>` and `@a`, the rule `#show ref: it => [(#it)]` gives `(Section 1)` in vanilla and `()` in crystalline; `it => it` and `set text(red)` give an empty reference, and so does a reference to a figure or to a bibliography entry. Vanilla continues the same element with its location and only revokes the applied rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`), so the built-in rule then shows it.
+
+**Cause.** The rule returns the located occurrence, `Located(Ref, L)`. `realize_children` (`01_core/src/compiler/realize/recipes.rs:87–104` at base) descended into its body and rebuilt the `Located` wrapper around the result, while `capture` (`01_core/src/compiler/realize/reference_supplements.rs:232–236` at base) gave the producer a second location `M`. The walk already knows `L` from the original of the `Realized` pair and does not descend into that wrapper (`01_core/src/compiler/introspect/walk.rs:1464–1530` at base), so the producer was never registered, never ran and printed nothing.
+
+**What must hold.** `capture` accepts a raw `Ref` or the located occurrence of one. For a located occurrence the producer and the `Realized` original take that same location, and no location step is consumed; a raw `Ref` still receives a new one. The lexical span comes from the `Source` carrier of the reference itself when there is one, otherwise from the recorded origin. When nothing is captured (HTML target or a page-form reference) the input returns unchanged, with its location. `preserve_origin` also recognizes a located reference, so a missing label is reported at the reference (vanilla `2:0` for `#show ref: it => it` followed by `@nada`) and not at the `it` of the rule. One occurrence inserted twice by a rule has two producers with the same location and is still one `ref` in queries.
+
+**Citations.** At this base a reference to a bibliography entry does not compile, with or without a show rule (`contextual stability could not be verified`); commit `21d397332` corrects that. With both changes, `@x` under `#show ref: set text(red)` or `#show ref: it => [(#it)]` has vanilla's text. The disappearance of `@x` when `#show cite: it => [(#it)]` is added had the same cause. A separate limitation remains: a `show cite` rule does not apply to the citation that a reference becomes, even without a `show ref` rule (vanilla `([1])`, crystalline `[1]`).
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.
+
+## A bibliographic reference produces its citation (2026-12-11)
+
+**Measurement.** Base: `db50e6562` merged over `cc3b1c813` (uncommitted merge), against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). With `#show cite: it => [(#it)]`, `@x` gives `([1])` in vanilla and `[1]` in crystalline, `@x[p. 3]` gives `([1, p. 3])` and `[1, p. 3]`; `#cite(<x>)` gives `([1])` in both. Vanilla realizes the reference as a new `cite` element, which the show rules then reach (`lab/typst-original/crates/typst-library/src/model/reference.rs`, `Packed<RefElem>::realize`).
+
+**Cause.** `produce` returned the passthrough reference for a bibliography key, and `layout_ref` (`01_core/src/compiler/layout/references.rs:58–112`) built the citation during layout, after every show rule.
+
+**What must hold.** When the key belongs to a bibliography, `produce` returns the `Realized` pair of the original reference and an unlocated `Cite` with the reference's key, supplement and span. The existing realization of context products applies the captured rules to it and gives it its own location, as for a written `cite`: `query(cite)` and `query(ref)` each count one per reference. Context blocks inside the supplement receive identifiers of this insertion, so that they run. The HTML target and page-form references keep the passthrough.
+
+Classification (ADR-0127): vanilla-parity correction inside the existing contextual producer. No phase is added or reordered, and no public signature or default changes. A rule that fails on `#cite(<x>)` now also fails on `@x`, for example `it.key`, which crystalline does not provide yet.
+
+A supplement that holds a reference or a context block under a `show cite` rule also needs the walk change recorded in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Shown citation registers its supplement once”).

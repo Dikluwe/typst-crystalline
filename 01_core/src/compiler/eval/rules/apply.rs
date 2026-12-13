@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 3074fbb2
+//! @prompt-hash b7b29b15
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -670,7 +670,11 @@ fn prepared_argument(
         {
             table.into_iter().map(|(name, value)| (name.into(), value)).collect()
         } else {
-            return Value::Content(node.clone());
+            return Value::Content(
+                crate::compiler::realize::reference_supplements::preserve_origin(
+                    node, styles,
+                ),
+            );
         };
     if let Some(label) = label {
         fields.insert("label".into(), Value::Label(label.clone()));

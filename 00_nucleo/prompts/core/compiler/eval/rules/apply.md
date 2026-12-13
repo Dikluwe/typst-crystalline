@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: 51081921
+Hash do Código: 3d8bc6eb
 
 
 Layer: L1
@@ -735,3 +735,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figu
 The measurement is in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The default title carries its own `heading.numbering` false (`00_nucleo/prompts/core/compiler/stdlib/structural/bibliography.md`, same section). When the show-set rules matched to a bibliography declare `heading.numbering` and the visual is still that bibliography, the visual gives up the title's own value, so the declaration of the show-set reaches the title. This reproduces the precedence of vanilla's built-in show-set: above `set heading`, below a show-set rule of the document. Both realization paths, ordinary and located, apply it.
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## Shown reference keeps its origin (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “Shown reference keeps its occurrence”). Base `25fb9507b`: for `#show ref: it => it` followed by `@nada`, vanilla reports the missing label at `2:0`. Once the producer of a returned reference runs, crystalline would report it at `1:17`, the `it` of the rule, because `prepared_argument` (`01_core/src/compiler/eval/rules/apply.rs:639` at base) passed the located reference without the origin that the unlocated path already preserves (`:234` at base).
+
+**What must hold.** An argument without synthesized fields passes through `reference_supplements::preserve_origin` with the styles in force; that helper changes only references, and every other element reaches the rule as before. Rule selection, guards, cached results and replacements are unchanged.
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic text, default or pipeline phase changes.

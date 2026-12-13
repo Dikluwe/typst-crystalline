@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash d16ee1c0
+//! @prompt-hash 3d499447
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6501,4 +6501,117 @@ fn bibliography_title_is_numbered_only_by_a_show_set_rule() {
         "#set heading(numbering: \"1.\")\n#show heading: it => [(#it.body)#repr(it.numbering)]\n= A\n#bibliography(BIB)",
     );
     assert_eq!(shown, "(A)\"1.\"(Bibliography)none");
+}
+
+fn shown_reference_text(program: String) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.clone());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{program}: {errors:?}"))
+        .plain_text()
+        .split_whitespace()
+        .collect()
+}
+
+#[test]
+fn show_rules_that_return_a_reference_keep_its_text() {
+    for (rules, expected) in [
+        ("#show ref: it => it", "Section1"),
+        ("#show ref: it => [(#it)]", "(Section1)"),
+        ("#show ref: it => box(it)", "Section1"),
+        ("#show ref: it => [#it #it]", "Section1Section1"),
+        ("#show ref: set text(red)", "Section1"),
+        (
+            "#show ref: it => [(#it)]\n#show ref: it => [<#it>]\n#show ref: set text(red)",
+            "<(Section1)>",
+        ),
+        ("#show ref: it => [X]", "X"),
+    ] {
+        let text = shown_reference_text(format!(
+            "#set heading(numbering: \"1.\")\n{rules}\n= A <a>\n@a"
+        ));
+        assert_eq!(text, format!("1.A{expected}"), "{rules}");
+    }
+}
+
+#[test]
+fn show_rules_that_return_a_reference_keep_its_supplement_and_form() {
+    let text = shown_reference_text(
+        "#set page(numbering: \"1\", footer: none)\n#show ref: it => [(#it)]\n\
+         #figure([F], caption: [C]) <f>\n@f @f[Sup] #ref(<f>, form: \"page\")"
+            .into(),
+    );
+    assert_eq!(text, "FFigure1:C(Figure1)(Sup1)(page1)");
+}
+
+#[test]
+fn a_shown_reference_is_one_occurrence() {
+    for rule in ["it => [(#it)]", "it => [#it #it]", "set text(red)"] {
+        let text = shown_reference_text(format!(
+            "#set heading(numbering: \"1.\")\n#show ref: {rule}\n= A <a>\n@a @a \
+             #context [n#query(ref).len()]"
+        ));
+        assert!(text.ends_with("Section1n2") || text.ends_with(")n2"), "{rule}: {text}");
+    }
+}
+
+#[test]
+fn a_shown_reference_reports_a_missing_label_at_the_reference() {
+    let program = "#show ref: it => it\n@nada";
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let errors = doc.unwrap_err();
+    let range = source.span_byte_range(errors[0].span).unwrap();
+    assert_eq!(&program[range], "@nada", "{errors:?}");
+}
+
+#[test]
+fn show_cite_rules_reach_the_citation_of_a_reference() {
+    let wrap = "#show cite: it => [(#it)]\n";
+    for setup in ["", "#set page(numbering: \"1\")\n"] {
+        for (body, expected) in [
+            (format!("{wrap}@knuth"), "([1])11"),
+            (format!("{wrap}@knuth[p. 3]"), "([1,p.3])11"),
+            (format!("#show ref: it => [\\<#it\\>]\n{wrap}@knuth"), "<([1])>11"),
+            (format!("#show ref: it => it\n{wrap}@knuth, @knuth"), "([1]),([1])22"),
+            ("#show cite: it => [!]\n@knuth".into(), "!11"),
+            ("@knuth[p. #context 3]".into(), "[1,p.3]11"),
+        ] {
+            let body = format!(
+                "{setup}{body}#context query(cite).len()#context query(ref).len()"
+            );
+            let text = text_with_bibliography(&body, "");
+            assert!(text.starts_with(expected), "{body}: {text}");
+        }
+    }
+}
+
+#[test]
+fn show_cite_rules_keep_contexts_and_references_in_the_supplement() {
+    for setup in ["", "#set page(numbering: \"1\")\n"] {
+        for (body, expected) in [
+            ("#show cite: it => [(#it)]\n@knuth[p. #context 3]", "([1,p.3])1"),
+            ("#show cite: it => [(#it)]\n@knuth[p. @knuth]", "([1,p.([1])])2"),
+            (
+                "#show cite: it => it\n#cite(<knuth>, supplement: [p. @knuth])",
+                "[1,p.[1]]2",
+            ),
+            ("#show cite: set text(red)\n@knuth[p. #context 3]", "[1,p.3]1"),
+        ] {
+            let body = format!("{setup}{body}#context query(cite).len()");
+            let text = text_with_bibliography(&body, "");
+            assert!(text.starts_with(expected), "{body}: {text}");
+        }
+    }
 }

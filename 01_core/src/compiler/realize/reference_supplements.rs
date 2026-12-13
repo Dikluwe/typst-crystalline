@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/reference_supplements.md
-//! @prompt-hash 5014dcd9
+//! @prompt-hash 82b40ef7
 //! @layer L1
 //! @updated 2026-10-19
 
@@ -196,7 +196,11 @@ pub(in crate::compiler) fn preserve_origin(
     content: &Content,
     styles: &crate::entities::style_chain::StyleChain,
 ) -> Content {
-    if matches!(content.source_body(), Content::Ref(_)) {
+    let body = match content.source_body() {
+        Content::Located(located) => located.body.source_body(),
+        body => body,
+    };
+    if matches!(body, Content::Ref(_)) {
         if let Some(Value::Args(origin)) = styles.custom(ORIGIN) {
             return content.clone().with_source_span(origin.span);
         }
@@ -209,16 +213,20 @@ pub(super) fn capture(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
-    let Content::Ref(reference) = content else { return Ok(content.clone()) };
+    let (body, occurrence) = match content {
+        Content::Located(located) => (&located.body, Some(located.location)),
+        _ => (content, None),
+    };
+    let Content::Ref(reference) = body.source_body() else { return Ok(content.clone()) };
     if ctx.target == EvalTarget::Html || reference.form != RefForm::Normal {
         return Ok(content.clone());
     }
     let span = match engine.styles.custom(ORIGIN) {
-        Some(Value::Args(origin)) => origin.span,
-        _ => content.source_span(),
+        Some(Value::Args(origin)) if body.source_span().is_detached() => origin.span,
+        _ => body.source_span(),
     };
     let mut args =
-        Args::positional(vec![Value::Content(content.clone().with_source_span(span))]);
+        Args::positional(vec![Value::Content(body.clone().with_source_span(span))]);
     args.span = span;
     let closure =
         Func::native_with_engine("reference-supplement-producer", produce).with(args);
@@ -226,12 +234,10 @@ pub(super) fn capture(
         id: context_occurrences::next_context_id(ctx),
         closure,
     }));
-    let located = super::locate(block, ctx);
-    let Content::Located(at) = &located else { unreachable!("located producer") };
-    let original = Content::Located(Arc::new(LocatedContent {
-        body: content.clone(),
-        location: at.location,
-    }));
+    let location = occurrence.unwrap_or_else(|| context_occurrences::next(ctx));
+    let located = Content::Located(Arc::new(LocatedContent { body: block, location }));
+    let original =
+        Content::Located(Arc::new(LocatedContent { body: body.clone(), location }));
     Ok(Content::Realized(Arc::new(RealizedContent {
         original,
         visual: super::prepare_context_recipe(located, ctx, engine),
@@ -321,7 +327,26 @@ fn produce(
     let label = Label(reference.name.to_string());
     observe_target_eligibility(ctx, &label, span)?;
     if ctx.introspector.bib_entry_for_key(reference.name.as_str()).is_some() {
-        return Ok(passthrough(reference));
+        // The citation is a new element: the rules captured with the reference
+        // realize it next, as they do for a written `cite`. Contexts of the
+        // supplement are inserted here, so they take identifiers of their own.
+        let supplement = reference
+            .supplement
+            .as_ref()
+            .map(|supplement| {
+                supplement.map_content_pre(&mut |node| {
+                    let Content::ContextBlock(block) = node else { return Ok(None) };
+                    Ok(Some(Content::ContextBlock(
+                        context_occurrences::instantiate_context(block, ctx),
+                    )))
+                })
+            })
+            .transpose()?;
+        let citation = Content::cite(reference.name.as_str(), supplement, None);
+        return Ok(Value::Content(Content::Realized(Arc::new(RealizedContent {
+            original,
+            visual: citation.with_source_span(span),
+        }))));
     }
     let mut query =
         Args::positional(vec![Value::Selector(Selector::Label(label.clone()))]);

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 64f2f329
+Hash do Código: 698578c9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1313,3 +1313,11 @@ The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same
 The measurement and decided behavior are in `00_nucleo/prompts/core/compiler/realize/mod.md` (same section). `context_result_keeps_show_rule_protection` compiles `#show quote: it => context it` and `heading`, `strong`, `table` and `figure` variants through the paged pipeline and requires the shown text once, and requires the existing depth error for a fresh `quote` returned from a context.
 
 Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.
+
+## Shown references keep their text (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “Shown reference keeps its occurrence”). The tests compile references to a heading and to a figure under rules that return the reference, wrap it, repeat it, combine two rules or only set a style, and compare the text with vanilla's. They also require `query(ref)` to count each reference once and a page-form reference to keep its text. One test requires the error of a missing label to point to the reference.
+
+## Show rules reach the citation of a reference (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “A bibliographic reference produces its citation”). One test compiles `@x`, `@x` with a supplement, `@x` under both a `ref` and a `cite` rule, a replaced citation and a supplement with a context block, with and without page numbering, compares the text with vanilla's and requires `query(cite)` and `query(ref)` to count one per reference. A second test, for the walk section “Shown citation registers its supplement once” in `00_nucleo/prompts/core/compiler/introspect/walk.md`, compiles supplements holding a context block or a reference under `show cite` rules, with and without page numbering, and compares the text and `query(cite)` with vanilla.

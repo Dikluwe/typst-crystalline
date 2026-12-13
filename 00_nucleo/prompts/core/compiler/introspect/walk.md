@@ -949,3 +949,13 @@ This replaces “Do not generalize to arbitrary originals” in “Measured Equa
 The root-only visit of a `Bibliography` original in “Shown bibliography counts once” is a case of this rule.
 
 RED→GREEN: `shown_product_tests`.
+
+## Shown citation registers its supplement once (2026-12-11)
+
+**Measurement.** Uncommitted working tree on branch `claude/show-cite-on-ref` (merge of `db50e6562` over `cc3b1c813`, plus the citation produced by `01_core/src/compiler/realize/reference_supplements.rs`), against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`). Under `#show cite: it => it`, `@x[p. #context 3]` and `@x[p. @y]` failed with `contextual stability could not be verified`; vanilla gives `[1, p. 3]` and `[1, p. [2]]`. The written `#cite(<x>, supplement: [p. @y])` under the same rule printed `[1, p. ]` at base `25fb9507b`. The walk registered the context of the supplement from the `Realized` original and did not descend into the produced copy at the registered location; layout registered the original (`01_core/src/compiler/layout/realized.rs:303–332`), took that step and gave the produced context the following location, which introspection never knew.
+
+**What must hold.** A `Cite` original of `Realized` is visited like `Table`, `Block`, `Equation` and `Bibliography`: only its root is registered. A produced `Cite` at the registered location is visited for its children, so the supplement is registered from the content that layout shows. A rule that does not show the citation also hides its supplement from introspection, as in vanilla.
+
+This is a case of “Shown elements introspect only their product”, which covers `Cite` without a list of kinds.
+
+Classification (ADR-0127): vanilla-parity correction of the walk; no public signature, diagnostic, default or pipeline phase changes.
