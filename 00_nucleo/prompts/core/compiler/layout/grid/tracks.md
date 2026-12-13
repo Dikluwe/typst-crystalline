@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 2703f5af
+Hash do Código: 60394845
 
 
 
@@ -349,8 +349,18 @@ The measured width was also the right edge of the grid's text: with `inset: 3pt`
 
 **What must hold.** A cell whose visual contains a grid is measured for an `auto` column through the sub-frame, like a nested table, so the column is as wide as the grid it holds. `layout_grid` returns the right edge of its last column, and the frame of a source grid at the top of a cell is at least that wide (`00_nucleo/prompts/core/compiler/layout/grid.md`, section "A nested grid is as wide as its columns"). Other cells keep their measurement.
 
-**Limits.** An `auto` column whose only cell content is a reference or a link still measures no width. When the outer grid also has a fractional column, an `auto` column is measured in its share of the width, not in the whole width as in vanilla, so a nested grid with fractional columns there is narrower than in vanilla.
+**Limits.** An `auto` column whose only cell content is a reference or a link still measures no width. When the outer grid also has a fractional column, an `auto` column was measured in its share of the width, not in the whole width as in vanilla; section "Auto columns share the width as in vanilla" corrects this.
 
 Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
 
 Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.
+
+## Auto columns share the width as in vanilla (2026-12-12)
+
+**Measurement.** Vanilla resolves the fixed columns, measures every `auto` column in the width those leave (`available`), then gives the rest to the fractional columns or, when the `auto` columns need more than `available`, shrinks the widest of them to a fair share (`lab/typst-original/crates/typst-layout/src/grid/layouter.rs:915-958`, `lab/typst-original/crates/typst-layout/src/grid/layouter.rs:1115-1147`). Crystalline measured an `auto` column in `available` divided by the number of `auto` and fractional columns when a fractional column existed, and otherwise in what the columns before it left, and never shrank (`01_core/src/compiler/layout/grid/tracks.rs:85-118`). On a 180pt line, `#grid(columns: (auto, 1fr), [long text], [b])` wrapped the text at about 90pt and put `b` at 97.02pt instead of 188.74pt; `#grid(columns: (auto, auto), [long text], [short])` gave the first column the whole line and pushed `short` off the page at 188.74pt instead of 166.68pt; `#grid(columns: (auto, 1fr, auto), ..)` put the last column at 149.74pt instead of 100pt.
+
+**What must hold.** Every `auto` column is measured in the width the fixed columns leave, the same for all of them. When the `auto` columns fit, the fractional columns share the rest as before. When they do not, the `auto` columns no wider than a fair share keep their width and the others take the fair share of what remains, repeated until none changes, as vanilla does. When the fixed columns already exceed the line, the `auto` columns measure nothing. A cell body is measured in that width less the cell's left and right inset, as vanilla lays the cell out with its inset inside that width; measured in the whole width, `#table(columns: (auto, 1fr), [long text], [b])` overflowed the line and left the fractional column empty (`b` at 195pt instead of 173.95pt).
+
+Provenance: commit `7b890be58` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto ao lado de uma 1fr”): vanilla-parity correction without a pipeline phase change.

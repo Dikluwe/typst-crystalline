@@ -880,6 +880,48 @@ mod smoke {
         assert!((row(source_grid()) - row(Content::text("x"))).abs() < 1e-8);
     }
 
+    fn columns_x(
+        columns: Vec<TrackSizing>,
+        cells: Vec<Content>,
+    ) -> (Vec<(String, Point)>, f64) {
+        let Content::Grid(grid) = source_grid() else { unreachable!() };
+        let mut grid = grid.as_ref().clone();
+        grid.columns = columns;
+        grid.cells = cells;
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        let available = l.available_width();
+        l.layout_content(&Content::Grid(std::sync::Arc::new(grid)));
+        (text_points(&l), available)
+    }
+
+    fn long(first: &str) -> Content {
+        Content::text(format!("{first}{}", " word".repeat(200)))
+    }
+
+    fn x_of(points: &[(String, Point)], first: &str) -> f64 {
+        points.iter().find(|(s, _)| s.starts_with(first)).expect(first).1.x.0
+    }
+
+    #[test]
+    fn auto_column_beside_a_fraction_is_measured_in_the_whole_width() {
+        let (points, available) = columns_x(
+            vec![TrackSizing::Auto, TrackSizing::Fraction(1.0)],
+            vec![long("P"), Content::text("Q")],
+        );
+        assert!(x_of(&points, "Q") - x_of(&points, "P") > 0.75 * available, "{points:?}");
+    }
+
+    #[test]
+    fn overlarge_auto_columns_share_the_width_fairly() {
+        let (points, available) = columns_x(
+            vec![TrackSizing::Auto, TrackSizing::Auto],
+            vec![long("P"), long("Q")],
+        );
+        let gap = x_of(&points, "Q") - x_of(&points, "P");
+        assert!((gap - available / 2.0).abs() < 1e-6, "{gap} {available}");
+    }
+
     #[test]
     fn source_grid_at_the_top_of_a_cell_keeps_its_rows_at_the_top() {
         let outer = |cell: Content| {
