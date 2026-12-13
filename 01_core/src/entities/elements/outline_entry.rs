@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/outline_entry.md
-//! @prompt-hash 274ed63c
+//! @prompt-hash 82d43ba4
 //! @layer L1
 //! @updated 2026-10-16
 
@@ -66,6 +66,10 @@ impl OutlineEntryElem {
         }
         match element {
             Content::Heading(heading) => Ok(heading.body.clone()),
+            // A figure's outline body is its caption body.
+            Content::Figure(figure) => {
+                Ok(figure.caption.clone().unwrap_or(Content::Empty))
+            }
             other => Err(Message::new(
                 MessageKey::CannotOutline,
                 vec![MessageArg::Text(other.elem_name().to_string())],

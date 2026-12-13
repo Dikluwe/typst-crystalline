@@ -1,0 +1,44 @@
+# after: uncommitted working tree on a12547e951a3, 2026-12-13T00:05:25Z
+#  .../prompts/core/compiler/eval/rules/outline.md    |  2 +-
+#  00_nucleo/prompts/core/compiler/layout/figure.md   | 15 +++++++--
+#  00_nucleo/prompts/core/compiler/layout/link.md     |  2 +-
+#  00_nucleo/prompts/infra/pipeline/tests.md          |  7 +++-
+#  01_core/src/compiler/layout/figure.rs              | 23 +++++++++++--
+#  03_infra/src/pipeline/tests.rs                     | 39 +++++++++++++++++++++-
+#  6 files changed, 79 insertions(+), 9 deletions(-)
+# debug build sha256 b07ee475a6cd3ce6312d79ef8a8813e24e69204c37961df90bee7118364c4c91
+OK  r1.typ: H a Table 1: T 1 
+OK  r2.typ: Contents H . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H a Table 1: T 
+OK  r3.typ:  F Figure 1: C 1 
+OK  r4.typ:  x Listing 1: R 1 
+OK  r5.typ:  a Table 1: T F Figure 1: C b Table 2: U Table 3 c Table 3: V 1 
+OK  r6.typ:  a X 1: T 1 
+OK  r7.typ:  a Table 1: T 1 
+OK  r8.typ:  a Table 1: T 1 
+OK  r9.typ: H F Figure 1: C 1 
+DIF s1.typ
+   V: Contents Table 1 T0 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Table 2 T1 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Table 3 T2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 0 Table 1: T0 1 Table 2: T1 2 Table 3: T2 1 
+   C: Contents Table 1 T0 . . . . ⁠1 .................................................................................................. Table 2 T1 . . . . ⁠1 .................................................................................................. Table 3 T2 . . . . ⁠1 .................................................................................................. 0 Table 1: T0 1 Table 2: T1 2 Table 3: T2 1 
+OK  s2.typ:  a Table 1: Top Body text. x Listing 1: Bot 1 
+OK  s3.typ:  x Table 2: Inner Table 1: Outer 1 
+OK  s4.typ:  a Table I: T b Table II: U 1 
+DIF s5.typ
+   V: a T b 1 
+   C:  a T b 1 
+DIF s6.typ
+   V: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum et infinitum impendere. 1 0 1 2 3 4 5 62789 Table 10 11 1: Long Table 1 3 
+   C: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum et infinitum impendere. 0 1 2 3 1 Table 1 2 
+OK  s7.typ: Tables: (0,) a Table 1: T Tables: (1,) b Table 2: U 
+DIF s8.typ
+   V: Contents xx F Figure 1: C a Table 1: T 
+   C: Contents F Figure 1: C a Table 1: T 
+# controls without the physical channel
+DIF c5b.typ
+   V: a T b 
+   C:  a T b 
+OK  c5.typ:  a Table 1: T F Figure 1: C b Table 2: U Table 3 c Table 3: V 
+DIF c6.typ
+   V: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum et infinitum impendere. 0 1 2 3 4 5 6789 Table 10 11 1: Long Table 1 
+   C: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim aeque doleamus animo, cum corpore dolemus, fieri tamen permagna accessio potest, si aliquod aeternum et infinitum impendere. 0 1 2 3 Table 1 
+OK  c7.typ:  a Table 1: T 
+OK  c8.typ:  a Table 1: T 

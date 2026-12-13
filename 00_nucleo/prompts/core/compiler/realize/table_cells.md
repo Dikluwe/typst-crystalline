@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 0587c95f
+Hash do Código: 54220049
 
 
 
@@ -935,3 +935,11 @@ Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of 
 The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Completing a cell product (`finish_cell_product`) writes the completed visual to the `resolved` plan and to a coexisting `standalone` carrier, whose stage, guards and observed properties are unchanged. The selected finishing of the operational path still leaves the nonselected carrier untouched.
 
 Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## Delayed contexts in a shown table (2026-12-12)
+
+The measurement and the cause of the general defect are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). With that correction, `#show table: it => context [x#it]` with `#table([a])` still reports the show depth limit, where vanilla prints `x a`; `#show table: it => context it` does the same, while `grid` and `table.cell` already match vanilla. `table` (`01_core/src/compiler/realize/table_cells.rs:1206–1406` at base `db50e6562` plus that working tree) protects the table's location only while it walks the rule's product, and `walk_node` (`:444–630`) leaves a `ContextBlock` untouched, so the block is prepared after the protection is gone.
+
+**What must hold.** When the table walk reaches a `ContextBlock`, it hands the block to `realize::record_context_occurrence`, which records the current show depth and protected occurrences while the table is still protected. It returns the block unchanged when there is nothing to record, and returns the show depth diagnostic when the depth is already reached. Nothing else in the walk, rule selection, guards or replacements changes.
+
+Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.

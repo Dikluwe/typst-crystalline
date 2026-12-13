@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: 2c252d6b
+Hash do Código: f89d79b3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -208,3 +208,11 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of meas
 **What must hold.** `query` and `locate` now require a known context, which may come from a running show rule that the replay does not carry. A recorded `query` or `locate` read passed that check, so its replay evaluates it with a known context (`compiler/stdlib/foundations/query.md`, same date, with the measurement).
 
 Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).
+
+## Figure outline inputs (2026-12-12)
+
+Measurement (uncommitted tree on `23ed9d26d` with the figure-outline package, debug build, 2026-12-12; cases in `lab/results/construction/diagnostics/figure-outline-parity-2026-12-12/`): in the running channel the first figure-outline execution saw no figure entries; with only heading inputs observed, nothing redid it, so a `context` product in its entries never ran unless an outlined heading existed (vanilla prints it).
+
+What must hold: `ContextReadRequest::OutlineInputs` also carries the outline target. For Headings `outline_inputs` is unchanged. For a figure target it returns the figure snapshots in document order (Location, kind name, caption body, resolved supplement, `numbering` and `outlined` fields, the values of the snapshot's `counter` at the Location), not the whole figure element, whose table body is not observation-comparable (observing it made `outline(target: figure)` with a table figure fail with “contextual stability could not be verified”) and the same prefix widths. It observes the inputs of `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”) without filtering them.
+
+Approved on 2026-12-12 (“Approve phase change”) with the figure-outline parity correction.

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: 0cd5b3bf
+Hash do Código: c20e06b4
 
 
 **Layer:** L1
@@ -605,3 +605,7 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show
 `00_nucleo/prompts/core/compiler/eval/rules/set.md`, section of the same name, selects the PDF element by identity, so `#set pdf(..)` declares what `#set format.pdf(..)` declares. This unit keeps the existing `format.pdf` controls unchanged and adds the controls of the `pdf` name, of aliases and homonyms, of invalid values and of spread arguments. No production item of this module changes.
 
 Approved on 2026-12-10 (“Sim, começar”).
+
+## Copies of a shown entry in a product (2026-12-12)
+
+This owner re-exports `default_context_entries` from `rules/outline` at crate visibility for the realization of context outputs. See `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (same section).

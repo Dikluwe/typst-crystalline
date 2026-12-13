@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash d828674d
+//! @prompt-hash 06d36ea6
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -489,6 +489,9 @@ fn walk_node(
             table(node, ctx, engine)?
         }
         Content::Table(e) if e.resolved.is_some() => node.clone(),
+        Content::ContextBlock(_) => {
+            super::record_context_occurrence(node.clone(), ctx, engine)?
+        }
         Content::TableCell(e) => realize_cell(e, ctx, engine)?,
         Content::Sequence(items) => Content::Sequence(
             items
@@ -623,7 +626,6 @@ fn walk_node(
         | Content::StateUpdate(_)
         | Content::StateDisplay(_)
         | Content::CounterDisplayCallback(_)
-        | Content::ContextBlock(_)
         | Content::Dynamic(_) => return Ok(None),
     };
     Ok(Some(result))
@@ -1279,6 +1281,9 @@ fn table(
             Content::ShowRecipe(_) | Content::Styled(_) | Content::TableCell(_) => {
                 Ok(Some(walk(child, ctx, engine)?))
             }
+            Content::ContextBlock(_) => {
+                super::record_context_occurrence(child.clone(), ctx, engine).map(Some)
+            }
             Content::Source(_)
             | Content::Realized(_)
             | Content::Located(_)
@@ -1393,7 +1398,6 @@ fn table(
             | Content::StateUpdate(_)
             | Content::StateDisplay(_)
             | Content::CounterDisplayCallback(_)
-            | Content::ContextBlock(_)
             | Content::Dynamic(_) => Ok(None),
         }
     });

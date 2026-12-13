@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 8db4dca2
+//! @prompt-hash 0d60d5b6
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6913,4 +6913,310 @@ fn first_line_indent_follows_the_paragraph_situation() {
     assert!((x(&listed, "B") - x(&listed, "A") - 10.0).abs() < 0.01, "{listed}");
     let centered = |prefix: &str| x(&format!("{prefix}P\n\n#align(center)[A]"), "A");
     assert!((centered(set) - centered("")).abs() < 0.01, "center keeps no indent");
+}
+
+#[test]
+fn show_rules_that_return_their_element_in_a_context_keep_its_text() {
+    for (program, expected) in [
+        ("#show heading: it => context [#it]\n= A", "A"),
+        ("#show heading: it => context context [#it]\n= A", "A"),
+        ("#show link: it => context [#it]\n#link(\"a\")[b]", "b"),
+        (
+            "#set heading(numbering: \"1.\")\n\
+             #show ref: it => context [#it #here().page()]\n= Sec <a>\n@a",
+            "1.SecSection11",
+        ),
+        (
+            "#show heading: it => context [#it]\n\
+             #show heading: it => context [(#it)]\n= A\n== B",
+            "(A)(B)",
+        ),
+        ("#show list: it => context [x#it]\n- a\n- b", "x•a•b"),
+        ("#show terms: it => context [x#it]\n/ a: b", "xab"),
+        ("#show table: it => context [x#it]\n#table([a], [b])", "xab"),
+        ("#show table: it => context it\n#table([a])", "a"),
+        (
+            "#show table: it => context [x#it]\n#show table.cell: it => [y#it]\n#table([a])",
+            "xya",
+        ),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+fn show_depth_error(program: &str) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.into());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    let errors = doc.err().unwrap_or_else(|| panic!("{program} compiled"));
+    assert_eq!(
+        errors[0].message.key,
+        typst_core::entities::source_result::MessageKey::MaxShowRuleDepth,
+        "{program}"
+    );
+    let range = source.span_byte_range(errors[0].span).unwrap();
+    program[range].to_string()
+}
+
+#[test]
+fn endless_show_rules_in_a_context_report_the_show_depth() {
+    for (program, at) in [
+        ("#show list: it => context list([b])\n- a", "list([b])"),
+        ("#show table: it => context table([b])\n#table([a])", "table([b])"),
+        ("#let f(n) = context f(n + 1)\n#f(0)", "f(n + 1)"),
+    ] {
+        assert_eq!(show_depth_error(program), at, "{program}");
+    }
+    // Vanilla points at `= B` and `link("x")[q]`; markup inside a context body
+    // has no origin of its own yet, so only the enclosing body is required.
+    for (program, at) in [
+        ("#show heading: it => context [= B]\n= A", "= B"),
+        (
+            "#show link: it => context [#link(\"x\")[q]]\n#link(\"a\")[b]",
+            "link(\"x\")[q]",
+        ),
+    ] {
+        let found = show_depth_error(program);
+        assert!(found.contains(at), "{program}: {found}");
+    }
+}
+
+#[test]
+fn nested_contexts_share_the_show_depth_limit() {
+    let nested = |count: usize| {
+        format!("#let f(n) = if n == 0 [x] else {{ context f(n - 1) }}\n#f({count})")
+    };
+    assert_eq!(shown_reference_text(nested(64)), "x");
+    assert_eq!(show_depth_error(&nested(65)), "f(n - 1)");
+}
+
+#[test]
+fn products_inside_a_shown_copy_of_an_occurrence_keep_their_text() {
+    for (program, expected) in [
+        (
+            "#show heading: it => [y#it]\n#show strong: it => context [x#it]\n= A *b*",
+            "yAxb",
+        ),
+        ("#show heading: it => [y#it]\n#show strong: it => context [x]\n= A *b*", "yAx"),
+        (
+            "#show heading: it => [y#it]\n#show link: it => context [x#it]\n\
+             = A #link(\"q\")[b]",
+            "yAxb",
+        ),
+        (
+            "#show heading: set text(red)\n#show strong: it => context [x#it]\n= A *b*",
+            "Axb",
+        ),
+        ("#show emph: it => [y#it]\n#show strong: it => context [x#it]\n_A *b*_", "yAxb"),
+        ("#show list: it => context [x #it]\n- a\n  - c", "x•ax‣c"),
+        (
+            "#show heading: it => [y#it]\n#show strong: it => [x#it]\n= A *b*\n\
+             #context query(strong).len()",
+            "yAxb1",
+        ),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+#[test]
+fn descendants_of_a_shown_element_count_once_per_copy() {
+    let count = "\n#context [c#counter(\"c\").get().first()]";
+    for (program, expected) in [
+        ("#show heading: it => [#it #it]\n= A #counter(\"c\").step()", "AAc2"),
+        ("#show heading: it => [#it #it #it]\n= A #counter(\"c\").step()", "AAAc3"),
+        ("#show heading: it => [x]\n= A #counter(\"c\").step()", "xc0"),
+        ("#show heading: it => [#it.body #it.body]\n= A #counter(\"c\").step()", "AAc2"),
+        ("#show heading: it => [#it]\n= A #counter(\"c\").step()", "Ac1"),
+        ("#show strong: it => [#it #it]\n*A #counter(\"c\").step()*", "AAc2"),
+        ("#show heading: it => [#it #it]\n= A #context counter(\"c\").step()", "AAc2"),
+        (
+            "#show heading: it => [#it #it]\n#show strong: it => [x#counter(\"c\").step()#it]\n\
+             = A *b*",
+            "AxbAxbc2",
+        ),
+    ] {
+        let program = format!("{program}{count}");
+        assert_eq!(shown_reference_text(program.clone()), expected, "{program}");
+    }
+    for (program, expected) in [
+        ("#show heading: it => [#it #it]\n= A #metadata(\"m\")\n#context query(metadata).len()", "AA2"),
+        ("#show heading: it => [#it #it]\n= A *b*\n#context query(strong).len()", "AbAb2"),
+        (
+            "#show heading: it => [#it #it]\n= A #state(\"s\").update(x => x + 1)\n\
+             #context state(\"s\", 0).get()",
+            "AA2",
+        ),
+        ("#show heading: it => [#it #it]\n= A #footnote[f]", "A1A21f2f"),
+        ("#show heading: it => [#it #it]\n= A <a>\n#context query(<a>).len()", "AA1"),
+    ] {
+        assert_eq!(shown_reference_text(program.into()), expected, "{program}");
+    }
+}
+
+#[test]
+fn copies_of_a_shown_outline_entry_keep_the_default_entry() {
+    for (rule, body, expected) in [
+        ("it => [x #it]", "= A", "ContentsxA1A"),
+        ("it => [y#it]", "= A", "ContentsyA1A"),
+        ("it => block(it)", "= A", "ContentsA1A"),
+        ("it => [#it #it]", "= A", "ContentsA1A1A"),
+        ("it => context it", "= A", "ContentsA1A"),
+        ("it => context [x #it]", "= A", "ContentsxA1A"),
+        ("it => context [x #it]", "= A\n= B", "ContentsxA1xB1AB"),
+        ("it => context [#it.level #it]", "= A\n== B", "Contents1A12B1AB"),
+        ("it => context [#here().page() #it]", "#pagebreak()\n= A", "Contents1A2A"),
+        ("it => context [x]", "= A", "ContentsxA"),
+    ] {
+        let program = format!("#show outline.entry: {rule}\n#outline()\n{body}");
+        let text: String = shown_reference_text(program.clone())
+            .chars()
+            .filter(|c| *c != '.' && *c != '\u{2060}')
+            .collect();
+        assert_eq!(text, expected, "{program}");
+    }
+}
+
+fn figure_outline_text(program: &str) -> String {
+    let world = crate::world::SystemWorld::for_stdin(".", program.to_string());
+    let source = world.source(world.main()).unwrap();
+    let (doc, _) = compile_to_paged_document_full_error(
+        &world,
+        &source,
+        false,
+        &mut Timings::default(),
+    );
+    doc.unwrap_or_else(|errors| panic!("{program}: {errors:?}"))
+        .plain_text()
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '\u{2060}')
+        .collect()
+}
+
+#[test]
+fn figure_outlines_realize_entries_as_vanilla_does() {
+    let none = "#set outline.entry(fill: none)\n";
+    let fig = "#figure([F], caption: [C])";
+    for (program, expected) in [
+        (format!("{none}#outline(target: figure)\n{fig}"), "ContentsFigure1C1FFigure1:C"),
+        (
+            format!("{none}#show outline.entry: it => [x #it]\n#outline(target: figure)\n{fig}"),
+            "ContentsxFigure1C1FFigure1:C",
+        ),
+        // A context product runs where the physical channel is selected (here
+        // by page numbering); see the limits in the owning L0.
+        (
+            format!(
+                "#set page(numbering: \"1\")\n{none}\
+                 #show outline.entry: it => context [x #it]\n\
+                 #outline(target: figure)\n{fig}"
+            ),
+            "ContentsxFigure1C1FFigure1:C",
+        ),
+        (
+            format!(
+                "#show outline.entry: it => [(#it.body())]\n#outline(target: figure)\n\
+                 {fig}\n#figure([G])"
+            ),
+            "Contents(C)()FFigure1:CG",
+        ),
+        (
+            format!("#set text(lang: \"pt\")\n{none}#outline(target: figure)\n{fig}"),
+            "SumárioFigura1C1FFigura1:C",
+        ),
+        (
+            format!(
+                "#set heading(numbering: \"1.\")\n{none}#outline(target: figure)\n= H\n\
+                 {fig}\n#figure(table[a], caption: [T])\n\
+                 #figure([I], caption: [I])"
+            ),
+            "ContentsFigure1C1Table1T1Figure2I11.HFFigure1:CaTable1:TIFigure2:I",
+        ),
+        (
+            format!(
+                "{none}#outline(target: figure.where(kind: table))\n\
+                 #figure(table[a], caption: [T])\n{fig}"
+            ),
+            "ContentsTable1T1aTable1:TFFigure1:C",
+        ),
+        (
+            format!(
+                "{none}#outline(target: figure.where(kind: image))\n\
+                 #figure([I], caption: [I])\n#figure(table[a], caption: [T])\n{fig}"
+            ),
+            "ContentsFigure1I1Figure2C1IFigure1:IaTable1:TFFigure2:C",
+        ),
+        (
+            format!(
+                "#show outline.entry: it => \
+                 [#it.prefix()/#it.body()/#it.page()/#it.level/#it.element.kind;]\n\
+                 #outline(target: figure)\n{fig}\n#figure(table[a], caption: [T])"
+            ),
+            "ContentsFigure1/C/1/1/imageTable1/T/1/1/tableFFigure1:CaTable1:T",
+        ),
+    ] {
+        assert_eq!(figure_outline_text(&program), expected, "{program}");
+    }
+    // The caption of a figure without supplement is a separate debt.
+    let text = figure_outline_text(&format!(
+        "{none}#outline(target: figure)\n#figure([F], caption: [C], outlined: false)\n\
+         #figure([G], caption: [D], numbering: none)\n#figure([H], numbering: none)\n\
+         #figure([K], caption: [E], numbering: \"a\", supplement: [Fig.])\n\
+         #figure([L], caption: [E2], supplement: none)"
+    ));
+    assert!(text.starts_with("ContentsD1Fig.bE13E21FFigure1:C"), "{text}");
+    // Function numbering of the caption itself is a separate debt.
+    let text = figure_outline_text(&format!(
+        "{none}#set figure(numbering: n => [(#n)])\n#outline(target: figure)\n{fig}\n\
+         #pagebreak()\n#figure([G], caption: [D])"
+    ));
+    assert!(text.starts_with("ContentsFigure(1)C1Figure(2)D2"), "{text}");
+    // The default fill spans the line, as for heading entries. Its order
+    // relative to the page number is a separate debt of multi-word prefixes.
+    let text =
+        figure_outline_text(&format!("#outline(target: figure, title: [Figs])\n{fig}"));
+    assert!(text.starts_with("FigsFigure1C"), "{text}");
+    assert!(text.matches('.').count() > 20, "{text}");
+}
+
+#[test]
+fn figure_counter_snapshots_reach_physical_layout_for_every_kind() {
+    // Each program selects the physical channel. Vanilla's body text without
+    // whitespace; page marginals are outside `plain_text`.
+    let numbered = "#set page(numbering: \"1\")\n";
+    let table = "#figure(table[a], caption: [T])";
+    for (program, expected) in [
+        (format!("{numbered}{table}"), "aTable1:T"),
+        (format!("{numbered}= H\n{table}"), "HaTable1:T"),
+        (
+            format!("#set outline.entry(fill: none)\n#outline()\n= H\n{table}"),
+            "ContentsH1HaTable1:T",
+        ),
+        (format!("{numbered}#figure(raw(\"x\"), caption: [R])"), "xListing1:R"),
+        (
+            format!("{numbered}#figure(table[a], caption: [T], kind: \"x\", supplement: [X])"),
+            "aX1:T",
+        ),
+        (
+            format!(
+                "#set page(header: context counter(figure.where(kind: table)).display())\n\
+                 {table}\n#pagebreak()\n#figure(table[b], caption: [U])"
+            ),
+            "aTable1:TbTable2:U",
+        ),
+        (
+            format!(
+                "{numbered}{table}\n#figure([F], caption: [C])\nSee @t.\n\
+                 #figure(table[c], caption: [V]) <t>"
+            ),
+            "aTable1:TFFigure1:CSeeTable2.cTable2:V",
+        ),
+    ] {
+        assert_eq!(figure_outline_text(&program), expected, "{program}");
+    }
 }

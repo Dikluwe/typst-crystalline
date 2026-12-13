@@ -1,0 +1,27 @@
+SAME-TEXT f1.typ 
+SAME-TEXT f2.typ 
+SAME-TEXT f3.typ 
+SAME-TEXT f4.typ 
+SAME-TEXT f5.typ 
+TEXT-DIFF f6.typ 
+   V: ContentsxFigure1C1FFigure1:C
+   C: ContentsFFigure1:C
+SAME-TEXT f7.typ 
+SAME-TEXT g1.typ 
+TEXT-DIFF g3.typ 
+   V: ContentsD1FigbE13E21FFigure1:CGDHKFigb:ELE2
+   C: ContentsD1FigbE13E21FFigure1:CGDHKFigb:EL3:E2
+TEXT-DIFF g4.typ 
+   V: ContentsFigure(1)C1Figure(2)D2FFigure(1):CGFigure(2):D
+   C: ContentsFigure(1)C1Figure(2)D2FCGD
+SAME-TEXT s4.typ 
+TEXT-DIFF s5.typ 
+   V: ContentsH1HaTable1:T
+   C: error:contextualstabilitycouldnotbeverified┌─s5typ:1:0
+TEXT-DIFF s11.typ 
+   V: HaTable1:T1
+   C: error:contextualstabilitycouldnotbeverified┌─s11typ:1:0
+TEXT-DIFF d4.typ 
+   V: ContentsxFFigure1:C
+   C: ContentsFFigure1:C
+SAME-TEXT q3.typ 

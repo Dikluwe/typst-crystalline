@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: ee8883aa
+Hash do Código: 7f180123
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1333,3 +1333,28 @@ Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): v
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/grid/tracks.md` (section “Cell measurement allocates no locations”). One test compiles a reference to a numbered heading in documents whose `table` or `grid` cells hold strong text, a reference, a heading, a nested table, a spanning cell or a repeated header, and compares the text with vanilla's. Another test places a heading after such a table on the next page and requires `query(heading)` to report that page, which fails if measuring a cell takes a location.
 
 A third test compiles context blocks, references and recipes inside table cells and compares the text with vanilla's (`00_nucleo/prompts/core/entities/elements/table_cell.md`, section “One visual for a prepared table cell”). A fourth test repeats one context value in several cells and requires each cell to show the counter at its own place, on the paged and on the HTML target.
+
+## Show rules that return their element inside a context (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). The tests compile rules on several elements that return the element inside one or two contexts, alone or with another rule on the same element, and compare the text with vanilla's. They require endless rules and endless contexts to report the show depth limit instead of aborting, at vanilla's position where the context body is code (`list([b])`, `table([b])`, `f(n + 1)`, `f(n - 1)`). Where the body is markup, vanilla points at the repeated element inside it (`= B`, `link("x")[q]`); markup evaluated inside a context has no origin of its own (`01_core/src/compiler/eval/expression_dispatch.rs:129–131` records one only while rules are deferred), so those tests require only a position that encloses the element. They require 64 nested contexts to compile and 65 to fail.
+
+## Products inside a shown copy of an occurrence (2026-12-12)
+
+The measurement is the one of commit `b9533265d` (2026-12-12). In the integration onto `claude/integrate-tables-figures` (2026-12-13) the walk follows `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Shown elements introspect only their product”), which satisfies these tests without a mechanism of its own; the cases that still failed were the show depth of delayed contexts, covered by `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). The tests compile an outer rule that returns its element, or only sets a style, over an inner element shown by a rule with `context`, and a nested list under a list rule with `context`, and compare the text with vanilla's. They also require `query(strong)` to count a shown strong once inside a shown heading, as in vanilla.
+
+## Descendants of a shown element count once per copy (2026-12-12)
+
+The measurement is the one of commit `e330e9760` (2026-12-12). In the integration onto `claude/integrate-tables-figures` (2026-12-13) the walk follows `00_nucleo/prompts/core/compiler/introspect/walk.md` (section “Shown elements introspect only their product”), which satisfies these tests without a mechanism of its own; the cases that still failed were the show depth of delayed contexts, covered by `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”). The tests compare with vanilla a counter stepped in a heading shown twice, three times, dropped and shown through `it.body`; a strong shown twice; a `metadata` query; a `state` update; a footnote; a step in a context and in the inner product of a shown strong.
+
+## Copies of a shown entry in a product (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Copies of a shown entry in a product”). The tests compile `#outline()` under `outline.entry` rules that return a copy of `it` inside a larger product, with and without `context`, twice, with the level, the page and a numbered heading, and compare the text, without fill dots and word joiners, with vanilla's.
+
+## Figure outlines (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”). The tests compare with vanilla the text of `outline(target: figure)` (localized `Contents` title, `Figure 1` prefix, full-width fill), an `outline.entry` show rule with and without `context`, `it.body()`, `outline.entry(fill: none)`, `lang: "pt"`, per-kind numbering across image, table and text figures, `figure.where(kind: table)` and `figure.where(kind: image)`, `outlined: false`, `numbering: none` and an empty supplement.
+
+## Figure counters in the physical channel (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/figure.md` (section “Unseeded physical discovery covers the Figure”). The test compiles captioned table, raw and custom-kind Figures with page numbering, after `#outline()`, under a page header that reads the table counter and with a reference to a table, and compares the text with vanilla's.
+

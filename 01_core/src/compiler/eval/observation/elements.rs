@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/elements.md
-//! @prompt-hash a159ef95
+//! @prompt-hash 82722df3
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -833,6 +833,10 @@ impl ObservationEq for crate::entities::elements::outline::OutlineTarget {
             },
             Self::Figures => match other {
                 Self::Figures => ObservationRelation::Same,
+                _ => ObservationRelation::Different,
+            },
+            Self::Images => match other {
+                Self::Images => ObservationRelation::Same,
                 _ => ObservationRelation::Different,
             },
             Self::Tables => match other {

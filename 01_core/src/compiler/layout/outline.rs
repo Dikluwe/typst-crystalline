@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/outline.md
-//! @prompt-hash a0f9a620
+//! @prompt-hash f4f40da3
 //! @layer L1
 //! @updated 2026-06-26
 //!
@@ -13,7 +13,6 @@
 use crate::entities::content::Content;
 use crate::entities::elements::outline::{OutlineElem, OutlineTarget};
 use crate::entities::introspector::Introspector;
-use crate::entities::label::Label;
 use crate::entities::layout_types::LinkTarget;
 
 use super::{FontMetrics, ImageSizer, Layouter};
@@ -23,17 +22,12 @@ use super::{FontMetrics, ImageSizer, Layouter};
 pub(super) fn layout_destination_link<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     body: &Content,
-    label: Label,
+    target: LinkTarget,
 ) {
     let cursor = layouter.planned_child_cursor(
         crate::compiler::introspect::page_running::PlanEdge::StyledBody,
     );
-    layouter.layout_link_capture_planned(
-        body,
-        LinkTarget::Destination(label),
-        true,
-        cursor,
-    );
+    layouter.layout_link_capture_planned(body, target, true, cursor);
 }
 
 /// Gera a Tabela de Conteúdos visual.
@@ -51,17 +45,7 @@ pub(super) fn layout_outline<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &OutlineElem,
 ) {
-    match e.target {
-        OutlineTarget::Figures => {
-            layout_lof(layouter, e);
-            return;
-        }
-        OutlineTarget::Tables => {
-            layout_lot(layouter, e);
-            return;
-        }
-        OutlineTarget::Headings => {}
-    }
+    // Every target realized after introspection dispatches its realized body.
     if let Some(body) = e.realized_body() {
         if super::html_frame::items_have_material(&layouter.regions.current.current_line)
         {
@@ -77,6 +61,17 @@ pub(super) fn layout_outline<M: FontMetrics, S: ImageSizer>(
         layouter.flush_line();
         layouter.block_chain_active = true;
         return;
+    }
+    match e.target {
+        OutlineTarget::Figures | OutlineTarget::Images => {
+            layout_lof(layouter, e);
+            return;
+        }
+        OutlineTarget::Tables => {
+            layout_lot(layouter, e);
+            return;
+        }
+        OutlineTarget::Headings => {}
     }
     // P200B (M5 universal completo) — caminho Introspector activo via
     // Tag::HeadingForToc pós-recursão (3ª Tag emitida pelo walk arm

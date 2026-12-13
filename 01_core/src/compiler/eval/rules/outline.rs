@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/outline.md
-//! @prompt-hash 050a63c6
+//! @prompt-hash 2fd24beb
 //! @layer L1
 //! @updated 2026-10-05
 //!
@@ -8,41 +8,38 @@
 
 use super::*;
 
-fn contains_heading_outline(content: &Content) -> bool {
-    use crate::entities::elements::outline::OutlineTarget;
+fn contains_outline(content: &Content) -> bool {
     match content {
-        Content::Outline(e) => e.target == OutlineTarget::Headings,
-        Content::Source(e) => contains_heading_outline(&e.body),
-        Content::Located(e) => contains_heading_outline(&e.body),
-        Content::Realized(e) => contains_heading_outline(&e.visual),
-        Content::ShowRecipe(e) => contains_heading_outline(&e.body),
-        Content::Styled(e) => contains_heading_outline(&e.body),
-        Content::Sequence(parts) => parts.iter().any(contains_heading_outline),
+        Content::Outline(_) => true,
+        Content::Source(e) => contains_outline(&e.body),
+        Content::Located(e) => contains_outline(&e.body),
+        Content::Realized(e) => contains_outline(&e.visual),
+        Content::ShowRecipe(e) => contains_outline(&e.body),
+        Content::Styled(e) => contains_outline(&e.body),
+        Content::Sequence(parts) => parts.iter().any(contains_outline),
         Content::Table(e) => {
             let children = if let Some(resolved) = &e.resolved {
                 &resolved.cells
             } else {
                 e.items.as_ref().unwrap_or(&e.children)
             };
-            children.iter().any(contains_heading_outline)
+            children.iter().any(contains_outline)
                 || (e.resolved.is_none()
                     && e.items.is_none()
-                    && e.header.as_ref().is_some_and(contains_heading_outline))
+                    && e.header.as_ref().is_some_and(contains_outline))
                 || (e.resolved.is_none()
                     && e.items.is_none()
-                    && e.footer.as_ref().is_some_and(contains_heading_outline))
-                || e.caption.as_ref().is_some_and(contains_heading_outline)
+                    && e.footer.as_ref().is_some_and(contains_outline))
+                || e.caption.as_ref().is_some_and(contains_outline)
         }
-        Content::TableCell(e) => contains_heading_outline(e.visual()),
+        Content::TableCell(e) => contains_outline(e.visual()),
         other => {
             let mut found = false;
             let traversal = other.map_content(&mut |node| {
-                if let Content::Outline(e) = node {
-                    found |= e.target == OutlineTarget::Headings;
+                if let Content::Outline(_) = node {
+                    found = true;
                 } else if let Content::Located(e) = node {
-                    if let Content::Outline(outline) = &e.body {
-                        found |= outline.target == OutlineTarget::Headings;
-                    }
+                    found |= matches!(e.body, Content::Outline(_));
                 }
                 Ok(None)
             });
@@ -62,35 +59,27 @@ pub fn realize_outlines(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
-    if !contains_heading_outline(&content) {
+    if !contains_outline(&content) {
         return Ok(content);
     }
     let mut changed = false;
     let mut realize = |node: &Content| -> SourceResult<Option<Content>> {
         if let Content::Located(e) = node {
             if let Content::Outline(outline) = &e.body {
-                if outline.target
-                    == crate::entities::elements::outline::OutlineTarget::Headings
-                {
-                    changed = true;
-                    let body =
-                        realize_heading_outline(outline, introspector, ctx, engine)?;
-                    return Ok(Some(Content::Located(Arc::new(
-                        crate::entities::content::LocatedContent {
-                            location: e.location,
-                            body,
-                        },
-                    ))));
-                }
+                changed = true;
+                let body = realize_heading_outline(outline, introspector, ctx, engine)?;
+                return Ok(Some(Content::Located(Arc::new(
+                    crate::entities::content::LocatedContent {
+                        location: e.location,
+                        body,
+                    },
+                ))));
             }
             return Ok(None);
         }
         let Content::Outline(outline) = node else {
             return Ok(None);
         };
-        if outline.target != crate::entities::elements::outline::OutlineTarget::Headings {
-            return Ok(None);
-        }
         changed = true;
         realize_heading_outline(outline, introspector, ctx, engine).map(Some)
     };
@@ -111,10 +100,79 @@ fn direct_entry_alias(
     Some(visual.body.source_body())
 }
 
+/// Copies of the shown entry inside a recipe product take the entry's default
+/// visual, as vanilla shows each copy of `it` with its own show step.
+fn default_entry_copies(
+    realized: Content,
+    relevant: &[ShowRule],
+    destination: &Value,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    let Content::Realized(done) = &realized else { return Ok(realized) };
+    let Content::Located(original) = done.original.source_body() else {
+        return Ok(realized);
+    };
+    let location = original.location;
+    let visual = done.visual.map_content_pre(&mut |node| {
+        let Content::Located(copy) = node.source_body() else { return Ok(None) };
+        if copy.location != location {
+            return Ok(None);
+        }
+        let entry = copy.body.source_body();
+        let Content::OutlineEntry(_) = entry else { return Ok(None) };
+        Ok(Some(Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+            original: node.clone(),
+            visual: default_entry_visual(entry, relevant, destination, ctx, engine)?,
+        }))))
+    })?;
+    Ok(Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+        original: done.original.clone(),
+        visual,
+    })))
+}
+
+/// The output of a context inside an outline: an entry it returns that no
+/// rule transformed takes the entry's default visual.
+pub(crate) fn default_context_entries(
+    content: Content,
+    _ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    let Some(Value::Array(stored)) = engine.styles.custom("outline.entry.default") else {
+        return Ok(content);
+    };
+    let [Value::Location(location), Value::Content(shown)] = stored.as_slice() else {
+        return Ok(content);
+    };
+    content.map_content_pre(&mut |node| {
+        if let Content::Realized(_) = node {
+            return Ok(Some(node.clone()));
+        }
+        match node.source_body() {
+            Content::Located(copy)
+                if copy.location == *location
+                    && matches!(copy.body.source_body(), Content::OutlineEntry(_)) =>
+            {
+                Ok(Some(shown.clone()))
+            }
+            _ => Ok(None),
+        }
+    })
+}
+
+fn entry_of(original: &Content) -> &Content {
+    let mut node = original.source_body();
+    while let Content::Located(located) = node {
+        node = located.body.source_body();
+    }
+    node
+}
+
 fn default_entry_visual(
     entry: &Content,
     relevant: &[ShowRule],
-    label: &crate::entities::label::Label,
+    destination: &Value,
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
@@ -148,8 +206,7 @@ fn default_entry_visual(
     };
     let linked = Content::styled(
         Box::new(body),
-        Styles::new()
-            .push_custom("outline.link.destination", Value::Str(label.0.clone().into())),
+        Styles::new().push_custom("outline.link.destination", destination.clone()),
     );
     let mut set_chain = StyleChain::empty();
     for rule in relevant {
@@ -163,6 +220,146 @@ fn default_entry_visual(
     } else {
         Content::styled(Box::new(linked), Styles::from_delta(delta))
     })
+}
+
+/// One outlined element: what its realized entry is built from.
+struct EntrySource {
+    level: usize,
+    element: Content,
+    prefix: Option<Content>,
+    location: crate::entities::location::Location,
+    /// The default visual's link destination: a heading's label or a figure's
+    /// Location.
+    destination: Value,
+}
+
+fn heading_entry_sources(
+    introspector: &crate::entities::introspector::TagIntrospector,
+) -> Vec<EntrySource> {
+    introspector
+        .headings_for_toc
+        .iter()
+        .zip(&introspector.outlined_heading_locations)
+        .filter_map(|((label, number, _body, level), location)| {
+            let source = introspector.elements.get(location)?;
+            Some(EntrySource {
+                level: *level,
+                element: source.content().clone(),
+                prefix: number.as_ref().map(|value| Content::text(value.as_str())),
+                location: *location,
+                destination: Value::Str(label.0.clone().into()),
+            })
+        })
+        .collect()
+}
+
+/// Vanilla `figure.rs:477-498`: the outlined figures of the target's kind, in
+/// document order, with the supplement and the numbers of their kind counter.
+fn figure_entry_sources(
+    target: crate::entities::elements::outline::OutlineTarget,
+    introspector: &crate::entities::introspector::TagIntrospector,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Vec<EntrySource>> {
+    use crate::entities::element_kind::ElementKind;
+    use crate::entities::elements::figure::FigureKind;
+    use crate::entities::elements::outline::OutlineTarget;
+    use crate::entities::introspector::Introspector;
+    use crate::entities::numbering::Numbering;
+
+    let mut locations = introspector
+        .kind_index
+        .get(&ElementKind::Figure)
+        .cloned()
+        .unwrap_or_default();
+    locations.sort_by_key(|location| introspector.counters.order_key(*location));
+    let mut sources = Vec::new();
+    for location in locations {
+        let Some(snapshot) = introspector.elements.get(&location) else { continue };
+        let mut element = snapshot.content().source_body();
+        while let Content::Located(located) = element {
+            element = located.body.source_body();
+        }
+        let Content::Figure(figure) = element else { continue };
+        let Some(kind) = &figure.resolved_kind else { continue };
+        let element_kind = |func: &crate::entities::func::Func| {
+            crate::compiler::stdlib::element_kind_of_native_func(func)
+        };
+        let kind_matches = match target {
+            OutlineTarget::Figures => true,
+            OutlineTarget::Images => {
+                matches!(kind, FigureKind::Element(func) if func.name() == Some("image"))
+            }
+            OutlineTarget::Tables => matches!(
+                kind,
+                FigureKind::Element(func) if element_kind(func) == Some(ElementKind::Table)
+            ),
+            OutlineTarget::Headings => false,
+        };
+        if !kind_matches {
+            continue;
+        }
+        let field = |name: &str| snapshot.fields().and_then(|fields| fields.get(name));
+        if matches!(field("outlined"), Some(Value::Bool(false))) {
+            continue;
+        }
+        // The snapshot's numbering field is a pattern, a function or none.
+        let numbering = match field("numbering") {
+            None => Some(Numbering::Pattern("1".into())),
+            Some(Value::Str(pattern)) => Some(Numbering::Pattern(pattern.clone())),
+            Some(Value::Func(func)) => Some(Numbering::Func(func.clone())),
+            Some(value) => {
+                debug_assert!(matches!(value, Value::None), "figure numbering {value:?}");
+                None
+            }
+        };
+        if figure.caption.is_none() && numbering.is_none() {
+            continue;
+        }
+        let prefix = match numbering {
+            None => None,
+            Some(numbering) => {
+                let key =
+                    crate::compiler::introspect::figure_counters::figure_counter_key(
+                        kind,
+                    );
+                let numbers = introspector
+                    .counter_values_at(&key, location)
+                    .unwrap_or(&[])
+                    .to_vec();
+                let mut scopes = Scopes::new(None);
+                let numbers = crate::compiler::stdlib::realize_numbering(
+                    &numbering,
+                    &numbers,
+                    Span::detached(),
+                    &mut scopes,
+                    ctx,
+                    engine,
+                )?;
+                let supplement = figure
+                    .resolved_supplement
+                    .clone()
+                    .flatten()
+                    .filter(|supplement| !supplement.is_empty());
+                Some(match supplement {
+                    Some(supplement) => Content::sequence(vec![
+                        supplement,
+                        Content::text("\u{a0}"),
+                        numbers,
+                    ]),
+                    None => numbers,
+                })
+            }
+        };
+        sources.push(EntrySource {
+            level: 1,
+            element: snapshot.content().clone(),
+            prefix,
+            location,
+            destination: Value::Location(location),
+        });
+    }
+    Ok(sources)
 }
 
 pub(crate) fn realize_heading_outline(
@@ -221,12 +418,14 @@ pub(crate) fn realize_heading_outline(
             crate::compiler::eval::ContextReadRequest::OutlineInputs {
                 parent_key: outline.parent_key(),
                 depth: outline.depth,
+                target: outline.target,
             },
             Span::detached(),
             Ok(crate::compiler::eval::context_reads::outline_inputs(
                 introspector,
                 outline.parent_key(),
                 outline.depth,
+                outline.target,
             )),
         )?;
         let title_heading = |body| {
@@ -249,18 +448,21 @@ pub(crate) fn realize_heading_outline(
             parts.push(title_heading(title.clone()));
         }
 
-        for (((label, number, _body, level), source_location), source) in introspector
-            .headings_for_toc
-            .iter()
-            .zip(&introspector.outlined_heading_locations)
-            .filter_map(|(heading, location)| {
-                introspector
-                    .elements
-                    .get(location)
-                    .map(|source| ((heading, location), source))
-            })
+        let sources = match outline.target {
+            crate::entities::elements::outline::OutlineTarget::Headings => {
+                heading_entry_sources(introspector)
+            }
+            target => figure_entry_sources(target, introspector, ctx, engine)?,
+        };
+        for EntrySource {
+            level,
+            element,
+            prefix,
+            location: source_location,
+            destination,
+        } in sources
         {
-            if *level > outline.depth {
+            if level > outline.depth {
                 continue;
             }
             let fill = match engine.styles.custom("outline.entry.fill") {
@@ -272,13 +474,12 @@ pub(crate) fn realize_heading_outline(
                     true,
                 )),
             };
-            let prefix = number.as_ref().map(|value| Content::text(value.as_str()));
             let entry = Content::realized_outline_entry(
-                *level,
-                source.content().clone(),
+                level,
+                element,
                 fill,
                 prefix,
-                *source_location,
+                source_location,
             );
             let relevant: Vec<ShowRule> = outline
                 .show_rules()
@@ -292,6 +493,7 @@ pub(crate) fn realize_heading_outline(
             let has_transform = relevant
                 .iter()
                 .any(|rule| !matches!(rule.transform, Transformation::Style(_)));
+            let mut entry_styles = parent_styles.clone();
             let realized = if has_transform {
                 let previous_realizing = ctx.realizing_show_rules;
                 ctx.realizing_show_rules = true;
@@ -306,26 +508,58 @@ pub(crate) fn realize_heading_outline(
                 } else {
                     None
                 };
+                if alias.is_none() {
+                    if let Content::Realized(done) = &realized {
+                        if let Content::Located(original) = done.original.source_body() {
+                            // A context in the product may return a copy of
+                            // the entry: it is shown with the default visual.
+                            let shown = Content::Realized(Arc::new(
+                                crate::entities::content::RealizedContent {
+                                    original: done.original.clone(),
+                                    visual: default_entry_visual(
+                                        entry_of(&done.original),
+                                        &relevant,
+                                        &destination,
+                                        ctx,
+                                        engine,
+                                    )?,
+                                },
+                            ));
+                            entry_styles = entry_styles.push_custom(
+                                "outline.entry.default",
+                                Value::Array(vec![
+                                    Value::Location(original.location),
+                                    Value::Content(shown),
+                                ]),
+                            );
+                        }
+                    }
+                }
                 if let Some((original, entry)) = alias {
                     Content::Realized(Arc::new(
                         crate::entities::content::RealizedContent {
                             original,
                             visual: default_entry_visual(
-                                &entry, &relevant, label, ctx, engine,
+                                &entry,
+                                &relevant,
+                                &destination,
+                                ctx,
+                                engine,
                             )?,
                         },
                     ))
                 } else {
-                    realized
+                    default_entry_copies(realized, &relevant, &destination, ctx, engine)?
                 }
             } else {
-                let visual = default_entry_visual(&entry, &relevant, label, ctx, engine)?;
+                let visual =
+                    default_entry_visual(&entry, &relevant, &destination, ctx, engine)?;
                 Content::Realized(Arc::new(crate::entities::content::RealizedContent {
                     original: crate::compiler::realize::locate(entry, ctx),
                     visual,
                 }))
             };
-            parts.push(Content::styled(Box::new(realized), parent_styles.clone()));
+            parts.push(Content::styled(Box::new(realized), entry_styles));
         }
         let body = crate::compiler::realize::finish_outline_insertion(
             Content::sequence(parts),
@@ -353,32 +587,29 @@ mod scan_tests {
     use crate::entities::location::Location;
 
     #[test]
-    fn borrowed_scan_detects_only_visible_heading_outlines() {
+    fn borrowed_scan_detects_only_visible_outlines() {
         let heading = Content::outline();
         let Content::Outline(elem) = &heading else { unreachable!() };
         let mut other = elem.as_ref().clone();
         other.target = OutlineTarget::Figures;
         let other = Content::Outline(Arc::new(other));
-        assert!(!contains_heading_outline(&Content::table(
+        assert!(contains_outline(&Content::table(vec![], vec![], vec![other.clone()])));
+        assert!(!contains_outline(&Content::table(
             vec![],
             vec![],
-            vec![other.clone()]
+            vec![Content::text("x")]
         )));
-        assert!(contains_heading_outline(&Content::table(
-            vec![],
-            vec![],
-            vec![heading.clone()]
-        )));
+        assert!(contains_outline(&Content::table(vec![], vec![], vec![heading.clone()])));
         let located = Content::Located(Arc::new(LocatedContent {
             location: Location::from_raw(17),
             body: heading.clone(),
         }));
-        assert!(contains_heading_outline(&located));
+        assert!(contains_outline(&located));
         let hidden = Content::Realized(Arc::new(RealizedContent {
             original: heading,
-            visual: other,
+            visual: Content::text("x"),
         }));
-        assert!(!contains_heading_outline(&hidden));
+        assert!(!contains_outline(&hidden));
     }
 
     struct OutlineWorld {

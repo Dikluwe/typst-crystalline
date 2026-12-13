@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/context_reads.md
-//! @prompt-hash 28997bad
+//! @prompt-hash 3b7a80ce
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -83,6 +83,7 @@ pub(crate) enum ContextReadRequest {
     OutlineInputs {
         parent_key: i64,
         depth: usize,
+        target: crate::entities::elements::outline::OutlineTarget,
     },
     OutlineEntryPage {
         location: crate::entities::location::Location,
@@ -98,7 +99,14 @@ pub(super) fn outline_inputs(
     introspector: &crate::entities::introspector::TagIntrospector,
     parent_key: i64,
     depth: usize,
+    target: crate::entities::elements::outline::OutlineTarget,
 ) -> Value {
+    if target != crate::entities::elements::outline::OutlineTarget::Headings {
+        return Value::Array(vec![
+            figure_outline_inputs(introspector),
+            outline_widths(introspector, parent_key),
+        ]);
+    }
     let headings = introspector
         .headings_for_toc
         .iter()
@@ -119,12 +127,86 @@ pub(super) fn outline_inputs(
             ]))
         })
         .collect();
-    let widths = introspector
-        .outline_prefix_widths(parent_key)
-        .iter()
-        .map(|width| width.map_or(Value::None, Value::Float))
-        .collect();
-    Value::Array(vec![Value::Array(headings), Value::Array(widths)])
+    Value::Array(vec![Value::Array(headings), outline_widths(introspector, parent_key)])
+}
+
+fn outline_widths(
+    introspector: &crate::entities::introspector::TagIntrospector,
+    parent_key: i64,
+) -> Value {
+    Value::Array(
+        introspector
+            .outline_prefix_widths(parent_key)
+            .iter()
+            .map(|width| width.map_or(Value::None, Value::Float))
+            .collect(),
+    )
+}
+
+/// The figure snapshots a figure outline is synthesized from, in document
+/// order: Location, kind name, caption, supplement, fields and the numbers of
+/// its kind counter.
+fn figure_outline_inputs(
+    introspector: &crate::entities::introspector::TagIntrospector,
+) -> Value {
+    use crate::entities::element_kind::ElementKind;
+    use crate::entities::introspector::Introspector;
+    let mut locations = introspector
+        .kind_index
+        .get(&ElementKind::Figure)
+        .cloned()
+        .unwrap_or_default();
+    locations.sort_by_key(|location| introspector.counters.order_key(*location));
+    Value::Array(
+        locations
+            .into_iter()
+            .filter_map(|location| {
+                let snapshot = introspector.elements.get(&location)?;
+                let field = |name: &str| {
+                    snapshot
+                        .fields()
+                        .and_then(|fields| fields.get(name))
+                        .cloned()
+                        .unwrap_or(Value::None)
+                };
+                let numbers = match field("counter") {
+                    Value::Counter(counter) => introspector
+                        .counter_values_at(&counter.key, location)
+                        .map(|values| {
+                            values.iter().map(|value| Value::Int(*value as i64)).collect()
+                        })
+                        .unwrap_or_default(),
+                    _ => Vec::new(),
+                };
+                let mut element = snapshot.content().source_body();
+                while let Content::Located(located) = element {
+                    element = located.body.source_body();
+                }
+                let Content::Figure(figure) = element else { return None };
+                let kind = match &figure.resolved_kind {
+                    Some(crate::entities::elements::figure::FigureKind::Element(
+                        func,
+                    )) => func.name().map_or(Value::None, |name| Value::Str(name.into())),
+                    Some(crate::entities::elements::figure::FigureKind::Name(name)) => {
+                        Value::Str(name.clone())
+                    }
+                    None => Value::None,
+                };
+                let content = |body: Option<&Content>| {
+                    body.map_or(Value::None, |body| Value::Content(body.clone()))
+                };
+                Some(Value::Array(vec![
+                    Value::Location(location),
+                    kind,
+                    content(figure.caption.as_ref()),
+                    content(figure.resolved_supplement.as_ref().and_then(Option::as_ref)),
+                    field("numbering"),
+                    field("outlined"),
+                    Value::Array(numbers),
+                ]))
+            })
+            .collect(),
+    )
 }
 
 pub(super) fn context_block_location(
@@ -516,7 +598,9 @@ impl EvalContext {
                 &mut ctx,
                 read.span,
             ),
-            OutlineInputs { parent_key, depth } => Ok(outline_inputs(candidate, *parent_key, *depth)),
+            OutlineInputs { parent_key, depth, target } => {
+                Ok(outline_inputs(candidate, *parent_key, *depth, *target))
+            }
             ContextBlockLocation { block } => {
                 Ok(context_block_location(candidate, block, read.location))
             }

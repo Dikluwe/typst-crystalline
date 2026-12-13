@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash cd77e4ab
+//! @prompt-hash 1a869d40
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -74,6 +74,7 @@ pub(crate) use self::intercept::offset_heading;
 use self::math_set::eval_set_math_rule;
 use self::math_set::warn_unsupported_property;
 use self::math_set::warn_unsupported_target;
+pub(crate) use self::outline::default_context_entries;
 pub use self::outline::realize_outlines;
 pub(crate) use self::pdf::pdf_standards_conflict_diagnostic;
 use self::pdf::validate_pdf_page_range_element;

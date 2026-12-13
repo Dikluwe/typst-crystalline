@@ -1,5 +1,5 @@
 # L0 — compiler/realize/recipes
-Hash do Código: 8b8c32a2
+Hash do Código: e152b32f
 
 Layer L1. Sole productive consumer:
 `01_core/src/compiler/realize/recipes.rs`. Owner-ratified contract; seal the
@@ -629,3 +629,11 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show
 **What must hold.** `realize_children` hands a located reference whole to `reference_supplements::capture` and returns the result without another `Located` wrapper, so that the producer is the visual of the occurrence and the walk reaches it. Rule selection, guards, depth limits and every other located element are unchanged.
 
 Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.
+
+## Delayed contexts count as show steps (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section “Delayed contexts keep the shown occurrence”).
+
+**What must hold.** Visiting a `ContextBlock` hands it to `realize::refuse_deep_context` (owned by `00_nucleo/prompts/core/compiler/realize/mod.md`): when the show depth has already reached `Route::MAX_SHOW_RULE_DEPTH` returns the existing depth diagnostic of `show_rule_depth_exceeded_error` at the body of the refused context (vanilla `f(n - 1)` for `#let f(n) = if n == 0 [x] else { context f(n - 1) }` with `#f(65)`), instead of preparing the block; a block whose function is not a closure leaves the position to the enclosing `Source` carrier; so 64 nested contexts compile and 65 do not, as in vanilla. A reference supplement producer is not refused here: it keeps its own call-depth limit, although its contribution still counts as one step. Rule selection, eligibility, order, guards and replacements are unchanged; the protected locations and the rules recorded for them arrive with the context.
+
+Classification (ADR-0127): vanilla-parity correction; no public signature, diagnostic text, default or pipeline phase changes.

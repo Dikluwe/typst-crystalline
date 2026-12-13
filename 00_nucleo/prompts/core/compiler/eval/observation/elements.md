@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/elements
-Hash do Código: 9f2b20a8
+Hash do Código: cdb8087b
 
 
 **Layer:** L1
@@ -612,3 +612,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow
 `BibliographyElem` gained `full: Option<bool>` (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section). Its observation is `Different` when `full` differs; the other fields keep their relation.
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## Image figure outline target (2026-12-12)
+
+`OutlineTarget` gains `Images` (`00_nucleo/prompts/core/entities/elements/outline.md`, section “Image figure target”). What must hold: two targets observe the same only when they are the same variant, `Images` included.
+
+Approved on 2026-12-12 (“Approve phase change”) with the figure-outline parity correction.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 85baefa2
+//! @prompt-hash 92a1f035
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -27,15 +27,18 @@ use crate::compiler::introspect::{
 };
 use crate::compiler::layout::FixedMetrics;
 use crate::contracts::world::World;
+use crate::entities::args::Args;
 use crate::entities::compiler_features::Features;
 use crate::entities::content::{Content, LocatedContent};
 use crate::entities::element_registry::ElementRegistry;
 use crate::entities::engine::Engine;
 use crate::entities::introspector::TagIntrospector;
-use crate::entities::show::ShowRule;
+use crate::entities::location::Location;
+use crate::entities::show::{RuleId, ShowRule};
 use crate::entities::source::Source;
 use crate::entities::source_result::{SourceDiagnostic, SourceResult};
 use crate::entities::style_chain::StyleChain;
+use crate::entities::value::Value;
 use crate::entities::world_types::{Route, Sink};
 use comemo::Track;
 use std::sync::Arc;
@@ -554,32 +557,21 @@ pub fn realize_math_insertions(
         }
         std::mem::replace(engine.active_guards, guards)
     });
-    let old_locations = ctx.recipe_protected_locations.len();
-    let old_depth = ctx.occurrence_show_depth;
-    if let Some(crate::entities::value::Value::Array(occurrence)) =
-        engine.styles.custom("eval.context.occurrence")
-    {
-        if let [crate::entities::value::Value::Int(depth), crate::entities::value::Value::Array(locations)] =
-            occurrence.as_slice()
-        {
-            ctx.occurrence_show_depth = old_depth.max(*depth as usize);
-            ctx.recipe_protected_locations.extend(locations.iter().filter_map(
-                |location| match location {
-                    crate::entities::value::Value::Location(location) => Some(*location),
-                    _ => None,
-                },
-            ));
-        }
-    }
-    let result = recipes::realize(&content, ctx, engine).and_then(|content| {
-        if ctx.target == EvalTarget::Paged {
-            lists::prepare(&lists::group(&content), ctx, engine)
-        } else {
-            Ok(content)
-        }
-    });
-    ctx.recipe_protected_locations.truncate(old_locations);
-    ctx.occurrence_show_depth = old_depth;
+    let (previous_depth, previous_protected, previous_guard_len) =
+        enter_context_occurrence(engine.styles, ctx, engine.active_guards, true);
+    let result =
+        crate::compiler::eval::rules::default_context_entries(content, ctx, engine)
+            .and_then(|content| recipes::realize(&content, ctx, engine))
+            .and_then(|content| {
+                if ctx.target == EvalTarget::Paged {
+                    lists::prepare(&lists::group(&content), ctx, engine)
+                } else {
+                    Ok(content)
+                }
+            });
+    ctx.occurrence_show_depth = previous_depth;
+    ctx.recipe_protected_locations.truncate(previous_protected);
+    engine.active_guards.truncate(previous_guard_len);
     if let Some(rules) = previous_rules {
         *engine.show_rules = rules;
     }
@@ -635,6 +627,151 @@ fn context_recipe(
     }
 }
 
+const CONTEXT_OCCURRENCE: &str = "eval.context.occurrence";
+
+type OccurrenceRecord = (usize, Vec<(Location, Vec<RuleId>)>);
+
+/// Read a record of `context_occurrence` from the styles in force.
+fn recorded_occurrence(styles: &StyleChain) -> OccurrenceRecord {
+    let mut record = (0, Vec::new());
+    let Some(Value::Args(args)) = styles.custom(CONTEXT_OCCURRENCE) else {
+        return record;
+    };
+    // Only `context_occurrence` writes this private record: an integer depth,
+    // then one array per location, its rule ids following it.
+    for item in &args.items {
+        if let Value::Int(depth) = item {
+            record.0 = *depth as usize;
+        } else if let Value::Array(occurrence) = item {
+            let mut values = occurrence.iter();
+            if let Some(Value::Location(location)) = values.next() {
+                let rules = values
+                    .filter_map(|value| {
+                        if let Value::Int(rule) = value {
+                            Some(*rule as RuleId)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                record.1.push((*location, rules));
+            }
+        }
+    }
+    record
+}
+
+/// Record the show depth and the protected occurrences for a delayed closure.
+/// It runs in a new context, which would otherwise show them again.
+fn context_occurrence(
+    ctx: &EvalContext,
+    rules: &[ShowRule],
+    styles: &StyleChain,
+) -> Option<Value> {
+    let (recorded_depth, mut protected) = recorded_occurrence(styles);
+    for location in &ctx.recipe_protected_locations {
+        let shown = rules
+            .iter()
+            .map(|rule| rule.id)
+            .filter(|id| ctx.occurrence_show_results.contains_key(&(*location, *id)));
+        match protected.iter_mut().find(|(known, _)| known == location) {
+            Some((_, known)) => {
+                for id in shown {
+                    if !known.contains(&id) {
+                        known.push(id);
+                    }
+                }
+            }
+            None => protected.push((*location, shown.collect())),
+        }
+    }
+    let depth = recorded_depth.max(ctx.occurrence_show_depth);
+    if depth == 0 && protected.is_empty() {
+        return None;
+    }
+    let protected = protected.into_iter().map(|(location, rules)| {
+        Value::Array(
+            std::iter::once(Value::Location(location))
+                .chain(rules.into_iter().map(|id| Value::Int(id as i64)))
+                .collect(),
+        )
+    });
+    Some(Value::Args(Args::positional(
+        std::iter::once(Value::Int(depth as i64)).chain(protected).collect(),
+    )))
+}
+
+/// Refuse a context once the show depth is reached: running it is one more
+/// show step. A reference supplement producer keeps its own call limit.
+pub(super) fn refuse_deep_context(
+    block: &crate::entities::elements::context_block::ContextBlockElem,
+    ctx: &EvalContext,
+) -> SourceResult<()> {
+    if ctx.occurrence_show_depth < Route::MAX_SHOW_RULE_DEPTH
+        || reference_supplements::is_reference_supplement_producer(block)
+    {
+        return Ok(());
+    }
+    // Point at the body of the refused context, as vanilla does.
+    let span = match block.closure.repr() {
+        crate::entities::func::FuncRepr::Closure(closure) => closure.body.span(),
+        _ => crate::entities::span::Span::detached(),
+    };
+    Err(vec![
+        crate::compiler::eval::show_rule_termination::show_rule_depth_exceeded_error(
+            span, false, false,
+        ),
+    ])
+}
+
+/// Attach only the occurrence record to a context, for an owner that walks a
+/// protected product before the ordinary visit prepares its contexts.
+pub(crate) fn record_context_occurrence(
+    content: Content,
+    ctx: &EvalContext,
+    engine: &Engine<'_>,
+) -> SourceResult<Content> {
+    if let Content::ContextBlock(block) = &content {
+        refuse_deep_context(block, ctx)?;
+    }
+    Ok(match context_occurrence(ctx, engine.show_rules, engine.styles) {
+        Some(record) => Content::styled(
+            content,
+            crate::entities::style::Styles::new().push_custom(CONTEXT_OCCURRENCE, record),
+        ),
+        None => content,
+    })
+}
+
+/// Restore the record of `context_occurrence`, counting the context itself as
+/// one show step; its recorded rules are guards again. Without a record, only
+/// a contribution (`contribution`) counts that step. Returns the previous
+/// depth and the previous protected and guard lengths.
+fn enter_context_occurrence(
+    styles: &StyleChain,
+    ctx: &mut EvalContext,
+    guards: &mut Vec<RuleId>,
+    contribution: bool,
+) -> (usize, usize, usize) {
+    let previous =
+        (ctx.occurrence_show_depth, ctx.recipe_protected_locations.len(), guards.len());
+    if !contribution && styles.custom(CONTEXT_OCCURRENCE).is_none() {
+        return previous;
+    }
+    let (depth, protected) = recorded_occurrence(styles);
+    for (location, rules) in protected {
+        ctx.recipe_protected_locations.push(location);
+        for rule in rules {
+            ctx.occurrence_show_results.entry((location, rule)).or_insert(None);
+            if !guards.contains(&rule) {
+                guards.push(rule);
+            }
+        }
+    }
+    ctx.occurrence_show_depth = ctx.occurrence_show_depth.max(depth + 1);
+    previous
+}
+
 /// Seal the effective insertion rules without executing the delayed closure.
 fn prepare_context_recipe(
     content: Content,
@@ -643,15 +780,20 @@ fn prepare_context_recipe(
 ) -> Content {
     use crate::compiler::eval::rules::textual;
     use crate::entities::content::ShowRecipeContent;
-    use crate::entities::value::Value;
 
     let captured = context_recipe(engine.styles);
     let rules = captured.map_or_else(
         || Arc::clone(engine.show_rules),
         |recipe| textual::compose_rules(recipe, engine.show_rules),
     );
+    let occurrence = context_occurrence(ctx, &rules, engine.styles);
     if rules.is_empty() && !page_running::retains_context_styles(engine.styles) {
-        return content;
+        let Some(occurrence) = occurrence else { return content };
+        return Content::styled(
+            content,
+            crate::entities::style::Styles::new()
+                .push_custom(CONTEXT_OCCURRENCE, occurrence),
+        );
     }
     let mut guards = engine.active_guards.clone();
     if let Some(recipe) = captured {
@@ -674,19 +816,8 @@ fn prepare_context_recipe(
     }));
     let mut styles = crate::entities::style::Styles::new()
         .push_custom("eval.context.recipe", Value::Content(snapshot));
-    if ctx.occurrence_show_depth > 0 || !ctx.recipe_protected_locations.is_empty() {
-        styles = styles.push_custom(
-            "eval.context.occurrence",
-            Value::Array(vec![
-                Value::Int(ctx.occurrence_show_depth as i64),
-                Value::Array(
-                    ctx.recipe_protected_locations
-                        .iter()
-                        .map(|location| Value::Location(*location))
-                        .collect(),
-                ),
-            ]),
-        );
+    if let Some(occurrence) = occurrence {
+        styles = styles.push_custom(CONTEXT_OCCURRENCE, occurrence);
     }
     if page_running::retains_context_styles(engine.styles) {
         page_running::transport_context(content, styles, ctx, engine)
@@ -720,7 +851,22 @@ pub fn realize_table_insertions(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
-    table_cells::realize(content, ctx, engine)
+    let (previous_depth, previous_protected, previous_guard_len) =
+        enter_context_occurrence(engine.styles, ctx, engine.active_guards, false);
+    let origin = content.source_span();
+    // Anchor an error without a position at the contribution, as `recipes` does.
+    let result = table_cells::realize(content, ctx, engine).map_err(|mut errors| {
+        for error in &mut errors {
+            if error.span.is_detached() {
+                error.span = origin;
+            }
+        }
+        errors
+    });
+    ctx.occurrence_show_depth = previous_depth;
+    ctx.recipe_protected_locations.truncate(previous_protected);
+    engine.active_guards.truncate(previous_guard_len);
+    result
 }
 
 pub(crate) fn table_cells_needed(content: &Content) -> bool {

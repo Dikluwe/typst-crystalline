@@ -1,0 +1,42 @@
+HEAD e330e9760770554aa7959ac10ee82b26eafb4a02; tree: 0 tracked changes; UTC 2026-12-12T20:59:02Z
+vanilla: /repos/Antigravity/typst-crystalline/lab/typst-original/target/release/typst sha256 e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b pin   "commit": "a6dcd82927b2a44bb089bc9151e29566e84e7d5a",
+crystalline: debug build of HEAD sha256 a257bc3ab2ac4e396ba8ae759a8c551b1b2f346f4bf04ce90ef6cc35f0db5dee
+DIF f1.typ
+   V: Contents Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: List of Figures Figure 1 C . . . 1 F Figure 1: C 
+DIF f2.typ
+   V: Contents x Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: List of Figures Figure 1 C . . . 1 F Figure 1: C 
+DIF f3.typ
+   V: Contents Table 1 T . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 a Table 1: T F Figure 1: C 
+   C: List of Tables a Table 1: T F Figure 1: C 
+DIF f4.typ
+   V: Figs Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H F Figure 1: C G Figure 2: D 
+   C: Figs Figure 1 C . . . 1 Figure 2 D . . . 1 H F Figure 1: C G Figure 2: D 
+DIF f5.typ
+   V: Contents Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Table 1 T . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 I . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 1. H F Figure 1: C a Table 1: T Figure 2: I 
+   C: 1. List of Figures Figure 1 C . . . 1 Figure 2 T . . . 1 Figure 3 I . . . 1 1. H F Figure 1: C a Table 1: T Figure 2: I 
+DIF f6.typ
+   V: Contents x Figure 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C 
+   C: List of Figures Figure 1 C . . . 1 F Figure 1: C 
+DIF f7.typ
+   V: Sumário Figura 1 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figura 1: C 
+   C: List of Figures Figure 1 C . . . 1 F Figura 1: C 
+DIF f9.typ
+   V: Contents C F Figure 1: C G 
+   C: List of Figures Figure 1 C . . . 1 F Figure 1: C G 
+DIF f10.typ
+   V: Contents Figure 1 C ⁠1 F Figure 1: C 
+   C: List of Figures Figure 1 C . . . 1 F Figure 1: C 
+DIF g1.typ
+   V: Contents Figure 1 I . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 2 C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure 1: I a Table 1: T F Figure 2: C 
+   C: List of Figures Figure 1 I . . . 1 Figure 2 T . . . 1 Figure 3 C . . . 1 Figure 1: I a Table 1: T F Figure 2: C 
+DIF g3.typ
+   V: Contents D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Fig. b E . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 3 E2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 F Figure 1: C G D H K Fig. b: E L E2 
+   C: List of Figures Figure 2 E . . . 1 Figure 3 E2 . . . 1 F Figure 1: C G D H K Fig. b: E L 3: E2 
+DIF g4.typ
+   V: Contents Figure (1) C . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 Figure (2) D . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠2 F Figure (1): C G Figure (2): D 
+   C: List of Figures Figure 1 C Figure 2 D F C G D 
+DIF g5.typ
+   V: Contents Figure 1 / C / 1 / 1 / imageTable 1 / T / 1 / 1 / table F Figure 1: C a Table 1: T 
+   C: List of Figures Figure 1 C . . . 1 Figure 2 T . . . 1 F Figure 1: C a Table 1: T 
