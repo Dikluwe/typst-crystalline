@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 98260438
+Hash do Código: 60394845
 
 
 
@@ -328,3 +328,39 @@ Requested on 2026-11-26 (“Corrigir os panics”): `00_nucleo/diagnostics/upstr
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Cell measurement allocates no locations (2026-12-11)
+
+**Measurement.** Base `25fb9507b` (clean tree, debug binary SHA-256 `7f7825f1d8ff264f5defd5154fb86bdc863ad368884a51e1c8af89209787df3f`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-11. The document `#set heading(numbering: "1.")`, `= A <a>`, `#table([*x*])`, `@a` compiles in vanilla and failed with `contextual stability could not be verified`. So did cells holding a reference, a heading, a counter step or a nested table, and tables inside a figure. A fixed row height, which is not measured, and a cell with a footnote, whose measurement was already discarded, compiled.
+
+**Cause.** `01_core/src/compiler/layout/grid/tracks.rs:10–42` measures `auto` tracks by laying the cell out in the live `Layouter`, and restored state only for cells with a footnote. The measured `*x*` took location 4 at y = 9.834pt and the emitted one took location 5. Introspection knows only location 4, so `pagination_stability` (`03_infra/src/pipeline/context_stabilization.rs:1954`) refused the sealed positions. Every later occurrence was shifted as well.
+
+**What must hold.** Measuring a cell, for an `auto` column or an `auto` row, leaves the location allocator where it was, for any cell. The emitted cell then receives the locations introspection gave it, and its final position replaces the one written while measuring under the same location. Only the allocator seed is saved for a cell without a footnote; cells with a footnote keep the complete rollback of issue 8935. Geometry, the measured-product cache and emission are unchanged.
+
+**Limits.** `grid` with content directly after it still lacks block spacing, which overlaps the text. It also happens without references. An `auto` column whose only cell content is a reference or a link measures no width, so its text wraps and overlaps the next column. Both defects exist before this change and are not addressed here.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## A nested grid in an auto column (2026-12-12)
+
+**Measurement.** Vanilla measures an `auto` column by laying out each cell (`lab/typst-original/crates/typst-layout/src/grid/layouter.rs:967`, `measure_auto_columns`), so a cell holding a grid is as wide as that grid. Crystalline sent a nested table, raw text or a term list through the sub-frame measurement (`01_core/src/compiler/layout/grid/tracks.rs:268-276`), but a nested grid reached the static measurement, which gives a grid zero width (`01_core/src/compiler/layout/measurement.rs:769`). `#grid(columns: 2, grid([a], [b]), [c])` put `c` at x = 70.87pt, on top of `a`, instead of 76.29pt.
+
+The measured width was also the right edge of the grid's text: with `inset: 3pt` the inner grid lost its right inset, so `#grid(columns: 3, gutter: 4pt, grid(inset: 3pt, [a], [bbbb]), [c], [d])` put `c` at 38.69pt instead of 41.69pt. In vanilla the grid's frame is as wide as its columns.
+
+**What must hold.** A cell whose visual contains a grid is measured for an `auto` column through the sub-frame, like a nested table, so the column is as wide as the grid it holds. `layout_grid` returns the right edge of its last column, and the frame of a source grid at the top of a cell is at least that wide (`00_nucleo/prompts/core/compiler/layout/grid.md`, section "A nested grid is as wide as its columns"). Other cells keep their measurement.
+
+**Limits.** An `auto` column whose only cell content is a reference or a link still measures no width. When the outer grid also has a fractional column, an `auto` column was measured in its share of the width, not in the whole width as in vanilla; section "Auto columns share the width as in vanilla" corrects this.
+
+Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.
+
+## Auto columns share the width as in vanilla (2026-12-12)
+
+**Measurement.** Vanilla resolves the fixed columns, measures every `auto` column in the width those leave (`available`), then gives the rest to the fractional columns or, when the `auto` columns need more than `available`, shrinks the widest of them to a fair share (`lab/typst-original/crates/typst-layout/src/grid/layouter.rs:915-958`, `lab/typst-original/crates/typst-layout/src/grid/layouter.rs:1115-1147`). Crystalline measured an `auto` column in `available` divided by the number of `auto` and fractional columns when a fractional column existed, and otherwise in what the columns before it left, and never shrank (`01_core/src/compiler/layout/grid/tracks.rs:85-118`). On a 180pt line, `#grid(columns: (auto, 1fr), [long text], [b])` wrapped the text at about 90pt and put `b` at 97.02pt instead of 188.74pt; `#grid(columns: (auto, auto), [long text], [short])` gave the first column the whole line and pushed `short` off the page at 188.74pt instead of 166.68pt; `#grid(columns: (auto, 1fr, auto), ..)` put the last column at 149.74pt instead of 100pt.
+
+**What must hold.** Every `auto` column is measured in the width the fixed columns leave, the same for all of them. When the `auto` columns fit, the fractional columns share the rest as before. When they do not, the `auto` columns no wider than a fair share keep their width and the others take the fair share of what remains, repeated until none changes, as vanilla does. When the fixed columns already exceed the line, the `auto` columns measure nothing. A cell body is measured in that width less the cell's left and right inset, as vanilla lays the cell out with its inset inside that width; measured in the whole width, `#table(columns: (auto, 1fr), [long text], [b])` overflowed the line and left the fractional column empty (`b` at 195pt instead of 173.95pt).
+
+Provenance: commit `7b890be58` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto ao lado de uma 1fr”): vanilla-parity correction without a pipeline phase change.

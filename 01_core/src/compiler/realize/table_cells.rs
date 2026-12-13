@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash b0f13760
+//! @prompt-hash d828674d
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1068,16 +1068,13 @@ fn finish_cell_product(
         Content::TableCell(e) => {
             let mut c = e.as_ref().clone();
             let body = walk(&c.body, ctx, engine)?;
-            if let Some(r) = &c.resolved {
-                let mut r = r.as_ref().clone();
-                r.visual = body;
-                r.stage = TableCellStage::Complete;
-                c.resolved = Some(Arc::new(r));
-            } else if let Some(r) = &c.standalone {
-                let mut r = r.as_ref().clone();
-                r.visual = body;
-                r.stage = TableCellStage::Complete;
-                c.standalone = Some(Arc::new(r));
+            if c.stage().is_some() {
+                c = c.with_visual(body);
+            }
+            if let Some(r) = &mut c.resolved {
+                Arc::make_mut(r).stage = TableCellStage::Complete;
+            } else if let Some(r) = &mut c.standalone {
+                Arc::make_mut(r).stage = TableCellStage::Complete;
             }
             Ok(Content::TableCell(Arc::new(c)))
         }

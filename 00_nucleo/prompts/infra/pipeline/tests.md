@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 8459ea9a
+Hash do Código: e0bddb89
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1327,3 +1327,9 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/re
 **What must hold.** The package `locatable_selectors_package` compiles documents through the paged pipeline and asserts the errors of `locate` without a unique target, of `locate` and `query` outside a context or with text, the name of the missing argument, and the accepted cases with a unique target and with `selector(<label>)` (`core/compiler/stdlib/foundations/query.md`, same date, with the measurement).
 
 Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).
+
+## References next to tables with locatable cells (2026-12-11)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/grid/tracks.md` (section “Cell measurement allocates no locations”). One test compiles a reference to a numbered heading in documents whose `table` or `grid` cells hold strong text, a reference, a heading, a nested table, a spanning cell or a repeated header, and compares the text with vanilla's. Another test places a heading after such a table on the next page and requires `query(heading)` to report that page, which fails if measuring a cell takes a location.
+
+A third test compiles context blocks, references and recipes inside table cells and compares the text with vanilla's (`00_nucleo/prompts/core/entities/elements/table_cell.md`, section “One visual for a prepared table cell”). A fourth test repeats one context value in several cells and requires each cell to show the counter at its own place, on the paged and on the HTML target.

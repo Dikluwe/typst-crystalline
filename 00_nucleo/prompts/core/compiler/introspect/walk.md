@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: 877f88ff
+Hash do Código: ab158d14
 
 
 
@@ -959,3 +959,9 @@ RED→GREEN: `shown_product_tests`.
 This is a case of “Shown elements introspect only their product”, which covers `Cite` without a list of kinds.
 
 Classification (ADR-0127): vanilla-parity correction of the walk; no public signature, diagnostic, default or pipeline phase changes.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Location reservation visits the active visual of a `TableCell`, `TableCellElem::visual()`, the one the walk indexes; this replaces “standalone/resolved visual when present” above.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

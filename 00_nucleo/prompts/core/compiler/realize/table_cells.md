@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 0b909cbc
+Hash do Código: 0587c95f
 
 
 
@@ -929,3 +929,9 @@ The measurement, cause and decided behavior are in `00_nucleo/prompts/core/compi
 **What must hold.** While the product of a table's or grid's own show rule is walked with its guards and protected Location in force, each context in it is sealed through `realize::prepare_context_recipe` under the styles of its enclosing styled wrappers, before the existing walk. A later seal by `recipes` composes with this one. Cells, insertions and everything else in the walk are unchanged.
 
 Approved on 2026-12-11 (“Aprovar e commitar”): vanilla-parity correction of show rules without a pipeline phase change.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Completing a cell product (`finish_cell_product`) writes the completed visual to the `resolved` plan and to a coexisting `standalone` carrier, whose stage, guards and observed properties are unchanged. The selected finishing of the operational path still leaves the nonselected carrier untouched.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

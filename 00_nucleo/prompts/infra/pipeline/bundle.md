@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/bundle
-Hash do Código: 1e296e3b
+Hash do Código: 4ed1223b
 
 
 **Layer:** L3
@@ -560,3 +560,9 @@ Retain existing policies and negative certificates for all other carriers.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The bundle diagnostics are keyed messages; `bundle_error` takes a `Message`. Vanilla text: the feature-flag errors and hints, `NotAllowedAtBundleTopLevel`, `TryWrappingInDocument`, `PathOccursMultipleTimesInBundle`, the page-configuration, page-set-rule and heading warnings, `UnknownDocumentFormat` and `TrySpecifyingFormat`. Crystalline-only: the page-store and realized-page-number invariants and `ImageDocumentNeedsOnePage`. The English text of the bundle `--features` errors and of two hints changed to the vanilla text (backticks around `--features bundle`; `try wrapping the content in a `document` instead`; `try specifying the `format` explicitly`; the html error now reads `html export is only available when the `html` feature is enabled`, with the two vanilla hints). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). The selection of the visual to project is unchanged. The projected product of a prepared `TableCell` is stored in the `resolved` plan and in a coexisting `standalone` carrier, which replaces “Preserve every unselected snapshot” above for prepared cells: a later mapping transforms the active visual, so a projection kept in one carrier only would be lost. The raw body of a prepared cell is still preserved, and the visual is projected once, so no warning repeats.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

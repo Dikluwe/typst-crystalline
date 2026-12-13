@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/table_cell.md
-//! @prompt-hash ea0d6b24
+//! @prompt-hash 15b1e707
 //! @layer L1
 //! @updated 2026-10-10
 //!
@@ -393,33 +393,25 @@ impl TableCellElem {
     where
         F: FnMut(&Content) -> SourceResult<Option<Content>>,
     {
-        if let Some(standalone) = &self.standalone {
-            let Some(visual) = standalone.visual.map_content_if_changed(transform)?
-            else {
-                return Ok(None);
-            };
-            let mut cell = self.clone();
-            let mut plan = standalone.as_ref().clone();
-            plan.visual = visual;
-            cell.standalone = Some(Arc::new(plan));
-            return Ok(Some(Content::TableCell(Arc::new(cell))));
-        }
-        if let Some(resolved) = &self.resolved {
-            let Some(visual) = resolved.visual.map_content_if_changed(transform)? else {
-                return Ok(None);
-            };
-            let mut cell = self.clone();
-            let mut plan = resolved.as_ref().clone();
-            plan.visual = visual;
-            cell.resolved = Some(Arc::new(plan));
-            return Ok(Some(Content::TableCell(Arc::new(cell))));
-        }
-        let Some(body) = self.body.map_content_if_changed(transform)? else {
+        let Some(visual) = self.visual().map_content_if_changed(transform)? else {
             return Ok(None);
         };
+        Ok(Some(Content::TableCell(Arc::new(self.with_visual(visual)))))
+    }
+
+    pub(crate) fn with_visual(&self, visual: Content) -> Self {
         let mut cell = self.clone();
-        cell.body = body;
-        Ok(Some(Content::TableCell(Arc::new(cell))))
+        if cell.resolved.is_none() && cell.standalone.is_none() {
+            cell.body = visual;
+            return cell;
+        }
+        if let Some(plan) = &mut cell.standalone {
+            Arc::make_mut(plan).visual = visual.clone();
+        }
+        if let Some(plan) = &mut cell.resolved {
+            Arc::make_mut(plan).visual = visual;
+        }
+        cell
     }
 }
 

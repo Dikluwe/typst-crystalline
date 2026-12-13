@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/traversal.md
-//! @prompt-hash 2fae2c3b
+//! @prompt-hash d34b236d
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -1369,13 +1369,9 @@ impl Content {
                 t.resolved=Some(Arc::new(r));t.caption=t.caption.as_ref().map(|c|c.map_content_pre_with_origin_inner(transform, origin)).transpose()?;
                 Content::Table(Arc::new(t))
             })),
-            Content::TableCell(e) if e.standalone.is_some() => rebuild_pre_node(|| Ok({
-                let mut c=e.as_ref().clone();let mut r=c.standalone.as_ref().unwrap().as_ref().clone();
-                r.visual=r.visual.map_content_pre_with_origin_inner(transform, origin)?;c.standalone=Some(Arc::new(r));Content::TableCell(Arc::new(c))
-            })),
-            Content::TableCell(e) if e.resolved.is_some() => rebuild_pre_node(|| Ok({
-                let mut c=e.as_ref().clone();let mut r=c.resolved.as_ref().unwrap().as_ref().clone();
-                r.visual=r.visual.map_content_pre_with_origin_inner(transform, origin)?;c.resolved=Some(Arc::new(r));Content::TableCell(Arc::new(c))
+            Content::TableCell(e) if e.stage().is_some() => rebuild_pre_node(|| Ok({
+                let visual = e.visual().map_content_pre_with_origin_inner(transform, origin)?;
+                Content::TableCell(Arc::new(e.with_visual(visual)))
             })),
             Content::Table(e) if e.items.is_some() => rebuild_pre_node(|| Ok({
                 let mut t = e.as_ref().clone();
@@ -2035,7 +2031,8 @@ mod change_aware_tests {
                     Ok(None)
                 })
                 .unwrap();
-            assert_eq!(seen, [if standalone { "standalone" } else { "visual" }]);
+            assert_eq!(seen, ["visual"]);
+            let mapped = output.clone();
             let Content::TableCell(after) = output else { panic!("cell") };
             assert_eq!(after.body, before.body);
             assert_eq!(after.presence, before.presence);
@@ -2046,17 +2043,18 @@ mod change_aware_tests {
                 assert_eq!(new.stage, old.stage);
                 assert_eq!(new.guards, old.guards);
                 assert_eq!(new.visual.plain_text(), "new");
-                assert!(Arc::ptr_eq(
-                    before.resolved.as_ref().unwrap(),
-                    after.resolved.as_ref().unwrap()
-                ));
-            } else {
-                let plan = after.resolved.as_ref().unwrap();
-                assert_eq!((plan.x, plan.y, plan.colspan, plan.rowspan), (2, 3, 2, 1));
-                assert_eq!(plan.stage, TableCellStage::Complete);
-                assert_eq!(plan.guards, [11]);
-                assert_eq!(plan.visual.plain_text(), "new");
             }
+            let plan = after.resolved.as_ref().unwrap();
+            assert_eq!((plan.x, plan.y, plan.colspan, plan.rowspan), (2, 3, 2, 1));
+            assert_eq!(plan.stage, TableCellStage::Complete);
+            assert_eq!(plan.guards, [11]);
+            assert_eq!(plan.visual.plain_text(), "new");
+            let pre = input
+                .map_content_pre(&mut |node| {
+                    Ok(matches!(node, Content::Text(_)).then(|| Content::text("new")))
+                })
+                .unwrap();
+            assert_eq!(pre, mapped);
         }
     }
 

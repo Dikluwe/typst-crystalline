@@ -1,5 +1,5 @@
 # L0 — entities/content/traversal
-Hash do Código: c60fab89
+Hash do Código: 3151e591
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/map-content-change.toml sha256:6343f553bd5f842f83190bd6533a9a9642118a34214550d8289c9daaba219043
@@ -774,3 +774,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 The pre-order rebuild of a bibliography keeps its `full` with the other fields (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section).
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Both mappers, `map_content` and `map_content_pre`, transform the active visual of a `TableCell` once and store it in every prepared carrier. This replaces the standalone-first priority recorded above. With the old order in the pre-order mapper alone, a context value repeated in several cells kept one id in the active visuals, and the HTML target refused the table. The coexistence test expects the active visual to be visited and both carriers to hold its product.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

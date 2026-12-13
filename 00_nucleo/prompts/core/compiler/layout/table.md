@@ -1,5 +1,5 @@
 # L0 — table
-Hash do Código: 656985b2
+Hash do Código: ab0e33af
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -243,3 +243,7 @@ Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-headers
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch8` (ADR-0133): the internal-invariant failures of this unit are keyed Crystalline-only messages (`OrderedTableItemsNeedPreparation`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## A source grid is a block (2026-12-12)
+
+The prepared table without caption enters and leaves the flow through `begin_source_block` and `end_source_block` of the grid engine, the same functions a source grid uses, also at the top of a cell (section "A source grid at the top of a cell" there). The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block". Its block spacing follows section "Block spacing around a source grid" there.

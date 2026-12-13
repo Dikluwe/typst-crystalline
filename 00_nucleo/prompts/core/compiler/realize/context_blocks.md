@@ -1,5 +1,5 @@
 # L0 — compiler/realize/context_blocks
-Hash do Código: 177eee4a
+Hash do Código: 38d84efc
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/context_blocks.rs`
@@ -53,7 +53,7 @@ The recursive collector `collect_context_blocks_into` is private.
   template is neither an execution root nor a substitution site.
 - Sequence in order. Table: resolved cells then caption when resolved; otherwise
   `items` when present; otherwise raw children, header, footer; caption always
-  last. TableCell: standalone visual, else resolved visual, else raw body. This is
+  last. TableCell: resolved visual, else standalone visual, else raw body. This is
   exactly `map_content`'s visual projection and order, borrowed without copies.
 - Every other variant uses the exhaustive L1 `Content::map_content` traversal as a
   visitor whose transform always returns `None`; its product is discarded. The
@@ -113,3 +113,9 @@ Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree 
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Context blocks of a `TableCell` are collected from its active visual, `TableCellElem::visual()`, which is the one the mapper substitutes.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

@@ -1,5 +1,5 @@
 # L0 — introspect/materialize_time
-Hash do Código: 01e7b1a1
+Hash do Código: 8aeacbe1
 
 
 
@@ -334,3 +334,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 Materializing time inside a bibliography title keeps `full` together with the other fields of the element (`00_nucleo/prompts/core/entities/elements/bibliography.md`, same section).
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## One visual for a prepared table cell (2026-12-11)
+
+The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). A prepared `TableCell` materializes its active visual once and stores the product in the `resolved` plan and in a coexisting `standalone` carrier. Before, only the `standalone` copy was materialized when both existed.
+
+Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.

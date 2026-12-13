@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash f10e73d0
+//! @prompt-hash b3c48f74
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -20,8 +20,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             !note
         });
         let checkpoint = note.then(|| self.capture_flow_suffix_checkpoint());
+        let seed = self.locator.checkpoint();
         self.cell_frame_request = true;
         let product = self.layout_sub_frame(content, region);
+        self.locator = crate::entities::locator::Locator::from_seed(seed);
         if let Some(checkpoint) = checkpoint {
             let results = (
                 self.last_sub_frame_width,
@@ -73,6 +75,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         let mut resolved_widths = vec![0.0_f64; num_cols];
         let mut total_fixed_w = 0.0_f64;
         let mut total_fr_w = 0.0_f64;
+        let fixed_w: f64 = cols
+            .iter()
+            .map(|t| if let TrackSizing::Fixed(w) = t { *w } else { 0.0 })
+            .sum();
+        let available_for_auto = available_width - fixed_w;
 
         for (i, sizing) in cols.iter().enumerate() {
             match sizing {
@@ -81,39 +88,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     total_fixed_w += *w;
                 }
                 TrackSizing::Auto => {
-                    // P233 — DEBT-34d fix: capar `safe` quando há fr
-                    // tracks presentes para Auto NÃO consumir todo o
-                    // remaining (deixando 0pt para fr). Sem fr presente,
-                    // comportamento baseline preservado (P80).
-                    //
-                    // Estratégia subset minimal: dividir `safe_total`
-                    // proporcionalmente entre auto + fr (split igualitário
-                    // simples). Auto que precisar mais que `safe_capped`
-                    // será truncado; fr recebe pelo menos `safe_total /
-                    // (num_auto + num_fr) * num_fr_remaining`.
-                    //
-                    // Two-pass measure→place inaugurado P233 (pattern N=1).
-                    // Resolução completa min-content/max-content
-                    // negotiation continua DEBT-34d-rest se necessária
-                    // (atomização ADR-0036).
-                    let has_fr =
-                        cols.iter().any(|t| matches!(t, TrackSizing::Fraction(_)));
-                    let safe = if has_fr {
-                        let num_auto_cols = cols
-                            .iter()
-                            .filter(|t| matches!(t, TrackSizing::Auto))
-                            .count();
-                        let num_fr_cols = cols
-                            .iter()
-                            .filter(|t| matches!(t, TrackSizing::Fraction(_)))
-                            .count();
-                        let safe_total = (available_width - total_fixed_w).max(0.0);
-                        let total_tracks_concorrentes =
-                            (num_auto_cols + num_fr_cols).max(1) as f64;
-                        safe_total / total_tracks_concorrentes
-                    } else {
-                        (available_width - total_fixed_w).max(0.0)
-                    };
+                    if available_for_auto < 0.0 {
+                        continue;
+                    }
+                    let safe = available_for_auto;
                     let mut max_w = 0.0_f64;
                     for &ci in &cols_cells[i] {
                         let saved_alignment = self.cell_align;
@@ -257,6 +235,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         });
                         let inset_l = eff_inset.left.abs.to_pt();
                         let inset_r = eff_inset.right.abs.to_pt();
+                        let body = (safe - inset_l - inset_r).max(0.0);
                         let visual = match &cells[ci] {
                             Content::TableCell(e) if e.resolved.is_some() => {
                                 measurement_visual(&e.resolved.as_ref().unwrap().visual)
@@ -267,7 +246,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         let _ = visual.map_content_pre(&mut |c| {
                             if matches!(
                                 c,
-                                Content::Table(_) | Content::Raw(_) | Content::Terms(_)
+                                Content::Table(_)
+                                    | Content::Grid(_)
+                                    | Content::Raw(_)
+                                    | Content::Terms(_)
                             ) {
                                 nested_table = true;
                                 return Ok(Some(c.clone()));
@@ -279,7 +261,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 &visual,
                                 super::super::sub_frame::SubLayoutRegion {
                                     origin_x: 0.0,
-                                    width: safe,
+                                    width: body,
                                     height: None,
                                     align_rtl: true,
                                     unconstrained_height: true,
@@ -293,7 +275,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 product.0,
                             )
                         } else {
-                            self.measure_content_constrained(&visual, safe)
+                            self.measure_content_constrained(&visual, body)
                         };
                         self.cell_align = saved_alignment;
                         max_w = max_w.max(w + inset_l + inset_r);
@@ -324,6 +306,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             }
         }
 
+        let auto_w = total_fixed_w - fixed_w;
+        if available_for_auto >= 0.0 && auto_w > available_for_auto {
+            shrink_auto_columns(cols, &mut resolved_widths, available_for_auto);
+            total_fixed_w = resolved_widths.iter().sum();
+        }
         let remaining_w = (available_width - total_fixed_w).max(0.0);
         // ref: lab/typst-original/crates/typst-library/src/layout/fr.rs:56-63
         // A share of an infinite remaining width is zero.
@@ -783,6 +770,31 @@ mod rtl_anchor_regression {
     }
 }
 
+fn shrink_auto_columns(cols: &[TrackSizing], widths: &mut [f64], available: f64) {
+    let auto = |i: &usize| matches!(cols[*i], TrackSizing::Auto);
+    let mut fair = f64::NEG_INFINITY;
+    let mut redistribute = available;
+    let mut overlarge = (0..cols.len()).filter(auto).count();
+    let mut changed = true;
+    while changed && overlarge > 0 {
+        changed = false;
+        let last = fair;
+        fair = redistribute / overlarge as f64;
+        for i in (0..cols.len()).filter(auto) {
+            if widths[i] <= fair && widths[i] > last {
+                redistribute -= widths[i];
+                overlarge -= 1;
+                changed = true;
+            }
+        }
+    }
+    for i in (0..cols.len()).filter(auto) {
+        if widths[i] > fair {
+            widths[i] = fair;
+        }
+    }
+}
+
 fn measurement_visual(c: &Content) -> Content {
     c.map_content_pre(&mut |node| {
         Ok(match node {
@@ -1142,5 +1154,75 @@ mod issue_8935_tests {
         ));
         let text = l.finish().plain_text();
         assert_eq!(text.matches("NOTE").count(), 1, "actual emission: {text:?}");
+    }
+}
+
+#[cfg(test)]
+mod measurement_location_tests {
+    use super::*;
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        locator::Locator,
+    };
+    use comemo::Track;
+
+    fn strong_cell() -> Content {
+        Content::sequence(vec![Content::text("a"), Content::strong(Content::text("b"))])
+    }
+
+    #[test]
+    fn measuring_a_locatable_cell_allocates_no_location() {
+        for columns in [true, false] {
+            let intr = TagIntrospector::empty();
+            let mut l = Layouter::new(
+                FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn Introspector).track(),
+            );
+            let before = l.locator.checkpoint();
+            let body = Content::table(
+                vec![TrackSizing::Auto],
+                vec![TrackSizing::Auto],
+                vec![strong_cell()],
+            );
+            let input = GridMeasurementInput::uniform(Sides::uniform(Length::ZERO));
+            if columns {
+                l.resolve_grid_columns(&[TrackSizing::Auto], &[body], input, 120.0);
+            } else {
+                l.resolve_grid_rows(
+                    &[TrackSizing::Auto],
+                    &[body],
+                    1,
+                    &[120.0],
+                    &[10.0],
+                    input,
+                );
+            }
+            assert_eq!(l.locator.checkpoint(), before, "columns={columns}");
+        }
+    }
+
+    #[test]
+    fn emitted_cell_takes_the_first_location_after_its_table() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.layout_content(&Content::table(
+            vec![TrackSizing::Auto],
+            vec![TrackSizing::Auto],
+            vec![strong_cell()],
+        ));
+        let mut expected = Locator::new();
+        expected.next();
+        expected.next();
+        assert_eq!(l.locator.checkpoint(), expected.checkpoint());
+        assert_eq!(l.runtime.positions.len(), 2);
     }
 }

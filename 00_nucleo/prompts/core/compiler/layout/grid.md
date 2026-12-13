@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: d7421cba
+Hash do Código: 67289032
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -270,3 +270,47 @@ Batch `batch8` (ADR-0133): the header conflict of a cell is `CellConflictsWithHe
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## A source grid is a block (2026-12-12)
+
+**Measurement.** Vanilla lays out a grid and a table in the same way: inside a block (`lab/typst-original/crates/typst-layout/src/rules.rs:544-546` and `lab/typst-original/crates/typst-layout/src/rules.rs:704-706`). A grid therefore ends the paragraph before it and takes the block spacing above and below it. Crystalline gave this only to a prepared table (`01_core/src/compiler/layout/table.rs:31-47`, `01_core/src/compiler/layout/table.rs:221-235`). After `#grid([x], [y])`, the following text started right below the last row: at 92.58pt instead of 105.78pt, 13.2pt (1.2em) too high. Text before the grid shared the grid's first line (92.49pt instead of 98.54pt for both).
+
+**Decided behavior.** A grid built by the `grid` constructor (its `spec` is present) enters and leaves the flow as a block. `begin_source_block` ends the paragraph indent, admits the frame with the block spacing above and starts a new baseline chain. The prepared table without caption uses the same two functions. Grids built by Crystalline itself without `spec` keep the raw placement.
+
+**Limits.** `#set block(spacing: ..)` did not reach the spacing around a grid or table, which used the paragraph spacing; section "Block spacing around a source grid" corrects this.
+
+Provenance: commit `57c3a8e0b` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the product binary built from that commit, comparing the glyph positions of the SVG export.
+
+Approved on 2026-12-12 (“Corrija a sobreposição do texto depois do grid”): vanilla-parity correction without a pipeline phase change.
+
+## A source grid at the top of a cell (2026-12-12)
+
+**Measurement.** At the top of a cell the sub-frame cursor holds the first baseline, and the cell moves its text items by one text top edge more than its other items (`01_core/src/compiler/layout/grid/cell_body.rs:470-496`). A block there starts at the cursor as its top and wraps its body in one `FrameItem::Group` (`01_core/src/compiler/layout/block.rs:640-662`), so the cell moves it as a whole. A grid or table emits its text and lines as loose items, so one of them landed 7.24pt (the top edge at 11pt) off, and the cell was measured short by that amount: `#table(table([x], [y]), [z])` put the inner text at 95.34pt instead of 88.10pt, and `#grid(grid([a], [b]), [c])` put `c` at 85.34pt, on the line of `b`, instead of 92.58pt. In vanilla the grid is a block frame (`lab/typst-original/crates/typst-layout/src/rules.rs:704-706`).
+
+**Decided behavior.** When `admit_prepared_top` reports that the cursor is not a geometric top, `begin_source_block` still takes the cursor as the top of the grid and leaves the baseline pending, and `end_source_block` wraps every item the grid emitted into one `FrameItem::Group` at that top, as a block does, as wide as the right edge of those items (an auto column measures the same width as before), moving pending horizontal alignments with it. The grid then sits at the top of the cell with its text and lines together, and the cell is as tall as the grid.
+
+Provenance: commit `7a1058c60` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing the glyph positions of the SVG export and 100 ppi renders.
+
+Approved on 2026-12-12 (“Corrija o grid no topo da célula”): vanilla-parity correction without a pipeline phase change.
+
+## Block spacing around a source grid (2026-12-12)
+
+**Measurement.** In vanilla the grid's block takes `above`, `below` and `spacing` from the block styles (`lab/typst-original/crates/typst-layout/src/rules.rs:704-706`), so `#set block(spacing: 30pt)` and `#show grid: set block(spacing: 30pt)` space a grid exactly as they space a `#block`. Crystalline admitted the grid and left it with the paragraph spacing (`01_core/src/compiler/layout/block.rs:1340-1346`, `01_core/src/compiler/layout/grid.rs:318-321`), while a `#block` in the same place already matched vanilla. With `#set block(spacing: 30pt)`, text, grid, text put the grid text at 27.84pt and the following text at 48.28pt instead of 44.64pt and 81.88pt; `#set block(above: 5pt, below: 40pt)` gave 27.84pt and 48.28pt instead of 19.64pt and 66.88pt; `#set block(spacing: 2em)` at 20pt gave 42.44pt and 79.60pt instead of 58.44pt and 111.60pt. `#show table: set block(spacing: 3pt)` reached neither a table nor a grid.
+
+**Decided behavior.** `admit_prepared_top` admits the frame with the block's `above` (else `spacing`) declared in the style chain, resolved against the current text size, as an explicit margin; without one, the paragraph spacing as an automatic margin, as before. `end_source_block` leaves the block's `below` (else `spacing`) pending in the same way, explicit when declared. The collapse with the neighbouring margins is the one a `#block` uses. At the top of a cell no spacing applies, as before.
+
+**Limits.** A fractional block spacing around a grid or table falls back to the paragraph spacing.
+
+Provenance: commit `d0b5dc528` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija o block(spacing:) ignorado em volta do grid”): vanilla-parity correction without a pipeline phase change.
+
+## A nested grid is as wide as its columns (2026-12-12)
+
+**Measurement.** In vanilla a grid's frame is as wide as its columns and gutters. The `FrameItem::Group` that wraps a source grid at the top of a cell took the right edge of its items (section "A source grid at the top of a cell"), which leaves out the right inset of the last column. An `auto` column holding `grid(inset: 3pt, [a], [bbbb])` was 3pt narrower than in vanilla.
+
+**Decided behavior.** `layout_grid` returns the right edge of its last column (the last column start plus its width), or nothing when it lays out no columns. `end_source_block` makes the group as wide as the larger of that edge and the right edge of the items. The measurement of an `auto` column is in `00_nucleo/prompts/core/compiler/layout/grid/tracks.md`, section "A nested grid in an auto column".
+
+Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
+
+Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.

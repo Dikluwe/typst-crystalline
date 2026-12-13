@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/context_blocks.md
-//! @prompt-hash fabaf616
+//! @prompt-hash 9bf102a4
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -150,13 +150,7 @@ fn collect_context_blocks_into(
             }
         }
         Content::TableCell(cell) => {
-            let visual = cell
-                .standalone
-                .as_ref()
-                .map(|r| &r.visual)
-                .or_else(|| cell.resolved.as_ref().map(|r| &r.visual))
-                .unwrap_or(&cell.body);
-            collect_context_blocks_into(visual, chain, map);
+            collect_context_blocks_into(cell.visual(), chain, map);
         }
         other => {
             let _ = other.map_content(&mut |node| {
