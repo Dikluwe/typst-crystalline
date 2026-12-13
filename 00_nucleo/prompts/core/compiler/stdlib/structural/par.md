@@ -1,5 +1,5 @@
 # Prompt L0 — `compiler/stdlib/structural/par` — `par` e `parbreak`
-Hash do Código: 7b3c9e51
+Hash do Código: c23ad649
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -62,3 +62,14 @@ Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`Can
 The constructor admits both options through the shared declaration check, so types and contents fail as in `#set par`. Neither option gains an effect here.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## First-line indent field (2026-12-12)
+
+`par(first-line-indent: …)` used to validate the value and then drop it.
+After the same validation, a length or a dictionary is stored as the custom
+`par.first-line-indent` on the Styled that wraps the Par, the way
+`hanging-indent` is stored. It is a field of this paragraph: it is not a
+set-rule declaration and does not change context reads of
+`par.first-line-indent`. `00_nucleo/prompts/core/compiler/layout/paragraph_indent.md`
+folds it over the declarations. `justification-limits` keeps its
+validate-only path.

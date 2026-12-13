@@ -7717,13 +7717,16 @@ mod regressions {
     }
 
     /// Passo 133 + 134: `par` é known target em `eval_set_rule`, com
-    /// `leading` capturado (adicionado em 134). Outras propriedades
-    /// (ex: `first-line-indent`) caem no fallback e emitem warning de
-    /// **propriedade** (não de target). Documentação executável.
+    /// `leading` capturado (adicionado em 134). Propriedades sem consumidor
+    /// (ex: `justification-limits`) caem no fallback e emitem warning de
+    /// **propriedade** (não de target); `first-line-indent` já tem efeito.
+    /// Documentação executável.
     #[test]
     fn eval_set_par_known_target_com_leading_passo_134() {
         use comemo::Track;
-        let world = MockWorld::new("#set par(leading: 2pt, first-line-indent: 3pt)");
+        let world = MockWorld::new(
+            "#set par(leading: 2pt, first-line-indent: 3pt, justification-limits: (tracking: (min: -0.01em, max: 0.02em)))",
+        );
         let src = World::source(&world, World::main(&world)).unwrap();
 
         let routines = Routines::new();
@@ -7742,10 +7745,15 @@ mod regressions {
 
         assert!(result.is_ok(), "eval falhou: {:?}", result);
         let diags = sink.into_diagnostics();
-        // Warning é sobre PROPRIEDADE 'first-line-indent', não sobre target 'par'.
+        // Warning é sobre PROPRIEDADE 'justification-limits', não sobre target 'par'.
         assert!(
-            diags.iter().any(|d| d.described().contains("par.first-line-indent")),
-            "par deve emitir warning de propriedade first-line-indent; diagnostics: {:?}",
+            diags.iter().any(|d| d.described().contains("par.justification-limits")),
+            "par deve emitir warning de propriedade justification-limits; diagnostics: {:?}",
+            diags
+        );
+        assert!(
+            diags.iter().all(|d| !d.described().contains("par.first-line-indent")),
+            "first-line-indent tem efeito e não avisa; diagnostics: {:?}",
             diags
         );
         // `par` NÃO deve aparecer como target não suportado.

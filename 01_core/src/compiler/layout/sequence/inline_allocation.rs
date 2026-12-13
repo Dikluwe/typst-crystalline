@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_allocation.md
-//! @prompt-hash acb83ce0
+//! @prompt-hash 5e21f9c2
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -724,7 +724,11 @@ fn styles_supported(styles: &Styles, body: &Content) -> bool {
     permitted.weight = d.weight;
     permitted.lang = d.lang;
     permitted.font = d.font.clone();
-    // Get-rule declarations are inert for layout.
+    // Get-rule declarations are inert for layout, except the first-line
+    // indent, which depends on the paragraph situation.
+    if d.declared.iter().any(|(key, _)| key == "par.first-line-indent") {
+        return false;
+    }
     permitted.declared = d.declared.clone();
     for (key, value) in &d.custom {
         let outline_marker = match key.as_str() {
@@ -857,6 +861,7 @@ pub(super) fn prepare<M: FontMetrics, S: ImageSizer>(
     let scope_eligible =
         !l.smallcaps && left.is_finite() && right.is_finite() && right >= left;
     let valid = scope_eligible
+        && l.chain.declared_values("par.first-line-indent").is_empty()
         && !super::super::html_frame::items_have_causal_line(
             &l.regions.current.current_line,
         )

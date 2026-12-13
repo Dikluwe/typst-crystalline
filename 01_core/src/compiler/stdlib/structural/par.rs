@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/par.md
-//! @prompt-hash 7406bffe
+//! @prompt-hash 90c47eef
 //! @layer L1
-//! @updated 2026-09-30
+//! @updated 2026-12-12
 //!
 //! `par` e `parbreak` — elemento e fronteira de parágrafo no fluxo.
 //!
@@ -182,6 +182,10 @@ pub fn native_par(
                     }],
                 );
                 crate::compiler::eval::rules::check_declaration("par", &single)?;
+                // The field of this paragraph, folded over set rules by layout.
+                if key == "first-line-indent" {
+                    styles = styles.push_custom("par.first-line-indent", value.clone());
+                }
             }
             other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }

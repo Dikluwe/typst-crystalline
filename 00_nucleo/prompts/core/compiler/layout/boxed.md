@@ -1,5 +1,5 @@
 # L0 — boxed
-Hash do Código: 24cb7dc1
+Hash do Código: d3667a9a
 
 
 **Layer:** L1
@@ -813,3 +813,72 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `28206150d` (clean tree). Each upstream section was compiled with the pinned vanilla `lab/typst-original/target/release/typst` and with the crystalline release binary built from that commit, then from the uncommitted working tree of this package (`/dev/shm/build-pkgC/release/typst`, files listed by `git diff HEAD --stat`); the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element arguments and values.
+
+## Uncertified fractional Repeat leader — 2026-12-12
+
+### Measurement before decision
+
+Product HEAD 1e587c11b (clean tree), built with `cargo build --locked -p
+typst-wiring`. Vanilla pin lab/parity/vanilla.json: commit
+a6dcd82927b2a44bb089bc9151e29566e84e7d5a, executable SHA-256
+e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b (matched).
+Word boxes come from `pdftotext -bbox` on the default page, with the line `A
+#box(width: 1fr, repeat[.]) 1`:
+
+| context | vanilla A / dots / 1 (x pt) | product |
+|---|---|---|
+| `#set par(justify: true)` | 71 / 81–517 / 519 | dots 71–524, `1` at 84 |
+| `#text(tracking: 1pt)[…]` | 71 / 82–516 / 519 | dots 71–524, `1` at 86 |
+| `#text(tracking: 1pt, block[…])` | 71 / 82–516 / 519 | dots 71–524, `1` at 86 |
+| wrapped paragraph, box on line 2 | dots after last word, `9` at 519 | dots from 71 to 524, `9` after the word |
+| same, `par(hanging-indent: 2em)` | dots 198–517, `9` at 519 | dots from 71 to 524, `9` at 201 |
+
+`#box(width: 1fr)[x]` in the same contexts already matches. The inline
+allocation certificate refuses these lines (tracking, justification, literal
+multiword wrapping, hanging wrap), so the Box takes the uncertified adapter.
+Its Repeat body is a prepared full-width flow frame (repeat.md): it fills the
+whole region at the line start, and that width becomes the Box's natural
+occupancy. The line then has no free space, the suffix moves back over the
+dots and no share is left to distribute.
+
+### Decision
+
+ADR-0127 continuous flow: vanilla-parity correction with no contract,
+default, phase or public signature change.
+
+In the uncertified branch only, a fractional Box is a leader when all of these
+hold:
+- its body, through Source/Located transports, is exactly one Repeat with a
+  finite nonnegative gap;
+- it has no explicit width, height, inset, outset, fill, stroke, clip or
+  baseline shift, and no region-resolved extra part;
+- the chain direction is LTR;
+- the Repeat is justified, or it has no explicit line alignment other than
+  Left/Start.
+
+For a leader:
+1. Measure the Repeat body's piece width through the existing constrained
+   measurement at the current paragraph width. If it is not finite and
+   positive, keep the existing adapter.
+2. Compose the Box once through the known-width geometric route
+   (`layout_sized`) at exactly that piece width. The Repeat therefore makes
+   exactly one copy, with its own source identity, markers and baseline.
+3. Register the Box's outer fraction boundary after it, with that width as its
+   provisional natural occupancy.
+4. Register the Box's single line item as the legacy PendingRepeat range,
+   ending at that boundary.
+
+`line_commit.md` already replaces the occupancy with the share and expands the
+range to that fractional fill. It uses vanilla's count
+floor((fill + gap) / (width + gap)) and its justified gap. Every other
+uncertified fractional Box keeps the existing adapter unchanged. This route does
+not reuse the rejected provisional full-region body.
+
+### Acceptance
+
+RED→GREEN in `03_infra/src/pipeline/tests.rs`
+`uncertified_fractional_repeat_box_fills_only_its_line_share`: for the five
+contexts above, every dot lies strictly between the preceding word and the
+suffix, on the suffix's line, and the suffix reaches the right edge. The
+measured rows must match vanilla. Certified, plain-text and inline-allocation
+controls must stay unchanged.

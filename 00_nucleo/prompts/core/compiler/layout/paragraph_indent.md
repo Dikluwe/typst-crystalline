@@ -1,5 +1,5 @@
 # L0 — paragraph_indent
-Hash do Código: 30194208
+Hash do Código: 79c19b65
 
 
 **Layer:** L1
@@ -118,3 +118,94 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 Test-only: the bibliography controls install their plan through `BibliographyPlans::cited` and state `full: None` in the element literal (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)).
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## First-line indent and paragraph situation — 2026-12-12
+
+### Measurement before decision
+
+Product HEAD 1e587c11b (Tekt line) plus the uncommitted fractional-leader
+correction (boxed.md 2026-12-12), built with `cargo build --locked -p
+typst-wiring`. Vanilla pin lab/parity/vanilla.json: commit
+a6dcd82927b2a44bb089bc9151e29566e84e7d5a, executable SHA-256
+e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b (matched).
+`pdftotext -bbox` word x on the default page (margin 70.87pt, 11pt text):
+
+| source | vanilla | product |
+|---|---|---|
+| `#set par(first-line-indent: 1em)` then `P`, blank line, `A` | P 71, A 82 | P 71, A 71 |
+| `P`, blank line, `#set par(first-line-indent: 1em)`, `A`, blank line, `B` | A 82, B 82 | A 71, B 71 |
+| `#set par(first-line-indent: (amount: 1em, all: true))` then `P`, blank line, `A` | P 82, A 82 | P 71, A 71 |
+| `#par(first-line-indent: (amount: 1em, all: true))[A B]` | A 82 | A 71 |
+| `P`, blank line, `#par(first-line-indent: 1em)[A B]` | A 82 | A 71 |
+
+The value is accepted, validated and readable through context. However,
+`Spec.first` is always 0 and the constructor only validates the argument, so
+layout ignores it.
+
+Pinned source: `typst-layout/src/inline/mod.rs:198–215` gives the condition,
+`collect.rs:178–181` a leading indent item and `flow/collect.rs:48,111,186,286`
+the situation. The flow starts First, a column break resets it to First, a
+paragraph makes it Consecutive and a block makes it Other. `v`, `place`,
+`flush` and tags leave it unchanged. The indent applies when the amount is
+nonzero and the situation allows it:
+- Consecutive: always;
+- First: only with `all`, and not in a list (`in_list`: list depth, enum
+  parents or terms within);
+- Other: only with `all`.
+
+The horizontal alignment must also be the direction's start. Inline layout
+without a paragraph situation gets neither first-line nor hanging indent.
+
+### Decision
+
+ADR-0127 continuous flow: vanilla-parity correction of an accepted property
+that layout ignored. No public field, signature, default or phase changes.
+
+State owns a private situation (First/Consecutive/Other). Every new state,
+including a container fragment, starts First. Ending a paragraph that admitted
+material (`started`) makes it Consecutive. After a direct block-level leaf,
+`after_content` sets Other. The leaves are:
+- Block, Heading, Title, Figure, Table, Grid, Columns, Stack, Pad;
+- List/Enum/Term items, Terms, Outline, Outline entry, Bibliography;
+- block Raw, block Equation and block Quote.
+
+Transparent wrappers (Sequence/Styled/Source/Located/Realized/Align/
+Strong/Emph/Link…), VSpace, Place and Flush never change it. Colbreak,
+Pagebreak and SetPage end the paragraph scope and reset it to First. SetPage
+ends the scope so that the next paragraph's Spec is resolved under its own
+chain, not under the page run's outer trunk. An explicit Par keeps its private
+state but enters it through `enter_par` and leaves through `leave_par`. Those
+carry the situation in and back out, so the paragraph sees what precedes it,
+and what follows it sees a paragraph.
+
+In Paragraph context, `start_chain` sets `Spec.first` to the resolved amount
+(em at the trunk TextStyle) when the vanilla condition and the start-alignment
+condition hold (`explicit_line_alignment` None/Start, Left in LTR, Right in
+RTL). `in_list` reads the chain's `list.depth`/`enum.parents`. The value folds
+the set-rule declarations `par.first-line-indent`, outermost first: a length
+sets the amount, and a dictionary sets the keys it names. The `par(...)`
+constructor's custom `par.first-line-indent`, a field, folds last. Inline
+context keeps Spec(0,0), and the CSL escape keeps its precedence. This
+supersedes "Generic Paragraph uses Spec(0,h)" with Spec(first,h).
+
+### Acceptance
+
+RED→GREEN in `03_infra/src/pipeline/tests.rs`
+`first_line_indent_follows_the_paragraph_situation` covers the five rows
+above, a heading or block before the paragraph (Other), a list item's first
+and second paragraph, center alignment and a column break. Upstream sections
+`par-first-line-indent`, `par-first-line-indent-all`,
+`par-first-line-indent-columns`, `justify`, `issue-1050-terms-indent` and
+`outline-first-line-indent` are compared against the pin. Their text positions
+must match, or each remaining difference must be shown to exist without
+first-line indent. Hanging-indent, bibliography escape and decoration controls
+must stay unchanged.
+
+Planned scopes: `following_shape` gives `paragraph_plan.md` the Shape of a
+later paragraph in the same scope (Consecutive first-line indent, scope
+hanging indent). Without it, the planner would select those first lines at
+full width; an unindented first line widens by the indent and is then shrunk.
+Measured on `#set par(first-line-indent: 10pt)`, then `P`, a blank line and a
+wrapping paragraph: vanilla breaks the first line before "enough" with the
+normal 2.75pt gap after `A`, and the product had 2.39pt gaps and fitted
+"enough".

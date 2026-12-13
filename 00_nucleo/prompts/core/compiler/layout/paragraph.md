@@ -1,5 +1,5 @@
 # L0 — paragraph
-Hash do Código: ba6e1909
+Hash do Código: fe97e7c7
 
 
 
@@ -207,3 +207,13 @@ style chain. Restore the chain at the same boundary.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Paragraph situation across an explicit Par (2026-12-12)
+
+The explicit Par still owns a private indent state for its body. It now
+enters that state with `paragraph_indent::enter_par` and restores the outer
+one with `leave_par`, in place of a bare take and assignment. Both carry the
+paragraph situation that `00_nucleo/prompts/core/compiler/layout/paragraph_indent.md`
+uses for vanilla's first-line indent. A `par[...]` after a paragraph is
+Consecutive, and the paragraph after it follows a paragraph. Nothing else in
+this owner changes.

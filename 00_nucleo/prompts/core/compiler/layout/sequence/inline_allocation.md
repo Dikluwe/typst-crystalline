@@ -1,5 +1,5 @@
 # L0 — certified inline fractional allocation
-Hash do Código: abc8e7e9
+Hash do Código: 995c49cc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -738,3 +738,14 @@ opaque Styled fractional Box still refuses as Blocked. There are no width
 queries in the fraction-free scope. The five rows above must match vanilla, and the controls must stay
 unchanged. Full core/infra suites, fmt, clippy -D warnings and crystalline-lint
 must pass.
+
+## First-line indent stays outside the certificate — 2026-12-12
+
+`paragraph_indent.md` now applies `par.first-line-indent`. It comes from
+set-rule declarations, which `styles_supported` admitted as inert, or from the
+constructor's custom. The first line's budget would then depend on a paragraph
+situation that this preflight does not see. `prepare` therefore refuses the
+scope when the chain declares `par.first-line-indent`, `styles_supported`
+refuses a delta that declares it, and the existing custom check in
+`safe_style` stays. Those lines use the uncertified route; a
+`box(width: Nfr, repeat(...))` leader is handled there by boxed.md.

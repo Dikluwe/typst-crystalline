@@ -1,5 +1,5 @@
 # L0 — paragraph_plan
-Hash do Código: 7717eec4
+Hash do Código: 70779150
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -295,3 +295,16 @@ reached, and its emission installs that context; incremental segments observe
 their content live. The product cache keeps rejecting smart quotes.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Per-segment first-line shape (2026-12-12)
+
+A planned scope selects every parbreak-separated segment ahead of dispatch.
+The first material segment keeps the shape from its scope start. Every later
+material segment follows a paragraph inside the same scope. Without the
+bibliography escape, it is now selected with
+`paragraph_indent::following_shape`: the consecutive first-line indent of
+`00_nucleo/prompts/core/compiler/layout/paragraph_indent.md` on its first
+line and the scope's hanging indent on its continuations. With one shape for
+all segments, a later paragraph's first line was chosen at the full width and
+then shrunk at emission. The bibliography branch, selection strategies and
+products are unchanged.

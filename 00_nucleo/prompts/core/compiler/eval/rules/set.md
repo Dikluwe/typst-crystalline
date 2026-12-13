@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: dcba39a8
+Hash do Código: 17f2db69
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -839,3 +839,13 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 `#set bibliography(full: ..)` pushes the checked boolean as `bibliography.full`, which the layout of the bibliography reads (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)), and no longer warns that it has no effect. The other options of the element keep the warning. Inside a show-set rule the same declaration applies to the matched bibliography.
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## `par.first-line-indent` has an effect (2026-12-12)
+
+`set par(first-line-indent: …)` is validated by the schema as before and
+recorded as its declaration. `00_nucleo/prompts/core/compiler/layout/paragraph_indent.md`
+now applies that declaration, so the `par` arm accepts the property without the
+SetPropertyNoEffect warning. Properties without a consumer, such as
+`justification-limits`, keep the warning. The eval test
+`eval_set_par_known_target_com_leading_passo_134` documents the warning with
+`justification-limits` and asserts that `first-line-indent` no longer warns.
