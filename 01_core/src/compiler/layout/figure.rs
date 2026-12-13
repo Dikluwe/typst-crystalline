@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/figure.md
-//! @prompt-hash 765a9457
+//! @prompt-hash 039155a7
 //! @layer L1
 //! @updated 2026-06-26
 
@@ -61,6 +61,10 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                     .counter_values_at(&key, location)
                     .map(ToOwned::to_owned)
             });
+            // A missing snapshot is reported, never numbered. The body and caption
+            // are still composed without a prefix so an unseeded physical discovery
+            // covers the Figure's planned children; any document carrying the
+            // error is rejected.
             let Some(values) = values else {
                 layouter
                     .layout_errors
@@ -71,7 +75,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
                         vec![],
                     ),
                 ));
-                return;
+                return compose(layouter, body, caption, None, placement);
             };
             // Function-numbering visual formatting remains the measured separate debt.
             pattern.map(|pattern| {
@@ -122,6 +126,16 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     } else {
         None
     };
+    compose(layouter, body, caption, caption_prefix, placement);
+}
+
+fn compose<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    body: &Content,
+    caption: &Option<Content>,
+    caption_prefix: Option<CaptionPrefix>,
+    placement: FigurePlacement,
+) {
     match caption_prefix {
         Some(prefix @ CaptionPrefix::Prepared { .. }) => {
             layout_figure_prefix(layouter, body, caption, Some(prefix), placement)
@@ -608,8 +622,11 @@ mod tests {
         );
         assert_eq!(layouter.layout_errors[0].span, span);
         assert!(layouter.figure_progress.is_empty());
+        // Body and caption are still composed so a physical discovery covers
+        // the Figure's planned children; the error rejects the document.
         let document = layouter.finish();
-        assert!(!document.plain_text().contains("body"));
+        assert!(document.plain_text().contains("body"));
+        assert!(document.plain_text().contains("caption"));
         assert!(!document.plain_text().contains("Figure"));
     }
 

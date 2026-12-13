@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/outline — Synthesized outlines
-Hash do Código: 0a7e4e3e
+Hash do Código: c8115e33
 
 
 Layer: L1

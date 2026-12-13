@@ -1,5 +1,5 @@
 # L0 — figure
-Hash do Código: 240bbd7f
+Hash do Código: d4a82878
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/figure-placement.toml sha256:86797e01ffab87b98e601e7530074daec3a66252c8dd93eb918af8e775b1b8d0
@@ -37,7 +37,7 @@ Baseline HEAD `731f0ffdf4c7c152f590551e72ff63f7bd85ef85`; the reviewed current-p
 
 ### Exclusive responsibility
 
-Capture current_location before children. Prepared resolved_kind Figures with present numbered visual caption use typed key and that Location prefix from prepared snapshot, never event index or figure_progress. Missing productive Location/history appends `figure counter snapshot could not be verified` at nearest Source span and returns without fabricated prefix; a present empty state is not missing and can yield an empty formatted number. Use prepared resolved supplement including explicit empty/None. Retain figure_progress/index-plus-one fallback only for unprepared synthetic resolved_kind=None, including historical numbering-enabled/no-caption increments. Func numbering counts/demands; existing missing visual formatting remains explicit debt, no fabricated decimal parity. Rendering still delegates body/caption.
+Capture current_location before children. Prepared resolved_kind Figures with present numbered visual caption use typed key and that Location prefix from prepared snapshot, never event index or figure_progress. Missing productive Location/history appends `figure counter snapshot could not be verified` at nearest Source span and composes body and caption without any prefix (section “Unseeded physical discovery covers the Figure”); a present empty state is not missing and can yield an empty formatted number. Use prepared resolved supplement including explicit empty/None. Retain figure_progress/index-plus-one fallback only for unprepared synthetic resolved_kind=None, including historical numbering-enabled/no-caption increments. Func numbering counts/demands; existing missing visual formatting remains explicit debt, no fabricated decimal parity. Rendering still delegates body/caption.
 
 ### Acceptance and limits
 
@@ -353,3 +353,14 @@ What must hold: literals use `fractions: Default::default()` (no fractional spac
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Unseeded physical discovery covers the Figure (2026-12-12)
+
+**Measurement.** Base `a12547e951a3` (clean tree), debug build SHA-256 `513e60af786c451d8d24e342c7193ca99c71f403ef15d06027d8fcd483cd365c`, against the pinned vanilla `a6dcd82927b2` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-12T23:54:41Z. Cases, compare script and output: `lab/results/construction/diagnostics/figure-counter-physical-2026-12-12/`. Whenever the physical channel is selected (`#set page(numbering: "1")`, `#outline()`, a context page header), a captioned numbered Figure whose body is a table or raw (`#figure(table[a], caption: [T])`, custom kind, a reference to it) fails with `contextual stability could not be verified`; vanilla prints `a Table 1: T 1`. Image-body Figures and the same documents without the physical channel already match.
+
+**Cause (instrumented).** The first physical discovery runs on the empty seed introspector (`03_infra/src/pipeline/context_stabilization.rs`, `stabilize`: a Paged seed is `TagIntrospector::empty()`), so every Figure misses its snapshot. This owner then returned before its children (`01_core/src/compiler/layout/figure.rs:55–74`). An image body owns no planned packet, but a table/raw body does, so the discovery trace failed `coverage_complete` (`01_core/src/compiler/layout/page_running_requests.rs:1098`) with no running request, and `physical_step` reported the terminal diagnostic (`03_infra/src/pipeline/context_stabilization/page_running.rs:1233`) before the index that computes the snapshots (`01_core/src/compiler/introspect/page_running.rs`, `introspect_with_page_running` → `finish_demands`) could run. Classification: mechanics (traversal coverage), with an observable language failure.
+
+**Decided behavior.** A missing snapshot still appends `FigureCounterSnapshotUnverified` and never produces a number or supplement. After appending it, the Figure composes its body and caption through the same source-plan edges with no prefix (`None`), so discovery covers every planned child. Discovery discards its document; a document that still carries the error is rejected as before, so no fabricated prefix reaches output. Placement, paragraph boundaries and the synthetic `resolved_kind=None` path are unchanged. No pipeline phase, protected contract or default changes; vanilla-parity correction in continuous flow (ADR-0127).
+
+**Acceptance.** The pipeline test `figure_counter_snapshots_reach_physical_layout_for_every_kind` compares with vanilla the text of table, raw and custom-kind Figures under page numbering, with `#outline()`, with a counter read in a page header and with a reference. The unit test of the missing snapshot requires the error at the Source span, no `Figure` prefix and the body present.
+

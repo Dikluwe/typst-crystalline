@@ -1,0 +1,25 @@
+# before: HEAD a12547e951a3224e50e250773f0b41a38fc8d719, clean tree, debug build sha256 513e60af786c451d8d24e342c7193ca99c71f403ef15d06027d8fcd483cd365c, 2026-12-12T23:54:41Z
+# vanilla a6dcd82927b2 sha256 e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b
+DIF r1.typ
+   V: H a Table 1: T 1 
+   C: error: contextual stability could not be verified   ┌─ r1.typ:1:0 
+DIF r2.typ
+   V: Contents H . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ⁠1 H a Table 1: T 
+   C: error: contextual stability could not be verified   ┌─ r2.typ:1:0 
+OK  r3.typ:  F Figure 1: C 1 
+DIF r4.typ
+   V:  x Listing 1: R 1 
+   C: error: contextual stability could not be verified   ┌─ r4.typ:1:0 
+DIF r5.typ
+   V:  a Table 1: T F Figure 1: C b Table 2: U Table 3 c Table 3: V 1 
+   C: error: label `<t>` does not exist in the document   ┌─ r5.typ:5:0 
+DIF r6.typ
+   V:  a X 1: T 1 
+   C: error: contextual stability could not be verified   ┌─ r6.typ:1:0 
+DIF r7.typ
+   V:  a Table 1: T 1 
+   C: error: page running source plan could not be verified   ┌─ r7.typ:2:8 
+DIF r8.typ
+   V:  a Table 1: T 1 
+   C: error: contextual stability could not be verified   ┌─ r8.typ:1:0 
+OK  r9.typ: H F Figure 1: C 1 

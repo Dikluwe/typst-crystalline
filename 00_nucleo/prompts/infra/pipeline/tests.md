@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: d40d79d4
+Hash do Código: b95e2223
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1306,3 +1306,8 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules
 ## Figure outlines (2026-12-12)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Figure outlines realized like heading outlines”). The tests compare with vanilla the text of `outline(target: figure)` (localized `Contents` title, `Figure 1` prefix, full-width fill), an `outline.entry` show rule with and without `context`, `it.body()`, `outline.entry(fill: none)`, `lang: "pt"`, per-kind numbering across image, table and text figures, `figure.where(kind: table)` and `figure.where(kind: image)`, `outlined: false`, `numbering: none` and an empty supplement.
+
+## Figure counters in the physical channel (2026-12-12)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/figure.md` (section “Unseeded physical discovery covers the Figure”). The test compiles captioned table, raw and custom-kind Figures with page numbering, after `#outline()`, under a page header that reads the table counter and with a reference to a table, and compares the text with vanilla's.
+

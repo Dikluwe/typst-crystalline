@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 895b5ee1
+//! @prompt-hash 217953c9
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6523,4 +6523,41 @@ fn figure_outlines_realize_entries_as_vanilla_does() {
         figure_outline_text(&format!("#outline(target: figure, title: [Figs])\n{fig}"));
     assert!(text.starts_with("FigsFigure1C"), "{text}");
     assert!(text.matches('.').count() > 20, "{text}");
+}
+
+#[test]
+fn figure_counter_snapshots_reach_physical_layout_for_every_kind() {
+    // Each program selects the physical channel. Vanilla's body text without
+    // whitespace; page marginals are outside `plain_text`.
+    let numbered = "#set page(numbering: \"1\")\n";
+    let table = "#figure(table[a], caption: [T])";
+    for (program, expected) in [
+        (format!("{numbered}{table}"), "aTable1:T"),
+        (format!("{numbered}= H\n{table}"), "HaTable1:T"),
+        (
+            format!("#set outline.entry(fill: none)\n#outline()\n= H\n{table}"),
+            "ContentsH1HaTable1:T",
+        ),
+        (format!("{numbered}#figure(raw(\"x\"), caption: [R])"), "xListing1:R"),
+        (
+            format!("{numbered}#figure(table[a], caption: [T], kind: \"x\", supplement: [X])"),
+            "aX1:T",
+        ),
+        (
+            format!(
+                "#set page(header: context counter(figure.where(kind: table)).display())\n\
+                 {table}\n#pagebreak()\n#figure(table[b], caption: [U])"
+            ),
+            "aTable1:TbTable2:U",
+        ),
+        (
+            format!(
+                "{numbered}{table}\n#figure([F], caption: [C])\nSee @t.\n\
+                 #figure(table[c], caption: [V]) <t>"
+            ),
+            "aTable1:TFFigure1:CSeeTable2.cTable2:V",
+        ),
+    ] {
+        assert_eq!(figure_outline_text(&program), expected, "{program}");
+    }
 }
