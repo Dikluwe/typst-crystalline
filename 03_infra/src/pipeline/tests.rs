@@ -6798,3 +6798,119 @@ fn repeated_context_value_in_table_cells_is_evaluated_at_each_cell() {
         .collect();
     assert_eq!(cells, ["1", "1", "2", "2", "2", ""]);
 }
+
+#[test]
+fn fractional_box_repeat_keeps_its_line_through_hanging_paragraph_and_heading() {
+    let page = "#set page(width: 180pt, height: auto, margin: 10pt)\n";
+    let line = "Q #box(width: 1fr, repeat[.]) Z";
+    let measure = |body: &str| {
+        let doc = p1502_compile_paged(&format!("{page}{body}\n"));
+        let text = doc.plain_text();
+        let items = &doc.pages[0].items;
+        let q = p1408_text_x(items, "Q").expect("prefix Q must exist");
+        let dot = p1408_text_x(items, ".").expect("repeated dot must exist");
+        let z = p1408_text_x(items, "Z").expect("suffix Z must exist");
+        (text.matches('.').count(), q, dot, z)
+    };
+    let plain = measure(line);
+    let strong = measure(&format!("#strong[{line}]"));
+    for control in [plain, strong] {
+        assert!(
+            control.0 > 1 && control.1 < control.2 && control.3 > 150.0,
+            "{control:?}"
+        );
+    }
+    for (control, body) in [
+        (plain, format!("#par(hanging-indent: 1em)[{line}]")),
+        (plain, format!("= H <a>\n#link(<a>)[{line}]")),
+        (strong, format!("#strong(par(hanging-indent: 1em)[{line}])")),
+        (strong, format!("#strong(block(par(hanging-indent: 1em)[{line}]))")),
+        (strong, format!("= H <a>\n#strong(link(<a>)[{line}])")),
+    ] {
+        let actual = measure(&body);
+        assert_eq!(actual.0, control.0, "{body}: {actual:?} vs {control:?}");
+        for (a, c) in
+            [(actual.1, control.1), (actual.2, control.2), (actual.3, control.3)]
+        {
+            assert!((a - c).abs() < 0.01, "{body}: {actual:?} vs {control:?}");
+        }
+    }
+}
+
+#[test]
+fn uncertified_fractional_repeat_box_fills_only_its_line_share() {
+    let page = "#set page(width: 180pt, height: auto, margin: 10pt)\n";
+    let line = "K #box(width: 1fr, repeat[.]) Z";
+    let words = "aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo pp qq rr ss tt uu vv";
+    for body in [
+        format!("#set par(justify: true)\n{line}"),
+        format!("#text(tracking: 1pt)[{line}]"),
+        format!("#text(tracking: 1pt, block[{line}])"),
+        format!("{words} {line}"),
+        format!("#par(hanging-indent: 2em)[{words} {line}]"),
+    ] {
+        let doc = p1502_compile_paged(&format!("{page}{body}\n"));
+        let mut found = Vec::new();
+        fractional_text_world_positions(
+            &doc.pages[0].items,
+            typst_core::entities::layout_types::TransformMatrix::identity(),
+            &mut |text, x, y| found.push((text.to_string(), x, y)),
+        );
+        let at = |needle: &str| {
+            found
+                .iter()
+                .find(|(text, _, _)| text.contains(needle))
+                .map(|(_, x, y)| (*x, *y))
+                .unwrap_or_else(|| panic!("{body}: {needle} must exist"))
+        };
+        let (k, z) = (at("K"), at("Z"));
+        let dots: Vec<_> = found.iter().filter(|(text, _, _)| text == ".").collect();
+        assert!(dots.len() > 1, "{body}: {found:?}");
+        assert!(z.0 > 150.0 && (k.1 - z.1).abs() < 0.01, "{body}: K={k:?} Z={z:?}");
+        for (_, x, y) in dots {
+            assert!(
+                *x > k.0 && *x < z.0 && (*y - z.1).abs() < 0.01,
+                "{body}: dot {x},{y} K={k:?} Z={z:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn first_line_indent_follows_the_paragraph_situation() {
+    let page = "#set page(width: 180pt, height: auto, margin: 10pt)\n";
+    let x = |body: &str, needle: &str| {
+        let doc = p1502_compile_paged(&format!("{page}{body}\n"));
+        doc.pages
+            .iter()
+            .find_map(|page| p1408_text_x(&page.items, needle))
+            .unwrap_or_else(|| panic!("{body}: {needle} must exist"))
+    };
+    let set = "#set par(first-line-indent: 10pt)\n";
+    let all = "#set par(first-line-indent: (amount: 10pt, all: true))\n";
+    for (body, needle, expected) in [
+        (format!("{set}P\n\nA"), "P", 10.0),
+        (format!("{set}P\n\nA"), "A", 20.0),
+        (format!("P\n\n{set}A\n\nB"), "A", 20.0),
+        (format!("P\n\n{set}A\n\nB"), "B", 20.0),
+        (format!("{all}P\n\nA"), "P", 20.0),
+        ("#par(first-line-indent: (amount: 10pt, all: true))[A B]".into(), "A", 20.0),
+        ("P\n\n#par(first-line-indent: 10pt)[A B]".into(), "A", 20.0),
+        (format!("{set}P\n\n= H\nA"), "A", 10.0),
+        (format!("{set}P\n\n#block[X]\nA"), "A", 10.0),
+        (format!("{all}= H\nA"), "A", 20.0),
+        (format!("{set}P\n#v(1em)\nA"), "A", 20.0),
+        (format!("{set}#block[P\n\nA]"), "A", 20.0),
+        (format!("{set}P\n\n#colbreak()\nA"), "A", 10.0),
+    ] {
+        let actual = x(&body, needle);
+        assert!(
+            (actual - expected).abs() < 0.01,
+            "{body}: {needle} at {actual}, expected {expected}"
+        );
+    }
+    let listed = format!("{all}- A\n\n  B");
+    assert!((x(&listed, "B") - x(&listed, "A") - 10.0).abs() < 0.01, "{listed}");
+    let centered = |prefix: &str| x(&format!("{prefix}P\n\n#align(center)[A]"), "A");
+    assert!((centered(set) - centered("")).abs() < 0.01, "center keeps no indent");
+}

@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_plan.md
-//! @prompt-hash d0fe3f21
+//! @prompt-hash 68b1577d
 //! @layer L1
-//! @updated 2026-10-08
+//! @updated 2026-12-12
 
 use super::{
     html_frame, paragraph_emit, paragraph_prepare,
@@ -270,6 +270,8 @@ fn try_parts_planned<M: FontMetrics, S: ImageSizer>(
         }
         let shape = if !first_material && l.pending_bib_escape.is_some() {
             super::paragraph_indent::Shape::uniform(shape.width(false))
+        } else if !first_material {
+            super::paragraph_indent::following_shape(l, width)
         } else {
             shape
         };

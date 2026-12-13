@@ -1,5 +1,5 @@
 # L0 — repeat
-Hash do Código: dd8c5fd5
+Hash do Código: 471def80
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -380,3 +380,13 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): an unbounded `repeat` is `RepeatUnbounded`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Legacy range client: fractional Box leader — 2026-12-12
+
+`boxed.md` ("Uncertified fractional Repeat leader") is now a line-close client
+of the PendingRepeat/expand_pending range API. Its range is one Box frame that
+already holds the actual source piece. Copies made by `expand_pending` are
+visual only. Like the prepared path's later copies, each copy drops context
+markers through `strip_source_markers`, so only the original piece owns source
+positions and packets. The count, clamp, justified gap and the guards on
+invalid ranges and fills are unchanged.

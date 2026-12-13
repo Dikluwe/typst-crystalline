@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash 3c804386
+//! @prompt-hash 998c1a48
 //! @layer L1
-//! @updated 2026-10-24
+//! @updated 2026-12-12
 //!
 //! Comportamento de `eval/rules::set`.
 
@@ -1230,6 +1230,8 @@ fn apply_set_rule(
                         }
                         *engine.styles = engine.styles.push_custom("par.linebreaks", val);
                     }
+                    // Validated above; layout applies its declaration.
+                    "first-line-indent" => {}
                     _ => {
                         warn_no_effect(engine, "par", &arg, args.span);
                     }

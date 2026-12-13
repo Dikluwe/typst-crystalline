@@ -1,5 +1,5 @@
 # L0 — certified inline fractional allocation
-Hash do Código: 372e47ad
+Hash do Código: 995c49cc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -661,3 +661,91 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Flow boundaries behind opaque styles, hanging paragraphs and headings — 2026-12-12
+
+### Measurement before decision
+
+Product HEAD 9cf25bc83 (Tekt, clean tree) built with `cargo build --locked -p
+typst-wiring`. Vanilla pin lab/parity/vanilla.json: commit a6dcd82927b2a44bb089bc9151e29566e84e7d5a,
+tree 20464de0800655e5b1b4f796f4d5aa912c683517, executable SHA-256
+e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b (matched).
+Word boxes from `pdftotext -bbox`, default page, body `A #box(width: 1fr,
+repeat[.]) 1`:
+
+| source | vanilla A / dots / 1 (x pt) | product A / dots / 1 |
+|---|---|---|
+| `#par(hanging-indent: 1em)[…]` | 71 / 81–517 / 519 | 71 / 71–524 / 84 |
+| `#strong(par(hanging-indent: 1em)[…])` | 71 / 82–516 / 519 | 71 / 71–524 / 85 |
+| `#strong(block(par(hanging-indent: 1em)[…]))` | 71 / 82–516 / 519 | 71 / 71–524 / 85 |
+| `= A <a>` then `#link(<a>)[…]` | 71 / 81–517 / 519 | 71 / 71–524 / 84 |
+| `= A <a>` then `#strong(link(<a>)[…])` | 71 / 82–516 / 519 | 71 / 71–524 / 85 |
+
+Controls that already match: `#par[…]`, `#strong(par[…])`, `#strong[…]`,
+`#text(red, par[…])`, `#link("url")[…]`, `= A <a>` plus a blank line, and
+`#link(<a>, par[…])`. In every RED case the uncertified Box takes the legacy
+provisional path. There its Repeat fills the whole region and overlaps the line.
+This owner refuses the segment for three causes:
+
+1. `walk`/`unassigned_draft` return Blocked for a Styled whose delta is not
+   positively classified (here `par.hanging-indent`) even when its actual body
+   is a flow boundary. The Blocked capability then reaches the Par's own
+   sequence directly. Under a Blocked parent, `independent()` would already give
+   the same Par a fresh scope when it sits behind a Sequence.
+2. `safe_style` refuses any `par.hanging-indent` in the chain, including the
+   inner paragraph's own fresh scope.
+3. A Heading in the same sequence, here reached as `Label(name, Heading)`
+   because of `<a>`, is refused as opaque inline content. That invalidates the
+   line that follows it up to the next close.
+
+### Decision
+
+ADR-0127 continuous flow: vanilla-parity correction with no protected
+contract, default, phase or public signature change.
+
+- An opaque Styled (styles_supported false) whose actual body satisfies
+  `independent()` is a flow boundary. `walk` closes the current line and returns
+  Independent, and `unassigned_draft` returns Independent. This gives the route
+  `independent()` already assigns to that body under a Blocked parent. Opaque
+  Styled over inline or Sequence bodies stays Blocked and refuses. This
+  supersedes the laboratory clause "An opaque Styled returns Blocked, never its
+  body's Independent route" and its refuter only for bodies that are themselves
+  independent flow boundaries. The shortcut and the full walk stay equivalent.
+- `par.hanging-indent` no longer invalidates the no-wrap proof. The first line's
+  budget starts at `cursor_start`, which already applies the current line's
+  paragraph offset. Continuation lines use `line_left`, which does not include
+  the hanging amount, so a set hanging indent disables wrapping only
+  (`wrap_style`). The multiword-Text clause keeps every other safe_style
+  requirement; its "hanging scope" item now means no wrapped proof under hanging
+  scope.
+- A Heading, alone or as the body of a Label (through Source/Located/Label
+  transports only), is a block-level boundary of the exterior line. A Label
+  over any other body keeps its refusal. `walk` closes the
+  current line at it, so it no longer invalidates its siblings.
+  It is never walked inline, so one close before it suffices. It keeps
+  Draft::Blocked for its own body, which is unchanged.
+
+### Acceptance
+
+RED→GREEN in `03_infra/src/pipeline/tests.rs`
+`fractional_box_repeat_keeps_its_line_through_hanging_paragraph_and_heading`
+(each case equals its plain/strong control: dot count, prefix, first dot and
+suffix x). The core refuter
+`fraction_demand_opaque_style_cannot_restart_an_independent_scope` becomes
+`fraction_demand_opaque_style_routes_only_a_flow_boundary_body_independently`.
+An opaque Styled Parbreak is None, an opaque Styled Text stays Blocked, and an
+opaque Styled fractional Box still refuses as Blocked. There are no width
+queries in the fraction-free scope. The five rows above must match vanilla, and the controls must stay
+unchanged. Full core/infra suites, fmt, clippy -D warnings and crystalline-lint
+must pass.
+
+## First-line indent stays outside the certificate — 2026-12-12
+
+`paragraph_indent.md` now applies `par.first-line-indent`. It comes from
+set-rule declarations, which `styles_supported` admitted as inert, or from the
+constructor's custom. The first line's budget would then depend on a paragraph
+situation that this preflight does not see. `prepare` therefore refuses the
+scope when the chain declares `par.first-line-indent`, `styles_supported`
+refuses a delta that declares it, and the existing custom check in
+`safe_style` stays. Those lines use the uncertified route; a
+`box(width: Nfr, repeat(...))` leader is handled there by boxed.md.

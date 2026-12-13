@@ -1,14 +1,14 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_indent.md
-//! @prompt-hash 0f400586
+//! @prompt-hash 57219141
 //! @layer L1
-//! @updated 2026-11-01
+//! @updated 2026-12-12
 
 use super::{FontMetrics, ImageSizer, Layouter};
 use crate::entities::{
     content::Content,
     dir::Dir,
-    layout_types::{FrameItem, Pt, TextStyle},
+    layout_types::{FrameItem, HAlign, Pt, TextStyle},
     style_chain::StyleChain,
     value::Value,
 };
@@ -29,6 +29,13 @@ enum Context {
     Paragraph,
     Inline,
 }
+/// What precedes the next paragraph in its flow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Situation {
+    First,
+    Consecutive,
+    Other,
+}
 #[derive(Clone, Debug)]
 pub(super) struct State {
     context: Context,
@@ -36,6 +43,7 @@ pub(super) struct State {
     continued: bool,
     applied: bool,
     started: bool,
+    situation: Situation,
 }
 impl Default for State {
     fn default() -> Self {
@@ -45,6 +53,7 @@ impl Default for State {
             continued: false,
             applied: false,
             started: false,
+            situation: Situation::First,
         }
     }
 }
@@ -64,6 +73,9 @@ impl State {
             .map_or(0.0, |s| if self.continued { s.continuation } else { s.first })
     }
     fn end(&mut self) {
+        if self.started {
+            self.situation = Situation::Consecutive;
+        }
         self.spec = None;
         self.continued = false;
         self.applied = false;
@@ -248,21 +260,72 @@ fn start_chain<M: FontMetrics, S: ImageSizer>(
     }
     let spec = l.pending_bib_escape.unwrap_or_else(|| {
         let style = TextStyle::from(chain);
-        let amount = if l.paragraph_indent.context == Context::Paragraph {
-            match chain.custom("par.hanging-indent") {
+        let dir = super::paragraph::chain_direction(chain);
+        let (first, amount) = if l.paragraph_indent.context == Context::Paragraph {
+            let hanging = match chain.custom("par.hanging-indent") {
                 Some(Value::Length(v)) => v.resolve_pt(style.size.0),
                 _ => 0.0,
-            }
+            };
+            let situation = l.paragraph_indent.situation;
+            (first_line_indent(l, chain, &style, dir, situation), hanging)
         } else {
-            0.0
+            (0.0, 0.0)
         };
-        Spec {
-            first: 0.0,
-            continuation: amount,
-            dir: super::paragraph::chain_direction(chain),
-        }
+        Spec { first, continuation: amount, dir }
     });
     l.paragraph_indent.spec = Some(spec);
+}
+/// The folded `first-line-indent`: set rules outermost first, then the field.
+fn first_line_indent_value(
+    chain: &StyleChain,
+) -> (crate::entities::layout_types::Length, bool) {
+    let mut amount = crate::entities::layout_types::Length::ZERO;
+    let mut all = false;
+    let declared = chain.declared_values(FIRST_LINE_INDENT);
+    for value in declared.into_iter().chain(chain.custom(FIRST_LINE_INDENT)) {
+        if let Value::Length(length) = value {
+            amount = *length;
+        }
+        if let Value::Dict(dict) = value {
+            if let Some(Value::Length(length)) = dict.get("amount") {
+                amount = *length;
+            }
+            if let Some(Value::Bool(flag)) = dict.get("all") {
+                all = *flag;
+            }
+        }
+    }
+    (amount, all)
+}
+const FIRST_LINE_INDENT: &str = "par.first-line-indent";
+
+/// Vanilla's first-line indent for a paragraph in this situation.
+fn first_line_indent<M: FontMetrics, S: ImageSizer>(
+    l: &Layouter<M, S>,
+    chain: &StyleChain,
+    style: &TextStyle,
+    dir: Dir,
+    situation: Situation,
+) -> f64 {
+    let (amount, all) = first_line_indent_value(chain);
+    let in_list = matches!(chain.custom("list.depth"), Some(Value::Int(depth)) if *depth > 0)
+        || matches!(chain.custom("enum.parents"), Some(Value::Array(parents)) if !parents.is_empty());
+    let situated = match situation {
+        Situation::Consecutive => true,
+        Situation::First => all && !in_list,
+        Situation::Other => all,
+    };
+    let start = match l.explicit_line_alignment {
+        None | Some(HAlign::Start) => true,
+        Some(HAlign::Left) => dir == Dir::LTR,
+        Some(HAlign::Right) => dir == Dir::RTL,
+        Some(HAlign::Center | HAlign::End) => false,
+    };
+    if situated && start {
+        amount.resolve_pt(style.size.0)
+    } else {
+        0.0
+    }
 }
 pub(super) fn start<M: FontMetrics, S: ImageSizer>(l: &mut Layouter<M, S>) {
     let chain = l.chain.clone();
@@ -276,6 +339,20 @@ pub(super) fn start_scope<M: FontMetrics, S: ImageSizer>(
         let chain = shared_scope(parts, &l.chain);
         start_chain(l, &chain);
     }
+}
+/// An explicit paragraph's own state, entered in the flow's situation.
+pub(super) fn enter_par<M: FontMetrics, S: ImageSizer>(l: &mut Layouter<M, S>) -> State {
+    let previous = std::mem::take(&mut l.paragraph_indent);
+    l.paragraph_indent.situation = previous.situation;
+    previous
+}
+/// Restore the flow's state, which now follows that paragraph.
+pub(super) fn leave_par<M: FontMetrics, S: ImageSizer>(
+    l: &mut Layouter<M, S>,
+    mut previous: State,
+) {
+    previous.situation = l.paragraph_indent.situation;
+    l.paragraph_indent = previous;
 }
 pub(super) fn end<M: FontMetrics, S: ImageSizer>(l: &mut Layouter<M, S>) {
     l.paragraph_indent.end();
@@ -326,6 +403,24 @@ pub(super) fn shape<M: FontMetrics, S: ImageSizer>(
             continuation: width - spec.continuation,
         },
         None => Shape::uniform(width),
+    }
+}
+/// The shape of a later paragraph in the same planned scope: it follows a
+/// paragraph, so its first line takes the consecutive first-line indent.
+pub(super) fn following_shape<M: FontMetrics, S: ImageSizer>(
+    l: &Layouter<M, S>,
+    width: f64,
+) -> Shape {
+    let Some(spec) = l.paragraph_indent.spec else { return Shape::uniform(width) };
+    let first = if l.paragraph_indent.context == Context::Paragraph {
+        let style = TextStyle::from(&l.chain);
+        first_line_indent(l, &l.chain, &style, spec.dir, Situation::Consecutive)
+    } else {
+        0.0
+    };
+    Shape {
+        first: width - first,
+        continuation: width - spec.continuation,
     }
 }
 pub(super) fn current_width<M: FontMetrics, S: ImageSizer>(
@@ -409,11 +504,41 @@ pub(super) fn after_content<M: FontMetrics, S: ImageSizer>(
     l: &mut Layouter<M, S>,
     c: &Content,
 ) {
-    if matches!(c, Content::Pagebreak(_) | Content::Colbreak(_))
+    if matches!(c, Content::Pagebreak(_) | Content::Colbreak(_) | Content::SetPage(_))
         || (l.block_chain_active && l.paragraph_indent.started)
     {
         end(l);
     }
+    if matches!(c, Content::Pagebreak(_) | Content::Colbreak(_) | Content::SetPage(_)) {
+        l.paragraph_indent.situation = Situation::First;
+    } else if block_leaf(c) {
+        l.paragraph_indent.situation = Situation::Other;
+    }
+}
+
+/// A block-level flow child that is not a paragraph or a transparent wrapper.
+fn block_leaf(c: &Content) -> bool {
+    matches!(
+        c,
+        Content::Block(_)
+            | Content::Heading(_)
+            | Content::Title(_)
+            | Content::Figure(_)
+            | Content::Table(_)
+            | Content::Grid(_)
+            | Content::Columns(_)
+            | Content::Stack(_)
+            | Content::Pad(_)
+            | Content::ListItem(_)
+            | Content::EnumItem(_)
+            | Content::TermItem(_)
+            | Content::Terms(_)
+            | Content::Outline(_)
+            | Content::OutlineEntry(_)
+            | Content::Bibliography(_)
+    ) || matches!(c, Content::Raw(e) if e.block)
+        || matches!(c, Content::Equation(e) if e.block)
+        || matches!(c, Content::Quote(e) if e.block)
 }
 
 #[cfg(test)]

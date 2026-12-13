@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph.md
-//! @prompt-hash 219d2776
+//! @prompt-hash e436a3b9
 //! @layer L1
-//! @updated 2026-11-01
+//! @updated 2026-12-12
 
 use super::{html_frame, parbreak, FontMetrics, ImageSizer, Layouter};
 use crate::entities::{content::Content, layout_types::Pt, value::Value};
@@ -685,7 +685,7 @@ pub(super) fn layout_with_edge<M: FontMetrics, S: ImageSizer>(
         html_frame::items_have_material(&layouter.regions.current.current_line)
             || layouter.terminal_paragraph_line;
     parbreak::layout(layouter);
-    let previous_indent = std::mem::take(&mut layouter.paragraph_indent);
+    let previous_indent = super::paragraph_indent::enter_par(layouter);
     super::paragraph_indent::start_scope(layouter, std::slice::from_ref(body));
     let previous_dir = layouter.active_paragraph_dir;
     let previous_bidi = layouter.bidi_cursor.take();
@@ -757,7 +757,7 @@ pub(super) fn layout_with_edge<M: FontMetrics, S: ImageSizer>(
         layouter.terminal_paragraph_line = true;
     }
     super::paragraph_indent::end(layouter);
-    layouter.paragraph_indent = previous_indent;
+    super::paragraph_indent::leave_par(layouter, previous_indent);
     layouter.active_paragraph_dir = previous_dir;
     layouter.bidi_cursor = previous_bidi;
     layouter.bidi_scope_active = previous_scope;

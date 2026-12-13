@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/boxed.md
-//! @prompt-hash 040f2301
+//! @prompt-hash 380b0b9c
 //! @layer L1
-//! @updated 2026-10-21
+//! @updated 2026-12-12
 //!
 //! Inline Box composition from actual child geometry.
 //! Certified fractional widths precede body composition; opaque scopes retain line closure.
@@ -79,7 +79,7 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             // The exterior certificate supplies a final total width. Compose
             // this body once in its real independent region, including flow.
             layout_sized(layouter, e, Some(width));
-        } else {
+        } else if !layout_leader(layouter, e) {
             // An uncertified inline adapter still has the parent's provisional
             // width. Its descendants cannot treat that width as a local share.
             let saved = layouter.inline_allocation.replace(std::sync::Arc::new(
@@ -93,6 +93,95 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     }
     // The exterior inline Box is an opaque terminal allocation.
     layouter.line_optical_overhang = None;
+}
+
+fn sides_zero(
+    sides: &crate::entities::sides::Sides<crate::entities::layout_types::Length>,
+) -> bool {
+    sides.left.is_zero()
+        && sides.top.is_zero()
+        && sides.right.is_zero()
+        && sides.bottom.is_zero()
+}
+
+/// The Repeat that is the whole body of a plain fractional Box.
+fn leader_repeat(
+    e: &BoxedElem,
+) -> Option<&crate::entities::elements::repeat::RepeatElem> {
+    use crate::entities::content::Content;
+    let plain = e.width.is_none()
+        && e.height.is_none()
+        && sides_zero(&e.inset)
+        && sides_zero(&e.outset)
+        && e.fill.is_none()
+        && e.stroke.is_none()
+        && !e.clip
+        && e.baseline.is_zero()
+        && e.extra.width.is_none()
+        && e.extra.height.is_none()
+        && e.extra.inset.is_none()
+        && e.extra.outset.is_none()
+        && e.extra.baseline.is_none()
+        && e.extra.strokes.is_none();
+    if !plain {
+        return None;
+    }
+    let mut body = e.body.source_body();
+    while let Content::Located(v) = body {
+        body = v.body.source_body();
+    }
+    if let Content::Repeat(repeat) = body {
+        Some(repeat)
+    } else {
+        None
+    }
+}
+
+/// An uncertified fractional leader: compose one copy at the piece width and
+/// let line closure expand it over the fraction's share.
+fn layout_leader<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    e: &BoxedElem,
+) -> bool {
+    use crate::entities::layout_types::HAlign;
+    let (Some(fraction), Some(repeat)) = (e.width_fraction, leader_repeat(e)) else {
+        return false;
+    };
+    let gap = repeat
+        .gap
+        .map_or(0.0, |value| value.resolve_pt(layouter.style.size.val()));
+    let aligned = repeat.justify
+        || matches!(
+            layouter.explicit_line_alignment,
+            None | Some(HAlign::Left | HAlign::Start)
+        );
+    if !gap.is_finite()
+        || gap < 0.0
+        || !aligned
+        || super::paragraph::chain_direction(&layouter.chain)
+            != crate::entities::dir::Dir::LTR
+    {
+        return false;
+    }
+    let region =
+        super::paragraph_indent::current_width(layouter, layouter.available_width());
+    let (width, _) = layouter.measure_content_constrained(&repeat.body, region);
+    if !width.is_finite() || width <= 0.0 {
+        return false;
+    }
+    let start = layouter.regions.current.current_line.len();
+    layout_sized(layouter, e, Some(width));
+    let end = layouter.regions.current.current_line.len();
+    layouter.regions.current.pending_fr.push((end, fraction));
+    layouter.pending_fr_natural_widths.push(width);
+    layouter.pending_repeats.push(super::repeat::PendingRepeat {
+        start,
+        end,
+        width,
+        gap,
+        justify: repeat.justify,
+    });
+    true
 }
 
 // A new root region may have a predicted font baseline from the preceding

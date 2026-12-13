@@ -1,8 +1,8 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/repeat.md
-//! @prompt-hash 2e970029
+//! @prompt-hash 3724c8eb
 //! @layer L1
-//! @updated 2026-11-01
+//! @updated 2026-12-12
 //!
 //! Repeat owns one planned source piece and a full-width prepared flow frame.
 
@@ -365,7 +365,9 @@ pub(super) fn expand_pending(
     } else {
         pending.gap
     };
-    let template = line[pending.start..pending.end].to_vec();
+    // Only the original piece owns source positions and packets.
+    let mut template = line[pending.start..pending.end].to_vec();
+    strip_source_markers(&mut template);
     let template_len = template.len();
     let mut copies = Vec::with_capacity((count - 1).saturating_mul(template_len));
     for copy in 1..count {
