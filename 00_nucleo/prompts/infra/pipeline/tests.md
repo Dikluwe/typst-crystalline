@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 698578c9
+Hash do Código: 8459ea9a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1321,3 +1321,9 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/re
 ## Show rules reach the citation of a reference (2026-12-11)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/reference_supplements.md` (section “A bibliographic reference produces its citation”). One test compiles `@x`, `@x` with a supplement, `@x` under both a `ref` and a `cite` rule, a replaced citation and a supplement with a context block, with and without page numbering, compares the text with vanilla's and requires `query(cite)` and `query(ref)` to count one per reference. A second test, for the walk section “Shown citation registers its supplement once” in `00_nucleo/prompts/core/compiler/introspect/walk.md`, compiles supplements holding a context block or a reference under `show cite` rules, with and without page numbering, and compares the text and `query(cite)` with vanilla.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** The package `locatable_selectors_package` compiles documents through the paged pipeline and asserts the errors of `locate` without a unique target, of `locate` and `query` outside a context or with text, the name of the missing argument, and the accepted cases with a unique target and with `selector(<label>)` (`core/compiler/stdlib/foundations/query.md`, same date, with the measurement).
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

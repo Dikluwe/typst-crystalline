@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/value_methods
-Hash do Código: 324a03b4
+Hash do Código: 05fee1fd
 
 ## Ownership and evidence
 
@@ -118,3 +118,9 @@ Approved on 2026-11-25 (“Aprovo A–D”): `00_nucleo/diagnostics/methods-date
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (call dispatch, spread, plugin calls, `measure`/`layout`, direction, alignment, duration, length, selector and state methods) are keyed messages, with the vanilla English text measured on the pinned binary; plugin error text is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** `validate_contextual_selector` is visible to `crate::compiler`, so that `query` and `locate` validate their selector with it (`compiler/stdlib/foundations/query.md`, same date, with the measurement). Its checks are unchanged.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — introspect/fixpoint
-Hash do Código: 0c1a8378
+Hash do Código: 1f59c725
 
 ## Ownership and evidence
 
@@ -219,3 +219,9 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** The fixpoint test that observes `query` calls it in a known context with an element selector, because `query` refuses text and needs a context as in vanilla (`compiler/stdlib/foundations/query.md`, same date, with the measurement).
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

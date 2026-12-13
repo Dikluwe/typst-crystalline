@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/query
-Hash do Código: 7de04cab
+Hash do Código: 4a22e61d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/introspection/content-snapshot.toml sha256:d9b2ab50748dec1246d8a55c0b702fa2ee5e23dd737bedf3689e6c9f0297ac29
@@ -53,3 +53,19 @@ The error and hint messages built in `foundations/query.rs` are keyed messages (
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. `target()` inside `#show par` failed only in Tekt (`model/enum.typ:enum-par`, `model/list.typ:list-par`, `model/terms.typ:terms-par`). Vanilla recipes know their styles (`crates/typst-realize/src/lib.rs:380`) and `target()` reads only the styles. `target()` accepts `ctx.styles_known()` (a context or a running show recipe).
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**Measurement.** Base `9cf25bc83` (clean tree; release binary built from it, SHA-256 `2df50d169af4b8a6291340c30eb15dd0bdc91a329fb2d2bbbe1f48a2ba5a4cdd`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-12, comparing acceptance, message, hints and position. Of 37 `locate` calls 18 agreed, and of 19 `query` calls 7. In the pinned upstream suite `introspection/locate.typ` has four sections accepted only by crystalline: `locate-missing-label`, `locate-duplicate-label`, `locate-element-selector-no-match` and `locate-element-selector-multiple-matches`.
+
+The pinned vanilla resolves the selector of `locate` to exactly one element (`lab/typst-original/crates/typst-library/src/introspection/locate.rs:41`, `crates/typst-library/src/foundations/selector.rs:375-391`, `crates/typst-library/src/introspection/introspector.rs:358-385`): a location is returned as it is; a label must occur exactly once (`label `<x>` does not exist in the document`, `label `<x>` occurs multiple times in the document`); any other selector must match exactly one element (`selector does not match any element`, `selector matches multiple elements`). Both `locate` and `query` need a known context (`crates/typst-library/src/introspection/query.rs:173`, `crates/typst-library/src/foundations/context.rs:48-50`), which is a location or known styles. Their argument is a locatable selector: a string or a regex is text, and text is not locatable, also inside a composed selector (`crates/typst-library/src/foundations/selector.rs:421-460`). The missing argument of `locate` is named `selector`. Crystalline returned the first match or `none`, accepted both functions outside a context, and accepted element names and `"<label>"` as strings.
+
+**Decided behavior.** This section supersedes, for `locate` and `query` only, the earlier statements that they keep the kind and label strings and that `locate` returns the first match or none. Outside a known context (`styles_known`) both fail with `ContextRequired` and its two hints, before any read is recorded. The argument is cast as a locatable selector: a string or a regex is `TextNotLocatable` at the value, and a composed selector is validated by the contextual selector check of `00_nucleo/prompts/core/compiler/eval/call_dispatch/value_methods.md`, which also refuses a regex leaf. `locate` resolves a location to itself; a label through its count in the introspector (`LabelDoesNotExist`, `LabelOccursMultiple`, with the label name); any other selector through its matches (`SelectorMatchesNothing`, `SelectorMatchesMultiple`). These errors are the observed result of the read and are reported at the arguments, so revalidation compares them like any other result. An extra positional argument is reported at its value and an unknown named argument at that argument. The missing argument is `selector` for `locate` and `target` for `query`.
+
+**After.** With the uncommitted working tree of this package (release binary SHA-256 `53a7144654413a5fd724278c457b93898eccd7510df9670218e98f2f7d45290c`), the same 56 calls went from 25 to 38 agreeing with the pinned vanilla; every other call agrees in acceptance and message and differs only in position. `typst eval` and `typst query` agree with the pinned vanilla in the 12 commands measured, including `typst eval 'target()'` and `typst query` with `selector(<label>)`, which crystalline refused. In the pinned upstream suite (3,829 sections) the four `locate` sections left the class accepted only by crystalline, from 36 to 32; no other section changed class.
+
+The package was then moved onto `94ff723c8`, which adds two reference corrections; its release binary (SHA-256 `78dbd330acef7183b1d99ce1872ed7989322fa40432d74e8f383e33b208b134f`) gives the same class for every section of the suite.
+
+**Limits.** Errors that vanilla reports at the whole call are reported at the arguments.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

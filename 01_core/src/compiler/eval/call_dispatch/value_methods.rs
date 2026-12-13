@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/value_methods.md
-//! @prompt-hash 0d52ec85
+//! @prompt-hash 6c36c55a
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -492,7 +492,7 @@ pub(super) fn dispatch_p1284_value_method(
     }
 }
 
-pub(in crate::compiler::eval) fn validate_contextual_selector(
+pub(in crate::compiler) fn validate_contextual_selector(
     selector: &crate::entities::selector::Selector,
     span: Span,
 ) -> SourceResult<()> {

@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 6ed91987
+Hash do Código: 6fd3197f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -662,3 +662,11 @@ Evidence: realization visits a `Label` before its body (`01_core/src/compiler/re
 Measurement, provenance and the field sets are recorded in `00_nucleo/prompts/core/compiler/eval/rules/apply.md` (same section): vanilla prepares an element before its show rule (`lab/typst-original/crates/typst-realize/src/lib.rs:353–402`, `:540–600`); at base `1417721e0f262903ace6f9f40c07709a237f250b` Tekt passed the bare located node (`01_core/src/compiler/eval/rules/apply.rs:661`).
 
 Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of prepared elements in show rules without a pipeline phase change.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**Measurement.** Base `9cf25bc83` (clean tree; release binary SHA-256 `2df50d169af4b8a6291340c30eb15dd0bdc91a329fb2d2bbbe1f48a2ba5a4cdd`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, 2026-12-12. The pinned vanilla evaluates a command-line expression with known styles and no location (`lab/typst-original/crates/typst-cli/src/eval.rs:145-150`): `typst eval 'target()'` gives `"paged"`, `typst eval 'text.size'` gives `"11pt"`, and `here()` and `counter(heading).get()` need a context. Crystalline refused `target()` and `text.size` there.
+
+**Decided behavior.** An expression evaluated on its own or on a compiled document has known styles and no location, so `query` (which now needs a known context, `compiler/stdlib/foundations/query.md`, same date), `target()` and style fields work there, while reads that need a location still need a context.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

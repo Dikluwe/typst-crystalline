@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash aa61787b
+//! @prompt-hash 65eb7899
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -709,6 +709,7 @@ pub fn eval_source_with_target_features_and_introspector(
     let inputs = world.inputs();
     let mut ctx = EvalContext::new();
     ctx.target = target;
+    ctx.show_styles_known = true;
     let (_, seed) = stdlib_snapshot::resolve(&ctx.stdlib_snapshot, &inputs, features);
     let library = Library::with_global(seed.expect("resolved builtin graph").global());
     let mut scopes = Scopes::new(Some(&library));

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch.md
-//! @prompt-hash 9697c363
+//! @prompt-hash 1e377f42
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -92,10 +92,9 @@ pub(super) use self::call::eval_func_call;
 pub(super) use self::invoke::invoke_resolved_call;
 pub(super) use self::location::eval_location_method;
 pub(crate) use self::type_fields::p1284_type_field;
+pub(in crate::compiler::eval) use self::value_methods::selector_before_after;
 pub(crate) use self::value_methods::take_p1339_self;
-pub(in crate::compiler::eval) use self::value_methods::{
-    selector_before_after, validate_contextual_selector,
-};
+pub(in crate::compiler) use self::value_methods::validate_contextual_selector;
 use self::{apply::*, call_spans::*, trace_plugin::*, value_methods::*};
 
 #[cfg(test)]

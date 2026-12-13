@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/selector.md
-//! @prompt-hash 9bdac11e
+//! @prompt-hash b5da7a31
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -43,6 +43,8 @@ pub fn native_selector(
             Ok(Value::Selector(Selector::NativeElement(f.clone())))
         }
         [Value::Selector(selector)] => Ok(Value::Selector(selector.clone())),
+        [Value::Label(label)] => Ok(Value::Selector(Selector::Label(label.clone()))),
+        [Value::Location(location)] => Ok(Value::Selector(Selector::Location(*location))),
         [Value::Regex(regex)] => {
             check_regex_selector(regex, value_span)?;
             Ok(Value::Selector(Selector::Regex(regex.clone())))
@@ -169,20 +171,15 @@ pub(crate) fn element_kind_of_native_func(
     }
 }
 
-pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {
+pub(super) fn parse_selector_arg(
+    items: &[Value],
+    missing: &str,
+) -> SourceResult<Selector> {
     match items {
         [Value::Func(f)] if is_table_cell(f) => Ok(Selector::NativeElement(f.clone())),
-        [Value::Str(s)]
-            if matches!(
-                (s.len() >= 2, s.starts_with('<'), s.ends_with('>')),
-                (true, true, true)
-            ) =>
-        {
-            Ok(Selector::Label(Label(s[1..s.len() - 1].to_string())))
+        [Value::Str(_) | Value::Regex(_)] => {
+            Err(plain(Span::detached(), MessageKey::TextNotLocatable))
         }
-        [Value::Str(kind_str)] => ElementKind::from_name(kind_str.as_str())
-            .map(Selector::Kind)
-            .ok_or_else(|| unknown_kind(kind_str)),
         [Value::Location(loc)] => Ok(Selector::Location(*loc)),
         [Value::Selector(sel)] => Ok(sel.clone()),
         [Value::Label(label)] => Ok(Selector::Label(label.clone())),
@@ -198,7 +195,7 @@ pub(super) fn parse_selector_arg(items: &[Value]) -> SourceResult<Selector> {
         [other] => {
             Err(expected_found(&["label", "function", "location", "selector"], other))
         }
-        [] | [_, _, ..] => Err(arity_error(items.len(), &["target"])),
+        [] | [_, _, ..] => Err(arity_error(items.len(), &[missing])),
     }
 }
 
@@ -314,7 +311,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result, input);
-        assert_eq!(parse_selector_arg(&[input]).unwrap(), expected);
+        assert_eq!(parse_selector_arg(&[input], "target").unwrap(), expected);
     }
     fn tfid() -> FileId {
         FileId::from_raw(std::num::NonZeroU16::new(1).unwrap())
@@ -399,31 +396,12 @@ mod tests {
     }
 
     #[test]
-    fn p1043_query_str_label_valid_isolada() {
-        // 238 - C1=T, C2=T, C3=T: s.len() >= 2 && starts_with('<') && ends_with('>') -> Selector::Label
-        let res = parse_selector_arg(&[Value::Str("<sec>".into())]).unwrap();
-        assert!(matches!(res, Selector::Label(l) if l.0 == "sec"));
-    }
-
-    #[test]
-    fn p1043_query_str_label_too_short_isolada() {
-        // 238 - C1=F, C2=_, C3=_: s.len() < 2 -> falls through to Kind check -> Err
-        let res = parse_selector_arg(&[Value::Str("<".into())]);
-        assert!(res.is_err());
-    }
-
-    #[test]
-    fn p1043_query_str_element_kind_isolada() {
-        // 238 - C1=T, C2=F, C3=_: s.len() >= 2 && !starts_with('<') -> Selector::Kind
-        let res = parse_selector_arg(&[Value::Str("figure".into())]).unwrap();
-        assert!(matches!(res, Selector::Kind(ElementKind::Figure)));
-    }
-
-    #[test]
-    fn p1043_query_str_label_missing_close_isolada() {
-        // 238 - C1=T, C2=T, C3=F: s.len() >= 2 && starts_with('<') && !ends_with('>') -> falls through -> Err
-        let res = parse_selector_arg(&[Value::Str("<figure".into())]);
-        assert!(res.is_err());
+    fn locatable_selectors_refuse_text() {
+        for text in ["<sec>", "<", "figure", "<figure"] {
+            let errors =
+                parse_selector_arg(&[Value::Str(text.into())], "target").unwrap_err();
+            assert_eq!(errors[0].message.key, MessageKey::TextNotLocatable, "{text}");
+        }
     }
 
     #[test]
@@ -486,7 +464,7 @@ mod tests {
         for function in [equation.clone(), alias] {
             let value = Value::Func(function);
             assert_eq!(
-                parse_selector_arg(std::slice::from_ref(&value)).unwrap(),
+                parse_selector_arg(std::slice::from_ref(&value), "target").unwrap(),
                 Selector::Kind(ElementKind::Equation),
             );
             let selector = native_selector(
@@ -503,7 +481,7 @@ mod tests {
             native_heading,
         ));
         assert_eq!(
-            parse_selector_arg(&[same_name]).unwrap(),
+            parse_selector_arg(&[same_name], "target").unwrap(),
             Selector::Kind(ElementKind::Heading),
         );
     }
@@ -516,7 +494,8 @@ mod batch_f_tests {
     #[test]
     fn batch_f_selector_slice_cardinality_and_singleton_errors() {
         for len in [0, 2, 3, 16] {
-            let errors = parse_selector_arg(&vec![Value::Int(7); len]).unwrap_err();
+            let errors =
+                parse_selector_arg(&vec![Value::Int(7); len], "target").unwrap_err();
             let expected = if len == 0 {
                 Message::new(
                     MessageKey::MissingArgument,
@@ -528,7 +507,7 @@ mod batch_f_tests {
             assert_eq!(Some(errors[0].message.clone()), Some(expected));
             assert!(errors[0].span.is_detached());
         }
-        let errors = parse_selector_arg(&[Value::Int(7)]).unwrap_err();
+        let errors = parse_selector_arg(&[Value::Int(7)], "target").unwrap_err();
         assert_eq!(
             Some(errors[0].message.clone()),
             Some(Message::new(
@@ -545,7 +524,7 @@ mod batch_f_tests {
             ))
         );
         assert_eq!(
-            parse_selector_arg(&[Value::Label(Label("x".into()))]).unwrap(),
+            parse_selector_arg(&[Value::Label(Label("x".into()))], "target").unwrap(),
             Selector::Label(Label("x".into()))
         );
     }
@@ -561,27 +540,21 @@ mod batch_f_tests {
             .into(),
         };
         assert_eq!(
-            parse_selector_arg(&[Value::Selector(selector.clone())]).unwrap(),
+            parse_selector_arg(&[Value::Selector(selector.clone())], "target").unwrap(),
             selector
         );
         assert_eq!(
-            parse_selector_arg(&[Value::Func(function)]).unwrap(),
+            parse_selector_arg(&[Value::Func(function)], "target").unwrap(),
             Selector::Kind(ElementKind::Heading)
         );
-        assert_eq!(
-            parse_selector_arg(&[Value::Str("<x>".into())]).unwrap(),
-            Selector::Label(Label("x".into()))
-        );
-        assert_eq!(
-            parse_selector_arg(&[Value::Str("heading".into())]).unwrap(),
-            Selector::Kind(ElementKind::Heading)
-        );
-        let errors =
-            parse_selector_arg(&[Value::Func(crate::entities::func::Func::native(
+        let errors = parse_selector_arg(
+            &[Value::Func(crate::entities::func::Func::native(
                 "heading",
                 crate::compiler::stdlib::native_int,
-            ))])
-            .unwrap_err();
+            ))],
+            "target",
+        )
+        .unwrap_err();
         assert_eq!(
             Some(errors[0].message.key),
             Some(MessageKey::OnlyElementFunctionsAsSelectors)

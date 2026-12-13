@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/context_reads.md
-//! @prompt-hash ec8a232e
+//! @prompt-hash 28997bad
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -483,6 +483,7 @@ impl EvalContext {
                 )
             }
             Query { selector } | Locate { selector } => {
+                ctx.in_context = true;
                 let mut args = crate::entities::args::Args::positional(Vec::new());
                 args.span = read.span;
                 args.items.push(Value::Selector(selector.clone()));

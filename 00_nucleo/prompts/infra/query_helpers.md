@@ -1,5 +1,5 @@
 # L0 — Compiled query helper
-Hash do Código: 06b1e401
+Hash do Código: 9d6cb441
 
 
 **Layer:** L3
@@ -160,3 +160,9 @@ Measurement and the full section list are recorded in `00_nucleo/prompts/core/co
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** The compiled query evaluates `query` with a known context, because `query` now requires one as in vanilla (`core/compiler/stdlib/foundations/query.md`, same date, with the measurement). The command-line query keeps its behavior.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

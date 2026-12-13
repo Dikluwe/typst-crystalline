@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/tests/introspection.md
-//! @prompt-hash b2360b9b
+//! @prompt-hash 3ecfda35
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -10,9 +10,12 @@ use super::*;
 fn stdlib_query_em_introspector_vazio_retorna_array_vazio() {
     // P175 → P179 upgrade: query retorna Value::Array, não Int.
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_query(
         &mut ctx,
-        &p(vec![Value::Str("heading".into())]),
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Heading,
+        ))]),
         &null_world(),
         test_file_id(),
     )
@@ -24,6 +27,7 @@ fn stdlib_query_em_introspector_vazio_retorna_array_vazio() {
 fn stdlib_query_em_introspector_populado_retorna_array_de_locations() {
     // P179 upgrade: array com Value::Location entries.
     null_ctx!(ctx);
+    ctx.in_context = true;
     use crate::entities::element_kind::ElementKind;
     use crate::entities::location::Location;
     ctx.introspector
@@ -38,7 +42,9 @@ fn stdlib_query_em_introspector_populado_retorna_array_de_locations() {
 
     let r = native_query(
         &mut ctx,
-        &p(vec![Value::Str("heading".into())]),
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Heading,
+        ))]),
         &null_world(),
         test_file_id(),
     )
@@ -52,20 +58,24 @@ fn stdlib_query_em_introspector_populado_retorna_array_de_locations() {
 }
 
 #[test]
-fn stdlib_query_kind_invalido_retorna_err() {
+fn stdlib_query_texto_retorna_err() {
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_query(
         &mut ctx,
-        &p(vec![Value::Str("nao_existe".into())]),
+        &p(vec![Value::Str("heading".into())]),
         &null_world(),
         test_file_id(),
     );
-    assert!(r.is_err(), "kind inválido deve retornar Err");
+    assert_eq!(
+        r.unwrap_err()[0].message.key,
+        crate::entities::source_result::MessageKey::TextNotLocatable
+    );
 }
-
 #[test]
 fn stdlib_query_arg_nao_string_retorna_err() {
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r =
         native_query(&mut ctx, &p(vec![Value::Int(42)]), &null_world(), test_file_id());
     assert!(r.is_err(), "arg não-string deve retornar Err");
@@ -76,12 +86,15 @@ fn stdlib_query_outline_funciona_pos_p178_p179() {
     // P178: query("outline") agora aceita kind.
     // P179: retorna array, não count.
     null_ctx!(ctx);
+    ctx.in_context = true;
     use crate::entities::element_kind::ElementKind;
     use crate::entities::location::Location;
     // Vazio.
     let r = native_query(
         &mut ctx,
-        &p(vec![Value::Str("outline".into())]),
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Outline,
+        ))]),
         &null_world(),
         test_file_id(),
     )
@@ -95,7 +108,9 @@ fn stdlib_query_outline_funciona_pos_p178_p179() {
         .push(Location::from_raw(10));
     let r = native_query(
         &mut ctx,
-        &p(vec![Value::Str("outline".into())]),
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Outline,
+        ))]),
         &null_world(),
         test_file_id(),
     )
@@ -120,6 +135,7 @@ fn p1151_query_preserva_locations_distintas_sem_mudar_morfologia() {
     use crate::entities::location::Location;
 
     null_ctx!(ctx);
+    ctx.in_context = true;
     let a = Location::from_raw(41);
     let b = Location::from_raw(42);
     let content = Content::strong(Content::text("Same"));
@@ -139,7 +155,9 @@ fn p1151_query_preserva_locations_distintas_sem_mudar_morfologia() {
 
     let Value::Array(values) = native_query(
         &mut ctx,
-        &p(vec![Value::Str("heading".into())]),
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Heading,
+        ))]),
         &null_world(),
         test_file_id(),
     )
@@ -244,62 +262,66 @@ fn p772w_target_com_args_retorna_err() {
 }
 
 #[test]
-fn p208c_locate_kind_existente_retorna_some_location() {
-    // Popula introspector com 2 headings; locate("heading")
-    // retorna a PRIMEIRA Location (Vec::first).
+fn p208c_locate_kind_exige_um_unico_elemento() {
     use crate::entities::element_kind::ElementKind;
     use crate::entities::location::Location;
     null_ctx!(ctx);
+    ctx.in_context = true;
+    let heading = || {
+        p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Heading,
+        ))])
+    };
     ctx.introspector
         .kind_index
         .entry(ElementKind::Heading)
         .or_default()
         .push(Location::from_raw(10));
+    let r = native_locate(&mut ctx, &heading(), &null_world(), test_file_id()).unwrap();
+    assert_eq!(r, Value::Location(Location::from_raw(10)));
     ctx.introspector
         .kind_index
         .entry(ElementKind::Heading)
         .or_default()
         .push(Location::from_raw(20));
-
+    let r = native_locate(&mut ctx, &heading(), &null_world(), test_file_id());
+    assert_eq!(
+        r.unwrap_err()[0].message.key,
+        crate::entities::source_result::MessageKey::SelectorMatchesMultiple
+    );
+}
+#[test]
+fn p208c_locate_kind_inexistente_retorna_err() {
+    null_ctx!(ctx);
+    ctx.in_context = true;
+    let r = native_locate(
+        &mut ctx,
+        &p(vec![Value::Selector(crate::entities::selector::Selector::Kind(
+            crate::entities::element_kind::ElementKind::Figure,
+        ))]),
+        &null_world(),
+        test_file_id(),
+    );
+    assert_eq!(
+        r.unwrap_err()[0].message.key,
+        crate::entities::source_result::MessageKey::SelectorMatchesNothing
+    );
+}
+#[test]
+fn p208c_locate_texto_retorna_err() {
+    null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_locate(
         &mut ctx,
         &p(vec![Value::Str("heading".into())]),
         &null_world(),
         test_file_id(),
-    )
-    .unwrap();
-    assert_eq!(r, Value::Location(Location::from_raw(10)));
-    assert_eq!(r.type_name(), "location");
-}
-
-#[test]
-fn p208c_locate_kind_inexistente_retorna_none() {
-    // Introspector vazio; locate("figure") retorna Value::None
-    // (não Err — kind é válido, só não há matches).
-    null_ctx!(ctx);
-    let r = native_locate(
-        &mut ctx,
-        &p(vec![Value::Str("figure".into())]),
-        &null_world(),
-        test_file_id(),
-    )
-    .unwrap();
-    assert_eq!(r, Value::None);
-}
-
-#[test]
-fn p208c_locate_kind_invalido_retorna_err() {
-    // Kind inválido → erro contextual coerente.
-    null_ctx!(ctx);
-    let r = native_locate(
-        &mut ctx,
-        &p(vec![Value::Str("inexistente".into())]),
-        &null_world(),
-        test_file_id(),
     );
-    assert!(r.is_err(), "kind inválido deve falhar");
+    assert_eq!(
+        r.unwrap_err()[0].message.key,
+        crate::entities::source_result::MessageKey::TextNotLocatable
+    );
 }
-
 #[test]
 fn p208c_locate_arg_nao_string_retorna_err_com_hint_p209() {
     // Arg não-string e não-Location → erro com hint.
@@ -308,6 +330,7 @@ fn p208c_locate_arg_nao_string_retorna_err_com_hint_p209() {
     // ser erro — hint actual menciona Regex pendente (P209D)
     // e And/Or Rust-only.
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r =
         native_locate(&mut ctx, &p(vec![Value::Int(42)]), &null_world(), test_file_id());
     assert!(r.is_err(), "arg não-string/location deve falhar");
@@ -321,12 +344,13 @@ fn p209b_locate_label_syntax_retorna_some_location() {
     use crate::entities::label::Label;
     use crate::entities::location::Location;
     null_ctx!(ctx);
+    ctx.in_context = true;
     ctx.introspector
         .labels
         .add(Label("intro".to_string()), Location::from_raw(7));
     let r = native_locate(
         &mut ctx,
-        &p(vec![Value::Str("<intro>".into())]),
+        &p(vec![Value::Label(crate::entities::label::Label("intro".into()))]),
         &null_world(),
         test_file_id(),
     )
@@ -335,26 +359,27 @@ fn p209b_locate_label_syntax_retorna_some_location() {
 }
 
 #[test]
-fn p209b_locate_label_inexistente_retorna_none() {
-    // <nome> que não existe → query devolve Vec vazio →
-    // locate() devolve Value::None.
+fn p209b_locate_label_inexistente_retorna_err() {
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_locate(
         &mut ctx,
-        &p(vec![Value::Str("<ausente>".into())]),
+        &p(vec![Value::Label(crate::entities::label::Label("ausente".into()))]),
         &null_world(),
         test_file_id(),
-    )
-    .unwrap();
-    assert_eq!(r, Value::None);
+    );
+    assert_eq!(
+        r.unwrap_err()[0].message.key,
+        crate::entities::source_result::MessageKey::LabelDoesNotExist
+    );
 }
-
 #[test]
 fn p209b_query_location_arg_devolve_singleton() {
     // Value::Location → Selector::Location → singleton
     // [loc]. query() retorna Value::Array com 1 entry.
     use crate::entities::location::Location;
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_query(
         &mut ctx,
         &p(vec![Value::Location(Location::from_raw(42))]),
@@ -371,6 +396,7 @@ fn p209b_locate_location_arg_retorna_propria_location() {
     // retorna Value::Location(loc).
     use crate::entities::location::Location;
     null_ctx!(ctx);
+    ctx.in_context = true;
     let r = native_locate(
         &mut ctx,
         &p(vec![Value::Location(Location::from_raw(99))]),

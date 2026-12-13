@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/bindings/field_access/fields.md
-//! @prompt-hash 05dddf3d
+//! @prompt-hash 08a16810
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -1344,17 +1344,34 @@ mod builtin_module_identity_tests {
 
     #[test]
     fn figure_counter_context_none_rejects_contextual_text_fields() {
-        let world = world("");
-        for expression in ["text.size", "text.lang"] {
-            let (result, warnings) =
-                eval_expression_with_features(&world, expression, Features::empty());
-            let errors = result.expect_err(expression);
+        for (field, value) in [("size", "11pt"), ("lang", "\"en\"")] {
+            let text = format!("#text.{field}");
+            let document = world(&text);
+            let mut sink = Sink::new();
+            let errors = eval_with_full_error_target_and_features(
+                &Routines::new(),
+                &document,
+                Traced::default().track(),
+                sink.track_mut(),
+                Route::root().track(),
+                &document.source,
+                &ElementRegistry::new(),
+                false,
+                EvalTarget::Paged,
+                Features::empty(),
+            )
+            .expect_err(&text);
             assert_eq!(errors.len(), 1);
             assert_eq!(errors[0].described(), "ContextRequired");
             assert_eq!(
                 errors[0].described_hints(),
                 ["TryWrappingInContext", "ContextShouldWrapDependents"]
             );
+            let empty = world("");
+            let expression = format!("repr(text.{field})");
+            let (result, warnings) =
+                eval_expression_with_features(&empty, &expression, Features::empty());
+            assert_eq!(result.unwrap(), Value::Str(value.into()), "{expression}");
             assert!(warnings.is_empty());
         }
     }

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/context_reads
-Hash do Código: 9212719c
+Hash do Código: 2c252d6b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -202,3 +202,9 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of co
 Provenance: base commit `4d59d1f26` (detached) plus this package's uncommitted changes to `01_core/src/compiler/eval/call_dispatch/contextual_calls.rs`, `01_core/src/compiler/eval/context_reads.rs`, `01_core/src/compiler/eval/rules.rs`, `01_core/src/compiler/layout/measurement.rs` and `01_core/src/compiler/stdlib/layout/page.rs` (working tree of 2026-12-07). Upstream sections compiled with the standard test preamble against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`) and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of measure and position introspection without a pipeline phase change.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** `query` and `locate` now require a known context, which may come from a running show rule that the replay does not carry. A recorded `query` or `locate` read passed that check, so its replay evaluates it with a known context (`compiler/stdlib/foundations/query.md`, same date, with the measurement).
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

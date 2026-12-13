@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 3d499447
+//! @prompt-hash 7633bf22
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -6613,5 +6613,88 @@ fn show_cite_rules_keep_contexts_and_references_in_the_supplement() {
             let text = text_with_bibliography(&body, "");
             assert!(text.starts_with(expected), "{body}: {text}");
         }
+    }
+}
+
+mod locatable_selectors_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    std::iter::once(error.described()).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn check(source: &str, expected: &[&str]) {
+        assert_eq!(errors(source), expected, "{source}");
+    }
+
+    #[test]
+    fn locate_needs_exactly_one_target() {
+        check("#context locate(<intro>)", &["LabelDoesNotExist(intro)"]);
+        check(
+            "= I <intro>\n= I <intro>\n#context locate(<intro>)",
+            &["LabelOccursMultiple(intro)"],
+        );
+        check("#context locate(heading)", &["SelectorMatchesNothing"]);
+        check("= I\n= J\n#context locate(heading)", &["SelectorMatchesMultiple"]);
+        check(
+            "= I\n#figure[x]\n#context locate(selector(heading).or(figure))",
+            &["SelectorMatchesMultiple"],
+        );
+        check("#let f() = context locate(<zz>)\n#f()", &["LabelDoesNotExist(zz)"]);
+        for accepted in [
+            "= I <a>\n#context locate(<a>).page()",
+            "= I\n#context locate(heading).page()",
+            "#context locate(here()).page()",
+            "= I <a>\n#context locate(selector(<a>)).page()",
+            "#context locate(<a>).page()\n#pagebreak()\n= A <a>",
+            "#show heading: it => { let l = locate(<a>); it }\n= A <a>",
+            "#context if query(<a>).len() > 0 { locate(<a>) }",
+        ] {
+            check(accepted, &[]);
+        }
+    }
+
+    #[test]
+    fn locate_and_query_need_a_context_and_an_element() {
+        let context = [
+            "ContextRequired",
+            "hint TryWrappingInContext",
+            "hint ContextShouldWrapDependents",
+        ];
+        for name in ["locate", "query"] {
+            check(&format!("= I <a>\n#{name}(<a>)"), &context);
+            for text in [
+                "\"heading\"",
+                "\"<a>\"",
+                "regex(\"a\")",
+                "selector(heading).or(regex(\"a\"))",
+            ] {
+                check(&format!("#context {name}({text})"), &["TextNotLocatable"]);
+            }
+        }
+        check("#context locate()", &["MissingArgument(selector)"]);
+        check("#context query()", &["MissingArgument(target)"]);
+        check("= I <a>\n#context query(selector(<a>)).len()", &[]);
     }
 }

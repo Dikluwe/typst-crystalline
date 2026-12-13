@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/fixpoint.md
-//! @prompt-hash 7eb725f8
+//! @prompt-hash 143af692
 //! @layer L1
 //! @updated 2026-04-29
 //!
@@ -769,7 +769,10 @@ mod tests {
         let result = with_engine!(&world, |engine, ctx| {
             introspect_to_fixpoint(&mut engine, &mut ctx, |_eng, c| {
                 // Chamar native_query simula stdlib invocation.
-                let args = Args::positional(vec![Value::Str("heading".into())]);
+                let args = Args::positional(vec![Value::Selector(
+                    crate::entities::selector::Selector::Kind(ElementKind::Heading),
+                )]);
+                c.in_context = true;
                 let r = native_query(c, &args, &world, main_id)
                     .expect("native_query não deve falhar");
                 observed.push(r);

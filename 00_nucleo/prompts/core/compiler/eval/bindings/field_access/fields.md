@@ -1,5 +1,5 @@
 # L0 — compiler/eval/bindings/field_access/fields
-Hash do Código: 10e0193f
+Hash do Código: 9428a36b
 
 
 
@@ -631,3 +631,9 @@ The measurement, the vanilla and Tekt evidence and the package results are in `0
 **Decided behavior.** Field access on located content without a field snapshot whose content is labelled (`01_core/src/compiler/eval/bindings/field_access/fields.rs:539`) answers like labelled content: `label` is the label and every other field is read from the labelled element, so `query(<lab>).first().text` is the symbol's text as in vanilla.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of labelled element introspection without a pipeline phase change.
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**What must hold.** In a document, `text.size` and `text.lang` outside a context still fail with `ContextRequired`. An expression evaluated on its own, as `typst eval` does, now has known styles as in the pinned vanilla (`lab/typst-original/crates/typst-cli/src/eval.rs:145-150`), so there they give `11pt` and `"en"`; the measurement and decision are in `compiler/eval/mod.md`, same date. The test of this owner asserts both.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/query_helpers.md
-//! @prompt-hash dc3723ce
+//! @prompt-hash e151c2dc
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -68,6 +68,7 @@ pub fn query_compiled_elements(
     }
     let mut context = typst_core::compiler::eval::EvalContext::new();
     context.introspector = introspector;
+    context.in_context = true;
     let args = typst_core::entities::args::Args::positional(vec![value]);
     let queried = typst_core::compiler::stdlib::native_query(
         &mut context,

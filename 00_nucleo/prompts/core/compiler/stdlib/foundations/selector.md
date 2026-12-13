@@ -1,5 +1,5 @@
 # L0 — stdlib/foundations/selector
-Hash do Código: 3f57f764
+Hash do Código: 3b376806
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/native-bare-identity.toml sha256:7e7373acce2b00247d18b9c5ea1b9d53833275997cd2c304e9d919d2cce10648
@@ -96,3 +96,11 @@ The error and hint messages built in `foundations/selector.rs` are keyed message
 **Decided behavior.** `check_regex_selector(regex, span)` refuses an empty pattern (`RegexSelectorEmpty`) and one that matches the empty text (`RegexMatchesEmpty`). `selector(..)` and the show rule share it, and `selector(..)` reports these and `TextSelectorEmpty` at the argument.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Locatable selectors of locate and query (2026-12-12)
+
+**Measurement.** Base `9cf25bc83` (clean tree; release binary built from it, SHA-256 `2df50d169af4b8a6291340c30eb15dd0bdc91a329fb2d2bbbe1f48a2ba5a4cdd`) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (`lab/parity/vanilla.json`), 2026-12-12, comparing acceptance, message, hints and position. Of 37 `locate` calls 18 agreed, and of 19 `query` calls 7. In the pinned upstream suite `introspection/locate.typ` has four sections accepted only by crystalline: `locate-missing-label`, `locate-duplicate-label`, `locate-element-selector-no-match` and `locate-element-selector-multiple-matches`. `selector(<a>)` and `selector(here())` were refused with `expected string, function, label, regex, location, or selector`, while vanilla returns a label or location selector.
+
+**Decided behavior.** `native_selector` accepts a label and a location and returns the label or location selector. `parse_selector_arg` is the locatable-selector cast of `query` and `locate`: it takes the name of the missing parameter from its caller, refuses a string or a regex with `TextNotLocatable`, and no longer converts element names or `"<label>"` strings there. The string forms of `native_selector` itself are unchanged by this package.
+
+Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/foundations/query.md
-//! @prompt-hash c992002d
+//! @prompt-hash 1c1fe80f
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -11,6 +11,7 @@ use crate::compiler::eval::EvalContext;
 use crate::entities::args::Args;
 use crate::entities::file_id::FileId;
 use crate::entities::introspector::Introspector;
+use crate::entities::selector::Selector;
 use crate::entities::source_result::{
     Message, MessageArg, MessageKey, SourceDiagnostic, SourceResult,
 };
@@ -68,28 +69,19 @@ pub fn native_metadata(
     }
 }
 
-/// `query(kind_str)` — consulta o `Introspector` da iteração de fixpoint
-/// anterior por elementos do kind indicado.
-///
-/// **P175 (M9 sub-passo 5)**: forma original retornava `Value::Int(count)`.
-/// **P179 upgrade**: retorna `Value::Array(Vec<Value::Location>)` com
-/// as Locations dos elementos matched, em ordem de aparecimento.
+/// `query(target)` — the elements of the document that match a locatable
+/// selector, in document order.
 pub fn native_query(
     ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    expect_no_named(&args.named)?;
-    let selector = parse_selector_arg(&args.items)?;
-    crate::compiler::eval::bindings::validate_element_locatability(
-        &selector,
-        selector_value_span(args),
-    )?;
+    let selector = locatable_selector(args, "target")?;
+    if !ctx.styles_known() {
+        return Err(context_required(args.span));
+    }
     let locations = ctx.introspector.query(&selector);
-    // **P844** — devolve o `Content` do elemento encontrado (paridade
-    // vanilla `query() -> array<content>`). Fallback para `Value::Location`
-    // quando o introspector não tem o elemento registado.
     let values: Vec<Value> = locations
         .into_iter()
         .map(|loc| match ctx.introspector.elements.get(&loc) {
@@ -104,30 +96,84 @@ pub fn native_query(
     )
 }
 
-/// **P208C (M9c)** — `locate(kind)` — retorna a **primeira** Location
-/// de um elemento do `kind` indicado.
+/// `locate(selector)` — the location of the only element that matches.
 pub fn native_locate(
     ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
-    expect_no_named(&args.named)?;
-    let selector = parse_selector_arg(&args.items)?;
-    crate::compiler::eval::bindings::validate_element_locatability(
-        &selector,
-        selector_value_span(args),
-    )?;
-    let first = ctx.introspector.query(&selector).first().copied();
-    let result = Ok(match first {
-        Some(loc) => Value::Location(loc),
-        None => Value::None,
-    });
+    let selector = locatable_selector(args, "selector")?;
+    if let Selector::Location(location) = selector {
+        return Ok(Value::Location(location));
+    }
+    if !ctx.styles_known() {
+        return Err(context_required(args.span));
+    }
+    let result = unique_location(ctx, &selector, args.span).map(Value::Location);
     ctx.observe_context_read(
         crate::compiler::eval::ContextReadRequest::Locate { selector },
         args.span,
         result,
     )
+}
+
+/// The only element a selector matches, or why there is not exactly one.
+fn unique_location(
+    ctx: &EvalContext,
+    selector: &Selector,
+    span: Span,
+) -> SourceResult<crate::entities::location::Location> {
+    let fail = |key: MessageKey, args: Vec<MessageArg>| {
+        Err(vec![SourceDiagnostic::error(span, Message::new(key, args))])
+    };
+    if let Selector::Label(label) = selector {
+        let name = || vec![MessageArg::Name(label.0.to_string())];
+        return match (
+            ctx.introspector.label_count(label),
+            ctx.introspector.query_by_label(label),
+        ) {
+            (1, Some(location)) => Ok(location),
+            (0 | 1, _) => fail(MessageKey::LabelDoesNotExist, name()),
+            _ => fail(MessageKey::LabelOccursMultiple, name()),
+        };
+    }
+    match ctx.introspector.query(selector).as_slice() {
+        [location] => Ok(*location),
+        [] => fail(MessageKey::SelectorMatchesNothing, vec![]),
+        [_, _, ..] => fail(MessageKey::SelectorMatchesMultiple, vec![]),
+    }
+}
+
+/// Casts the only positional argument to a locatable selector.
+fn locatable_selector(args: &Args, missing: &str) -> SourceResult<Selector> {
+    let occurrences = args.occurrences.as_deref().unwrap_or_default();
+    if let Some(named) = occurrences.iter().find(|item| item.name.is_some()) {
+        let name = named.name.as_deref().unwrap_or_default();
+        return Err(crate::compiler::stdlib::unexpected_named_diags(named.span, name));
+    }
+    expect_no_named(&args.named)?;
+    if args.items.len() > 1 {
+        let span = crate::compiler::stdlib::layout::positional_value_span(args, 1);
+        return Err(vec![SourceDiagnostic::error(
+            span,
+            Message::new(MessageKey::UnexpectedArgument, vec![]),
+        )]);
+    }
+    let span = selector_value_span(args);
+    let selector = parse_selector_arg(&args.items, missing).map_err(|errors| {
+        errors
+            .into_iter()
+            .map(|mut error| {
+                if error.span.is_detached() {
+                    error.span = span;
+                }
+                error
+            })
+            .collect::<Vec<_>>()
+    })?;
+    crate::compiler::eval::call_dispatch::validate_contextual_selector(&selector, span)?;
+    Ok(selector)
 }
 
 /// **P208B (M9c)** — `here()` — retorna a Location "actual" disponível
