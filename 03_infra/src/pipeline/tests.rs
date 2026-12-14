@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 3101fa36
+//! @prompt-hash 37de4d38
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7337,5 +7337,111 @@ mod entries_need_a_location_package {
             "#show outline.entry: it => it.indented(it.prefix(), it.inner())\n#outline()\n= H",
             &[],
         );
+    }
+}
+
+mod page_rules_in_containers_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    std::iter::once(format!("{} at {at}", error.described())).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn check(source: &str, expected: &[&str]) {
+        assert_eq!(errors(source), expected, "{source}");
+    }
+
+    #[test]
+    fn page_rules_and_breaks_inside_containers_are_refused() {
+        let rule = "set page(width: 100pt)";
+        for container in ["box", "block", "figure", "table", "place(top)", "rect"] {
+            check(
+                &format!("#{container}[#{rule}]"),
+                &[&format!("PageConfigInContainer at {rule}")],
+            );
+        }
+        check(
+            "#box[\n  #set page(\"a4\")\n]",
+            &["PageConfigInContainer at set page(\"a4\")"],
+        );
+        check(
+            "#let f() = { set page(width: 100pt) }\n#box[#f()]",
+            &[&format!("PageConfigInContainer at {rule}")],
+        );
+        for (container, call) in [
+            ("box", "pagebreak()"),
+            ("block", "pagebreak(weak: true)"),
+            ("place(top)", "pagebreak()"),
+            ("rect", "pagebreak()"),
+            ("list", "pagebreak()"),
+        ] {
+            check(
+                &format!("#{container}[#{call}]"),
+                &[&format!("PagebreakInContainer at [#{call}]"), "hint TryColbreak"],
+            );
+        }
+        check(
+            "#columns(2)[#pagebreak()]",
+            &["PagebreakInContainer at detached", "hint TryColbreak"],
+        );
+        check(
+            "#block[#page[x]]",
+            &["PagebreakInContainer at detached", "hint TryColbreak"],
+        );
+    }
+
+    #[test]
+    fn document_format_needs_the_bundle_target() {
+        check(
+            "#set document(format: \"html\")",
+            &["DocumentFormatOnlyInBundle at set document(format: \"html\")"],
+        );
+    }
+
+    #[test]
+    fn page_rules_outside_containers_are_accepted() {
+        for source in [
+            "#set page(width: 100pt)\nA",
+            "A\n#pagebreak()\nB",
+            "#page[x]",
+            "#[#set page(width: 100pt)\nA]",
+            "#[#pagebreak()]\nA",
+            "#align(center)[#pagebreak()]",
+            "#hide[#pagebreak()]",
+            "#strong[#set page(width: 100pt)]",
+            "#text(blue)[#pagebreak()]",
+            "#context { set page(width: 100pt); [A] }",
+            "#show: body => { set page(width: 100pt); body }\nA",
+            "#set document(title: [T])\n#block[#set text(red)]",
+            "#set page(columns: 2)\nA\n#colbreak()\nB\n#pagebreak()\nC\n#page[D]",
+        ] {
+            check(source, &[]);
+        }
     }
 }

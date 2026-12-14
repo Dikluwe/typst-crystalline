@@ -1,5 +1,5 @@
 # L0 — block
-Hash do Código: ae663c50
+Hash do Código: 8c3ae881
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -464,3 +464,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow
 ## Prepared top of a source grid or table (2026-12-12)
 
 `admit_frame_start` reports whether it left the cursor at the geometric top of the new frame. It does not when the frame opens a legacy sub-frame (a cell) with nothing before it: there the cursor stays on the first baseline. `admit_prepared_top` admits a prepared block with the block `above` (else `spacing`) declared in the style chain as an explicit margin, else the paragraph spacing as an automatic one, and returns that report; `declared_margin` reads that declaration for either edge (`00_nucleo/prompts/core/compiler/layout/grid.md`, section "Block spacing around a source grid"), so a source grid or table leaves the baseline pending only on a geometric top. The rule and its measurement are in `00_nucleo/prompts/core/compiler/layout/grid.md`, section "A source grid is a block".
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** A block is a container: a page break inside it is refused with `PagebreakInContainer` and breaks nothing. The tests that used a page break inside a block as a page event now assert that refusal: the float reservation is kept because no page opens, and the text before the break stays on the first page. The column-break variant still covers the block's transition across regions. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

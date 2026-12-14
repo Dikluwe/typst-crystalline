@@ -1,5 +1,5 @@
 # L0 — Page configuration adapter
-Hash do Código: 9c18cfa8
+Hash do Código: 798abef8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-entry-settings.toml sha256:69e358bd5dd06f821f96981bef9ab5c6b6d35b3bc592d2ee41d9f7ecf767698a
@@ -106,3 +106,9 @@ Revalidate core/math/shaper tests, RAM-only build, lint and paired lineage,
 with exact source/UTC/diffstat provenance and restricted resealing after a
 valid V15/V26 graph. Preserve all concurrent changes and every other owner
 responsibility; no commit/push, new public API, Nucleus or phase is authorized.
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** Inside a container (`Layouter::in_container`), the page set rule reports `PageConfigInContainer` at its source span and changes no page configuration. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/page_run.md
-//! @prompt-hash 5efaa2b9
+//! @prompt-hash a90e60e1
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -15,15 +15,14 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<'_, M, S>,
     e: &PageRunElem,
 ) {
-    if layouter.is_sub_frame {
-        layouter.layout_errors.push(
-            crate::entities::source_result::SourceDiagnostic::error(
+    if layouter.in_container() {
+        use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
+        layouter.report_once(
+            SourceDiagnostic::error(
                 crate::entities::span::Span::detached(),
-                crate::entities::source_result::Message::new(
-                    crate::entities::source_result::MessageKey::PageConfigInContainer,
-                    vec![],
-                ),
-            ),
+                Message::new(MessageKey::PagebreakInContainer, vec![]),
+            )
+            .with_hint(Message::new(MessageKey::TryColbreak, vec![])),
         );
         return;
     }

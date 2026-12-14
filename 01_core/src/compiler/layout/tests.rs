@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 86487d02
+//! @prompt-hash 2c8c8a5a
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -21141,12 +21141,12 @@ mod f_caracterizacao_estilo {
             DEFAULT_FONT_SIZE,
             intr_dyn.track(),
         );
-        layouter.is_sub_frame = true;
+        layouter.container_depth = 1;
         layouter.layout_content(&p1140_19_run(100.0, 120.0, Content::text("inside")));
         assert!(layouter
             .layout_errors
             .iter()
-            .any(|d| { d.described().contains("PageConfigInContainer") }));
+            .any(|d| { d.described().contains("PagebreakInContainer") }));
     }
 
     // ── P867 — `#set page(height: auto)` / `width: auto` ───────────────────

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash db7188c6
+//! @prompt-hash ac7335b7
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -593,6 +593,9 @@ message_keys! {
     FigureSupplementRequired,
     FigureFloatPlacementVertical,
     PageConfigInContainer,
+    PagebreakInContainer,
+    TryColbreak,
+    DocumentFormatOnlyInBundle,
     FormatRuleInContainer,
     InternalOptionExpected,
     InternalPdfStandardUnrecognized,

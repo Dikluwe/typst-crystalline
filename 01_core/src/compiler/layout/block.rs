@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/block.md
-//! @prompt-hash 65ec2b1c
+//! @prompt-hash d9e75741
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -925,12 +925,10 @@ mod p1373_tests {
         ]);
         let block = Content::block(body, None, None, Sides::uniform(Length::ZERO), true);
         l.layout_content(&block);
-        assert_eq!(l.pages.len(), 1);
-        assert_eq!(
-            l.regions.current.height, 100.0,
-            "the old float reservation must not leak into the new page"
-        );
-        assert_eq!(l.cursor_y_bottom_reserve, 0.0);
+        let errors: Vec<_> = l.layout_errors.iter().map(|e| e.described()).collect();
+        assert_eq!(errors, ["PagebreakInContainer"]);
+        assert!(l.pages.is_empty(), "a refused break opens no page");
+        assert_eq!(l.cursor_y_bottom_reserve, 80.0);
     }
 
     #[test]
@@ -1858,13 +1856,11 @@ mod active_finite_block_epoch_tests {
     }
 
     #[test]
-    fn explicit_page_event_expires_active_finite_block_text_witness() {
+    fn explicit_page_event_inside_a_finite_block_is_refused() {
         let doc = after_explicit_transition(false);
+        let errors: Vec<_> = doc.layout_errors.iter().map(|e| e.described()).collect();
+        assert_eq!(errors, ["PagebreakInContainer"]);
         assert_eq!(positions(&doc, "BEFORE"), vec![(1, 0.0)]);
-        assert_eq!(positions(&doc, "AFTER_BEGIN"), vec![(2, 0.0)]);
-        let last = positions(&doc, "LAST");
-        assert_eq!(last.len(), 1);
-        assert!(last[0].0 > 2, "successor text must retain ordinary continuation");
     }
 
     #[test]

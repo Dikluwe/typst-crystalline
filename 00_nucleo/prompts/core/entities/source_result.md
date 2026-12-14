@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 2252d59f
+Hash do Código: 8448ae37
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -261,3 +261,9 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The catalog gains `FootnoteEntryMustHaveLocation` (`footnote entry must have a location`) and the hint `TryQueryOrShowRuleFootnote` (`try using a query or a show rule to customize the footnote instead`), with the English text of the pinned vanilla (`typst-library/src/model/footnote.rs:318-319`). Measurement in `00_nucleo/prompts/core/compiler/layout/footnote.md` (section “Shown footnote entries need a located note”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** The catalog gains `PagebreakInContainer` (`pagebreaks are not allowed inside of containers`), the hint `TryColbreak` (`try using a \`#colbreak()\` instead`) and `DocumentFormatOnlyInBundle` (`setting the document format is only supported in the bundle target`), with the English text of the pinned vanilla. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

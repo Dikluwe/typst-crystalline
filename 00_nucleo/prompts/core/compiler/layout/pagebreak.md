@@ -1,5 +1,5 @@
 # L0 — pagebreak
-Hash do Código: d972e7b3
+Hash do Código: 0603a706
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -90,3 +90,9 @@ What must hold: when a page break meets an empty page outside a sub-frame, every
 RED→GREEN: `tag_page_tests::tags_alone_before_a_break_belong_to_the_start_of_the_next_page` (weak and strong).
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** Inside a container (`Layouter::in_container`), the page break reports `PagebreakInContainer` with the hint `TryColbreak` at the current source span (see the limits of the referenced section) and breaks nothing. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/pagebreak.md
-//! @prompt-hash 27c527ed
+//! @prompt-hash 27dc3031
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -16,6 +16,17 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &PagebreakElem,
 ) {
+    if layouter.in_container() {
+        use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
+        layouter.report_once(
+            SourceDiagnostic::error(
+                layouter.current_source_span,
+                Message::new(MessageKey::PagebreakInContainer, vec![]),
+            )
+            .with_hint(Message::new(MessageKey::TryColbreak, vec![])),
+        );
+        return;
+    }
     let empty = page_is_empty(layouter);
     if empty && !layouter.is_sub_frame {
         let origin = crate::entities::layout_types::Point::ZERO;

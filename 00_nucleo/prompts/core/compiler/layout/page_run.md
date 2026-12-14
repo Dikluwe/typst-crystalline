@@ -1,5 +1,5 @@
 # L0 — page run
-Hash do Código: bba78224
+Hash do Código: 0283892b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -100,3 +100,9 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): a page rule inside a container is `PageConfigInContainer`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** Inside a container (`Layouter::in_container`), an explicit `page[...]` reports `PagebreakInContainer` with the hint `TryColbreak`, without a span, as vanilla does; it previously reported `PageConfigInContainer` only in sub-frames. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

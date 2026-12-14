@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: fc79f2c1
+Hash do Código: a6f72e6f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1035,3 +1035,17 @@ Approval: granted by the owner on 2026-12-11, including the new `full` field of 
 The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/outline_entry.md` and `00_nucleo/prompts/core/compiler/layout/footnote.md` (sections of the same date). The `Content::FootnoteEntry` arm delegates to `footnote::layout_entry` (ADR-0109 shape B); the `Content::OutlineEntry` arm is unchanged.
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**Measurement.** Base `origin/Tekt` at `dc2a47e05` (clean tree), release product binary SHA-256 `3c65eb9622e27c66ba6e14f4b70f93fab06c5047795cf2c7aa2f37c2ac830747` (built from the same source before that commit's L0 reseal), pinned vanilla from `lab/parity/vanilla.json`. Of 32 probes, crystalline accepted every page set rule, `pagebreak()` and `page[...]` inside `box`, `block`, `figure`, `table`, `place`, `columns`, `rect` and `list`, and `set document(format: ..)` outside the bundle target; vanilla refuses them. In the pinned upstream suite, `page-set-in-container`, `pagebreak-in-container` and `document-format-outside-of-bundle` are accepted only by crystalline.
+
+**Vanilla source (language).** Realization outside the document refuses page styles with `page configuration is not allowed inside of containers` at the style's span (`typst-realize/src/lib.rs:634-657`). Flow collection inside a container refuses a page break with `pagebreaks are not allowed inside of containers` and the hint `try using a \`#colbreak()\` instead` at the break's span (`typst-layout/src/flow/collect.rs:112-116`); `page[...]` in a container reaches the same error without a span. Containers are the elements laid out in their own region: box, block, place, columns, figure, grid and table cells, shapes and list items. Content blocks, `align`, `hide`, text styles, top-level `context` and `show:` are not containers.
+
+**What must hold.** The Layouter counts the containers it is laying out: `layout_content_once` increments `container_depth` while it lays out a box, block, place, columns, figure, grid, table, grid or table cell, stack, pad, transform, repeat, shape, list item, enum item or term item. Page columns (`ColumnsElem::page_columns`, from `set page(columns: ..)`) are not a container, as in vanilla. A sub-frame alone is not a container: `align` uses one and is not a container in vanilla. An error is reported once, however often its content is laid out (`report_once`). Inside a container, `set_page::layout` reports `PageConfigInContainer` at the rule's source span and applies nothing; `pagebreak::layout` reports `PagebreakInContainer` with the hint `TryColbreak` at the current source span (see Limits) and breaks nothing; `page_run::layout` reports the same page-break error, detached, as vanilla does.
+
+**After.** Uncommitted working tree of this package on top of `dc2a47e05`, release product binary SHA-256 `69acb0a3835a6230822ba71e4412f7eae16df87e3e09a48d7543e7d3ceead769`. The same 32 probes went from 10 to 21 agreeing with the pinned vanilla in message, hint, position and text; of the rest, 6 differ only in the position of a page-break error and 5 are the limits below. In the pinned upstream suite (3,829 sections) `page-set-in-container`, `pagebreak-in-container`, `document-format-outside-of-bundle` and `document-format-in-container` (the last with the format message instead of the container message) left the class accepted only by crystalline, from 29 to 25; no other section changed class. Counting page columns as a container made `line-numbers-page-scope-with-columns` fail during the package; page columns are therefore excluded.
+
+**Limits.** Page rules inside page headers and footers, and `set document` inside containers (`document set rules are not allowed inside of containers`), are still accepted. A page break inside a container is reported at the nearest enclosing source span (the container's content block, `[#pagebreak()]`), not at the break call as in vanilla, and without a position inside `columns`: keeping the source wrapper of `pagebreak` content through evaluation changes the identity of reused paragraph products (`paragraph_context_outline_reuses_body_products_and_matches_fresh` fails), so it is not kept.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

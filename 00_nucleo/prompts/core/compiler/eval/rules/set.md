@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: 17f2db69
+Hash do Código: 4288e993
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -849,3 +849,9 @@ SetPropertyNoEffect warning. Properties without a consumer, such as
 `justification-limits`, keep the warning. The eval test
 `eval_set_par_known_target_com_leading_passo_134` documents the warning with
 `justification-limits` and asserts that `first-line-indent` no longer warns.
+
+## Document format outside the bundle target (2026-12-14)
+
+**What must hold.** Outside the bundle target, `set document(..)` with a `format` argument fails with `DocumentFormatOnlyInBundle` (`setting the document format is only supported in the bundle target`) at the set rule's span, as vanilla does (`typst-realize/src/lib.rs:621-628`); it previously warned that the declaration was ignored. In the bundle target nothing changes. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

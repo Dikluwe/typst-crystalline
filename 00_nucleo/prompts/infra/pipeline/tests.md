@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 00f0dca9
+Hash do Código: 6d40de58
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1368,3 +1368,9 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/ph
 **What must hold.** The package `entries_need_a_location_package` compiles documents through the paged pipeline. It asserts that outline entries over text, a heading, a figure and a block equation, and footnote entries over plain content or an unshown footnote, are refused with the vanilla messages, hints and entry spans. It also asserts that outlines, entries built from a shown footnote, entries replaced by a user show rule and the documented `it.indented(it.prefix(), it.inner())` rule are accepted. The measurement is in `00_nucleo/prompts/core/compiler/layout/outline_entry.md`.
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Page rules and page breaks inside containers (2026-12-14)
+
+**What must hold.** The package `page_rules_in_containers_package` compiles documents through the paged pipeline. It asserts the vanilla errors and hints for page set rules, page breaks and `page[...]` inside containers and for `set document(format: ..)` outside the bundle target, the spans of page set rules and of the format rule, and that page rules and breaks in content blocks, `align`, `hide`, text styles, `context` and `show:` are accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

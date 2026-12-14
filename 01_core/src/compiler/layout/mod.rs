@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash f4cfd7f5
+//! @prompt-hash a2783510
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -384,6 +384,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// o cursor_y já foi compensado pelo ascender pelo sub-frame (caso
     /// em que não deve voltar a subtrair ascender ao posicionar formas).
     pub(super) is_sub_frame: bool,
+    pub(super) container_depth: usize,
     pub(super) relative_region_size: Option<(f64, f64)>,
     /// Vertical origin expected when recomposing this sub-frame into its parent.
     pub(super) sub_frame_origin_y: f64,
@@ -1007,6 +1008,31 @@ pub(super) struct DeferredCellTail {
     pub orphaned_align_y: Vec<PendingAlignYEntry>,
 }
 
+fn is_container(content: &Content) -> bool {
+    if let Content::Columns(columns) = content.source_body() {
+        return !columns.page_columns;
+    }
+    matches!(
+        content.source_body(),
+        Content::Boxed(_)
+            | Content::Block(_)
+            | Content::Place(_)
+            | Content::Figure(_)
+            | Content::Grid(_)
+            | Content::Table(_)
+            | Content::GridCell(_)
+            | Content::TableCell(_)
+            | Content::Stack(_)
+            | Content::Pad(_)
+            | Content::Transform(_)
+            | Content::Repeat(_)
+            | Content::Shape(_)
+            | Content::ListItem(_)
+            | Content::EnumItem(_)
+            | Content::TermItem(_)
+    )
+}
+
 impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
     fn prior_label_page(&self, label: &crate::entities::label::Label) -> Option<usize> {
         if let Some(observed) = self.prior_label_pages_observed {
@@ -1081,6 +1107,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             figure_progress: std::collections::HashMap::new(),
             is_height_unconstrained: false,
             is_sub_frame: false,
+            container_depth: 0,
             relative_region_size: None,
             sub_frame_origin_y: 0.0,
             sub_frame_top_y: 0.0,
@@ -1470,9 +1497,26 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
     /// sentinela já foi consumida, integram a mesma unidade atómica.
     pub(super) fn layout_content_once(&mut self, content: &Content) {
         let element = !text::continues_text_run(content);
+        let container = usize::from(is_container(content));
         self.text_run_boundary += u64::from(element);
+        self.container_depth += container;
         self.layout_content_once_entered(content);
+        self.container_depth -= container;
         self.text_run_boundary += u64::from(element);
+    }
+
+    pub(super) fn in_container(&self) -> bool {
+        self.container_depth > 0
+    }
+
+    /// Reports a diagnostic once, however often its content is laid out.
+    pub(super) fn report_once(
+        &mut self,
+        error: crate::entities::source_result::SourceDiagnostic,
+    ) {
+        if !self.layout_errors.contains(&error) {
+            self.layout_errors.push(error);
+        }
     }
 
     fn layout_content_once_entered(&mut self, content: &Content) {

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash 998c1a48
+//! @prompt-hash d5f537b7
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -950,6 +950,14 @@ fn apply_set_rule(
                     "keywords" => {
                         ctx.document_info.keywords =
                             value_to_eco_string(&val, span, true)?
+                    }
+                    "format"
+                        if ctx.target != crate::compiler::eval::EvalTarget::Bundle =>
+                    {
+                        return Err(vec![SourceDiagnostic::error(
+                            set.span(),
+                            Message::new(MessageKey::DocumentFormatOnlyInBundle, vec![]),
+                        )]);
                     }
                     _ => warn_no_effect(engine, "document", &arg, args.span),
                 }

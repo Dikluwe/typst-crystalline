@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/set_page.md
-//! @prompt-hash f73b38ec
+//! @prompt-hash b42ab09c
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -19,6 +19,14 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<'_, M, S>,
     delta: &SetPageDelta,
 ) {
+    if layouter.in_container() {
+        use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
+        layouter.report_once(SourceDiagnostic::error(
+            layouter.current_source_span,
+            Message::new(MessageKey::PageConfigInContainer, vec![]),
+        ));
+        return;
+    }
     let mut new_config = layouter.page_config.clone();
     let mut changed = false;
     if delta.paper.is_some()
