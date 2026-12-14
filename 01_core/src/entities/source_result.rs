@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash bb74a86b
+//! @prompt-hash db7188c6
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -260,6 +260,8 @@ message_keys! {
     ExpectedOutlineEntry,
     ElementMustHaveLocation,
     TryShowRuleOutlineEntry,
+    FootnoteEntryMustHaveLocation,
+    TryQueryOrShowRuleFootnote,
     MustBeInOutline,
     TextNotLocatable,
     OutlineTargetUnsupported,

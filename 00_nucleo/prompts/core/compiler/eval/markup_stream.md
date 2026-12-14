@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: 2a8daa30
+Hash do Código: f67cca68
 
 
 
@@ -836,3 +836,9 @@ Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-
 Provenance: base commit `1932bf904` (clean tree) plus the uncommitted working tree of this package (2026-12-07; files listed by `git diff HEAD --stat`). Upstream sections were compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from this working tree; the scratch sections ran from a temporary directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floating placement without a pipeline phase change.
+
+## Shown entries without a location (2026-12-14)
+
+**What must hold.** `append_markup_sequence` keeps the source wrapper of `outline.entry` and `footnote.entry` content, like the wrapper of a reference or heading, so that layout can report a shown entry without a location at the entry's call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/outline_entry.md` and `00_nucleo/prompts/core/compiler/layout/footnote.md` (sections of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

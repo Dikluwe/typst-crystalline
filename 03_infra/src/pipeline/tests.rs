@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash e5bcf362
+//! @prompt-hash 3101fa36
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7248,5 +7248,94 @@ fn figure_counter_snapshots_reach_physical_layout_for_every_kind() {
         ),
     ] {
         assert_eq!(figure_outline_text(&program), expected, "{program}");
+    }
+}
+
+mod entries_need_a_location_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    std::iter::once(format!("{} at {at}", error.described())).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn check(source: &str, expected: &[&str]) {
+        assert_eq!(errors(source), expected, "{source}");
+    }
+
+    #[test]
+    fn shown_entries_without_a_location_are_refused() {
+        check(
+            "#outline.entry(1, [Hello])",
+            &["CannotOutline(text) at outline.entry(1, [Hello])"],
+        );
+        for (element, name) in [
+            ("heading[Hello]", "heading"),
+            ("figure([a], caption: [c])", "figure"),
+            ("math.equation(block: true, $x$)", "equation"),
+        ] {
+            let call = format!("outline.entry(1, {element})");
+            check(
+                &format!("#set heading(numbering: \"1.\")\n#{call}"),
+                &[
+                    &format!("ElementMustHaveLocation({name}) at {call}"),
+                    "hint TryShowRuleOutlineEntry",
+                ],
+            );
+        }
+        check(
+            "HI#footnote.entry(clearance: 2.5em)[There]",
+            &[
+                "FootnoteEntryMustHaveLocation at footnote.entry(clearance: 2.5em)[There]",
+                "hint TryQueryOrShowRuleFootnote",
+            ],
+        );
+        check(
+            "#footnote.entry(footnote[x])",
+            &[
+                "FootnoteEntryMustHaveLocation at footnote.entry(footnote[x])",
+                "hint TryQueryOrShowRuleFootnote",
+            ],
+        );
+    }
+
+    #[test]
+    fn located_or_replaced_entries_are_accepted() {
+        check("#outline()\n= H\n#figure([a], caption: [c])", &[]);
+        check("#show footnote: it => footnote.entry(it)\nA#footnote[x]", &[]);
+        check(
+            "#show outline.entry: it => [X]\n#outline.entry(1, heading[Hello])\n#outline.entry(1, [Hello])",
+            &[],
+        );
+        check("#show footnote.entry: it => [X]\n#footnote.entry[There]", &[]);
+        check(
+            "#show outline.entry: it => it.indented(it.prefix(), it.inner())\n#outline()\n= H",
+            &[],
+        );
     }
 }

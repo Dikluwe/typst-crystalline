@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: de794f5c
+Hash do Código: 00f0dca9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1362,3 +1362,9 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/fig
 ## Figure outlines in the physical channel (2026-12-13)
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/physical_content.md` (section “Figure outlines select the physical channel”) and `00_nucleo/prompts/infra/pipeline/context_stabilization/page_running.md` (section “SVG images in physical discovery”). The test compiles, without page numbering or a heading outline, figure outlines whose `outline.entry` show rule uses `context` (alone, around `it`, reading `counter(page)` in a table outline, across two pages), and an image outline of an SVG figure under page numbering, and compares the text with vanilla's.
+
+## Shown entries without a location (2026-12-14)
+
+**What must hold.** The package `entries_need_a_location_package` compiles documents through the paged pipeline. It asserts that outline entries over text, a heading, a figure and a block equation, and footnote entries over plain content or an unshown footnote, are refused with the vanilla messages, hints and entry spans. It also asserts that outlines, entries built from a shown footnote, entries replaced by a user show rule and the documented `it.indented(it.prefix(), it.inner())` rule are accepted. The measurement is in `00_nucleo/prompts/core/compiler/layout/outline_entry.md`.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

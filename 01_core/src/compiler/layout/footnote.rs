@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote.md
-//! @prompt-hash 9a8fa66f
+//! @prompt-hash d61ea438
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -249,6 +249,27 @@ pub(super) fn entry_settings<M: FontMetrics, S: ImageSizer>(
 /// Layout de `footnote(...)`: emite o marcador `N` em superscript inline e
 /// difere o body para o rodapé via `pending_footnote_bodies`
 /// (flush em new_page/finish).
+pub(super) fn layout_entry<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    e: &crate::entities::elements::footnote_entry::FootnoteEntryElem,
+) {
+    use crate::compiler::introspect::page_running::PlanEdge;
+    use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
+    layouter.register_planned_child(PlanEdge::FootnoteEntryNote);
+    if e.separator.is_some() {
+        layouter.register_planned_child(PlanEdge::FootnoteEntrySeparator);
+    }
+    if !matches!(e.note.source_body(), Content::Located(_)) {
+        layouter.layout_errors.push(
+            SourceDiagnostic::error(
+                layouter.current_source_span,
+                Message::new(MessageKey::FootnoteEntryMustHaveLocation, vec![]),
+            )
+            .with_hint(Message::new(MessageKey::TryQueryOrShowRuleFootnote, vec![])),
+        );
+    }
+}
+
 pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &FootnoteElem,

@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: 96217ffa
+Hash do Código: 9c554cb3
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`
@@ -330,3 +330,13 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity feature — balanc
 Provenance: base commit `72ca50f2c` (clean tree), release product binary SHA-256 `e1b7c5a3778d3b727e22c1e326871392cb37bc89330700e4b2be4b6d02915474`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `layout/flow/*.typ`, `model/*.typ`, `pdftags/*.typ` and `introspection/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of footnote references and numbering functions without a pipeline phase change.
+
+## Shown footnote entries need a located note (2026-12-14)
+
+**Measurement.** Same base and binary as `00_nucleo/prompts/core/compiler/layout/outline_entry.md` (section “Shown entries need a located element”). `HI#footnote.entry(clearance: 2.5em)[There]` and `#footnote.entry(footnote[x])` compile in crystalline and print nothing; vanilla refuses them. In the pinned upstream suite, `issue-2328-figure-entry-panic` is accepted only by crystalline.
+
+**Vanilla source (language).** The default show rule of `footnote.entry` (`typst-layout/src/rules.rs:399-401`) realizes the entry, which requires the location of its note (`typst-library/src/model/footnote.rs:316-320`): without it, `footnote entry must have a location` with the hint `try using a query or a show rule to customize the footnote instead`, at the entry span. A note taken from a shown footnote (`#show footnote: it => footnote.entry(it)`) is located.
+
+**What must hold.** `layout_entry` registers the planned children of the entry as before. When the note is not located content, it also reports `FootnoteEntryMustHaveLocation` with the hint `TryQueryOrShowRuleFootnote` at the entry's source span. A located note keeps today's behaviour (the entry is still not drawn; that difference to vanilla is out of scope).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

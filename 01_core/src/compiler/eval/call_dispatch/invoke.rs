@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash 6bfa5b30
+//! @prompt-hash 01c994d7
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -240,7 +240,12 @@ pub(in crate::compiler::eval) fn invoke_resolved_call(
 fn reference_call_origin(content: Content, span: crate::entities::span::Span) -> Content {
     if matches!(
         content.source_body(),
-        Content::Ref(_) | Content::Repeat(_) | Content::Place(_) | Content::Heading(_)
+        Content::Ref(_)
+            | Content::Repeat(_)
+            | Content::Place(_)
+            | Content::Heading(_)
+            | Content::OutlineEntry(_)
+            | Content::FootnoteEntry(_)
     ) {
         content.with_source_span(span)
     } else {

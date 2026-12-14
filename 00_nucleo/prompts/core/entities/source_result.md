@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 8e41cca9
+Hash do Código: 2252d59f
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -255,3 +255,9 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The catalog gains `InvalidSymbolModifier`, `DuplicateVariantModifier`, `ModifiersUnordered`, `DuplicateDefaultVariant`, `DuplicateVariant`, `VariantsOrderIrrelevant` and `TryLabelLiteral`, with the English text of the pinned vanilla. Measurement in `compiler/stdlib/foundations/cast.md` and `compiler/stdlib/structural/bibliography.md` of the same date.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Shown entries without a location (2026-12-14)
+
+**What must hold.** The catalog gains `FootnoteEntryMustHaveLocation` (`footnote entry must have a location`) and the hint `TryQueryOrShowRuleFootnote` (`try using a query or a show rule to customize the footnote instead`), with the English text of the pinned vanilla (`typst-library/src/model/footnote.rs:318-319`). Measurement in `00_nucleo/prompts/core/compiler/layout/footnote.md` (section “Shown footnote entries need a located note”).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

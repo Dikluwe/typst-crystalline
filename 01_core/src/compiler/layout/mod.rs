@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash d07644a1
+//! @prompt-hash f4cfd7f5
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -2081,16 +2081,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             // structural/footnote.md` §P1473). `compiler/layout/footnote.rs`
             // não muda — continua a gerar a lista de notas como hoje, sem
             // consultar este constructor. Zero-size fora desse pipeline.
-            Content::FootnoteEntry(e) => {
-                self.register_planned_child(
-                    crate::compiler::introspect::page_running::PlanEdge::FootnoteEntryNote,
-                );
-                if e.separator.is_some() {
-                    self.register_planned_child(
-                        crate::compiler::introspect::page_running::PlanEdge::FootnoteEntrySeparator,
-                    );
-                }
-            }
+            Content::FootnoteEntry(e) => footnote::layout_entry(self, e),
 
             // Atomizado (ADR-0109, P381) → layout/cite.rs.
             Content::Cite(e) => cite::layout(self, e),

@@ -204,6 +204,8 @@
     "CannotBeConstructedManually": "não pode ser construído manualmente",
     "ExpectedOutlineEntry": "esperada uma entrada de sumário",
     "ElementMustHaveLocation": "{0} deve ter uma localização",
+    "FootnoteEntryMustHaveLocation": "a entrada de nota de rodapé deve ter uma localização",
+    "TryQueryOrShowRuleFootnote": "tente usar uma consulta ou uma regra show para personalizar a nota de rodapé",
     "TryShowRuleOutlineEntry": "tente usar uma regra show para personalizar o outline.entry",
     "MustBeInOutline": "deve ser chamado no contexto de um sumário",
     "TextNotLocatable": "o texto não é localizável",

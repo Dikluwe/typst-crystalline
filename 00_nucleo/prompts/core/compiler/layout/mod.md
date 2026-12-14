@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: 499907bf
+Hash do Código: fc79f2c1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1029,3 +1029,9 @@ Approved on 2026-12-11 (“Sim, commitar”).
 The behavior and the measurement are in `00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement). The Layouter stores `Option<Arc<bib_csl::BibliographyPlans>>` in `bib_layout` instead of a single plan; initialization, installation and absence are unchanged.
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## Shown entries without a location (2026-12-14)
+
+The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/outline_entry.md` and `00_nucleo/prompts/core/compiler/layout/footnote.md` (sections of the same date). The `Content::FootnoteEntry` arm delegates to `footnote::layout_entry` (ADR-0109 shape B); the `Content::OutlineEntry` arm is unchanged.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
