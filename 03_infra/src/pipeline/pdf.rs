@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/pdf.md
-//! @prompt-hash b87de752
+//! @prompt-hash 29c067d7
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -325,6 +325,41 @@ pub(super) fn require_ua1_image_alt(
 
 /// Gates do target PDF partilhados pelas rotas isolada e bundle.
 /// A ordem é observável quando um documento falha mais de uma validação.
+fn require_consistent_spot_fallbacks(
+    doc: &PagedDocument,
+    standards: &PdfStandards,
+) -> Option<SourceDiagnostic> {
+    use typst_core::entities::document_format_options::PdfArchival;
+    match standards.archival? {
+        PdfArchival::A1a | PdfArchival::A1b => return None,
+        PdfArchival::A2a
+        | PdfArchival::A2b
+        | PdfArchival::A2u
+        | PdfArchival::A3a
+        | PdfArchival::A3b
+        | PdfArchival::A3u
+        | PdfArchival::A4
+        | PdfArchival::A4f
+        | PdfArchival::A4e => {}
+    }
+    let colorant = crate::export::inconsistent_spot_colorant(doc)?;
+    let name = match colorant.name {
+        Some(name) => typst_core::entities::value::Value::Str(name),
+        None => typst_core::entities::value::Value::None,
+    };
+    let repr = typst_core::compiler::eval::repr_value_for_serialization(&name);
+    Some(
+        SourceDiagnostic::error(
+            Span::detached(),
+            Message::new(
+                MessageKey::SpotColorantDistinctFallbacks,
+                vec![MessageArg::Text(repr)],
+            ),
+        )
+        .with_hint(Message::plain(MessageKey::DefineSpotColorantOnce)),
+    )
+}
+
 pub(super) fn validate_pdf_document(
     doc: &PagedDocument,
     standards: &PdfStandards,
@@ -333,6 +368,9 @@ pub(super) fn validate_pdf_document(
         return Some(diag);
     }
     if let Some(diag) = require_ua1_image_alt(doc, standards) {
+        return Some(diag);
+    }
+    if let Some(diag) = require_consistent_spot_fallbacks(doc, standards) {
         return Some(diag);
     }
     let mut attachment_paths = HashSet::new();

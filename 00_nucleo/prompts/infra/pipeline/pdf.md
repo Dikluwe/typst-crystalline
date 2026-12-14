@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/pdf
-Hash do Código: ce2d0141
+Hash do Código: a3512281
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/format-option-precedence.toml sha256:9c4f3ce07c56762e4c588a0f223c3ea1e7e50d6c00f83ff457fad766b0cea3cf
@@ -253,3 +253,13 @@ Batch `finalC`: The PDF diagnostics are keyed messages (vanilla text): `CannotEn
 Measurement at HEAD `11c78c210` (clean tree): `compile_to_pdf_bytes_with_timings` had no caller in L1–L4 or in any test; it only passed `full_error = false` to `compile_to_pdf_bytes_with_timings_full_error`. It was removed, together with its `pipeline` facade re-export. The standalone lab program `lab/vanilla-font-retention` now calls `compile_to_pdf_bytes_with_timings_full_error` with `false`.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**Measurement.** Base `d2465ccda`; release product binary SHA-256 `207fa989dcb8d93f51c117477ddd627c86bf06854ecb93ff1a42f67a3269df29`, built from the tree committed as `d2465ccda`; pinned vanilla `lab/typst-original/target/release/typst`. A document that fills two shapes with `color.spot("PANTONE 185 C", teal)` and `color.spot("PANTONE 185 C", yellow)` (tinted) compiles in crystalline under every standard. Vanilla refuses it under PDF/A-2a/b/u, PDF/A-3a/b/u and PDF/A-4/4f/4e with the error `spot colorant `"PANTONE 185 C"` appeared with multiple distinct fallback colors` and the hint `define a particular spot colorant once and store it in a variable to reuse it later`, without a position, and accepts it under PDF/A-1a/b, the plain PDF versions and PDF/UA-1. It does not refuse two different names, the same fallback used twice, two tints of one colorant, colorants that are only stored, nor `teal` and `oklab(teal)`, whose PDF fallbacks are equal; it refuses `teal` against `rgb("#008080")` or `teal.lighten(1%)`, also across pages and for text. The error comes from the PDF writer's validation of separations (`ValidationError::InconsistentSeparationFallback`, converted at `lab/typst-original/crates/typst-pdf/src/convert.rs:584-591`). This is language behaviour: which documents export under a standard, and the observable diagnostic.
+
+**What must hold.** When the requested standards include PDF/A of part 2, 3 or 4, `validate_pdf_document` asks the exporter for the first spot colorant, in page order, whose name appears with two different PDF fallbacks (`crate::export::inconsistent_spot_colorant`). If there is one, the export fails with `SpotColorantDistinctFallbacks`, whose argument is the language repr of the colorant's name (a string or `none`), with the hint `DefineSpotColorantOnce`, without a position. Other standards are not checked.
+
+**After.** Uncommitted working tree of this package on top of `d2465ccda`, release product binary SHA-256 `4646b690f1c3a3a9e4e3c0cbfe86bf2f8610fc2f4ba946908bce629d0b85a020`. Of 55 runs (11 documents, each with the default standards and with `--pdf-standard` a-1b, a-2b, a-3u and a-4), 50 agree with the pinned vanilla in error, hint and text. The other 5 are the upstream document itself, whose error and hint agree, but crystalline also warns that `set document(date: ..)` has no effect, a separate divergence. In the pinned upstream suite (3,829 sections) `spot-colorant-inconsistent-fallback` left the class accepted only by crystalline, from 23 to 22; no other section changed.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

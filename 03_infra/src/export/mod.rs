@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/mod.md
-//! @prompt-hash 05a5970e
+//! @prompt-hash 51909433
 //! @layer L3
 //! @updated 2026-09-21
 
@@ -44,6 +44,7 @@ mod subset;
 mod svg;
 mod tiling;
 
+pub(crate) use self::builder::inconsistent_spot_colorant;
 use self::builder::PdfBuilder;
 use self::fonts::{
     char_to_utf16_hex, collect_codepoints, collect_glyph_ids,

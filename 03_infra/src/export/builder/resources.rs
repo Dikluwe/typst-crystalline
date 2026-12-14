@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder/resources.md
-//! @prompt-hash 897272d2
+//! @prompt-hash 475d6f1e
 //! @layer L3
 //! @updated 2026-09-28
 
@@ -87,6 +87,41 @@ fn pdf_spot_space(
     format!(
         "[/Separation {name} {alternate} << /FunctionType 2 /Domain [0 1] /C0 [{c0}] /C1 [{c1}] /N 1 /Range [{range}] >>]"
     )
+}
+
+/// The first colorant whose name appeared with another PDF fallback.
+pub(crate) fn inconsistent_spot_colorant(
+    doc: &PagedDocument,
+) -> Option<typst_core::entities::color::SpotColorant> {
+    use typst_core::entities::color::Color;
+    let byte = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+    let fallback = |color: &Color| match *color {
+        Color::Luma { l, .. } => (0, [byte(l), 0, 0, 0]),
+        Color::Cmyk { c, m, y, k } => (1, [byte(c), byte(m), byte(y), byte(k)]),
+        Color::Srgb { .. }
+        | Color::LinearRgb { .. }
+        | Color::Oklab { .. }
+        | Color::Oklch { .. }
+        | Color::Hsl { .. }
+        | Color::Hsv { .. }
+        | Color::Spot(_) => {
+            let (r, g, b, _) = color.to_rgba_f32();
+            (2, [byte(r), byte(g), byte(b), 0])
+        }
+    };
+    type Seen = (Option<ecow::EcoString>, (u8, [u8; 4]));
+    let mut seen: Vec<Seen> = Vec::new();
+    for page in &doc.pages {
+        for colorant in page_spot_colorants(page) {
+            let space = fallback(&colorant.fallback);
+            match seen.iter().find(|(name, _)| *name == colorant.name) {
+                Some((_, known)) if *known != space => return Some(colorant),
+                Some(_) => {}
+                None => seen.push((colorant.name.clone(), space)),
+            }
+        }
+    }
+    None
 }
 
 fn page_spot_colorants(

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder.md
-//! @prompt-hash eba48647
+//! @prompt-hash ae72db94
 //! @layer L3
 //! @updated 2026-09-29
 //!
@@ -46,6 +46,7 @@ mod fonts;
 mod metadata;
 mod navigation;
 mod resources;
+pub(crate) use resources::inconsistent_spot_colorant;
 mod serialization;
 mod streams;
 mod tag_structure;

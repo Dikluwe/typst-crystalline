@@ -1,5 +1,5 @@
 # L0 — infra/export/mod
-Hash do Código: 3568f90a
+Hash do Código: 9d172289
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -173,3 +173,9 @@ must not be used by productive callers to bypass warning handling.
 `export/mod.rs` no longer re-exports `render_document_to_png` (removed with its owner `export/render.md`: no production caller). `render_page_to_png_with_fonts` stays re-exported and is used by `export_png_with_fonts`.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**What must hold.** The export module exposes `inconsistent_spot_colorant` to the crate, for the PDF validation of the pipeline. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

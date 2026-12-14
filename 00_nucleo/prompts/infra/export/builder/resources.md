@@ -1,5 +1,5 @@
 # L0 — builder/resources
-Hash do Código: 788ae243
+Hash do Código: e9d76170
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/text-separators.toml sha256:88391e330334a2221170109c82b5dbf1fb60c4d2f6e2660e732df24b67554d9f
@@ -150,3 +150,9 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Emit a root-placed text pattern with its unit-space axial or radial coordinates, both extends and its matrix. Conic uses its placed mesh. Spot colorant and opacity collection visits text Paint; gradient contributes its stop colorants and unit opacity.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**What must hold.** `inconsistent_spot_colorant` walks the pages in order with the colorant collector used for the colour-space resources, and returns the first colorant whose name was already seen with a different fallback as the PDF writer of vanilla represents it: grey, CMYK or, for every other space, sRGB, with each component rounded to eight bits (`lab/typst-original/crates/typst-pdf/src/paint.rs:124-153`), so that fallbacks equal in that representation, such as `teal` and `oklab(teal)`, are not in conflict. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 40f69078
+Hash do Código: b3591bf2
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -279,3 +279,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `MessageKey` has `LineInfiniteLength` (“cannot create line with infinite length”), without arguments. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**What must hold.** `MessageKey` has `SpotColorantDistinctFallbacks` (“spot colorant `{0}` appeared with multiple distinct fallback colors”, one argument) and `DefineSpotColorantOnce` (“define a particular spot colorant once and store it in a variable to reuse it later”, no arguments). The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

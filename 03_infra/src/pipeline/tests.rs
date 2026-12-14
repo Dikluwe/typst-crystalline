@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash a5b0e8f0
+//! @prompt-hash 755c2040
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7634,6 +7634,67 @@ mod infinite_shapes_package {
             "#line(length: 2cm)\n#polygon((0pt, 0pt), (1cm, 1cm), (0pt, 1cm))",
         ] {
             check(source, &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod spot_fallback_package {
+    use super::*;
+
+    fn errors(source: &str, names: &[PdfStandard]) -> Vec<String> {
+        let standard = (!names.is_empty()).then(|| standards(names));
+        match p1480_compile_with_standard(source, standard) {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    std::iter::once(error.described()).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    const CONFLICT: &str = "#rect(fill: color.spot(\"PANTONE 185 C\", teal).tint(100%))\n#rect(fill: color.spot(\"PANTONE 185 C\", yellow).tint(100%))";
+
+    #[test]
+    fn distinct_fallbacks_are_refused_from_pdf_a_2() {
+        for standard in [PdfStandard::A2b, PdfStandard::A3b, PdfStandard::A4] {
+            assert_eq!(
+                errors(CONFLICT, &[standard]),
+                [
+                    "SpotColorantDistinctFallbacks(\"PANTONE 185 C\")",
+                    "hint DefineSpotColorantOnce"
+                ],
+                "{standard:?}"
+            );
+        }
+        for source in [
+            "#text(fill: color.spot(\"P\", teal).tint(100%))[a] #text(fill: color.spot(\"P\", red).tint(100%))[b]",
+            "#rect(fill: color.spot(\"P\", teal).tint(100%))\n#page[#rect(fill: color.spot(\"P\", teal.lighten(1%)).tint(100%))]",
+            "#rect(fill: color.spot(\"P\", rgb(\"#008080\")).tint(100%))\n#rect(fill: color.spot(\"P\", teal).tint(100%))",
+        ] {
+            assert_eq!(errors(source, &[PdfStandard::A2b]).len(), 2, "{source}");
+        }
+    }
+
+    #[test]
+    fn consistent_fallbacks_and_other_standards_are_accepted() {
+        for standard in [&[][..], &[PdfStandard::A1b], &[PdfStandard::V1_7]] {
+            assert!(errors(CONFLICT, standard).is_empty(), "{standard:?}");
+        }
+        for source in [
+            "#rect(fill: color.spot(\"P\", teal).tint(100%))\n#rect(fill: color.spot(\"P\", teal).tint(50%))",
+            "#rect(fill: color.spot(\"P\", teal).tint(100%))\n#rect(fill: color.spot(\"Q\", yellow).tint(100%))",
+            "#rect(fill: color.spot(\"P\", teal).tint(100%))\n#rect(fill: color.spot(\"P\", oklab(teal)).tint(100%))",
+            "#let a = color.spot(\"P\", teal).tint(100%)\n#let b = color.spot(\"P\", yellow).tint(100%)\nok",
+        ] {
+            assert!(errors(source, &[PdfStandard::A2b]).is_empty(), "{source}");
         }
     }
 }

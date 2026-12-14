@@ -1,5 +1,5 @@
 # L0 — builder
-Hash do Código: dca12bd7
+Hash do Código: 6a085492
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -179,3 +179,9 @@ in this façade, with the units `tag_structure/collect.rs` and
 same point; PDF output is byte-identical.
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package C, ADR-0109 atomization of the PDF draw dispatch and tag structure.
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**What must hold.** The builder re-exports `resources::inconsistent_spot_colorant` to the export module, for the PDF validation of the pipeline. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

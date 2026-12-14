@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: a59dbddc
+Hash do Código: c51fe1a4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1386,3 +1386,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module `infinite_shapes_package` compiles documents with lines, polygons and curves of infinite size and asserts the vanilla error of each; it asserts that such shapes stored but not shown, replaced by a show rule, or with only negative or NaN coordinates, and rectangles of infinite width, are accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Spot colorants with distinct fallbacks in PDF/A (2026-12-14)
+
+**What must hold.** The module `spot_fallback_package` exports documents with spot colorants under PDF/A-2b, PDF/A-4, PDF/A-1b and the default standards, and asserts the vanilla error and hint for one name with two PDF fallbacks under PDF/A-2 and later, and acceptance of the other cases. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
