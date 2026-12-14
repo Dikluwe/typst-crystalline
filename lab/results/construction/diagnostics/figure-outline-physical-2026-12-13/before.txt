@@ -1,0 +1,15 @@
+DIF d4.typ
+   V: Contents x F Figure 1: C 
+   C: Contents F Figure 1: C 
+DIF f6.typ
+   V: Contents x Figure 1 C … ⁠1 F Figure 1: C 
+   C: Contents F Figure 1: C 
+DIF p2.typ
+   V: Contents x1 a Table 1: T r Listing 1: R 
+   C: Contents a Table 1: T r Listing 1: R 
+DIF p3.typ
+   V: Contents y Figure 1 C … ⁠1 y Table 1 T … ⁠2 F Figure 1: C a Table 1: T 
+   C: Contents F Figure 1: C a Table 1: T 
+OK  p4.typ: Contents Table 1 T … ⁠1 Figure 1 C … ⁠1 a Table 1: T F Figure 1: C 
+OK  s5.typ: Contents H … ⁠1 H a Table 1: T 
+OK  s11.typ: H a Table 1: T 1 

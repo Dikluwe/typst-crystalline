@@ -1,11 +1,11 @@
 tekt = 1
 kind = "nucleus"
 id = "physical-number-outline-eligibility"
-title = "Approved physical eligibility for plain page numbers and heading Outlines"
+title = "Approved physical eligibility for plain page numbers and Outlines"
 [[claims]]
 id = "reached-eligibility"
 level = "must"
-statement = "Paginated preparation selects the existing physical candidate protocol for a reached source-owned heading Outline or a reached SetPage/PageRun Numbering::Pattern, alongside existing rich-marginal and Repeat eligibility. Realized follows visual; PageRun follows its ordinary body and own declaration. Hidden originals and opaque functions are not executed or inspected as reached body work; operational templates remain dormant."
+statement = "Paginated preparation selects the existing physical candidate protocol for a reached source-owned Outline of any target (headings, figures, images or tables) or a reached SetPage/PageRun Numbering::Pattern, alongside existing rich-marginal and Repeat eligibility. Realized follows visual; PageRun follows its ordinary body and own declaration. Hidden originals and opaque functions are not executed or inspected as reached body work; operational templates remain dormant."
 [[claims]]
 id = "one-protocol"
 level = "must"

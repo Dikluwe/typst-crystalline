@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 0d60d5b6
+//! @prompt-hash e5bcf362
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7096,6 +7096,36 @@ fn figure_outline_text(program: &str) -> String {
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '\u{2060}')
         .collect()
+}
+
+#[test]
+fn figure_outlines_run_entry_contexts_as_vanilla_does() {
+    let svg = r#"image(bytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\"/></svg>"))"#;
+    let svg_outline = format!(
+        "#set page(numbering: \"1\")\n#outline(target: figure.where(kind: image))\n#figure({svg}, caption: [I])"
+    );
+    for (program, expected) in [
+        (
+            "#show outline.entry: it => context [x]\n#outline(target: figure)\n#figure([F], caption: [C])".to_string(),
+            "ContentsxFFigure1:C",
+        ),
+        (
+            "#show outline.entry: it => context [x #it]\n#outline(target: figure)\n#figure([F], caption: [C])".to_string(),
+            "ContentsxFigure1C1FFigure1:C",
+        ),
+        (
+            "#show outline.entry: it => context [x#counter(page).get().first()]\n#outline(target: figure.where(kind: table))\n#figure(table[a], caption: [T])\n#figure(raw(\"r\"), caption: [R], kind: raw)".to_string(),
+            "Contentsx1aTable1:TrListing1:R",
+        ),
+        (
+            "#show outline.entry: it => context [y #it]\n#outline(target: figure)\n#figure([F], caption: [C])\n#pagebreak()\n#figure(table[a], caption: [T])".to_string(),
+            "ContentsyFigure1C1yTable1T2FFigure1:CaTable1:T",
+        ),
+        (svg_outline, "ContentsFigure1I1Figure1:I"),
+    ] {
+        let text: String = figure_outline_text(&program).replace('.', "");
+        assert_eq!(text, expected, "{program}");
+    }
 }
 
 #[test]

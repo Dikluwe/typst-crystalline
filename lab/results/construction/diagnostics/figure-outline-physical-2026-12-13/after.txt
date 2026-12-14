@@ -1,0 +1,69 @@
+OK  c2.typ: Contents x Contents x H F Figure 1: C 
+OK  c3.typ: Contents x H F Figure 1: C 
+OK  c4.typ: Contents x Contents F Figure 1: C 
+OK  c5.typ: Contents x y F Figure 1: C 
+OK  c.typ: Contents 1 Figure 1 C ⁠1 F Figure 1: C 
+OK  d1.typ: Contents x y H 
+OK  d2.typ: Contents x H 
+OK  d3.typ: Contents x F Figure 1: C H 
+OK  d4.typ: Contents x F Figure 1: C 
+OK  e1.typ: Contents x F Figure 1: C H 
+OK  e2.typ: Contents x F Figure 1: C H 
+OK  e3.typ: Contents x F Figure 1: C S 
+OK  f10.typ: Contents Figure 1 C ⁠1 F Figure 1: C 
+OK  f1.typ: Contents Figure 1 C … ⁠1 F Figure 1: C 
+OK  f2.typ: Contents x Figure 1 C … ⁠1 F Figure 1: C 
+OK  f3.typ: Contents Table 1 T … ⁠1 a Table 1: T F Figure 1: C 
+OK  f4.typ: Figs Figure 1 C … ⁠1 Figure 2 D … ⁠1 H F Figure 1: C G Figure 2: D 
+OK  f5.typ: Contents Figure 1 C … ⁠1 Table 1 T … ⁠1 Figure 2 I … ⁠1 1. H F Figure 1: C a Table 1: T Figure 2: I 
+OK  f6.typ: Contents x Figure 1 C … ⁠1 F Figure 1: C 
+OK  f7.typ: Sumário Figura 1 C … ⁠1 F Figura 1: C 
+DIF f8.typ
+   V: error: function `heading` does not contain field `or`   ┌─ f8.typ:1:25 
+   C: error: outline(target:): only headings, figures and tables of one kind are supported, found selector.or(figure, heading)   ┌─ f8.typ:1:17 
+OK  f9.typ: Contents C F Figure 1: C G 
+OK  g1.typ: Contents Figure 1 I … ⁠1 Figure 2 C … ⁠1 Figure 1: I a Table 1: T F Figure 2: C 
+DIF g2.typ
+   V: error: cannot outline table   ┌─ g2.typ:1:1 
+   C: Contents Table 1 T … ⁠1 a Table 1: T 
+DIF g3.typ
+   V: Contents D … ⁠1 Fig. b E … ⁠1 3 E2 … ⁠1 F Figure 1: C G D H K Fig. b: E L E2 
+   C: Contents D … ⁠1 Fig. b E … ⁠1 3 E2 … ⁠1 F Figure 1: C G D H K Fig. b: E L 3: E2 
+DIF g4.typ
+   V: Contents Figure (1) C … ⁠1 Figure (2) D … ⁠2 F Figure (1): C G Figure (2): D 
+   C: Contents Figure (1) C … ⁠1 Figure (2) D … ⁠2 F C G D 
+OK  g5.typ: Contents Figure 1 / C / 1 / 1 / imageTable 1 / T / 1 / 1 / table F Figure 1: C a Table 1: T 
+DIF g6.typ
+   V: error: unknown variable `lof`   ┌─ g6.typ:1:1 
+   C: Contents Figure 1 C … ⁠1 F Figure 1: C 
+OK  h1.typ: Contents x H ⁠1 H 
+OK  p1.typ: Contents 1. H … ⁠1 1. H 
+OK  p2.typ: Contents x1 a Table 1: T r Listing 1: R 
+DIF p3.typ
+   V: Contents y Figure 1 C … ⁠1 y Table 1 T … ⁠2 F Figure 1: C a Table 1: T 
+   C: Contents y Figure 1 C … ⁠1 y Table 1 T … ⁠2 F Figure 1: C a Table 1: T 
+OK  p4.typ: Contents Table 1 T … ⁠1 Figure 1 C … ⁠1 a Table 1: T F Figure 1: C 
+OK  q1.typ: Contents C … ⁠1 F C 
+DIF q2.typ
+   V: Contents 1 C … ⁠1 F C 
+   C: Contents 1 C … ⁠1 F 1: C 
+OK  q3.typ: Contents Figure 1 H … ⁠1 H 
+OK  s10.typ: Contents H … ⁠1 H a T 
+OK  s11.typ: H a Table 1: T 1 
+OK  s12.typ: Contents H … ⁠1 H a Listing 1: T 
+OK  s13.typ:  F Figure 1: C 1 
+OK  s14.typ: Contents x Figure 1 C ⁠1 F Figure 1: C 1 
+OK  s15.typ: Contents x H ⁠1 Contents x Figure 1 C ⁠1 H F Figure 1: C 
+OK  s1.typ: Contents Figure 1 C ⁠1 1. H F Figure 1: C 
+OK  s2.typ: Contents Figure 1 C ⁠1 H F Figure 1: C 
+OK  s3.typ: Contents Figure 1 C ⁠1 F Figure 1: C 
+DIF s4.typ
+   V: Contents Table 1 T ⁠1 Figure 1 C ⁠1 a Table 1: T F Figure 1: C 
+   C: Contents Table 1 T ⁠1 Figure 1 C 1⁠ a Table 1: T F Figure 1: C 
+OK  s5.typ: Contents H … ⁠1 H a Table 1: T 
+OK  s6.typ: Contents H a … ⁠1 H a H a 
+OK  s7.typ: Contents H … ⁠1 H a 
+OK  s8.typ: Contents H … ⁠1 H a Figure 1: T 
+OK  s9.typ: Contents H … ⁠1 H a 
+OK  svgh.typ: Contents H … ⁠1 H 
+OK  svgp.typ: Figure 1: I 1 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/physical_content.md
-//! @prompt-hash a2cd5b07
+//! @prompt-hash e33b20da
 //! @layer L1
 //! @updated 2026-12-04
 
@@ -174,7 +174,7 @@ pub fn same_running_capture(left: &Content, right: &Content) -> bool {
 
 /// Inspect reached static visual members through the existing public surface.
 /// Operational templates and Realized originals are not reached body work.
-/// Plain numbering declarations and heading Outlines join the approved channel.
+/// Plain numbering declarations and Outlines of any target join the approved channel.
 pub fn has_reached_physical_content(content: &Content) -> bool {
     let mut found = false;
     match content {
@@ -385,8 +385,7 @@ pub fn has_reached_physical_content(content: &Content) -> bool {
             }
         }
         Content::Outline(e) => {
-            found |=
-                e.target == crate::entities::elements::outline::OutlineTarget::Headings;
+            found = true;
             if let Some(c) = &e.title {
                 found |= has_reached_physical_content(c);
             }
@@ -568,8 +567,12 @@ mod tests {
             Content::text("A")
         )));
         let Content::Outline(original) = heading_outline else { unreachable!() };
-        let mut other = original.as_ref().clone();
-        other.target = OutlineTarget::Figures;
+        let mut figures = original.as_ref().clone();
+        figures.target = OutlineTarget::Figures;
+        assert!(
+            has_potential(&Content::Outline(Arc::new(figures))),
+            "reached figure Outline selects the approved protocol"
+        );
         let opaque = Func::native("inert-eligibility-function", |_, _, _, _| {
             panic!("eligibility must not execute opaque functions")
         });
@@ -578,7 +581,6 @@ mod tests {
                 original: Content::Outline(original),
                 visual: Content::Empty,
             })),
-            Content::Outline(Arc::new(other)),
             Content::SetPage(Arc::new(SetPageDelta {
                 numbering: Some(None),
                 ..Default::default()
@@ -591,7 +593,7 @@ mod tests {
         ] {
             assert!(
                 !has_potential(&content),
-                "unreached, other-target or opaque work is not eligibility proof"
+                "unreached or opaque work is not eligibility proof"
             );
         }
     }

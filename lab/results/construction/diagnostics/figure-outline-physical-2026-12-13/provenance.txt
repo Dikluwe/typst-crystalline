@@ -1,0 +1,3 @@
+before: base 97474bf0e clean tree, debug binary sha256 0e160fd168e49dfec5107401dea966607af1c514c5a4bf38d1d16eb44eb93b48, 2026-12-13T23:01Z
+after: uncommitted working tree on 97474bf0e (physical_content.rs, page_running.rs, L0s, nucleus), all 53 cases, 45 OK; remaining DIFs are error-text cases (f8,g2,g6), caption debts (g3,g4,q2), and geometry only (p3,s4)
+vanilla: lab/parity/vanilla.json sha256 e36333ee02be2066...

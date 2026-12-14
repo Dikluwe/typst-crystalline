@@ -1,5 +1,5 @@
 # L0 — compiler/realize/physical_content
-Hash do Código: 88db781d
+Hash do Código: 781c27cf
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/physical_content.rs`
@@ -7,7 +7,7 @@ Hash do Código: 88db781d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
-- 00_nucleo/prompts/_nuclei/layout/physical-number-outline-eligibility.toml sha256:ab006ebec30a3716a79ce2f93bc1716f7ed6f09a49ed370450865897e613de56
+- 00_nucleo/prompts/_nuclei/layout/physical-number-outline-eligibility.toml sha256:d72028bcd59e2c087e313b73705f724bdacebc847fea9e54ce5e0a6bfa347ce3
 
 ## Purpose
 
@@ -28,8 +28,8 @@ capture is unchanged. No World, evaluation, layout, closure execution or I/O.
   binding reuse. Never replace this nominal `Arc` proof with payload, Func, style
   or Content equality.
 - `pub fn has_reached_physical_content(content: &Content) -> bool` — whether a
-  reached static visual member is physical content: a `Repeat`, a heading
-  `Outline` (`OutlineTarget::Headings`), or a `SetPage`/`PageRun` whose numbering
+  reached static visual member is physical content: a `Repeat`, an `Outline` of
+  any target, or a `SetPage`/`PageRun` whose numbering
   is `Some(Some(Numbering::Pattern(_)))`.
 - `pub fn has_potential(content: &Content) -> bool` — whether the tree can select
   the physical channel: any `SetPage` or `PageRun` (also below `Located`) with a
@@ -52,10 +52,10 @@ capture is unchanged. No World, evaluation, layout, closure execution or I/O.
 
 ## Tests
 
-`tests`: a heading Outline, a `SetPage` with pattern numbering and a `PageRun` with
-pattern numbering have potential; a `Realized` whose original is the Outline, a
-figure Outline, cleared numbering, function numbering and `Empty` do not, and no
-opaque function runs.
+`tests`: a heading Outline, a figure Outline, a `SetPage` with pattern numbering
+and a `PageRun` with pattern numbering have potential; a `Realized` whose
+original is the Outline, cleared numbering, function numbering and `Empty` do
+not, and no opaque function runs.
 
 ## Retained evidence
 
@@ -86,3 +86,24 @@ Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree 
 This owner only follows the new `all: Option<bool>` field of `Content::SmallCaps`: read-only matches bind the body and ignore the field; any reconstruction keeps the same `all`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Figure outlines select the physical channel (2026-12-13)
+
+Measurement (ADR-0132): base `97474bf0e` (`claude/integrate-figure-counter`, clean
+tree), debug product binary sha256 `0e160fd1…`, vanilla pin `e36333ee02be2066…`
+(`lab/parity/vanilla.json`), 2026-12-13T23:01Z. `#show outline.entry: it =>
+context [x]` + `#outline(target: figure)` + `#figure([F], caption: [C])`:
+vanilla `Contents x F Figure 1: C`, crystalline `Contents F Figure 1: C`. The same
+loss for `context [x #it]`, a `figure.where(kind: table)` outline reading
+`counter(page)`, and a two-page figure outline. Cause (language): the figure
+outline is realized after introspection like the heading outline
+(`00_nucleo/prompts/core/compiler/eval/rules/outline.md`), but this predicate
+admitted only `OutlineTarget::Headings`, so a document whose only channel trigger
+is a figure outline never ran entry `context` products.
+
+Contract: an `Outline` of any target (headings, figures, images, tables) is
+reached physical content. The table/raw counter snapshot gap that blocked this
+on 2026-12-12 was closed by `05caf986c`. Shared rule:
+`00_nucleo/prompts/_nuclei/layout/physical-number-outline-eligibility.toml`.
+
+Approved on 2026-12-13 (“Aprove o passo opcional das listas de figuras”): vanilla-parity correction extending the shared eligibility rule; no pipeline phase change.

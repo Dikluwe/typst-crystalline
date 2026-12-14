@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization.md
-//! @prompt-hash 9e7e9a15
+//! @prompt-hash 54fdcecb
 //! @layer L3
 //! @updated 2026-10-09
 //!

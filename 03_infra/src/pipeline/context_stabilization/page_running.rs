@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/context_stabilization/page_running.md
-//! @prompt-hash 943d1c79
+//! @prompt-hash cf513fe0
 //! @layer L3
 //! @updated 2026-10-21
 
@@ -1154,7 +1154,7 @@ impl Session<'_> {
                     body,
                     input.as_ref().clone(),
                     self.metrics.clone(),
-                    ImageSizeImageSizer,
+                    crate::svg_image::SvgImageSizer::new(self.world),
                     11.0,
                     inputs,
                     &self.running.physical,
@@ -1165,7 +1165,7 @@ impl Session<'_> {
                     body,
                     input.as_ref().clone(),
                     self.metrics.clone(),
-                    ImageSizeImageSizer,
+                    crate::svg_image::SvgImageSizer::new(self.world),
                     11.0,
                     inputs,
                     &self.running.physical,
@@ -1178,7 +1178,7 @@ impl Session<'_> {
                     body,
                     input.as_ref().clone(),
                     self.metrics.clone(),
-                    ImageSizeImageSizer,
+                    crate::svg_image::SvgImageSizer::new(self.world),
                     11.0,
                     inputs,
                     &self.running.physical,

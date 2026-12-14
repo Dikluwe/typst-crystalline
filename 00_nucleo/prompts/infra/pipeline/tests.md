@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 7f180123
+Hash do Código: 34ead4bf
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1358,3 +1358,7 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/eval/rules
 
 The measurement and the cause are in `00_nucleo/prompts/core/compiler/layout/figure.md` (section “Unseeded physical discovery covers the Figure”). The test compiles captioned table, raw and custom-kind Figures with page numbering, after `#outline()`, under a page header that reads the table counter and with a reference to a table, and compares the text with vanilla's.
 
+
+## Figure outlines in the physical channel (2026-12-13)
+
+The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/physical_content.md` (section “Figure outlines select the physical channel”) and `00_nucleo/prompts/infra/pipeline/context_stabilization/page_running.md` (section “SVG images in physical discovery”). The test compiles, without page numbering or a heading outline, figure outlines whose `outline.entry` show rule uses `context` (alone, around `it`, reading `counter(page)` in a table outline, across two pages), and an image outline of an SVG figure under page numbering, and compares the text with vanilla's.

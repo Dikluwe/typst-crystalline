@@ -1,10 +1,10 @@
 # L0 — infra/pipeline/context_stabilization/page_running
-Hash do Código: cc126e49
+Hash do Código: efeb868e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
 - 00_nucleo/prompts/_nuclei/layout/bundle-numbering-input.toml sha256:2e87970ea88f2802436705618856cc6aff0563d0fdbe8724d3d0221e59d494d9
-- 00_nucleo/prompts/_nuclei/layout/physical-number-outline-eligibility.toml sha256:ab006ebec30a3716a79ce2f93bc1716f7ed6f09a49ed370450865897e613de56
+- 00_nucleo/prompts/_nuclei/layout/physical-number-outline-eligibility.toml sha256:d72028bcd59e2c087e313b73705f724bdacebc847fea9e54ce5e0a6bfa347ce3
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
 
 
@@ -614,3 +614,18 @@ parent calls the two eligibility predicates there. The outline retention tests
 stay here because they need the Session.
 
 Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree interpretation to L1 owners.
+
+## SVG images in physical discovery (2026-12-13)
+
+Measurement (ADR-0132, base `97474bf0e`, vanilla pin `e36333ee02be2066…`): `#set page(numbering:
+"1")` + `#figure(image("x.svg"), caption: [I])` and `#outline()` + `= H` +
+`#image("x.svg")` succeed in vanilla and failed here with "failed to decode
+image" (`SvgPreparationUnavailable`). Cause (mechanics with an observable
+error): physical discovery, sealed replay and bundle layout passed
+`ImageSizeImageSizer`, whose `prepare_svg` is the unavailable default, while the
+ordinary paged layout passes `SvgImageSizer::new(world)`
+(`03_infra/src/pipeline/paged.rs`). Contract: every physical layout call here uses
+`crate::svg_image::SvgImageSizer::new(self.world)`, the same image provider as
+the ordinary paged layout.
+
+Approved on 2026-12-13 (“Aprove o passo opcional das listas de figuras”): vanilla-parity correction found while making figure outlines physical-eligible; no pipeline phase change.
