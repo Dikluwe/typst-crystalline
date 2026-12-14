@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash cef85a55
+//! @prompt-hash 300cb5b3
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -19,7 +19,7 @@ use crate::compiler::stdlib::{
 };
 use crate::entities::args::Args;
 use crate::entities::content::Content;
-use crate::entities::source_result::{MessageArg, MessageKey, SourceResult};
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceResult};
 use crate::entities::span::Span;
 use crate::entities::value::Value;
 
@@ -170,6 +170,7 @@ pub fn native_table(
             }
             other => other.clone(),
         };
+        reject_foreign_item(args, index, v, true)?;
         match &classified {
             Value::Content(Content::TableHLine(e)) => {
                 let mut h = (**e).clone();
@@ -199,36 +200,6 @@ pub fn native_table(
                     vline.col = if col == 0 && row > 0 { num_cols } else { col };
                 }
                 vlines.push(vline);
-            }
-            // Grid lines package — grid lines are not table lines.
-            Value::Content(Content::GridHLine(_)) => {
-                return Err(vec![key_diag(
-                    v_span(v),
-                    MessageKey::GridHlineAsTableLine,
-                    vec![],
-                )]);
-            }
-            Value::Content(Content::GridVLine(_)) => {
-                return Err(vec![key_diag(
-                    v_span(v),
-                    MessageKey::GridVlineAsTableLine,
-                    vec![],
-                )]);
-            }
-            // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
-            Value::Content(Content::GridHeader(_)) => {
-                return Err(vec![key_diag(
-                    v_span(v),
-                    MessageKey::GridHeaderAsTableHeader,
-                    vec![],
-                )]);
-            }
-            Value::Content(Content::GridFooter(_)) => {
-                return Err(vec![key_diag(
-                    v_span(v),
-                    MessageKey::GridFooterAsTableFooter,
-                    vec![],
-                )]);
             }
             Value::Content(Content::TableHeader(_)) => continue,
             Value::Content(c @ Content::TableFooter(_)) => {
@@ -1079,8 +1050,9 @@ pub fn native_table_header(
     // (mesmo bug de `native_grid_header`, ver comentário lá).
     let level = header_level(args)?;
     let mut cell_values: Vec<Content> = Vec::with_capacity(args.items.len());
-    for v in args.items.iter() {
+    for (index, v) in args.items.iter().enumerate() {
         reject_nested_group(v)?;
+        reject_foreign_item(args, index, v, true)?;
         let content = match v {
             Value::Content(c) => c.clone(),
             Value::Str(s) => Content::text(s.as_str()),
@@ -1275,14 +1247,6 @@ pub fn native_table_header(
 }
 
 /// `level` of a grid or table header: a positive integer, default 1.
-fn v_span(value: &Value) -> Span {
-    if let Value::Content(content) = value {
-        content.source_span()
-    } else {
-        Span::detached()
-    }
-}
-
 fn header_level(args: &Args) -> SourceResult<u32> {
     Ok(match args.named.get("level") {
         None => 1,
@@ -1305,6 +1269,45 @@ fn header_level(args: &Args) -> SourceResult<u32> {
 
 /// ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:530-545
 /// A header or footer cannot hold another header or footer.
+fn positional_value_span(args: &Args, index: usize) -> Span {
+    args.occurrences
+        .as_ref()
+        .and_then(|items| items.iter().filter(|arg| arg.name.is_none()).nth(index))
+        .map_or(args.span, |arg| arg.value_span.or(arg.span).or(args.span))
+}
+
+fn reject_foreign_item(
+    args: &Args,
+    index: usize,
+    value: &Value,
+    in_table: bool,
+) -> SourceResult<()> {
+    let Value::Content(content) = value else { return Ok(()) };
+    let body = content.source_body();
+    let (key, item) = if in_table && matches!(body, Content::GridCell(_)) {
+        (MessageKey::GridCellAsTableCell, "table.cell")
+    } else if in_table && matches!(body, Content::GridHLine(_)) {
+        (MessageKey::GridHlineAsTableLine, "table.hline")
+    } else if in_table && matches!(body, Content::GridVLine(_)) {
+        (MessageKey::GridVlineAsTableLine, "table.vline")
+    } else if in_table && matches!(body, Content::GridHeader(_)) {
+        (MessageKey::GridHeaderAsTableHeader, "table.header")
+    } else if in_table && matches!(body, Content::GridFooter(_)) {
+        (MessageKey::GridFooterAsTableFooter, "table.footer")
+    } else if !in_table && matches!(body, Content::TableCell(_)) {
+        (MessageKey::TableCellAsGridCell, "grid.cell")
+    } else if !in_table && matches!(body, Content::TableHLine(_)) {
+        (MessageKey::TableHlineAsGridLine, "grid.hline")
+    } else if !in_table && matches!(body, Content::TableVLine(_)) {
+        (MessageKey::TableVlineAsGridLine, "grid.vline")
+    } else {
+        return Ok(());
+    };
+    let hint =
+        Message::new(MessageKey::UseCommandInstead, vec![MessageArg::Text(item.into())]);
+    Err(vec![key_diag(positional_value_span(args, index), key, vec![]).with_hint(hint)])
+}
+
 fn reject_nested_group(value: &Value) -> SourceResult<()> {
     let Value::Content(content) = value else { return Ok(()) };
     let key = if let Content::GridHeader(_) = content.source_body() {
@@ -1334,8 +1337,9 @@ pub fn native_table_footer(
     // P772i — colectar todos os argumentos posicionais, não só o primeiro
     // (mesmo bug de `native_grid_header`, ver comentário lá).
     let mut cell_values: Vec<Content> = Vec::with_capacity(args.items.len());
-    for v in args.items.iter() {
+    for (index, v) in args.items.iter().enumerate() {
         reject_nested_group(v)?;
+        reject_foreign_item(args, index, v, true)?;
         let content = match v {
             Value::Content(c) => c.clone(),
             Value::Str(s) => Content::text(s.as_str()),
@@ -1553,8 +1557,9 @@ pub fn native_grid_header(
     // (`grid.header[Nome][Idade]` só renderizava "Nome"). Ver
     // lab/results/construction/diagnostics/paridade-producao-p772i.md.
     let mut cell_values: Vec<Content> = Vec::with_capacity(args.items.len());
-    for v in args.items.iter() {
+    for (index, v) in args.items.iter().enumerate() {
         reject_nested_group(v)?;
+        reject_foreign_item(args, index, v, false)?;
         let classified = match v {
             Value::Content(c) => Value::Content(c.source_body().clone()),
             other => other.clone(),
@@ -1594,8 +1599,9 @@ pub fn native_grid_footer(
     // P772i — colectar todos os argumentos posicionais, não só o primeiro
     // (mesmo bug de `native_grid_header`, ver comentário lá).
     let mut cell_values: Vec<Content> = Vec::with_capacity(args.items.len());
-    for v in args.items.iter() {
+    for (index, v) in args.items.iter().enumerate() {
         reject_nested_group(v)?;
+        reject_foreign_item(args, index, v, false)?;
         let classified = match v {
             Value::Content(c) => Value::Content(c.source_body().clone()),
             other => other.clone(),

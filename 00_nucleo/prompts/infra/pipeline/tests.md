@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 6d40de58
+Hash do Código: 0f2ea408
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1374,3 +1374,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The package `page_rules_in_containers_package` compiles documents through the paged pipeline. It asserts the vanilla errors and hints for page set rules, page breaks and `page[...]` inside containers and for `set document(format: ..)` outside the bundle target, the spans of page set rules and of the format rule, and that page rules and breaks in content blocks, `align`, `hide`, text styles, `context` and `show:` are accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Grid and table items of the other kind (2026-12-14)
+
+**What must hold.** The module `foreign_table_items_package` compiles documents that put grid items into a table, its header or its footer, and table items into a grid header or footer. It asserts the vanilla error, hint and position of each, and that tables and grids with items of their own kind are still accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

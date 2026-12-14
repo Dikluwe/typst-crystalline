@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 8448ae37
+Hash do Código: 10fde220
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -267,3 +267,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The catalog gains `PagebreakInContainer` (`pagebreaks are not allowed inside of containers`), the hint `TryColbreak` (`try using a \`#colbreak()\` instead`) and `DocumentFormatOnlyInBundle` (`setting the document format is only supported in the bundle target`), with the English text of the pinned vanilla. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Grid and table items of the other kind (2026-12-14)
+
+**What must hold.** `MessageKey` has `GridCellAsTableCell` (“cannot use `grid.cell` as a table cell”) and `TableCellAsGridCell` (“cannot use `table.cell` as a grid cell”), both without arguments. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

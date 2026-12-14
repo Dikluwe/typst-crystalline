@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 37de4d38
+//! @prompt-hash d4b0abda
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7440,6 +7440,113 @@ mod page_rules_in_containers_package {
             "#show: body => { set page(width: 100pt); body }\nA",
             "#set document(title: [T])\n#block[#set text(red)]",
             "#set page(columns: 2)\nA\n#colbreak()\nB\n#pagebreak()\nC\n#page[D]",
+        ] {
+            check(source, &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod foreign_table_items_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    std::iter::once(format!("{} at {at}", error.described())).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn check(source: &str, expected: &[&str]) {
+        assert_eq!(errors(source), expected, "{source}");
+    }
+
+    #[test]
+    fn grid_items_are_refused_by_tables() {
+        for (item, key, hint) in [
+            ("grid.cell[a]", "GridCellAsTableCell", "table.cell"),
+            ("grid.hline()", "GridHlineAsTableLine", "table.hline"),
+            ("grid.vline()", "GridVlineAsTableLine", "table.vline"),
+            ("grid.header[a]", "GridHeaderAsTableHeader", "table.header"),
+            ("grid.footer[a]", "GridFooterAsTableFooter", "table.footer"),
+        ] {
+            check(
+                &format!("#table([x], {item})"),
+                &[
+                    &format!("{key} at {item}"),
+                    &format!("hint UseCommandInstead({hint})"),
+                ],
+            );
+        }
+        for group in ["table.header", "table.footer"] {
+            for (item, key, hint) in [
+                ("grid.cell[a]", "GridCellAsTableCell", "table.cell"),
+                ("grid.hline()", "GridHlineAsTableLine", "table.hline"),
+                ("grid.vline()", "GridVlineAsTableLine", "table.vline"),
+            ] {
+                check(
+                    &format!("#table({group}([x], {item}))"),
+                    &[
+                        &format!("{key} at {item}"),
+                        &format!("hint UseCommandInstead({hint})"),
+                    ],
+                );
+            }
+        }
+        check(
+            "#let c = grid.cell[x]\n#table(c)",
+            &["GridCellAsTableCell at c", "hint UseCommandInstead(table.cell)"],
+        );
+    }
+
+    #[test]
+    fn table_items_are_refused_by_grid_headers_and_footers() {
+        for group in ["grid.header", "grid.footer"] {
+            for (item, key, hint) in [
+                ("table.cell[a]", "TableCellAsGridCell", "grid.cell"),
+                ("table.hline()", "TableHlineAsGridLine", "grid.hline"),
+                ("table.vline()", "TableVlineAsGridLine", "grid.vline"),
+            ] {
+                check(
+                    &format!("#grid({group}([x], {item}))"),
+                    &[
+                        &format!("{key} at {item}"),
+                        &format!("hint UseCommandInstead({hint})"),
+                    ],
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn items_of_the_own_kind_are_accepted() {
+        for source in [
+            "#table(columns: 2, table.header(table.cell[a], [b]), table.hline(), table.cell[c], [d], table.vline(), table.footer([e], table.cell[f]))",
+            "#grid(columns: 2, grid.header(grid.cell[a], [b]), grid.hline(), grid.cell[c], [d], grid.vline(), grid.footer([e], grid.cell[f]))",
+            "#table(\"x\", [y])",
         ] {
             check(source, &[]);
         }

@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: 6786d015
+Hash do Código: 5b4656a1
 
 
 
@@ -246,3 +246,15 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Grid and table items of the other kind (2026-12-14)
+
+**Measurement.** Base `91bebc66b`; release product binary SHA-256 `69acb0a3835a6230822ba71e4412f7eae16df87e3e09a48d7543e7d3ceead769`, built from that tree; pinned vanilla `lab/typst-original/target/release/typst`. Of 26 probes mixing `grid.cell`, `grid.hline`, `grid.vline`, `grid.header` and `grid.footer` into a table, and `table.*` items into a grid, its header or its footer, 3 agreed with vanilla in message, hint, position and text. Crystalline accepted `grid.cell` in a table, in `table.header` and in `table.footer`, and `table.cell`, `table.hline` and `table.vline` in `grid.header` and `grid.footer`, laying them out as ordinary cells. For the item kinds it already refused in a table it gave no hint and no position. Vanilla casts each child of a table, and each child of a table header or footer, through `TableItem::try_from` (`lab/typst-original/crates/typst-library/src/model/table.rs:398-440`), and each child of a grid, header or footer through `GridItem::try_from` (`lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:529-570`). A cell, a line or a header/footer of the other kind fails at that argument, with the hint ``use `<kind>.<item>` instead``. This is language behaviour: which children a table or grid accepts, and the observable diagnostic.
+
+**What must hold.** `table(..)`, `table.header(..)` and `table.footer(..)` refuse a `grid.cell` with `GridCellAsTableCell`, a `grid.hline` with `GridHlineAsTableLine` and a `grid.vline` with `GridVlineAsTableLine`. `table(..)` also refuses `grid.header` with `GridHeaderAsTableHeader` and `grid.footer` with `GridFooterAsTableFooter`. `grid.header(..)` and `grid.footer(..)` refuse a `table.cell` with `TableCellAsGridCell`, a `table.hline` with `TableHlineAsGridLine` and a `table.vline` with `TableVlineAsGridLine`. Each error is at the value span of the offending positional argument and carries the hint `UseCommandInstead` naming the matching item of the right kind (`table.cell`, `table.hline`, `table.vline`, `table.header`, `table.footer`, `grid.cell`, `grid.hline`, `grid.vline`).
+
+**After.** Uncommitted working tree of this package on top of `91bebc66b`, release product binary SHA-256 `89cbe4069d6e5848c91d3e734b094b97c2c387989c7bf38b7d95f561ea716142`. The same 26 probes went from 3 to 21 agreeing with the pinned vanilla; the other 5 are the limits below. In the pinned upstream suite (3,829 sections) `grid-cell-in-table` left the class accepted only by crystalline, from 25 to 24; no other section changed class.
+
+**Limits.** The `grid(..)` constructor itself is owned by `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md`, which has uncommitted work by another author in the main tree; it is not changed here. A `table.cell` given directly to `grid(..)` is still accepted, and the errors that constructor already reports for table lines, headers and footers still have no hint.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
