@@ -1,5 +1,5 @@
 # L0 — shape block behaviour
-Hash do Código: 96103d40
+Hash do Código: 2493ad85
 
 
 **Layer:** L1
@@ -362,3 +362,15 @@ Provenance: base commit `f2e71ac7e` (clean tree; release product binary SHA-256 
 **What must hold.** When `ShapeExtra::vertices` is present, layout resolves each vertex as relative lines are resolved: x against the region width, y against the relative height, `em` against the effective font size, and a non-finite ratio product counts as zero. The resolved path is a closed polygon and its size is the largest resolved vertex measured from the origin, never negative. Test: `r13_tests::relative_polygon_resolves_each_vertex_against_the_region`.
 
 Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices resolve at layout as in vanilla; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**Measurement.** Base `911b4e42d`; release product binary SHA-256 `89cbe4069d6e5848c91d3e734b094b97c2c387989c7bf38b7d95f561ea716142`, built from the tree committed as `911b4e42d`; pinned vanilla `lab/typst-original/target/release/typst`. Of 22 probes with `float.inf * 1pt` in a line, polygon, regular polygon, curve, rectangle, stack and spacing, 8 agreed with vanilla in message, position and text. Crystalline accepted a line of infinite length (`length`, `end`, `start` or a relative length with an infinite part) and a regular polygon of infinite size, laying out nothing. It refused a polygon or curve with an infinite point while evaluating the call, at the parentheses, even when the shape was only stored in a variable and never shown. Vanilla checks the size while laying out the element (`lab/typst-original/crates/typst-layout/src/shapes.rs:42-47` for lines, `:119-121` for curves, `:321-324` for polygons): the size is the largest point, never negative, so only a positive infinity fails; a shape that is not laid out, or that a show rule replaces, raises nothing. This is language behaviour: which documents compile, and the observable diagnostic.
+
+**What must hold.** Before laying out a shape, layout measures its points: the path of the shape, the dx/dy of a line, the endpoints of a relative line and the vertices of a relative polygon (absolute part, with `em` resolved). If the largest coordinate on either axis is positive infinity, a line reports `LineInfiniteLength`, a polygon `PolygonInfiniteSize` and a curve `CurveInfiniteSize`, once, at the current source span, and the shape is not laid out. Other shapes and negative or NaN coordinates are not checked, as in vanilla. Shape content keeps its call origin through evaluation (`00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md` and `00_nucleo/prompts/core/compiler/eval/markup_stream.md`), so the error is at the shape's call.
+
+**After.** Uncommitted working tree of this package on top of `911b4e42d`, release product binary SHA-256 `207fa989dcb8d93f51c117477ddd627c86bf06854ecb93ff1a42f67a3269df29`. The same 22 probes went from 8 to 19 agreeing with the pinned vanilla in message, position and text; the other 3 are `polygon.regular` (below) and infinite `v` and horizontal stack spacing, outside this package. In the pinned upstream suite (3,829 sections), measured with a binary built from the same source before the last L0-only edits, `line-infinite-length` left the class accepted only by crystalline, from 24 to 23; no other section changed class or pixel difference.
+
+**Limits.** `polygon.regular` builds a shape of generic geometry origin, not a polygon, and an infinite size gives it undefined vertices; it is still accepted. Making it a polygon also changes which show rules match it, so it is left to its own package. Sizes from `layout()` on pages of automatic size are still finite: crystalline evaluates `layout()` from the page settings, not from the region it is laid out in, so the upstream sections that reach infinity through `layout()` keep failing.
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

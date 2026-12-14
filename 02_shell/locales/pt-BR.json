@@ -314,6 +314,7 @@
     "CurveSegmentPoints": "o segmento {0} da curva (`{1}`) precisa de {2} pontos",
     "CurveSegmentPoint": "o segmento {0} da curva (`{1}`) tem um ponto `{2}` inválido",
     "PolygonInfiniteSize": "não é possível criar um polígono com tamanho infinito",
+    "LineInfiniteLength": "não é possível criar uma linha de comprimento infinito",
     "LineDxDyConflict": "`dx` e `dy` não podem ser combinados com `end`, `length` ou `angle`",
     "UseInsertToAddValues": "use `insert` para adicionar ou atualizar valores",
     "UnknownVariable": "variável desconhecida `{0}`",

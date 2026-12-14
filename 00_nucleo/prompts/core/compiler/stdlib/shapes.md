@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes — geometric primitive façade
-Hash do Código: d6b252b6
+Hash do Código: 54a6680c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/shapes.rs`
@@ -94,3 +94,9 @@ Provenance: base commit `f2e71ac7e` (clean tree; release product binary SHA-256 
 **What must hold.** For polygons this replaces “Ratio/em/Relative without a dimension retain explicit graded scope-out, not a false relative-type error or silent zero.” and the polygon part of “relative Polygon-curve coordinates” among the scoped gaps: polygon vertices accept `Rel<Length>` and resolve at layout against the region and the effective font size. Curve coordinates keep their current treatment. This owner's code is unchanged.
 
 Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices resolve at layout as in vanilla; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** A shape returned by a call now keeps its call origin; the `polygon.regular` tests read the path through `Content::source_body`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

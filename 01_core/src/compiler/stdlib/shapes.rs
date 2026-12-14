@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes.md
-//! @prompt-hash 9e9b45d9
+//! @prompt-hash 80ed202e
 //! @layer L1
 //! @updated 2026-06-24
 //!
@@ -333,7 +333,10 @@ mod p1473_tests {
     /// com `ShapeKind::Path` — ignora `ClosePath`/`CubicTo` (não usados por
     /// `polygon.regular`). Devolve `None` se o valor não é a forma esperada.
     fn extract_path_points(value: &Value) -> Option<Vec<(f64, f64)>> {
-        let Value::Content(Content::Shape(elem)) = value else {
+        let Value::Content(content) = value else {
+            return None;
+        };
+        let Content::Shape(elem) = content.source_body() else {
             return None;
         };
         let ShapeKind::Path(items) = &elem.kind else {

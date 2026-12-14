@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 10fde220
+Hash do Código: 40f69078
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -273,3 +273,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `MessageKey` has `GridCellAsTableCell` (“cannot use `grid.cell` as a table cell”) and `TableCellAsGridCell` (“cannot use `table.cell` as a grid cell”), both without arguments. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** `MessageKey` has `LineInfiniteLength` (“cannot create line with infinite length”), without arguments. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

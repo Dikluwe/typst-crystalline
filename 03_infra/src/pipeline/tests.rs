@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash d4b0abda
+//! @prompt-hash a5b0e8f0
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7547,6 +7547,91 @@ mod foreign_table_items_package {
             "#table(columns: 2, table.header(table.cell[a], [b]), table.hline(), table.cell[c], [d], table.vline(), table.footer([e], table.cell[f]))",
             "#grid(columns: 2, grid.header(grid.cell[a], [b]), grid.hline(), grid.cell[c], [d], grid.vline(), grid.footer([e], grid.cell[f]))",
             "#table(\"x\", [y])",
+        ] {
+            check(source, &[]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod infinite_shapes_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .flat_map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    std::iter::once(format!("{} at {at}", error.described())).chain(
+                        error
+                            .described_hints()
+                            .into_iter()
+                            .map(|hint| format!("hint {hint}")),
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn check(source: &str, expected: &[&str]) {
+        assert_eq!(errors(source), expected, "{source}");
+    }
+
+    fn keys(source: &str) -> Vec<String> {
+        errors(source)
+            .into_iter()
+            .map(|error| error.split(" at ").next().unwrap_or_default().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn shown_shapes_of_infinite_size_are_refused() {
+        for (source, key) in [
+            ("#line(length: float.inf * 1pt)", "LineInfiniteLength"),
+            (
+                "#line(start: (0pt, 0pt), end: (float.inf * 1pt, 0pt))",
+                "LineInfiniteLength",
+            ),
+            ("#line(end: (10pt, float.inf * 1pt))", "LineInfiniteLength"),
+            ("#line(angle: 90deg, length: float.inf * 1pt)", "LineInfiniteLength"),
+            ("#line(length: 100% + float.inf * 1pt)", "LineInfiniteLength"),
+            ("#box(line(length: float.inf * 1pt))", "LineInfiniteLength"),
+            ("#polygon((0pt, 0pt), (0pt, float.inf * 1pt))", "PolygonInfiniteSize"),
+            ("#polygon((0pt, 0pt), (50%, float.inf * 1pt))", "PolygonInfiniteSize"),
+            (
+                "#curve(curve.move((0pt, 0pt)), curve.line((float.inf * 1pt, 0pt)))",
+                "CurveInfiniteSize",
+            ),
+        ] {
+            assert_eq!(keys(source), [key], "{source}");
+        }
+    }
+
+    #[test]
+    fn unshown_or_finite_shapes_are_accepted() {
+        for source in [
+            "#let p = polygon((0pt, 0pt), (0pt, float.inf * 1pt))\nok",
+            "#let c = curve(curve.move((0pt, 0pt)), curve.line((float.inf * 1pt, 0pt)))\nok",
+            "#let l = line(length: float.inf * 1pt)\nok",
+            "#show line: [L]\n#line(length: float.inf * 1pt)",
+            "#line(length: -float.inf * 1pt)",
+            "#line(start: (float.nan * 1pt, 0pt))",
+            "#rect(width: float.inf * 1pt)",
+            "#line(length: 2cm)\n#polygon((0pt, 0pt), (1cm, 1cm), (0pt, 1cm))",
         ] {
             check(source, &[]);
         }

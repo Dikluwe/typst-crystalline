@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: dfa3e4c7
+Hash do Código: a291bdce
 
 
 
@@ -921,3 +921,9 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 The two P420 tests that read the list of a bibliography without citations pass `full: true` (`00_nucleo/prompts/core/compiler/layout/bibliography.md`, same section, with the measurement).
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** A shape bound by `let` now keeps its call origin; the `line(start:, end:)` regression helpers read the shape through `Content::source_body`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

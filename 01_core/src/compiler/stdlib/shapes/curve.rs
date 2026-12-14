@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/curve.md
-//! @prompt-hash 584b91e9
+//! @prompt-hash c5941b93
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -288,9 +288,6 @@ pub fn native_curve(
 
     // P277 — `path_bbox` analítica reusada sem alteração.
     let (_, _, max_x, max_y) = crate::entities::geometry::path_bbox(&path_items);
-    if !max_x.is_finite() || !max_y.is_finite() {
-        return Err(key_diags(args.span, MessageKey::CurveInfiniteSize, vec![]));
-    }
     // ref: lab/typst-original/crates/typst-layout/src/shapes.rs:186-271
     // The language measures a curve from the origin: its size is the largest
     // point, never negative, even when the curve has a single point.
@@ -490,17 +487,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn curve_rejects_an_infinite_size() {
+    fn curve_of_infinite_size_is_left_to_layout() {
         let point = Value::Array(vec![
             Value::Length(crate::entities::layout_types::Length::pt(0.0)),
             Value::Length(crate::entities::layout_types::Length::pt(f64::INFINITY)),
         ]);
         let segment = call(native_curve_line, Args::positional(vec![point])).unwrap();
-        let error = call(native_curve, Args::positional(vec![segment])).unwrap_err();
-        assert_eq!(
-            crate::entities::source_result::described(&error[0]),
-            "CurveInfiniteSize"
-        );
+        assert!(call(native_curve, Args::positional(vec![segment])).is_ok());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/shape.md
-//! @prompt-hash 83ffe7f7
+//! @prompt-hash b4a109d6
 //! @layer L1
 //! @updated 2026-09-27
 //!
@@ -401,6 +401,54 @@ pub(super) fn relative_height<M: FontMetrics, S: ImageSizer>(
 }
 
 /// Layout de uma forma, com ou sem corpo.
+fn infinite_size_key(
+    e: &ShapeElem,
+    font: f64,
+) -> Option<crate::entities::source_result::MessageKey> {
+    use crate::entities::geometry::PathItem;
+    use crate::entities::source_result::MessageKey;
+    let key = match e.origin {
+        ShapeOrigin::Line => MessageKey::LineInfiniteLength,
+        ShapeOrigin::Polygon => MessageKey::PolygonInfiniteSize,
+        ShapeOrigin::Curve => MessageKey::CurveInfiniteSize,
+        ShapeOrigin::Geometry
+        | ShapeOrigin::Circle
+        | ShapeOrigin::Rect
+        | ShapeOrigin::Square
+        | ShapeOrigin::Ellipse => return None,
+    };
+    let mut coordinates: Vec<f64> = Vec::new();
+    match &e.kind {
+        ShapeKind::Line { dx, dy } => coordinates.extend([*dx, *dy]),
+        ShapeKind::Path(items) => {
+            for item in items {
+                match item {
+                    PathItem::MoveTo(p) | PathItem::LineTo(p) => {
+                        coordinates.extend([p.x.0, p.y.0])
+                    }
+                    PathItem::CubicTo(a, b, c) => {
+                        coordinates.extend([a.x.0, a.y.0, b.x.0, b.y.0, c.x.0, c.y.0])
+                    }
+                    PathItem::ClosePath => {}
+                }
+            }
+        }
+        ShapeKind::Rect | ShapeKind::RoundedRect { .. } | ShapeKind::Ellipse => {}
+    }
+    let relative = e
+        .relative_line
+        .iter()
+        .flat_map(|line| line.start.into_iter().chain(line.end))
+        .chain(
+            e.extra
+                .vertices
+                .iter()
+                .flat_map(|vertices| vertices.iter().flatten().copied()),
+        );
+    coordinates.extend(relative.map(|axis| axis.abs.resolve_pt(font)));
+    coordinates.contains(&f64::INFINITY).then_some(key)
+}
+
 pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &ShapeElem,
@@ -409,6 +457,14 @@ pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
     let declared =
         crate::compiler::stdlib::shape_frame::declared_shape(e, &layouter.chain);
     let e = declared.as_ref().unwrap_or(e);
+    if let Some(key) = infinite_size_key(e, layouter.style.size.val()) {
+        let message = crate::entities::source_result::Message::new(key, vec![]);
+        layouter.report_once(crate::entities::source_result::SourceDiagnostic::error(
+            layouter.current_source_span,
+            message,
+        ));
+        return;
+    }
     // A fresh block starts at a geometric top, including root Place.
     // Legacy baseline-origin subframes arrive with the pending flag cleared.
     let fresh_block = layouter.initial_baseline_pending

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash 30f1a780
+//! @prompt-hash 3960bfa3
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -575,6 +575,7 @@ fn append_markup_sequence(
                     | Content::Heading(_)
                     | Content::OutlineEntry(_)
                     | Content::FootnoteEntry(_)
+                    | Content::Shape(_)
             ) =>
         {
             parts.push(Content::Source(e));

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 07c9bef5
+Hash do Código: d3e39a63
 
 
 Núcleos Tekt:
@@ -420,3 +420,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floa
 **What must hold.** `reference_call_origin` also retains the call span of `outline.entry` and `footnote.entry` content, so that layout can report a shown entry without a location at the entry's call, as vanilla does (`typst-library/src/model/outline.rs:743-753`, `footnote.rs:316-320`). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/outline_entry.md` and `00_nucleo/prompts/core/compiler/layout/footnote.md` (sections of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** `reference_call_origin` wraps shape content in its call origin, like a reference or heading, so that layout can report a shape of infinite size at its call. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

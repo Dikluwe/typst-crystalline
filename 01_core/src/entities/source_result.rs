@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash f3ba833f
+//! @prompt-hash 9fbdb422
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -369,6 +369,7 @@ message_keys! {
     CurveSegmentPoints,
     CurveSegmentPoint,
     PolygonInfiniteSize,
+    LineInfiniteLength,
     LineDxDyConflict,
     UseInsertToAddValues,
     UnknownVariable,

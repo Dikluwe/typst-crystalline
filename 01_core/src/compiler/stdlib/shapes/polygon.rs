@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/shapes/polygon.md
-//! @prompt-hash 102ddeda
+//! @prompt-hash 2d15e986
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -33,14 +33,6 @@ pub fn native_polygon(
         super::paint::path_paint(&args.named, "polygon", &|_| args.span)?;
 
     if relative {
-        let unbounded = |value: f64| value.is_nan() || value == f64::INFINITY;
-        if vertices
-            .iter()
-            .flatten()
-            .any(|axis| unbounded(axis.abs.abs.to_pt()) || unbounded(axis.abs.em))
-        {
-            return Err(key_diags(args.span, MessageKey::PolygonInfiniteSize, vec![]));
-        }
         return Ok(Value::Content(Content::Shape(Arc::new(ShapeElem {
             origin: crate::entities::elements::shape::ShapeOrigin::Polygon,
             rect_radius: None,
@@ -83,9 +75,6 @@ pub fn native_polygon(
     } else {
         crate::entities::geometry::path_bbox(&path_items)
     };
-    if !max_x.is_finite() || !max_y.is_finite() {
-        return Err(key_diags(args.span, MessageKey::PolygonInfiniteSize, vec![]));
-    }
     let width = Some(Box::new(Value::Float(max_x.max(0.0))));
     let height = Some(Box::new(Value::Float(max_y.max(0.0))));
 
@@ -347,7 +336,7 @@ mod tests {
     }
 
     #[test]
-    fn relative_vertices_still_reject_an_infinite_size() {
+    fn relative_vertices_of_infinite_size_are_left_to_layout() {
         let args = Args::positional(vec![Value::Array(vec![
             Value::Relative(crate::entities::rel::Rel {
                 rel: 0.5,
@@ -355,20 +344,12 @@ mod tests {
             }),
             Value::Length(Length::pt(0.0)),
         ])]);
-        let error = call(native_polygon, args).unwrap_err();
-        assert_eq!(
-            crate::entities::source_result::described(&error[0]),
-            "PolygonInfiniteSize"
-        );
+        assert!(call(native_polygon, args).is_ok());
     }
 
     #[test]
-    fn polygon_rejects_an_infinite_size() {
+    fn polygon_of_infinite_size_is_left_to_layout() {
         let args = Args::positional(vec![vertex(0.0, 0.0), vertex(0.0, f64::INFINITY)]);
-        let error = call(native_polygon, args).unwrap_err();
-        assert_eq!(
-            crate::entities::source_result::described(&error[0]),
-            "PolygonInfiniteSize"
-        );
+        assert!(call(native_polygon, args).is_ok());
     }
 }

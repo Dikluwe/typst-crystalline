@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/curve
-Hash do Código: 74c24678
+Hash do Código: 5cecc3ed
 
 ## Ownership and evidence
 
@@ -117,3 +117,9 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: the curve keeps its positional components in `ShapeExtra::items` for field access. Rendering is unchanged.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** `curve` no longer refuses an infinite size while evaluating the call: it builds the shape, and layout reports `CurveInfiniteSize` when the shape is laid out. The unit test asserts that the call succeeds. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

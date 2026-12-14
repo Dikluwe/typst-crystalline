@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 213f2fc6
+//! @prompt-hash 584ba1a0
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -23633,7 +23633,10 @@ mod regressions {
         binding: &str,
     ) -> ((f64, f64), (f64, f64)) {
         use crate::entities::geometry::{PathItem, ShapeKind};
-        match m.scope().get(binding) {
+        match m.scope().get(binding).map(|value| match value {
+            Value::Content(content) => Value::Content(content.source_body().clone()),
+            other => other.clone(),
+        }) {
             Some(Value::Content(Content::Shape(e))) => match &e.kind {
                 ShapeKind::Path(items) => match items.as_slice() {
                     [PathItem::MoveTo(start), PathItem::LineTo(end)] => {
@@ -23652,7 +23655,10 @@ mod regressions {
         binding: &str,
     ) -> (f64, f64) {
         use crate::entities::geometry::ShapeKind;
-        match m.scope().get(binding) {
+        match m.scope().get(binding).map(|value| match value {
+            Value::Content(content) => Value::Content(content.source_body().clone()),
+            other => other.clone(),
+        }) {
             Some(Value::Content(Content::Shape(e))) => match &e.kind {
                 ShapeKind::Line { dx, dy } => (*dx, *dy),
                 other => panic!("esperado Line legado, encontrado {other:?}"),

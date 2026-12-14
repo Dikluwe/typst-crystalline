@@ -1,5 +1,5 @@
 # L0 — stdlib/shapes/polygon
-Hash do Código: b53c6333
+Hash do Código: d2e633d0
 
 ## Ownership and evidence
 
@@ -124,3 +124,9 @@ Provenance: base commit `f2e71ac7e` (clean tree; release product binary SHA-256 
 **What must hold.** A polygon whose vertices are all absolute keeps its evaluation-time path and size. When any vertex has a ratio or `em` part, the constructor keeps the vertices unresolved in `ShapeExtra::vertices`, with an empty path and absent width and height, and layout resolves them. Evaluation still reports `cannot create polygon with infinite size` for an absolute or `em` part that is positive infinity or NaN. The positional arguments stay in `ShapeExtra::items`, so field access, repr and equality keep the relative values. This replaces “The section still fails afterwards on relative vertices, which need layout-time resolution (an eval↔layout phase change outside this package).” Tests: `polygon::tests::relative_vertices_wait_for_the_region`, `absolute_vertices_keep_their_eval_geometry`, `relative_vertices_still_reject_an_infinite_size`.
 
 Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices resolve at layout as in vanilla; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** `polygon` no longer refuses an infinite size while evaluating the call: they build the shape, whose size is then infinite, and layout reports `PolygonInfiniteSize` when the shape is laid out. The unit tests assert that the call succeeds. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: f67cca68
+Hash do Código: 7dda9dba
 
 
 
@@ -842,3 +842,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of floa
 **What must hold.** `append_markup_sequence` keeps the source wrapper of `outline.entry` and `footnote.entry` content, like the wrapper of a reference or heading, so that layout can report a shown entry without a location at the entry's call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/outline_entry.md` and `00_nucleo/prompts/core/compiler/layout/footnote.md` (sections of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** `append_markup_sequence` keeps the source wrapper of shape content (`line`, `polygon`, `curve`, `rect` and the other shapes), so that layout can report a shape of infinite size at its call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).

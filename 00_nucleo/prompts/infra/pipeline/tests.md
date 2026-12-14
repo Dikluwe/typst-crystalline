@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 0f2ea408
+Hash do Código: a59dbddc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1380,3 +1380,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module `foreign_table_items_package` compiles documents that put grid items into a table, its header or its footer, and table items into a grid header or footer. It asserts the vanilla error, hint and position of each, and that tables and grids with items of their own kind are still accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Shapes with an infinite size (2026-12-14)
+
+**What must hold.** The module `infinite_shapes_package` compiles documents with lines, polygons and curves of infinite size and asserts the vanilla error of each; it asserts that such shapes stored but not shown, replaced by a show rule, or with only negative or NaN coordinates, and rectangles of infinite width, are accepted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
