@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 1efdddd4
+//! @prompt-hash da256ce9
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7851,5 +7851,62 @@ mod context_in_math_package {
         )
         .unwrap();
         assert!(text.ends_with('1'), "{text}");
+    }
+}
+
+#[cfg(test)]
+mod located_show_recipe_package {
+    use super::*;
+
+    fn compile(source: &str) -> Result<String, Vec<String>> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .map(|doc| doc.plain_text().split_whitespace().collect())
+            .map_err(|errors| errors.iter().map(|error| error.described()).collect())
+    }
+
+    #[test]
+    fn show_rules_of_the_recipe_reach_the_located_element() {
+        for (source, expected) in [
+            ("#show heading: it => { show \"a\": \"b\"; it }\n= a1", "b1"),
+            ("#show figure: it => { show \"a\": \"b\"; it }\n#figure([a2])", "b2"),
+            (
+                "#show heading: it => { show \"a\": \"b\"; set text(blue); it }\n= a3",
+                "b3",
+            ),
+            ("#show heading: it => { [p]; show \"a\": \"b\"; it }\n= a4", "pb4"),
+        ] {
+            assert_eq!(compile(source).unwrap(), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn located_elements_keep_their_identity() {
+        let text = compile(
+            "#set heading(numbering: \"1.\")\n\
+             #show heading: it => { show \"a\": \"b\"; it }\n\
+             = a1 <h1>\n= a2\n\
+             #show figure: it => { show \"c\": \"d\"; it }\n\
+             #figure([c3], caption: [k]) <f1>\n\
+             #context query(heading).len() #context query(figure).len()\n\
+             @h1 @f1",
+        )
+        .unwrap();
+        assert_eq!(text, "1.b12.b2d3Figure1:k21Section1Figure1");
+    }
+
+    #[test]
+    fn a_located_element_is_a_show_transformation() {
+        assert_eq!(
+            compile("#show heading: it => { show \"Q\": it; [xQy] }\n= a").unwrap(),
+            "xay"
+        );
     }
 }

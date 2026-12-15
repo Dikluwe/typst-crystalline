@@ -1,5 +1,5 @@
 # L0 — compiler/eval/expression_dispatch
-Hash do Código: 45ba2ce3
+Hash do Código: aad4ac2b
 
 
 
@@ -734,3 +734,15 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of show
 **Decided behavior.** A key is a string or a symbol. Any other value adds `ExpectedFound(string, type)` at the key; the remaining entries are still evaluated, their errors come first, and the collected errors are returned at the end. One exception remains: a key that evaluates to a regex still gives `none` for the whole dictionary, because `#set text(font: (regex(..): ..))`, which only crystalline has, reads those keys from the syntax.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Show rules inside the recipe of a located element (2026-12-15)
+
+**Measurement.** Base `9b864c8c81` (clean tree; release binary SHA-256 `fde54f73bf156f60aaee3a796076e4891679af864ec3b7c5563fba6481125014`) against the pinned vanilla (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-15. With `#show heading: it => { show "a": "b"; it }` and `= a1`, vanilla shows `b1` and crystalline showed `a1`; the same held for `figure`. With `[#it]`, `block(it)`, `it.body` or `strong` (whose `it` is plain content) both showed `b`. The argument `it` of a located element (heading, figure) is `Value::LocatedContent`. The code block applied its local rules only to `Value::Content` (`01_core/src/compiler/eval/expression_dispatch.rs:311` at base), so a located value left the block without them. In vanilla a code block joins plain content and its show rules style the rest of the block (`crates/typst-eval/src/code.rs:36-57`). This is language behavior.
+
+**What must hold.** In a code block whose show rules differ from those at its entry, a `Value::LocatedContent` result becomes the content it carries before the local capture, exactly as a markup insertion displays it (`value_to_display_content`). Its location is kept by the content itself, so numbering, outline, `query` and references are unchanged. A block without local show rules keeps the located value.
+
+**Limits.** Text show rules do not reach `raw` text in crystalline in any context, so `{ show "a": "b"; it }` under `show raw` still differs; this is a separate gap. A show rule that matches inside its own product (`show rect: it` with a rectangle inside `it`) is accepted instead of failing with the vanilla depth error, because crystalline guards the whole product against the applied rule while vanilla guards only the element passed to the recipe (`crates/typst-realize/src/lib.rs:384`); this is also separate.
+
+**After.** Uncommitted working tree on base `9b864c8c81` (2026-12-15; files: `01_core/src/compiler/eval/expression_dispatch.rs`, `01_core/src/compiler/eval/rules/show.rs`, `03_infra/src/pipeline/tests.rs` and the three owning prompts), release binary SHA-256 `03615876721a69aaadc1a7aa77f3e5509b812013bf40e5ac851fb7ca2d79d469`. Probes of headings and figures with inner text and element show rules, numbering, outline, `query`, references, a figure shown twice and a located `it` as transformation give the same text as vanilla; the only difference left is the `raw` limit above. Upstream suite: no section changed class or image diff (`tekt-accepts` stays 20).
+
+Approved on 2026-12-15 (“Bugs de heading/figure”): vanilla-parity correction of show rules inside the show recipe of a located element; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

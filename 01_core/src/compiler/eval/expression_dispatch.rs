@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/expression_dispatch.md
-//! @prompt-hash 66447751
+//! @prompt-hash c8389cc3
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -308,6 +308,11 @@ fn eval_expr_inner(
                     }
                     ctx.rule_statement = true;
                     let mut value = eval_expr(expr, scopes, ctx, &mut local_engine)?;
+                    if let Value::LocatedContent(located, _) = &value {
+                        if !Arc::ptr_eq(local_engine.show_rules, &insertion_rules) {
+                            value = Value::Content(located.clone().into_content());
+                        }
+                    }
                     if let Value::Content(content) = &mut value {
                         *content = rules::textual::capture_local_output(
                             content.clone(),

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/show.md
-//! @prompt-hash 1c287e77
+//! @prompt-hash 071466ff
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -452,6 +452,7 @@ pub(in crate::compiler::eval) fn capture_show_transformation(
                 Value::None => Transformation::Content(Content::Empty),
                 Value::Func(f) => Transformation::Func(f),
                 Value::Content(c) => Transformation::Content(c),
+                Value::LocatedContent(c, _) => Transformation::Content(c.into_content()),
                 Value::Str(s) => Transformation::Str(s),
                 Value::Symbol(symbol) => {
                     Transformation::Content(Content::Symbol(symbol.value))

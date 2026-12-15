@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/show — Show rule evaluation
-Hash do Código: be502ccc
+Hash do Código: 6cb64c45
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -431,3 +431,11 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 **What must hold.** A regex as the selector of a show rule goes through `check_regex_selector` (`compiler/stdlib/foundations/selector.md`, same date, with the measurement) at the span of the selector. The base accepted `regex("")` and `regex("a*")`.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Show rules inside the recipe of a located element (2026-12-15)
+
+**Measurement.** At base `9b864c8c81` (release binary SHA-256 `fde54f73bf156f60aaee3a796076e4891679af864ec3b7c5563fba6481125014`), `#show heading: it => { show rect: it; it }` failed with `expected content or function, found content` at `it`: `capture_show_transformation` (`01_core/src/compiler/eval/rules/show.rs:454` at base) accepted `Value::Content` but not `Value::LocatedContent`, the `it` of a located element. The pinned vanilla casts any content to a transformation.
+
+**What must hold.** A `Value::LocatedContent` transformation is the content it carries. The behaviour of the surrounding code block is in `00_nucleo/prompts/core/compiler/eval/expression_dispatch.md` (section of the same date), with the limits.
+
+Approved on 2026-12-15 (“Bugs de heading/figure”): vanilla-parity correction of show rules inside the show recipe of a located element; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

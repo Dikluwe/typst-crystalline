@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 88b32db0
+Hash do Código: 17aea062
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1404,3 +1404,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module `context_in_math_package` compiles equations with a `context` block inside math structures and asserts that its content is shown, that an error inside it is reported at its position, and that a counter step inside a fraction is counted. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/introspect/walk.md` (section of the same date).
 
 Approved on 2026-12-15 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of contextual content inside math structures; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Show rules inside the recipe of a located element (2026-12-15)
+
+**What must hold.** The module `located_show_recipe_package` compiles headings and figures whose show recipe declares a show rule before returning `it`, and asserts that the rule reaches the body, that numbering, `query` and references are kept, and that the located `it` is accepted as a show transformation. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/eval/expression_dispatch.md` (section of the same date).
+
+Approved on 2026-12-15 (“Bugs de heading/figure”): vanilla-parity correction of show rules inside the show recipe of a located element; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
