@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash e9444bc0
+//! @prompt-hash 1efdddd4
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7774,5 +7774,82 @@ mod cite_without_bibliography_package {
         ] {
             assert_eq!(errors(&source), Vec::<String>::new(), "{source}");
         }
+    }
+}
+
+#[cfg(test)]
+mod context_in_math_package {
+    use super::*;
+
+    fn compile(source: &str) -> Result<String, Vec<String>> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .map(|doc| doc.plain_text().split_whitespace().collect())
+            .map_err(|errors| {
+                errors
+                    .iter()
+                    .map(|error| {
+                        let at = world
+                            .source
+                            .span_byte_range(error.span)
+                            .and_then(|range| source.get(range))
+                            .unwrap_or("detached");
+                        format!("{} at {at}", error.described())
+                    })
+                    .collect()
+            })
+    }
+
+    #[test]
+    fn context_inside_math_structures_is_shown() {
+        for source in [
+            "$ frac(#context [Q], 2) $",
+            "$ sqrt(#context [Q]) $",
+            "$ A_#context [Q] $",
+            "$ attach(A, t: #context [Q]) $",
+            "$ vec(#context [Q], 1) $",
+            "$ lr(( #context [Q] )) $",
+            "$ abs(#context [Q]) $",
+            "$ cancel(#context [Q]) $",
+            "$ op(#context [Q]) $",
+            "$ underbrace(#context [Q], 1) $",
+            "$ mat(#context [Q]) $",
+            "$ x #context [Q] $",
+        ] {
+            let text =
+                compile(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+            assert!(text.contains('Q'), "{source}: {text}");
+        }
+    }
+
+    #[test]
+    fn errors_of_context_inside_math_structures_are_reported() {
+        for source in [
+            "$ attach(A, t: #context oops) $",
+            "$ frac(#context oops, 2) $",
+            "$ sqrt(#context oops) $",
+        ] {
+            assert_eq!(
+                compile(source).unwrap_err(),
+                ["UnknownVariable(oops) at oops"],
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn counters_inside_math_structures_are_counted() {
+        let text = compile(
+            "#let c = counter(\"c\")\n$ frac(#c.step(), 2) $\n#context c.get().first()",
+        )
+        .unwrap();
+        assert!(text.ends_with('1'), "{text}");
     }
 }

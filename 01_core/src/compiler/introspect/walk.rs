@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/walk.md
-//! @prompt-hash 4d0c9f1c
+//! @prompt-hash 01aa0d92
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -572,6 +572,18 @@ pub(crate) fn walk(
         RootVisit::Full,
         false,
     );
+}
+
+fn present_attachments(
+    e: &crate::entities::elements::math_attach::MathAttachElem,
+) -> impl Iterator<Item = &Content> {
+    use crate::entities::elements::math_attach::MathAttachSlot;
+    [&e.t, &e.b, &e.tl, &e.bl, &e.tr, &e.br]
+        .into_iter()
+        .filter_map(|slot| match slot {
+            MathAttachSlot::Present(child) => Some(child),
+            MathAttachSlot::Omitted | MathAttachSlot::ExplicitNone => None,
+        })
 }
 
 /// Borrowed operational scope; never stored in the semantic introspector.
@@ -2172,6 +2184,25 @@ fn walk_node(
         return;
     }
     let child_math = child_math_scope(content, math);
+    macro_rules! walk_math_children {
+        ($children:expr) => {
+            for item in $children {
+                walk_at(
+                    item,
+                    locator,
+                    tags,
+                    intr,
+                    auto_label_counter,
+                    lang,
+                    chain,
+                    None,
+                    None,
+                    RootVisit::Full,
+                    child_math,
+                );
+            }
+        };
+    }
     match content {
         Content::Source(_) | Content::Located(_) | Content::Realized(_) | Content::ShowRecipe(_) => unreachable!("carriers dispatched above"),
         Content::Sequence(seq) => {
@@ -2191,6 +2222,39 @@ fn walk_node(
                 walk_at(item, locator, tags, intr, auto_label_counter, lang, chain, None, None, RootVisit::Full, child_math);
             }
         }
+        Content::MathFrac(e) => walk_math_children!([&e.num, &e.den]),
+        Content::MathAttach(e) => {
+            walk_math_children!(std::iter::once(&e.base).chain(present_attachments(e)))
+        }
+        Content::MathRoot(e) => {
+            walk_math_children!(e.index.iter().chain(std::iter::once(&e.radicand)))
+        }
+        Content::MathStretch(e) => walk_math_children!([&e.body]),
+        Content::MathDelimited(e) => walk_math_children!([&e.body]),
+        Content::MathLr(e) => walk_math_children!([&e.body]),
+        Content::MathMid(e) => walk_math_children!([&e.body]),
+        Content::MathCancel(e) => walk_math_children!([&e.body]),
+        Content::MathUnderline(e) => walk_math_children!([&e.body]),
+        Content::MathOverline(e) => walk_math_children!([&e.body]),
+        Content::MathClassOverride(e) => walk_math_children!([&e.body]),
+        Content::MathLimitsOverride(e) => walk_math_children!([&e.body]),
+        Content::MathStyled(e) => walk_math_children!([&e.body]),
+        Content::MathOverbrace(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathUnderbrace(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathUnderbracket(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathUnderparen(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathUndershell(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathOverbracket(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathOverparen(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathOvershell(e) => walk_math_children!(std::iter::once(&e.body).chain(&e.annotation)),
+        Content::MathMatrix(e) => walk_math_children!(e.rows.iter().flatten()),
+        Content::MathCases(e) => walk_math_children!(e.children.iter()),
+        Content::MathVec(e) => walk_math_children!(e.children.iter()),
+        Content::MathAccent(e) => walk_math_children!([&e.base]),
+        Content::MathUnderover(e) => {
+            walk_math_children!(std::iter::once(&e.base).chain([&e.under, &e.over].into_iter().flatten()))
+        }
+        Content::MathOp(e) => walk_math_children!([&e.text]),
 
         // P863: parágrafo é transparente ao walk.
         Content::Par { body } => walk_at(body, locator, tags, intr, auto_label_counter, lang, chain, label_from_parent, None, RootVisit::Full, child_math),
@@ -2357,43 +2421,8 @@ fn walk_node(
         | Content::Link(_)
         | Content::Symbol(_) | Content::MathIdent(_)
         | Content::MathText(_)
-        | Content::MathFrac(_)
-        | Content::MathAttach(_)
         | Content::MathPrimes(_)
-        | Content::MathRoot(_)
-        | Content::MathStretch(_)
-        | Content::MathDelimited(_)
-        | Content::MathLr(_)
-        | Content::MathMid(_)
-        | Content::MathOverbrace(_)
-        | Content::MathUnderbrace(_)
-        | Content::MathUnderbracket(_)
-        | Content::MathUnderparen(_)
-        | Content::MathUndershell(_)
-        | Content::MathOverbracket(_)
-        | Content::MathOverparen(_)
-        | Content::MathOvershell(_)
-        | Content::MathMatrix(_)
-        | Content::MathCases(_)
-        // P296 — Math accent/cancel sem children non-math em walk
-        // (paralelo MathFrac/MathRoot: math layout interno não emite
-        // tags introspecção).
-        | Content::MathAccent(_)
-        | Content::MathCancel(_)
-        | Content::MathUnderline(_)
-        | Content::MathOverline(_)
-        | Content::MathVec(_)
         | Content::Flush(_)
-        // P772y — Math class override terminal em walk (paralelo P296/P298).
-        | Content::MathClassOverride(_)
-        // P992 — Math limits override terminal em walk (limits()/scripts()).
-        | Content::MathLimitsOverride(_)
-        // P297 — Math underover terminal em walk (paralelo P296).
-        | Content::MathUnderover(_)
-        // P298 — Math op terminal em walk.
-        | Content::MathOp(_)
-        // P311b.2 — MathStyled terminal em walk (math structural).
-        | Content::MathStyled(_)
         | Content::MathAlignPoint(_)
         | Content::Linebreak(_)
         // P287 — SmartQuote leaf (não-locatable; sem counters).

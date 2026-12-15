@@ -1,5 +1,5 @@
 # L0 — introspect/walk
-Hash do Código: ab158d14
+Hash do Código: c511c667
 
 
 
@@ -965,3 +965,15 @@ Classification (ADR-0127): vanilla-parity correction of the walk; no public sign
 The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). Location reservation visits the active visual of a `TableCell`, `TableCellElem::visual()`, the one the walk indexes; this replaces “standalone/resolved visual when present” above.
 
 Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## Contextual content inside math structures (2026-12-15)
+
+**Measurement.** Vanilla realizes every content field of a math element, so a `context` block, a counter update or any other introspectable element inside `frac`, an attachment, `sqrt`, `lr`, `abs`, `vec`, `mat`, `cancel`, `op`, `underbrace` and the other math structures is located and shown (`lab/typst-original/crates/typst-realize/src/lib.rs`, realization of the equation body). Probes with the pinned vanilla `lab/typst-original/target/release/typst` (2026-12-15, `compile -f pdf`, text by `pdftotext`): `$ frac(#context [Q], 2) $` shows “Q2”, `$ sqrt(#context [Q]) $` “√Q”, `$ A_#context [Q] $` “AQ”, `$ vec(#context [Q], 1) $`, `$ lr(( #context [Q] )) $`, `$ abs(#context [Q]) $`, `$ cancel(#context [Q]) $`, `$ op(#context [Q]) $`, `$ underbrace(#context [Q], 1) $` and `$ mat(#context [Q]) $` all show Q; `$ attach(A, t: #context oops) $`, `$ frac(#context oops, 2) $`, `$ sqrt(#context oops) $` and `#math.equation(math.attach([A], t: context oops))` fail with “unknown variable `oops`” (upstream `math/attach.typ:issue-math-attach-realize-panic`). Crystalline dropped Q in every one of these structures and accepted every `oops` case; at the equation's top level (`$ x #context [Q] $`) and inside `#box[..]` it already agreed. Provenance: base commit `21d2ebcfb` (clean tree); crystalline release binary `/dev/shm/typst-p`, SHA-256 `5577f54cb7c59442a093261eaaa547f15bcb7485db5eb168da70bd4ce61a4720`, built from the tree of that commit before its reseal (only hash headers and L0 text differ).
+
+Cause, measured with a temporary trace on that base: evaluation keeps the block (`MathFrac { num: context(..) }`) and substitution finds an entry for it, but the entry is empty, because the stabilization executes only blocks that this walk located (`03_infra/src/pipeline/context_stabilization.rs`, `discover`), and the walk treated the math structures as leaves (`walk.rs`, terminal arm with `MathFrac`, `MathAttach`, … ).
+
+**What must hold.** The walk descends, in math scope and in field order, into the content children of every math structure (`MathFrac`, `MathAttach`, `MathRoot`, `MathStretch`, `MathDelimited`, `MathLr`, `MathMid`, the over/under braces, brackets, parens and shells, `MathMatrix`, `MathCases`, `MathAccent`, `MathCancel`, `MathUnderline`, `MathOverline`, `MathVec`, `MathClassOverride`, `MathLimitsOverride`, `MathUnderover`, `MathOp`, `MathStyled`), exactly as it descends into `MathSequence`. Symbols, identifiers, text, primes and alignment points stay leaves. The math structure itself emits no tag and takes no location.
+
+**After.** Uncommitted working tree on base `21d2ebcfb` with the 4 files of this package (`git diff --cached --stat`), validated in the CI form (13 steps) at 09:46 on 2026-12-15; release binary `/dev/shm/typst-p`, SHA-256 `fde54f73bf156f60aaee3a796076e4891679af864ec3b7c5563fba6481125014`. Probes (30 documents, `compile -f pdf`, text by `pdftotext`, same vanilla), covering every structure above, `oops` errors with their positions, counter and state updates inside fractions and attachments, `here()`, the equation counter, a label and a queried metadata inside a fraction: 30 agree in text, errors and positions. Upstream suite (3,829 sections, standard preamble): `tekt-accepts` 21 → 20; only `issue-math-attach-realize-panic` changed (now both refuse, with the same message); no image comparison changed.
+
+Approved on 2026-12-15 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of contextual content inside math structures; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
