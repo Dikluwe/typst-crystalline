@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md
-//! @prompt-hash d30e7e6a
+//! @prompt-hash 15a5c4b4
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -247,6 +247,7 @@ fn reference_call_origin(content: Content, span: crate::entities::span::Span) ->
             | Content::OutlineEntry(_)
             | Content::FootnoteEntry(_)
             | Content::Shape(_)
+            | Content::Cite(_)
     ) {
         content.with_source_span(span)
     } else {

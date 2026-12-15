@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: a291bdce
+Hash do Código: aad8a925
 
 
 
@@ -927,3 +927,9 @@ Approval: granted by the owner on 2026-12-11, including the new `full` field of 
 **What must hold.** A shape bound by `let` now keeps its call origin; the `line(start:, end:)` regression helpers read the shape through `Content::source_body`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Citations without a bibliography entry (2026-12-14)
+
+**What must hold.** The `p468_cite_style_*` tests read the citation through `source_body()`, because a `cite` call now keeps its call origin. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

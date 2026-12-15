@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 80bfaa16
+//! @prompt-hash 11d8c483
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -755,6 +755,9 @@ message_keys! {
     PdfUa1MissingAltText,
     SpotColorantDistinctFallbacks,
     DefineSpotColorantOnce,
+    CiteWithoutBibliography,
+    CiteKeyNotInBibliography,
+    CiteKeyNotInAnyBibliography,
     AddAltTextHint,
     AttachedFileTwice,
     HtmlElementMustBeOnly,

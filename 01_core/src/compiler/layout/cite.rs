@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/cite.md
-//! @prompt-hash 0f5ab11d
+//! @prompt-hash ba633ee8
 //! @layer L1
 //! @updated 2026-06-23
 //!
@@ -13,10 +13,37 @@
 use crate::entities::citation_form::CitationForm;
 use crate::entities::citation_style::CitationStyle;
 use crate::entities::content::Content;
+use crate::entities::element_kind::ElementKind;
 use crate::entities::elements::cite::CiteElem;
 use crate::entities::introspector::Introspector;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 
 use super::{FontMetrics, ImageSizer, Layouter};
+
+fn uncovered_citation<M: FontMetrics, S: ImageSizer>(
+    layouter: &Layouter<M, S>,
+    key: &str,
+) -> Option<MessageKey> {
+    let bibliographies =
+        layouter.introspector.query_by_kind(ElementKind::Bibliography).len();
+    if bibliographies == 0 {
+        Some(MessageKey::CiteWithoutBibliography)
+    } else if layouter.introspector.bib_entry_for_key(key).is_some() {
+        None
+    } else if bibliographies == 1 {
+        Some(MessageKey::CiteKeyNotInBibliography)
+    } else {
+        Some(MessageKey::CiteKeyNotInAnyBibliography)
+    }
+}
+
+fn args_for(message: MessageKey, key: &str) -> Vec<MessageArg> {
+    if message == MessageKey::CiteWithoutBibliography {
+        Vec::new()
+    } else {
+        vec![MessageArg::Name(key.to_owned())]
+    }
+}
 
 /// Layout de `cite(...)`: usa cache CSL se disponível; senão fallback por form.
 ///
@@ -26,6 +53,12 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &CiteElem,
 ) {
+    if let Some(key) = uncovered_citation(layouter, &e.key) {
+        layouter.report_once(SourceDiagnostic::error(
+            layouter.current_source_span,
+            Message::new(key, args_for(key, &e.key)),
+        ));
+    }
     let form = e.form.unwrap_or_default();
     // P468: default numérico para bibliografia; None ↔ Numeric fallback.
     let style = e.style.unwrap_or_default();

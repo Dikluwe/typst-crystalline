@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: c51fe1a4
+Hash do Código: 8032a432
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1392,3 +1392,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module `spot_fallback_package` exports documents with spot colorants under PDF/A-2b, PDF/A-4, PDF/A-1b and the default standards, and asserts the vanilla error and hint for one name with two PDF fallbacks under PDF/A-2 and later, and acceptance of the other cases. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Citations without a bibliography entry (2026-12-14)
+
+**What must hold.** The module `cite_without_bibliography_package` compiles documents with citations and asserts, with the error position, the vanilla errors for a shown citation without a bibliography (also inside a container, a hidden body, a footnote and a page header) and for a key that the bibliography lacks, and acceptance of a stored or replaced citation and of a covered key. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

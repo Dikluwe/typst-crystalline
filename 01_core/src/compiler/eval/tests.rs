@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 584ba1a0
+//! @prompt-hash 0b29107f
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -18797,7 +18797,7 @@ mod regressions {
     fn p468_cite_style_numeric_explicito() {
         let world = MockWorld::new(r#"#cite(<key>, style: "numeric")"#);
         let content = p468_eval_content(&world);
-        match content {
+        match content.source_body() {
             crate::entities::content::Content::Cite(c) => {
                 assert_eq!(c.key, "key");
                 assert_eq!(
@@ -18813,7 +18813,7 @@ mod regressions {
     fn p468_cite_style_author_date_explicito() {
         let world = MockWorld::new(r#"#cite(<key>, style: "author-date")"#);
         let content = p468_eval_content(&world);
-        match content {
+        match content.source_body() {
             crate::entities::content::Content::Cite(c) => {
                 assert_eq!(
                     c.style,

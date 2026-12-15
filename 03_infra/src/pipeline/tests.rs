@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 755c2040
+//! @prompt-hash e9444bc0
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7695,6 +7695,84 @@ mod spot_fallback_package {
             "#let a = color.spot(\"P\", teal).tint(100%)\n#let b = color.spot(\"P\", yellow).tint(100%)\nok",
         ] {
             assert!(errors(source, &[PdfStandard::A2b]).is_empty(), "{source}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod cite_without_bibliography_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    format!("{} at {at}", error.described())
+                })
+                .collect(),
+        }
+    }
+
+    const BIB: &str = "#bibliography(bytes(\"@article{netwok, title={Netwok}, author={Doe, John}, year={2020}, journal={J}}\"))";
+
+    #[test]
+    fn shown_citations_without_a_bibliography_are_refused() {
+        for source in [
+            "#cite(<something>)",
+            "= A <x>\n#cite(<x>)",
+            "#box[#cite(<netwok>)]",
+            "#hide(cite(<netwok>))",
+            "#footnote(cite(<netwok>))",
+            "#set page(header: cite(<netwok>))\nA",
+        ] {
+            let expected = if source.contains("something") {
+                "CiteWithoutBibliography at cite(<something>)"
+            } else if source.contains("<x>") {
+                "CiteWithoutBibliography at cite(<x>)"
+            } else {
+                "CiteWithoutBibliography at cite(<netwok>)"
+            };
+            assert_eq!(errors(source), [expected], "{source}");
+        }
+        assert_eq!(
+            errors("#show cite: it => it\n#cite(<netwok>)"),
+            ["CiteWithoutBibliography at it"]
+        );
+    }
+
+    #[test]
+    fn a_key_missing_from_the_bibliography_is_refused() {
+        let one = format!("#cite(<nokey>)\n{BIB}");
+        assert_eq!(errors(&one), ["CiteKeyNotInBibliography(nokey) at cite(<nokey>)"]);
+        let two = format!("#cite(<nokey>)\n{BIB}\n{BIB}");
+        assert_eq!(errors(&two), ["CiteKeyNotInAnyBibliography(nokey) at cite(<nokey>)"]);
+    }
+
+    #[test]
+    fn stored_replaced_and_covered_citations_compile() {
+        for source in [
+            "#let c = cite(<x>)\nHello".to_owned(),
+            "#show cite: it => [X]\n#cite(<netwok>)".to_owned(),
+            format!("#cite(<netwok>)\n{BIB}"),
+            format!("#cite(<netwok>)\n{BIB}\n{BIB}"),
+            format!("@netwok\n{BIB}"),
+        ] {
+            assert_eq!(errors(&source), Vec::<String>::new(), "{source}");
         }
     }
 }

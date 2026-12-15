@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: d3e39a63
+Hash do Código: 85a1be2e
 
 
 Núcleos Tekt:
@@ -426,3 +426,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `reference_call_origin` wraps shape content in its call origin, like a reference or heading, so that layout can report a shape of infinite size at its call. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Citations without a bibliography entry (2026-12-14)
+
+**What must hold.** `reference_call_origin` wraps citation content (`cite`) in its call origin, like a reference or heading, so that layout can report a citation that no bibliography covers at its call (`typst-library/src/model/bibliography.rs:1680-1704`). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

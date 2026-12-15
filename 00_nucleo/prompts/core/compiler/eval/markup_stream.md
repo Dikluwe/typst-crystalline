@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: 7dda9dba
+Hash do Código: 7e3c85a6
 
 
 
@@ -848,3 +848,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `append_markup_sequence` keeps the source wrapper of shape content (`line`, `polygon`, `curve`, `rect` and the other shapes), so that layout can report a shape of infinite size at its call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/shape.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Citations without a bibliography entry (2026-12-14)
+
+**What must hold.** `append_markup_sequence` keeps the source wrapper of citation content (`cite`), so that layout can report a citation that no bibliography covers at its call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).

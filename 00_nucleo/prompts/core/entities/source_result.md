@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: b3591bf2
+Hash do Código: a05427f4
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -285,3 +285,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `MessageKey` has `SpotColorantDistinctFallbacks` (“spot colorant `{0}` appeared with multiple distinct fallback colors”, one argument) and `DefineSpotColorantOnce` (“define a particular spot colorant once and store it in a variable to reuse it later”, no arguments). The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Citations without a bibliography entry (2026-12-14)
+
+**What must hold.** `MessageKey` has `CiteWithoutBibliography` (“the document does not contain a bibliography”, no arguments), `CiteKeyNotInBibliography` (“citation key `{0}` is not present in the bibliography”, one argument) and `CiteKeyNotInAnyBibliography` (“citation key `{0}` is not present in any bibliography”, one argument). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
+
+Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
