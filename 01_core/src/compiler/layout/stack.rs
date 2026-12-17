@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/stack.md
-//! @prompt-hash 5cf8641e
+//! @prompt-hash 3e471595
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -242,6 +242,18 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         if last == frames.len() {
             main += tail;
             fr += tail_fr;
+        }
+        let region = if vertical { l.page_bottom_limit() - top } else { available };
+        if !main.is_finite() && !region.is_finite() {
+            l.report_once(crate::entities::source_result::SourceDiagnostic::error(
+                l.current_source_span,
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::StackSpacingIsInfinite,
+                    vec![],
+                ),
+            ));
+            l.parent_bbox = saved_bbox;
+            return;
         }
         let remaining = (available - main).max(0.0);
         let share = |amount: f64| {

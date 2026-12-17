@@ -1,10 +1,103 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash b3c48f74
+//! @prompt-hash fac304be
 //! @layer L1
 //! @updated 2026-11-01
 
 use super::*;
+
+/// Tracks of a grid about to be laid out, checked for an infinite size.
+pub(super) struct GridExtent<'b> {
+    pub cells: &'b [super::super::grid_placement::PlacedCell],
+    pub widths: &'b [f64],
+    pub column_gaps: &'b [f64],
+    pub row_heights: &'b [f64],
+    pub row_tracks: &'b [TrackSizing],
+    pub row_gaps: &'b [f64],
+    pub rows: usize,
+}
+
+/// Vanilla's refusal of a grid that cannot be laid out at a finite size: a cell in
+/// an infinite column, then an infinite width, then an infinite row or row gutter.
+pub(super) fn infinite_grid_diagnostic(
+    extent: GridExtent<'_>,
+    grid_span: crate::entities::span::Span,
+) -> Option<crate::entities::source_result::SourceDiagnostic> {
+    use crate::entities::source_result::{Message, MessageKey, SourceDiagnostic};
+    if extent.rows == 0 {
+        return None;
+    }
+    let error =
+        |span, key| Some(SourceDiagnostic::error(span, Message::new(key, vec![])));
+    // Vanilla fills every empty slot with a cell and lays them out row by row.
+    for row in 0..extent.rows {
+        for (column, width) in extent.widths.iter().enumerate() {
+            if width.is_finite() {
+                continue;
+            }
+            let covering = extent.cells.iter().find(|cell| {
+                (cell.row..cell.row + cell.rowspan.max(1)).contains(&row)
+                    && (cell.col..cell.col + cell.colspan.max(1)).contains(&column)
+            });
+            // An empty slot is a cell vanilla makes up, so its error has no span.
+            let span = match covering.map(|cell| cell_span(&cell.body)) {
+                Some(CellSpan::Spanned(span)) => span,
+                Some(CellSpan::Unspanned) => grid_span,
+                Some(CellSpan::Empty) | None => crate::entities::span::Span::detached(),
+            };
+            return error(span, MessageKey::CannotExpandIntoInfiniteWidth);
+        }
+    }
+    let width: f64 = extent.widths.iter().chain(extent.column_gaps).sum();
+    if !width.is_finite() {
+        return error(grid_span, MessageKey::GridInfiniteWidth);
+    }
+    let rows = extent.row_heights.iter().take(extent.rows);
+    let gaps = extent.row_gaps.iter().take(extent.rows.saturating_sub(1));
+    let fixed =
+        extent
+            .row_tracks
+            .iter()
+            .take(extent.rows)
+            .filter_map(|track| match track {
+                TrackSizing::Fixed(height) => Some(height),
+                TrackSizing::Auto | TrackSizing::Fraction(_) => None,
+            });
+    if rows.chain(gaps).chain(fixed).any(|height| !height.is_finite()) {
+        return error(grid_span, MessageKey::GridInfiniteHeight);
+    }
+    None
+}
+
+enum CellSpan {
+    Spanned(crate::entities::span::Span),
+    Unspanned,
+    Empty,
+}
+
+/// The source span of a placed cell: its own, else the first one of its body.
+fn cell_span(cell: &Content) -> CellSpan {
+    let mut current = cell;
+    loop {
+        if let Content::Source(origin) = current {
+            if !origin.span.is_detached() {
+                return CellSpan::Spanned(origin.span);
+            }
+            current = &origin.body;
+        } else if let Content::TableCell(e) = current {
+            if !e.source_span.is_detached() {
+                return CellSpan::Spanned(e.source_span);
+            }
+            current = &e.body;
+        } else if let Content::GridCell(e) = current {
+            current = &e.body;
+        } else if let Content::Empty = current {
+            return CellSpan::Empty;
+        } else {
+            return CellSpan::Unspanned;
+        }
+    }
+}
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
     fn measure_grid_sub_frame(

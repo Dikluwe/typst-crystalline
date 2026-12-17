@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: 7e3c85a6
+Hash do Código: 64c8c743
 
 
 
@@ -854,3 +854,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `append_markup_sequence` keeps the source wrapper of citation content (`cite`), so that layout can report a citation that no bibliography covers at its call, as vanilla does. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Stacks and grids of infinite size (2026-12-17)
+
+**What must hold.** `append_markup_sequence` also keeps the source wrapper of stack and grid content, so that layout reports a stack or grid of infinite size at its call, as vanilla does. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

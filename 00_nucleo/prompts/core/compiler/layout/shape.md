@@ -374,3 +374,9 @@ Approved on 2026-12-09 (“Polígonos relativos”): relative polygon vertices r
 **Limits.** `polygon.regular` builds a shape of generic geometry origin, not a polygon, and an infinite size gives it undefined vertices; it is still accepted. Making it a polygon also changes which show rules match it, so it is left to its own package. Sizes from `layout()` on pages of automatic size are still finite: crystalline evaluates `layout()` from the page settings, not from the region it is laid out in, so the upstream sections that reach infinity through `layout()` keep failing.
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shapes with an infinite size; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Layout size on automatic pages (2026-12-17)
+
+**What must hold.** The limit of the section “Shapes with an infinite size” on `layout()` no longer holds at the top of a page: `layout()` now passes an infinite size on a page of automatic size, so lines and polygons drawn from it fail as above. Inside containers the size is still the page's. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

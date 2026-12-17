@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 8c1d75b1
+Hash do Código: 5a400811
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1440,3 +1440,9 @@ Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syn
 **What must hold.** The module `math_font_package` checks the equation font precedence (show-set, set rule in a show rule, outer set), the error at the equation for missing families with `fallback: false`, the warning and hint for a base font without MATH table, and that `fallback: false` keeps out other fonts. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Layout size and infinite stacks and grids (2026-12-17)
+
+**What must hold.** The module `layout_size_package` asserts the size `layout()` passes on the default page, with `paper`, with an explicit width over the paper, after `margin: auto`, with one side margin, and with `auto` dimensions; it asserts the vanilla error and its position for a line from an infinite `layout()` width, a vertical stack with infinite spacing on a page of automatic height, grid and table cells in an infinite column, an infinite column gutter and an infinite row and row gutter; and it asserts that stacks with infinite spacing in a finite region, a horizontal stack, a grid with an infinite column but no rows and a single row with an infinite row gutter are accepted. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

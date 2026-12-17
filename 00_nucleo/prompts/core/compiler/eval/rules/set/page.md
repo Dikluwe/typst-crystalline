@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/page — Page settings and geometry transport
-Hash do Código: ec1af8bf
+Hash do Código: a60dad58
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/eval/rules/set/page.rs`
@@ -164,3 +164,9 @@ An `auto` bleed reports the two accepted types `relative length` and `dictionary
 **What must hold.** `#set page` checks a `numbering` pattern with `check_numbering_pattern` (`compiler/stdlib/numbering.md`, same date, with the measurement) at the span of the value, and reports `InvalidNumberingPattern` before applying anything from that option.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Page size for layout (2026-12-17)
+
+**What must hold.** Besides the page delta, the set rule stores in the style chain what `layout()` reads (behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17)): `paper` stores its width and height unless `width` or `height` is given in the same rule, and `margin: auto` stores `auto` for the four margin sides, so a later `layout()` uses the default margin again.
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

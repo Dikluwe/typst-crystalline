@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 60394845
+Hash do Código: 9e2083a4
 
 
 
@@ -364,3 +364,13 @@ Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla
 Provenance: commit `7b890be58` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
 
 Approved on 2026-12-12 (“Corrija a coluna auto ao lado de uma 1fr”): vanilla-parity correction without a pipeline phase change.
+
+## Infinite grid size (2026-12-17)
+
+**What must hold.** `infinite_grid_diagnostic` reports at most one error for a grid with at least one row. The rows are those the cells occupy and, when `rows` is more than the single `auto` track an absent argument is stored as, those it gives; a grid with no row raises nothing, as in vanilla. In order:
+1. vanilla fills every empty slot with a cell and lays the rows out in order, so the first slot, row by row and left to right, in a column of infinite width gives `CannotExpandIntoInfiniteWidth`, at the source span of the cell covering it (its own span, else the first span of its body, which for a plain text cell is the text, as in vanilla), at the grid's when the cell has content but no span, and with no span when the slot is empty, since vanilla made the cell up;
+2. otherwise, if the column widths and the column gutters add up to an infinite width, `GridInfiniteWidth` at the grid's span;
+3. otherwise, if a row or a gutter between two rows has an infinite height, `GridInfiniteHeight` at the grid's span.
+Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

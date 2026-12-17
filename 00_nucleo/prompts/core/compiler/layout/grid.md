@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 67289032
+Hash do Código: ab284ad7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -314,3 +314,9 @@ Approved on 2026-12-12 (“Corrija o block(spacing:) ignorado em volta do grid�
 Provenance: commit `28cc9cbdb` with no uncommitted changes; pinned vanilla `lab/typst-original/target/release/typst` against the debug product binary built from that commit, comparing word positions from `pdftotext -bbox`.
 
 Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla-parity correction without a pipeline phase change.
+
+## Infinite grid size (2026-12-17)
+
+**What must hold.** After the cells are placed, `layout_grid` asks `infinite_grid_diagnostic` (`00_nucleo/prompts/core/compiler/layout/grid/tracks.md`) and, if it answers, records the error, restores the grid state it changed and lays out nothing of the grid. Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

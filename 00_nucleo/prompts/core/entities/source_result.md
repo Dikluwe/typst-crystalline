@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 5a4c7304
+Hash do Código: 3a0ce3c8
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -315,3 +315,9 @@ Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syn
 **What must hold.** New keys: `NoFontFound` (“no font could be found”), `FontNotDesignedForMath` (“font family is not designed for math: {0}”) and the hint `RenderingMayBePoor` (“rendering may be poor”). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Infinite stacks and grids (2026-12-17)
+
+**What must hold.** `MessageKey` has `StackSpacingIsInfinite` (“stack spacing is infinite”), `CannotExpandIntoInfiniteWidth` (“cannot expand into infinite width”), `GridInfiniteWidth` (“cannot create grid with infinite width”) and `GridInfiniteHeight` (“cannot create grid with infinite height”), none with arguments. Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 0b29107f
+//! @prompt-hash 7b316128
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -23978,15 +23978,13 @@ mod regressions {
         let world = MockWorld::new("#let x = layout(size => (size.width, size.height))");
         let src = World::source(&world, World::main(&world)).unwrap();
         let m = eval_for_test(&world, &src).unwrap();
-        // A4 padrão: width=595.28, height=841.89, margin=56.69.
-        // avail_w = 595.28 - 2*56.69 = 481.9
-        // avail_h = 841.89 - 2*56.69 = 728.51
+        // Default A4 page with the vanilla margin, 2.5/21 of the width (70.87pt).
         let val = m.scope().get("x").unwrap();
         if let Value::Array(arr) = val {
             assert_eq!(arr.len(), 2);
             if let (Value::Length(w), Value::Length(h)) = (&arr[0], &arr[1]) {
-                assert!((w.abs.to_pt() - 481.9).abs() < 0.1);
-                assert!((h.abs.to_pt() - 728.51).abs() < 0.1);
+                assert!((w.abs.to_pt() - 453.54).abs() < 0.1);
+                assert!((h.abs.to_pt() - 700.16).abs() < 0.1);
             } else {
                 panic!("esperado comprimentos");
             }

@@ -1,5 +1,5 @@
 # L0 — stack
-Hash do Código: 82221caa
+Hash do Código: 1d208052
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/block-inline-region.toml sha256:029c2929c9e294efceb796a5358a6f425f02ae91c519314080f413374f4f4403
@@ -454,3 +454,9 @@ What must hold: literals use `fractions: Default::default()` (no fractional spac
 Provenance: base commit `e91b0cc2b` (clean tree). Every section of layout/*.typ, layout/flow/*.typ, model/*.typ and visualize/*.typ (and, as a wider control, every other suite file) was compiled with the shared test preamble by the pinned vanilla `lab/typst-original/target/release/typst`, the base release binary and the release binary of the uncommitted working tree of this package (`git diff HEAD --stat`: entities/elements/block.rs, stdlib/layout/block.rs, stdlib/layout/spacing.rs, layout/sequence.rs, layout/sequence/fractional_preflight.rs, eval/observation/elements.rs, content/construction/layout.rs and BlockElem test literals); renders were compared with pdftoppm and word positions with pdftotext.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow spacing without a pipeline phase change.
+
+## Infinite stack size (2026-12-17)
+
+**What must hold.** After a run of children is measured, if its extent along the stack axis is infinite and the region along that axis is infinite too (the remaining page height for a vertical stack, the available width for a horizontal one), layout reports `StackSpacingIsInfinite` at the current source span and lays out nothing more of the stack. An infinite extent in a finite region is accepted, as in vanilla. Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

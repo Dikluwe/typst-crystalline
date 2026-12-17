@@ -1,5 +1,5 @@
 # L0 — compiler/eval/tests
-Hash do Código: aad8a925
+Hash do Código: 1faa1bb3
 
 
 
@@ -933,3 +933,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The `p468_cite_style_*` tests read the citation through `source_body()`, because a `cite` call now keeps its call origin. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Layout size on the default page (2026-12-17)
+
+**What must hold.** `p792_layout_default_dimensions` expects the vanilla size on the default A4 page, `453.54pt × 700.16pt`, with the default margin of `2.5/21` of the page width, instead of the earlier `481.9pt × 728.51pt` from fixed margins of `56.69pt`. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

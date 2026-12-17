@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 85a1be2e
+Hash do Código: 4c2a61d9
 
 
 Núcleos Tekt:
@@ -432,3 +432,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `reference_call_origin` wraps citation content (`cite`) in its call origin, like a reference or heading, so that layout can report a citation that no bibliography covers at its call (`typst-library/src/model/bibliography.rs:1680-1704`). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Stacks and grids of infinite size (2026-12-17)
+
+**What must hold.** `reference_call_origin` also wraps stack and grid content (`Content::Stack`, `Content::Grid`) in its call origin, so that layout reports a stack or grid of infinite size at its call, as vanilla does. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
+
+Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

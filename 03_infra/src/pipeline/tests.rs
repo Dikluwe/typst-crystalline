@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 9bfd9b67
+//! @prompt-hash 576d955c
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8506,5 +8506,144 @@ mod math_font_package {
         let open =
             compile("#show math.equation: set text(font: \"DejaVu Sans Mono\")\n$a 1$");
         assert!(open.families.contains(&MATH.to_string()), "{:?}", open.families);
+    }
+}
+
+#[cfg(test)]
+mod layout_size_package {
+    use super::*;
+
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    format!("{:?} at {at}", error.message.key)
+                })
+                .collect(),
+        }
+    }
+
+    fn size_is(setup: &str, width: &str, height: &str) {
+        let source = format!(
+            "{setup}\n#layout(s => {{\n  assert({width});\n  assert({height});\n  [ok]\n}})"
+        );
+        assert_eq!(errors(&source), Vec::<String>::new(), "{source}");
+    }
+
+    const INF: &str = "float.inf * 1pt";
+
+    #[test]
+    fn layout_receives_the_page_region() {
+        let near =
+            |axis: &str, value: f64| format!("calc.abs(s.{axis}.pt() - {value}) < 0.001");
+        size_is("", &near("width", 453.5433), &near("height", 700.1575));
+        size_is(
+            "#set page(paper: \"a5\")",
+            &near("width", 319.6400),
+            &near("height", 495.3881),
+        );
+        size_is(
+            "#set page(paper: \"a5\", width: 300pt)",
+            &near("width", 228.5714),
+            &near("height", 523.8470),
+        );
+        size_is(
+            "#set page(width: 300pt)\n#set page(paper: \"a5\")",
+            &near("width", 319.6400),
+            &near("height", 495.3881),
+        );
+        size_is(
+            "#set page(margin: 1cm)\n#set page(margin: auto)",
+            &near("width", 453.5433),
+            &near("height", 700.1575),
+        );
+        size_is(
+            "#set page(margin: (left: 1cm))",
+            &near("width", 496.0630),
+            &near("height", 700.1575),
+        );
+        size_is(
+            "#set page(width: auto)",
+            &format!("s.width == {INF}"),
+            &near("height", 641.4398),
+        );
+        size_is(
+            "#set page(width: auto, height: auto)",
+            &format!("s.width == {INF}"),
+            &format!("s.height == {INF}"),
+        );
+    }
+
+    #[test]
+    fn infinite_sizes_fail_as_vanilla_does() {
+        for (source, expected) in [
+            (
+                "#set page(width: auto, height: auto)\n#layout(size => line(length: size.width))",
+                "LineInfiniteLength at line(length: size.width)",
+            ),
+            (
+                "#set page(height: auto)\n#stack(spacing: float.inf * 1pt)[A][B]",
+                "StackSpacingIsInfinite at stack(spacing: float.inf * 1pt)[A][B]",
+            ),
+            (
+                "#grid(columns: (float.inf * 1pt,))[a]",
+                "CannotExpandIntoInfiniteWidth at a",
+            ),
+            (
+                "#table(columns: (10pt, float.inf * 1pt))[a][b]",
+                "CannotExpandIntoInfiniteWidth at b",
+            ),
+            (
+                "#grid(gutter: float.inf * 1pt, columns: 2)[A][B]",
+                "GridInfiniteWidth at grid(gutter: float.inf * 1pt, columns: 2)[A][B]",
+            ),
+            (
+                "#grid(rows: (float.inf * 1pt,))[a]",
+                "GridInfiniteHeight at grid(rows: (float.inf * 1pt,))[a]",
+            ),
+            (
+                "#grid(columns: (10pt, float.inf * 1pt))[a]",
+                "CannotExpandIntoInfiniteWidth at detached",
+            ),
+            (
+                "#grid(columns: (10pt,), rows: (float.inf * 1pt,))",
+                "GridInfiniteHeight at grid(columns: (10pt,), rows: (float.inf * 1pt,))",
+            ),
+            (
+                "#grid(columns: 1, row-gutter: float.inf * 1pt)[a][b]",
+                "GridInfiniteHeight at grid(columns: 1, row-gutter: float.inf * 1pt)[a][b]",
+            ),
+        ] {
+            assert_eq!(errors(source), [expected], "{source}");
+        }
+    }
+
+    #[test]
+    fn infinite_sizes_in_finite_regions_are_accepted() {
+        for source in [
+            "#stack(spacing: float.inf * 1pt)[A][B]",
+            "#set page(width: auto)\n#stack(spacing: float.inf * 1pt)[A][B]",
+            "#stack(dir: ltr, spacing: float.inf * 1pt)[A][B]",
+            "#box(stack(spacing: float.inf * 1pt)[A][B])",
+            "#grid(columns: (10pt, float.inf * 1pt))",
+            "#grid(columns: 1, row-gutter: float.inf * 1pt)[a]",
+        ] {
+            assert_eq!(errors(source), Vec::<String>::new(), "{source}");
+        }
     }
 }

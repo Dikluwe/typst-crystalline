@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/page.md
-//! @prompt-hash a594fbf4
+//! @prompt-hash 67e98bb5
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -81,6 +81,7 @@ pub(super) fn eval_set_page(
     let mut margin_right = None;
     let mut margin_top = None;
     let mut margin_bottom = None;
+    let mut margin_auto = false;
     let mut numbering = None;
     let mut number_align = None;
     let mut header = None;
@@ -218,6 +219,7 @@ pub(super) fn eval_set_page(
                     Value::Auto => {
                         margin =
                             Some(crate::entities::layout_types::PageMarginSpec::auto());
+                        margin_auto = true;
                     }
                     other => {
                         if let Some(m) = extract_pt(other, span, size_pt)? {
@@ -531,6 +533,28 @@ pub(super) fn eval_set_page(
     }
 
     // Empurrar as dimensões da página para a StyleChain para que o layout() possa ler
+    if let Some(paper) = paper {
+        if width.is_none() {
+            *engine.styles = engine
+                .styles
+                .push_custom("page.width", Value::Float(paper.width_pt()));
+        }
+        if height.is_none() {
+            *engine.styles = engine
+                .styles
+                .push_custom("page.height", Value::Float(paper.height_pt()));
+        }
+    }
+    if margin_auto {
+        for side in [
+            "page.margin-left",
+            "page.margin-right",
+            "page.margin-top",
+            "page.margin-bottom",
+        ] {
+            *engine.styles = engine.styles.push_custom(side, Value::Auto);
+        }
+    }
     if let Some(w) = width {
         let v = match w {
             crate::entities::layout_types::PageDimension::Auto => Value::Auto,

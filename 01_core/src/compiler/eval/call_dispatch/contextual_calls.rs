@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md
-//! @prompt-hash c183c1ae
+//! @prompt-hash 1cf9db9f
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -130,41 +130,7 @@ pub(super) fn try_contextual_call(
                         return Err(unexpected_arg_diags(call.callee().span()));
                     }
                 };
-                // Dimensões do container (single-pass graded — P792 scope-out two-pass).
-                // Lidas dinamicamente da StyleChain caso configuradas por um `#set page`
-                // anterior no escopo; caso contrário usa defaults da página A4.
-                let page_width_pt = match engine.styles.custom("page.width") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => crate::entities::page_geometry::Paper::A4.width_pt(),
-                };
-                let page_height_pt = match engine.styles.custom("page.height") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => crate::entities::page_geometry::Paper::A4.height_pt(),
-                };
-                let margin_left = match engine.styles.custom("page.margin-left") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => 56.69f64,
-                };
-                let margin_right = match engine.styles.custom("page.margin-right") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => 56.69f64,
-                };
-                let margin_top = match engine.styles.custom("page.margin-top") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => 56.69f64,
-                };
-                let margin_bottom = match engine.styles.custom("page.margin-bottom") {
-                    Some(Value::Float(f)) => *f,
-                    Some(Value::Int(i)) => *i as f64,
-                    _ => 56.69f64,
-                };
-                let avail_w = f64::max(0.0, page_width_pt - margin_left - margin_right);
-                let avail_h = f64::max(0.0, page_height_pt - margin_top - margin_bottom);
+                let (avail_w, avail_h) = page_region(engine.styles);
                 let mut size_dict: IndexMap<EcoString, Value, FxBuildHasher> =
                     IndexMap::default();
                 size_dict.insert(
@@ -191,6 +157,50 @@ pub(super) fn try_contextual_call(
     }
 
     Ok(None)
+}
+
+/// The region `layout()` sees at the top of a page: the page size less its margins.
+/// An `auto` dimension is infinite; the default margin is `2.5/21` of the smaller
+/// finite dimension, as in vanilla `typst-layout/src/pages/run.rs`. The arithmetic
+/// runs in vanilla's length unit (127 per point, 360 per millimetre) so that the
+/// lengths print with the same digits.
+fn page_region(styles: &crate::entities::style_chain::StyleChain) -> (f64, f64) {
+    use crate::entities::page_geometry::Paper;
+    const UNITS_PER_PT: f64 = 127.0;
+    let units = |pt: f64| {
+        let raw = pt * UNITS_PER_PT;
+        if (raw - raw.round()).abs() < 1e-6 {
+            raw.round()
+        } else {
+            raw
+        }
+    };
+    let dimension = |key: &str, default: f64| match styles.custom(key) {
+        Some(Value::Float(f)) => units(*f),
+        Some(Value::Int(i)) => units(*i as f64),
+        Some(Value::Auto) => f64::INFINITY,
+        _ => units(default),
+    };
+    let width = dimension("page.width", Paper::A4.width_pt());
+    let height = dimension("page.height", Paper::A4.height_pt());
+    let smaller = width.min(height);
+    let base = if smaller.is_finite() { smaller } else { units(Paper::A4.width_pt()) };
+    let margin = |key: &str| match styles.custom(key) {
+        Some(Value::Float(f)) => units(*f),
+        Some(Value::Int(i)) => units(*i as f64),
+        _ => (2.5 / 21.0) * base,
+    };
+    let inner = |size: f64, a: &str, b: &str| {
+        if size.is_finite() {
+            (size - (margin(a) + margin(b))).max(0.0) / UNITS_PER_PT
+        } else {
+            f64::INFINITY
+        }
+    };
+    (
+        inner(width, "page.margin-left", "page.margin-right"),
+        inner(height, "page.margin-top", "page.margin-bottom"),
+    )
 }
 
 const MEASURED_CONTEXT_DEPTH: usize = 64;

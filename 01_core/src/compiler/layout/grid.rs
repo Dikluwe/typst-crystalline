@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash bde23f81
+//! @prompt-hash dfaaa7bd
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -588,6 +588,32 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 output.push(route);
             }
             placed_cells.push(cell);
+        }
+
+        // An absent `rows` is stored as one `auto` track, which yields no row alone.
+        let explicit_rows =
+            if matches!(rows, [] | [TrackSizing::Auto]) { 0 } else { rows.len() };
+        let extent = tracks::GridExtent {
+            cells: &placed_cells,
+            widths: &resolved_widths,
+            column_gaps: &column_gaps,
+            row_heights: &row_heights,
+            row_tracks: &row_tracks,
+            row_gaps: &self.grid_row_gaps,
+            rows: placed_cells
+                .iter()
+                .map(|p| p.row + p.rowspan)
+                .max()
+                .unwrap_or(0)
+                .max(explicit_rows),
+        };
+        if let Some(error) =
+            tracks::infinite_grid_diagnostic(extent, self.current_source_span)
+        {
+            self.layout_errors.push(error);
+            self.cell_align = saved_cell_align;
+            self.grid_row_gaps = saved_row_gaps;
+            return None;
         }
 
         // Derive num_rows_produced_final do placed (pode estender
