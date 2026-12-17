@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 715e2a17
+//! @prompt-hash d8127556
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8002,5 +8002,152 @@ mod par_regrouping_package {
         ] {
             assert_eq!(compile(source).unwrap(), expected, "{source}");
         }
+    }
+}
+
+mod document_in_container_package {
+    use super::*;
+
+    fn located(world: &MockWorld, errors: &[SourceDiagnostic]) -> Vec<(String, String)> {
+        errors
+            .iter()
+            .map(|error| {
+                let text = world
+                    .source
+                    .span_byte_range(error.span)
+                    .and_then(|range| world.source.text().get(range))
+                    .unwrap_or("detached")
+                    .to_string();
+                (error.described(), text)
+            })
+            .collect()
+    }
+
+    fn compile(source: &str) -> Result<Option<String>, Vec<(String, String)>> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .map(|doc| doc.document_info.title.map(|title| title.to_string()))
+            .map_err(|errors| located(&world, &errors))
+    }
+
+    fn compile_html(source: &str) -> Result<String, Vec<(String, String)>> {
+        let world = mock_world(source);
+        let (result, _) = compile_to_html_string_with_features_and_serialization(
+            &world,
+            &world.source,
+            typst_core::entities::compiler_features::Features::html(),
+            crate::export::HtmlSerializationMode::Crystalline,
+        );
+        result.map_err(|errors| located(&world, &errors))
+    }
+
+    const RULE: &str = "set document(title: [A])";
+
+    #[test]
+    fn a_document_rule_inside_a_container_fails_at_the_rule() {
+        for wrapper in [
+            "#box[\n#R\n]",
+            "#block[\n#R\n]",
+            "#figure[\n#R\n]",
+            "#figure(caption: [\n#R\n])[x]",
+            "#footnote[\n#R\n]",
+            "#table[\n#R\n]",
+            "#grid[\n#R\n]",
+            "#stack[\n#R\n]",
+            "#place[\n#R\n]",
+            "#pad[\n#R\n]",
+            "#move(dx: 1pt)[\n#R\n]",
+            "#rotate(10deg)[\n#R\n]",
+            "#repeat[\n#R\n]",
+            "#columns(2)[\n#R\n]",
+            "#rect[\n#R\n]",
+            "#heading[\n#R\n x]",
+            "#list[\n#R\n x]",
+            "#enum[\n#R\n x]",
+            "#quote(block: true)[\n#R\n x]",
+            "$ #[\n#R\n] x $",
+            "#let f = [\n#R\n]\n#box(f)",
+            "#show: it => box(it)\n#R\nx",
+            "#show: it => block(it)\n#R\nx",
+            "#show heading: it => block(it.body)\n#heading[\n#R\n x]",
+            "#set document(title: [B])\n#box[\n#R\n]",
+        ] {
+            let source = wrapper.replace('R', RULE);
+            assert_eq!(
+                compile(&source).unwrap_err(),
+                [("DocumentRuleInContainer".to_string(), RULE.to_string())],
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_show_set_document_rule_inside_a_container_fails_at_the_rule() {
+        for (source, rule) in [
+            ("#box[\n#show: set document(title: [A])\nx]", "set document(title: [A])"),
+            (
+                "#box[\n#show heading: set document(title: [A])\n= H\n]",
+                "set document(title: [A])",
+            ),
+            (
+                "#box[\n#set document(title: [A]) if true\n]",
+                "set document(title: [A]) if true",
+            ),
+        ] {
+            assert_eq!(
+                compile(source).unwrap_err(),
+                [("DocumentRuleInContainer".to_string(), rule.to_string())],
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_document_rule_inside_a_container_fails_in_html() {
+        for source in [
+            "#box[\n#set document(title: [A])\n]",
+            "#heading[\n#set document(title: [A])\n x]",
+        ] {
+            assert_eq!(
+                compile_html(source).unwrap_err(),
+                [("DocumentRuleInContainer".to_string(), RULE.to_string())],
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_document_rule_outside_containers_keeps_the_title() {
+        for (source, title) in [
+            ("#set document(title: [A])\nx", Some("A")),
+            ("#[\n#set document(title: [A])\n x]", Some("A")),
+            ("#strong[\n#set document(title: [A])\n x]", Some("A")),
+            ("#emph[\n#set document(title: [A])\n x]", Some("A")),
+            ("#link(\"https://a.b\")[\n#set document(title: [A])\n x]", Some("A")),
+            ("#underline[\n#set document(title: [A])\n x]", Some("A")),
+            ("#text(red)[\n#set document(title: [A])\n x]", Some("A")),
+            ("#hide[\n#set document(title: [A])\n x]", Some("A")),
+            ("#align(center)[\n#set document(title: [A])\n x]", Some("A")),
+            ("#show heading: set document(title: [A])\n= H", Some("A")),
+            ("#show: doc => { set document(title: [A]); doc }\nx", Some("A")),
+            ("#set document(title: [A])\n#box[\n#set text(red)\nx]\n#heading[y]", Some("A")),
+            ("#set document(title: [A])\n#show heading: it => box(it)\n= H\n#footnote[f]", Some("A")),
+            ("#box[\n#set document()\n]", None),
+            ("#box[\n#set document(title: [A]) if false\n]", None),
+        ] {
+            assert_eq!(compile(source).unwrap(), title.map(str::to_string), "{source}");
+        }
+        assert_eq!(
+            compile("#context { set document(title: [A]); [x] }").map(|_| ()),
+            Ok(())
+        );
+        assert!(compile_html("#set document(title: [A])\n= H\nx").is_ok());
     }
 }

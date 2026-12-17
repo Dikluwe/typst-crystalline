@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash ccc4c088
+//! @prompt-hash ca443f6b
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -1064,6 +1064,9 @@ fn eval_with_subtree_session(
         | Value::Type(_)
         | Value::SpotColorant(_) => None,
     };
+    if let Some(content) = content.as_ref().filter(|_| target != EvalTarget::Bundle) {
+        crate::compiler::realize::reject_document_rules_in_containers(content)?;
+    }
     let mut module = Module::new(source.id().into_raw().get().to_string(), module_scope);
     module.set_introspection_content(content.clone());
     module.set_content(content);

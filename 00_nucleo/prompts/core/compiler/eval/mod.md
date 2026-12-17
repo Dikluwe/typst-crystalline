@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: b7970559
+Hash do Código: 984beb06
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -676,3 +676,9 @@ Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `EvalContext` carries `recipe_instance_rules` (rules that marked an instance in the current product), `recipe_root_exclusions` (rules excluded at the root being visited) and `recipe_root_exclusions_next` (rules to exclude at the next visited root). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
 
 Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).
+
+## Document set rules inside containers (2026-12-17)
+
+**What must hold.** After the document content is computed (realized or not), the paged and HTML targets call `realize::reject_document_rules_in_containers` on it and fail with its error; the bundle target does not. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
+
+Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

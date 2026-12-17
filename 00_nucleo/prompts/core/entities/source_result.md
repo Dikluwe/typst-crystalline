@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 53ac89de
+Hash do Código: 61745596
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -297,3 +297,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `MessageKey::MaxGroupingDepth` (`maximum grouping depth exceeded`, no arguments) reports the regrouping limit of a paragraph show rule product. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
 
 Approved on 2026-12-17 (“Continue com o próximo pacote de tekt-accepts e as esperas”): vanilla-parity correction of the regrouping of a paragraph show rule product; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Document set rules inside containers (2026-12-17)
+
+**What must hold.** `MessageKey::DocumentRuleInContainer` (`document set rules are not allowed inside of containers`, no arguments) reports a document set rule inside a container. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
+
+Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

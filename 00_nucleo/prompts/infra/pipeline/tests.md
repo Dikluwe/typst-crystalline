@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 364eda45
+Hash do Código: abf611fd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1422,3 +1422,9 @@ Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction 
 **What must hold.** The module `par_regrouping_package` compiles paragraph show rules whose product is inline and asserts `MaxGroupingDepth`; it asserts that block, styled-paragraph, display-equation, empty and metadata products are kept, also for lists. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
 
 Approved on 2026-12-17 (“Continue com o próximo pacote de tekt-accepts e as esperas”): vanilla-parity correction of the regrouping of a paragraph show rule product; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Document set rules inside containers (2026-12-17)
+
+**What must hold.** The module `document_in_container_package` compiles document set rules inside containers, show rule products and show-set rules and asserts `DocumentRuleInContainer` at the rule's span, also in the HTML target; it asserts that top-level rules, content blocks, inline styles, `align`, `hide`, top-level show-set rules, rules without arguments and rules whose condition is false compile with the document title kept, and that a rule in a top-level context body and a top-level rule in the HTML target compile. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
+
+Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

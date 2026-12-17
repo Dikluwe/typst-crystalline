@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 0c8dabfd
+//! @prompt-hash ecdb0a73
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -509,6 +509,100 @@ fn observe_occurrences(content: &Content, ctx: &mut EvalContext) {
         }
         Ok(None)
     });
+}
+
+pub(crate) const DOCUMENT_RULE_KEY: &str = "document.set.rule";
+
+pub(crate) fn document_rule_marker(span: crate::entities::span::Span) -> Value {
+    Value::Int(i64::from_ne_bytes(span.into_raw().get().to_ne_bytes()))
+}
+
+fn document_rule_span(
+    styles: &crate::entities::style::Styles,
+) -> Option<crate::entities::span::Span> {
+    styles
+        .delta()
+        .custom
+        .iter()
+        .filter(|(key, _)| key.as_str() == DOCUMENT_RULE_KEY)
+        .find_map(|(_, value)| {
+            if let Value::Int(raw) = value {
+                std::num::NonZeroU64::new(u64::from_ne_bytes(raw.to_ne_bytes()))
+                    .map(crate::entities::span::Span::from_raw)
+            } else {
+                None
+            }
+        })
+}
+
+fn realizes_apart(content: &Content) -> bool {
+    if let Content::Columns(columns) = content {
+        return !columns.page_columns;
+    }
+    if let Content::Quote(quote) = content {
+        return quote.block;
+    }
+    matches!(
+        content,
+        Content::Boxed(_)
+            | Content::Block(_)
+            | Content::Place(_)
+            | Content::Figure(_)
+            | Content::Grid(_)
+            | Content::Table(_)
+            | Content::GridCell(_)
+            | Content::TableCell(_)
+            | Content::Stack(_)
+            | Content::Pad(_)
+            | Content::Transform(_)
+            | Content::Repeat(_)
+            | Content::Shape(_)
+            | Content::ListItem(_)
+            | Content::EnumItem(_)
+            | Content::TermItem(_)
+            | Content::Heading(_)
+            | Content::Title(_)
+            | Content::Equation(_)
+            | Content::Footnote(_)
+    )
+}
+
+fn first_document_rule(container: &Content) -> Option<crate::entities::span::Span> {
+    let mut found = None;
+    container.visit_content_static(&mut |node| {
+        if found.is_none() {
+            if let Content::Styled(styled) = node {
+                found = document_rule_span(&styled.styles);
+            }
+        }
+        found.is_none()
+    });
+    found
+}
+
+/// Refuses a document set rule inside an element realized apart from the document.
+pub fn reject_document_rules_in_containers(content: &Content) -> SourceResult<()> {
+    let mut found = None;
+    content.visit_content_static(&mut |node| {
+        if found.is_some() {
+            return false;
+        }
+        if realizes_apart(node) {
+            found = first_document_rule(node);
+            return false;
+        }
+        true
+    });
+    match found {
+        Some(span) => Err(vec![SourceDiagnostic::error(
+            span,
+            crate::entities::source_result::Message::new(
+                crate::entities::source_result::MessageKey::DocumentRuleInContainer,
+                vec![],
+            ),
+        )]),
+        None => Ok(()),
+    }
 }
 
 #[expect(

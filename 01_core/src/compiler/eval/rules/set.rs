@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash d5f537b7
+//! @prompt-hash ce34fcdf
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -962,6 +962,12 @@ fn apply_set_rule(
                     _ => warn_no_effect(engine, "document", &arg, args.span),
                 }
             }
+        }
+        if !args.is_empty() {
+            *engine.styles = engine.styles.push_custom(
+                crate::compiler::realize::DOCUMENT_RULE_KEY,
+                crate::compiler::realize::document_rule_marker(set.span()),
+            );
         }
         return Ok(Value::None);
     }

@@ -542,6 +542,7 @@
     "FigureSupplementRequired": "especifique o suplemento da figura",
     "FigureFloatPlacementVertical": "o posicionamento flutuante vertical deve ser `auto`, `top` ou `bottom`",
     "PageConfigInContainer": "configuração de página não é permitida dentro de contêineres",
+    "DocumentRuleInContainer": "regras set de documento não são permitidas dentro de contêineres",
     "PagebreakInContainer": "quebras de página não são permitidas dentro de contêineres",
     "TryColbreak": "tente usar `#colbreak()` em vez disso",
     "DocumentFormatOnlyInBundle": "definir o formato do documento só é suportado no alvo bundle",
