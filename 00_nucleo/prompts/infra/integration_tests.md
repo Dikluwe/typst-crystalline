@@ -1,5 +1,5 @@
 # L0 — Infrastructure end-to-end test harness
-Hash do Código: 81cf68a6
+Hash do Código: 295e0e76
 
 
 
@@ -391,3 +391,11 @@ The test helpers that render a keyed message as `Key(args)` cover the new `Messa
 The HTML test helper that called the removed `compile_to_html_string_with_features` now calls `compile_to_html_string_with_features_and_serialization` with `HtmlSerializationMode::Crystalline` (owner `infra/pipeline/html.md`); assertions are unchanged.
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## Multi-font silent drop independent of the installed fonts (2026-12-17)
+
+**Measurement.** CI run `49955248823` of commit `736082320c` (2026-12-17) failed only `font_wiring_multifont_uma_resolve_outra_falla_silent_drop` on `ubuntu-latest`: 3 Type0 fonts where the test expected 2. The previous green run (`49632699705`, commit `4aff8e4da7`) used the runner image `ubuntu-26.04` version `20261111.635`; the failing one used version `20261207.648`. The same commit passes the test locally. The test took the first family of the font book and assumed that the span in a missing family falls back to font 0; the fallback is the first font covering the character, which on another set of installed fonts need not be the font selected for the first family. The assumption is about the machine's fonts, not about the language.
+
+**What must hold.** The test compiles the joined document and three documents with each span alone, collects the `BaseFont` names of each PDF, and asserts that the joined document embeds exactly the union of the three sets (two or three fonts), with no font named after the missing family. A missing family therefore adds only its fallback, whatever the installed fonts are.
+
+Approved on 2026-12-17 (“Sim, corrigir teste”): correction of a test that depended on the installed fonts; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

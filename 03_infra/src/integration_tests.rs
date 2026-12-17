@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/integration_tests.md
-//! @prompt-hash a6266afb
+//! @prompt-hash 35c0574c
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -3863,14 +3863,11 @@ mod integration {
 
     #[test]
     fn font_wiring_multifont_uma_resolve_outra_falla_silent_drop() {
-        // Doc com 3 spans: 2 fonts disponíveis + 1 inexistente. PDF
-        // embute 2 (silent drop da inexistente). Spans da inexistente
-        // caem em /F1 (font 0) por consistência multi-font.
         let Some(slots) = discover_any_system_fonts() else {
             eprintln!("[skip] sem fonts no sistema");
             return;
         };
-        let (slots, book) = pair_slots_with_book(slots);
+        let (_, book) = pair_slots_with_book(slots);
         let Some(first) = first_family(&book) else {
             eprintln!("[skip] FontBook vazio");
             return;
@@ -3879,30 +3876,41 @@ mod integration {
             eprintln!("[skip] precisa duas famílias distintas");
             return;
         };
-
-        let src = format!(
-            "#set text(font: \"{}\")\nA\n\n#set text(font: \"{}\")\nB\n\n\
-             #set text(font: \"FontInexistenteZZZ\")\nC",
-            first, second
+        let base_fonts = |src: &str| -> std::collections::BTreeSet<String> {
+            let slots = discover_any_system_fonts().expect("fonts");
+            let (slots, _) = pair_slots_with_book(slots);
+            let (world, _dir) = world_with_fonts(src, slots);
+            let source = world.source(world.main()).unwrap();
+            let (result, _warnings) = compile_to_pdf_bytes(
+                &world,
+                &source,
+                StreamMode::Verbose,
+                crate::export::PdfTags::Enabled,
+            );
+            let pdf = result.expect("compilação");
+            assert_eq!(&pdf[..5], b"%PDF-");
+            let blob = String::from_utf8_lossy(&pdf).into_owned();
+            Regex::new(r"/BaseFont /([^\s/<>\[\]()]+)")
+                .unwrap()
+                .captures_iter(&blob)
+                .map(|c| c[1].to_string())
+                .collect()
+        };
+        let a = format!("#set text(font: \"{}\")\nA", first);
+        let b = format!("#set text(font: \"{}\")\nB", second);
+        let c = "#set text(font: \"FontInexistenteZZZ\")\nC";
+        let joined = base_fonts(&format!("{a}\n\n{b}\n\n{c}"));
+        let expected: std::collections::BTreeSet<String> =
+            [base_fonts(&a), base_fonts(&b), base_fonts(c)]
+                .into_iter()
+                .flatten()
+                .collect();
+        assert!(
+            !joined.iter().any(|name| name.contains("FontInexistente")),
+            "{joined:?}"
         );
-        let (world, _dir) = world_with_fonts(&src, slots);
-        let source = world.source(world.main()).unwrap();
-        let (result, _warnings) = compile_to_pdf_bytes(
-            &world,
-            &source,
-            StreamMode::Verbose,
-            crate::export::PdfTags::Enabled,
-        );
-        let pdf = result.expect("compilação");
-        assert_eq!(&pdf[..5], b"%PDF-");
-        let blob = String::from_utf8_lossy(&pdf);
-        let n_type0 = blob.matches("/Subtype /Type0").count();
-        assert_eq!(
-            n_type0, 2,
-            "3 fonts no doc; 1 não resolve → 2 Type0 embebidas; \
-             encontradas {}",
-            n_type0
-        );
+        assert_eq!(joined, expected, "a família inexistente só traz o seu fallback");
+        assert!((2..=3).contains(&joined.len()), "{joined:?}");
     }
 
     #[test]
