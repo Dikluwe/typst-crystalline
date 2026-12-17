@@ -1,5 +1,5 @@
 # Prompt L0 — `entities/elements/raw` — `RawElem`
-Hash do Código: 40e604f9
+Hash do Código: 40c38dfc
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -91,3 +91,9 @@ Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-packa
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): a wrong `raw.line` call reports `MissingArgument`, `UnexpectedArgument` or `ExpectedFound`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** `RawOptions` (no longer `Copy`) carries `syntaxes: Option<Vec<RawSource>>` and `theme: Option<RawSource>`, where `RawSource` keeps the given value (`source`) and its loaded bytes (`data`); a `theme` source implies `theme_none == Some(false)`. Field presence is unchanged. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

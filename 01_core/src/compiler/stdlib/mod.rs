@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash fb84a538
+//! @prompt-hash 649c2767
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -147,8 +147,8 @@ pub(in crate::compiler) use shapes::frame as shape_frame;
 pub(in crate::compiler) use structural::lists as list_like;
 pub(in crate::compiler) use structural::{
     check_first_line_indent, check_justification_limits, declare_table, declared_table,
-    insert_table_declarations, math_vec_delim, raw_align, table_alignment,
-    table_alignment_at,
+    decode_raw_syntax, decode_raw_theme, insert_table_declarations, math_vec_delim,
+    raw_align, raw_syntax_sources, raw_theme_source, table_alignment, table_alignment_at,
 };
 
 pub use crate::compiler::stdlib::structural::{

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash a6dc5b62
+//! @prompt-hash 277f699a
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -718,10 +718,25 @@ pub(in crate::compiler) fn prepared_raw_fields(
         .map(|h| Value::Align(Align2D { h: Some(h), v: None }))
         .or_else(|| styles.custom("raw.align").cloned())
         .unwrap_or(Value::Align(Align2D { h: Some(HAlign::Start), v: None }));
-    let theme_none = raw
-        .options
-        .theme_none
-        .unwrap_or(matches!(styles.custom("raw.theme"), Some(Value::None)));
+    let syntaxes = if let Some(sources) = raw.options.syntaxes.as_ref() {
+        Value::Array(sources.iter().map(|source| source.source.clone()).collect())
+    } else {
+        styles
+            .custom("raw.syntaxes")
+            .cloned()
+            .unwrap_or_else(|| Value::Array(Vec::new()))
+    };
+    let theme = if let Some(source) = raw.options.theme.as_ref() {
+        source.source.clone()
+    } else if let Some(none) = raw.options.theme_none {
+        if none {
+            Value::None
+        } else {
+            Value::Auto
+        }
+    } else {
+        styles.custom("raw.theme").cloned().unwrap_or(Value::Auto)
+    };
     let tab_size = raw.options.tab_size.map(|size| size as i64).unwrap_or(
         if let Some(Value::Int(size)) = styles.custom("raw.tab-size") {
             *size
@@ -741,8 +756,8 @@ pub(in crate::compiler) fn prepared_raw_fields(
                 .unwrap_or(Value::None),
         ),
         ("align".into(), align),
-        ("syntaxes".into(), Value::Array(vec![])),
-        ("theme".into(), if theme_none { Value::None } else { Value::Auto }),
+        ("syntaxes".into(), syntaxes),
+        ("theme".into(), theme),
         ("tab-size".into(), Value::Int(tab_size)),
         (
             "lines".into(),

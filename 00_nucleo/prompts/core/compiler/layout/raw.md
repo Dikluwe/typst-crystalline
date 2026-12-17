@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: 326198f1
+Hash do Código: 659333ef
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e
@@ -42,7 +42,7 @@ Pinned source: `typst-realize/src/lib.rs:1061–1085,1190–1219` distinguishes 
 
 ## Exclusive ownership and current contract
 
-Own only `01_core/src/compiler/layout/raw.rs`, not another renderer/parser. Use embedded two_face syntax definitions/existing Typst Light scope theme, with only immutable lazy syntax/theme sharing. Apply supported foreground/bold/italic token styles and restore exterior. Existing split_whitespace token emission remains an explicit unresolved text/whitespace discrepancy, not license to normalize/fix/weaken it. Unknown syntax/highlight failure uses existing plain-token fallback, refined below only for block explicit line breaks.
+Own only `01_core/src/compiler/layout/raw.rs`, not another renderer/parser. Use embedded two_face syntax definitions/existing Typst Light scope theme, with only immutable lazy syntax/theme sharing, unless the element or `set raw` gives syntax or theme files (section “Raw syntax and theme files”, 2026-12-17). Apply supported foreground/bold/italic token styles and restore exterior. Existing split_whitespace token emission remains an explicit unresolved text/whitespace discrepancy, not license to normalize/fix/weaken it. Unknown syntax/highlight failure uses existing plain-token fallback, refined below only for block explicit line breaks.
 
 Current Raw defaults supersede older clear-fill/100%/font-inheritance clauses: Mono family, size 0.8 of exterior, bold/italic disabled and exterior fill inherited. Resolve the nearest text fill through StyleChain, with the exterior TextStyle as fallback, including replacement scope. Direct Raw applies/restores defaults. Show-product Raw defaults travel in private raw.defaults Styles outside overrides; mark raw.defaults.active only within that scope to prevent double application when returning it. Relative text.size Length resolves against prior size within Raw defaults scope, preserving absolute/relative composition and chain restore. No copied show/matching/guard algorithm or new public type/trait/signature/phase.
 
@@ -318,3 +318,9 @@ Measurement and the full section list are recorded in `00_nucleo/prompts/core/co
 Provenance: base commit `c68510984` (clean tree), release product binary SHA-256 `a64b315aed05de23a6cd7cace4eac80b66822103df4c69849fb222efb5595c74`; after: uncommitted working tree of this package (files listed by `git diff HEAD --stat`), release binary built from this sealed tree (its SHA-256 is recorded in the package report); pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of figure fields, counters and introspection without a further pipeline phase change.
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** Syntax and theme bytes are parsed by `decode_raw_syntax` and `decode_raw_theme` (standard library, memoized). Highlighting looks the language up in the element's own syntaxes, else those of `raw.syntaxes.data`, in order, before the built-in sets, and uses the element's theme, else that of `raw.theme.data`, else Typst Light; expanding tabs keeps the element's theme choice, and only `theme: none` sets it when it removes the language; a token keeps the text fill when its colour is the theme's foreground (black when the theme has none). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

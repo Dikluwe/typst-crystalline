@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set — Set rule evaluation
-Hash do Código: 256e17cd
+Hash do Código: f8c348f0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -861,3 +861,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** A `set document(..)` that applies with at least one argument writes the private custom style `document.set.rule` with the rule's span (`Value::Int` of the raw span), so that the realization can find the rule inside a container; `document_info` is filled as before. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
 
 Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** `set raw(theme:)` loads the theme through `raw_theme_source` and writes `raw.theme` (the given value) and `raw.theme.data` (the bytes, or `none`); `set raw(syntaxes:)` loads the syntaxes through `raw_syntax_sources` and appends them to the `raw.syntaxes` (values) and `raw.syntaxes.data` (bytes) arrays already in the chain, so successive rules fold. `raw.syntaxes` no longer warns that it has no effect. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

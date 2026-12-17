@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/elements/raw.md
-//! @prompt-hash 0e3202f4
+//! @prompt-hash 0b07988d
 //! @layer L1
 //! @updated 2026-06-11
 //!
@@ -35,13 +35,24 @@ pub struct RawElem {
     pub(crate) options: RawOptions,
 }
 
-/// `tab-size`, `align` and `theme` of a raw call.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Hash)]
+/// `tab-size`, `align`, `syntaxes` and `theme` of a raw call.
+#[derive(Debug, Clone, Default, PartialEq, Hash)]
 pub(crate) struct RawOptions {
     pub(crate) tab_size: Option<usize>,
     pub(crate) align: Option<crate::entities::layout_types::HAlign>,
     /// `Some(true)` for `theme: none`, which turns highlighting off.
     pub(crate) theme_none: Option<bool>,
+    /// Syntax files given in the call, in order.
+    pub(crate) syntaxes: Option<Vec<RawSource>>,
+    /// A theme file given in the call.
+    pub(crate) theme: Option<RawSource>,
+}
+
+/// A syntax or theme given to raw: the value as written and its loaded bytes.
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub(crate) struct RawSource {
+    pub(crate) source: Value,
+    pub(crate) data: Arc<Vec<u8>>,
 }
 
 impl Element for RawElem {

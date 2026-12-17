@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/markup
-Hash do Código: dfacda98
+Hash do Código: d5b1c70e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/raw-field-presence.toml sha256:93054c60b918734522155fc8d1140982c656478ffccbc1ce55b14911309e1a5c
@@ -45,7 +45,7 @@ Validate RED→GREEN tests, suite, build and lineage.
 
 ## Layout family package
 
-`raw` accepts `tab-size` (non-negative integer), `align` (horizontal alignment) and `theme` (`none` or `auto`; theme files are I/O and fail explicitly). Unlike the pinned reference, a `tab-size` given to the constructor applies: the reference reads only `set raw`, a proven defect that is not reproduced.
+`raw` accepts `tab-size` (non-negative integer), `align` (horizontal alignment), `syntaxes` and `theme` (see the section “Raw syntax and theme files”, 2026-12-17, which replaces the earlier refusal of theme files). Unlike the pinned reference, a `tab-size` given to the constructor applies: the reference reads only `set raw`, a proven defect that is not reproduced.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
 
@@ -80,3 +80,17 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of inte
 **Decided behavior.** `raw_align(value, span)` gives the horizontal alignment, `ExpectedHorizontalAlignment(repr)` for an alignment with a vertical part and `ExpectedFound(alignment, ..)` for another type. `raw_options` and the set rule share it.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**Measurement.** Base `origin/Tekt` at `2eab891cb2` (clean tree), release product binary SHA-256 `834b1811ae3765962f538a7f0b9d055ec46864f01d64058daf0b42ec8e2ce14c`, pinned vanilla (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), 2026-12-17, with the upstream assets `SExpressions.sublime-syntax` and `halcyon.tmTheme` (typst-dev-assets `e26d7ca`). The upstream sections `text/raw.typ:raw-syntaxes`, `raw-syntaxes-types`, `raw-theme` and `raw-theme-types` are accepted only by crystalline (the suite harness has no assets, so vanilla reports `file not found`); `raw-syntaxes-invalid-sublime-syntax` fails in crystalline with `unexpected argument: syntaxes`. Of 30 probes: crystalline ignores `set raw(syntaxes:)` with the warning `set: raw.syntaxes has no effect yet` and `set raw(theme: <file>)` silently, refuses both in the constructor (`unexpected argument: syntaxes`, `ThemeFilesUnsupported`), accepts missing files and invalid data, and gives `auto` and `()` as the fields. Vanilla loads the files, highlights `sexp` with the syntax and colours tokens with the theme, reports `file not found (searched at …)` at the argument, `failed to parse syntax (…)`, `failed to parse theme (…)` and `failed to convert to string (file is not valid UTF-8 …)`, refuses another type with `expected path, string, bytes, or array` / `expected path, string, bytes, none, or auto` (and `expected path, string, or bytes` for an array item, at the array), folds successive `set raw(syntaxes:)` and gives the sources as the fields (`"…"`, `path("…")`, `bytes(n)`). The constructor's `syntaxes` replace those of `set raw`. This is language behavior; the earlier refusal of theme files rested on “loading is I/O”, while `read`, `json` and `image` already load through the `World` contract.
+
+**Vanilla source (language).** `crates/typst-library/src/text/raw.rs:408-454` loads `syntaxes` (`RawSyntax::load`, `SyntaxDefinition::load_from_str` of the UTF-8 text) and `theme` (`RawTheme::load`, `ThemeSet::load_from_reader`) when the argument is parsed; `raw.rs:552-623` prefers the user syntaxes, in order, over the built-in set and highlights with the user theme, keeping the text fill for tokens whose colour is the theme's foreground; `raw.rs:740-834` formats the errors.
+
+**What must hold.** `raw_syntax_sources` and `raw_theme_source` take a `syntaxes` or `theme` value: a string or path is read through the `World` (as `read` does), bytes are used as they are. A syntax must be UTF-8 (`FileNotValidUtf8` for a file, `BytesNotValidUtf8At` for bytes) and must parse (`FailedToParse` with `syntax` and the parser's reason); a theme must parse (`FailedToParse` with `theme`). Errors are reported at the argument. Other types fail with `ExpectedFound`; an array item with `path, string, or bytes`, at the array. `none` and `auto` keep their meaning for `theme`. `decode_raw_syntax` (UTF-8 text) and `decode_raw_theme` (bytes) parse with syntect and are memoized, so that the raw layout reuses the parse. The theme parser needs a seekable reader; `ThemeBytes` reads the bytes already in memory (no I/O), because `std::io::Cursor` is refused in L1 by V4. The constructor accepts `syntaxes` and `theme` and keeps them in its `RawOptions`; `ThemeFilesUnsupported` is removed.
+
+**Limits.** A parse error of a loaded file is reported at the argument, not at its line in the file, as for the other loaders in crystalline. `repr` of a raw call still omits its options. Theme background and foreground settings are not applied, as in vanilla.
+
+**After (2026-12-17).** Measured on an uncommitted working tree over `2eab891cb2` (20 changed files: the owners and L0s of this section, `02_shell/locales/{en,pt-BR}.json`, `03_infra/src/pipeline/tests.rs` and `04_wiring/tests/language_and_export_contract.rs`), release binary SHA-256 `207d91175028b13dd4ad621fbc1594e4aa8edcd008e1ae0dc8317a569c9206a3` before the wiring test change (code unchanged since), pinned vanilla `e36333ee…bb3b`. Probes with the upstream assets: 29 of 32 match vanilla; the three left are earlier divergences outside this section (path shown with a leading `/` as `read` does, `lines: (dynamic,)` in the field repr, line breaking of a long repr). `sexp` with `SExpressions.sublime-syntax` and `rust` with `halcyon.tmTheme` render pixel-identical to vanilla (118 and 93 differing pixels before). Upstream suite without assets: `tekt-accepts` 17 → 13; `raw-syntaxes`, `raw-syntaxes-types`, `raw-theme` and `raw-theme-types` now fail as vanilla does, `raw-syntaxes-invalid-sublime-syntax` now has the vanilla message, no other section changed. `typ` blocks still show no colour in Crystalline, with the default theme as before; this is outside this section.
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

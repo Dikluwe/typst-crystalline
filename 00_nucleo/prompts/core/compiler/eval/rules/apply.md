@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: f138d187
+Hash do Código: b5aead55
 
 
 Layer: L1
@@ -749,3 +749,9 @@ Classification (ADR-0127): vanilla-parity correction of an internal transport; n
 **What must hold.** On the deferred root path, a function rule passes a fresh instance of the element as `it` unless the element is located, a table cell or a term list; after the call it records the rule in `recipe_instance_rules` and marks the occurrences of that instance in the product with `realize::guard_instance`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
 
 Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** The prepared raw fields give `syntaxes` as the element's own sources, else `raw.syntaxes`, else `()`, and `theme` as the element's own source, `none` or `auto`, else `raw.theme`, else `auto`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

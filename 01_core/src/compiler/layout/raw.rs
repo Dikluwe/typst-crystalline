@@ -1,13 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/raw.md
-//! @prompt-hash 10fc4128
+//! @prompt-hash d7c80f84
 //! @layer L1
 //! @updated 2026-10-31
 //!
 //! Highlighting em Blocos Raw (P785a): integração de syntect + two-face para
 //! tokenização e coloração de código-fonte no layouter de `raw`.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use syntect::highlighting as synt;
 use syntect::parsing::SyntaxSet;
 
@@ -96,6 +96,53 @@ fn get_python_syntaxes() -> &'static SyntaxSet {
     static SYNTAXES: LazyLock<SyntaxSet> =
         LazyLock::new(two_face::syntax::extra_newlines);
     &SYNTAXES
+}
+
+fn user_syntaxes(
+    e: &RawElem,
+    chain: &crate::entities::style_chain::StyleChain,
+) -> Vec<Arc<SyntaxSet>> {
+    let decode = |data: &[u8]| {
+        std::str::from_utf8(data)
+            .ok()
+            .and_then(|text| crate::compiler::stdlib::decode_raw_syntax(text).ok())
+    };
+    match &e.options.syntaxes {
+        Some(sources) => {
+            sources.iter().filter_map(|source| decode(&source.data)).collect()
+        }
+        None => match chain.custom("raw.syntaxes.data") {
+            Some(crate::entities::value::Value::Array(items)) => items
+                .iter()
+                .filter_map(|item| {
+                    if let crate::entities::value::Value::Bytes(bytes) = item {
+                        decode(bytes.as_slice())
+                    } else {
+                        None
+                    }
+                })
+                .collect(),
+            Some(_) | None => Vec::new(),
+        },
+    }
+}
+
+fn user_theme(
+    e: &RawElem,
+    chain: &crate::entities::style_chain::StyleChain,
+) -> Option<Arc<synt::Theme>> {
+    if e.options.theme_none.is_some() {
+        return e.options.theme.as_ref().and_then(|source| {
+            crate::compiler::stdlib::decode_raw_theme(&source.data).ok()
+        });
+    }
+    if let Some(crate::entities::value::Value::Bytes(bytes)) =
+        chain.custom("raw.theme.data")
+    {
+        crate::compiler::stdlib::decode_raw_theme(bytes.as_slice()).ok()
+    } else {
+        None
+    }
 }
 
 fn get_theme() -> &'static synt::Theme {
@@ -406,8 +453,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         }
         if theme_none {
             prepared.lang = None;
+            prepared.options.theme_none = Some(false);
         }
-        prepared.options.theme_none = Some(false);
         return layout(layouter, &prepared);
     }
     let align = e.options.align.or_else(|| {
@@ -507,13 +554,24 @@ fn layout_prepared<M: FontMetrics, S: ImageSizer>(
     }
 
     let lang = e.lang.as_deref().unwrap_or("txt").to_lowercase();
-    let syntaxes = get_syntaxes();
-    let theme = get_theme();
-    let python = syntaxes
-        .find_syntax_by_token(&lang)
-        .is_some_and(|syntax| syntax.name == "Python");
-    let syntaxes = if python { get_python_syntaxes() } else { syntaxes };
-    let syntax = syntaxes.find_syntax_by_token(&lang);
+    let custom_theme = user_theme(e, &layouter.chain);
+    let theme = custom_theme.as_deref().unwrap_or_else(|| get_theme());
+    let foreground = theme.settings.foreground.unwrap_or(synt::Color::BLACK);
+    let custom_syntaxes = user_syntaxes(e, &layouter.chain);
+    let custom = custom_syntaxes.iter().find_map(|set| {
+        set.find_syntax_by_token(&lang).map(|syntax| (set.as_ref(), syntax))
+    });
+    let (syntaxes, syntax, python) = match custom {
+        Some((set, syntax)) => (set, Some(syntax), false),
+        None => {
+            let syntaxes = get_syntaxes();
+            let python = syntaxes
+                .find_syntax_by_token(&lang)
+                .is_some_and(|syntax| syntax.name == "Python");
+            let syntaxes = if python { get_python_syntaxes() } else { syntaxes };
+            (syntaxes, syntaxes.find_syntax_by_token(&lang), python)
+        }
+    };
 
     if let Some(syntax) = syntax {
         let mut highlighter = syntect::easy::HighlightLines::new(syntax, theme);
@@ -557,7 +615,7 @@ fn layout_prepared<M: FontMetrics, S: ImageSizer>(
                     if synt_style.font_style.contains(synt::FontStyle::ITALIC) {
                         tok_style.italic = true;
                     }
-                    if synt_style.foreground != (synt::Color { r: 0, g: 0, b: 0, a: 255 })
+                    if synt_style.foreground != foreground
                         && synt_style.foreground
                             != (synt::Color { r: 0, g: 0, b: 0, a: 0 })
                     {

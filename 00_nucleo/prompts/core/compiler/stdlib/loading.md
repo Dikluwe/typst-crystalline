@@ -1,5 +1,5 @@
 # L0 — data loading composition
-Hash do Código: 18dec8cd
+Hash do Código: a3d14afd
 
 ## Evidence and classification
 
@@ -106,3 +106,9 @@ Batch `batch3` (ADR-0133) re-exports `not_valid_utf8_diags`, the `FileNotValidUt
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** The loading module re-exports `vanilla_line_col` from `read`, next to `not_valid_utf8_diags`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

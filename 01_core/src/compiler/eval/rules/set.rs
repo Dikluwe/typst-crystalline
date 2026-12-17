@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set.md
-//! @prompt-hash ce34fcdf
+//! @prompt-hash e60bb0eb
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -1348,6 +1348,56 @@ fn apply_set_rule(
                 (element, name, &arg.value)
             {
                 styles = styles.push_custom("bibliography.full", Value::Bool(*flag));
+                continue;
+            }
+            if element == "raw" && name == "theme" {
+                let span = arg.value_span.or(arg.span).or(args.span);
+                let source = crate::compiler::stdlib::raw_theme_source(
+                    &arg.value,
+                    span,
+                    engine.world,
+                    engine.current_file,
+                )?;
+                styles = styles.push_custom("raw.theme", arg.value.clone()).push_custom(
+                    "raw.theme.data",
+                    source.map_or(Value::None, |source| {
+                        Value::Bytes(crate::entities::bytes::Bytes(source.data.to_vec()))
+                    }),
+                );
+                continue;
+            }
+            if element == "raw" && name == "syntaxes" {
+                let span = arg.value_span.or(arg.span).or(args.span);
+                let sources = crate::compiler::stdlib::raw_syntax_sources(
+                    &arg.value,
+                    span,
+                    engine.world,
+                    engine.current_file,
+                )?;
+                let folded = |key: &str, added: Vec<Value>| {
+                    let mut values = match styles.custom(key) {
+                        Some(Value::Array(values)) => values.clone(),
+                        Some(_) | None => Vec::new(),
+                    };
+                    values.extend(added);
+                    Value::Array(values)
+                };
+                let values = folded(
+                    "raw.syntaxes",
+                    sources.iter().map(|s| s.source.clone()).collect(),
+                );
+                let data = folded(
+                    "raw.syntaxes.data",
+                    sources
+                        .iter()
+                        .map(|s| {
+                            Value::Bytes(crate::entities::bytes::Bytes(s.data.to_vec()))
+                        })
+                        .collect(),
+                );
+                styles = styles
+                    .push_custom("raw.syntaxes", values)
+                    .push_custom("raw.syntaxes.data", data);
                 continue;
             }
             let declared = if crate::compiler::stdlib::list_like::kind_of(element)

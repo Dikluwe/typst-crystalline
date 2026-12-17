@@ -1,5 +1,5 @@
 # L0 — wiring/tests/language_and_export_contract
-Hash do Código: 4c23a2ed
+Hash do Código: c00c38e8
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/language_and_export_contract.rs`
@@ -220,3 +220,9 @@ Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed 
 Batch `batch3` (ADR-0133): `grid.cell()` and `table.cell()` without a body report the language text `missing argument: body`, which replaces the invented Portuguese message in the expected transcript. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch7` (ADR-0133): the set-admission check reads the English warning `has no effect yet`, the text of the Crystalline-only key `SetPropertyNoEffect`, instead of the earlier Portuguese wording. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** `layout_constructors_take_their_arguments` expects a missing theme file given to `raw` to fail with `file not found`, as the language does; theme files are no longer refused. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”; this test and its prompt: “Sim, atualize”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

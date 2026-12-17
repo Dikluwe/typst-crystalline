@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/markup.md
-//! @prompt-hash 8e328ecc
+//! @prompt-hash 2a52d0ab
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -74,8 +74,8 @@ pub fn native_emph(
 pub fn native_raw(
     _ctx: &mut EvalContext,
     args: &Args,
-    _world: &dyn crate::contracts::world::World,
-    _current_file: FileId,
+    world: &dyn crate::contracts::world::World,
+    current_file: FileId,
 ) -> SourceResult<Value> {
     let text: EcoString = match args.items.first() {
         Some(Value::Str(s)) => s.clone(),
@@ -87,7 +87,7 @@ pub fn native_raw(
 
     for (key, _value) in args.named.iter() {
         match key.as_str() {
-            "lang" | "block" | "tab-size" | "align" | "theme" => {}
+            "lang" | "block" | "tab-size" | "align" | "theme" | "syntaxes" => {}
             other => return Err(vec![unexpected_named_diag(Span::detached(), other)]),
         }
     }
@@ -116,7 +116,15 @@ pub fn native_raw(
     if args.named.contains_key("lang") {
         set_fields |= RAW_SET_LANG;
     }
-    let options = raw_options(args)?;
+    let mut options = raw_options(args)?;
+    let span = |name: &str| crate::compiler::stdlib::layout::named_value_span(args, name);
+    if let Some(value) = args.named.get("syntaxes") {
+        options.syntaxes =
+            Some(raw_syntax_sources(value, span("syntaxes"), world, current_file)?);
+    }
+    if let Some(value) = args.named.get("theme") {
+        options.theme = raw_theme_source(value, span("theme"), world, current_file)?;
+    }
     Ok(Value::Content(Content::Raw(std::sync::Arc::new(RawElem {
         text,
         lang,
@@ -147,7 +155,6 @@ pub(in crate::compiler) fn raw_align(
 pub(crate) fn raw_options(
     args: &Args,
 ) -> SourceResult<crate::entities::elements::raw::RawOptions> {
-    use crate::compiler::eval::operators::error_formatting::vanilla_type_name;
     let mut options = crate::entities::elements::raw::RawOptions::default();
     let span = |name: &str| crate::compiler::stdlib::layout::named_value_span(args, name);
     if let Some(value) = args.named.get("tab-size") {
@@ -167,20 +174,203 @@ pub(crate) fn raw_options(
         options.align = Some(raw_align(value, span("align"))?);
     }
     if let Some(value) = args.named.get("theme") {
-        options.theme_none = Some(match value {
-            Value::None => true,
-            Value::Auto => false,
-            // Loading a theme file is I/O, which the core does not do.
-            other => {
-                return Err(vec![key_diag(
-                    span("theme"),
-                    MessageKey::ThemeFilesUnsupported,
-                    vec![MessageArg::Type(vanilla_type_name(other).to_string())],
-                )])
-            }
-        });
+        options.theme_none = Some(matches!(value, Value::None));
     }
     Ok(options)
+}
+
+/// The bytes of a syntax or theme source: a file read through the world, or bytes.
+fn raw_source_data(
+    value: &Value,
+    span: Span,
+    world: &dyn crate::contracts::world::World,
+    current_file: FileId,
+) -> SourceResult<(std::sync::Arc<Vec<u8>>, Option<String>)> {
+    if let Value::Bytes(bytes) = value {
+        return Ok((std::sync::Arc::new(bytes.as_slice().to_vec()), None));
+    }
+    let at = |errors: Vec<crate::entities::source_result::SourceDiagnostic>| {
+        errors
+            .into_iter()
+            .map(|mut error| {
+                if error.span.is_detached() {
+                    error.span = span;
+                }
+                error
+            })
+            .collect::<Vec<_>>()
+    };
+    crate::compiler::stdlib::read_path_value(value, world, current_file)
+        .map(|(path, data)| (data, Some(path.vpath().get_with_slash().to_string())))
+        .map_err(at)
+}
+
+#[comemo::memoize]
+pub(crate) fn decode_raw_syntax(
+    text: &str,
+) -> Result<std::sync::Arc<syntect::parsing::SyntaxSet>, EcoString> {
+    let definition = syntect::parsing::SyntaxDefinition::load_from_str(text, false, None)
+        .map_err(|error| EcoString::from(error.to_string()))?;
+    let mut builder = syntect::parsing::SyntaxSetBuilder::new();
+    builder.add(definition);
+    Ok(std::sync::Arc::new(builder.build()))
+}
+
+#[comemo::memoize]
+pub(crate) fn decode_raw_theme(
+    data: &[u8],
+) -> Result<std::sync::Arc<syntect::highlighting::Theme>, EcoString> {
+    syntect::highlighting::ThemeSet::load_from_reader(&mut ThemeBytes {
+        data,
+        position: 0,
+    })
+    .map(std::sync::Arc::new)
+    .map_err(|error| EcoString::from(error.to_string()))
+}
+
+/// A reader over theme bytes already in memory, for the plist parser.
+struct ThemeBytes<'a> {
+    data: &'a [u8],
+    position: usize,
+}
+
+impl std::io::Read for ThemeBytes<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let rest = self.data.get(self.position..).unwrap_or_default();
+        let count = rest.len().min(buf.len());
+        buf[..count].copy_from_slice(&rest[..count]);
+        self.position += count;
+        Ok(count)
+    }
+}
+
+impl std::io::BufRead for ThemeBytes<'_> {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        Ok(self.data.get(self.position..).unwrap_or_default())
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.position = (self.position + amount).min(self.data.len());
+    }
+}
+
+impl std::io::Seek for ThemeBytes<'_> {
+    fn seek(&mut self, to: std::io::SeekFrom) -> std::io::Result<u64> {
+        let length = self.data.len() as i128;
+        let target = match to {
+            std::io::SeekFrom::Start(offset) => i128::from(offset),
+            std::io::SeekFrom::End(offset) => length + i128::from(offset),
+            std::io::SeekFrom::Current(offset) => {
+                self.position as i128 + i128::from(offset)
+            }
+        };
+        let position = usize::try_from(target.clamp(0, length)).unwrap_or_default();
+        self.position = position;
+        Ok(position as u64)
+    }
+}
+
+fn failed_to_parse(
+    what: &str,
+    reason: EcoString,
+    span: Span,
+) -> Vec<crate::entities::source_result::SourceDiagnostic> {
+    vec![key_diag(
+        span,
+        MessageKey::FailedToParse,
+        vec![
+            MessageArg::Name(what.to_string()),
+            MessageArg::External(reason.to_string()),
+        ],
+    )]
+}
+
+/// The syntax files of a `syntaxes` value, loaded and parsed.
+pub(crate) fn raw_syntax_sources(
+    value: &Value,
+    span: Span,
+    world: &dyn crate::contracts::world::World,
+    current_file: FileId,
+) -> SourceResult<Vec<crate::entities::elements::raw::RawSource>> {
+    let items: Vec<&Value> = match value {
+        Value::Str(_) | Value::Path(_) | Value::Bytes(_) => vec![value],
+        Value::Array(items) => {
+            if let Some(other) = items.iter().find(|item| {
+                !matches!(item, Value::Str(_) | Value::Path(_) | Value::Bytes(_))
+            }) {
+                return Err(vec![found_diag(span, &["path", "string", "bytes"], other)]);
+            }
+            items.iter().collect()
+        }
+        other => {
+            return Err(vec![found_diag(
+                span,
+                &["path", "string", "bytes", "array"],
+                other,
+            )])
+        }
+    };
+    items
+        .into_iter()
+        .map(|item| {
+            let (data, path) = raw_source_data(item, span, world, current_file)?;
+            let text = std::str::from_utf8(&data).map_err(|error| {
+                let valid = error.valid_up_to();
+                let mut errors = match &path {
+                    Some(path) => crate::compiler::stdlib::loading::not_valid_utf8_diags(
+                        &data, valid, path,
+                    ),
+                    None => {
+                        let (line, column) =
+                            crate::compiler::stdlib::loading::vanilla_line_col(
+                                &data[..valid],
+                            );
+                        vec![key_diag(
+                            span,
+                            MessageKey::BytesNotValidUtf8At,
+                            vec![
+                                MessageArg::Int(line as i64),
+                                MessageArg::Int(column as i64),
+                            ],
+                        )]
+                    }
+                };
+                for error in &mut errors {
+                    error.span = span;
+                }
+                errors
+            })?;
+            decode_raw_syntax(text)
+                .map_err(|reason| failed_to_parse("syntax", reason, span))?;
+            Ok(crate::entities::elements::raw::RawSource { source: item.clone(), data })
+        })
+        .collect()
+}
+
+/// The theme file of a `theme` value, loaded and parsed; `none` and `auto` give none.
+pub(crate) fn raw_theme_source(
+    value: &Value,
+    span: Span,
+    world: &dyn crate::contracts::world::World,
+    current_file: FileId,
+) -> SourceResult<Option<crate::entities::elements::raw::RawSource>> {
+    match value {
+        Value::None | Value::Auto => Ok(None),
+        Value::Str(_) | Value::Path(_) | Value::Bytes(_) => {
+            let (data, _) = raw_source_data(value, span, world, current_file)?;
+            decode_raw_theme(&data)
+                .map_err(|reason| failed_to_parse("theme", reason, span))?;
+            Ok(Some(crate::entities::elements::raw::RawSource {
+                source: value.clone(),
+                data,
+            }))
+        }
+        other => Err(vec![found_diag(
+            span,
+            &["path", "string", "bytes", "none", "auto"],
+            other,
+        )]),
+    }
 }
 
 // ── `heading()` — função nativa + selector para show rules (P451) ───────────

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash d8127556
+//! @prompt-hash c1875f2c
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8149,5 +8149,209 @@ mod document_in_container_package {
             Ok(())
         );
         assert!(compile_html("#set document(title: [A])\n= H\nx").is_ok());
+    }
+}
+
+mod raw_files_package {
+    use super::*;
+    use typst_core::entities::layout_types::Color;
+
+    const SYNTAX: &str = "%YAML 1.2\n---\nname: Demo\nfile_extensions: [demo]\nscope: source.demo\ncontexts:\n  main:\n    - match: '\\bkw\\b'\n      scope: keyword.demo\n";
+    const THEME: &str = concat!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+        "<plist version=\"1.0\"><dict>\n",
+        "<key>name</key><string>T</string>\n",
+        "<key>settings</key><array>\n",
+        "<dict><key>settings</key><dict><key>foreground</key><string>#00FF00</string></dict></dict>\n",
+        "<dict><key>scope</key><string>keyword</string><key>settings</key>",
+        "<dict><key>foreground</key><string>#FF0000</string></dict></dict>\n",
+        "</array></dict></plist>\n",
+    );
+
+    struct FilesWorld {
+        base: crate::world::SystemWorld,
+    }
+    impl World for FilesWorld {
+        fn library(&self) -> &typst_core::entities::world_types::Library {
+            self.base.library()
+        }
+        fn book(&self) -> &typst_core::entities::font_book::FontBook {
+            self.base.book()
+        }
+        fn main(&self) -> FileId {
+            self.base.main()
+        }
+        fn source(&self, id: FileId) -> FileResult<Source> {
+            self.base.source(id)
+        }
+        fn file(&self, id: FileId) -> FileResult<Bytes> {
+            self.base.file(id)
+        }
+        fn font(&self, index: usize) -> Option<Font> {
+            self.base.font(index)
+        }
+        fn today(
+            &self,
+            offset: Option<typst_core::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            self.base.today(offset)
+        }
+        fn resolve_path(
+            &self,
+            id: FileId,
+            path: &str,
+        ) -> Result<
+            typst_core::entities::path::RootedPath,
+            typst_core::entities::source_result::Message,
+        > {
+            self.base.resolve_path(id, path)
+        }
+        fn read_path(
+            &self,
+            path: &typst_core::entities::path::RootedPath,
+        ) -> Result<Arc<Vec<u8>>, typst_core::entities::source_result::Message> {
+            match path.vpath().get_with_slash() {
+                "/demo.sublime-syntax" => Ok(Arc::new(SYNTAX.as_bytes().to_vec())),
+                "/t.tmTheme" => Ok(Arc::new(THEME.as_bytes().to_vec())),
+                "/latin1.sublime-syntax" => Ok(Arc::new(vec![b'a', 0xff])),
+                _ => self.base.read_path(path),
+            }
+        }
+    }
+
+    type Compiled = (Result<PagedDocument, Vec<(String, String)>>, Vec<String>);
+
+    fn compile(source: &str) -> Compiled {
+        let world = FilesWorld {
+            base: crate::world::SystemWorld::for_stdin(".", source.into()),
+        };
+        let main = world.source(world.main()).unwrap();
+        let mut timings = Timings::default();
+        let (result, warnings) =
+            compile_to_paged_document_full_error(&world, &main, false, &mut timings);
+        let result = result.map_err(|errors| {
+            errors
+                .iter()
+                .map(|error| {
+                    let at = main
+                        .span_byte_range(error.span)
+                        .and_then(|range| main.text().get(range))
+                        .unwrap_or("detached")
+                        .to_string();
+                    let described = error.described();
+                    let key = described.split('(').next().unwrap_or_default().to_string();
+                    (key, at)
+                })
+                .collect()
+        });
+        (result, warnings.iter().map(|warning| warning.described()).collect())
+    }
+
+    fn text(source: &str) -> String {
+        let (result, _) = compile(source);
+        result.unwrap().plain_text().split_whitespace().collect()
+    }
+
+    fn fills(
+        items: &[FrameItem],
+        out: &mut Vec<(String, Option<typst_core::entities::paint::Paint>)>,
+    ) {
+        for item in items {
+            match item {
+                FrameItem::Text { text, style, .. }
+                | FrameItem::TextShaped { text, style, .. } => {
+                    out.push((text.to_string(), style.fill.clone()))
+                }
+                FrameItem::Group { items, .. }
+                | FrameItem::Link { items, .. }
+                | FrameItem::TextReplacement { items, .. }
+                | FrameItem::Semantic { items, .. } => fills(items, out),
+                FrameItem::TextSeparator { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Image { .. }
+                | FrameItem::Shape { .. } => {}
+            }
+        }
+    }
+
+    fn fill_of(source: &str, needle: &str) -> Option<typst_core::entities::paint::Paint> {
+        let (result, _) = compile(source);
+        let doc = result.unwrap();
+        let mut out = Vec::new();
+        fills(&doc.pages[0].items, &mut out);
+        out.into_iter()
+            .find(|(text, _)| text == needle)
+            .unwrap_or_else(|| panic!("{needle} not laid out in {source}"))
+            .1
+    }
+
+    #[test]
+    fn syntax_and_theme_files_highlight() {
+        let red = Some(Color::rgb(0xff, 0, 0).into());
+        let green = Some(Color::rgb(0, 0xff, 0).into());
+        for source in [
+            "#set raw(syntaxes: \"/demo.sublime-syntax\", theme: \"/t.tmTheme\")\n```demo\nkw x\n```",
+            "#raw(\"kw x\", lang: \"demo\", syntaxes: path(\"/demo.sublime-syntax\"), theme: path(\"/t.tmTheme\"))",
+            "#set raw(theme: bytes(read(\"/t.tmTheme\")))\n#raw(\"kw x\", lang: \"demo\", syntaxes: (bytes(read(\"/demo.sublime-syntax\")),))",
+        ] {
+            assert_eq!(fill_of(source, "kw"), red, "{source}");
+            assert_ne!(fill_of(source, "x"), green, "{source}");
+        }
+        assert_ne!(fill_of("```demo\nkw x\n```", "kw"), red);
+        assert_ne!(
+            fill_of("#set raw(theme: \"/t.tmTheme\")\n#set raw(theme: auto)\n#raw(\"kw x\", lang: \"demo\", syntaxes: \"/demo.sublime-syntax\")", "kw"),
+            red
+        );
+    }
+
+    #[test]
+    fn syntax_and_theme_fields_keep_their_sources() {
+        for (source, expected) in [
+            ("#show raw: it => [#it.syntaxes.len() #repr(it.theme)]\n`a`", "0auto"),
+            (
+                "#set raw(syntaxes: \"/demo.sublime-syntax\")\n#set raw(syntaxes: path(\"/demo.sublime-syntax\"))\n#set raw(theme: \"/t.tmTheme\")\n#show raw: it => [#it.syntaxes.map(repr).join(\";\") #repr(it.theme)]\n`a`",
+                "\"/demo.sublime-syntax\";path(\"/demo.sublime-syntax\")\"/t.tmTheme\"",
+            ),
+            (
+                "#set raw(syntaxes: \"/demo.sublime-syntax\")\n#show raw: it => it.syntaxes.map(repr).join(\";\")\n#raw(\"a\", syntaxes: bytes(read(\"/demo.sublime-syntax\")))",
+                "bytes(134)",
+            ),
+            (
+                "#set raw(theme: \"/t.tmTheme\")\n#show raw: it => repr(it.theme)\n#raw(\"a\", theme: none)\n#raw(\"b\", theme: auto)\n`c`",
+                "noneauto\"/t.tmTheme\"",
+            ),
+        ] {
+            assert_eq!(text(source), expected, "{source}");
+        }
+        let (_, warnings) = compile("#set raw(syntaxes: \"/demo.sublime-syntax\")\nx");
+        assert!(!warnings.iter().any(|w| w == "SetPropertyNoEffect"), "{warnings:?}");
+    }
+
+    #[test]
+    fn missing_or_invalid_files_fail_at_the_argument() {
+        let bad_regex = "#raw(\"text\", lang: \"a\", syntaxes: bytes(\"name: lang\\nfile_extensions: [a]\\nscope: source\\ncontexts:\\n  main:\\n    - match: '\\\\'\\n\"))";
+        for (source, key, at) in [
+            ("#set raw(syntaxes: \"/nope.sublime-syntax\")", "FileNotFound", "\"/nope.sublime-syntax\""),
+            ("#set raw(theme: \"/nope.tmTheme\")", "FileNotFound", "\"/nope.tmTheme\""),
+            ("#raw(\"a\", theme: \"/nope.tmTheme\")", "FileNotFound", "\"/nope.tmTheme\""),
+            ("#raw(\"a\", syntaxes: \"/nope.sublime-syntax\")", "FileNotFound", "\"/nope.sublime-syntax\""),
+            ("#set raw(syntaxes: bytes(\"x\"))", "FailedToParse", "bytes(\"x\")"),
+            ("#set raw(theme: bytes(\"x\"))", "FailedToParse", "bytes(\"x\")"),
+            (bad_regex, "FailedToParse", "bytes(\"name: lang\\nfile_extensions: [a]\\nscope: source\\ncontexts:\\n  main:\\n    - match: '\\\\'\\n\")"),
+            ("#set raw(syntaxes: bytes((255,)))", "BytesNotValidUtf8At", "bytes((255,))"),
+            ("#set raw(syntaxes: \"/latin1.sublime-syntax\")", "FileNotValidUtf8", "\"/latin1.sublime-syntax\""),
+            ("#set raw(syntaxes: 1)", "ExpectedFound", "1"),
+            ("#raw(\"a\", syntaxes: 1)", "ExpectedFound", "1"),
+            ("#raw(\"a\", theme: 1)", "ExpectedFound", "1"),
+            ("#set raw(syntaxes: (\"/demo.sublime-syntax\", 1))", "ExpectedFound", "(\"/demo.sublime-syntax\", 1)"),
+        ] {
+            let (result, _) = compile(source);
+            assert_eq!(
+                result.err(),
+                Some(vec![(key.to_string(), at.to_string())]),
+                "{source}"
+            );
+        }
     }
 }

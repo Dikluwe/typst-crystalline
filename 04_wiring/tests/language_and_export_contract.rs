@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/language_and_export_contract.md
-//! @prompt-hash a84d9289
+//! @prompt-hash b6b16c03
 //! @layer L4
 //! @updated 2026-09-01
 //!
@@ -2751,7 +2751,7 @@ fn layout_constructors_take_their_arguments() {
         "#raw(\"a\\tb\", block: true, tab-size: 8)",
         "#raw(\"a       b\", block: true)",
     );
-    calc_error("raw(\"a\", theme: \"x.tmTheme\")", "theme files are not supported", None);
+    calc_error("raw(\"a\", theme: \"x.tmTheme\")", "file not found", None);
     calc_repr("figure(rect(), gap: 30pt, outlined: false).outlined", "false");
     // `set pagebreak(to:)` adds the blank page the constructor would.
     let pages = |label: &str, body: &str| {

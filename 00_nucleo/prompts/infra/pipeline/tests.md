@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: abf611fd
+Hash do Código: 1de59d60
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1428,3 +1428,9 @@ Approved on 2026-12-17 (“Continue com o próximo pacote de tekt-accepts e as e
 **What must hold.** The module `document_in_container_package` compiles document set rules inside containers, show rule products and show-set rules and asserts `DocumentRuleInContainer` at the rule's span, also in the HTML target; it asserts that top-level rules, content blocks, inline styles, `align`, `hide`, top-level show-set rules, rules without arguments and rules whose condition is false compile with the document title kept, and that a rule in a top-level context body and a top-level rule in the HTML target compile. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
 
 Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** The module `raw_files_package` writes a syntax and a theme into the mock world and asserts that `set raw` and the constructor load them (fields, fold, highlighting colours), and that missing files, invalid data and wrong types fail with the vanilla messages at the argument. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

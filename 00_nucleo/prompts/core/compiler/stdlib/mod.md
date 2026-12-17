@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/mod
-Hash do Código: fff8806b
+Hash do Código: 0faf869e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/call-once.toml sha256:3c1f911b856e019f09d75d07fd14052912e8f0fb6118fceaaac9a7f4a92bfd97
@@ -263,3 +263,9 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `expected_label_diags(span, found)` is `ExpectedFound(label, type)`. For a string it adds the hint of the pinned vanilla (`lab/typst-original/crates/typst-library/src/foundations/cast.rs:345-355`): `TryLabelLiteral(name, repr)` when the string can be written as a label literal, `TryLabelFunction(repr)` otherwise. The module re-exports `check_regex_selector` inside the compiler.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of invalid values at evaluation; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** The standard library re-exports `decode_raw_syntax`, `decode_raw_theme`, `raw_syntax_sources` and `raw_theme_source` to the compiler, for `set raw` and the raw layout. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — core/compiler/stdlib/structural/mod
-Hash do Código: 8fefc3a8
+Hash do Código: 2a96be8a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/matrix-morphology.toml sha256:dced4bcb1e45b09423bb3b9739af4da3cd440d500d6a620e08e13219236d1735
@@ -193,3 +193,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math
 **What must hold.** The module re-exports `check_first_line_indent`, `check_justification_limits`, `raw_align` and `math_vec_delim` to the standard library.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Raw syntax and theme files (2026-12-17)
+
+**What must hold.** The module re-exports `decode_raw_syntax`, `decode_raw_theme`, `raw_syntax_sources` and `raw_theme_source` from `markup` to the compiler, next to `raw_align`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
+
+Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -170,6 +170,7 @@
     "FailedToEncode": "failed to encode value as {0} ({1})",
     "FileNotValidUtf8": "failed to convert to string (file is not valid UTF-8 in {0}:{1}:{2})",
     "DataNotValidUtf8": "failed to convert to string (data is not valid UTF-8)",
+    "BytesNotValidUtf8At": "failed to convert to string (file is not valid UTF-8 at {0}:{1})",
     "MapKeyMustBeString": "map keys must be strings",
     "UnsupportedValue": "unsupported value",
     "UnsupportedYamlAlias": "YAML aliases and anchors are not supported",
@@ -197,7 +198,6 @@
     "PathNoComponents": "path must have at least one component",
     "UrlMustNotBeEmpty": "URL must not be empty",
     "UnknownStyle": "unknown style: {0}",
-    "ThemeFilesUnsupported": "theme files are not supported; expected none or auto, found {0}",
     "DocumentTitleNotSet": "document title was not set",
     "TrySetDocumentTitle": "set the title with `set document(title: [...])`",
     "TryTitleBody": "or provide an explicit body with `title[..]`",
@@ -1111,6 +1111,7 @@
     "FailedToEncode": 2,
     "FileNotValidUtf8": 3,
     "DataNotValidUtf8": 0,
+    "BytesNotValidUtf8At": 2,
     "MapKeyMustBeString": 0,
     "UnsupportedValue": 0,
     "UnsupportedYamlAlias": 0,
@@ -1138,7 +1139,6 @@
     "PathNoComponents": 0,
     "UrlMustNotBeEmpty": 0,
     "UnknownStyle": 1,
-    "ThemeFilesUnsupported": 1,
     "DocumentTitleNotSet": 0,
     "TrySetDocumentTitle": 0,
     "TryTitleBody": 0,
@@ -1969,10 +1969,6 @@
     "ArrayTwoEntries": {
       "kind": "crystalline-only",
       "reason": "a term item given as an array of another length."
-    },
-    "ThemeFilesUnsupported": {
-      "kind": "crystalline-only",
-      "reason": "loading a theme file is I/O, which L1 does not do."
     },
     "OutlineTargetUnsupported": {
       "kind": "crystalline-only",

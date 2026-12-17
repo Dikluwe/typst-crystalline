@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/loading/read.md
-//! @prompt-hash 29652d47
+//! @prompt-hash f17df2a7
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -134,7 +134,7 @@ pub(in crate::compiler) fn not_valid_utf8_diags(
 /// `LineCol::try_from_byte_pos` + `numbers()`: linha = nº de `'\n'`; coluna =
 /// nº de chars desde o último `'\n'` — **1 quando não há `'\n'`** (quirk do
 /// vanilla: `unwrap_or(bytes.len())` faz a coluna contar do fim do prefixo).
-fn vanilla_line_col(prefix: &[u8]) -> (usize, usize) {
+pub(in crate::compiler) fn vanilla_line_col(prefix: &[u8]) -> (usize, usize) {
     let line = prefix.iter().filter(|&&b| b == b'\n').count();
     let line_start = prefix
         .iter()

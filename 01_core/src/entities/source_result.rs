@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 736a2240
+//! @prompt-hash 50c2c430
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -225,6 +225,7 @@ message_keys! {
     FailedToEncode,
     FileNotValidUtf8,
     DataNotValidUtf8,
+    BytesNotValidUtf8At,
     MapKeyMustBeString,
     UnsupportedValue,
     UnsupportedYamlAlias,
@@ -252,7 +253,6 @@ message_keys! {
     PathNoComponents,
     UrlMustNotBeEmpty,
     UnknownStyle,
-    ThemeFilesUnsupported,
     DocumentTitleNotSet,
     TrySetDocumentTitle,
     TryTitleBody,

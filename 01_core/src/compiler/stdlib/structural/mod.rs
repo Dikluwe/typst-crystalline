@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/mod.md
-//! @prompt-hash 042b9c03
+//! @prompt-hash f5bb3fb7
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -84,7 +84,9 @@ pub use lists::{
     native_enum, native_enum_item, native_list, native_list_item, native_terms,
     native_terms_item,
 };
-pub(in crate::compiler) use markup::raw_align;
+pub(in crate::compiler) use markup::{
+    decode_raw_syntax, decode_raw_theme, raw_align, raw_syntax_sources, raw_theme_source,
+};
 pub use markup::{native_emph, native_link, native_raw, native_strong};
 pub(crate) use math::abs::math_abs_from_args;
 pub use math::accent::native_accent;
