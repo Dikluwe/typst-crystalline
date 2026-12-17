@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash 3379be30
+//! @prompt-hash e9eaf09b
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -256,6 +256,12 @@ fn visit(
     } else {
         ctx.occurrence_label.take()
     };
+    ctx.recipe_root_exclusions = std::mem::take(&mut ctx.recipe_root_exclusions_next);
+    if let Some(rules) = super::instance_guards(node) {
+        ctx.recipe_root_exclusions_next = rules;
+        let Content::Styled(styled) = node else { unreachable!() };
+        return realize(&styled.body, ctx, engine).map(Some);
+    }
     // Kind-specific normalization precedes native show rules. Mathematical
     // symbols retain identity, and textual regex rules run per element there.
     if ctx.recipe_math_depth > 0 && equation_root(node) {
@@ -605,6 +611,9 @@ fn eligible_root_rule(
 ) -> bool {
     let protected = matches!(node.source_body(), Content::Located(located)
         if ctx.recipe_protected_locations.contains(&located.location));
+    if ctx.recipe_root_exclusions.contains(&rule.id) {
+        return false;
+    }
     selector_matching::is_node_rule(&rule.selector)
         && !selector_matching::is_sequence_rule(&rule.selector)
         && (!selector_matching::is_par_rule(&rule.selector) || is_par(node))
@@ -671,8 +680,20 @@ fn realize_root(
             visual,
         })));
     }
-    let result = apply::apply_show_rules_root(node.clone(), &rules, ctx, engine)?;
-    if guards.is_empty() {
+    ctx.recipe_root_exclusions.clear();
+    let instances = ctx.recipe_instance_rules.len();
+    let result = apply::apply_show_rules_root(node.clone(), &rules, ctx, engine);
+    let marked = ctx.recipe_instance_rules.split_off(instances);
+    let result = result?;
+    let unguarded: Vec<_> = rules
+        .iter()
+        .filter(|rule| {
+            matches!(rule.transform, Transformation::Content(_) | Transformation::Str(_))
+        })
+        .map(|rule| rule.id)
+        .collect();
+    guards.retain(|id| !marked.contains(id) && !unguarded.contains(id));
+    if guards.is_empty() && marked.is_empty() && unguarded.is_empty() {
         return realize_children(&result, ctx, engine);
     }
     if ctx.occurrence_show_depth >= Route::MAX_SHOW_RULE_DEPTH {

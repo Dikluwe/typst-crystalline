@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: 3d8bc6eb
+Hash do Código: f138d187
 
 
 Layer: L1
@@ -743,3 +743,9 @@ The measurement and the cause are in `00_nucleo/prompts/core/compiler/realize/re
 **What must hold.** An argument without synthesized fields passes through `reference_supplements::preserve_origin` with the styles in force; that helper changes only references, and every other element reaches the rule as before. Rule selection, guards, cached results and replacements are unchanged.
 
 Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic text, default or pipeline phase changes.
+
+## Show rule guards per element instance (2026-12-16)
+
+**What must hold.** On the deferred root path, a function rule passes a fresh instance of the element as `it` unless the element is located, a table cell or a term list; after the call it records the rule in `recipe_instance_rules` and marks the occurrences of that instance in the product with `realize::guard_instance`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).

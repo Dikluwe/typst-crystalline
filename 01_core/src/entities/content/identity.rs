@@ -1,12 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/identity.md
-//! @prompt-hash fb896eaa
+//! @prompt-hash 530e26e9
 //! @layer L1
 //! @updated 2026-10-07
 
 use std::fmt;
+use std::sync::Arc;
 
-use super::Content;
+use super::{Content, SourceContent};
 use crate::entities::value::Value;
 
 fn is_equation_constructor_content(content: &Content) -> bool {
@@ -597,6 +598,313 @@ fn fmt_content(c: &Content, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         }
         Content::ContextBlock(e) => write!(f, "context({:?})", e),
         Content::PageRun(e) => write!(f, "page.run({:?})", e),
+    }
+}
+
+impl Content {
+    pub(crate) fn instance(&self) -> Option<usize> {
+        match self {
+            Content::Source(source) => source.body.instance(),
+            Content::ShowRecipe(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Realized(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Located(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Sequence(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::HtmlElem(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::HtmlFrame(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Heading(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Title(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Strong(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Emph(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Raw(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::ListItem(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::EnumItem(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Link(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Equation(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathSequence(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathFrac(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathAttach(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathPrimes(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathRoot(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathStretch(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathDelimited(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathLr(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathMid(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOverbrace(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUnderbrace(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUnderbracket(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUnderparen(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUndershell(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOverbracket(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOverparen(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOvershell(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathAlignPoint(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Linebreak(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathMatrix(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathCases(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathAccent(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathCancel(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUnderline(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOverline(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathVec(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathClassOverride(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathLimitsOverride(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathUnderover(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathOp(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::MathStyled(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Label(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Ref(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::CounterDisplay(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::CounterUpdate(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Outline(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::OutlineEntry(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Figure(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::FigureCaption(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Image(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Shape(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Curve(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Transform(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Grid(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::GridHeader(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::GridFooter(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::GridCell(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::SetPage(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::PageRun(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Align(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Place(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Flush(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Styled(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Divider(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Terms(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TermItem(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Quote(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::SmartQuote(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::PdfAttach(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::PdfArtifact(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Underline(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Strike(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Overline(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Pad(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Hide(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::HSpace(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::VSpace(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Pagebreak(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Colbreak(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Stack(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Boxed(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Block(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TableCell(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Bibliography(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Cite(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Footnote(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::FootnoteEntry(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TableHeader(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TableFooter(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::GridHLine(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::GridVLine(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TableHLine(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::TableVLine(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Table(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Repeat(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Columns(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Metadata(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::State(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::StateUpdate(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::StateDisplay(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::CounterDisplayCallback(e) => {
+                Some(Arc::as_ptr(e).cast::<()>() as usize)
+            }
+            Content::ContextBlock(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Dynamic(e) => Some(Arc::as_ptr(e).cast::<()>() as usize),
+            Content::Empty
+            | Content::Text(..)
+            | Content::Symbol(..)
+            | Content::Space
+            | Content::SpaceFromNewline
+            | Content::Parbreak
+            | Content::Par { .. }
+            | Content::MathIdent(..)
+            | Content::MathText(..)
+            | Content::Document { .. }
+            | Content::Asset { .. }
+            | Content::SmallCaps { .. } => None,
+        }
+    }
+
+    pub(crate) fn fresh_instance(&self) -> Content {
+        match self {
+            Content::Source(source) => Content::Source(Arc::new(SourceContent {
+                body: source.body.fresh_instance(),
+                span: source.span,
+            })),
+            Content::ShowRecipe(e) => Content::ShowRecipe(Arc::new(e.as_ref().clone())),
+            Content::Realized(e) => Content::Realized(Arc::new(e.as_ref().clone())),
+            Content::Located(e) => Content::Located(Arc::new(e.as_ref().clone())),
+            Content::Sequence(e) => Content::Sequence(Arc::from(e.to_vec())),
+            Content::HtmlElem(e) => Content::HtmlElem(Arc::new(e.as_ref().clone())),
+            Content::HtmlFrame(e) => Content::HtmlFrame(Arc::new(e.as_ref().clone())),
+            Content::Heading(e) => Content::Heading(Arc::new(e.as_ref().clone())),
+            Content::Title(e) => Content::Title(Arc::new(e.as_ref().clone())),
+            Content::Strong(e) => Content::Strong(Arc::new(e.as_ref().clone())),
+            Content::Emph(e) => Content::Emph(Arc::new(e.as_ref().clone())),
+            Content::Raw(e) => Content::Raw(Arc::new(e.as_ref().clone())),
+            Content::ListItem(e) => Content::ListItem(Arc::new(e.as_ref().clone())),
+            Content::EnumItem(e) => Content::EnumItem(Arc::new(e.as_ref().clone())),
+            Content::Link(e) => Content::Link(Arc::new(e.as_ref().clone())),
+            Content::Equation(e) => Content::Equation(Arc::new(e.as_ref().clone())),
+            Content::MathSequence(e) => Content::MathSequence(Arc::from(e.to_vec())),
+            Content::MathFrac(e) => Content::MathFrac(Arc::new(e.as_ref().clone())),
+            Content::MathAttach(e) => Content::MathAttach(Arc::new(e.as_ref().clone())),
+            Content::MathPrimes(e) => Content::MathPrimes(Arc::new(e.as_ref().clone())),
+            Content::MathRoot(e) => Content::MathRoot(Arc::new(e.as_ref().clone())),
+            Content::MathStretch(e) => Content::MathStretch(Arc::new(e.as_ref().clone())),
+            Content::MathDelimited(e) => {
+                Content::MathDelimited(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathLr(e) => Content::MathLr(Arc::new(e.as_ref().clone())),
+            Content::MathMid(e) => Content::MathMid(Arc::new(e.as_ref().clone())),
+            Content::MathOverbrace(e) => {
+                Content::MathOverbrace(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathUnderbrace(e) => {
+                Content::MathUnderbrace(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathUnderbracket(e) => {
+                Content::MathUnderbracket(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathUnderparen(e) => {
+                Content::MathUnderparen(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathUndershell(e) => {
+                Content::MathUndershell(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathOverbracket(e) => {
+                Content::MathOverbracket(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathOverparen(e) => {
+                Content::MathOverparen(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathOvershell(e) => {
+                Content::MathOvershell(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathAlignPoint(e) => {
+                Content::MathAlignPoint(Arc::new(e.as_ref().clone()))
+            }
+            Content::Linebreak(e) => Content::Linebreak(Arc::new(e.as_ref().clone())),
+            Content::MathMatrix(e) => Content::MathMatrix(Arc::new(e.as_ref().clone())),
+            Content::MathCases(e) => Content::MathCases(Arc::new(e.as_ref().clone())),
+            Content::MathAccent(e) => Content::MathAccent(Arc::new(e.as_ref().clone())),
+            Content::MathCancel(e) => Content::MathCancel(Arc::new(e.as_ref().clone())),
+            Content::MathUnderline(e) => {
+                Content::MathUnderline(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathOverline(e) => {
+                Content::MathOverline(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathVec(e) => Content::MathVec(Arc::new(e.as_ref().clone())),
+            Content::MathClassOverride(e) => {
+                Content::MathClassOverride(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathLimitsOverride(e) => {
+                Content::MathLimitsOverride(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathUnderover(e) => {
+                Content::MathUnderover(Arc::new(e.as_ref().clone()))
+            }
+            Content::MathOp(e) => Content::MathOp(Arc::new(e.as_ref().clone())),
+            Content::MathStyled(e) => Content::MathStyled(Arc::new(e.as_ref().clone())),
+            Content::Label(e) => Content::Label(Arc::new(e.as_ref().clone())),
+            Content::Ref(e) => Content::Ref(Arc::new(e.as_ref().clone())),
+            Content::CounterDisplay(e) => {
+                Content::CounterDisplay(Arc::new(e.as_ref().clone()))
+            }
+            Content::CounterUpdate(e) => {
+                Content::CounterUpdate(Arc::new(e.as_ref().clone()))
+            }
+            Content::Outline(e) => Content::Outline(Arc::new(e.as_ref().clone())),
+            Content::OutlineEntry(e) => {
+                Content::OutlineEntry(Arc::new(e.as_ref().clone()))
+            }
+            Content::Figure(e) => Content::Figure(Arc::new(e.as_ref().clone())),
+            Content::FigureCaption(e) => {
+                Content::FigureCaption(Arc::new(e.as_ref().clone()))
+            }
+            Content::Image(e) => Content::Image(Arc::new(e.as_ref().clone())),
+            Content::Shape(e) => Content::Shape(Arc::new(e.as_ref().clone())),
+            Content::Curve(e) => Content::Curve(Arc::new(e.as_ref().clone())),
+            Content::Transform(e) => Content::Transform(Arc::new(e.as_ref().clone())),
+            Content::Grid(e) => Content::Grid(Arc::new(e.as_ref().clone())),
+            Content::GridHeader(e) => Content::GridHeader(Arc::new(e.as_ref().clone())),
+            Content::GridFooter(e) => Content::GridFooter(Arc::new(e.as_ref().clone())),
+            Content::GridCell(e) => Content::GridCell(Arc::new(e.as_ref().clone())),
+            Content::SetPage(e) => Content::SetPage(Arc::new(e.as_ref().clone())),
+            Content::PageRun(e) => Content::PageRun(Arc::new(e.as_ref().clone())),
+            Content::Align(e) => Content::Align(Arc::new(e.as_ref().clone())),
+            Content::Place(e) => Content::Place(Arc::new(e.as_ref().clone())),
+            Content::Flush(e) => Content::Flush(Arc::new(e.as_ref().clone())),
+            Content::Styled(e) => Content::Styled(Arc::new(e.as_ref().clone())),
+            Content::Divider(e) => Content::Divider(Arc::new(e.as_ref().clone())),
+            Content::Terms(e) => Content::Terms(Arc::new(e.as_ref().clone())),
+            Content::TermItem(e) => Content::TermItem(Arc::new(e.as_ref().clone())),
+            Content::Quote(e) => Content::Quote(Arc::new(e.as_ref().clone())),
+            Content::SmartQuote(e) => Content::SmartQuote(Arc::new(e.as_ref().clone())),
+            Content::PdfAttach(e) => Content::PdfAttach(Arc::new(e.as_ref().clone())),
+            Content::PdfArtifact(e) => Content::PdfArtifact(Arc::new(e.as_ref().clone())),
+            Content::Underline(e) => Content::Underline(Arc::new(e.as_ref().clone())),
+            Content::Strike(e) => Content::Strike(Arc::new(e.as_ref().clone())),
+            Content::Overline(e) => Content::Overline(Arc::new(e.as_ref().clone())),
+            Content::Pad(e) => Content::Pad(Arc::new(e.as_ref().clone())),
+            Content::Hide(e) => Content::Hide(Arc::new(e.as_ref().clone())),
+            Content::HSpace(e) => Content::HSpace(Arc::new(e.as_ref().clone())),
+            Content::VSpace(e) => Content::VSpace(Arc::new(e.as_ref().clone())),
+            Content::Pagebreak(e) => Content::Pagebreak(Arc::new(e.as_ref().clone())),
+            Content::Colbreak(e) => Content::Colbreak(Arc::new(e.as_ref().clone())),
+            Content::Stack(e) => Content::Stack(Arc::new(e.as_ref().clone())),
+            Content::Boxed(e) => Content::Boxed(Arc::new(e.as_ref().clone())),
+            Content::Block(e) => Content::Block(Arc::new(e.as_ref().clone())),
+            Content::TableCell(e) => Content::TableCell(Arc::new(e.as_ref().clone())),
+            Content::Bibliography(e) => {
+                Content::Bibliography(Arc::new(e.as_ref().clone()))
+            }
+            Content::Cite(e) => Content::Cite(Arc::new(e.as_ref().clone())),
+            Content::Footnote(e) => Content::Footnote(Arc::new(e.as_ref().clone())),
+            Content::FootnoteEntry(e) => {
+                Content::FootnoteEntry(Arc::new(e.as_ref().clone()))
+            }
+            Content::TableHeader(e) => Content::TableHeader(Arc::new(e.as_ref().clone())),
+            Content::TableFooter(e) => Content::TableFooter(Arc::new(e.as_ref().clone())),
+            Content::GridHLine(e) => Content::GridHLine(Arc::new(e.as_ref().clone())),
+            Content::GridVLine(e) => Content::GridVLine(Arc::new(e.as_ref().clone())),
+            Content::TableHLine(e) => Content::TableHLine(Arc::new(e.as_ref().clone())),
+            Content::TableVLine(e) => Content::TableVLine(Arc::new(e.as_ref().clone())),
+            Content::Table(e) => Content::Table(Arc::new(e.as_ref().clone())),
+            Content::Repeat(e) => Content::Repeat(Arc::new(e.as_ref().clone())),
+            Content::Columns(e) => Content::Columns(Arc::new(e.as_ref().clone())),
+            Content::Metadata(e) => Content::Metadata(Arc::new(e.as_ref().clone())),
+            Content::State(e) => Content::State(Arc::new(e.as_ref().clone())),
+            Content::StateUpdate(e) => Content::StateUpdate(Arc::new(e.as_ref().clone())),
+            Content::StateDisplay(e) => {
+                Content::StateDisplay(Arc::new(e.as_ref().clone()))
+            }
+            Content::CounterDisplayCallback(e) => {
+                Content::CounterDisplayCallback(Arc::new(e.as_ref().clone()))
+            }
+            Content::ContextBlock(e) => {
+                Content::ContextBlock(Arc::new(e.as_ref().clone()))
+            }
+            Content::Dynamic(_) => self.clone(),
+            Content::Empty
+            | Content::Text(..)
+            | Content::Symbol(..)
+            | Content::Space
+            | Content::SpaceFromNewline
+            | Content::Parbreak
+            | Content::Par { .. }
+            | Content::MathIdent(..)
+            | Content::MathText(..)
+            | Content::Document { .. }
+            | Content::Asset { .. }
+            | Content::SmallCaps { .. } => self.clone(),
+        }
     }
 }
 

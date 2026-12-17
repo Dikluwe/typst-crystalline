@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash 92a1f035
+//! @prompt-hash 0c8dabfd
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -46,6 +46,54 @@ use std::sync::Arc;
 pub struct RealizedDocument {
     pub visual: Content,
     pub introspector: TagIntrospector,
+}
+
+const INSTANCE_GUARD: &str = "eval.show.instance.guard";
+
+pub(crate) fn guard_instance(
+    product: &Content,
+    instance: usize,
+    rule: crate::entities::show::RuleId,
+) -> SourceResult<Content> {
+    product.map_content_pre(&mut |node| {
+        if node.instance() != Some(instance) {
+            return Ok(None);
+        }
+        let mut rules = instance_guards(node).unwrap_or_default();
+        let body =
+            if let (Some(_), Content::Styled(styled)) = (instance_guards(node), node) {
+                styled.body.clone()
+            } else {
+                node.clone()
+            };
+        rules.push(rule);
+        let ids = rules.iter().map(|id| Value::Int(*id as i64)).collect();
+        Ok(Some(Content::styled(
+            body,
+            crate::entities::style::Styles::new()
+                .push_custom(INSTANCE_GUARD, Value::Array(ids)),
+        )))
+    })
+}
+
+pub(crate) fn instance_guards(
+    node: &Content,
+) -> Option<Vec<crate::entities::show::RuleId>> {
+    let Content::Styled(styled) = node else { return None };
+    let delta = styled.styles.delta();
+    let [(key, Value::Array(ids))] = delta.custom.as_slice() else { return None };
+    let mut rest = delta.clone();
+    rest.custom.clear();
+    if key.as_str() != INSTANCE_GUARD || !rest.is_empty() || !rest.declared.is_empty() {
+        return None;
+    }
+    Some(
+        ids.iter()
+            .filter_map(
+                |id| if let Value::Int(id) = id { Some(*id as u64) } else { None },
+            )
+            .collect(),
+    )
 }
 
 pub(crate) fn locate(content: Content, ctx: &mut EvalContext) -> Content {

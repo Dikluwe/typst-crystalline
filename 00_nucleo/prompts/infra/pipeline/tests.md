@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 17aea062
+Hash do Código: da387b07
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1410,3 +1410,9 @@ Approved on 2026-12-15 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The module `located_show_recipe_package` compiles headings and figures whose show recipe declares a show rule before returning `it`, and asserts that the rule reaches the body, that numbering, `query` and references are kept, and that the located `it` is accepted as a show transformation. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/eval/expression_dispatch.md` (section of the same date).
 
 Approved on 2026-12-15 (“Bugs de heading/figure”): vanilla-parity correction of show rules inside the show recipe of a located element; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Show rule guards per element instance (2026-12-16)
+
+**What must hold.** The module `show_guard_instance_package` compiles nested rectangles, boxes and table cells shown by a rule and asserts that elements inside the shown element follow the rule; it asserts the depth error for rules that match inside their own product through math, figures and headings. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).

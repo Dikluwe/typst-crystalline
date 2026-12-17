@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash 65eb7899
+//! @prompt-hash ccc4c088
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -388,6 +388,9 @@ pub struct EvalContext {
     pub(crate) realizing_show_rules: bool,
     pub(crate) textual_frames: Vec<rules::textual::LexicalFrame>,
     pub(crate) recipe_protected_locations: Vec<crate::entities::location::Location>,
+    pub(crate) recipe_instance_rules: Vec<crate::entities::show::RuleId>,
+    pub(crate) recipe_root_exclusions: Vec<crate::entities::show::RuleId>,
+    pub(crate) recipe_root_exclusions_next: Vec<crate::entities::show::RuleId>,
     pub(crate) recipe_math_depth: usize,
     pub(crate) recipe_text_edges: (bool, bool),
     pub(crate) occurrence_show_results: HashMap<
@@ -463,6 +466,9 @@ impl EvalContext {
             realizing_show_rules: false,
             textual_frames: Vec::new(),
             recipe_protected_locations: Vec::new(),
+            recipe_instance_rules: Vec::new(),
+            recipe_root_exclusions: Vec::new(),
+            recipe_root_exclusions_next: Vec::new(),
             recipe_math_depth: 0,
             recipe_text_edges: (false, false),
             occurrence_show_results: HashMap::new(),

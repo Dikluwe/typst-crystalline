@@ -1,5 +1,5 @@
 # L0 — entities/content/identity
-Hash do Código: 0ed124d2
+Hash do Código: a54b943f
 
 
 **Layer:** L1
@@ -244,3 +244,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shap
 The debug identity of `SmallCaps` keeps `small.caps(body)` when `all` is absent and includes the explicit flag otherwise, so distinct fields never share an identity.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Show rule guards per element instance (2026-12-16)
+
+**What must hold.** `Content::instance` is the identity of an element instance: the address of its shared allocation, seen through source carriers; variants without a shared allocation have none. `Content::fresh_instance` copies the element into its own allocation (sequences copy their slice, source carriers copy their body); variants without a shared allocation, and dynamic elements, which cannot be copied, are returned as they are. Both matches are exhaustive. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).

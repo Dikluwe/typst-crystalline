@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash da256ce9
+//! @prompt-hash cd08b5b4
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7908,5 +7908,49 @@ mod located_show_recipe_package {
             compile("#show heading: it => { show \"Q\": it; [xQy] }\n= a").unwrap(),
             "xay"
         );
+    }
+}
+
+#[cfg(test)]
+mod show_guard_instance_package {
+    use super::*;
+
+    fn compile(source: &str) -> Result<String, Vec<String>> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .map(|doc| doc.plain_text().split_whitespace().collect())
+            .map_err(|errors| errors.iter().map(|error| error.described()).collect())
+    }
+
+    #[test]
+    fn elements_inside_the_shown_element_follow_the_rule() {
+        for (source, expected) in [
+            ("#show rect: it => [X#it]\n#rect(rect())", "XX"),
+            ("#show box: it => [X#it]\n#box(box[a])", "XXa"),
+            ("#show table.cell: it => table(columns: 1, it)\n#table.cell[a]", "a"),
+        ] {
+            assert_eq!(compile(source).unwrap(), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_rule_matching_inside_its_own_product_exceeds_the_depth() {
+        for source in [
+            "#show math.equation: it => {\n  show rect: it\n  it\n}\n$ cancel(std.rect()) $",
+            "#show math.equation: it => {\n  show rect: it\n  it\n}\n$ frac(std.rect(), 2) $",
+            "#show math.equation: it => {\n  show rect: it\n  it\n}\n$ std.rect() $",
+            "#show figure: it => {\n  show rect: it\n  it\n}\n#figure(rect())",
+            "#show heading: it => {\n  show rect: it\n  it\n}\n= a #box(rect())",
+        ] {
+            let errors = compile(source).unwrap_err();
+            assert!(errors.iter().any(|e| e == "MaxShowRuleDepth"), "{source}: {errors:?}");
+        }
     }
 }

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: 0fd103a6
+Hash do Código: 9a495cb9
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -617,3 +617,9 @@ Classification (ADR-0127): vanilla-parity correction of an internal transport; t
 ## Entries returned by a context in an outline (2026-12-12)
 
 See the measurement and cause in `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (section “Copies of a shown entry in a product”). `realize_math_insertions` passes a context's output through `default_context_entries` before realizing it, so a copy of the shown outline entry takes the default visual the outline stored instead of running the entry's rule again. Without the outline's stored style the output is unchanged.
+
+## Show rule guards per element instance (2026-12-16)
+
+**What must hold.** `guard_instance` wraps each occurrence of an element instance in a product in a style carrying only the private key `eval.show.instance.guard` with the rule ids; `instance_guards` reads that key, and only when the style carries nothing else. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).

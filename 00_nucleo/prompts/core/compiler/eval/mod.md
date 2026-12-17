@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 6fd3197f
+Hash do Código: b7970559
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -670,3 +670,9 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of pr
 **Decided behavior.** An expression evaluated on its own or on a compiled document has known styles and no location, so `query` (which now needs a known context, `compiler/stdlib/foundations/query.md`, same date), `target()` and style fields work there, while reads that need a location still need a context.
 
 Approved on 2026-12-12 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of the locatable selectors of locate and query; reviewed and approved by the user on 2026-12-12 (“Sim, aprovo”).
+
+## Show rule guards per element instance (2026-12-16)
+
+**What must hold.** `EvalContext` carries `recipe_instance_rules` (rules that marked an instance in the current product), `recipe_root_exclusions` (rules excluded at the root being visited) and `recipe_root_exclusions_next` (rules to exclude at the next visited root). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction of show rule guards per element instance; reviewed and approved by the user on 2026-12-16 (“Sim, aprovo”).

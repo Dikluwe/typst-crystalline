@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash b7b29b15
+//! @prompt-hash a6dc5b62
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -231,7 +231,23 @@ fn apply_show_rules_inner(
                             } else {
                                 work.clone()
                             };
-                            let argument = crate::compiler::realize::reference_supplements::preserve_origin(&argument, engine.styles);
+                            let mut argument = crate::compiler::realize::reference_supplements::preserve_origin(&argument, engine.styles);
+                            let mut instance = None;
+                            if root_only {
+                                let fresh = argument.fresh_instance();
+                                if fresh.instance().is_some()
+                                    && fresh.instance() != argument.instance()
+                                    && !matches!(
+                                        fresh.source_body(),
+                                        Content::Located(_)
+                                            | Content::TableCell(_)
+                                            | Content::Terms(_)
+                                    )
+                                {
+                                    instance = fresh.instance();
+                                    argument = fresh;
+                                }
+                            }
                             let args = Args::positional(vec![Value::Content(argument)]);
                             engine.active_guards.push(rule.id);
                             let old_defer = ctx.defer_show_rules;
@@ -245,7 +261,13 @@ fn apply_show_rules_inner(
                                 call_show_recipe(func, args, &mut scopes, ctx, engine);
                             ctx.defer_show_rules = old_defer;
                             engine.active_guards.pop();
-                            let produced = show_result(call_result?);
+                            let mut produced = show_result(call_result?);
+                            if let Some(instance) = instance {
+                                ctx.recipe_instance_rules.push(rule.id);
+                                produced = crate::compiler::realize::guard_instance(
+                                    &produced, instance, rule.id,
+                                )?;
+                            }
                             return Ok(Some((produced, rule.id)));
                         }
                         Transformation::Content(c) => {
