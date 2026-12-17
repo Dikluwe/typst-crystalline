@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash 26e30719
+//! @prompt-hash c18a2996
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -924,6 +924,7 @@ impl From<&StyleChain> for TextStyle {
             // matemático; somente o braço estrutural direto no layouter
             // math promove este eixo.
             math_text_item: false,
+            no_fallback: false,
             // P891 — mesmo motivo de P784: `StyleChain` não carrega contexto
             // de script; `attach.rs` põe `true` explicitamente no
             // `script_style` que constrói para sub/super-índices.

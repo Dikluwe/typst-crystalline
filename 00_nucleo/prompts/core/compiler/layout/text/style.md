@@ -1,5 +1,5 @@
 # L0 — Effective inline text style
-Hash do Código: 010332cb
+Hash do Código: ea012b47
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-family-list.toml sha256:f33ff33fa820aa3914d7de26e3abe47e4c453971161347e6c71ab028ebbac468
@@ -315,3 +315,9 @@ Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Leng
 The effective text style takes the nearest chain `text.spacing`, falling back to the incoming style's.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Equation font (2026-12-17)
+
+**What must hold.** Resolving the text style carries `TextStyle::no_fallback` over unchanged. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

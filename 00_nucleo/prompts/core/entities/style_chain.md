@@ -1,5 +1,5 @@
 # Prompt L0 — StyleChain
-Hash do Código: b3834f57
+Hash do Código: cb66d399
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db
@@ -126,3 +126,9 @@ Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Leng
 `StyleChain::spacing()` reads the nearest `text.spacing` relative length and `From<&StyleChain> for TextStyle` resolves it.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Equation font (2026-12-17)
+
+**What must hold.** The text style resolved from a chain has `no_fallback` false; only the equation layout sets it. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

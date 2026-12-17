@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash bbe40338
+//! @prompt-hash 4b3952db
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -235,6 +235,10 @@ pub struct TextStyle {
     /// `GlyphFragment`. Não é configurável pelo utilizador. O default
     /// `false` preserva prosa, glifos matemáticos, números e extensíveis.
     pub math_text_item: bool,
+    /// When true, shaping and metrics use only the families of `font`: no
+    /// fallback list and no search of the font book by coverage. Set by the
+    /// equation layout for `text.fallback: false`.
+    pub no_fallback: bool,
     /// **P891** — `true` sse toda esta sequência está dentro de um
     /// script (sub/super-índice) de `MathAttach` (definido uma vez em
     /// `attach.rs` ao construir `script_style`). Consumido em
@@ -1020,7 +1024,7 @@ pub struct PagedDocument {
     /// maior do que a página/coluna). L1 permanece puro; a conversão
     /// para `SourceDiagnostic` e injecção no `Sink` é responsabilidade
     /// da pipeline em L3.
-    pub layout_warnings: Vec<crate::entities::source_result::Message>,
+    pub layout_warnings: Vec<crate::entities::source_result::SourceDiagnostic>,
     /// **P644/P645** — erros produzidos durante o layout (ex: conversão de
     /// entrada bibliográfica para hayagriva). Guardados como
     /// `SourceDiagnostic` para preservar `span` e posição no ficheiro.

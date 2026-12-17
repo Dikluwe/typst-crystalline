@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: 9a17207d
+Hash do Código: 3fdea90c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -738,3 +738,9 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of flow
 **What must hold.** The test of `page[...]` inside a container lays it out with `container_depth` set and expects `PagebreakInContainer`, the vanilla error for an explicit page inside a container. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Equation font (2026-12-17)
+
+**What must hold.** The footnote-height test reads the key of the warning diagnostic. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

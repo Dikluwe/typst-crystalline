@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote_flush.md
-//! @prompt-hash c3fbea20
+//! @prompt-hash 1e6b02be
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -418,11 +418,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             let force_emit = measured.is_empty()
                 && ((!frame.source_lines && frame.height > full_avail) || terminal_force);
             if force_emit {
-                self.layout_warnings
-                    .push(crate::entities::source_result::Message::new(
-                    crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight,
-                    vec![crate::entities::source_result::MessageArg::Int(n as i64)],
-                ));
+                self.layout_warnings.push(
+                    crate::entities::source_result::SourceDiagnostic::warning(
+                        crate::entities::span::Span::detached(),
+                        crate::entities::source_result::Message::new(
+                            crate::entities::source_result::MessageKey::FootnoteBodyExceedsHeight,
+                            vec![crate::entities::source_result::MessageArg::Int(n as i64)],
+                        ),
+                    ),
+                );
                 if measured.is_empty() {
                     separator_size = Some(frame.entry.clone());
                 }

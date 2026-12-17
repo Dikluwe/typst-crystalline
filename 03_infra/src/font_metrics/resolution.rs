@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/resolution.md
-//! @prompt-hash 6f3dcb2e
+//! @prompt-hash e02bd02e
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -127,6 +127,9 @@ impl FallbackFontMetrics<'_> {
     /// com a face que será efectivamente usada no shaping/PDF.
     pub(super) fn resolve_primary(&self, style: &TextStyle) -> Vec<FontCandidate> {
         let variant = text_style_to_font_variant(style);
+        if style.no_fallback {
+            return self.declared_only(style, &variant);
+        }
         {
             let cache = self.primary_resolution.lock().unwrap();
             if let Some(entry) = cache.as_ref() {
@@ -210,6 +213,30 @@ impl FallbackFontMetrics<'_> {
         primary
     }
 
+    /// The faces of the declared families only, for `text.fallback: false`.
+    fn declared_only(
+        &self,
+        style: &TextStyle,
+        variant: &FontVariant,
+    ) -> Vec<FontCandidate> {
+        let mut primary: Vec<FontCandidate> = Vec::new();
+        for family in style.font.as_ref().map(|list| list.as_slice()).unwrap_or_default()
+        {
+            let Some(idx) = self.world.select_font(&family.name, variant) else {
+                continue;
+            };
+            if primary.iter().any(|candidate| candidate.slot_idx == idx) {
+                continue;
+            }
+            let Some(cached) = self.cached_face(idx) else { continue };
+            primary.push(FontCandidate {
+                slot_idx: idx,
+                units_per_em: cached.face().units_per_em().max(1),
+            });
+        }
+        primary
+    }
+
     /// **P890** — como `resolve_primary`, mas injecta a cadeia de fallback
     /// matemático (`math_fallback_font_list()`) como primárias adicionais
     /// quando `style.math` é verdadeiro — mesma condição e cadeia que
@@ -230,7 +257,7 @@ impl FallbackFontMetrics<'_> {
         variant: &FontVariant,
     ) -> Vec<FontCandidate> {
         let mut primary = self.resolve_primary(style);
-        if style.math {
+        if style.math && !style.no_fallback {
             for family in crate::fallback_fonts::math_fallback_font_list() {
                 let pattern = FontNamePattern::Literal(ecow::EcoString::from(*family));
                 let Some(idx) = self.world.select_font(&pattern, variant) else {

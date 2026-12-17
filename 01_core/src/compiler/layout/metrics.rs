@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/metrics.md
-//! @prompt-hash 0a310d36
+//! @prompt-hash f983eb02
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -215,6 +215,18 @@ pub trait FontMetrics: Send + Sync {
     fn math_constants(&self, style: &TextStyle) -> MathConstants {
         let _ = style;
         MathConstants::fallback()
+    }
+
+    /// The font of `family` for the variant of `style`: `None` when it has
+    /// none, else the font's family name and whether it has a MATH table.
+    /// The default treats every family as an available math font.
+    fn math_family(
+        &self,
+        family: &crate::entities::font_list::FontNamePattern,
+        style: &TextStyle,
+    ) -> Option<(ecow::EcoString, bool)> {
+        let _ = style;
+        Some((family.as_str().unwrap_or_default().into(), true))
     }
 
     /// Variantes de tamanho vertical para um glifo extensível.
@@ -627,6 +639,14 @@ impl FontMetrics for &dyn FontMetrics {
 
     fn math_constants(&self, style: &TextStyle) -> MathConstants {
         (*self).math_constants(style)
+    }
+
+    fn math_family(
+        &self,
+        family: &crate::entities::font_list::FontNamePattern,
+        style: &TextStyle,
+    ) -> Option<(ecow::EcoString, bool)> {
+        (*self).math_family(family, style)
     }
 
     fn glyph_to_char(&self, glyph_id: u16) -> Option<char> {

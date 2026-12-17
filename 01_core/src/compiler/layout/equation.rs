@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash b4c21119
+//! @prompt-hash b898ee1b
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -31,6 +31,57 @@ use crate::entities::{
 };
 
 use super::metrics::FontMetrics;
+use crate::entities::font_list::FontFamily;
+use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
+use crate::entities::style_chain::StyleChain;
+use crate::entities::value::Value;
+
+/// Custom key marking where the declarations of an equation's own show
+/// rules begin (`true`) or where an equation's body begins (`false`).
+pub(crate) const EQUATION_FONT_SCOPE_KEY: &str = "equation.font-scope";
+
+/// Families tried after the font list when `text.fallback` is true.
+const MATH_FALLBACK_FAMILIES: [&str; 6] = [
+    "New Computer Modern Math",
+    "Libertinus Serif",
+    "Twitter Color Emoji",
+    "Noto Color Emoji",
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+];
+
+/// The resolved font of an equation.
+pub(super) struct EquationFont {
+    font: FontList,
+    weight: u16,
+    no_fallback: bool,
+}
+
+/// The declarations made between the equation and the marker of its own
+/// show rules; empty when the equation has no such marker.
+fn declared_in_scope(chain: &StyleChain) -> StyleChain {
+    let mut inside = Vec::new();
+    for delta in chain.raw_deltas() {
+        let marker = delta
+            .custom
+            .iter()
+            .rev()
+            .find(|(key, _)| key.as_str() == EQUATION_FONT_SCOPE_KEY);
+        if let Some((_, value)) = marker {
+            if *value != Value::Bool(true) {
+                return StyleChain::empty();
+            }
+            return inside.into_iter().rev().fold(
+                StyleChain::empty(),
+                |chain: StyleChain, delta: &crate::entities::style_chain::StyleDelta| {
+                    chain.push(delta.clone())
+                },
+            );
+        }
+        inside.push(delta);
+    }
+    StyleChain::empty()
+}
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     /// Layout de `Content::Equation { body, block }`.
@@ -40,6 +91,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         body: &Content,
         block: bool,
         numbering_active: bool,
+        font: EquationFont,
     ) {
         // **P751** — fixar a baseline inicial com o estilo activo antes de
         // posicionar texto/equação real.
@@ -94,8 +146,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let math_style = TextStyle {
             math: true,
             math_size: if block { MathSize::Display } else { MathSize::Text },
-            font: Some(FontList::single(EcoString::from("New Computer Modern Math"))),
-            weight: Some(450),
+            font: Some(font.font),
+            weight: Some(font.weight),
+            no_fallback: font.no_fallback,
             // `#set text(fill:)` viaja no canal custom, como no texto comum.
             fill: super::text::effective_style(self).fill,
             ..self.style.clone()
@@ -777,7 +830,91 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             Some(crate::entities::value::Value::Str(_))
                 | Some(crate::entities::value::Value::Func(_))
         );
-        self.layout_equation(&e.body, e.block, numbering_active);
+        let font = self.resolve_equation_font();
+        let outer = self.chain.clone();
+        self.chain = self.chain.push_custom(EQUATION_FONT_SCOPE_KEY, Value::Bool(false));
+        self.layout_equation(&e.body, e.block, numbering_active, font);
+        self.chain = outer;
+    }
+
+    /// The font of an equation: the families, weight and fallback in effect
+    /// for it, with the diagnostics of a missing or non-math base font.
+    fn resolve_equation_font(&mut self) -> EquationFont {
+        let declared = declared_in_scope(&self.chain);
+        let fallback = self.chain.custom("text.fallback") != Some(&Value::Bool(false));
+        let weight = declared.weight().unwrap_or(450);
+        let mut families: Vec<FontFamily> = declared
+            .font()
+            .map(|list| list.as_slice().to_vec())
+            .unwrap_or_else(|| {
+                vec![FontFamily::new(EcoString::from("New Computer Modern Math"))]
+            });
+        let declared_count = families.len();
+        if fallback {
+            families.extend(
+                MATH_FALLBACK_FAMILIES
+                    .iter()
+                    .map(|name| FontFamily::new((*name).into())),
+            );
+        }
+        let probe = TextStyle {
+            math: true,
+            weight: Some(weight),
+            ..self.style.clone()
+        };
+        let mut available = Vec::new();
+        let mut available_fallback = Vec::new();
+        let mut base = None;
+        for (index, family) in families.into_iter().enumerate() {
+            let Some((name, has_math)) = self.metrics.math_family(&family.name, &probe)
+            else {
+                continue;
+            };
+            let available = if index < declared_count {
+                &mut available
+            } else {
+                &mut available_fallback
+            };
+            if base.is_none() && family.covers.is_none() {
+                base = Some((name.to_string(), has_math));
+            }
+            if !available.contains(&family) {
+                available.push(family);
+            }
+        }
+        let span = self.current_source_span;
+        match base {
+            None => self.report_once(SourceDiagnostic::error(
+                span,
+                Message::new(MessageKey::NoFontFound, vec![]),
+            )),
+            Some((name, false)) => {
+                let warning = SourceDiagnostic::warning(
+                    span,
+                    Message::new(
+                        MessageKey::FontNotDesignedForMath,
+                        vec![MessageArg::Text(name)],
+                    ),
+                )
+                .with_hint(Message::new(MessageKey::RenderingMayBePoor, vec![]));
+                if !self.layout_warnings.contains(&warning) {
+                    self.layout_warnings.push(warning);
+                }
+            }
+            Some((_, true)) => {}
+        }
+        EquationFont {
+            font: FontList::new(if available.is_empty() {
+                available_fallback
+            } else {
+                available
+            })
+            .unwrap_or_else(|| {
+                FontList::single(EcoString::from("New Computer Modern Math"))
+            }),
+            weight,
+            no_fallback: !fallback,
+        }
     }
 
     /// Fallback de nós matemáticos que aparecem **fora** de um `Content::Equation`

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 1de59d60
+Hash do Código: 8c1d75b1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1434,3 +1434,9 @@ Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of
 **What must hold.** The module `raw_files_package` writes a syntax and a theme into the mock world and asserts that `set raw` and the constructor load them (fields, fold, highlighting colours), and that missing files, invalid data and wrong types fail with the vanilla messages at the argument. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
 
 Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Equation font (2026-12-17)
+
+**What must hold.** The module `math_font_package` checks the equation font precedence (show-set, set rule in a show rule, outer set), the error at the equation for missing families with `fallback: false`, the warning and hint for a base font without MATH table, and that `fallback: false` keeps out other fonts. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — image
-Hash do Código: 736bfcad
+Hash do Código: ce855e58
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -204,3 +204,9 @@ Batch `batch8` (ADR-0133): a decode failure is `FailedToDecodeImage`, with the d
 Provenance: base commit `66d17ba83` plus the uncommitted layout feature parity package (working tree of 2026-12-06); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of layout features without a pipeline phase change.
+
+## Equation font (2026-12-17)
+
+**What must hold.** The warnings of SVG preparation enter `layout_warnings` as warning diagnostics with a detached span, as the pipeline built them before. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

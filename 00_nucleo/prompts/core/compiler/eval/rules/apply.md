@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: b5aead55
+Hash do Código: 258bd79e
 
 
 Layer: L1
@@ -755,3 +755,9 @@ Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction 
 **What must hold.** The prepared raw fields give `syntaxes` as the element's own sources, else `raw.syntaxes`, else `()`, and `theme` as the element's own source, `none` or `auto`, else `raw.theme`, else `auto`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
 
 Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Equation font (2026-12-17)
+
+**What must hold.** When a show rule applies to an equation, realization wraps the rule's product, outside its show-set, in the custom key `equation.font-scope` set to `true`, so that the layout can tell declarations made by the equation's own show rules from those outside it. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — metrics
-Hash do Código: 7c97c9ec
+Hash do Código: 24ca610f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -30,7 +30,7 @@ Bilateral probes and exact state in `lab/results/construction/diagnostics/identi
 
 This prompt owns only the named consumer. State storage and general coordination remain in `00_nucleo/prompts/core/compiler/layout/mod.md`; the contract below defines this unit's operations, not ownership of that hub.
 
-Own the public injected FontMetrics contract and its current defaults: text advance, vertical metrics/cap/text edges, ink, shaping width, math constants, glyph variants/assembly/kern and accent/correction access. Preserve Send + Sync and the existing borrowed-trait forwarding methods without adding public methods or stronger font guarantees.
+Own the public injected FontMetrics contract and its current defaults: text advance, vertical metrics/cap/text edges, ink, shaping width, math constants, glyph variants/assembly/kern and accent/correction access. Preserve Send + Sync and the existing borrowed-trait forwarding methods without adding public methods (except `math_family`, see the section “Equation font”, 2026-12-17) or stronger font guarantees.
 
 The default text-width formula belongs exclusively to `00_nucleo/prompts/core/compiler/layout/text_measure.md`; this owner preserves its delegation through the public injected method. Preserve the existing complex-script predicate. FixedMetrics remains a deterministic approximation (advance 0.6 per character at size, vertical factors 0.8/1.2, default cap edge 0.7; current x-height/ascender/descender/explicit edge handling), not production font parity. line_content_right preserves its current item projections and ignores direct private HTML markers. Shared frame-helper extents belong to `00_nucleo/prompts/core/compiler/layout/helpers.md`; do not replace this trait method's own existing projection by prose.
 
@@ -391,3 +391,9 @@ Tests: `measure_borrowed_dynamic_provider_preserves_ink_and_math_overrides` and 
 Provenance: base commit `a2449c152` (detached) plus this package's uncommitted changes (working tree of 2026-12-08); upstream sections compiled with the standard test preamble against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from the base commit and from that working tree.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layout without a pipeline phase change.
+
+## Equation font (2026-12-17)
+
+**What must hold.** `FontMetrics` gains the provided method `math_family(&self, family: &FontNamePattern, style: &TextStyle) -> Option<(EcoString, bool)>`: `None` when the family has no font for the style's variant, else that font's family name and whether it has a MATH table. The default answers the pattern's text and `true`, so providers without a font book keep their behaviour; the borrowed provider forwards it. This replaces, for this method only, the earlier rule that the trait gains no public method. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

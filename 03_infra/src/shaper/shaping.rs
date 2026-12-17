@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/shaping.md
-//! @prompt-hash 588ab776
+//! @prompt-hash ec6c0b1f
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -10,7 +10,7 @@ use super::cache::{
 };
 use super::complete_session::{Product, Request};
 use super::font_selection::{
-    first_candidate, is_p1404_format_control, primary_candidates, split_run_by_font,
+    first_candidate, is_p1404_format_control, select_primary, split_run_by_font,
     CandidateSet, FontCandidate,
 };
 use crate::font_metrics::ssty_eligible_text;
@@ -226,13 +226,12 @@ pub(crate) fn shaped_trailing_overhang(
     let axis_vars = axis_variations_for_text_style(style);
     let primary = certified_primary(world, text, style, face_cache)
         .map(|proof| proof.primary)
-        .unwrap_or_else(|| {
-            primary_candidates(world, font_list, &variant, face_cache, style.math)
-        });
+        .unwrap_or_else(|| select_primary(world, font_list, &variant, face_cache, style));
     let like = primary
         .first()
         .and_then(|cand| world.font_info(cand.slot_idx).cloned());
-    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant);
+    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant)
+        .with_global_fallback(!style.no_fallback);
     let mut terminal = None;
     let mut count = 0usize;
     for run in &paragraphs[0] {
@@ -287,14 +286,15 @@ pub(crate) fn shaped_width(
     let (primary, prepared) = certified_primary(world, text, style, face_cache)
         .map(|proof| (proof.primary, proof.paragraphs))
         .unwrap_or_else(|| {
-            (primary_candidates(world, font_list, &variant, face_cache, style.math), None)
+            (select_primary(world, font_list, &variant, face_cache, style), None)
         });
 
     // P838 — `like` = info da primeira primária (o `ctx.first()` do vanilla).
     let like = primary
         .first()
         .and_then(|cand| world.font_info(cand.slot_idx).cloned());
-    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant);
+    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant)
+        .with_global_fallback(!style.no_fallback);
 
     // P845 — runs agrupados por parágrafo bidi (texto com `\n` interno).
     let paragraphs =
@@ -423,7 +423,7 @@ pub(super) fn try_shape_context(
         }
         .map(|proof| (proof.primary, proof.paragraphs))
         .unwrap_or_else(|| {
-            (primary_candidates(world, font_list, &variant, face_cache, style.math), None)
+            (select_primary(world, font_list, &variant, face_cache, style), None)
         });
 
     let bidi_only = text.chars().all(|c| {
@@ -503,7 +503,8 @@ pub(super) fn try_shape_context(
         top.0 - bottom.0 + leading
     };
 
-    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant);
+    let mut candidates = CandidateSet::new(world, primary, face_cache, like, variant)
+        .with_global_fallback(!style.no_fallback);
 
     let mut items = Vec::new();
 

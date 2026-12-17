@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash a2783510
+//! @prompt-hash 1fda86b9
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -106,6 +106,7 @@ mod style_scope;
 mod sub_frame;
 // **P994** — re-export interno para `math/layout/mod.rs::layout_external`
 // (o módulo `sub_frame` fica privado; só o tipo da região sai).
+pub(crate) use equation::EQUATION_FONT_SCOPE_KEY;
 pub(crate) use sub_frame::SubLayoutRegion;
 
 // Atomização dos elementos-container (ADR-0109, P376): o layout de cada
@@ -805,7 +806,7 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// **P595** — avisos produzidos durante o layout. L1 puro: strings
     /// simples, sem construção de `SourceDiagnostic` nem acesso a Sink.
     /// Exportado no `PagedDocument` e convertido a diagnósticos em L3.
-    pub(super) layout_warnings: Vec<crate::entities::source_result::Message>,
+    pub(super) layout_warnings: Vec<crate::entities::source_result::SourceDiagnostic>,
     /// **P644/P645** — erros produzidos durante o layout (ex: conversão de
     /// entrada bibliográfica). Guardados como `SourceDiagnostic` para
     /// preservar `span` e posição no ficheiro.

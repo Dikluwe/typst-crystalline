@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/footnote_flush
-Hash do Código: 785302da
+Hash do Código: d52fcea6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -405,3 +405,9 @@ Verify a gradient case that asserts paint and a solid control.
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `finalC`: The footnote-height warning is the keyed message `FootnoteBodyExceedsHeight` (Crystalline-only; argument: the footnote number), pushed to `layout_warnings`, which is now a `Vec<Message>`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Equation font (2026-12-17)
+
+**What must hold.** The footnote-height warning is pushed as a warning diagnostic with a detached span, as the pipeline built it before. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

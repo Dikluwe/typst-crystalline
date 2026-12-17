@@ -1,5 +1,5 @@
 # L0 — infra/shaper/shaping
-Hash do Código: 58e94d74
+Hash do Código: 4a340c25
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/bidi-visual-identity.toml sha256:b234a166cefeba71803da8bcc3cb5e3daf4d7bed8313f5883bcc7bf12bf95f15
@@ -592,3 +592,9 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Equation font (2026-12-17)
+
+**What must hold.** Shaping passes `TextStyle::no_fallback` to candidate selection, so that a character the families do not cover stays with the primary font as a missing glyph. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

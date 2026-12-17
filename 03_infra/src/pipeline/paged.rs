@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/paged.md
-//! @prompt-hash 9bfc7b97
+//! @prompt-hash 693ad65f
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -1144,9 +1144,7 @@ pub(super) fn compile_paged_in_session(
             return (Err(errors), warnings);
         }
     };
-    for warning in doc.layout_warnings.drain(..) {
-        warnings.push(SourceDiagnostic::warning(Span::detached(), warning));
-    }
+    warnings.append(&mut doc.layout_warnings);
     if !doc.layout_errors.is_empty() {
         let errors: Vec<SourceDiagnostic> = doc.layout_errors.drain(..).collect();
         timings.layout_ms = duration_ms(Instant::now().duration_since(t3));

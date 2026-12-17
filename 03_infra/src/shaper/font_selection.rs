@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/font_selection.md
-//! @prompt-hash 381b3b5f
+//! @prompt-hash 86b2299d
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -13,7 +13,24 @@ use std::collections::HashMap;
 use typst_core::contracts::world::World;
 use typst_core::entities::font_book::{FontInfo, FontVariant};
 use typst_core::entities::font_list::FontList;
+use typst_core::entities::layout_types::TextStyle;
 use unicode_script::{Script, UnicodeScript};
+
+/// The primary candidates for `style`: only the families of the font list
+/// when `no_fallback` is set, else the families and their fallback chains.
+pub(super) fn select_primary(
+    world: &dyn World,
+    font_list: &FontList,
+    variant: &FontVariant,
+    face_cache: &mut FaceCache,
+    style: &TextStyle,
+) -> Vec<FontCandidate> {
+    if style.no_fallback {
+        resolve_candidates(world, font_list, variant, face_cache).unwrap_or_default()
+    } else {
+        primary_candidates(world, font_list, variant, face_cache, style.math)
+    }
+}
 
 pub(super) fn primary_candidates(
     world: &dyn World,
@@ -207,6 +224,9 @@ pub(super) struct CandidateSet<'a> {
     /// fallback global (`FontBook::select_fallback`).
     like: Option<FontInfo>,
     variant: FontVariant,
+    /// Whether a character the primaries do not cover may come from any
+    /// other font of the book.
+    global: bool,
 }
 
 impl<'a> CandidateSet<'a> {
@@ -225,7 +245,14 @@ impl<'a> CandidateSet<'a> {
             candidates_cache: HashMap::new(),
             like,
             variant,
+            global: true,
         }
+    }
+
+    /// Keeps every character with the primaries (`text.fallback: false`).
+    pub(super) fn with_global_fallback(mut self, global: bool) -> Self {
+        self.global = global;
+        self
     }
 
     /// Todos os candidatos que cobrem `c`, em ordem de prioridade (primárias
@@ -241,6 +268,9 @@ impl<'a> CandidateSet<'a> {
             }
         }
 
+        if !self.global {
+            return result;
+        }
         // P880 — iterar só os candidatos cujo bitmap cobre o bloco de `c`.
         // SystemWorld calcula coverage lazy; MockWorlds usam o FontBook via default.
         let candidates = self.world.candidates_for_char(c);
@@ -286,6 +316,10 @@ impl<'a> CandidateSet<'a> {
         }
         if let Some(result) = self.best_covering_run(text, start, &primary_candidates) {
             return Some(result);
+        }
+
+        if !self.global {
+            return None;
         }
 
         // 2. Recair no fallback global. **P838** — o vencedor do scoring de

@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/paged
-Hash do Código: 29144c8b
+Hash do Código: fa9fd5b1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -687,3 +687,9 @@ Approved on 2026-12-04 (“Sim, confirmo”): L3 package B, moving content-tree 
 The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). The read-only visitor of context blocks follows the active visual of a `TableCell`: `resolved`, else `standalone`, else the raw body, as the mapper does.
 
 Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## Equation font (2026-12-17)
+
+**What must hold.** Layout warnings arrive as diagnostics and are passed on unchanged. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

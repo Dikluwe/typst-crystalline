@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/fallback.md
-//! @prompt-hash ff837469
+//! @prompt-hash 9c8b6280
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -815,6 +815,21 @@ impl FontMetrics for FallbackFontMetrics<'_> {
     /// `axis_height` errado por 2× (500 vs 250 real), `subscript_shift_down`
     /// +90% (130 vs 247), `upper_limit_gap_min` +100% (100 vs 200). Ver
     /// `infra/font_metrics.md` §P893.
+    fn math_family(
+        &self,
+        family: &typst_core::entities::font_list::FontNamePattern,
+        style: &TextStyle,
+    ) -> Option<(ecow::EcoString, bool)> {
+        if self.world.book().infos().is_empty() {
+            return Some((family.as_str().unwrap_or_default().into(), true));
+        }
+        let variant = text_style_to_font_variant(style);
+        let index = self.world.select_font(family, &variant)?;
+        let name = self.world.font_info(index)?.family.as_str().into();
+        let cached = self.cached_face(index)?;
+        Some((name, cached.face().tables().math.is_some()))
+    }
+
     fn math_constants(&self, style: &TextStyle) -> MathConstants {
         let variant = text_style_to_font_variant(style);
         let primary = self.resolve_primary_with_math_fallback(style, &variant);

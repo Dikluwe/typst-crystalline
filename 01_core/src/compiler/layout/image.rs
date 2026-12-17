@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/image.md
-//! @prompt-hash e5d34d81
+//! @prompt-hash 38d86661
 //! @layer L1
 //! @updated 2026-09-27
 
@@ -246,7 +246,14 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             layouter.chain.custom("text.fallback") != Some(&Value::Bool(false)),
         ) {
             Ok(prepared) => {
-                layouter.layout_warnings.extend(prepared.warnings);
+                layouter.layout_warnings.extend(prepared.warnings.into_iter().map(
+                    |message| {
+                        crate::entities::source_result::SourceDiagnostic::warning(
+                            crate::entities::span::Span::detached(),
+                            message,
+                        )
+                    },
+                ));
                 let natural_w = prepared.width_px * 0.75;
                 let natural_h = prepared.height_px * 0.75;
                 let aspect = natural_w / natural_h;

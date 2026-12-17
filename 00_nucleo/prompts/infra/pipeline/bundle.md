@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/bundle
-Hash do Código: 4ed1223b
+Hash do Código: 74a832b7
 
 
 **Layer:** L3
@@ -566,3 +566,9 @@ Batch `finalC`: The bundle diagnostics are keyed messages; `bundle_error` takes 
 The measurement and the rule are in `00_nucleo/prompts/core/entities/elements/table_cell.md` (section “One visual for a prepared table cell”). The selection of the visual to project is unchanged. The projected product of a prepared `TableCell` is stored in the `resolved` plan and in a coexisting `standalone` carrier, which replaces “Preserve every unselected snapshot” above for prepared cells: a later mapping transforms the active visual, so a projection kept in one carrier only would be lost. The raw body of a prepared cell is still preserved, and the visual is projected once, so no warning repeats.
 
 Vanilla-parity correction under ADR-0127 continuous flow: no contract, default or phase changes.
+
+## Equation font (2026-12-17)
+
+**What must hold.** Layout warnings arrive as diagnostics and are passed on unchanged. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

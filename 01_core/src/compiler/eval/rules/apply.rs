@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/apply.md
-//! @prompt-hash 277f699a
+//! @prompt-hash 26fad6ee
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -349,6 +349,7 @@ fn apply_show_rules_inner(
                 if let Content::Raw(raw) = node {
                     work = with_raw_defaults(work, raw_overrides, raw.block);
                 }
+                work = with_equation_font_scope(work, node);
                 if ctx.realizing_show_rules
                     && crate::compiler::introspect::extract_payload::extract_payload(node)
                         .is_some()
@@ -630,6 +631,30 @@ fn raw_show_set_overrides(delta: &crate::entities::style_chain::StyleDelta) -> S
     raw_overrides
 }
 
+/// Marks, outside the product of an equation's show rules, where the font
+/// and weight declared for that equation begin.
+fn with_equation_font_scope(work: Content, original: &Content) -> Content {
+    let mut content = original;
+    loop {
+        content = content.source_body();
+        if let Content::Located(located) = content {
+            content = &located.body;
+        } else {
+            break;
+        }
+    }
+    if !matches!(content, Content::Equation(_)) {
+        return work;
+    }
+    Content::styled(
+        Box::new(work),
+        Styles::default().push_custom(
+            crate::compiler::layout::EQUATION_FONT_SCOPE_KEY,
+            Value::Bool(true),
+        ),
+    )
+}
+
 /// Places a raw's defaults outside the show product, beneath its show-set.
 fn with_raw_defaults(work: Content, raw_overrides: Styles, block: bool) -> Content {
     let defaults = raw_overrides
@@ -909,6 +934,7 @@ fn realize_occurrence(
             if let Content::Raw(raw) = located.body.source_body() {
                 work = with_raw_defaults(work, raw_overrides, raw.block);
             }
+            work = with_equation_font_scope(work, &node);
         }
         if applied || wrapped {
             Ok(Some(Content::Realized(Arc::new(

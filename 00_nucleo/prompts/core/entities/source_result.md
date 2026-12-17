@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: b6b1966d
+Hash do Código: 5a4c7304
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -309,3 +309,9 @@ Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of
 **What must hold.** `MessageKey::BytesNotValidUtf8At` (`failed to convert to string (file is not valid UTF-8 at {0}:{1})`, line and column) reports syntax bytes that are not UTF-8; `ThemeFilesUnsupported` is removed. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
 
 Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Equation font (2026-12-17)
+
+**What must hold.** New keys: `NoFontFound` (“no font could be found”), `FontNotDesignedForMath` (“font family is not designed for math: {0}”) and the hint `RenderingMayBePoor` (“rendering may be poor”). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

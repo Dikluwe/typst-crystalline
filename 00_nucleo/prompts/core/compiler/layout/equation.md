@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 72951136
+Hash do Código: be9c5e89
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -48,7 +48,7 @@ This prompt owns only the named consumer. State storage and general coordination
 
 Own block/inline Equation dispatch, the current math fallback, math-to-FrameItem composition, Formula carrier, equation number placement and deferred equation fixups. Mathematical node layout and callback occurrence matching belong to their existing math owners, not to this prompt.
 
-Install math=true, New Computer Modern Math family, weight 450 and Display/Text math-size according to blockness, inheriting the existing outer style fields. Keep the current lexical chain and supplied stable equation Location, effective region height and attempt-wide callback pass when constructing MathLayouter. A directly constructed Layouter retains its callback-free fallback pass. Do not load fonts, call Func, allocate a second equation Location or reconstruct math callback indexes here.
+Install math=true, the font and weight given by the section “Equation font” (2026-12-17) (New Computer Modern Math and 450 by default) and Display/Text math-size according to blockness, inheriting the existing outer style fields. Keep the current lexical chain and supplied stable equation Location, effective region height and attempt-wide callback pass when constructing MathLayouter. A directly constructed Layouter retains its callback-free fallback pass. Do not load fonts (asking `FontMetrics::math_family` is not loading), call Func, allocate a second equation Location or reconstruct math callback indexes here.
 
 Lay out and measure the math body once. Use that same raw extent and returned items for composition. Block numbering may extend ascent to the active top edge; preserve collapse state across mathematical measurement. Inline equations stay on the text baseline, not displaced by the math axis. Resolve their paragraph contribution once as the current bound/text-edge ascent/descent versus raw extent minus 0.7 times effective paragraph leading, with nonnegative descent, then submit it to Cursor's canonical inline-extents aggregator. Do not rescan glyphs or lay out again to estimate line bounds.
 
@@ -537,3 +537,42 @@ responsibility; no commit/push, new public API, Nucleus or phase is authorized.
 On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 `00_nucleo/diagnostics/text-gradient-fill-package-2026-11-24.pt-BR.md`. Math inherits the effective text Paint, including a fill declared by set. The measured RED showed solid red math painted black under set text while upstream painted it red.
 Verify a gradient case that asserts paint and a solid control.
+
+## Equation font (2026-12-17)
+
+**Measurement.** Base `44138eb435` (clean tree), Crystalline release binary SHA-256 `a8204c0272cd8d2a876452533357e2096fd874021ef7f5280d7450e1335fd94b`, pinned vanilla `e36333ee…bb3b`; fonts embedded in each binary plus the system fonts of the measuring machine.
+
+| Source | Vanilla | Crystalline before |
+|---|---|---|
+| `#show math.equation: set text(font: "DejaVu Math TeX Gyre")` | DejaVu Math | New Computer Modern Math |
+| `#show math.equation: it => { set text(font: "DejaVu Math TeX Gyre"); it }` | DejaVu Math | New Computer Modern Math |
+| `#text(font: "DejaVu Math TeX Gyre")[$a$]`; `#set text(font: "Cambria Math", fallback: false)` before `$ a $` | New Computer Modern Math, no error | same |
+| show-set `font: "Cambria Math", fallback: false` with `$ a $`, `$ $` or an inline equation | error `no font could be found` at the equation | accepted |
+| show-set `font: "Cambria Math", fallback: true`, or `("Nope", "New Computer Modern Math")` | New Computer Modern Math | same |
+| show-set `font: ("Nope", "Libertinus Serif")` | warning `font family is not designed for math: Libertinus Serif`, hint `rendering may be poor`, at the equation | no warning, New Computer Modern Math |
+| show-set `font: "Nope"` (fallback on) | New Computer Modern Math, no math warning | same |
+| show-set `font: "DejaVu Sans", fallback: false` with `$a ∑ 𝔸$` | only DejaVu Sans | New Computer Modern Math |
+| `$a #text(font: "DejaVu Sans")[b] c$` under a math show-set | DejaVu Sans for `b` | DejaVu Sans for `b` |
+
+Upstream suite: `math/text.typ` sections `math-font-error` and `math-font-fallback-class` are accepted by Crystalline and fail in vanilla.
+
+**Vanilla source.** `crates/typst-library/src/math/equation.rs:204-217` (the element's own show-set: font New Computer Modern Math, weight 450); `crates/typst-library/src/math/mod.rs:260-279` (math families: the font list, then New Computer Modern Math, Libertinus Serif and the emoji families when `fallback` is true); `crates/typst-layout/src/math/mod.rs:49-62,116-117,618-651` (base font is the first family found for the variant, else `no font could be found` at the equation; a base font without MATH table warns).
+
+**What must hold.**
+- The font and weight of an equation are New Computer Modern Math and 450, unless a show-set rule of that equation or a set rule in the output of its show rule declares them. A `set text` outside the equation, in the document or in `text(..)[$..$]`, does not reach them. Realization marks the boundary of the equation's show rules with the custom key `equation.font-scope` set to `true`, outside their output; the layout reads font and weight declared between the equation and that marker, and marks its own body with `false`, so a nested equation never reads the outer one's declarations.
+- The families are the font list, then, if `text.fallback` in effect at the equation is true, New Computer Modern Math, Libertinus Serif, Twitter Color Emoji, Noto Color Emoji, Apple Color Emoji and Segoe UI Emoji. The base font is the first family available for the equation's variant, asked through `FontMetrics::math_family`.
+- With no family available, layout reports `no font could be found` (key `NoFontFound`) at the equation's span. A base font without MATH table gives the warning `font family is not designed for math: <family>` (the family name of the font, as the font book gives it) (key `FontNotDesignedForMath`) with the hint `rendering may be poor` (key `RenderingMayBePoor`) at the equation's span. Each is reported once per equation.
+- The math style receives the available families of the font list, in order and without the missing ones; when none of them is available, it receives the available fallback families instead, and New Computer Modern Math alone when there is none (after the error). The math fallback chain of shaping follows them unless `fallback` is false. With `fallback: false` it also sets `TextStyle::no_fallback`, and shaping and metrics then use only those families: a character none of them covers is not drawn from another font.
+- Text inside the equation with its own `text(font:)` keeps that font, as before.
+
+**Limits.**
+- A font change inside an equation (vanilla `crates/typst-layout/src/math/mod.rs:440-456`) is not checked for a missing font.
+- MATH constants come from the first candidate that has a MATH table; vanilla takes them from the base font.
+- The Crystalline-only warning `TextFallbackSvgOnly` still follows every `set text(fallback:)`.
+- `fallback: false` keeps its earlier, unsupported, meaning outside equations.
+- Vanilla stops at the first equation without a font; Crystalline reports each such equation once.
+- Crystalline embeds `typst-assets` `c0ae970`, whose New Computer Modern Math Regular maps `cal` letters with U+FE00 to chancery forms; the pinned vanilla embeds `94dcb99`, whose Regular face has no such sequence. With `weight: 400` the faces now match vanilla, so the upstream section `issue-8520-script-stylistic-set` differs by the font data alone.
+
+**After (2026-12-17).** Measured on an uncommitted working tree over `44138eb435` (the owners and L0s of this section, `02_shell/locales/{en,pt-BR}.json` and the tests), release binary SHA-256 `9cafbde2d2916abf90329d4b14a0253c2251f9b0b4897a76d7c3f9ca6bbdd925`, pinned vanilla `e36333ee…bb3b`. Of 25 probes (diagnostics, hints and PDF fonts, Libertinus Serif left out because Crystalline already embedded it in every document), 23 match vanilla; the two left (`set text(fallback: false)` on plain text, and `text(font:)` around an equation inside math) diverged in the same way before. Pixel differences to vanilla at 72 ppi: DejaVu Math show-set 69 (244 before), show rule with a set rule 0 (31 before). Upstream suite: `tekt-accepts` 13 → 11 (`math-font-error`, `math-font-fallback-class` now fail as vanilla does, with the same message); `issue-8520-script-stylistic-set` goes from match to visual for the font-data reason above; three math sections change only their pixel count (`math-op-set-font` 34→33, `math-style-script` 92→47, `math-text-single-grapheme-cluster` 68→38).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

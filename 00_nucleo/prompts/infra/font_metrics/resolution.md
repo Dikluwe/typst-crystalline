@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/resolution
-Hash do Código: 5dbc8170
+Hash do Código: 6b76fb28
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -218,3 +218,9 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Equation font (2026-12-17)
+
+**What must hold.** With `TextStyle::no_fallback`, primary resolution uses only the families of `font`, without the result cache, the class fallback, the text fallback list or the math fallback list. Limit: the coverage search for a character those families do not cover is unchanged, so such a character may be measured in another font while shaping draws it missing. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

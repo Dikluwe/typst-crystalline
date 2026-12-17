@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash ce8a0c52
+//! @prompt-hash 49651583
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -324,6 +324,7 @@ fn resolve_parts(
         // P1293 — preserva a proveniência já escolhida pelo layouter math;
         // este merge textual não sintetiza nem apaga `TextItem`.
         math_text_item: style.math_text_item,
+        no_fallback: style.no_fallback,
         // P891 — mesmo motivo: herda o valor já activo, este merge não é
         // script-específico.
         math_script: style.math_script,

@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/fallback
-Hash do Código: cee5fde5
+Hash do Código: a85ae0e6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -498,3 +498,9 @@ explícito do argumento. O caminho genérico do fechamento continua vigente.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Equation font (2026-12-17)
+
+**What must hold.** `FallbackFontMetrics` answers `math_family` from the world's font selection for the family and the style's variant, with the family name of the selected font and whether its face has a MATH table. A world with an empty font book has nothing to check and answers as the trait default does. Resolution with `TextStyle::no_fallback` follows `00_nucleo/prompts/infra/font_metrics/resolution.md`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

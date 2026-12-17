@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash c1875f2c
+//! @prompt-hash 9bfd9b67
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8353,5 +8353,158 @@ mod raw_files_package {
                 "{source}"
             );
         }
+    }
+}
+
+mod math_font_package {
+    use super::*;
+    use typst_core::entities::source_result::{MessageKey, Severity};
+
+    struct Compiled {
+        errors: Vec<(MessageKey, String)>,
+        warnings: Vec<(MessageKey, String, Vec<MessageKey>)>,
+        families: Vec<String>,
+    }
+
+    fn base_fonts(pdf: &[u8]) -> Vec<String> {
+        let text = String::from_utf8_lossy(pdf);
+        let mut out = Vec::new();
+        for part in text.split("/BaseFont /").skip(1) {
+            let name: String =
+                part.chars().take_while(|c| !c.is_whitespace() && *c != '/').collect();
+            let name = name.split_once('+').map_or(name.as_str(), |(_, n)| n);
+            let name = name.trim_end_matches("-Identity-H").to_string();
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+        out
+    }
+
+    fn compile(source: &str) -> Compiled {
+        let world = crate::world::SystemWorld::for_stdin(".", source.into())
+            .with_embedded_fonts();
+        let main = world.source(world.main()).unwrap();
+        let mut timings = Timings::default();
+        let (result, warnings) =
+            compile_to_paged_document_full_error(&world, &main, false, &mut timings);
+        let at = |span| {
+            main.span_byte_range(span)
+                .and_then(|range| main.text().get(range))
+                .unwrap_or("detached")
+                .to_string()
+        };
+        let mut families = Vec::new();
+        let errors = match result {
+            Ok(_) => {
+                let (pdf, _) =
+                    compile_to_pdf_bytes_full_error_and_document_id_with_features_and_tagged_and_pretty_override(
+                        &world,
+                        &main,
+                        false,
+                        None,
+                        StreamMode::Verbose,
+                        Some(false),
+                        typst_core::entities::compiler_features::Features::default(),
+                        None,
+                    );
+                families = base_fonts(&pdf.unwrap());
+                Vec::new()
+            }
+            Err(errors) => errors.iter().map(|e| (e.message.key, at(e.span))).collect(),
+        };
+        let warnings = warnings
+            .iter()
+            .filter(|w| w.severity == Severity::Warning)
+            .map(|w| {
+                (w.message.key, at(w.span), w.hints.iter().map(|hint| hint.key).collect())
+            })
+            .collect();
+        Compiled { errors, warnings, families }
+    }
+
+    const MONO: &str = "DejaVuSansMono";
+    const MATH: &str = "NewCMMath-Book";
+
+    #[test]
+    fn show_rules_of_the_equation_choose_its_font() {
+        for source in [
+            "#show math.equation: set text(font: \"DejaVu Sans Mono\")\n$1 + 2$",
+            "#show math.equation: it => { set text(font: \"DejaVu Sans Mono\"); it }\n$1 + 2$",
+        ] {
+            let compiled = compile(source);
+            assert!(compiled.errors.is_empty(), "{source}: {:?}", compiled.errors);
+            assert_eq!(compiled.families, vec![MONO.to_string()], "{source}");
+        }
+        for source in [
+            "#text(font: \"DejaVu Sans Mono\")[$1 + 2$]",
+            "#set text(font: \"Nope\", fallback: false)\n$1 + 2$",
+        ] {
+            let compiled = compile(source);
+            assert!(compiled.errors.is_empty(), "{source}: {:?}", compiled.errors);
+            assert_eq!(compiled.families, vec![MATH.to_string()], "{source}");
+        }
+        let nested = compile(
+            "#show math.equation.where(block: true): set text(font: \"DejaVu Sans Mono\")\n$ 1 + #box($2$) $",
+        );
+        assert_eq!(nested.families, vec![MONO.to_string(), MATH.to_string()]);
+    }
+
+    #[test]
+    fn missing_families_without_fallback_fail_at_the_equation() {
+        let rule = "#show math.equation: set text(font: \"Nope\", fallback: false)\n";
+        for (body, at) in [("$ 1 $", "$ 1 $"), ("$ $", "$ $"), ("x $1$ y", "$1$")] {
+            let compiled = compile(&format!("{rule}{body}"));
+            assert_eq!(
+                compiled.errors,
+                vec![(MessageKey::NoFontFound, at.to_string())],
+                "{body}"
+            );
+        }
+        for source in [
+            "#show math.equation: set text(font: \"Nope\")\n$1$",
+            "#show math.equation: set text(font: (\"Nope\", \"New Computer Modern Math\"), fallback: false)\n$1$",
+        ] {
+            let compiled = compile(source);
+            assert!(compiled.errors.is_empty(), "{source}: {:?}", compiled.errors);
+            assert_eq!(compiled.families, vec![MATH.to_string()], "{source}");
+        }
+    }
+
+    #[test]
+    fn base_font_without_math_table_warns_once_with_hint() {
+        let compiled = compile(
+            "#show math.equation: set text(font: (\"Nope\", \"DejaVu Sans Mono\"))\n$1 + 2$",
+        );
+        let math: Vec<_> = compiled
+            .warnings
+            .iter()
+            .filter(|(key, ..)| *key == MessageKey::FontNotDesignedForMath)
+            .collect();
+        assert_eq!(
+            math,
+            vec![&(
+                MessageKey::FontNotDesignedForMath,
+                "$1 + 2$".to_string(),
+                vec![MessageKey::RenderingMayBePoor]
+            )]
+        );
+        let quiet = compile("#show math.equation: set text(font: \"Nope\")\n$1$");
+        assert!(quiet
+            .warnings
+            .iter()
+            .all(|(key, ..)| *key != MessageKey::FontNotDesignedForMath));
+    }
+
+    #[test]
+    fn no_fallback_keeps_other_fonts_out() {
+        let compiled = compile(
+            "#show math.equation: set text(font: \"DejaVu Sans Mono\", fallback: false)\n$a 1 ∑$",
+        );
+        assert!(compiled.errors.is_empty(), "{:?}", compiled.errors);
+        assert_eq!(compiled.families, vec![MONO.to_string()]);
+        let open =
+            compile("#show math.equation: set text(font: \"DejaVu Sans Mono\")\n$a 1$");
+        assert!(open.families.contains(&MATH.to_string()), "{:?}", open.families);
     }
 }

@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: a6f72e6f
+Hash do Código: b036c68b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1049,3 +1049,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **Limits.** Page rules inside page headers and footers, and `set document` inside containers (`document set rules are not allowed inside of containers`), are still accepted. A page break inside a container is reported at the nearest enclosing source span (the container's content block, `[#pagebreak()]`), not at the break call as in vanilla, and without a position inside `columns`: keeping the source wrapper of `pagebreak` content through evaluation changes the identity of reused paragraph products (`paragraph_context_outline_reuses_body_products_and_matches_fresh` fails), so it is not kept.
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Equation font (2026-12-17)
+
+**What must hold.** `Layouter::layout_warnings` becomes `Vec<SourceDiagnostic>`, so that a layout warning keeps its span and hints. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/bundle.md
-//! @prompt-hash 1667c511
+//! @prompt-hash efd02279
 //! @layer L3
 //! @updated 2026-10-07
 //!
@@ -863,12 +863,7 @@ fn render_bundle_document(
         )?
     };
     warnings.extend(layout_warnings);
-    warnings.extend(
-        document
-            .layout_warnings
-            .drain(..)
-            .map(|message| SourceDiagnostic::warning(Span::detached(), message)),
-    );
+    warnings.append(&mut document.layout_warnings);
     if !document.layout_errors.is_empty() {
         return Err(document.layout_errors.drain(..).collect());
     }

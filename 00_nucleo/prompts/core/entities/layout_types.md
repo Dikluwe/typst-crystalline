@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 682c688c
+Hash do Código: 19af5dbe
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -365,3 +365,9 @@ Vanilla `typst-library/src/text/mod.rs:347-349` declares `text.spacing: Rel<Leng
 `TextStyle.spacing: Option<Rel<Length>>` is the resolved word spacing; `None` means 100%.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Equation font (2026-12-17)
+
+**What must hold.** `TextStyle` gains the public field `no_fallback: bool` (default `false`): when true, shaping and metrics use only the families of `font`, without fallback lists or a search by coverage. `PagedDocument::layout_warnings` becomes `Vec<SourceDiagnostic>`, so that a layout warning keeps its span and hints; L3 passes them on unchanged. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
+
+Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
