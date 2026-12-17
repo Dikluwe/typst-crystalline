@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash cd08b5b4
+//! @prompt-hash 715e2a17
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -7951,6 +7951,56 @@ mod show_guard_instance_package {
         ] {
             let errors = compile(source).unwrap_err();
             assert!(errors.iter().any(|e| e == "MaxShowRuleDepth"), "{source}: {errors:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod par_regrouping_package {
+    use super::*;
+
+    fn compile(source: &str) -> Result<String, Vec<String>> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        result
+            .map(|doc| doc.plain_text().split_whitespace().collect())
+            .map_err(|errors| errors.iter().map(|error| error.described()).collect())
+    }
+
+    #[test]
+    fn an_inline_paragraph_product_is_grouped_again() {
+        for source in [
+            "#show par: box\n\nHello\n\nWorld",
+            "#show par: it => box(it)\nHello",
+            "#show par: it => it.body\nHello",
+            "#show par: it => strong(it.body)\nHello",
+            "#show par: it => link(\"a\", it.body)\nHello",
+            "#show par: [x]\nHello",
+            "#show par: it => $x$\nHello",
+            "#show par: it => h(1pt)\nHello",
+        ] {
+            assert_eq!(compile(source).unwrap_err(), ["MaxGroupingDepth"], "{source}");
+        }
+    }
+
+    #[test]
+    fn a_block_or_empty_paragraph_product_is_kept() {
+        for (source, expected) in [
+            ("#show par: it => block(it)\nHello", "Hello"),
+            ("#show par: it => text(red, it)\nHello", "Hello"),
+            ("#show par: it => strong(it)\nHello", "Hello"),
+            ("#show par: it => $ x $\nHello", "𝑥"),
+            ("#show par: it => none\nHello", ""),
+            ("#show par: it => [#metadata(1)]\nHello", ""),
+            ("#show par: box\n- a\n- b", "•a•b"),
+        ] {
+            assert_eq!(compile(source).unwrap(), expected, "{source}");
         }
     }
 }

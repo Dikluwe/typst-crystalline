@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/source_result.md
-//! @prompt-hash 11d8c483
+//! @prompt-hash 9827cbd8
 //! @layer L1
 //! @updated 2026-10-05
 
@@ -502,6 +502,7 @@ message_keys! {
     ShowRuleCycle,
     ShowRuleLoopRepeated,
     MaxShowRuleDepth,
+    MaxGroupingDepth,
     MaybeShowRuleMatchesOwnOutput,
     MaybeTooDeeplyNested,
     ShowRuleRecursionCyclic,

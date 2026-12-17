@@ -447,6 +447,7 @@
     "ShowRuleCycle": "ciclo de show rule detectado",
     "ShowRuleLoopRepeated": "o laço repetiu uma forma de conteúdo entre os passos {0} e {1} (regras envolvidas: {2})",
     "MaxShowRuleDepth": "profundidade máxima de show rule excedida",
+    "MaxGroupingDepth": "profundidade máxima de agrupamento excedida",
     "MaybeShowRuleMatchesOwnOutput": "talvez uma show rule case com a própria saída",
     "MaybeTooDeeplyNested": "talvez haja elementos aninhados demais",
     "ShowRuleRecursionCyclic": "erro completo: recursão CÍCLICA — uma forma de conteúdo repetiu-se no caminho de revisitação (a regra de #show reescreve para algo que reaparece)",

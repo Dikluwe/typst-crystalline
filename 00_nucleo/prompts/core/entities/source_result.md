@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: a05427f4
+Hash do Código: 53ac89de
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -291,3 +291,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `MessageKey` has `CiteWithoutBibliography` (“the document does not contain a bibliography”, no arguments), `CiteKeyNotInBibliography` (“citation key `{0}` is not present in the bibliography”, one argument) and `CiteKeyNotInAnyBibliography` (“citation key `{0}` is not present in any bibliography”, one argument). The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/cite.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of citations without a bibliography entry; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## Regrouping of a paragraph show rule product (2026-12-17)
+
+**What must hold.** `MessageKey::MaxGroupingDepth` (`maximum grouping depth exceeded`, no arguments) reports the regrouping limit of a paragraph show rule product. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/recipes.md` (section of the same date).
+
+Approved on 2026-12-17 (“Continue com o próximo pacote de tekt-accepts e as esperas”): vanilla-parity correction of the regrouping of a paragraph show rule product; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

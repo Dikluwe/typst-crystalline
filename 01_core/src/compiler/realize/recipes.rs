@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/recipes.md
-//! @prompt-hash e9eaf09b
+//! @prompt-hash b58d18c8
 //! @layer L1
 //! @updated 2026-10-18
 
@@ -570,6 +570,19 @@ fn table_root(mut node: &Content) -> bool {
     }
 }
 
+fn par_body(mut node: &Content) -> Option<&Content> {
+    loop {
+        node = node.source_body();
+        if let Content::Located(located) = node {
+            node = &located.body;
+        } else if let Content::Par { body } = node {
+            return Some(body);
+        } else {
+            return None;
+        }
+    }
+}
+
 fn is_par(mut node: &Content) -> bool {
     loop {
         node = node.source_body();
@@ -685,6 +698,7 @@ fn realize_root(
     let result = apply::apply_show_rules_root(node.clone(), &rules, ctx, engine);
     let marked = ctx.recipe_instance_rules.split_off(instances);
     let result = result?;
+    let result = regroup_paragraph(node, result, &rules, ctx, engine)?;
     let unguarded: Vec<_> = rules
         .iter()
         .filter(|rule| {
@@ -771,6 +785,184 @@ fn guard_container(
         .guards
         .extend(guards.iter().filter(|id| !e.guards.contains(id)));
     Content::Terms(Arc::new(guarded))
+}
+
+fn regroup_paragraph(
+    node: &Content,
+    mut product: Content,
+    rules: &[ShowRule],
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Content> {
+    let Some(rule) = rules.iter().rev().find(|rule| {
+        !matches!(rule.transform, Transformation::Style(_))
+            && selector_matching::is_par_rule(&rule.selector)
+    }) else {
+        return Ok(product);
+    };
+    if !par_body(node).is_some_and(forms_paragraph) {
+        return Ok(product);
+    }
+    let mut rounds = 0;
+    while forms_paragraph(&product) {
+        rounds += 1;
+        if rounds > MAX_GROUPING_ROUNDS {
+            return Err(vec![crate::entities::source_result::SourceDiagnostic::error(
+                crate::entities::span::Span::detached(),
+                crate::entities::source_result::Message::new(
+                    crate::entities::source_result::MessageKey::MaxGroupingDepth,
+                    vec![],
+                ),
+            )]);
+        }
+        product =
+            apply::apply_sequence_rule_once(Content::par(product), rule, ctx, engine)?;
+    }
+    Ok(product)
+}
+
+const MAX_GROUPING_ROUNDS: usize = 512;
+
+fn forms_paragraph(content: &Content) -> bool {
+    let mut inline = false;
+    inline_flow(content, &mut inline) && inline
+}
+
+fn inline_flow(content: &Content, inline: &mut bool) -> bool {
+    match content {
+        Content::Source(e) => inline_flow(&e.body, inline),
+        Content::Styled(e) => inline_flow(&e.body, inline),
+        Content::ShowRecipe(e) => inline_flow(&e.body, inline),
+        Content::Sequence(parts) => parts.iter().all(|part| inline_flow(part, inline)),
+        Content::Strong(e) => inline_flow(&e.body, inline),
+        Content::Emph(e) => inline_flow(&e.body, inline),
+        Content::Link(e) => inline_flow(&e.body, inline),
+        Content::Underline(e) => inline_flow(&e.body, inline),
+        Content::Strike(e) => inline_flow(&e.body, inline),
+        Content::Overline(e) => inline_flow(&e.body, inline),
+        Content::SmallCaps { body, .. } => inline_flow(body, inline),
+        Content::Raw(e) if !e.block => {
+            *inline = true;
+            true
+        }
+        Content::Equation(e) if !e.block => {
+            *inline = true;
+            true
+        }
+        Content::Text(_)
+        | Content::Symbol(_)
+        | Content::Linebreak(_)
+        | Content::SmartQuote(_)
+        | Content::HSpace(_)
+        | Content::Boxed(_) => {
+            *inline = true;
+            true
+        }
+        Content::Empty
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Label(_)
+        | Content::CounterUpdate(_)
+        | Content::Metadata(_)
+        | Content::StateUpdate(_) => true,
+        Content::Raw(_)
+        | Content::Equation(_)
+        | Content::Realized(_)
+        | Content::Located(_)
+        | Content::Parbreak
+        | Content::HtmlElem(_)
+        | Content::HtmlFrame(_)
+        | Content::Par { .. }
+        | Content::Heading(_)
+        | Content::Title(_)
+        | Content::ListItem(_)
+        | Content::EnumItem(_)
+        | Content::MathSequence(_)
+        | Content::MathIdent(_)
+        | Content::MathText(_)
+        | Content::MathFrac(_)
+        | Content::MathAttach(_)
+        | Content::MathPrimes(_)
+        | Content::MathRoot(_)
+        | Content::MathStretch(_)
+        | Content::MathDelimited(_)
+        | Content::MathLr(_)
+        | Content::MathMid(_)
+        | Content::MathOverbrace(_)
+        | Content::MathUnderbrace(_)
+        | Content::MathUnderbracket(_)
+        | Content::MathUnderparen(_)
+        | Content::MathUndershell(_)
+        | Content::MathOverbracket(_)
+        | Content::MathOverparen(_)
+        | Content::MathOvershell(_)
+        | Content::MathAlignPoint(_)
+        | Content::MathMatrix(_)
+        | Content::MathCases(_)
+        | Content::MathAccent(_)
+        | Content::MathCancel(_)
+        | Content::MathUnderline(_)
+        | Content::MathOverline(_)
+        | Content::MathVec(_)
+        | Content::MathClassOverride(_)
+        | Content::MathLimitsOverride(_)
+        | Content::MathUnderover(_)
+        | Content::MathOp(_)
+        | Content::MathStyled(_)
+        | Content::Ref(_)
+        | Content::CounterDisplay(_)
+        | Content::Outline(_)
+        | Content::OutlineEntry(_)
+        | Content::Figure(_)
+        | Content::FigureCaption(_)
+        | Content::Image(_)
+        | Content::Shape(_)
+        | Content::Curve(_)
+        | Content::Transform(_)
+        | Content::Grid(_)
+        | Content::GridHeader(_)
+        | Content::GridFooter(_)
+        | Content::GridCell(_)
+        | Content::SetPage(_)
+        | Content::PageRun(_)
+        | Content::Align(_)
+        | Content::Place(_)
+        | Content::Flush(_)
+        | Content::Divider(_)
+        | Content::Terms(_)
+        | Content::TermItem(_)
+        | Content::Quote(_)
+        | Content::Document { .. }
+        | Content::Asset { .. }
+        | Content::PdfAttach(_)
+        | Content::PdfArtifact(_)
+        | Content::Pad(_)
+        | Content::Hide(_)
+        | Content::VSpace(_)
+        | Content::Pagebreak(_)
+        | Content::Colbreak(_)
+        | Content::Stack(_)
+        | Content::Block(_)
+        | Content::TableCell(_)
+        | Content::Bibliography(_)
+        | Content::Cite(_)
+        | Content::Footnote(_)
+        | Content::FootnoteEntry(_)
+        | Content::TableHeader(_)
+        | Content::TableFooter(_)
+        | Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_)
+        | Content::Table(_)
+        | Content::Repeat(_)
+        | Content::Columns(_)
+        | Content::State(_)
+        | Content::StateDisplay(_)
+        | Content::CounterDisplayCallback(_)
+        | Content::ContextBlock(_)
+        | Content::Dynamic(_) => false,
+    }
 }
 
 fn realize_parts(
