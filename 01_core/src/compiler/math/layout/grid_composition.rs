@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 092fe640
+//! @prompt-hash 7786e218
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -49,6 +49,28 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         align_boundaries: &[Vec<bool>],
         style: &TextStyle,
     ) -> MathBox {
+        self.place_grid_boxes(
+            grid_boxes,
+            align,
+            column_gap,
+            row_gap,
+            align_boundaries,
+            style,
+            true,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn place_grid_boxes(
+        &self,
+        grid_boxes: Vec<Vec<MathBox>>,
+        align: GridAlign,
+        column_gap: Pt,
+        row_gap: Pt,
+        align_boundaries: &[Vec<bool>],
+        style: &TextStyle,
+        parenthesis_floor: bool,
+    ) -> MathBox {
         let n_cols = grid_boxes.iter().map(|row| row.len()).max().unwrap_or(0);
         if n_cols == 0 {
             return MathBox {
@@ -74,13 +96,14 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         // exterior. Quando `layout_grid_boxes` é chamado por matrizes/cases
         // (P923), o `style` recebido já é esse estilo de denominador
         // (**P945**: via `denominator_style` — descida por nível MathSize,
-        // `_comum.md` §P945), pelo que não se aplica o factor outra vez. Para multiline math
-        // (`layout_grid`), o `style` é o exterior e o piso continua a usar o
-        // tamanho do denominador — impacto mínimo e consistente com a
-        // intenção do piso.
-        let paren_style = TextStyle { cramped: true, ..style.clone() };
-        let paren_box = self.layout_text_node(&EcoString::from("("), &paren_style);
-        let (paren_ascent, paren_descent) = (paren_box.ascent, paren_box.descent);
+        // `_comum.md` §P945), pelo que não se aplica o factor outra vez.
+        let (paren_ascent, paren_descent) = if parenthesis_floor {
+            let paren_style = TextStyle { cramped: true, ..style.clone() };
+            let paren_box = self.layout_text_node(&EcoString::from("("), &paren_style);
+            (paren_box.ascent, paren_box.descent)
+        } else {
+            (0.0, 0.0)
+        };
 
         // ── Passagem 2: posicionar células ────────────────────────────────
         let mut all_items: Vec<FrameItem> = Vec::new();
@@ -298,33 +321,24 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             .collect();
         // **P991** — sem `&` (n_cols <= 1), centrar; com `&`, alternar.
         let align = if n_cols > 1 { GridAlign::Alternating } else { GridAlign::Center };
-        let paren_style = TextStyle { cramped: true, ..style.clone() };
-        let paren_box = self.layout_text_node(&EcoString::from("("), &paren_style);
         let mut baselines = Vec::with_capacity(grid_boxes.len());
         let mut baseline = 0.0;
         for (row_idx, row) in grid_boxes.iter().enumerate() {
             baselines.push(baseline);
             if let Some(next) = grid_boxes.get(row_idx + 1) {
-                let descent = row
-                    .iter()
-                    .map(|b| b.descent)
-                    .fold(0.0, f64::max)
-                    .max(paren_box.descent);
-                let next_ascent = next
-                    .iter()
-                    .map(|b| b.ascent)
-                    .fold(0.0, f64::max)
-                    .max(paren_box.ascent);
+                let descent = row.iter().map(|b| b.descent).fold(0.0, f64::max);
+                let next_ascent = next.iter().map(|b| b.ascent).fold(0.0, f64::max);
                 baseline += descent + row_gap.val() + next_ascent;
             }
         }
-        let math_box = self.layout_grid_boxes(
+        let math_box = self.place_grid_boxes(
             grid_boxes,
             align,
             Pt(0.0),
             row_gap,
             &align_boundaries,
             style,
+            false,
         );
         (math_box, baselines)
     }
@@ -334,4 +348,65 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
 mod smoke {
     #[test]
     fn modulo_compila_e_carrega() {}
+}
+
+#[cfg(test)]
+mod multiline_row_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    fn rows(cells: &[&str]) -> Vec<Content> {
+        let mut nodes = Vec::new();
+        for (index, cell) in cells.iter().enumerate() {
+            if index > 0 {
+                nodes.push(Content::linebreak());
+            }
+            if !cell.is_empty() {
+                nodes.push(Content::MathText((*cell).into()));
+            }
+        }
+        nodes
+    }
+
+    #[test]
+    fn multiline_rows_take_the_height_of_their_own_cells() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, true, &style);
+        let a = ml.layout_node(&Content::MathText("a".into()), &style);
+        let b = ml.layout_node(&Content::MathText("b".into()), &style);
+
+        let (two, two_baselines) =
+            ml.layout_grid_with_baselines(&rows(&["a", "b"]), &style);
+        let step = two_baselines[1] - two_baselines[0];
+        let leading = step - a.descent - b.ascent;
+        assert!(leading > 0.0, "leading {leading}");
+        assert!((two.ascent - a.ascent).abs() < 1e-9, "{} vs {}", two.ascent, a.ascent);
+        assert!(
+            (two.ascent + two.descent - (a.ascent + step + b.descent)).abs() < 1e-9,
+            "height {} vs {}",
+            two.ascent + two.descent,
+            a.ascent + step + b.descent
+        );
+
+        let (three, three_baselines) =
+            ml.layout_grid_with_baselines(&rows(&["a", "", "b"]), &style);
+        let empty_row = three_baselines[2] - three_baselines[0] - step;
+        assert!(
+            (empty_row - leading).abs() < 1e-9,
+            "an empty row adds only the leading: {empty_row} vs {leading}"
+        );
+        let unbaselined = ml.layout_grid(&rows(&["a", "", "b"]), &style);
+        assert!(
+            (unbaselined.ascent + unbaselined.descent - (three.ascent + three.descent))
+                .abs()
+                < 1e-9
+        );
+        assert!(
+            (three.ascent + three.descent - (a.ascent + step + leading + b.descent))
+                .abs()
+                < 1e-9,
+            "height {}",
+            three.ascent + three.descent
+        );
+    }
 }
