@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/callbacks.md
-//! @prompt-hash 348458c4
+//! @prompt-hash 95a209cd
 //! @layer L1
 //! @updated 2026-08-31
 //!
@@ -150,6 +150,7 @@ pub(super) fn snapshot_styles(chain: &StyleChain, style: &TextStyle) -> StyleCha
         highlight: Some(style.highlight.clone()),
         highlight_radius: style.highlight_radius,
         highlight_extent: style.highlight_extent,
+        highlight_stroke: Some(style.highlight_stroke.clone()),
         subscript_size: style.subscript_size,
         superscript_size: style.superscript_size,
         custom: Vec::new(),

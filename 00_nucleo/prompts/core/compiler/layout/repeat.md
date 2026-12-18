@@ -1,5 +1,5 @@
 # L0 — repeat
-Hash do Código: 471def80
+Hash do Código: 441cec65
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -390,3 +390,9 @@ visual only. Like the prepared path's later copies, each copy drops context
 markers through `strip_source_markers`, so only the original piece owns source
 positions and packets. The count, clamp, justified gap and the guards on
 invalid ranges and fills are unchanged.
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** `remap_piece_paint` moves the paint items registered for the current line of an aligned piece to their new positions when the line is rebuilt, and drops those that were removed, so that joining highlight rectangles at line commit (`00_nucleo/prompts/core/compiler/layout/line_commit.md`, same date) keeps each paint item of a figure, a repeat or another aligned piece with its own line. The line is committed to the piece after the join. Measured on 2026-12-17 at 23:46 (UTC−3) with an uncommitted working tree of this package (product binary SHA-256 `cb2f6d5f9601fda5391b65cae6c81e126deeba2eab4c90d731ae3b822f7c9393`): the upstream section `model/figure.typ:figure-par` (`#show par: highlight` over figures) panicked at `01_core/src/compiler/layout/repeat.rs:90` when the join ran after the piece line was recorded. Behaviour in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

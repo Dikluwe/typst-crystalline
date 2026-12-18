@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/shape/rectangle.md
-//! @prompt-hash 723fd700
+//! @prompt-hash d3443ecb
 //! @layer L1
 
 use super::super::{FontMetrics, ImageSizer, Layouter};
@@ -195,13 +195,49 @@ pub(super) fn emit<M: FontMetrics, S: ImageSizer>(
         push(l, e, (pos, w, h), kind, fill, stroke);
         return true;
     };
+    let items = side_items(l, (pos, w, h), r, fill, sides, e.fill_rule);
+    l.regions.current.current_items.extend(items);
+    true
+}
+
+/// Items of a rectangle at `pos` of size `w`×`h` with corner radii `r`
+/// (top-left, top-right, bottom-right, bottom-left), `fill` and per-side
+/// strokes: equal sides draw one stroked shape; otherwise the fill, then one
+/// band per paint and a centre line per dashed or non-butt side.
+pub(in crate::compiler::layout) fn side_items<M: FontMetrics, S: ImageSizer>(
+    l: &mut Layouter<M, S>,
+    frame: (Point, f64, f64),
+    r: [f64; 4],
+    fill: Option<FramePaint>,
+    sides: &crate::entities::sides::Sides<Option<crate::entities::geometry::Stroke>>,
+    fill_rule: crate::entities::geometry::FillRule,
+) -> Vec<FrameItem> {
+    let (pos, w, h) = frame;
+    let kind = if r.iter().all(|v| *v == 0.0) {
+        ShapeKind::Rect
+    } else {
+        ShapeKind::RoundedRect {
+            radii: Corners::new(Pt(r[0]), Pt(r[1]), Pt(r[2]), Pt(r[3])),
+        }
+    };
+    let parent_bbox_at_emit = l.parent_bbox;
+    let shape = |kind, fill, stroke| FrameItem::Shape {
+        pos,
+        kind,
+        width: w,
+        height: h,
+        fill,
+        stroke,
+        fill_rule,
+        parent_bbox_at_emit,
+    };
     if sides.top == sides.right && sides.top == sides.bottom && sides.top == sides.left {
         let stroke = super::super::tiling::resolve_stroke(l, sides.top.as_ref());
-        push(l, e, (pos, w, h), kind, fill, stroke);
-        return true;
+        return vec![shape(kind, fill, stroke)];
     }
+    let mut items = Vec::new();
     if fill.is_some() {
-        push(l, e, (pos, w, h), kind, fill, None);
+        items.push(shape(kind, fill, None));
     }
     let source = [&sides.top, &sides.right, &sides.bottom, &sides.left];
     let prepared = source.map(|s| super::super::tiling::resolve_stroke(l, s.as_ref()));
@@ -223,14 +259,11 @@ pub(super) fn emit<M: FontMetrics, S: ImageSizer>(
             || stroke.join != LineJoin::Miter
             || stroke.miter_limit != 4.0
         {
-            push(
-                l,
-                e,
-                (pos, w, h),
+            items.push(shape(
                 ShapeKind::Path(centerline(w, h, r, side)),
                 None,
                 Some(stroke.clone()),
-            );
+            ));
             continue;
         }
         let paint = &declared.paint;
@@ -242,9 +275,9 @@ pub(super) fn emit<M: FontMetrics, S: ImageSizer>(
         }
     }
     for (_, paint, path) in groups {
-        push(l, e, (pos, w, h), ShapeKind::Path(path), Some(paint), None);
+        items.push(shape(ShapeKind::Path(path), Some(paint), None));
     }
-    true
+    items
 }
 
 #[cfg(test)]

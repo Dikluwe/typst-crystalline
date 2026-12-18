@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sub_frame.md
-//! @prompt-hash 826d4ac8
+//! @prompt-hash 320df7ee
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -679,6 +679,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             }
         }
         self.close_link_line_segments();
+        super::line_commit::merge_highlight_runs(self);
         super::repeat::commit_piece_line(self);
         for item in self.regions.current.current_line.drain(..) {
             self.regions.current.current_items.push(item);

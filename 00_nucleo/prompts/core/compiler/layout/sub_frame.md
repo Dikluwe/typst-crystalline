@@ -1,5 +1,5 @@
 # L0 — sub frame
-Hash do Código: cdeac70e
+Hash do Código: 94fbc91b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -647,3 +647,9 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 A placement break still pending when the frame closes is dropped.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** The last line of a sub-frame, which is drained without `flush_line`, joins its highlight rectangles per run through the line commit of `00_nucleo/prompts/core/compiler/layout/line_commit.md` (same date) before its items move to the frame, so that a highlight inside `align`, a box or a cell covers its spaces like a highlight in a paragraph. Measured on base `0079234a99` with the pinned vanilla on 2026-12-17 at 23:25 (UTC−3): `#align(center, highlight[abc def])` drew one rectangle of 29.01pt at x = 45.495pt in vanilla and two word rectangles of 13.88pt and 12.63pt, with the space between them unpainted, in the first build of this package (product binary SHA-256 `2dfa12bf8deed8500de4aeaf7aabf3d010ecdc26080744ab85493be0ddf59e51`, uncommitted working tree of this package). Behaviour in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

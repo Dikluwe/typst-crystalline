@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/measurement_cache.md
-//! @prompt-hash 184a1265
+//! @prompt-hash b6fc8faa
 //! @layer L1
 //! @updated 2026-10-09
 
@@ -359,6 +359,7 @@ fn local_cell_transport_only(styles: &crate::entities::style::Styles) -> bool {
         && d.highlight.is_none()
         && d.highlight_radius.is_none()
         && d.highlight_extent.is_none()
+        && d.highlight_stroke.is_none()
         && d.subscript_size.is_none()
         && d.superscript_size.is_none()
         && !d.custom.is_empty()

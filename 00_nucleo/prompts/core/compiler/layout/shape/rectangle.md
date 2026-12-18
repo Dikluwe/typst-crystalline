@@ -1,5 +1,5 @@
 # L0 — resolved rectangle decoration
-Hash do Código: a2650d54
+Hash do Código: 0c6d05e9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/rectangle-decoration.toml sha256:dbc5dd8b047bdebcd6adf912663a2d5e50b50ad46d4af6c6cf7beff23097ded8
@@ -53,3 +53,11 @@ coefficients until owning layout and all prepared paint/style fields.
 
 Approved on 2026-11-24 (“Aprovo A–F”): `00_nucleo/diagnostics/shapes-package-2026-11-24.pt-BR.md`.
 Paint size and origin include the outset. Square uses the same per-side route.
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** The per-side drawing of `emit` is shared with highlight runs: a crate-layout function returns the items of a rectangle of given position, size, corner radii, fill and per-side strokes, with the same grouping of equal sides, bands and dashed centre lines as `emit`, which now pushes those items. Transport for the highlight package; behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

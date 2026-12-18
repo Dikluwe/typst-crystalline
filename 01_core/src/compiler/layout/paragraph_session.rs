@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_session.md
-//! @prompt-hash 9b3d2e73
+//! @prompt-hash dd8de1c8
 //! @layer L1
 //! @updated 2026-11-12
 use super::{
@@ -387,6 +387,9 @@ fn color_payload(
     None
 }
 pub(super) fn style_payload(style: &TextStyle, bits: &mut Vec<u64>) -> Option<usize> {
+    if style.highlight_stroke.is_some() {
+        return None;
+    }
     use crate::entities::font_list::FontNamePattern;
     let mut size = std::mem::size_of::<TextStyle>();
     bits.push(style.size.0.to_bits());

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/content/construction.md
-//! @prompt-hash d36705ce
+//! @prompt-hash a5bd37fe
 //! @layer L1
 //! @updated 2026-09-26
 
@@ -408,8 +408,23 @@ impl Content {
         radius: Option<crate::entities::layout_types::Length>,
         extent: Option<crate::entities::layout_types::Length>,
     ) -> Self {
+        Self::highlight_stroked(body, fill, radius, extent, None)
+    }
+
+    /// `highlight(body, fill, radius, extent, stroke)`: `highlight_full` with
+    /// per-side strokes.
+    pub fn highlight_stroked(
+        body: Content,
+        fill: Option<crate::entities::layout_types::Color>,
+        radius: Option<crate::entities::layout_types::Length>,
+        extent: Option<crate::entities::layout_types::Length>,
+        stroke: Option<crate::entities::layout_types::HighlightStroke>,
+    ) -> Self {
         use crate::entities::style::{Style, Styles};
         let mut styles = vec![Style::highlight(fill)];
+        if stroke.is_some() {
+            styles.push(Style::highlight_stroke(stroke));
+        }
         if let Some(r) = radius {
             styles.push(Style::highlight_radius(r));
         }

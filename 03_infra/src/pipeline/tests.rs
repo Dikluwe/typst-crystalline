@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 68609de8
+//! @prompt-hash 4011b077
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8830,5 +8830,214 @@ mod calc_bounds_package {
             #assert.eq(calc.quo(-9.2e18, 1.0), -9200000000000000000)\n\
             #assert.eq(calc.floor(decimal(\"-9223372036854775808\")), int.min)";
         assert_eq!(errors(source), Vec::<String>::new());
+    }
+}
+
+mod highlight_package {
+    use super::*;
+    use typst_core::entities::{
+        frame_paint::FramePaint,
+        geometry::ShapeKind,
+        layout_types::{Color, FrameItem},
+    };
+
+    fn rgb(c: &Color) -> [u8; 3] {
+        let (r, g, b, _) = c.to_rgba_f32();
+        [r, g, b].map(|v| (v * 255.0).round() as u8)
+    }
+
+    fn collect(items: &[FrameItem], out: &mut Vec<FrameItem>) {
+        for item in items {
+            match item {
+                FrameItem::Shape { .. } | FrameItem::Text { .. } => {
+                    out.push(item.clone())
+                }
+                FrameItem::Group { items, .. }
+                | FrameItem::Link { items, .. }
+                | FrameItem::Semantic { items, .. }
+                | FrameItem::TextReplacement { items, .. } => collect(items, out),
+                FrameItem::TextShaped { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::Image { .. }
+                | FrameItem::Line { .. } => {}
+            }
+        }
+    }
+
+    /// Shapes and texts of every page, in paint order.
+    fn items(body: &str) -> Vec<FrameItem> {
+        let source =
+            format!("#set page(width: 200pt, height: auto, margin: 10pt)\n{body}");
+        let world = mock_world(&source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        let doc = result.expect("valid highlight source");
+        let mut out = Vec::new();
+        for page in &doc.pages {
+            collect(&page.items, &mut out);
+        }
+        out
+    }
+
+    /// Filled rectangles as `(x, width)`, with the fill colour.
+    fn filled(items: &[FrameItem]) -> Vec<(f64, f64, [u8; 3])> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Shape {
+                    pos,
+                    kind: ShapeKind::Rect | ShapeKind::RoundedRect { .. },
+                    width,
+                    fill: Some(FramePaint::Solid(color)),
+                    ..
+                } => Some((pos.x.0, *width, rgb(color))),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn texts(items: &[FrameItem]) -> Vec<f64> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Text { pos, .. } => Some(pos.x.0),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn one_rectangle_covers_a_run_and_its_spaces() {
+        let all = items("#highlight(fill: blue)[abc def ghi]");
+        let rects = filled(&all);
+        assert_eq!(rects.len(), 1, "{rects:?}");
+        let (x, width, color) = rects[0];
+        assert_eq!(color, rgb(&Color::rgb(0, 116, 217)));
+        let words = texts(&all);
+        assert_eq!(words.len(), 3, "{words:?}");
+        assert!(x <= words[0] + 1e-6 && x + width > words[2], "{rects:?} {words:?}");
+    }
+
+    #[test]
+    fn a_style_change_starts_another_rectangle() {
+        let all = items("#highlight(fill: blue)[abc *def* ghi]");
+        let rects = filled(&all);
+        assert_eq!(rects.len(), 3, "{rects:?}");
+        for pair in rects.windows(2) {
+            assert!((pair[0].0 + pair[0].1 - pair[1].0).abs() < 1e-6, "{rects:?}");
+        }
+    }
+
+    #[test]
+    fn each_line_has_its_own_rectangle() {
+        let all = items("#highlight(fill: blue)[#lorem(30)]");
+        let rects = filled(&all);
+        assert!(rects.len() >= 2, "{rects:?}");
+        let mut lines: Vec<i64> = all
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Text { pos, .. } => Some((pos.y.0 * 1000.0).round() as i64),
+                _ => None,
+            })
+            .collect();
+        lines.dedup();
+        assert_eq!(rects.len(), lines.len(), "{rects:?}");
+    }
+
+    #[test]
+    fn stroke_draws_around_the_run() {
+        let all = items("#highlight(stroke: 2pt + blue)[abc def]");
+        let stroked: Vec<_> = all
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Shape { stroke: Some(stroke), width, .. } => {
+                    Some((stroke.thickness, *width))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(stroked.len(), 1, "{stroked:?}");
+        assert!((stroked[0].0 - 2.0).abs() < 1e-9, "{stroked:?}");
+        assert_eq!(filled(&all).len(), 1);
+    }
+
+    #[test]
+    fn side_strokes_paint_each_side() {
+        let all = items(
+            "#highlight(stroke: (top: blue, left: red, bottom: green, right: orange))[abc]",
+        );
+        let mut paints: Vec<[u8; 3]> = all
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Shape {
+                    kind: ShapeKind::Path(_),
+                    fill: Some(FramePaint::Solid(color)),
+                    ..
+                } => Some(rgb(color)),
+                _ => None,
+            })
+            .collect();
+        paints.sort();
+        let mut wanted = [
+            rgb(&Color::rgb(0, 116, 217)),
+            rgb(&Color::rgb(255, 65, 54)),
+            rgb(&Color::rgb(46, 204, 64)),
+            rgb(&Color::rgb(255, 133, 27)),
+        ];
+        wanted.sort();
+        assert_eq!(paints, wanted.to_vec());
+    }
+
+    #[test]
+    fn a_highlight_in_a_sub_frame_covers_its_spaces() {
+        let all = items("#align(center, highlight(fill: blue)[abc def])");
+        assert_eq!(filled(&all).len(), 1, "{:?}", filled(&all));
+    }
+
+    #[test]
+    fn highlighted_figures_keep_their_aligned_lines() {
+        let all = items(
+            "#show par: highlight\n#figure[Text]\n#figure([Text], caption: [A caption])",
+        );
+        let rects = filled(&all);
+        assert!(rects.len() >= 2, "{rects:?}");
+        assert!((rects[0].1 - rects[1].1).abs() < 1e-6, "{rects:?}");
+    }
+
+    #[test]
+    fn a_stroke_of_the_wrong_type_names_the_stroke_casts() {
+        let world = mock_world("#highlight(stroke: 5)[x]");
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        let Err(errors) = result else { panic!("an integer is not a stroke") };
+        let message = format!("{:?}", errors[0].message);
+        assert!(message.contains("dictionary") && !message.contains("auto"), "{message}");
+    }
+
+    #[test]
+    fn stroke_and_radius_round_the_border() {
+        let all = items("#highlight(stroke: 1pt, radius: 3pt)[abc def]");
+        let rounded = all.iter().any(|item| {
+            matches!(
+                item,
+                FrameItem::Shape {
+                    kind: ShapeKind::RoundedRect { .. },
+                    stroke: Some(_),
+                    ..
+                }
+            )
+        });
+        assert!(rounded, "{all:?}");
     }
 }

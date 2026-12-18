@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_prefix.md
-//! @prompt-hash 1d42752a
+//! @prompt-hash 0496795c
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -69,6 +69,7 @@ pub(super) fn p1380_inline_safe_styles(styles: &crate::entities::style::Styles) 
         && delta.highlight.is_none()
         && delta.highlight_radius.is_none()
         && delta.highlight_extent.is_none()
+        && delta.highlight_stroke.is_none()
         && delta.subscript_size.is_none()
         && delta.superscript_size.is_none()
         && delta.custom.is_empty()

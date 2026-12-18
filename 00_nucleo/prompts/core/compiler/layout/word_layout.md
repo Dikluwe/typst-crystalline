@@ -1,5 +1,5 @@
 # L0 — word_layout
-Hash do Código: 090efae7
+Hash do Código: 403fd170
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-prefix-admission.toml sha256:b556a9f22e29d478ae1afac3e31427aeea3fa58f44a4aa04e46c86b90fb5779c
@@ -127,3 +127,11 @@ styles. Right-to-left lines and styles keep their current placement. Break
 decisions, tracking, hyphenation and replacements keep their current rules.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** A word is highlighted when its style has a highlight fill or highlight strokes: the word still receives its rectangle before its text (filled with the fill, if any), and kerning across the previous word stays off as before. The rectangles of one run are joined when the line is committed (`00_nucleo/prompts/core/compiler/layout/line_commit.md`, same date). Transport for the highlight package; behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

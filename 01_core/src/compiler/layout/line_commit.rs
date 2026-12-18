@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/line_commit.md
-//! @prompt-hash 28889368
+//! @prompt-hash 760b5966
 //! @layer L1
 //! @updated 2026-10-26
 //!
@@ -16,6 +16,196 @@ use crate::entities::{
 
 use super::helpers::{item_pos, translate_frame_item};
 use super::metrics::FontMetrics;
+
+/// Highlighted text item of a line: its style, when it has a highlight.
+fn highlighted(item: &FrameItem) -> Option<&TextStyle> {
+    let style = if let FrameItem::Text { style, .. } = item {
+        style
+    } else if let FrameItem::TextReplacement { items, .. } = item {
+        let Some(FrameItem::Text { style, .. }) = items.first() else {
+            return None;
+        };
+        style
+    } else {
+        return None;
+    };
+    (style.highlight.is_some() || style.highlight_stroke.is_some()).then_some(style)
+}
+
+/// One element of a highlight run: a word with the rectangle placed before
+/// it, or a text separator.
+struct RunPart {
+    index: usize,
+    placeholder: Option<usize>,
+    left: f64,
+    right: f64,
+}
+
+/// Joins the per-word highlight rectangles of the current line into one
+/// rectangle per run of equally styled highlighted words and the separators
+/// between them, filled and stroked per side like the highlight of vanilla.
+pub(super) fn merge_highlight_runs<M: FontMetrics, S: ImageSizer>(
+    l: &mut super::Layouter<M, S>,
+) {
+    use crate::entities::frame_paint::FramePaint;
+    use crate::entities::geometry::ShapeKind;
+    let line = &l.regions.current.current_line;
+    if !line.iter().any(|item| highlighted(item).is_some()) {
+        return;
+    }
+    // Runs: (style, parts).
+    let mut runs: Vec<(TextStyle, Vec<RunPart>)> = Vec::new();
+    let mut open = false;
+    let mut i = 0;
+    while i < line.len() {
+        let mut part = None;
+        if let FrameItem::Shape {
+            pos,
+            kind: ShapeKind::Rect | ShapeKind::RoundedRect { .. },
+            width,
+            fill,
+            stroke: None,
+            ..
+        } = &line[i]
+        {
+            part = line
+                .get(i + 1)
+                .and_then(highlighted)
+                .filter(|style| match (fill, &style.highlight) {
+                    (Some(FramePaint::Solid(a)), Some(b)) => a == b,
+                    (fill, highlight) => fill.is_none() && highlight.is_none(),
+                })
+                .map(|style| {
+                    (
+                        style,
+                        RunPart {
+                            index: i,
+                            placeholder: Some(i),
+                            left: pos.x.0,
+                            right: pos.x.0 + width,
+                        },
+                    )
+                });
+        } else if let FrameItem::TextSeparator { pos, advance, style, .. } = &line[i] {
+            if style.highlight.is_some() || style.highlight_stroke.is_some() {
+                let extent = style
+                    .highlight_extent
+                    .map(|e| e.resolve_pt(style.size.0))
+                    .unwrap_or(0.0);
+                part = Some((
+                    style,
+                    RunPart {
+                        index: i,
+                        placeholder: None,
+                        left: pos.x.0 - extent,
+                        right: pos.x.0 + advance.0 + extent,
+                    },
+                ));
+            }
+        }
+        match part {
+            Some((style, part)) => {
+                let step = if part.placeholder.is_some() { 2 } else { 1 };
+                match runs.last_mut() {
+                    Some((current, parts)) if open && current == style => {
+                        parts.push(part)
+                    }
+                    _ => runs.push((style.clone(), vec![part])),
+                }
+                open = true;
+                i += step;
+            }
+            None => {
+                open = false;
+                i += 1;
+            }
+        }
+    }
+    // Separators at the edges of the line are not covered.
+    let first_material = line
+        .iter()
+        .position(|item| !matches!(item, FrameItem::TextSeparator { .. }));
+    let last_material = line
+        .iter()
+        .rposition(|item| !matches!(item, FrameItem::TextSeparator { .. }));
+    let mut pending = Vec::new();
+    let mut removed = Vec::new();
+    for (style, mut parts) in runs {
+        parts.retain(|part| {
+            part.placeholder.is_some()
+                || (first_material.is_some_and(|first| part.index > first)
+                    && last_material.is_some_and(|last| part.index < last))
+        });
+        let Some(word) = parts.iter().find_map(|part| part.placeholder) else {
+            continue;
+        };
+        let (Some(first), Some(last)) = (parts.first(), parts.last()) else { continue };
+        let FrameItem::Shape { pos, kind, height, fill, fill_rule, .. } =
+            line[word].clone()
+        else {
+            continue;
+        };
+        let (left, right) = (first.left, last.right);
+        let width = right - left;
+        let limit = width.min(height).max(0.0) / 2.0;
+        let radii = match kind {
+            ShapeKind::RoundedRect { radii } => [
+                radii.top_left.0,
+                radii.top_right.0,
+                radii.bottom_right.0,
+                radii.bottom_left.0,
+            ]
+            .map(|r| r.max(0.0).min(limit)),
+            _ => [0.0; 4],
+        };
+        let sides = style.highlight_stroke.as_deref().cloned().unwrap_or_default();
+        let at = first.index;
+        removed.extend(parts.iter().filter_map(|part| part.placeholder));
+        pending.push((
+            at,
+            Point { x: Pt(left), y: pos.y },
+            width,
+            height,
+            radii,
+            fill,
+            sides,
+            fill_rule,
+        ));
+    }
+    let shapes: Vec<(usize, Vec<FrameItem>)> = pending
+        .into_iter()
+        .map(|(at, pos, width, height, radii, fill, sides, fill_rule)| {
+            (
+                at,
+                super::shape::side_items(
+                    l,
+                    (pos, width, height),
+                    radii,
+                    fill,
+                    &sides,
+                    fill_rule,
+                ),
+            )
+        })
+        .collect();
+    let old = std::mem::take(&mut l.regions.current.current_line);
+    let mut merged = Vec::with_capacity(old.len());
+    let mut moved = Vec::with_capacity(old.len());
+    let mut shapes = shapes.into_iter().peekable();
+    for (index, item) in old.into_iter().enumerate() {
+        while let Some((_, items)) = shapes.next_if(|(at, _)| *at == index) {
+            merged.extend(items);
+        }
+        if removed.contains(&index) {
+            moved.push(None);
+        } else {
+            moved.push(Some(merged.len()));
+            merged.push(item);
+        }
+    }
+    l.regions.current.current_line = merged;
+    super::repeat::remap_piece_paint(l, &moved);
+}
 
 fn justify_frame_item<M: super::FontMetrics>(
     item: FrameItem,
@@ -772,6 +962,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             self.shift_current_line_y(line_extra_ascent);
             self.regions.current.cursor_y += Pt(line_extra_ascent);
         }
+
+        merge_highlight_runs(self);
 
         // P576 — alinhamento de parágrafo RTL.
         self.line_optical_overhang = accepted_optical_policy;

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/repeat.md
-//! @prompt-hash 3724c8eb
+//! @prompt-hash 9bbc275c
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -130,6 +130,22 @@ pub(super) fn register_piece_paint<M: FontMetrics, S: ImageSizer>(
         scope
             .pending_paint
             .push((layouter.regions.current.current_line.len(), line));
+    }
+}
+
+/// Follows the paint items of the current line to their new positions after
+/// the line was rebuilt; `moved[old]` is the new index of item `old`.
+pub(super) fn remap_piece_paint<M: FontMetrics, S: ImageSizer>(
+    layouter: &mut Layouter<M, S>,
+    moved: &[Option<usize>],
+) {
+    if let Some(scope) = layouter.piece_alignment.as_mut() {
+        scope.pending_paint = std::mem::take(&mut scope.pending_paint)
+            .into_iter()
+            .filter_map(|(index, line)| {
+                moved.get(index).copied().flatten().map(|index| (index, line))
+            })
+            .collect();
     }
 }
 

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/shape.md
-//! @prompt-hash a9dfc7e3
+//! @prompt-hash 258987ac
 //! @layer L1
 //! @updated 2026-09-27
 //!
@@ -13,6 +13,8 @@
 //! P767c — ancoramento vertical corrigido quando a forma sucede texto não-bloco.
 
 mod rectangle;
+
+pub(super) use self::rectangle::side_items;
 
 use crate::entities::content::Content;
 use crate::entities::elements::shape::{ShapeElem, ShapeOrigin};

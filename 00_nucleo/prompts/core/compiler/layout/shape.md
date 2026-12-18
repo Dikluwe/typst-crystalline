@@ -1,5 +1,5 @@
 # L0 — shape block behaviour
-Hash do Código: 2493ad85
+Hash do Código: 1dabc25e
 
 
 **Layer:** L1
@@ -380,3 +380,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** The limit of the section “Shapes with an infinite size” on `layout()` no longer holds at the top of a page: `layout()` now passes an infinite size on a page of automatic size, so lines and polygons drawn from it fail as above. Inside containers the size is still the page's. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** The module re-exports the per-side rectangle items of `00_nucleo/prompts/core/compiler/layout/shape/rectangle.md` (same date) to the layout module, so that a committed line can draw highlight runs with them. Transport for the highlight package; behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

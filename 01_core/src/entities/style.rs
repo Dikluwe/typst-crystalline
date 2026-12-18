@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style.md
-//! @prompt-hash ee8ef063
+//! @prompt-hash 4b8b2e4a
 //! @layer L1
 //! @updated 2026-06-17
 //!
@@ -135,6 +135,8 @@ pub enum Style {
     HighlightRadius(Length),
     /// **Passo 471 (P471)**: extensão horizontal do rectângulo de highlight.
     HighlightExtent(Length),
+    /// Traços por lado do highlight; `None` desenha sem borda.
+    HighlightStroke(Option<crate::entities::layout_types::HighlightStroke>),
     /// **Passo 471 (P471)**: tamanho do corpo de subscrito.
     /// `None` (ausente) usa 65% do font-size actual.
     SubscriptSize(Length),
@@ -173,6 +175,7 @@ impl Style {
             Style::Highlight(c) => delta.highlight = Some(c.clone()),
             Style::HighlightRadius(l) => delta.highlight_radius = Some(*l),
             Style::HighlightExtent(l) => delta.highlight_extent = Some(*l),
+            Style::HighlightStroke(s) => delta.highlight_stroke = Some(s.clone()),
             Style::SubscriptSize(l) => delta.subscript_size = Some(*l),
             Style::SuperscriptSize(l) => delta.superscript_size = Some(*l),
         }
@@ -221,6 +224,13 @@ impl Style {
     /// Extensão horizontal do highlight (`#highlight(extent: ...)`).
     pub fn highlight_extent(e: Length) -> Self {
         Self::HighlightExtent(e)
+    }
+
+    /// Traços por lado do highlight (`#highlight(stroke: ...)`).
+    pub fn highlight_stroke(
+        s: Option<crate::entities::layout_types::HighlightStroke>,
+    ) -> Self {
+        Self::HighlightStroke(s)
     }
 
     /// Tamanho do corpo de subscrito (`#sub(size: ...)`).

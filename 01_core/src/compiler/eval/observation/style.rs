@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/style.md
-//! @prompt-hash ab7cd49c
+//! @prompt-hash d4d55fe8
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -49,6 +49,7 @@ impl ObservationEq for crate::entities::style_chain::StyleDelta {
             highlight: _,
             highlight_radius: _,
             highlight_extent: _,
+            highlight_stroke: _,
             subscript_size: _,
             superscript_size: _,
             custom: _,
@@ -75,6 +76,10 @@ impl ObservationEq for crate::entities::style_chain::StyleDelta {
             .and(self.highlight.observation_relation(&other.highlight))
             .and(self.highlight_radius.observation_relation(&other.highlight_radius))
             .and(self.highlight_extent.observation_relation(&other.highlight_extent))
+            .and(highlight_stroke_relation(
+                &self.highlight_stroke,
+                &other.highlight_stroke,
+            ))
             .and(self.subscript_size.observation_relation(&other.subscript_size))
             .and(self.superscript_size.observation_relation(&other.superscript_size))
             .and(self.custom.observation_relation(&other.custom))
@@ -247,5 +252,24 @@ mod figure_recipe_style_tests {
             chain.observation_relation(&chain.clone()),
             ObservationRelation::Unproven
         );
+    }
+}
+
+/// Strokes carry floats and paints: only absence or the same shared value is
+/// proven equal.
+fn highlight_stroke_relation(
+    left: &Option<Option<crate::entities::layout_types::HighlightStroke>>,
+    right: &Option<Option<crate::entities::layout_types::HighlightStroke>>,
+) -> ObservationRelation {
+    match (left, right) {
+        (None, None) | (Some(None), Some(None)) => ObservationRelation::Same,
+        (Some(Some(a)), Some(Some(b))) if std::sync::Arc::ptr_eq(a, b) => {
+            ObservationRelation::Same
+        }
+        (None, Some(_))
+        | (Some(_), None)
+        | (Some(None), Some(Some(_)))
+        | (Some(Some(_)), Some(None)) => ObservationRelation::Different,
+        (Some(Some(_)), Some(Some(_))) => ObservationRelation::Unproven,
     }
 }

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/sequence/inline_prefix
-Hash do Código: 2e1db240
+Hash do Código: 3ecb2762
 
 
 Núcleos Tekt:
@@ -65,3 +65,11 @@ Preserve the existing unit responsibility and all other variants/effects; no pub
 The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** A delta with highlight strokes is not a plain prefix delta. Transport for the highlight package; behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
+
+Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

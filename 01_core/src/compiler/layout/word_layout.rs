@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/word_layout.md
-//! @prompt-hash f1b38bc9
+//! @prompt-hash 870e2b61
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -96,7 +96,8 @@ fn push_text<M: FontMetrics, S: ImageSizer>(
     replacement: Option<&str>,
 ) {
     super::bibliography::emit_pending_prefix(layouter);
-    if let Some(fill) = layouter.style.highlight.clone() {
+    if layouter.style.highlight.is_some() || layouter.style.highlight_stroke.is_some() {
+        let fill = layouter.style.highlight.clone();
         let (ascender, line_height) = layouter
             .metrics
             .vertical_metrics(layouter.style.size, &layouter.style);
@@ -122,7 +123,7 @@ fn push_text<M: FontMetrics, S: ImageSizer>(
             kind: shape_kind,
             width: width.0 + 2.0 * extent_pt,
             height: line_height.0,
-            fill: Some(crate::entities::frame_paint::FramePaint::Solid(fill)),
+            fill: fill.map(crate::entities::frame_paint::FramePaint::Solid),
             stroke: None,
             fill_rule: Default::default(),
             parent_bbox_at_emit: None,
@@ -170,6 +171,7 @@ fn kern_attached<M: FontMetrics, S: ImageSizer>(
     width: Pt,
 ) {
     if layouter.style.highlight.is_some()
+        || layouter.style.highlight_stroke.is_some()
         || layouter.style.tracking.is_some()
         || layouter.text_bidi.is_some()
         || layouter.style.dir == Some(crate::entities::dir::Dir::RTL)

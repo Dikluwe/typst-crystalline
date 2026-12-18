@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/subtree_session.md
-//! @prompt-hash fc5ec402
+//! @prompt-hash 89202744
 //! @layer L1
 //! @updated 2026-11-12
 
@@ -394,6 +394,9 @@ fn color_payload(
 }
 
 fn style_payload(delta: &StyleDelta, bits: &mut Vec<u64>) -> Option<usize> {
+    if delta.highlight_stroke.is_some() {
+        return None;
+    }
     use crate::entities::{font_list::FontNamePattern, layout_types::TextEdge};
     let mut charge = 0usize;
     for length in [

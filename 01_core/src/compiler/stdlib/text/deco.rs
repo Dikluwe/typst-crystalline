@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/deco.md
-//! @prompt-hash 8c7bfbac
+//! @prompt-hash 98a48ced
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -170,14 +170,68 @@ pub fn native_overline(
 // Paridade vanilla `text/highlight.rs::HighlightElem`: fundo colorido por
 // detrás do texto. Modelo minimal: `Content::Styled` com `Style::Highlight`.
 
-/// Cor amarela padrão do Typst para highlight (`#ff236`).
+/// Cor amarela translúcida padrão do Typst para highlight (`#fffd11a1`).
 fn default_highlight_color() -> Color {
-    Color::rgba(255, 242, 54, 255)
+    Color::rgba(0xFF, 0xFD, 0x11, 0xA1)
+}
+
+/// Per-side strokes of `highlight(stroke: ..)`: `none` draws no border, a
+/// sides dictionary strokes each side, any other stroke value every side.
+fn highlight_stroke(
+    value: &Value,
+    span: crate::entities::span::Span,
+) -> SourceResult<Option<crate::entities::layout_types::HighlightStroke>> {
+    use crate::compiler::stdlib::layout::{specified_stroke, stroke_sides};
+    use crate::entities::sides::Sides;
+    if !matches!(
+        value,
+        Value::None
+            | Value::Length(_)
+            | Value::Color(_)
+            | Value::Gradient(_)
+            | Value::Tiling(_)
+            | Value::Dict(_)
+            | Value::Stroke(_)
+    ) {
+        return Err(found_diags(
+            span,
+            &["length", "color", "gradient", "tiling", "dictionary", "stroke", "none"],
+            value,
+        ));
+    }
+    if matches!(value, Value::None) {
+        return Ok(None);
+    }
+    let sides = match stroke_sides(value, "highlight")? {
+        Some(sides) => Sides::new(
+            sides.left.flatten(),
+            sides.top.flatten(),
+            sides.right.flatten(),
+            sides.bottom.flatten(),
+        ),
+        None => {
+            let stroke = specified_stroke(value, "highlight")?;
+            Sides::new(
+                Some(stroke.clone()),
+                Some(stroke.clone()),
+                Some(stroke.clone()),
+                Some(stroke),
+            )
+        }
+    };
+    if sides.left.is_none()
+        && sides.top.is_none()
+        && sides.right.is_none()
+        && sides.bottom.is_none()
+    {
+        return Ok(None);
+    }
+    Ok(Some(std::sync::Arc::new(sides)))
 }
 
 /// `highlight(body, fill:?, radius:?, extent:?)` → content com fundo colorido.
 /// P471: adiciona `radius: Length` (cantos arredondados) e `extent: Length`
-/// (extensão horizontal). Cor default: amarelo vanilla `#fff236`.
+/// (extensão horizontal). Cor default: amarelo translúcido vanilla `#fffd11a1`.
 pub fn native_highlight(
     _ctx: &mut EvalContext,
     args: &Args,
@@ -195,6 +249,7 @@ pub fn native_highlight(
     let mut fill: Option<Color> = Some(default_highlight_color());
     let mut radius: Option<Length> = None;
     let mut extent: Option<Length> = None;
+    let mut stroke: Option<crate::entities::layout_types::HighlightStroke> = None;
     for (key, value) in args.named.iter() {
         match key.as_str() {
             "fill" => {
@@ -234,11 +289,12 @@ pub fn native_highlight(
                     }
                 };
             }
+            "stroke" => stroke = highlight_stroke(value, args.span)?,
             other => return Err(unexpected_named_diags(args.span, other)),
         }
     }
 
-    Ok(Value::Content(Content::highlight_full(body, fill, radius, extent)))
+    Ok(Value::Content(Content::highlight_stroked(body, fill, radius, extent, stroke)))
 }
 
 #[cfg(test)]

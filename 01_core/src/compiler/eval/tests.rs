@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/tests.md
-//! @prompt-hash 7b316128
+//! @prompt-hash 8d74fc39
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -14115,7 +14115,7 @@ mod regressions {
                 assert_eq!(
                     styles.delta().highlight,
                     Some(Some(crate::entities::layout_types::Color::rgba(
-                        255, 242, 54, 255
+                        0xFF, 0xFD, 0x11, 0xA1
                     )))
                 );
             }

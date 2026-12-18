@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/text/style.md
-//! @prompt-hash 49651583
+//! @prompt-hash 130c50d4
 //! @layer L1
 //! @updated 2026-11-08
 
@@ -315,6 +315,7 @@ fn resolve_parts(
         highlight: style.highlight.clone(),
         highlight_radius: style.highlight_radius,
         highlight_extent: style.highlight_extent,
+        highlight_stroke: style.highlight_stroke.clone(),
         subscript_size: style.subscript_size,
         superscript_size: style.superscript_size,
         baseline_offset: style.baseline_offset,

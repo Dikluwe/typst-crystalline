@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/style_chain.md
-//! @prompt-hash c18a2996
+//! @prompt-hash ded90e9f
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -98,6 +98,8 @@ pub struct StyleDelta {
     pub highlight_radius: Option<crate::entities::layout_types::Length>,
     /// **P471**: extensão horizontal do highlight. `None` = sem extensão.
     pub highlight_extent: Option<crate::entities::layout_types::Length>,
+    /// Traços por lado do highlight. `Some(None)` = sem borda.
+    pub highlight_stroke: Option<Option<crate::entities::layout_types::HighlightStroke>>,
     /// **P471**: tamanho explícito do corpo de subscrito. `None` = 65% do font-size.
     pub subscript_size: Option<crate::entities::layout_types::Length>,
     /// **P471**: tamanho explícito do corpo de sobrescrito. `None` = 65% do font-size.
@@ -138,6 +140,7 @@ impl StyleDelta {
             highlight: None,
             highlight_radius: None,
             highlight_extent: None,
+            highlight_stroke: None,
             subscript_size: None,
             superscript_size: None,
             custom: Vec::new(),
@@ -168,6 +171,7 @@ impl StyleDelta {
             && self.highlight.is_none()
             && self.highlight_radius.is_none()
             && self.highlight_extent.is_none()
+            && self.highlight_stroke.is_none()
             && self.subscript_size.is_none()
             && self.superscript_size.is_none()
             && self.custom.is_empty()
@@ -248,6 +252,11 @@ impl StyleDelta {
             if let Some(e) = self.highlight_extent {
                 styles.push(Style::highlight_extent(e));
             }
+        }
+        if self.highlight_stroke != other.highlight_stroke {
+            styles.push(Style::highlight_stroke(
+                self.highlight_stroke.clone().unwrap_or(None),
+            ));
         }
         if self.subscript_size != other.subscript_size {
             if let Some(s) = self.subscript_size {
@@ -778,6 +787,20 @@ impl StyleChain {
         None
     }
 
+    /// Resolve os traços por lado do highlight.
+    pub fn highlight_stroke(
+        &self,
+    ) -> Option<crate::entities::layout_types::HighlightStroke> {
+        let mut node = self.0.as_deref();
+        while let Some(n) = node {
+            if let Some(v) = &n.delta.highlight_stroke {
+                return v.clone();
+            }
+            node = n.parent.as_deref();
+        }
+        None
+    }
+
     /// Resolve extensão horizontal do highlight (P471).
     pub fn highlight_extent(&self) -> Option<crate::entities::layout_types::Length> {
         let mut node = self.0.as_deref();
@@ -912,6 +935,7 @@ impl From<&StyleChain> for TextStyle {
             highlight: chain.highlight(),
             highlight_radius: chain.highlight_radius(),
             highlight_extent: chain.highlight_extent(),
+            highlight_stroke: chain.highlight_stroke(),
             subscript_size: chain.subscript_size(),
             superscript_size: chain.superscript_size(),
             baseline_offset: crate::entities::layout_types::Length::ZERO,

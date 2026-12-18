@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash 4b3952db
+//! @prompt-hash b1b4af7c
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -168,6 +168,11 @@ pub enum MathSize {
 /// com 5 campos propagados de `StyleDelta`. Remoção de `Copy`
 /// porque `FontList` contém `Vec<FontFamily>`; call sites usam
 /// `.clone()` explícito. Consumers em fase B/C do roadmap.
+/// Traços por lado de um highlight, partilhados entre estilos.
+pub type HighlightStroke = std::sync::Arc<
+    crate::entities::sides::Sides<Option<crate::entities::geometry::Stroke>>,
+>;
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TextStyle {
     pub bold: bool,
@@ -211,6 +216,8 @@ pub struct TextStyle {
     pub highlight_radius: Option<Length>,
     /// **P471**: extensão horizontal do rectângulo de highlight.
     pub highlight_extent: Option<Length>,
+    /// Traços por lado do highlight; `None` = sem borda.
+    pub highlight_stroke: Option<HighlightStroke>,
     /// **P471**: tamanho explícito do subscrito. `None` = 65% do font-size.
     pub subscript_size: Option<Length>,
     /// **P471**: tamanho explícito do sobrescrito. `None` = 65% do font-size.

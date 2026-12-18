@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 2c3603bd
+Hash do Código: a2823ca4
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1462,3 +1462,11 @@ Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell
 Provenance: base commit `04099839a1` (clean tree), crystalline release product binary SHA-256 `dc48c4c1b1b3fed5f7896c52bf7abd6b3114be7ad36404a4fa6ab934d80a5a86` (built from the same code before its approval-line reseal) and the pinned vanilla `lab/typst-original/target/release/typst`; 30 probes (session scratchpad `cprobes.txt`) compiled on 2026-12-17, 7 matching vanilla.
 
 Approved on 2026-12-17 (“Siga com o E1”): vanilla-parity correction of the float bound and the error position of `calc.floor`, `calc.ceil`, `calc.trunc` and `calc.quo`, replacing the owner statement of 2026-11-24 that the float -2^63 is accepted, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Highlight runs and strokes (2026-12-17)
+
+**What must hold.** The module `highlight_package` asserts that a highlighted line has one rectangle per run covering the spaces between its words, that a style change inside a highlight starts an adjacent rectangle, that each line of a wrapped highlight has its own rectangle, that a highlight inside `align` (a sub-frame) has one rectangle covering its spaces, that `#show par: highlight` over figures, with and without caption, compiles and highlights both figure bodies alike, that a stroke of the wrong type names the stroke casts without `auto`, that `stroke: 2pt + blue` strokes the run with 2pt, that a sides dictionary paints each side with its colour, and that a stroke with `radius` gives a rounded stroked rectangle.
+
+Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
+
+Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
