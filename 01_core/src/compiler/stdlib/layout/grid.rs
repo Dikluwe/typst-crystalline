@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash 90d18036
+//! @prompt-hash d3cde8fe
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -487,6 +487,23 @@ pub(crate) fn grid_fields(content: &Content) -> Option<Vec<(&'static str, Value)
     )
 }
 
+/// A table child given to a grid, with the hint naming its grid counterpart.
+fn table_child_in_grid(
+    args: &Args,
+    index: usize,
+    key: MessageKey,
+    item: &str,
+) -> Vec<SourceDiagnostic> {
+    let hint = crate::entities::source_result::Message::new(
+        MessageKey::UseCommandInstead,
+        vec![MessageArg::Text(item.into())],
+    );
+    key_diags(positional_value_span(args, index), key, vec![])
+        .into_iter()
+        .map(|diagnostic| diagnostic.with_hint(hint.clone()))
+        .collect()
+}
+
 fn structural_child(child: Content) -> Content {
     let mut wrappers: Vec<&Content> = Vec::new();
     let mut inner = &child;
@@ -792,33 +809,37 @@ pub fn native_grid(
             }
             // Grid lines package — table lines are not grid lines.
             Content::TableHLine(_) => {
-                return Err(key_diags(
-                    positional_value_span(args, index),
+                return Err(table_child_in_grid(
+                    args,
+                    index,
                     MessageKey::TableHlineAsGridLine,
-                    vec![],
+                    "grid.hline",
                 ));
             }
             Content::TableVLine(_) => {
-                return Err(key_diags(
-                    positional_value_span(args, index),
+                return Err(table_child_in_grid(
+                    args,
+                    index,
                     MessageKey::TableVlineAsGridLine,
-                    vec![],
+                    "grid.vline",
                 ));
             }
             // P772i — header and footer are children, outside auto-placement.
             // ref: lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500
             Content::TableHeader(_) => {
-                return Err(key_diags(
-                    positional_value_span(args, index),
+                return Err(table_child_in_grid(
+                    args,
+                    index,
                     MessageKey::TableHeaderAsGridHeader,
-                    vec![],
+                    "grid.header",
                 ));
             }
             Content::TableFooter(_) => {
-                return Err(key_diags(
-                    positional_value_span(args, index),
+                return Err(table_child_in_grid(
+                    args,
+                    index,
                     MessageKey::TableFooterAsGridFooter,
-                    vec![],
+                    "grid.footer",
                 ));
             }
             Content::GridHeader(_) => {
@@ -839,6 +860,14 @@ pub fn native_grid(
                 source_order.push(GridChildOrder::Footer);
                 ordered.push(c.clone());
                 footer = Some(c.clone());
+            }
+            Content::TableCell(_) => {
+                return Err(table_child_in_grid(
+                    args,
+                    index,
+                    MessageKey::TableCellAsGridCell,
+                    "grid.cell",
+                ));
             }
             _ => {
                 source_order.push(GridChildOrder::Cell(cells.len()));

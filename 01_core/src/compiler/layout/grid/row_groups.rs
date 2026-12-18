@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_groups.md
-//! @prompt-hash beb075f6
+//! @prompt-hash 5f3a23e0
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -903,6 +903,16 @@ pub(in crate::compiler) struct OrderedGroup {
     pub(in crate::compiler) span: crate::entities::span::Span,
 }
 
+/// A grid cell keeps its call origin, so placement can report at its call;
+/// any other child is kept bare.
+fn kept_cell(item: &Content) -> Content {
+    if let (Content::Source(_), Content::GridCell(_)) = (item, item.source_body()) {
+        item.clone()
+    } else {
+        item.source_body().clone()
+    }
+}
+
 pub(in crate::compiler) fn ordered_groups(
     items: &[Content],
 ) -> crate::entities::source_result::SourceResult<(Vec<Content>, Vec<OrderedGroup>)> {
@@ -1081,7 +1091,7 @@ pub(in crate::compiler) fn ordered_groups(
             | Content::CounterDisplayCallback(..)
             | Content::ContextBlock(..)
             | Content::Dynamic(..) => {
-                cells.push(item.source_body().clone());
+                cells.push(kept_cell(item));
             }
         }
     }
@@ -1106,9 +1116,9 @@ fn push_group(
     }
     let first = cells.len();
     if let Content::Sequence(parts) = body.source_body() {
-        cells.extend(parts.iter().map(|c| c.source_body().clone()));
+        cells.extend(parts.iter().map(kept_cell));
     } else if !matches!(body.source_body(), Content::Empty) {
-        cells.push(body.source_body().clone());
+        cells.push(kept_cell(body));
     }
     if cells[first..].iter().all(|c| {
         matches!(

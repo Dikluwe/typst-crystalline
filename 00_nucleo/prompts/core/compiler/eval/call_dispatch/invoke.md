@@ -1,5 +1,5 @@
 # L0 — compiler/eval/call_dispatch/invoke
-Hash do Código: 4c2a61d9
+Hash do Código: ffd3afe4
 
 
 Núcleos Tekt:
@@ -438,3 +438,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `reference_call_origin` also wraps stack and grid content (`Content::Stack`, `Content::Grid`) in its call origin, so that layout reports a stack or grid of infinite size at its call, as vanilla does. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Grid cells keep their call origin (2026-12-17)
+
+**What must hold.** `reference_call_origin` also wraps grid cell content (`Content::GridCell`) in its call origin, so that placement reports a grid cell's colspan or overlap error at its `grid.cell` call, as vanilla does. Behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/grid_placement.md` (section “Grid cell placement errors”, 2026-12-17).
+
+Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

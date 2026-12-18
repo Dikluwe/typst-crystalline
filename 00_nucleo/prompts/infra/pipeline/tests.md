@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: 5a400811
+Hash do Código: ffc984d9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1446,3 +1446,9 @@ Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equ
 **What must hold.** The module `layout_size_package` asserts the size `layout()` passes on the default page, with `paper`, with an explicit width over the paper, after `margin: auto`, with one side margin, and with `auto` dimensions; it asserts the vanilla error and its position for a line from an infinite `layout()` width, a vertical stack with infinite spacing on a page of automatic height, grid and table cells in an infinite column, an infinite column gutter and an infinite row and row gutter; and it asserts that stacks with infinite spacing in a finite region, a horizontal stack, a grid with an infinite column but no rows and a single row with an infinite row gutter are accepted. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Grid cell placement errors (2026-12-17)
+
+**What must hold.** The module `grid_cells_package` asserts, with message, hint and position, the vanilla errors for a `table.cell`, `table.hline`, `table.vline`, `table.header` and `table.footer` given to a grid; for an automatic grid cell whose colspan exceeds the remaining columns, also in a grid with a header; for an automatic grid cell or rowspan that would cover an earlier explicit cell; and for explicit grid cells with an excessive colspan or an overlap, reported at the `grid.cell` call. It also asserts that grids vanilla accepts still compile: a rowspan followed by automatic cells, a full-width colspan, a cell with only `x` and a stored `grid.cell` placed through a variable. Behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/grid_placement.md` and `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (sections of 2026-12-17).
+
+Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: de21c509
+Hash do Código: a88aac52
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -151,3 +151,13 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of pr
 **Decided behavior.** `grid_cell_fields` reports, for a cell resolved by `00_nucleo/prompts/core/compiler/realize/grid.md` (same section), every field in vanilla order: `inset` as collapsed sides, `align` or `auto`, `fill` or `none`, `stroke` as each side's own stroke folded over its grid stroke, collapsed; an unresolved cell keeps reporting only its given fields, in vanilla order. `native_grid` classifies each child behind evaluation wrappers: a line, a `table.header` or a `table.footer` is classified bare; a `grid.header` or `grid.footer` keeps the wrappers on each of its parts. Measurement and provenance are recorded in the owner named above.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.
+
+## Table children in a grid (2026-12-17)
+
+**Measurement.** Vanilla casts each grid child before it builds the grid: `table.cell` fails with "cannot use `table.cell` as a grid cell" and hint "use `grid.cell` instead", and `table.hline`, `table.vline`, `table.header` and `table.footer` fail with their messages and the hints "use `grid.hline` instead", "use `grid.vline` instead", "use `grid.header` instead" and "use `grid.footer` instead", each at the child's argument (`lab/typst-original/crates/typst-library/src/layout/grid/mod.rs:486-500`, `:544-560`). At base `native_grid` (`01_core/src/compiler/stdlib/layout/grid.rs:681`) accepted a `table.cell` as an ordinary cell (`#grid(table.cell[])` compiled, upstream section `layout/grid/cell.typ:table-cell-in-grid`) and reported the four other children without their hint.
+
+**What must hold.** `native_grid` rejects a `table.cell` child with `TableCellAsGridCell` at the child's argument value span, and every rejected table child carries the hint `UseCommandInstead` naming its grid counterpart. Children of `grid.header` and `grid.footer` keep their current rejection.
+
+Provenance: base commit `1768c05d1b` (clean tree), crystalline release product binary SHA-256 `a7c43ad96986c3f085f665d6b650b451b4bf450038cd8e77a3a37d660da3509b` and the pinned vanilla `lab/typst-original/target/release/typst`, probes compiled on 2026-12-17 between 20:40 and 21:15 (UTC−3) in the session scratchpad.
+
+Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

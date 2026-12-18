@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_groups
-Hash do Código: e897b55b
+Hash do Código: bced01db
 
 
 Núcleos Tekt:
@@ -152,3 +152,11 @@ Approved on 2026-12-06 (“Seguir sem fase”): vanilla-parity correction of lay
 Provenance: base commit `2e3cce6e2` plus the uncommitted working tree of this package (2026-12-06); upstream sections compiled with the standard test preamble and `--root lab/typst-original/tests` against the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline release product binary built from that working tree.
 
 Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-parity correction without a pipeline phase change.
+
+## Grid cell placement errors (2026-12-17)
+
+**Measurement.** `ordered_groups` (`01_core/src/compiler/layout/grid/row_groups.rs:906`) kept every cell of an ordered grid as its bare `source_body()`, so a grid cell wrapped in its call origin (`00_nucleo/prompts/core/compiler/eval/call_dispatch/invoke.md`, same date) lost it before placement, and `#grid(columns: 2, grid.header[h], [a], grid.cell(colspan: 3)[b])` failed without a location, while vanilla reports it at the `grid.cell` call. Measured on 2026-12-17 against the uncommitted working tree of this package over base `1768c05d1b` and the pinned vanilla `lab/typst-original/target/release/typst`.
+
+**What must hold.** A cell of an ordered grid, inside or outside a header or footer, that is a `Source` wrapper around a `GridCell` is kept with its wrapper; every other cell is kept bare as before. Placement reads the wrapped cell as stated in `00_nucleo/prompts/core/compiler/layout/grid_placement.md` (section “Grid cell placement errors”, 2026-12-17).
+
+Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

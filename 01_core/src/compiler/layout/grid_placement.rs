@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid_placement.md
-//! @prompt-hash 2af9c896
+//! @prompt-hash cf17907e
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -691,6 +691,12 @@ fn place(
 type CellFields = (Option<usize>, Option<usize>, Option<usize>, Option<usize>, Span);
 
 fn cell_fields(c: &Content, table: bool) -> CellFields {
+    // A grid cell wrapped in its call origin reports at that call.
+    if let (Content::Source(source), false) = (c, table) {
+        if let Content::GridCell(e) = c.source_body() {
+            return (e.x, e.y, e.colspan, e.rowspan, source.span);
+        }
+    }
     match c {
         Content::TableCell(e) => {
             if table {
@@ -870,9 +876,7 @@ fn place_indexed(
         }
         let (row, col) = match (x, y) {
             (Some(c), Some(r)) => (r, c),
-            (Some(c), None) => {
-                (find_next_free_row(&occupied, c, if table { 1 } else { colspan }), c)
-            }
+            (Some(c), None) => (find_next_free_row(&occupied, c, 1), c),
             (None, Some(r)) => {
                 let c = (0..num_cols)
                     .find(|&c| r >= occupied.len() || !occupied[r][c])
@@ -894,31 +898,10 @@ fn place_indexed(
             (None, None) => loop {
                 let r = cursor / num_cols;
                 let c = cursor % num_cols;
-                if table {
-                    if r >= occupied.len() || !occupied[r][c] {
-                        if c + colspan > num_cols {
-                            return Err(badspan());
-                        }
-                        break (r, c);
+                if r >= occupied.len() || !occupied[r][c] {
+                    if c + colspan > num_cols {
+                        return Err(badspan());
                     }
-                    cursor = cursor
-                        .checked_add(1)
-                        .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-                    continue;
-                }
-                if c + colspan > num_cols {
-                    cursor = cursor
-                        .checked_add(num_cols - c)
-                        .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-                    continue;
-                }
-                let end = r
-                    .checked_add(rowspan)
-                    .ok_or_else(|| fail(plain(MessageKey::CellPositionTooLarge)))?;
-                let fits = (r..end).all(|rr| {
-                    (c..c + colspan).all(|cc| rr >= occupied.len() || !occupied[rr][cc])
-                });
-                if fits {
                     break (r, c);
                 }
                 cursor = cursor
@@ -968,7 +951,7 @@ fn place_indexed(
             cursor = row
                 .checked_mul(num_cols)
                 .and_then(|n| {
-                    n.checked_add(if table && colspan == num_cols {
+                    n.checked_add(if colspan == num_cols {
                         colspan.checked_mul(rowspan)?
                     } else {
                         col + colspan

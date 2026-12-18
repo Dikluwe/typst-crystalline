@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 576d955c
+//! @prompt-hash 57b402b4
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8642,6 +8642,116 @@ mod layout_size_package {
             "#box(stack(spacing: float.inf * 1pt)[A][B])",
             "#grid(columns: (10pt, float.inf * 1pt))",
             "#grid(columns: 1, row-gutter: float.inf * 1pt)[a]",
+        ] {
+            assert_eq!(errors(source), Vec::<String>::new(), "{source}");
+        }
+    }
+}
+
+mod grid_cells_package {
+    use super::*;
+
+    /// Each error as `Key [hint keys] at source text`, with the message arguments.
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    let hints: Vec<String> = error
+                        .hints
+                        .iter()
+                        .map(|hint| format!("{:?}{:?}", hint.key, hint.args))
+                        .collect();
+                    format!(
+                        "{:?}{:?} {hints:?} at {at}",
+                        error.message.key, error.message.args
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    fn fails(source: &str, expected: &str) {
+        assert_eq!(errors(source), vec![expected.to_string()], "{source}");
+    }
+
+    #[test]
+    fn table_children_in_a_grid_fail_with_their_hint() {
+        let hint = |item: &str| format!("[\"UseCommandInstead[Text(\\\"{item}\\\")]\"]");
+        for (child, key, item) in [
+            ("table.cell[]", "TableCellAsGridCell", "grid.cell"),
+            ("table.hline()", "TableHlineAsGridLine", "grid.hline"),
+            ("table.vline()", "TableVlineAsGridLine", "grid.vline"),
+            ("table.header[a]", "TableHeaderAsGridHeader", "grid.header"),
+            ("table.footer[a]", "TableFooterAsGridFooter", "grid.footer"),
+        ] {
+            fails(
+                &format!("#grid([x], {child})"),
+                &format!("{key}[] {} at {child}", hint(item)),
+            );
+        }
+    }
+
+    #[test]
+    fn grid_cells_fail_where_their_span_does_not_fit() {
+        let exceeds = "CellColspanExceeds[] [\"TryPlacingCellElsewhere[]\"]";
+        let spans = |x: i64, y: i64| {
+            format!(
+                "CellSpansPlacedCell[Int({x}), Int({y})] [\"TrySpecifyingOrderOrSpan[]\"]"
+            )
+        };
+        fails(
+            "#grid(columns: 3, [a], grid.cell(colspan: 3)[b])",
+            &format!("{exceeds} at grid.cell(colspan: 3)[b]"),
+        );
+        fails(
+            "#grid(columns: 3, [a], [b], grid.cell(colspan: 2)[c])",
+            &format!("{exceeds} at grid.cell(colspan: 2)[c]"),
+        );
+        fails(
+            "#grid(columns: 2, grid.header[h], [a], grid.cell(colspan: 3)[b])",
+            &format!("{exceeds} at grid.cell(colspan: 3)[b]"),
+        );
+        fails(
+            "#grid(columns: 3, grid.cell(colspan: 4)[b])",
+            &format!("{exceeds} at grid.cell(colspan: 4)[b]"),
+        );
+        fails(
+            "#grid(columns: 3, grid.cell(x: 2, y: 0)[x], [a], grid.cell(colspan: 2)[b])",
+            &format!("{} at grid.cell(colspan: 2)[b]", spans(2, 0)),
+        );
+        fails(
+            "#grid(columns: 2, [a], grid.cell(x: 1, y: 1)[x], grid.cell(rowspan: 2)[b])",
+            &format!("{} at grid.cell(rowspan: 2)[b]", spans(1, 1)),
+        );
+        fails(
+            "#grid(columns: 3, grid.cell(x: 2, y: 0)[x], grid.cell(x: 1, y: 0, colspan: 2)[b])",
+            &format!("{} at grid.cell(x: 1, y: 0, colspan: 2)[b]", spans(2, 0)),
+        );
+    }
+
+    #[test]
+    fn grids_vanilla_accepts_still_compile() {
+        for source in [
+            "#grid(columns: 2, grid.cell(rowspan: 2)[a], [b], [c], [d])",
+            "#grid(columns: 2, grid.cell(colspan: 2, rowspan: 2)[b], [c], [d])",
+            "#grid(columns: 2, grid.cell(x: 1)[a], grid.cell(x: 1)[b], [c])",
+            "#let c = grid.cell(x: 1, fill: red)[a]\n#grid(columns: 2, c, [b])",
+            "#grid(columns: 2, grid.cell(x: 1, y: 0)[a], [b], [c])",
         ] {
             assert_eq!(errors(source), Vec::<String>::new(), "{source}");
         }
