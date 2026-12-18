@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/tests.md
-//! @prompt-hash 57b402b4
+//! @prompt-hash 68609de8
 //! @layer L3
 //! @updated 2026-10-09
 //!
@@ -8755,5 +8755,80 @@ mod grid_cells_package {
         ] {
             assert_eq!(errors(source), Vec::<String>::new(), "{source}");
         }
+    }
+}
+
+mod calc_bounds_package {
+    use super::*;
+
+    /// Each error as `Key at source text`.
+    fn errors(source: &str) -> Vec<String> {
+        let world = mock_world(source);
+        let mut timings = Timings::default();
+        let (result, _) = compile_to_paged_document_full_error(
+            &world,
+            &world.source,
+            false,
+            &mut timings,
+        );
+        match result {
+            Ok(_) => Vec::new(),
+            Err(errors) => errors
+                .iter()
+                .map(|error| {
+                    let at = world
+                        .source
+                        .span_byte_range(error.span)
+                        .and_then(|range| source.get(range))
+                        .unwrap_or("detached");
+                    format!("{:?} at {at}", error.message.key)
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn rounding_out_of_range_fails_at_the_call() {
+        for call in [
+            "calc.floor(-9223372036854775809.5)",
+            "calc.floor(-9223372036854775808.0)",
+            "calc.ceil(-9223372036854775809.5)",
+            "calc.trunc(-9223372036854775809.5)",
+            "calc.floor(9223372036854775808.0)",
+            "calc.ceil(9.3e18)",
+            "calc.floor(-calc.inf)",
+            "calc.floor(decimal(\"-9223372036854775809.5\"))",
+            "calc.trunc(decimal(\"9223372036854775808\"))",
+            "calc.quo(-9223372036854775808.0, 1)",
+            "calc.quo(1e300, 1.0)",
+        ] {
+            let source = format!("#{call}");
+            assert_eq!(
+                errors(&source),
+                vec![format!("ResultTooLarge at {call}")],
+                "{source}"
+            );
+        }
+        let call = "calc.quo(decimal(\"1000\"), 1.5)";
+        assert_eq!(
+            errors(&format!("#{call}")),
+            vec![format!("CannotApplyDecimalFloat at {call}")]
+        );
+        assert_eq!(
+            errors("#calc.quo(5, 0)"),
+            vec!["DivisorMustNotBeZero at 0".to_string()]
+        );
+    }
+
+    #[test]
+    fn values_inside_the_bounds_still_convert() {
+        let source =
+            "#assert.eq(calc.floor(-9223372036854774784.0), -9223372036854774784)\n\
+            #assert.eq(calc.ceil(9223372036854774784.0), 9223372036854774784)\n\
+            #assert.eq(calc.trunc(int.min), int.min)\n\
+            #assert.eq(calc.quo(int.min, 1), int.min)\n\
+            #assert.eq(calc.quo(-9.2e18, 1.0), -9200000000000000000)\n\
+            #assert.eq(calc.floor(decimal(\"-9223372036854775808\")), int.min)";
+        assert_eq!(errors(source), Vec::<String>::new());
     }
 }

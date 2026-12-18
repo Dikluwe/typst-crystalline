@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/call_dispatch/arguments.md
-//! @prompt-hash 497fab9a
+//! @prompt-hash 9f22f43a
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -108,8 +108,8 @@ pub(in crate::compiler::eval) fn transport_native_call_span(
         return;
     }
     use crate::compiler::stdlib::{
-        calc_abs, native_csv, native_json_encode, native_panic, native_toml_encode,
-        native_yaml_encode,
+        calc_abs, calc_ceil, calc_floor, calc_quo, calc_trunc, native_csv,
+        native_json_encode, native_panic, native_toml_encode, native_yaml_encode,
     };
     match func.repr() {
         FuncRepr::With(with) => transport_native_call_span(&with.0, args, call_span),
@@ -126,6 +126,10 @@ pub(in crate::compiler::eval) fn transport_native_call_span(
             ) || std::ptr::fn_addr_eq(native.call, native_panic as fn(_, _, _, _) -> _)
                 || std::ptr::fn_addr_eq(native.call, native_csv as fn(_, _, _, _) -> _)
                 || std::ptr::fn_addr_eq(native.call, calc_abs as fn(_, _, _, _) -> _)
+                || std::ptr::fn_addr_eq(native.call, calc_floor as fn(_, _, _, _) -> _)
+                || std::ptr::fn_addr_eq(native.call, calc_ceil as fn(_, _, _, _) -> _)
+                || std::ptr::fn_addr_eq(native.call, calc_trunc as fn(_, _, _, _) -> _)
+                || std::ptr::fn_addr_eq(native.call, calc_quo as fn(_, _, _, _) -> _)
                 || std::ptr::fn_addr_eq(
                     native.call,
                     crate::compiler::eval::bindings::native_sequence

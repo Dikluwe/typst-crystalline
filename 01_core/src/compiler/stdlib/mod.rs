@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/mod.md
-//! @prompt-hash 649c2767
+//! @prompt-hash d8071fa0
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -84,8 +84,10 @@ pub(crate) use registry::make_stdlib_with_features;
 pub use crate::compiler::stdlib::assert::{
     native_assert, native_assert_eq, native_assert_ne,
 };
-pub(crate) use crate::compiler::stdlib::calc::calc_abs;
 pub use crate::compiler::stdlib::calc::make_calc_module;
+pub(crate) use crate::compiler::stdlib::calc::{
+    calc_abs, calc_ceil, calc_floor, calc_quo, calc_trunc,
+};
 pub use crate::compiler::stdlib::eval::native_eval;
 pub(in crate::compiler) use crate::compiler::stdlib::figure_image::caption_position;
 pub use crate::compiler::stdlib::figure_image::{

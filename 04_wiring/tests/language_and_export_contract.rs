@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/wiring/tests/language_and_export_contract.md
-//! @prompt-hash b6b16c03
+//! @prompt-hash 01658977
 //! @layer L4
 //! @updated 2026-09-01
 //!
@@ -1039,7 +1039,6 @@ fn text_gradient_identity_separates_resources() {
 
 // Expectations: approved calc package (values measured on the pinned reference,
 // except the divergences declared by the function owners).
-const CALC_MIN: &str = "(-9223372036854775807 - 1)";
 
 fn calc_repr(expression: &str, expected: &str) {
     let output = run(BIN, &["eval", &format!("repr({expression})")]);
@@ -1086,9 +1085,10 @@ fn calc_conversions_never_saturate() {
             "the result is not a real number",
             None,
         );
-        calc_repr(
-            &format!("calc.{function}(-9223372036854775808.0) == {CALC_MIN}"),
-            "true",
+        calc_error(
+            &format!("calc.{function}(-9223372036854775808.0)"),
+            "the result is too large",
+            None,
         );
         calc_repr(&format!("calc.{function}(9007199254740993)"), "9007199254740993");
     }

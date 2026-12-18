@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/tests
-Hash do Código: ffc984d9
+Hash do Código: 2c3603bd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/compilation-metric-cache.toml sha256:966b8ac90f477d71d8a442f4139239da77c75c9f3e24e2c097a1609433cd7227
@@ -1452,3 +1452,13 @@ Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size
 **What must hold.** The module `grid_cells_package` asserts, with message, hint and position, the vanilla errors for a `table.cell`, `table.hline`, `table.vline`, `table.header` and `table.footer` given to a grid; for an automatic grid cell whose colspan exceeds the remaining columns, also in a grid with a header; for an automatic grid cell or rowspan that would cover an earlier explicit cell; and for explicit grid cells with an excessive colspan or an overlap, reported at the `grid.cell` call. It also asserts that grids vanilla accepts still compile: a rowspan followed by automatic cells, a full-width colspan, a cell with only `x` and a stored `grid.cell` placed through a variable. Behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/grid_placement.md` and `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (sections of 2026-12-17).
 
 Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Float bound and error position of rounding calls (2026-12-17)
+
+**Measurement.** Vanilla converts a rounded float with `convert_float_to_int`, which fails when `f <= i64::MIN as f64 - 1.0 || f >= i64::MAX as f64 + 1.0` (`lab/typst-original/crates/typst-library/src/foundations/int.rs:474-479`); both bounds round to ±2^63 in f64, so the float -2^63 is rejected like 2^63, because an f64 cannot tell it from a smaller literal. `calc.floor`, `calc.ceil`, `calc.trunc` and `calc.quo` return `StrResult`, so "the result is too large" and "cannot apply this operation to a decimal and a float" are reported at the whole call (`lab/typst-original/crates/typst-library/src/foundations/calc.rs:801-863`, `:1210-1240`). At base `float_to_int` (`01_core/src/compiler/stdlib/calc/numeric.rs:126`) accepted [-2^63, 2^63), so `#calc.floor(-9223372036854775809.5)` (upstream `foundations/calc.typ:calc-floor-float-smaller-than-min-int`), `calc.ceil`, `calc.trunc` and `calc.quo` of that value returned `int.min`, and these errors were reported at the argument list. `int()` already rejects the float -2^63 (`00_nucleo/prompts/core/compiler/stdlib/foundations/cast.md`).
+
+**What must hold.** The module `calc_bounds_package` asserts, with message and position, that `calc.floor`, `calc.ceil`, `calc.trunc` and `calc.quo` fail at the whole call for the float -2^63 and beyond, for 2^63, for out-of-range decimals and, for `quo`, for a decimal with a float; that the divisor-zero error stays at the divisor; and that values just inside the bounds and `int.min` as an integer still convert.
+
+Provenance: base commit `04099839a1` (clean tree), crystalline release product binary SHA-256 `dc48c4c1b1b3fed5f7896c52bf7abd6b3114be7ad36404a4fa6ab934d80a5a86` (built from the same code before its approval-line reseal) and the pinned vanilla `lab/typst-original/target/release/typst`; 30 probes (session scratchpad `cprobes.txt`) compiled on 2026-12-17, 7 matching vanilla.
+
+Approved on 2026-12-17 (“Siga com o E1”): vanilla-parity correction of the float bound and the error position of `calc.floor`, `calc.ceil`, `calc.trunc` and `calc.quo`, replacing the owner statement of 2026-11-24 that the float -2^63 is accepted, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

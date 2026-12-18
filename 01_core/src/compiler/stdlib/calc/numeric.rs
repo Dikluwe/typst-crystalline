@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/numeric.md
-//! @prompt-hash 23706676
+//! @prompt-hash 501b12dd
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -122,12 +122,14 @@ pub(super) fn too_large(span: Span) -> Vec<SourceDiagnostic> {
     keyed_list(span, MessageKey::ResultTooLarge)
 }
 
-/// Converte um valor já arredondado. NaN e valores fora de i64 falham.
+/// Converte um valor já arredondado. NaN e valores fora de (-2^63, 2^63) falham.
 pub(super) fn float_to_int(f: f64, span: Span) -> SourceResult<Value> {
     if f.is_nan() {
         return Err(not_a_real_number(span));
     }
-    if (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&f) {
+    // The open interval (-2^63, 2^63): the float -2^63 cannot be told from a
+    // smaller literal, so the language rejects it too.
+    if f > -9_223_372_036_854_775_808.0 && f < 9_223_372_036_854_775_808.0 {
         Ok(Value::Int(f as i64))
     } else {
         Err(too_large(span))
@@ -244,8 +246,8 @@ mod tests {
     fn float_to_int_rejects_instead_of_saturating() {
         let span = Span::detached();
         assert_eq!(
-            float_to_int(-9_223_372_036_854_775_808.0, span).unwrap(),
-            Value::Int(i64::MIN)
+            float_to_int(-9_223_372_036_854_774_784.0, span).unwrap(),
+            Value::Int(-9_223_372_036_854_774_784)
         );
         assert_eq!(
             float_to_int(9_223_372_036_854_774_784.0, span).unwrap(),
@@ -253,6 +255,7 @@ mod tests {
         );
         for value in [
             9_223_372_036_854_775_808.0,
+            -9_223_372_036_854_775_808.0,
             -9_223_372_036_854_777_856.0,
             f64::INFINITY,
             f64::NEG_INFINITY,

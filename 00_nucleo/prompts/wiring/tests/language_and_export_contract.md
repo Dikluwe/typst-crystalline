@@ -1,5 +1,5 @@
 # L0 — wiring/tests/language_and_export_contract
-Hash do Código: c00c38e8
+Hash do Código: f16354a3
 
 **Layer:** L4
 **Exclusive consumer:** `04_wiring/tests/language_and_export_contract.rs`
@@ -226,3 +226,9 @@ Batch `batch7` (ADR-0133): the set-admission check reads the English warning `ha
 **What must hold.** `layout_constructors_take_their_arguments` expects a missing theme file given to `raw` to fail with `file not found`, as the language does; theme files are no longer refused. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/stdlib/structural/markup.md` (section of the same date).
 
 Approved on 2026-12-17 (“B1 completo”; this test and its prompt: “Sim, atualize”): vanilla-parity correction of raw syntax and theme files, reversing the earlier refusal of theme files; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Float bound of rounding calls (2026-12-17)
+
+**What must hold.** `calc_conversions_never_saturate` expects `calc.floor`, `calc.ceil` and `calc.trunc` of the float -2^63 to fail with `the result is too large`, replacing the earlier expectation that they return `int.min`. Behaviour and measurement in `00_nucleo/prompts/core/compiler/stdlib/calc/numeric.md` and `00_nucleo/prompts/core/compiler/stdlib/calc/round.md` (sections “Float bound and error position of rounding calls”, 2026-12-17).
+
+Approved on 2026-12-17 (“Siga com o E1”): vanilla-parity correction of the float bound and the error position of `calc.floor`, `calc.ceil`, `calc.trunc` and `calc.quo`, replacing the owner statement of 2026-11-24 that the float -2^63 is accepted, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).

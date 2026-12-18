@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/calc/round.md
-//! @prompt-hash 045905b8
+//! @prompt-hash d77b34d9
 //! @layer L1
 //! @updated 2026-09-30
 
