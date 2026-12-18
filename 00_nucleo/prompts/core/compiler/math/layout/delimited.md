@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: 75bc4a27
+Hash do Código: b3fff728
 
 
 **Layer:** L1
@@ -233,3 +233,11 @@ MemoryHigh8GiB, MemorySwapMax0 and one job. V15/V26 and restricted seals precede
 code; require full lint/reverse lineage, build and proportional tests. No commit
 or push. Other math breadth, inline linebreak layout and relative redundant-lr
 retargeting are not certified by these absolute-target fixtures.
+
+## Line breaks in inline and nested math (2026-12-18)
+
+**What must hold.** The `lr` row view that splits a delimited run at its line breaks applies to inline equations as to block equations. Transport for the line-break package; behaviour and measurement in `00_nucleo/prompts/core/compiler/math/layout/grid_composition.md` (section “Line breaks in inline and nested math”, 2026-12-18).
+
+Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
+
+Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

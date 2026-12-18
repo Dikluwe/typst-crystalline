@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash 7f1f2146
+//! @prompt-hash 2af1c42b
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -165,6 +165,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             callback_pass: Some(&pass),
             cancel_occurrence: std::cell::Cell::new(0),
             mid_target_pt: std::cell::Cell::new(None),
+            rows_start_right: self.rows_start_right,
         };
         probe.layout_node(body, style)
     }
@@ -233,9 +234,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         nodes: &[Content],
         style: &TextStyle,
     ) -> Option<Vec<Content>> {
-        if !self.block {
-            return None;
-        }
         let mut result: Option<Vec<Content>> = None;
         for (index, node) in nodes.iter().enumerate() {
             if let Some(view) = self.lr_multiline_view(node, style) {
@@ -257,9 +255,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         content: &Content,
         style: &TextStyle,
     ) -> Option<Content> {
-        if !self.block {
-            return None;
-        }
         let view = match content.source_body() {
             Content::MathSequence(nodes) => self
                 .lr_multiline_nodes(nodes, style)
@@ -410,9 +405,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     }
 
     fn lr_multiline_body(&self, elem: &MathLrElem, style: &TextStyle) -> Option<Content> {
-        if !self.block {
-            return None;
-        }
         let projected = self.lr_layout_view(elem);
         let elem = projected.as_ref().unwrap_or(elem);
         let view = self.lr_multiline_view(&elem.body, style);
@@ -1029,5 +1021,32 @@ mod issue_8973_tests {
             assert!(requests.iter().all(|request| request.span == span));
             assert_ne!(requests[0].id.occurrence, requests[1].id.occurrence);
         }
+    }
+}
+
+#[cfg(test)]
+mod inline_row_view_tests {
+    use super::super::MathLayouter;
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::layout_types::Pt;
+
+    #[test]
+    fn inline_lr_with_a_line_break_splits_into_rows() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let body = Content::MathSequence(
+            vec![
+                Content::MathText("(".into()),
+                Content::MathText("a".into()),
+                Content::linebreak(),
+                Content::MathText("b".into()),
+                Content::MathText(")".into()),
+            ]
+            .into(),
+        );
+        let lr = Content::math_lr(body, Rel::from_percent(100.0), false);
+        let view = ml.lr_multiline_view(&lr, &style);
+        assert!(view.is_some(), "an inline lr with a line break keeps its rows");
     }
 }

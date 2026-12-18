@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: be9c5e89
+Hash do Código: f5d83e32
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -576,3 +576,11 @@ Upstream suite: `math/text.typ` sections `math-font-error` and `math-font-fallba
 **After (2026-12-17).** Measured on an uncommitted working tree over `44138eb435` (the owners and L0s of this section, `02_shell/locales/{en,pt-BR}.json` and the tests), release binary SHA-256 `9cafbde2d2916abf90329d4b14a0253c2251f9b0b4897a76d7c3f9ca6bbdd925`, pinned vanilla `e36333ee…bb3b`. Of 25 probes (diagnostics, hints and PDF fonts, Libertinus Serif left out because Crystalline already embedded it in every document), 23 match vanilla; the two left (`set text(fallback: false)` on plain text, and `text(font:)` around an equation inside math) diverged in the same way before. Pixel differences to vanilla at 72 ppi: DejaVu Math show-set 69 (244 before), show rule with a set rule 0 (31 before). Upstream suite: `tekt-accepts` 13 → 11 (`math-font-error`, `math-font-fallback-class` now fail as vanilla does, with the same message); `issue-8520-script-stylistic-set` goes from match to visual for the font-data reason above; three math sections change only their pixel count (`math-op-set-font` 34→33, `math-style-script` 92→47, `math-text-single-grapheme-cluster` 68→38).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Line breaks in inline and nested math (2026-12-18)
+
+**What must hold.** The equation layout passes to the math layouter whether the paragraph direction is right-to-left, so that rows without `&` of an inline equation start on the right. Transport for the line-break package; behaviour and measurement in `00_nucleo/prompts/core/compiler/math/layout/grid_composition.md` (section “Line breaks in inline and nested math”, 2026-12-18).
+
+Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
+
+Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

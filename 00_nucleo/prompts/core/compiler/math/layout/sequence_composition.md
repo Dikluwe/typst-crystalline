@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 2a56d40b
+Hash do Código: 3fe2c525
 
 
 Núcleos Tekt:
@@ -158,3 +158,11 @@ What must hold: `without_math_spaces` gives the layout view of an equation body:
 Re-verified at base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10` (clean tree, release binary SHA-256 `431fb775fc8933efe18cd2d4bfae08e7dae77076f413f24ee5b6c56a2cf9b3a3`) against the uncommitted working tree of this package: of the 743 sections of `math/*.typ`, `styling/show*.typ`, `foundations/repr.typ`, `model/outline.typ` and every suite file with math and `repr` or `.fields()`, compiled with the suite preamble, the 602 that compiled at base compile with the same page count and the same 72 dpi grayscale `pdftoppm` raster.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Line breaks in inline and nested math (2026-12-18)
+
+**What must hold.** A nested math sequence with a line break is laid out in rows in inline equations as in block equations, with its baseline on the bottom edge of its rows; a nested sequence with `&` and no line break keeps its previous layout. Transport for the line-break package; behaviour and measurement in `00_nucleo/prompts/core/compiler/math/layout/grid_composition.md` (section “Line breaks in inline and nested math”, 2026-12-18).
+
+Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
+
+Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

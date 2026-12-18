@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 9f5ba19b
+//! @prompt-hash 6375801e
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -983,6 +983,7 @@ pub struct MathLayouter<'a, M: FontMetrics> {
     pub(super) cancel_occurrence: Cell<usize>,
     /// Meta vertical transitória herdada pelo `math.mid` do `math.lr` mais próximo.
     pub(super) mid_target_pt: Cell<Option<f64>>,
+    pub(super) rows_start_right: bool,
 }
 
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
@@ -1001,7 +1002,13 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             callback_pass: None,
             cancel_occurrence: Cell::new(0),
             mid_target_pt: Cell::new(None),
+            rows_start_right: false,
         }
+    }
+
+    pub(in crate::compiler) fn with_rows_starting_right(mut self, right: bool) -> Self {
+        self.rows_start_right = right;
+        self
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1198,6 +1205,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             Content::MathSequence(nodes) => {
                 if self.block && needs_grid_layout(nodes) {
                     self.layout_grid_with_baselines(nodes, style)
+                } else if needs_grid_layout(nodes) {
+                    self.layout_grid_on_last_edge(nodes, style)
                 } else {
                     (self.layout_node(&transformed, style), vec![0.0])
                 }

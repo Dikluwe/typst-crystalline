@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash 8bc78f5e
+//! @prompt-hash 390d042a
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -23,7 +23,9 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     ) -> MathBox {
         let expanded = self.lr_multiline_nodes(nodes, style);
         let nodes = expanded.as_deref().unwrap_or(nodes);
-        if self.block && needs_grid_layout(nodes) {
+        if grid_composition::has_linebreak(nodes) {
+            self.layout_grid_on_last_edge(nodes, style).0
+        } else if self.block && needs_grid_layout(nodes) {
             self.layout_grid(nodes, style)
         } else {
             let mut flat = Vec::new();
@@ -406,5 +408,33 @@ mod source_space_tests {
             without_math_spaces(&captured),
             Content::MathSequence(vec![ident("a"), ident("b")].into())
         );
+    }
+}
+
+#[cfg(test)]
+mod nested_linebreak_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    #[test]
+    fn nested_rows_sit_on_their_bottom_edge_inline_and_in_blocks() {
+        let style = TextStyle::regular(Pt(10.0));
+        let nodes = vec![
+            Content::MathText("a".into()),
+            Content::linebreak(),
+            Content::MathText("b".into()),
+        ];
+        for block in [false, true] {
+            let ml = MathLayouter::new(&FixedMetrics, block, &style);
+            let row = ml.layout_node(&Content::MathText("a".into()), &style);
+            let stacked = ml.layout_sequence(&nodes, &style);
+            assert!(stacked.descent.abs() < 1e-9, "block {block}: {}", stacked.descent);
+            assert!(
+                stacked.ascent > row.ascent + row.descent,
+                "block {block}: {} vs {}",
+                stacked.ascent,
+                row.ascent + row.descent
+            );
+        }
     }
 }

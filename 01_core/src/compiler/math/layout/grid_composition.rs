@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 7786e218
+//! @prompt-hash 0f816cac
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -252,10 +252,9 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     /// origem (`n_cols > 1`, o mesmo valor usado para `align_boundaries`):
     /// com `&`, alinhamento alternado (colunas pares à direita, ímpares à
     /// esquerda), paridade `run.rs::stack_rows` quando `has_alignment`;
-    /// sem `&` (só `\\`, ex.: `(n \\ k)`), `GridAlign::Center` — paridade
-    /// com o default `AlignElem::alignment = CENTER` de `equation.rs`,
-    /// usado por `stack_rows` quando `!has_alignment`. Ver `_comum.md`
-    /// §P991.
+    /// sem `&` (só `\\`, ex.: `(n \\ k)`), `GridAlign::Center` em equações
+    /// de bloco e o início da linha em equações inline (alinhamento usado
+    /// por `stack_rows` quando `!has_alignment`). Ver `_comum.md` §P991.
     ///
     /// Sem espaço extra entre colunas (o espaçamento de limite `&`, quando
     /// aplicável, é incorporado na largura da célula esquerda — ver
@@ -268,6 +267,18 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     /// anotações colavam ao fim da célula ("9dado"). Ver `_comum.md` §P967b.
     pub(super) fn layout_grid(&self, nodes: &[Content], style: &TextStyle) -> MathBox {
         self.layout_grid_with_baselines(nodes, style).0
+    }
+
+    pub(super) fn layout_grid_on_last_edge(
+        &self,
+        nodes: &[Content],
+        style: &TextStyle,
+    ) -> (MathBox, Vec<f64>) {
+        let (math_box, baselines) = self.layout_grid_with_baselines(nodes, style);
+        let shift = math_box.descent;
+        let height = math_box.ascent + math_box.descent;
+        let rebased = with_ascent(math_box, height);
+        (rebased, baselines.into_iter().map(|baseline| baseline - shift).collect())
     }
 
     pub(super) fn layout_grid_with_baselines(
@@ -319,8 +330,16 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             .iter()
             .map(|row| (0..row.len()).map(|i| i > 0).collect())
             .collect();
-        // **P991** — sem `&` (n_cols <= 1), centrar; com `&`, alternar.
-        let align = if n_cols > 1 { GridAlign::Alternating } else { GridAlign::Center };
+        // **P991** — com `&`, alternar; sem `&`, centrar no bloco e alinhar ao início inline.
+        let align = if n_cols > 1 {
+            GridAlign::Alternating
+        } else if self.block {
+            GridAlign::Center
+        } else if self.rows_start_right {
+            GridAlign::Right
+        } else {
+            GridAlign::Left
+        };
         let mut baselines = Vec::with_capacity(grid_boxes.len());
         let mut baseline = 0.0;
         for (row_idx, row) in grid_boxes.iter().enumerate() {
@@ -342,6 +361,27 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         );
         (math_box, baselines)
     }
+}
+
+pub(super) fn with_ascent(math_box: MathBox, ascent: f64) -> MathBox {
+    let shift = ascent - math_box.ascent;
+    let height = math_box.ascent + math_box.descent;
+    MathBox {
+        width: math_box.width,
+        ascent,
+        descent: height - ascent,
+        items: math_box
+            .items
+            .into_iter()
+            .map(|item| offset_item(item, Pt(0.0), Pt(-shift)))
+            .collect(),
+    }
+}
+
+pub(super) fn has_linebreak(nodes: &[Content]) -> bool {
+    nodes
+        .iter()
+        .any(|node| matches!(node.source_body(), Content::Linebreak(_)))
 }
 
 #[cfg(test)]
@@ -408,5 +448,32 @@ mod multiline_row_tests {
             "height {}",
             three.ascent + three.descent
         );
+    }
+
+    fn text_x(items: &[FrameItem], needle: &str) -> f64 {
+        items
+            .iter()
+            .find_map(|item| match item {
+                FrameItem::Text { pos, text, .. } if text.as_str() == needle => {
+                    Some(pos.x.val())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{needle:?} missing from {items:?}"))
+    }
+
+    #[test]
+    fn inline_rows_start_aligned_on_the_bottom_edge() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let body = Content::MathSequence(rows(&["1", "222"]).into());
+        let (items, extent) = ml.layout_equation_measured(&body, &style);
+        assert_eq!(extent.line_count, 2);
+        assert!(extent.descent.abs() < 1e-9, "descent {}", extent.descent);
+        assert!((text_x(&items, "1") - text_x(&items, "222")).abs() < 1e-9);
+        let block = MathLayouter::new(&FixedMetrics, true, &style);
+        let (items, extent) = block.layout_equation_measured(&body, &style);
+        assert_eq!(extent.line_count, 2);
+        assert!(text_x(&items, "1") > text_x(&items, "222"));
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/root.md
-//! @prompt-hash 58127d9d
+//! @prompt-hash 8d4ecb25
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -28,6 +28,17 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         // 1231`). Ver `root.md` §P915.
         let radicand_style = TextStyle { cramped: true, ..style.clone() };
         let rad_box = self.layout_node(radicand, &radicand_style);
+        let multiline = matches!(
+            radicand.source_body(),
+            Content::MathSequence(nodes) if super::grid_composition::has_linebreak(nodes)
+        );
+        let rad_box = if multiline {
+            let axis = self.constants.to_pt(self.constants.axis_height, style.size).val();
+            let half = f64::midpoint(rad_box.ascent, rad_box.descent);
+            super::grid_composition::with_ascent(rad_box, half + axis)
+        } else {
+            rad_box
+        };
 
         // 3. Geometria da overline (calculada antes do radical para computar min_height)
         let line_thickness = self
@@ -207,4 +218,50 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 mod smoke {
     #[test]
     fn module_compila_e_carrega() {}
+}
+
+#[cfg(test)]
+mod multiline_radicand_tests {
+    use super::super::MathLayouter;
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    fn text_y(items: &[FrameItem], needle: &str) -> f64 {
+        items
+            .iter()
+            .find_map(|item| match item {
+                FrameItem::Text { pos, text, .. } if text.as_str() == needle => {
+                    Some(pos.y.val())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("{needle:?} missing from {items:?}"))
+    }
+
+    #[test]
+    fn a_multiline_radicand_is_centred_on_the_axis() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, true, &style);
+        let radicand = Content::MathSequence(
+            vec![
+                Content::MathText("a".into()),
+                Content::linebreak(),
+                Content::MathText("b".into()),
+            ]
+            .into(),
+        );
+        let cramped = TextStyle { cramped: true, ..style.clone() };
+        let a = ml.layout_node(&Content::MathText("a".into()), &cramped);
+        let b = ml.layout_node(&Content::MathText("b".into()), &cramped);
+        let root = ml.layout_root(None, &radicand, &style);
+        let top = text_y(&root.items, "a") - a.ascent;
+        let bottom = text_y(&root.items, "b") + b.descent;
+        let axis = ml.constants.to_pt(ml.constants.axis_height, style.size).val();
+        assert!(
+            ((top + bottom) / 2.0 + axis).abs() < 1e-9,
+            "radicand centre {} vs axis {}",
+            (top + bottom) / 2.0,
+            -axis
+        );
+    }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash b898ee1b
+//! @prompt-hash f26913d8
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -201,6 +201,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             Pt(self.regions.effective().height),
             &self.chain,
             callback_pass,
+        )
+        .with_rows_starting_right(
+            super::paragraph::chain_direction(&self.chain)
+                == crate::entities::dir::Dir::RTL,
         );
         // **P813** — equações de bloco precisam da extensão geométrica
         // (largura + ascent/descent de tinta) para centragem e espaçamento;
@@ -1109,6 +1113,38 @@ mod smoke {
     fn module_compila_e_carrega() {
         // V2 smoke test — submódulo extraído no Passo 96.7 (ADR-0037).
         // A cobertura funcional vive em `layout/tests.rs`.
+    }
+
+    #[test]
+    fn inline_rows_start_on_the_side_of_the_paragraph_direction() {
+        let equation = || {
+            Content::equation(
+                Content::MathSequence(
+                    vec![
+                        Content::MathText("1".into()),
+                        Content::linebreak(),
+                        Content::MathText("222".into()),
+                    ]
+                    .into(),
+                ),
+                false,
+            )
+        };
+        let one_and_three = |doc: crate::entities::layout_types::PagedDocument| {
+            let page = doc.pages.first().expect("page");
+            let one = text_x(&page.items, "1", 0.0).expect("row 1");
+            let three = text_x(&page.items, "222", 0.0).expect("row 2");
+            (one, three)
+        };
+        let (one, three) = one_and_three(page_auto(vec![equation()]));
+        assert!((one - three).abs() < 1e-9, "ltr rows start left: {one} vs {three}");
+        let rtl = Content::styled(
+            equation(),
+            crate::entities::style::Styles::new()
+                .push_custom("text.dir", Value::Dir(crate::entities::dir::Dir::RTL)),
+        );
+        let (one, three) = one_and_three(page_auto(vec![rtl]));
+        assert!(one > three, "rtl rows start right: {one} vs {three}");
     }
 
     #[test]

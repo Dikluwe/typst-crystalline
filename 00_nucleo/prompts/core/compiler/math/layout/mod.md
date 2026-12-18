@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 4a435260
+Hash do Código: c913d686
 
 
 
@@ -702,3 +702,11 @@ Migrate legacy image literals to the approved optional format/SVG metadata; do n
 Math bodies now carry their spaces as space elements (`00_nucleo/prompts/core/compiler/eval/math/expression.md`, same section), which vanilla's math layout never draws (`lab/typst-original/crates/typst-library/src/math/ir/process.rs:156–162`). The equation entries `layout_equation` and `layout_equation_measured`, and `prepare_direct_body` for an equation laid out as an external frame, first take the space-free view of the body from `00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md` (same section) and then apply the existing default style and multiline views, so every math layout path (sequences, alignment grids, delimited groups, matrices, cases and attachments) sees the bodies it saw before these spaces existed. The author content stays unchanged.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Line breaks in inline and nested math (2026-12-18)
+
+**What must hold.** An inline equation whose body has a line break or `&` is laid out in rows, with its baseline on the bottom edge of its rows. The math layouter carries whether rows without `&` start on the right (right-to-left paragraph), set by its caller. Transport for the line-break package; behaviour and measurement in `00_nucleo/prompts/core/compiler/math/layout/grid_composition.md` (section “Line breaks in inline and nested math”, 2026-12-18).
+
+Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
+
+Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
