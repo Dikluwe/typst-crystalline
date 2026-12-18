@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 40f6e148
+Hash do Código: 1bd871ee
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -379,3 +379,11 @@ Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equ
 Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Relative track sizes (2026-12-18)
+
+`TrackSizing` gains `Relative(Rel<Length>)`, a track whose length has an `em` part or a ratio. `TrackSizing::resolve(font_size, base)` turns it into `Fixed(abs + em × font_size + ratio × base)`, with the ratio part zero when `base` is not finite, and leaves every other track unchanged. `TrackSizing::at(tracks, index)` returns the track at `index` or, past the end, the last track (`None` only for an empty list).
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

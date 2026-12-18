@@ -1,5 +1,5 @@
 # L0 — compiler/realize/table_cells
-Hash do Código: 54220049
+Hash do Código: ad7e9398
 
 
 
@@ -943,3 +943,11 @@ The measurement and the cause of the general defect are in `00_nucleo/prompts/co
 **What must hold.** When the table walk reaches a `ContextBlock`, it hands the block to `realize::record_context_occurrence`, which records the current show depth and protected occurrences while the table is still protected. It returns the block unchanged when there is nothing to record, and returns the show depth diagnostic when the depth is already reached. Nothing else in the walk, rule selection, guards or replacements changes.
 
 Classification (ADR-0127): vanilla-parity correction of an internal transport; no public signature, diagnostic, default or pipeline phase changes.
+
+## Relative track sizes (2026-12-18)
+
+A cell's default `breakable` reads each spanned row track with `TrackSizing::at`: a row past the given tracks repeats the last one, and only an empty track list counts as `auto`.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

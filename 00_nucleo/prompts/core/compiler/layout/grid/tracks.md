@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: 9e2083a4
+Hash do Código: f134fcf1
 
 
 
@@ -374,3 +374,11 @@ Approved on 2026-12-12 (“Corrija a coluna auto ao lado de uma 1fr”): vanilla
 Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Relative track sizes (2026-12-18)
+
+Column and row resolution read the row track with `TrackSizing::at` (the last track repeats). They receive resolved tracks from `layout_grid`; a `Relative` track that still reached them is measured as `auto`, and the infinite-height check counts it as non-fixed.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

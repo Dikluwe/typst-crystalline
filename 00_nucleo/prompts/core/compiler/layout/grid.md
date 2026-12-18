@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: ab284ad7
+Hash do Código: 70601467
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -320,3 +320,11 @@ Approved on 2026-12-12 (“Corrija a coluna auto com grade aninhada”): vanilla
 **What must hold.** After the cells are placed, `layout_grid` asks `infinite_grid_diagnostic` (`00_nucleo/prompts/core/compiler/layout/grid/tracks.md`) and, if it answers, records the error, restores the grid state it changed and lays out nothing of the grid. Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Relative track sizes (2026-12-18)
+
+`layout_grid` resolves every column track with the grid's font size against the available width, and every row track against the region's full height (page height minus vertical margins), before any measurement, so the units below only see resolved tracks. A row past the given tracks uses the last given track (`TrackSizing::at`), not the track at `index % len`.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

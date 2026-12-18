@@ -1,5 +1,5 @@
 # L0 — compiler/eval/observation/geometry
-Hash do Código: 15d9781f
+Hash do Código: 407a70f7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/observation-relation.toml sha256:6f6d86b0ee72d314a84d86b12f9524b2959e075b29f99fcf6d2de9f30a4b338a
@@ -45,3 +45,11 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: Stroke observation compares `dash_em` with the other fields, so strokes that differ only in an em dash length are different.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Relative track sizes (2026-12-18)
+
+The observation relation of `TrackSizing` compares two `Relative` tracks by their relative length and reports a `Relative` track as different from every other variant.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

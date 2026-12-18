@@ -1,5 +1,5 @@
 # L0 — stdlib/layout/grid — grid e tracks
-Hash do Código: a88aac52
+Hash do Código: 28c214c5
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/layout/grid.rs`
@@ -161,3 +161,23 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid
 Provenance: base commit `1768c05d1b` (clean tree), crystalline release product binary SHA-256 `a7c43ad96986c3f085f665d6b650b451b4bf450038cd8e77a3a37d660da3509b` and the pinned vanilla `lab/typst-original/target/release/typst`, probes compiled on 2026-12-17 between 20:40 and 21:15 (UTC−3) in the session scratchpad.
 
 Approved on 2026-12-17 (“E2 (grid)”): vanilla-parity correction of grid cell placement errors and of table children used in a grid, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Relative track sizes (2026-12-18)
+
+**Measurement.** Probes compiled on 2026-12-18 between 19:30 and 20:10 (UTC−3) with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline product built from base `5d7b3fce3e` (clean tree, release binary SHA-256 `f051c239e4867b8b643a12ad06104f8f0db0b148a975050364cf784f1e1ab97d`), page `width: 120pt, height: auto, margin: 10pt`, PDF word coordinates from `pdftotext -bbox`:
+
+- `grid(columns: (3em, 3em), [A], [B])`: vanilla B at x = 43 (10pt text), crystalline B at x = 10: both columns get zero width, because `parse_track_sizing` keeps only `Length.abs` and drops `em` (`01_core/src/compiler/stdlib/layout/grid.rs:14` at base).
+- `grid(rows: (3em, 3em), [A], [B])`: vanilla page height 86, crystalline 20 with no visible word.
+- `grid(columns: (50%, 1fr))`: vanilla B at x = 60; with `column-gutter: 10pt` at x = 70; with `(25% + 10pt, 1fr)` at x = 45; inside `box(width: 60pt)` with `(50%, 50%)` at x = 40; `table(columns: (50%, 1fr))` second cell at x = 65. Crystalline omits ratio and relative members (the retained RM1 omission at base `:69–72`, `:131`) and lays out one column.
+- `#show grid: set text(6pt)` before `grid(columns: (3em, 3em))`: vanilla B at x = 28, the same as `#set text(6pt)`: `em` resolves with the styles of the laid-out grid, not at the call.
+- Rows on a fixed page `height: 100pt, margin: 10pt`: `rows: (50%, auto)` puts B at y = 47.4; after `#v(20pt)` at y = 67.4: the ratio is of the region's full height (80pt), not of the remaining space. On an auto-height page the ratio part of a row is zero (A and B on the same line, page height 27.238).
+- `repr(grid(columns: (3em, 50%, 1em + 5%, 2pt)).columns)` is `(0% + 3em, 50% + 0pt, 5% + 1em, 0% + 2pt)`; `repr(grid(rows: (3em, 1fr)).rows)` is `(0% + 3em, 1fr)`.
+- `grid(columns: 2, rows: (12pt, 25pt))` with eight cells: vanilla rows start at y = 7.64, 19.64, 44.64, 69.64 (12, 25, 25, 25: the last track repeats); crystalline cycles the tracks (12, 25, 12, 25), page 94 instead of 107.
+
+Vanilla source: `lab/typst-original/crates/typst-library/src/layout/grid/resolve.rs:716–720` and `:1965` (a track past the end is the last given track, `auto` when none), `lab/typst-original/crates/typst-layout/src/grid/layouter.rs:927–929` (a relative column resolves with the grid's styles relative to `regions.base().x`) and `:449` (relative rows). This is language (geometry and `repr` of an accepted value), not mechanics.
+
+**Decided behavior.** `parse_track_sizing` accepts `Length`, `Ratio` and `Relative`: a value with no `em` and no ratio stays `TrackSizing::Fixed` in points; any other becomes `TrackSizing::Relative`. The RM1 omission of ratio and relative tracks ends for grid and table tracks: such members keep their position in the array and a scalar ratio or relative value gives one track. `track_value` reports a relative track as that relative length. Gutters keep their existing relative carrier.
+
+**After.** Product built from the staged index of branch `claude/grid-track-rel` on base `5d7b3fce3e` (exported with `git checkout-index`), release binary SHA-256 `574a93b54fee46c939b67a99a44a9cd759fe61cfabd3aba9f1964ba34ad1a90b`; changed files: `01_core/src/entities/layout_types.rs`, `01_core/src/compiler/eval/observation/geometry.rs`, `01_core/src/compiler/stdlib/layout/grid.rs`, `01_core/src/compiler/layout/grid.rs`, `01_core/src/compiler/layout/grid/{tracks,cell_emission,cell_body}.rs`, `01_core/src/compiler/layout/tests.rs`, `01_core/src/compiler/realize/table_cells.rs` and their nine owners. Every probe above matches vanilla except `rows: (50%, auto)` on an auto-height page, where the zero-height row offsets its cell by the margins exactly as `rows: (0pt, auto)` already did at base (a separate pre-existing defect). Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-18 between 20:09:27 and 20:10:48 (UTC−3): 1202 match (base 1197), 965 visual (973), 109 near (106), no section changed to a worse class; the 51 sections with `em` or `%` tracks went from 51 visual to 43 visual, 3 near and 5 match, and those with vanilla's page count and size from 7 to 27.
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

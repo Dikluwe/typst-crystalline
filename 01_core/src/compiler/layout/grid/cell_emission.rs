@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash d2359f62
+//! @prompt-hash a115fe57
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -318,7 +318,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         .collect();
                     let count = group.end - group.start;
                     let repeated_tracks: Vec<_> = (group.start..group.end)
-                        .map(|row| row_tracks[row % row_tracks.len()].clone())
+                        .map(|row| {
+                            TrackSizing::at(row_tracks, row)
+                                .cloned()
+                                .unwrap_or(TrackSizing::Auto)
+                        })
                         .collect();
                     let mut by_row = vec![Vec::new(); count];
                     for (i, cell) in repeated.iter().enumerate() {

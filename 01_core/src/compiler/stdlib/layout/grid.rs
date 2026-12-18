@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/layout/grid.md
-//! @prompt-hash d3cde8fe
+//! @prompt-hash d6ce542e
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -11,7 +11,14 @@ use super::*;
 pub(crate) fn parse_track_sizing(val: &Value) -> Option<TrackSizing> {
     match val {
         Value::Float(f) => Some(TrackSizing::Fixed(*f)),
-        Value::Length(l) => Some(TrackSizing::Fixed(l.abs.to_pt())),
+        Value::Length(l) => {
+            Some(relative_track(crate::entities::rel::Rel { rel: 0.0, abs: *l }))
+        }
+        Value::Ratio(r) => Some(relative_track(crate::entities::rel::Rel {
+            rel: r.0,
+            abs: Length::ZERO,
+        })),
+        Value::Relative(r) => Some(relative_track(*r)),
         Value::Fraction(fr) => Some(TrackSizing::Fraction(*fr)),
         Value::Auto => Some(TrackSizing::Auto),
         Value::Str(s) if s.as_str() == "auto" => Some(TrackSizing::Auto),
@@ -26,8 +33,6 @@ pub(crate) fn parse_track_sizing(val: &Value) -> Option<TrackSizing> {
         | Value::Func(_)
         | Value::Content(_)
         | Value::LocatedContent(_, _)
-        | Value::Relative(_)
-        | Value::Ratio(_)
         | Value::Angle(_)
         | Value::Color(_)
         | Value::Stroke(_)
@@ -53,6 +58,14 @@ pub(crate) fn parse_track_sizing(val: &Value) -> Option<TrackSizing> {
     }
 }
 
+fn relative_track(rel: crate::entities::rel::Rel<Length>) -> TrackSizing {
+    if rel.rel == 0.0 && rel.abs.em == 0.0 {
+        TrackSizing::Fixed(rel.abs.abs.to_pt())
+    } else {
+        TrackSizing::Relative(rel)
+    }
+}
+
 /// Shared Grid/Table conversion. Malformed supplied tracks are errors;
 /// dimensional omissions remain the separately inventoried RM1 carrier debt.
 pub(crate) fn extract_tracks(
@@ -67,9 +80,6 @@ pub(crate) fn extract_tracks(
                     tracks.push(track);
                 } else {
                     match value {
-                        // RM1: preserve measured dimensional omission until the
-                        // public track carrier can retain relative dimensions.
-                        Value::Ratio(_) | Value::Relative(_) => {}
                         Value::None
                         | Value::Bool(_)
                         | Value::Int(_)
@@ -84,6 +94,8 @@ pub(crate) fn extract_tracks(
                         | Value::LocatedContent(_, _)
                         | Value::Auto
                         | Value::Length(_)
+                        | Value::Ratio(_)
+                        | Value::Relative(_)
                         | Value::Angle(_)
                         | Value::Color(_)
                         | Value::Stroke(_)
@@ -124,9 +136,7 @@ pub(crate) fn extract_tracks(
             }
             Ok(vec![TrackSizing::Auto; *count as usize])
         }
-        // This is retained RM1 debt, not a malformed-type diagnostic or final
-        // relative-track semantics. It must not become a catch-all fallback.
-        Some(Value::Ratio(_) | Value::Relative(_)) | None => Ok(vec![]),
+        Option::None => Ok(vec![]),
         Some(value) => {
             parse_track_sizing(value).map(|track| vec![track]).ok_or_else(|| {
                 found_diags(
@@ -284,6 +294,7 @@ fn track_value(track: &TrackSizing) -> Value {
             Value::Relative(crate::entities::rel::Rel { rel: 0.0, abs: Length::pt(*pt) })
         }
         TrackSizing::Fraction(fr) => Value::Fraction(*fr),
+        TrackSizing::Relative(rel) => Value::Relative(*rel),
     }
 }
 
@@ -1087,5 +1098,44 @@ mod batch_f_tests {
             };
             assert_eq!(grid.columns, vec![TrackSizing::Auto]);
         }
+    }
+    #[test]
+    fn relative_tracks_keep_their_position_and_relative_length() {
+        use crate::entities::rel::Rel;
+        let em = |em: f64| Length { abs: Abs::ZERO, em };
+        let args = named(
+            "columns",
+            Value::Array(vec![
+                Value::Length(em(3.0)),
+                Value::Ratio(crate::entities::layout_types::Ratio(0.5)),
+                Value::Relative(Rel { rel: 0.05, abs: em(1.0) }),
+                Value::Relative(Rel { rel: 0.0, abs: Length::pt(2.0) }),
+            ]),
+        );
+        let Value::Content(Content::Grid(grid)) = call(&args).unwrap() else {
+            panic!("grid")
+        };
+        assert_eq!(
+            grid.columns,
+            vec![
+                TrackSizing::Relative(Rel { rel: 0.0, abs: em(3.0) }),
+                TrackSizing::Relative(Rel { rel: 0.5, abs: Length::ZERO }),
+                TrackSizing::Relative(Rel { rel: 0.05, abs: em(1.0) }),
+                TrackSizing::Fixed(2.0),
+            ]
+        );
+        assert_eq!(
+            track_value(&grid.columns[2]),
+            Value::Relative(Rel { rel: 0.05, abs: em(1.0) })
+        );
+        let scalar =
+            named("rows", Value::Ratio(crate::entities::layout_types::Ratio(0.25)));
+        let Value::Content(Content::Grid(grid)) = call(&scalar).unwrap() else {
+            panic!("grid")
+        };
+        assert_eq!(
+            grid.rows,
+            vec![TrackSizing::Relative(Rel { rel: 0.25, abs: Length::ZERO })]
+        );
     }
 }

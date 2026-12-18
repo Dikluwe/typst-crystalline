@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash d15573da
+//! @prompt-hash 0f1491c1
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -5141,7 +5141,7 @@ fn grid_fr_distribution_quando_auto_e_pequeno() {
                 resolved[i] = *w;
                 total_fixed += *w;
             }
-            TrackSizing::Auto => {
+            TrackSizing::Auto | TrackSizing::Relative(_) => {
                 let safe = (available - total_fixed).max(0.0);
                 let mut max_w = 0.0_f64;
                 for cell in &cols_cells[i] {
@@ -5212,7 +5212,7 @@ fn grid_fr_recebe_zero_quando_auto_e_guloso() {
                 resolved[i] = *w;
                 total_fixed += *w;
             }
-            TrackSizing::Auto => {
+            TrackSizing::Auto | TrackSizing::Relative(_) => {
                 let safe = (available - total_fixed).max(0.0);
                 let mut max_w = 0.0_f64;
                 for cell in &cols_cells[i] {

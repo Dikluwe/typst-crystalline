@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_body
-Hash do Código: 186a641a
+Hash do Código: 5108cdf5
 
 
 
@@ -231,3 +231,11 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Cell literals carry the new `side_strokes` field: absent where nothing is given per side, and copied from the source cell where a cell is rebuilt from another.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Relative track sizes (2026-12-18)
+
+The clip of a fixed row reads the row track with `TrackSizing::at`, so a row past the given tracks is fixed only when the last given track is fixed.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/table_cells.md
-//! @prompt-hash 06d36ea6
+//! @prompt-hash 58acb653
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -1660,8 +1660,9 @@ fn prepare_table(
             }
         }
         let breakable = properties.breakable.unwrap_or_else(|| {
-            (p.row..p.row + p.rowspan)
-                .any(|row| matches!(e.rows.get(row), None | Some(TrackSizing::Auto)))
+            (p.row..p.row + p.rowspan).any(|row| {
+                matches!(TrackSizing::at(&e.rows, row), None | Some(TrackSizing::Auto))
+            })
         });
         let guards = cell.guards().to_vec();
         cell.standalone = None;

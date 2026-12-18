@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/layout_types.md
-//! @prompt-hash b1b4af7c
+//! @prompt-hash aad6ddd1
 //! @layer L1
 //! @updated 2026-11-07
 //!
@@ -670,6 +670,26 @@ pub enum TrackSizing {
     /// Fracção do espaço restante após Fixed e Auto.
     /// Pode receber 0pt se Fixed + Auto esgotarem o espaço disponível (DEBT-34d).
     Fraction(f64),
+    /// Relative length resolved by grid layout against the font size and region.
+    Relative(crate::entities::rel::Rel<Length>),
+}
+
+impl TrackSizing {
+    /// Resolves a relative track against the font size and the region extent.
+    pub fn resolve(&self, font_size: f64, base: f64) -> Self {
+        match self {
+            Self::Relative(rel) => Self::Fixed(
+                rel.abs.resolve_pt(font_size)
+                    + if base.is_finite() { rel.rel * base } else { 0.0 },
+            ),
+            Self::Fixed(_) | Self::Auto | Self::Fraction(_) => self.clone(),
+        }
+    }
+
+    /// The track at `index`, repeating the last one past the end.
+    pub fn at(tracks: &[Self], index: usize) -> Option<&Self> {
+        tracks.get(index).or(tracks.last())
+    }
 }
 
 // ── PageConfig e Page ─────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/observation/geometry.md
-//! @prompt-hash 2ba76eeb
+//! @prompt-hash bd37cb03
 //! @layer L1
 //! @updated 2026-09-26
 //!
@@ -454,6 +454,12 @@ impl ObservationEq for crate::entities::layout_types::TrackSizing {
             },
             Self::Fraction(a0) => match other {
                 Self::Fraction(b0) => {
+                    ObservationRelation::Same.and(a0.observation_relation(b0))
+                }
+                _ => ObservationRelation::Different,
+            },
+            Self::Relative(a0) => match other {
+                Self::Relative(b0) => {
                     ObservationRelation::Same.and(a0.observation_relation(b0))
                 }
                 _ => ObservationRelation::Different,

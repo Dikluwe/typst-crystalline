@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash fac304be
+//! @prompt-hash b52f7618
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -61,7 +61,9 @@ pub(super) fn infinite_grid_diagnostic(
             .take(extent.rows)
             .filter_map(|track| match track {
                 TrackSizing::Fixed(height) => Some(height),
-                TrackSizing::Auto | TrackSizing::Fraction(_) => None,
+                TrackSizing::Auto
+                | TrackSizing::Fraction(_)
+                | TrackSizing::Relative(_) => None,
             });
     if rows.chain(gaps).chain(fixed).any(|height| !height.is_finite()) {
         return error(grid_span, MessageKey::GridInfiniteHeight);
@@ -180,7 +182,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     resolved_widths[i] = *w;
                     total_fixed_w += *w;
                 }
-                TrackSizing::Auto => {
+                TrackSizing::Auto | TrackSizing::Relative(_) => {
                     if available_for_auto < 0.0 {
                         continue;
                     }
@@ -537,13 +539,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         let mut fraction_indices: Vec<(usize, f64)> = Vec::new();
 
         for (row_idx, row_items) in rows_of_items.iter().enumerate() {
-            let track = &row_tracks[row_idx % row_tracks.len()];
-            match track {
+            match TrackSizing::at(row_tracks, row_idx).unwrap_or(&TrackSizing::Auto) {
                 TrackSizing::Fixed(pt) => {
                     row_heights[row_idx] = *pt;
                     total_fixed_and_auto += *pt;
                 }
-                TrackSizing::Auto => {
+                TrackSizing::Auto | TrackSizing::Relative(_) => {
                     let mut max_h = 0.0_f64;
                     for &RowCell {
                         cell_index,

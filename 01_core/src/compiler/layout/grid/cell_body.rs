@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash 56258950
+//! @prompt-hash b8544fb6
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -522,8 +522,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             // TrackSizing::Fixed (paridade vanilla "Fixed
             // rows clip overflow"); só Auto/Fraction usam
             // row break.
-            let row_track = &row_tracks[placed.row % row_tracks.len()];
-            let is_fixed_row = matches!(row_track, TrackSizing::Fixed(_));
+            let is_fixed_row = matches!(
+                TrackSizing::at(row_tracks, placed.row),
+                Some(TrackSizing::Fixed(_))
+            );
             if is_fixed_row {
                 // **P908** — família "envolvimento em `Group`":
                 // `translated_items` (já absolutos) tornam-se

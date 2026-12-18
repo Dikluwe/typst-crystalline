@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash dfaaa7bd
+//! @prompt-hash 478ece05
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -394,8 +394,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let available_width = self.available_width();
 
         // Guarda Passo 83 — colunas vazias caem em [Auto].
-        let cols: Vec<TrackSizing> =
-            if columns.is_empty() { vec![TrackSizing::Auto] } else { columns.to_vec() };
+        let size = self.style.size.0;
+        let cols: Vec<TrackSizing> = if columns.is_empty() {
+            vec![TrackSizing::Auto]
+        } else {
+            columns.iter().map(|t| t.resolve(size, available_width)).collect()
+        };
         let num_cols = cols.len();
 
         let combined_cells =
@@ -444,8 +448,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // Guarda Passo 83 — rows vazias caem em [Auto] para evitar
         // panic por divisão por zero em N % rows.len() quando o AST
         // é construído manualmente (testes que ignoram a stdlib).
-        let row_tracks: Vec<TrackSizing> =
-            if rows.is_empty() { vec![TrackSizing::Auto] } else { rows.to_vec() };
+        let row_base = self.regions.current.height - self.page_config.margin.vertical();
+        let row_tracks: Vec<TrackSizing> = if rows.is_empty() {
+            vec![TrackSizing::Auto]
+        } else {
+            rows.iter().map(|t| t.resolve(size, row_base)).collect()
+        };
 
         let prepared = cells
             .iter()
@@ -492,7 +500,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             positions: &measurement_positions,
         };
         // Gutters sit between tracks; relative ones resolve against the region.
-        let size = self.style.size.0;
         let column_gaps: Vec<f64> = (0..num_cols.saturating_sub(1))
             .map(|i| GridSpec::gutter_at(column_gutter, i, size, available_width))
             .collect();
@@ -629,9 +636,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // (sem cells a medir → refino futuro candidato).
         while row_heights.len() < num_rows_produced_final {
             let row_idx = row_heights.len();
-            let track = &row_tracks[row_idx % row_tracks.len()];
-            let h = match track {
-                TrackSizing::Fixed(pt) => *pt,
+            let h = match TrackSizing::at(&row_tracks, row_idx) {
+                Some(TrackSizing::Fixed(pt)) => *pt,
                 // A row that only explicitly placed cells reach is as tall
                 // as its single-row cells.
                 _ => {
@@ -1174,5 +1180,105 @@ mod smoke {
             })
             .collect();
         assert!(h_lines.len() >= 4);
+    }
+
+    fn grid_with(
+        columns: Vec<crate::entities::layout_types::TrackSizing>,
+        rows: Vec<crate::entities::layout_types::TrackSizing>,
+        cells: &[&str],
+    ) -> Content {
+        Content::Grid(std::sync::Arc::new(GridElem {
+            spec: Some(std::sync::Arc::new(GridSpec::default())),
+            source_order: None,
+            columns,
+            rows,
+            cells: cells.iter().map(|c| Content::text(*c)).collect(),
+            hlines: vec![],
+            vlines: vec![],
+            gutter: None,
+            align: None,
+            inset: crate::entities::sides::Sides::uniform(
+                crate::entities::layout_types::Length::ZERO,
+            ),
+            header: None,
+            footer: None,
+            stroke: None,
+            fill: None,
+        }))
+    }
+
+    fn origins(l: Layouter<'_, FixedMetrics, NullImageSizer>) -> Vec<(String, f64, f64)> {
+        fn walk(
+            items: &[crate::entities::layout_types::FrameItem],
+            out: &mut Vec<(String, f64, f64)>,
+        ) {
+            use crate::entities::layout_types::FrameItem;
+            for item in items {
+                match item {
+                    FrameItem::Text { text, pos, .. } if !text.is_empty() => {
+                        out.push((text.to_string(), pos.x.0, pos.y.0))
+                    }
+                    FrameItem::TextReplacement { items, .. }
+                    | FrameItem::Semantic { items, .. }
+                    | FrameItem::Group { items, .. }
+                    | FrameItem::Link { items, .. } => walk(items, out),
+                    FrameItem::TextSeparator { .. }
+                    | FrameItem::Text { .. }
+                    | FrameItem::TextShaped { .. }
+                    | FrameItem::Line { .. }
+                    | FrameItem::Glyph { .. }
+                    | FrameItem::Image { .. }
+                    | FrameItem::Shape { .. } => {}
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for page in &l.finish().pages {
+            walk(&page.items, &mut out);
+        }
+        out
+    }
+
+    #[test]
+    fn relative_columns_resolve_em_and_ratio_against_the_available_width() {
+        use crate::entities::layout_types::{Abs, Length, TrackSizing};
+        use crate::entities::rel::Rel;
+        let em = |em: f64| Length { abs: Abs::ZERO, em };
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        let width = l.available_width();
+        let font = l.style.size.0;
+        l.layout_content(&grid_with(
+            vec![
+                TrackSizing::Relative(Rel { rel: 0.0, abs: em(3.0) }),
+                TrackSizing::Relative(Rel { rel: 0.25, abs: em(1.0) }),
+                TrackSizing::Auto,
+            ],
+            vec![],
+            &["A", "B", "C"],
+        ));
+        let p = origins(l);
+        assert_eq!(p.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), ["A", "B", "C"]);
+        assert!((p[1].1 - p[0].1 - 3.0 * font).abs() < 1e-8, "{p:?}");
+        assert!((p[2].1 - p[1].1 - (font + 0.25 * width)).abs() < 1e-8, "{p:?}");
+        assert_eq!(p[0].2, p[2].2);
+    }
+
+    #[test]
+    fn rows_past_the_given_tracks_repeat_the_last_track() {
+        use crate::entities::layout_types::TrackSizing;
+        let intr = TagIntrospector::empty();
+        let mut l = layouter(&intr);
+        l.layout_content(&grid_with(
+            vec![TrackSizing::Auto],
+            vec![TrackSizing::Fixed(12.0), TrackSizing::Fixed(25.0)],
+            &["A", "B", "C", "D"],
+        ));
+        let p = origins(l);
+        let ys: Vec<f64> = p.iter().map(|p| p.2).collect();
+        assert_eq!(ys.len(), 4, "{p:?}");
+        for (pair, expected) in ys.windows(2).zip([12.0, 25.0, 25.0]) {
+            assert!((pair[1] - pair[0] - expected).abs() < 1e-8, "{ys:?}");
+        }
     }
 }
