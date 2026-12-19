@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash 390d042a
+//! @prompt-hash 70ab40f8
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -31,15 +31,21 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             let mut flat = Vec::new();
             flatten_math_sequence_nodes(nodes, &mut flat);
 
-            let mut filtered: Vec<Content> = flat
-                .into_iter()
-                .filter(|n| {
-                    !matches!(
-                        n.source_body(),
-                        Content::MathAlignPoint(_) | Content::Linebreak(_)
-                    )
-                })
-                .collect();
+            let mut source_space = false;
+            let mut space_before: Vec<bool> = Vec::new();
+            let mut filtered: Vec<Content> = Vec::new();
+            for n in flat {
+                if matches!(n.source_body(), Content::Space) {
+                    source_space = true;
+                } else if !matches!(
+                    n.source_body(),
+                    Content::MathAlignPoint(_) | Content::Linebreak(_)
+                ) {
+                    space_before.push(source_space);
+                    source_space = false;
+                    filtered.push(n);
+                }
+            }
             // **P1132m** — `HElem(..., weak:true)` colapsa nas bordas do
             // run. `dif` usa exactamente esse prefixo fino: preserva-o entre
             // dois itens, mas não cria margem em `$dif x$`.
@@ -48,15 +54,18 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             let first_material = filtered.iter().position(|n| !is_weak_hspace(n));
             let last_material = filtered.iter().rposition(|n| !is_weak_hspace(n));
             if let (Some(first), Some(last)) = (first_material, last_material) {
-                filtered = filtered
+                (filtered, space_before) = filtered
                     .into_iter()
+                    .zip(space_before)
                     .enumerate()
-                    .filter_map(|(i, n)| {
-                        (!is_weak_hspace(&n) || (i > first && i < last)).then_some(n)
+                    .filter_map(|(i, pair)| {
+                        (!is_weak_hspace(&pair.0) || (i > first && i < last))
+                            .then_some(pair)
                     })
-                    .collect();
+                    .unzip();
             } else {
                 filtered.clear();
+                space_before.clear();
             }
             // P1293 — vista transitória de layout: um separador
             // pontuacional `MathText` com whitespace terminal e irmão
@@ -235,6 +244,13 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                     }
                 }
             }
+            let spacing_view: Vec<Content> = spacing_view
+                .into_iter()
+                .zip(space_before)
+                .flat_map(|(node, space)| {
+                    space.then_some(Content::Space).into_iter().chain([node])
+                })
+                .collect();
             let text_space_pt = self.metrics.advance(" ", style.size, style).val();
             let gaps = spacing::compute_gaps(
                 &spacing_view,
@@ -246,15 +262,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                     ),
                 text_space_pt,
             );
-            let mut boxes: Vec<MathBox> =
+            let boxes: Vec<MathBox> =
                 layout_view.iter().map(|n| self.layout_node(n, style)).collect();
-            for (i, (node, text_box)) in
-                layout_view.iter().zip(boxes.iter_mut()).enumerate()
-            {
-                if should_tighten_text_frame(node, layout_view.get(i + 1)) {
-                    text_box.width = (text_box.width - text_space_pt).max(0.0);
-                }
-            }
             self.hconcat_spaced(boxes, &gaps)
         }
     }
@@ -346,8 +355,35 @@ pub(super) fn without_math_spaces(body: &Content) -> Content {
         if !nodes.iter().any(is_space) {
             return Ok(None);
         }
-        let mut kept: Vec<Content> =
-            nodes.iter().filter(|node| !is_space(node)).cloned().collect();
+        let material: Vec<&Content> =
+            nodes.iter().filter(|node| !is_space(node)).collect();
+        let mut kept: Vec<Content> = Vec::with_capacity(material.len());
+        let mut index = 0;
+        let mut spaced_gap = false;
+        for node in nodes.iter() {
+            if is_space(node) {
+                spaced_gap = index > 0;
+                continue;
+            }
+            if spaced_gap {
+                let previous = material[index - 1];
+                let boundary = |item: &Content| {
+                    matches!(
+                        item.source_body(),
+                        Content::MathAlignPoint(_) | Content::Linebreak(_)
+                    )
+                };
+                if !boundary(previous)
+                    && !boundary(node)
+                    && (spacing::may_be_spaced(previous) || spacing::may_be_spaced(node))
+                {
+                    kept.push(Content::Space);
+                }
+            }
+            spaced_gap = false;
+            kept.push(node.clone());
+            index += 1;
+        }
         Ok(Some(match kept.len() {
             0 => Content::Empty,
             1 => kept.remove(0),
@@ -408,6 +444,47 @@ mod source_space_tests {
             without_math_spaces(&captured),
             Content::MathSequence(vec![ident("a"), ident("b")].into())
         );
+    }
+
+    #[test]
+    fn a_space_stays_beside_an_item_that_may_be_spaced() {
+        let ident = |name: &str| Content::MathIdent(name.into());
+        let spaced = Content::MathSequence(
+            vec![
+                ident("a"),
+                Content::Space,
+                Content::text("xy"),
+                Content::SpaceFromNewline,
+                ident("b"),
+            ]
+            .into(),
+        );
+        assert_eq!(
+            without_math_spaces(&spaced),
+            Content::MathSequence(
+                vec![
+                    ident("a"),
+                    Content::Space,
+                    Content::text("xy"),
+                    Content::Space,
+                    ident("b")
+                ]
+                .into()
+            )
+        );
+    }
+
+    #[test]
+    fn text_before_a_delimiter_keeps_its_own_width() {
+        use crate::compiler::layout::FixedMetrics;
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let text = Content::text("frac");
+        let group = Content::math_delimited('(', Content::MathIdent("x".into()), ')');
+        let row = ml.layout_sequence(&[text.clone(), group.clone()], &style);
+        let parts =
+            ml.layout_node(&text, &style).width + ml.layout_node(&group, &style).width;
+        assert!((row.width - parts).abs() < 1e-9, "{} vs {}", row.width, parts);
     }
 }
 

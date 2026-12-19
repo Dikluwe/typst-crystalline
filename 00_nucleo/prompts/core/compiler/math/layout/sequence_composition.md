@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 3fe2c525
+Hash do Código: cdfad717
 
 
 Núcleos Tekt:
@@ -166,3 +166,12 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math
 Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
 
 Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+
+## Source spaces beside spaced items (2026-12-18)
+
+Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/spacing.md`, same section. What must hold: `without_math_spaces` keeps one space element between two material items of a math sequence when either may be spaced (Fence class, a bare pipe, or non-math content as that section defines it) and neither is an alignment point or a line break, whether the source gave a space or a newline; it still drops leading and trailing spaces and every other space. `layout_sequence` hands each kept space to `compute_gaps` before the item that follows it, keeps it out of the laid-out items, and no longer narrows a text frame that precedes a delimiter: that narrowing only cancelled the gap the base always inserted there. This replaces the limitation recorded at the end of “Math argument morphology parity (2026-12-07)”: the spaced-item fallback now needs a source space, as in vanilla.
+
+Provenance: base commit `7b6f13ad6c` (clean tree); crystalline release product binary SHA-256 `d63ebea42fb98b754b6349c4aaadcc6c5003f7717fc89bf3d2e6bd65d43fd031`, built from the working tree later committed as `7b6f13ad6c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 20:45 and 22:30 (UTC−3) at 11pt on pages of automatic size, positions read with `pdftotext -bbox` and widths with `pdfinfo`.
+
+Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacing beside spaced math items, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

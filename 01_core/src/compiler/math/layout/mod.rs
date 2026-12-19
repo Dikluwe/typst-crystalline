@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 6375801e
+//! @prompt-hash bbd83a96
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1693,15 +1693,6 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     }
 }
 
-/// Um `TextItem` inline só perde a cola terminal quando encosta a um
-/// delimitador matemático estrutural. Texto/markup adjacente conserva o frame.
-pub(super) fn should_tighten_text_frame(node: &Content, next: Option<&Content>) -> bool {
-    matches!(
-        (node.source_body(), next.map(Content::source_body)),
-        (Content::Text(_), Some(Content::MathDelimited(_)))
-    )
-}
-
 /// Caractere de uma folha matemática simples, sem atravessar containers.
 fn single_math_leaf_char(content: &Content) -> Option<char> {
     let text = match content.source_body() {
@@ -2122,7 +2113,8 @@ mod p1293_layout_owner_gap_tests {
         let spaced = Content::MathSequence(
             vec![text("ab"), Content::Space, text("cd"), Content::Space].into(),
         );
-        let plain = Content::MathSequence(vec![text("ab"), text("cd")].into());
+        let plain =
+            Content::MathSequence(vec![text("ab"), Content::Space, text("cd")].into());
         assert_eq!(
             format!("{:?}", layouter.layout_equation(&spaced, &style)),
             format!("{:?}", layouter.layout_equation(&plain, &style))

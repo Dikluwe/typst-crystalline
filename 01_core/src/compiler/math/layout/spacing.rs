@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/spacing.md
-//! @prompt-hash 517ba388
+//! @prompt-hash 1dfc75af
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -46,7 +46,11 @@ fn base_math_class(content: &Content) -> MathClass {
             .and_then(default_math_class)
             .unwrap_or(MathClass::Normal),
         Content::MathStyled(m) => base_math_class(&m.body),
-        Content::MathLr(e) => base_math_class(&e.body),
+        Content::MathLr(e) => match lr_group_material(&e.body).as_deref() {
+            Some([single]) => base_math_class(single),
+            Some([]) | None => base_math_class(&e.body),
+            Some([..]) => MathClass::Normal,
+        },
         Content::MathStretch(e) => base_math_class(&e.body),
         Content::MathMid(_) => MathClass::Relation,
         Content::MathOverbrace(e) => base_math_class(&e.body),
@@ -204,9 +208,62 @@ fn base_math_class(content: &Content) -> MathClass {
 /// idênticos a `.class()` excepto em `MathDelimited`, onde a assimetria
 /// abertura/fecho aplica sempre (cristalino não tem o caso `Fenced`
 /// opcional do vanilla — os dois delimitadores estão sempre presentes).
+fn is_default_ignorable_symbol(content: &Content) -> bool {
+    use icu_properties::props::DefaultIgnorableCodePoint;
+    use icu_properties::CodePointSetDataBorrowed;
+    const IGNORABLE: CodePointSetDataBorrowed =
+        CodePointSetDataBorrowed::new::<DefaultIgnorableCodePoint>();
+    if let Content::Styled(styled) = content.source_body() {
+        return is_default_ignorable_symbol(&styled.body);
+    }
+    let (Content::Symbol(text) | Content::MathIdent(text)) = content.source_body() else {
+        return false;
+    };
+    !text.is_empty() && text.chars().all(|c| IGNORABLE.contains(c))
+}
+
+fn lr_group_material(body: &Content) -> Option<Vec<&Content>> {
+    let Content::MathSequence(items) = body.source_body() else {
+        return None;
+    };
+    Some(
+        items
+            .iter()
+            .filter(|item| !is_default_ignorable_symbol(item))
+            .collect(),
+    )
+}
+
+fn lr_group_classes(body: &Content) -> (MathClass, MathClass) {
+    let Some(material) = lr_group_material(body) else {
+        return node_math_class(body);
+    };
+    let (Some(first), Some(last)) = (material.first(), material.last()) else {
+        return node_math_class(body);
+    };
+    if material.len() < 2 {
+        return node_math_class(first);
+    }
+    let delimiter = |class: MathClass| {
+        matches!(class, MathClass::Opening | MathClass::Closing | MathClass::Fence)
+    };
+    (
+        if delimiter(node_math_class(first).0) {
+            MathClass::Opening
+        } else {
+            MathClass::Normal
+        },
+        if delimiter(node_math_class(last).1) {
+            MathClass::Closing
+        } else {
+            MathClass::Normal
+        },
+    )
+}
+
 pub(super) fn node_math_class(content: &Content) -> (MathClass, MathClass) {
     match content {
-        Content::MathLr(e) => node_math_class(&e.body),
+        Content::MathLr(e) => lr_group_classes(&e.body),
         Content::MathStretch(e) => node_math_class(&e.body),
         Content::MathMid(_) => (MathClass::Relation, MathClass::Relation),
         Content::MathOverbrace(e) => node_math_class(&e.body),
@@ -435,11 +492,13 @@ pub(super) fn compute_gaps(
     let mut prev_rclass: Option<MathClass> = None;
     let mut prev_is_spaced = false;
     let mut has_prev_node = false;
-    let pipe_count = nodes.iter().filter(|node| is_bare_pipe(node)).count();
-    let paired_pipes = pipe_count >= 2 && pipe_count % 2 == 0;
-    let mut pipe_index = 0usize;
 
+    let mut source_space = false;
     for node in nodes {
+        if matches!(node, Content::Space) {
+            source_space = has_prev_node;
+            continue;
+        }
         if matches!(node, Content::HSpace(_)) {
             if has_prev_node {
                 gaps.push(0.0);
@@ -447,19 +506,10 @@ pub(super) fn compute_gaps(
             has_prev_node = true;
             prev_rclass = None;
             prev_is_spaced = false;
+            source_space = false;
             continue;
         }
-        let (raw_l, raw_r) = if paired_pipes && is_bare_pipe(node) {
-            let classes = if pipe_index.is_multiple_of(2) {
-                (MathClass::Fence, MathClass::Opening)
-            } else {
-                (MathClass::Closing, MathClass::Fence)
-            };
-            pipe_index += 1;
-            classes
-        } else {
-            node_math_class(node)
-        };
+        let (raw_l, raw_r) = node_math_class(node);
         let l = promote_vary(raw_l, prev_rclass);
         // Item não-fenced (a esmagadora maioria): lclass == rclass == class,
         // logo a promoção do lclass aplica-se igualmente ao rclass efectivo.
@@ -472,12 +522,9 @@ pub(super) fn compute_gaps(
         // `MathDelimited`/Opening+Closing, já coberto por regra explícita
         // acima e não afectado). `Content::Text` continua o outro gatilho
         // (P903). Achado registado em P825, reconfirmado em P903.
-        let paired_pipe_fence = paired_pipes
-            && is_bare_pipe(node)
-            && (raw_l == MathClass::Fence || raw_r == MathClass::Fence);
-        let is_spaced = is_textual_spaced_item(node)
-            || ((!paired_pipe_fence || !in_script)
-                && (raw_l == MathClass::Fence || raw_r == MathClass::Fence));
+        let is_spaced = is_external_item(node)
+            || raw_l == MathClass::Fence
+            || raw_r == MathClass::Fence;
 
         if has_prev_node {
             // No vanilla, o tamanho Script guarda apenas os braços de
@@ -503,7 +550,7 @@ pub(super) fn compute_gaps(
             let gap = match class_gap {
                 Some(v) => v,
                 None => {
-                    if prev_is_spaced || is_spaced {
+                    if source_space && (prev_is_spaced || is_spaced) {
                         text_space_pt
                     } else {
                         0.0
@@ -512,6 +559,7 @@ pub(super) fn compute_gaps(
             };
             gaps.push(gap);
         }
+        source_space = false;
         has_prev_node = true;
         prev_rclass = Some(r);
         prev_is_spaced = is_spaced;
@@ -520,27 +568,30 @@ pub(super) fn compute_gaps(
     gaps
 }
 
-fn is_textual_spaced_item(content: &Content) -> bool {
+pub(super) fn may_be_spaced(content: &Content) -> bool {
+    let (left, right) = node_math_class(content);
+    is_external_item(content)
+        || is_bare_pipe(content)
+        || left == MathClass::Fence
+        || right == MathClass::Fence
+}
+
+fn is_number_text(text: &str) -> bool {
+    let dots = text.chars().filter(|c| *c == '.').count();
+    text.chars().all(|c| c.is_ascii_digit() || c == '.')
+        && dots != text.len()
+        && dots <= 1
+}
+
+fn is_external_item(content: &Content) -> bool {
     match content.source_body() {
-        Content::Text(_) => true,
-        Content::Sequence(children) => children.iter().all(|child| {
-            matches!(
-                child.source_body(),
-                Content::Text(_)
-                    | Content::MathText(_)
-                    | Content::Symbol(_)
-                    | Content::MathIdent(_)
-            )
-        }),
-        Content::Source(_)
-        | Content::ShowRecipe(_)
-        | Content::Realized(_)
-        | Content::Located(_)
-        | Content::Empty
-        | Content::Space
-        | Content::SpaceFromNewline
-        | Content::Parbreak
-        | Content::HtmlElem(_)
+        Content::Styled(styled) => is_external_item(&styled.body),
+        Content::ShowRecipe(recipe) => is_external_item(&recipe.body),
+        Content::Located(located) => is_external_item(&located.body),
+        Content::Realized(realized) => is_external_item(&realized.visual),
+        Content::Text(text) => !is_number_text(text),
+        Content::Sequence(children) => children.iter().any(is_external_item),
+        Content::HtmlElem(_)
         | Content::HtmlFrame(_)
         | Content::Par { .. }
         | Content::Heading(_)
@@ -551,11 +602,71 @@ fn is_textual_spaced_item(content: &Content) -> bool {
         | Content::ListItem(_)
         | Content::EnumItem(_)
         | Content::Link(_)
-        | Content::Equation(_)
-        | Content::MathSequence(_)
+        | Content::Ref(_)
+        | Content::CounterDisplay(_)
+        | Content::Outline(_)
+        | Content::OutlineEntry(_)
+        | Content::Figure(_)
+        | Content::FigureCaption(_)
+        | Content::Image(_)
+        | Content::Shape(_)
+        | Content::Curve(_)
+        | Content::Transform(_)
+        | Content::Grid(_)
+        | Content::GridHeader(_)
+        | Content::GridFooter(_)
+        | Content::GridCell(_)
+        | Content::SetPage(_)
+        | Content::PageRun(_)
+        | Content::Align(_)
+        | Content::Place(_)
+        | Content::Flush(_)
+        | Content::Divider(_)
+        | Content::Terms(_)
+        | Content::TermItem(_)
+        | Content::Quote(_)
+        | Content::Document { .. }
+        | Content::Asset { .. }
+        | Content::SmartQuote(_)
+        | Content::PdfAttach(_)
+        | Content::PdfArtifact(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_)
+        | Content::SmallCaps { .. }
+        | Content::Pad(_)
+        | Content::Hide(_)
+        | Content::VSpace(_)
+        | Content::Pagebreak(_)
+        | Content::Colbreak(_)
+        | Content::Stack(_)
+        | Content::Boxed(_)
+        | Content::Block(_)
+        | Content::TableCell(_)
+        | Content::Bibliography(_)
+        | Content::Cite(_)
+        | Content::Footnote(_)
+        | Content::FootnoteEntry(_)
+        | Content::TableHeader(_)
+        | Content::TableFooter(_)
+        | Content::GridHLine(_)
+        | Content::GridVLine(_)
+        | Content::TableHLine(_)
+        | Content::TableVLine(_)
+        | Content::Table(_)
+        | Content::Repeat(_)
+        | Content::Columns(_)
+        | Content::State(_)
+        | Content::StateDisplay(_)
+        | Content::CounterDisplayCallback(_)
+        | Content::ContextBlock(_)
+        | Content::Dynamic(_) => true,
+        Content::MathText(_)
         | Content::Symbol(_)
         | Content::MathIdent(_)
-        | Content::MathText(_)
+        | Content::Source(_)
+        | Content::Equation(_)
+        | Content::MathSequence(_)
         | Content::MathFrac(_)
         | Content::MathAttach(_)
         | Content::MathPrimes(_)
@@ -587,70 +698,14 @@ fn is_textual_spaced_item(content: &Content) -> bool {
         | Content::MathOp(_)
         | Content::MathStyled(_)
         | Content::Label(_)
-        | Content::Ref(_)
-        | Content::CounterDisplay(_)
         | Content::CounterUpdate(_)
-        | Content::Outline(_)
-        | Content::OutlineEntry(_)
-        | Content::Figure(_)
-        | Content::FigureCaption(_)
-        | Content::Image(_)
-        | Content::Shape(_)
-        | Content::Curve(_)
-        | Content::Transform(_)
-        | Content::Grid(_)
-        | Content::GridHeader(_)
-        | Content::GridFooter(_)
-        | Content::GridCell(_)
-        | Content::SetPage(_)
-        | Content::PageRun(_)
-        | Content::Align(_)
-        | Content::Place(_)
-        | Content::Flush(_)
-        | Content::Styled(_)
-        | Content::Divider(_)
-        | Content::Terms(_)
-        | Content::TermItem(_)
-        | Content::Quote(_)
-        | Content::Document { .. }
-        | Content::Asset { .. }
-        | Content::SmartQuote(_)
-        | Content::PdfAttach(_)
-        | Content::PdfArtifact(_)
-        | Content::Underline(_)
-        | Content::Strike(_)
-        | Content::Overline(_)
-        | Content::SmallCaps { .. }
-        | Content::Pad(_)
-        | Content::Hide(_)
         | Content::HSpace(_)
-        | Content::VSpace(_)
-        | Content::Pagebreak(_)
-        | Content::Colbreak(_)
-        | Content::Stack(_)
-        | Content::Boxed(_)
-        | Content::Block(_)
-        | Content::TableCell(_)
-        | Content::Bibliography(_)
-        | Content::Cite(_)
-        | Content::Footnote(_)
-        | Content::FootnoteEntry(_)
-        | Content::TableHeader(_)
-        | Content::TableFooter(_)
-        | Content::GridHLine(_)
-        | Content::GridVLine(_)
-        | Content::TableHLine(_)
-        | Content::TableVLine(_)
-        | Content::Table(_)
-        | Content::Repeat(_)
-        | Content::Columns(_)
         | Content::Metadata(_)
-        | Content::State(_)
         | Content::StateUpdate(_)
-        | Content::StateDisplay(_)
-        | Content::CounterDisplayCallback(_)
-        | Content::ContextBlock(_)
-        | Content::Dynamic(_) => false,
+        | Content::Empty
+        | Content::Space
+        | Content::SpaceFromNewline
+        | Content::Parbreak => false,
     }
 }
 
@@ -814,7 +869,7 @@ mod tests {
         let pipe = || Content::MathText("|".into());
         let e = Content::MathIdent("E".into());
         assert_eq!(
-            compute_gaps(&[two, pipe(), e, pipe()], 11.0, false, 3.652),
+            compute_gaps(&[two, Content::Space, pipe(), e, pipe()], 11.0, false, 3.652),
             vec![3.652, 0.0, 0.0],
         );
     }
@@ -835,14 +890,25 @@ mod tests {
         let x = Content::MathIdent("x".into());
         let pipe = Content::MathText("|".into());
         let y = Content::MathIdent("y".into());
-        assert_eq!(compute_gaps(&[x, pipe, y], 11.0, false, 3.652), vec![3.652, 3.652]);
+        assert_eq!(
+            compute_gaps(
+                &[x, Content::Space, pipe, Content::Space, y],
+                11.0,
+                false,
+                3.652
+            ),
+            vec![3.652, 3.652]
+        );
     }
 
     #[test]
     fn p1132s_texto_spaced_conserva_espaco_real_em_script() {
         let p = Content::MathIdent("p".into());
         let prime = Content::Text("prime".into());
-        assert_eq!(compute_gaps(&[p, prime], 7.7, true, 2.5564), vec![2.5564],);
+        assert_eq!(
+            compute_gaps(&[p, Content::Space, prime], 7.7, true, 2.5564),
+            vec![2.5564],
+        );
     }
 
     #[test]
@@ -877,10 +943,18 @@ mod tests {
             Content::Text("|".into()),
         ]);
         assert_eq!(
-            compute_gaps(&[bra.clone(), Content::Empty], 11.0, false, 3.652),
+            compute_gaps(
+                &[bra.clone(), Content::Space, Content::Empty],
+                11.0,
+                false,
+                3.652
+            ),
             vec![3.652],
         );
-        assert_eq!(compute_gaps(&[Content::Empty, bra], 11.0, false, 3.652), vec![3.652],);
+        assert_eq!(
+            compute_gaps(&[Content::Empty, Content::Space, bra], 11.0, false, 3.652),
+            vec![3.652],
+        );
     }
 
     fn ident(s: &str) -> Content {
@@ -1115,7 +1189,13 @@ mod tests {
 
     #[test]
     fn texto_literal_entre_identificadores_recebe_espaco_dos_dois_lados() {
-        let nodes = vec![ident("a"), literal_text("texto"), ident("b")];
+        let nodes = vec![
+            ident("a"),
+            Content::Space,
+            literal_text("texto"),
+            Content::Space,
+            ident("b"),
+        ];
         let gaps = compute_gaps(&nodes, 10.0, false, 4.2);
         assert_eq!(
             gaps,
@@ -1166,8 +1246,11 @@ mod tests {
 
     #[test]
     fn fence_entre_identificadores_recebe_espaco_da_fonte() {
-        let nodes =
-            vec![Content::math_class_override(MathClass::Fence, text("|")), ident("x")];
+        let nodes = vec![
+            Content::math_class_override(MathClass::Fence, text("|")),
+            Content::Space,
+            ident("x"),
+        ];
         let gaps = compute_gaps(&nodes, 10.0, false, 4.2);
         assert_eq!(gaps, vec![4.2], "fence deve receber text_space_pt");
     }
@@ -1176,7 +1259,9 @@ mod tests {
     fn fence_dos_dois_lados_recebe_espaco_da_fonte() {
         let nodes = vec![
             ident("RR"),
+            Content::Space,
             Content::math_class_override(MathClass::Fence, text("|")),
+            Content::Space,
             ident("x"),
         ];
         let gaps = compute_gaps(&nodes, 10.0, false, 4.2);
@@ -1207,7 +1292,7 @@ mod tests {
         // P1132u: `|x|` é compacto internamente, mas as faces externas do
         // delimitado são Fence e recebem o espaço real da fonte.
         let c = Content::math_delimited('|', ident("x"), '|');
-        let nodes = vec![ident("a"), c, ident("b")];
+        let nodes = vec![ident("a"), Content::Space, c, Content::Space, ident("b")];
         let gaps = compute_gaps(&nodes, 10.0, false, 4.2);
         assert_eq!(
             gaps,
@@ -1328,7 +1413,7 @@ mod tests {
     #[test]
     fn p1043_math_spacing_prev_spaced_only_isolada() {
         // C1=T, C2=F: prev_is_spaced && !is_spaced -> gap = text_space_pt
-        let nodes = vec![Content::Text("a".into()), Content::Empty];
+        let nodes = vec![Content::Text("a".into()), Content::Space, Content::Empty];
         let gaps = compute_gaps(&nodes, 10.0, false, 3.5);
         assert_eq!(gaps, vec![3.5]);
     }
@@ -1336,7 +1421,7 @@ mod tests {
     #[test]
     fn p1043_math_spacing_curr_spaced_only_isolada() {
         // C1=F, C2=T: !prev_is_spaced && is_spaced -> gap = text_space_pt
-        let nodes = vec![Content::Empty, Content::Text("b".into())];
+        let nodes = vec![Content::Empty, Content::Space, Content::Text("b".into())];
         let gaps = compute_gaps(&nodes, 10.0, false, 3.5);
         assert_eq!(gaps, vec![3.5]);
     }
@@ -1352,5 +1437,43 @@ mod tests {
     fn p1494_newline_space_tem_classe_matematica_neutra() {
         assert_eq!(base_math_class(&Content::Space), MathClass::Normal);
         assert_eq!(base_math_class(&Content::SpaceFromNewline), MathClass::Normal);
+    }
+
+    #[test]
+    fn spaced_items_take_a_gap_only_from_a_source_space() {
+        let glued = vec![ident("a"), literal_text("xy"), ident("b")];
+        assert_eq!(compute_gaps(&glued, 10.0, false, 4.2), vec![0.0, 0.0]);
+        let spaced = vec![
+            ident("a"),
+            Content::Space,
+            literal_text("xy"),
+            Content::Space,
+            ident("b"),
+        ];
+        assert_eq!(compute_gaps(&spaced, 10.0, false, 4.2), vec![4.2, 4.2]);
+        let pipes = vec![ident("x"), text("|"), ident("y"), text("|"), ident("z")];
+        assert_eq!(compute_gaps(&pipes, 10.0, false, 4.2), vec![0.0, 0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn lr_groups_are_spaced_only_when_one_item_remains() {
+        let lr = |items: Vec<Content>| {
+            Content::math_lr(
+                Content::MathSequence(items.into()),
+                crate::entities::rel::Rel::from_percent(100.0),
+                false,
+            )
+        };
+        let group = lr(vec![ident("a"), text("|")]);
+        assert_eq!(node_math_class(&group), (MathClass::Normal, MathClass::Closing));
+        assert_eq!(
+            compute_gaps(&[group, Content::Space, ident("x")], 10.0, false, 4.2),
+            vec![0.0]
+        );
+        let lone = lr(vec![Content::Symbol("\u{200b}".into()), text("|")]);
+        assert_eq!(
+            compute_gaps(&[lone, Content::Space, ident("x")], 10.0, false, 4.2),
+            vec![4.2]
+        );
     }
 }

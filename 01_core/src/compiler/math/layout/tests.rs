@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 6a97012d
+//! @prompt-hash 62f4bf19
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -9392,20 +9392,6 @@ fn p1121_inspect_sec37_matrices() {
         }
     }
 }
-#[test]
-fn p1132t_aperto_textual_so_antes_de_delimitador_estrutural() {
-    let text = Content::Text("Res".into());
-    let opening = Content::math_delimited('(', Content::MathIdent("f".into()), ')');
-    let bra =
-        Content::sequence(vec![Content::Text("⟨φ".into()), Content::Text("|".into())]);
-    let ket =
-        Content::sequence(vec![Content::Text("|ψ".into()), Content::Text("⟩".into())]);
-
-    assert!(super::should_tighten_text_frame(&text, Some(&opening)));
-    assert!(!super::should_tighten_text_frame(&bra, Some(&ket)));
-    assert!(!super::should_tighten_text_frame(&ket, None));
-}
-
 #[test]
 fn p1132t_normalizacao_preserva_markup_e_abre_sequencia_tecnica() {
     let markup = Content::sequence(vec![

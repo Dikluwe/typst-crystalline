@@ -1,5 +1,5 @@
 # L0 — math/layout/tests
-Hash do Código: 32ece94f
+Hash do Código: dfec4def
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/layout-observables.toml sha256:b1f5e8d937f80e207e7cb5f1cd7ee03f3a3eebc89af5bfc0e13ebd95c615ecd0
@@ -278,3 +278,12 @@ math-metric disable cannot pass. Keep all existing FixedMetrics Raw and ordinary
 Text/MathIdent controls unchanged; they previously masked this real-font cause.
 These tests authorize no productive geometry formula or bridge change. The
 exclusive correction belongs to core/compiler/layout/raw.md.
+
+
+## Source spaces beside spaced items (2026-12-18)
+
+Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/spacing.md`, same section. `p1132t_aperto_textual_so_antes_de_delimitador_estrutural` is removed with the function it tested, `should_tighten_text_frame` (`00_nucleo/prompts/core/compiler/math/layout/mod.md`, same section); `text_before_a_delimiter_keeps_its_own_width` in `sequence_composition.rs` now guards that a text before a delimiter keeps its own width.
+
+Provenance: base commit `7b6f13ad6c` (clean tree); crystalline release product binary SHA-256 `d63ebea42fb98b754b6349c4aaadcc6c5003f7717fc89bf3d2e6bd65d43fd031`, built from the working tree later committed as `7b6f13ad6c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 20:45 and 22:30 (UTC−3) at 11pt on pages of automatic size, positions read with `pdftotext -bbox` and widths with `pdfinfo`.
+
+Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacing beside spaced math items, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
