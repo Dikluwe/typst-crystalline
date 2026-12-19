@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 62f4bf19
+//! @prompt-hash cf8accce
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -15,6 +15,13 @@ use std::sync::Arc;
 
 fn default_style() -> TextStyle {
     TextStyle::regular(Pt(12.0))
+}
+
+fn display_style() -> TextStyle {
+    TextStyle {
+        math_size: crate::entities::layout_types::MathSize::Display,
+        ..default_style()
+    }
 }
 
 fn size10_style() -> TextStyle {
@@ -387,7 +394,7 @@ fn math_attach_sum_empilha_limites_em_modo_bloco() {
     // (paridade vanilla `MathClass::Large` → `Limits::Display`). O sup deve
     // ficar centrado sobre a base — x próximo de x da base, não deslocado
     // para a direita como um script lateral.
-    let ml = MathLayouter::new(&FixedMetrics, true, &default_style());
+    let ml = MathLayouter::new(&FixedMetrics, true, &display_style());
     let attach = Content::math_attach_scripts(
         Content::MathText("∑".into()),
         MathAttachSlot::Omitted,
@@ -395,7 +402,7 @@ fn math_attach_sum_empilha_limites_em_modo_bloco() {
         MathAttachSlot::Present(Content::MathText("0".into())),
         MathAttachSlot::Present(Content::MathText("1".into())),
     );
-    let items = ml.layout_equation(&attach, &default_style());
+    let items = ml.layout_equation(&attach, &display_style());
     let base_x = items
         .iter()
         .find_map(|i| match i {
@@ -6200,7 +6207,7 @@ mod p952op_tests {
     #[test]
     fn p959_variante_display_caixa_usa_extents_de_tinta() {
         let metrics = P952OpMetrics::ncm().with_variant_ink(12.0, 3.6);
-        let style = default_style(); // 12pt
+        let style = display_style(); // 12pt
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathIdent("∑".into()), &style);
@@ -6280,7 +6287,7 @@ mod p952op_tests {
     #[test]
     fn p963_integral_display_sup_lateral_usa_drop_term() {
         let metrics = P952OpMetrics::ncm().with_int_ink(16.332, 10.332);
-        let style = default_style(); // 12pt; 1du = 0.012pt
+        let style = display_style(); // 12pt; 1du = 0.012pt
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let content = Content::math_attach_scripts(
@@ -6351,7 +6358,7 @@ mod p952op_tests {
         // P959 — tinta injectada (a caixa vem da bbox desde P959, não do
         // advance); 12.0+4.812 = 16.812pt = advance 1401du a 12pt.
         let metrics = P952OpMetrics::ncm().with_variant_ink(12.0, 4.812);
-        let style = default_style(); // 12pt
+        let style = display_style(); // 12pt
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathIdent("∑".into()), &style);
@@ -6402,7 +6409,7 @@ mod p952op_tests {
     #[test]
     fn p952op_mathtext_display_tambem_estica() {
         let metrics = P952OpMetrics::ncm();
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathText("∑".into()), &style);
@@ -6454,7 +6461,7 @@ mod p952op_tests {
     #[test]
     fn p952op_integral_display_usa_variante_v1() {
         let metrics = P952OpMetrics::ncm();
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathIdent("∫".into()), &style);
@@ -6514,7 +6521,7 @@ mod p952op_tests {
     #[test]
     fn p952op_attach_display_base_esticada_limites_posicionados() {
         let metrics = P952OpMetrics::ncm();
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let attach = Content::math_attach_scripts(
@@ -6568,7 +6575,7 @@ mod p952op_tests {
     #[test]
     fn large_sem_variante_suficiente_conserva_a_maior() {
         let metrics = P952OpMetrics::new(9999.0).with_variant_ink(12.0, 3.6);
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathIdent("∑".into()), &style);
@@ -6594,7 +6601,7 @@ mod p952op_tests {
             min_overlap: 0,
         };
         let metrics = P952OpMetrics::new(1500.0).with_vertical_assembly(assembly);
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let b = ml.layout_node(&Content::MathIdent("∑".into()), &style);
@@ -6745,7 +6752,7 @@ mod p952op_tests {
     #[test]
     fn p971_sub_de_integral_display_recua_italics_correction() {
         let metrics = P952OpMetrics::ncm().with_int_ink(16.332, 10.332).with_int_ic(5.4);
-        let style = default_style(); // 12pt; 1du = 0.012pt
+        let style = display_style(); // 12pt; 1du = 0.012pt
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let content = Content::math_attach_scripts(
@@ -6794,7 +6801,7 @@ mod p952op_tests {
         let metrics = P952OpMetrics::new(3000.0)
             .with_vertical_assembly(assembly)
             .with_assembly_piece_ic(5.4);
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
         let content = Content::math_attach_scripts(
             Content::MathText("∫".into()),
@@ -6820,7 +6827,7 @@ mod p952op_tests {
     #[test]
     fn p971_base_sem_italics_correction_inalterada() {
         let metrics = P952OpMetrics::ncm().with_int_ink(16.332, 10.332); // sem IC
-        let style = default_style();
+        let style = display_style();
         let ml = MathLayouter::new(&metrics, true, &style);
 
         let content = Content::math_attach_scripts(
@@ -7144,7 +7151,7 @@ mod p959_tests {
     }
 
     fn layouter_com(metrics: &P959Metrics) -> MathLayouter<'_, P959Metrics> {
-        MathLayouter::new(metrics, true, &default_style()) // block=true, 12pt
+        MathLayouter::new(metrics, true, &display_style()) // block=true, 12pt
     }
 
     /// **Sup sozinho, limite com descent tal que `gap + descent > rise`** —
@@ -7165,7 +7172,7 @@ mod p959_tests {
             .with_ink('∑', 8.0, 2.0)
             .with_ink('n', 1.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let b = ml.layout_attach(
             &base_sum(),
@@ -7204,7 +7211,7 @@ mod p959_tests {
             .with_ink('∑', 8.0, 2.0)
             .with_ink('n', 1.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let b = ml.layout_attach(
             &base_sum(),
@@ -7242,7 +7249,7 @@ mod p959_tests {
             .with_ink('∑', 8.0, 2.0)
             .with_ink('k', 2.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let b = ml.layout_attach(
             &base_sum(),
@@ -7277,7 +7284,7 @@ mod p959_tests {
             .with_ink('∑', 8.0, 2.0)
             .with_ink('k', 6.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let b = ml.layout_attach(
             &base_sum(),
@@ -7312,7 +7319,7 @@ mod p959_tests {
             .with_ink('n', 1.0, 0.5)
             .with_ink('k', 2.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let b = ml.layout_attach(
             &base_sum(),
@@ -7354,7 +7361,7 @@ mod p959_tests {
             .with_ink('n', 1.0, 0.5)
             .with_ink('k', 2.0, 0.5);
         let ml = layouter_com(&metrics);
-        let style = default_style();
+        let style = display_style();
 
         let sup_only = ml.layout_attach(
             &base_sum(),
@@ -9009,7 +9016,7 @@ mod p992_tests {
     /// limites_em_modo_bloco`, já existente).
     #[test]
     fn p992_guarda_sum_sem_wrapper_continua_empilhando_em_modo_bloco() {
-        let ml = MathLayouter::new(&FixedMetrics, true, &default_style());
+        let ml = MathLayouter::new(&FixedMetrics, true, &display_style());
         let attach = Content::math_attach_scripts(
             Content::MathText("∑".into()),
             MathAttachSlot::Omitted,
@@ -9017,7 +9024,7 @@ mod p992_tests {
             MathAttachSlot::Present(Content::MathText("1".into())),
             MathAttachSlot::Present(Content::MathText("2".into())),
         );
-        let items = ml.layout_equation(&attach, &default_style());
+        let items = ml.layout_equation(&attach, &display_style());
         let (base_x, sup_x) = sup_x_e_base_x(&items, "∑", "2");
         assert!(
             (sup_x - base_x).abs() < 6.0,

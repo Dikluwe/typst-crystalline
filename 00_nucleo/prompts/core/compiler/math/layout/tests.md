@@ -1,5 +1,5 @@
 # L0 — math/layout/tests
-Hash do Código: dfec4def
+Hash do Código: d93f33a3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/layout-observables.toml sha256:b1f5e8d937f80e207e7cb5f1cd7ee03f3a3eebc89af5bfc0e13ebd95c615ecd0
@@ -287,3 +287,12 @@ Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/spacing.md`
 Provenance: base commit `7b6f13ad6c` (clean tree); crystalline release product binary SHA-256 `d63ebea42fb98b754b6349c4aaadcc6c5003f7717fc89bf3d2e6bd65d43fd031`, built from the working tree later committed as `7b6f13ad6c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 20:45 and 22:30 (UTC−3) at 11pt on pages of automatic size, positions read with `pdftotext -bbox` and widths with `pdfinfo`.
 
 Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacing beside spaced math items, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+
+## Block tests use the Display math size (2026-12-18)
+
+Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/attach.md`, “Limits follow the math size (2026-12-18)”. Limits and the large-operator display construction now follow `TextStyle::math_size`, and a block equation starts in the Display size (`00_nucleo/prompts/core/compiler/layout/equation.md`). The tests that build a block layouter to observe limits, stacked operators or display variants therefore pass a style of math size Display, through `display_style()`, as the product does; their expected geometry is unchanged.
+
+Provenance: base commit `e11b4153e3` (clean tree); crystalline release product binary SHA-256 `fe397c9e906566601a1c714bda94f50ae83992893dd86e52a5774930ead3d805`, built from the index later committed as `4ab2a52eca`, whose math code is identical to `e11b4153e3` (the rebase onto `e7f8a4407b` brought no math file); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 23:00 and 23:30 (UTC−3) at 11pt on pages of automatic size with a 1pt margin, sizes read with `pdfinfo`.
+
+Approved on 2026-12-18 (“Pacote E”): vanilla-parity correction of when attachments become limits and when a large operator takes its display size, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

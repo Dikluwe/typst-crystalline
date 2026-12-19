@@ -1,13 +1,13 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/large_operator.md
-//! @prompt-hash 8c8ea104
+//! @prompt-hash 8d221a0d
 //! @layer L1
 //! @updated 2026-09-30
 
 use ecow::EcoString;
 
 use crate::compiler::layout::FontMetrics;
-use crate::entities::layout_types::{FrameItem, Point, Pt, TextStyle};
+use crate::entities::layout_types::{FrameItem, MathSize, Point, Pt, TextStyle};
 
 use super::MathBox;
 
@@ -21,7 +21,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         let text: EcoString = c.to_string().into();
         let base = self.layout_text_node(&text, style);
 
-        if self.block {
+        if style.math_size == MathSize::Display {
             let target_du = self.constants.display_operator_min_height;
             let target_pt = self.constants.to_pt(target_du, style.size).val();
             if base.ascent + base.descent >= target_pt {

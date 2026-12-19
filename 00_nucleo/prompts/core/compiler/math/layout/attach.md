@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 56ff5d25
+Hash do Código: 3d346ad0
 
 
 **Layer:** L1
@@ -242,3 +242,22 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+
+## Limits follow the math size (2026-12-18)
+
+Measurement (page size, vanilla versus base): `$display(sum_a^b)$` 17.88×21.69pt versus 19.01×9.54pt; `$ inline(sum_a^b) $` 19.01×17.87pt versus 17.88×31.70pt; `$ (sum_a^b)/2 $` 21.21×29.75pt versus 20.08×43.58pt; `$ x^(sum_a^b) $` 21.73×14.51pt versus 20.03×24.19pt; `$a =_x^y b$` 27.36×11.19pt versus 32.97×9.51pt; `$ a =_x^y b $` 27.36×19.88pt versus 32.97×12.43pt; `$ a arrow.r_x b $` 29.80×16.31pt versus 35.41×12.43pt. Equal in both: `$ sum_a^b $`, `$sum_a^b$`, `$ ∫_a^b $`, `$ ⨁_a^b $`, `$ lim_(x) $`, `$ op("f", limits: #true)_x $`, `$limits(x)_a^b$`, `$limits(x, inline: #false)_a^b$`.
+
+Source (pinned vanilla): a glyph's default limits are `Display` for a Large class that is not an integral, `Always` for a Relation class and `Never` otherwise (`lab/typst-original/crates/typst-library/src/math/attach.rs:165–177`); `Display` is active only while the current math size is Display (`lab/typst-original/crates/typst-library/src/math/attach.rs:189–195`), and `resolve_attach` asks the base's limits at that point (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:535–556`). The math size is Display at the top of a block equation and changes with `display`, `inline`, fractions and scripts; it is not the block flag of the equation.
+
+Classification: language parity (ADR-0107); “in display” in this prompt meant the block equation and now means the current math size Display. No protected contract or pipeline phase changes; the change follows ADR-0127 continuous flow.
+
+What must hold: an attachment base stacks its attachments as limits when (a) it is a single glyph of Relation class, in every size; (b) the current math size is Display and the base is a natural large non-integral operator or a limit function; (c) the current math size is Display and the base is a MathOp with its limits flag; or (d) it is `limits(..)` with inline true, or with inline false while the math size is Display. `scripts(..)` never stacks. The large-operator display construction of `00_nucleo/prompts/core/compiler/math/layout/large_operator.md` follows the same math size.
+
+Limits, with evidence: `$display(limits(x)_a^b)$` stacks in both but is 7.98pt wide in Tekt and 8.29pt in vanilla, as at base; `$ a arrow.r_x b $` is 16.42pt high in Tekt and 16.31pt in vanilla, a stretch difference of the arrow, not of the limits rule.
+
+Provenance: base commit `e11b4153e3` (clean tree); crystalline release product binary SHA-256 `fe397c9e906566601a1c714bda94f50ae83992893dd86e52a5774930ead3d805`, built from the index later committed as `4ab2a52eca`, whose math code is identical to `e11b4153e3` (the rebase onto `e7f8a4407b` brought no math file); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 23:00 and 23:30 (UTC−3) at 11pt on pages of automatic size with a 1pt margin, sizes read with `pdfinfo`.
+
+After: uncommitted working tree on base `e11b4153e3` changing only `01_core/src/compiler/math/layout/{attach,large_operator,tests,math_limits_layout_tests}.rs` and their L0s; crystalline release product binary SHA-256 `6a07c1e6cae750eea72bf657c1495884fdacbbf053a66f86e46ea88a87e71ba4`, built from the exported index, against a base binary built from a clean export of `e11b4153e3` in its own build directory (SHA-256 `a4522127c9c7e6669e4f374cfde99af69be5a02907fc904a00aabfc17ddc01a2`); rendered on 2026-12-18 between 23:28 and 23:35 (UTC−3). Every measurement above gives the vanilla page size except the limits named. Full upstream suite: `math-attach-default-placement`, `math-mat-baseline`, `math-primes-limits`, `list-baseline-text-with-math` and `list-baseline-math-fraction` move from `visual` to `match`; `math-stretch-horizontal-attach-constants` loses its page-size difference (151 differing pixels); no section leaves `match` or gains differing pixels.
+
+Approved on 2026-12-18 (“Pacote E”): vanilla-parity correction of when attachments become limits and when a large operator takes its display size, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

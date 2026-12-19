@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/math_limits_layout_tests.md
-//! @prompt-hash 707662fa
+//! @prompt-hash 461b5630
 //! @layer L1
 #![cfg(test)]
 //!
@@ -43,7 +43,14 @@ fn x_of(items: &[FrameItem], needle: &str) -> f64 {
 }
 
 fn projection(block: bool, inline: bool, explicit: bool) -> (String, f64, f64) {
-    let style = style();
+    let style = if block {
+        TextStyle {
+            math_size: crate::entities::layout_types::MathSize::Display,
+            ..style()
+        }
+    } else {
+        style()
+    };
     let items = MathLayouter::new(&FixedMetrics, block, &style)
         .layout_equation(&attached(inline, explicit), &style);
     let base_x = x_of(&items, "𝐴");

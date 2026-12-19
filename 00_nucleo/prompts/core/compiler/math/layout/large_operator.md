@@ -1,5 +1,5 @@
 # L0 — math/layout/large_operator
-Hash do Código: 6724f495
+Hash do Código: 7e18e920
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/math/layout/large_operator.rs`
@@ -52,3 +52,12 @@ assembly, assembly after insufficient variants, no construction and inline.
 Use injected metrics for deterministic layout tests and the pinned vanilla
 plus modified-font PDF probe as independent evidence. No hardcoded font
 height, glyph ID or fallback order belongs in productive logic.
+
+
+## Display construction follows the math size (2026-12-18)
+
+Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/attach.md`, “Limits follow the math size (2026-12-18)”; vanilla stretches a Large glyph to its display construction while the current math size is Display (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:354–357`). What must hold: “In Display” in this prompt means the current math size Display (`TextStyle::math_size`), not the block flag of the equation, so `$display(sum)$` takes the display construction inline and `$ inline(sum) $`, a fraction's parts and scripts keep the base glyph in a block equation.
+
+Provenance: base commit `e11b4153e3` (clean tree); crystalline release product binary SHA-256 `fe397c9e906566601a1c714bda94f50ae83992893dd86e52a5774930ead3d805`, built from the index later committed as `4ab2a52eca`, whose math code is identical to `e11b4153e3` (the rebase onto `e7f8a4407b` brought no math file); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 23:00 and 23:30 (UTC−3) at 11pt on pages of automatic size with a 1pt margin, sizes read with `pdfinfo`.
+
+Approved on 2026-12-18 (“Pacote E”): vanilla-parity correction of when attachments become limits and when a large operator takes its display size, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

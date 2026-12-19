@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash acb9bf20
+//! @prompt-hash 08ebb218
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -302,8 +302,9 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             b
         };
 
+        let display = style.math_size == MathSize::Display;
         let is_limits = match base {
-            Content::MathLimitsOverride(e) => e.limits && (e.inline || self.block),
+            Content::MathLimitsOverride(e) => e.limits && (e.inline || display),
             Content::Source(_)
             | Content::ShowRecipe(_)
             | Content::Realized(_)
@@ -423,137 +424,138 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             | Content::StateDisplay(_)
             | Content::CounterDisplayCallback(_)
             | Content::ContextBlock(_)
-            | Content::Dynamic(_) => {
-                self.block
-                    && match unwrapped_base {
-                        Content::Symbol(s)
-                        | Content::MathIdent(s)
-                        | Content::MathText(s) => {
-                            let ch = s.chars().next().unwrap_or(' ');
-                            (symbols::is_large_operator(ch)
+            | Content::Dynamic(_) => match unwrapped_base {
+                Content::Symbol(s) | Content::MathIdent(s) | Content::MathText(s) => {
+                    let glyph = symbols::ident_to_unicode(s).unwrap_or(s.as_str());
+                    let ch = glyph.chars().next().unwrap_or(' ');
+                    let single = glyph.chars().nth(1).is_none();
+                    (single
+                        && crate::entities::math_class::default_math_class(ch)
+                            == Some(crate::entities::math_class::MathClass::Relation))
+                        || (display
+                            && ((symbols::is_large_operator(ch)
                                 && !symbols::is_integral_char(ch))
-                                || symbols::is_limit_function(s.as_str())
-                        }
-                        Content::MathOp(e) => e.limits,
-                        Content::Source(_)
-                        | Content::ShowRecipe(_)
-                        | Content::Realized(_)
-                        | Content::Located(_)
-                        | Content::Empty
-                        | Content::Text(_)
-                        | Content::Space
-                        | Content::SpaceFromNewline
-                        | Content::Parbreak
-                        | Content::Sequence(_)
-                        | Content::HtmlElem(_)
-                        | Content::HtmlFrame(_)
-                        | Content::Par { .. }
-                        | Content::Heading(_)
-                        | Content::Title(_)
-                        | Content::Strong(_)
-                        | Content::Emph(_)
-                        | Content::Raw(_)
-                        | Content::ListItem(_)
-                        | Content::EnumItem(_)
-                        | Content::Link(_)
-                        | Content::Equation(_)
-                        | Content::MathSequence(_)
-                        | Content::MathFrac(_)
-                        | Content::MathAttach(_)
-                        | Content::MathPrimes(_)
-                        | Content::MathRoot(_)
-                        | Content::MathStretch(_)
-                        | Content::MathDelimited(_)
-                        | Content::MathLr(_)
-                        | Content::MathMid(_)
-                        | Content::MathOverbrace(_)
-                        | Content::MathUnderbrace(_)
-                        | Content::MathUnderbracket(_)
-                        | Content::MathUnderparen(_)
-                        | Content::MathUndershell(_)
-                        | Content::MathOverbracket(_)
-                        | Content::MathOverparen(_)
-                        | Content::MathOvershell(_)
-                        | Content::MathAlignPoint(_)
-                        | Content::Linebreak(_)
-                        | Content::MathMatrix(_)
-                        | Content::MathCases(_)
-                        | Content::MathAccent(_)
-                        | Content::MathCancel(_)
-                        | Content::MathUnderline(_)
-                        | Content::MathOverline(_)
-                        | Content::MathVec(_)
-                        | Content::MathClassOverride(_)
-                        | Content::MathLimitsOverride(_)
-                        | Content::MathUnderover(_)
-                        | Content::MathStyled(_)
-                        | Content::Label(_)
-                        | Content::Ref(_)
-                        | Content::CounterDisplay(_)
-                        | Content::CounterUpdate(_)
-                        | Content::Outline(_)
-                        | Content::OutlineEntry(_)
-                        | Content::Figure(_)
-                        | Content::FigureCaption(_)
-                        | Content::Image(_)
-                        | Content::Shape(_)
-                        | Content::Curve(_)
-                        | Content::Transform(_)
-                        | Content::Grid(_)
-                        | Content::GridHeader(_)
-                        | Content::GridFooter(_)
-                        | Content::GridCell(_)
-                        | Content::SetPage(_)
-                        | Content::PageRun(_)
-                        | Content::Align(_)
-                        | Content::Place(_)
-                        | Content::Flush(_)
-                        | Content::Styled(_)
-                        | Content::Divider(_)
-                        | Content::Terms(_)
-                        | Content::TermItem(_)
-                        | Content::Quote(_)
-                        | Content::Document { .. }
-                        | Content::Asset { .. }
-                        | Content::SmartQuote(_)
-                        | Content::PdfAttach(_)
-                        | Content::PdfArtifact(_)
-                        | Content::Underline(_)
-                        | Content::Strike(_)
-                        | Content::Overline(_)
-                        | Content::SmallCaps { .. }
-                        | Content::Pad(_)
-                        | Content::Hide(_)
-                        | Content::HSpace(_)
-                        | Content::VSpace(_)
-                        | Content::Pagebreak(_)
-                        | Content::Colbreak(_)
-                        | Content::Stack(_)
-                        | Content::Boxed(_)
-                        | Content::Block(_)
-                        | Content::TableCell(_)
-                        | Content::Bibliography(_)
-                        | Content::Cite(_)
-                        | Content::Footnote(_)
-                        | Content::FootnoteEntry(_)
-                        | Content::TableHeader(_)
-                        | Content::TableFooter(_)
-                        | Content::GridHLine(_)
-                        | Content::GridVLine(_)
-                        | Content::TableHLine(_)
-                        | Content::TableVLine(_)
-                        | Content::Table(_)
-                        | Content::Repeat(_)
-                        | Content::Columns(_)
-                        | Content::Metadata(_)
-                        | Content::State(_)
-                        | Content::StateUpdate(_)
-                        | Content::StateDisplay(_)
-                        | Content::CounterDisplayCallback(_)
-                        | Content::ContextBlock(_)
-                        | Content::Dynamic(_) => false,
-                    }
-            }
+                                || symbols::is_limit_function(s.as_str())))
+                }
+                Content::MathOp(e) => e.limits && display,
+                Content::Source(_)
+                | Content::ShowRecipe(_)
+                | Content::Realized(_)
+                | Content::Located(_)
+                | Content::Empty
+                | Content::Text(_)
+                | Content::Space
+                | Content::SpaceFromNewline
+                | Content::Parbreak
+                | Content::Sequence(_)
+                | Content::HtmlElem(_)
+                | Content::HtmlFrame(_)
+                | Content::Par { .. }
+                | Content::Heading(_)
+                | Content::Title(_)
+                | Content::Strong(_)
+                | Content::Emph(_)
+                | Content::Raw(_)
+                | Content::ListItem(_)
+                | Content::EnumItem(_)
+                | Content::Link(_)
+                | Content::Equation(_)
+                | Content::MathSequence(_)
+                | Content::MathFrac(_)
+                | Content::MathAttach(_)
+                | Content::MathPrimes(_)
+                | Content::MathRoot(_)
+                | Content::MathStretch(_)
+                | Content::MathDelimited(_)
+                | Content::MathLr(_)
+                | Content::MathMid(_)
+                | Content::MathOverbrace(_)
+                | Content::MathUnderbrace(_)
+                | Content::MathUnderbracket(_)
+                | Content::MathUnderparen(_)
+                | Content::MathUndershell(_)
+                | Content::MathOverbracket(_)
+                | Content::MathOverparen(_)
+                | Content::MathOvershell(_)
+                | Content::MathAlignPoint(_)
+                | Content::Linebreak(_)
+                | Content::MathMatrix(_)
+                | Content::MathCases(_)
+                | Content::MathAccent(_)
+                | Content::MathCancel(_)
+                | Content::MathUnderline(_)
+                | Content::MathOverline(_)
+                | Content::MathVec(_)
+                | Content::MathClassOverride(_)
+                | Content::MathLimitsOverride(_)
+                | Content::MathUnderover(_)
+                | Content::MathStyled(_)
+                | Content::Label(_)
+                | Content::Ref(_)
+                | Content::CounterDisplay(_)
+                | Content::CounterUpdate(_)
+                | Content::Outline(_)
+                | Content::OutlineEntry(_)
+                | Content::Figure(_)
+                | Content::FigureCaption(_)
+                | Content::Image(_)
+                | Content::Shape(_)
+                | Content::Curve(_)
+                | Content::Transform(_)
+                | Content::Grid(_)
+                | Content::GridHeader(_)
+                | Content::GridFooter(_)
+                | Content::GridCell(_)
+                | Content::SetPage(_)
+                | Content::PageRun(_)
+                | Content::Align(_)
+                | Content::Place(_)
+                | Content::Flush(_)
+                | Content::Styled(_)
+                | Content::Divider(_)
+                | Content::Terms(_)
+                | Content::TermItem(_)
+                | Content::Quote(_)
+                | Content::Document { .. }
+                | Content::Asset { .. }
+                | Content::SmartQuote(_)
+                | Content::PdfAttach(_)
+                | Content::PdfArtifact(_)
+                | Content::Underline(_)
+                | Content::Strike(_)
+                | Content::Overline(_)
+                | Content::SmallCaps { .. }
+                | Content::Pad(_)
+                | Content::Hide(_)
+                | Content::HSpace(_)
+                | Content::VSpace(_)
+                | Content::Pagebreak(_)
+                | Content::Colbreak(_)
+                | Content::Stack(_)
+                | Content::Boxed(_)
+                | Content::Block(_)
+                | Content::TableCell(_)
+                | Content::Bibliography(_)
+                | Content::Cite(_)
+                | Content::Footnote(_)
+                | Content::FootnoteEntry(_)
+                | Content::TableHeader(_)
+                | Content::TableFooter(_)
+                | Content::GridHLine(_)
+                | Content::GridVLine(_)
+                | Content::TableHLine(_)
+                | Content::TableVLine(_)
+                | Content::Table(_)
+                | Content::Repeat(_)
+                | Content::Columns(_)
+                | Content::Metadata(_)
+                | Content::State(_)
+                | Content::StateUpdate(_)
+                | Content::StateDisplay(_)
+                | Content::CounterDisplayCallback(_)
+                | Content::ContextBlock(_)
+                | Content::Dynamic(_) => false,
+            },
         };
 
         // Resolução inteligente de t/b vs tr/br (paridade vanilla resolve_attach)
@@ -2276,5 +2278,55 @@ mod smoke {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod math_size_limits_tests {
+    use super::super::MathLayouter;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::elements::math_attach::MathAttachSlot;
+    use crate::entities::{
+        content::Content,
+        layout_types::{FrameItem, MathSize, Pt, TextStyle},
+    };
+
+    fn sup_offset(base: &str, block: bool, size: MathSize) -> f64 {
+        let style = TextStyle { math_size: size, ..TextStyle::regular(Pt(10.0)) };
+        let ml = MathLayouter::new(&FixedMetrics, block, &style);
+        let attach = Content::math_attach_scripts(
+            Content::MathText(base.into()),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Present(Content::MathText("0".into())),
+            MathAttachSlot::Present(Content::MathText("1".into())),
+        );
+        let laid = ml.layout_node(&attach, &style);
+        let x_of = |wanted: &str| {
+            laid.items
+                .iter()
+                .find_map(|item| match item {
+                    FrameItem::Text { pos, text, .. } if text.as_str() == wanted => {
+                        Some(pos.x.val())
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("{wanted} missing"))
+        };
+        x_of("1") - x_of(base)
+    }
+
+    #[test]
+    fn large_operators_stack_by_the_math_size_not_the_equation_block() {
+        assert!(sup_offset("∑", false, MathSize::Display).abs() < 1.0);
+        assert!(sup_offset("∑", true, MathSize::Text) > 3.0);
+        assert!(sup_offset("∑", true, MathSize::Display).abs() < 1.0);
+    }
+
+    #[test]
+    fn relations_stack_in_every_math_size() {
+        assert!(sup_offset("=", false, MathSize::Text).abs() < 1.0);
+        assert!(sup_offset("=", true, MathSize::Script).abs() < 1.0);
+        assert!(sup_offset("x", true, MathSize::Display) > 3.0);
     }
 }
