@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/colbreak.md
-//! @prompt-hash 90b80d8d
+//! @prompt-hash 1c5df1e4
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -17,8 +17,6 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     _e: &ColbreakElem,
 ) {
-    if layouter.regions.current.cursor_x.0 > layouter.regions.current.line_start_x.0 {
-        layouter.flush_line();
-    }
+    super::pagebreak::close_region_tail(layouter);
     layouter.new_page();
 }

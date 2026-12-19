@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/region_progress.md
-//! @prompt-hash edea8aa4
+//! @prompt-hash b859ae15
 //! @layer L1
 //! @updated 2026-09-28
 
@@ -198,6 +198,7 @@ fn reset_closed_region_flow<M: FontMetrics, S: ImageSizer>(
     layouter.prev_block_equation_descent = 0.0;
     layouter.prev_block_below_pending = 0.0;
     layouter.block_chain_active = false;
+    layouter.last_block_descent_y = None;
 }
 
 #[cfg(test)]

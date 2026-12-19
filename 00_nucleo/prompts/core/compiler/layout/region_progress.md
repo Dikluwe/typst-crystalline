@@ -1,5 +1,5 @@
 # L0 — region progress
-Hash do Código: 203545fb
+Hash do Código: 79e16c25
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -211,3 +211,11 @@ Text pre-admission and post-line overflow guards consult the Block-owned
 terminal text-region query before implicit page progress or suffix rejection.
 Do not change next_region itself, explicit pagebreak/column/float-prefix drains,
 root/Auto continuation, or material-line and empty-region safeguards.
+
+## Closing a region at a break (2026-12-18)
+
+`reset_closed_region_flow` also clears `last_block_descent_y`: the bottom of the last block belongs to the closed region, so a new region measures only its own flow content.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/pagebreak.md` (section “Closing a region at a break (2026-12-18)”).
+
+Approved on 2026-12-18 (“Pacote 2: pagebreak”): vanilla-parity correction of the end of a page or column closed by a page or column break, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).

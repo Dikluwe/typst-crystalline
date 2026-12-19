@@ -1,5 +1,5 @@
 # L0 — pagebreak
-Hash do Código: 0603a706
+Hash do Código: eac6d3e3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -96,3 +96,19 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of intr
 **What must hold.** Inside a container (`Layouter::in_container`), the page break reports `PagebreakInContainer` with the hint `TryColbreak` at the current source span (see the limits of the referenced section) and breaks nothing. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/mod.md` (section “Page rules and page breaks inside containers”).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of page rules and page breaks inside containers; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Closing a region at a break (2026-12-18)
+
+**Measurement.** Probes compiled on 2026-12-18 between 20:30 and 21:20 (UTC−3) with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline product built from base `6f7df9725e` (clean tree), page `width: 120pt, height: auto, margin: 10pt`, `text(10pt)`, page sizes from `pdfinfo` and word coordinates from `pdftotext -bbox`:
+
+- `First` then `#pagebreak()` then `Third`: vanilla pages 26.58 and 26.58; crystalline 39.66 and 26.58. The same with `First#pagebreak()Third`, with `#pagebreak(weak: true)`, with a trailing `#h(1cm)`, with `par(spacing: 30pt)`, with a justified two-line paragraph (vanilla 39.66, crystalline 52.74) and with `#colbreak()` on a page without columns. On a fixed-height page and after a blank line the results already matched.
+- `A`, `#pagebreak()`, `#metadata("x") <m>`, `#pagebreak()`, `B`: vanilla pages 26.58, 20, 26.58 and `locate(<m>).page()` = 2; crystalline 39.66, 26.58, 26.58 with the same page. `A`, `#pagebreak()`, `#pagebreak()`, `B` and `#pagebreak(to: "odd")` after one page: the empty page is 20 in vanilla and 26.58 in crystalline.
+- Locations of a tag before a break (`A #metadata("x") <m>` then `#pagebreak()`): page 1 and y = 16.58pt in both.
+
+At base, `pagebreak::layout` and `colbreak::layout` close a pending line with `flush_line` (`01_core/src/compiler/layout/pagebreak.rs:47–58`, `colbreak.rs:20–22`), which advances the cursor to the next line, and the auto page height is that cursor (`page_geometry.rs:115–142`); a tag-only line is flushed as a line. A fresh region pre-positions the cursor at the first ascent (`region_progress.rs:89–95`) and keeps the previous region's `last_block_descent_y`, so an empty region closed by a break measures one line. Vanilla ends the paragraph at a break and lays out only flow content in the page (`lab/typst-original/crates/typst-layout/src/pages/collect.rs:38–70`, `crates/typst-layout/src/flow/compose.rs`); an empty page has no content height. This is language (page geometry), not mechanics.
+
+**Decided behavior.** Before every region transition caused by a page break, a parity page or a column break, `close_region_tail` closes the region as `finish` closes the last page: a causal line is flushed and the cursor returns to its baseline, which becomes the last block bottom when none is recorded; a line with only horizontal advance keeps the existing flush; a line with only tags moves the tags into the region's items at the positions they already carry (the origin when the page was empty, as vanilla reports `(0pt, 0pt)` for a tag alone on a page), without a line advance. When the region has no causal line, no recorded block bottom and no page material (`page_is_empty`), the cursor returns to the top margin plus the top reserve, so an empty auto-height page measures its margins. A page with placed but non-flow material keeps its current height (a separate limit, `pagebreak-weak-place`).
+
+**After.** Product built from the staged index of branch `claude/pagebreak-par` on base `6f7df9725e` (exported with `git checkout-index`), release binary SHA-256 `283e134702c344ba7c22f50b2df256c04d8d2cba30fd3c463954cdd0a9fd5cc7`; changed files: `01_core/src/compiler/layout/{pagebreak,colbreak,region_progress}.rs` and their three owners. Every probe above matches vanilla, including tag positions (`(page: 2, x: 0pt, y: 0pt)` for a tag alone on a page). Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-18 between 21:17:30 and 21:18:30 (UTC−3): 1217 match (1202 at base), 948 visual (965), 111 near (109), no section changed to a worse class; 17 sections improved (15 match, 2 near), among them `pagebreak-meta`, `pagebreak-weak-meta`, `pagebreak-to-auto-sized`, `issue-2841-pagebreak-to-weak`, `issue-4029-locate-after-par-and-pagebreak` and `costs-runt-avoid`.
+
+Approved on 2026-12-18 (“Pacote 2: pagebreak”): vanilla-parity correction of the end of a page or column closed by a page or column break, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
