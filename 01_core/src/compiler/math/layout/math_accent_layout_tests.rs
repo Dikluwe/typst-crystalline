@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/math_accent_layout_tests.md
-//! @prompt-hash 723aa141
+//! @prompt-hash 75ca1817
 //! @layer L1
 #![cfg(test)]
 
@@ -162,7 +162,7 @@ fn p1429_orientacao_superior_inferior_e_dotless() {
         ));
         let base_y = lower.iter().find(|(t, _)| t == "𝑖").unwrap().1;
         let accent_y = lower.iter().find(|(t, _)| t.starts_with(mark)).unwrap().1;
-        assert!(accent_y > base_y, "lower accent {mark:?} not below base: {lower:?}");
+        assert!(accent_y >= base_y, "lower accent {mark:?} above base: {lower:?}");
     }
 }
 

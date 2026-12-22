@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 3d346ad0
+Hash do Código: 07accf15
 
 
 **Layer:** L1
@@ -261,3 +261,15 @@ Provenance: base commit `e11b4153e3` (clean tree); crystalline release product b
 After: uncommitted working tree on base `e11b4153e3` changing only `01_core/src/compiler/math/layout/{attach,large_operator,tests,math_limits_layout_tests}.rs` and their L0s; crystalline release product binary SHA-256 `6a07c1e6cae750eea72bf657c1495884fdacbbf053a66f86e46ea88a87e71ba4`, built from the exported index, against a base binary built from a clean export of `e11b4153e3` in its own build directory (SHA-256 `a4522127c9c7e6669e4f374cfde99af69be5a02907fc904a00aabfc17ddc01a2`); rendered on 2026-12-18 between 23:28 and 23:35 (UTC−3). Every measurement above gives the vanilla page size except the limits named. Full upstream suite: `math-attach-default-placement`, `math-mat-baseline`, `math-primes-limits`, `list-baseline-text-with-math` and `list-baseline-math-fraction` move from `visual` to `match`; `math-stretch-horizontal-attach-constants` loses its page-size difference (151 differing pixels); no section leaves `match` or gains differing pixels.
 
 Approved on 2026-12-18 (“Pacote E”): vanilla-parity correction of when attachments become limits and when a large operator takes its display size, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Accented bases are text-like (2026-12-22)
+
+Measurement (base commit `a12eeca9bfec5cc8802b80651eabbf71313ec0cb`, clean tree; release binary SHA-256 prefix `621137b66eaee7f8`, built from the same code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 13:50 UTC−3), page height of the inline equation alone: `$hat(hat(A))^x$` is 8.24 pt in vanilla and 8.88 pt at base; `$A^x$` and `$hat(A)^x$` are 7.51 pt in both, and in the upstream section `math-accent-superscript` the superscript of `hat(A)` and `hat(hat(A))` sits higher at base than in vanilla.
+
+Source: vanilla marks an accent's frame as text-like when its base is text-like (`lab/typst-original/crates/typst-layout/src/math/accent.rs:74,85-90`), and a text-like base adds no ascent- or descent-driven shift to its scripts. At base `content_is_text_like` returns false for every `MathAccent`.
+
+Classification: language (placement of scripts), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: an accent is text-like for its attachments exactly when its base is.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

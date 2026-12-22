@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/math_accent_layout_tests
-Hash do Código: fc47a15f
+Hash do Código: 6f501f1e
 
 
 **Layer:** L1 (tests)
@@ -98,3 +98,9 @@ parity nor RAM/AI-reading benefit.
 ## Diagnostic catalog migration (ADR-0133)
 
 The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Bottom accents hang from the bottom of the base (2026-12-22)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/accent.md` (“Bottom accents hang from the bottom of the base (2026-12-22)”) a bottom accent's baseline lies `base.descent` below the base's baseline, so with a base of zero descent the two baselines coincide while the mark's ink stays below. The orientation check for bottom marks asserts that the mark's baseline is not above the base's.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

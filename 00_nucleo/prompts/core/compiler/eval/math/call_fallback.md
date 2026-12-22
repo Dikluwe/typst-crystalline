@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/call_fallback
-Hash do Código: f9ebf2aa
+Hash do Código: 2657aea6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -105,3 +105,28 @@ Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/math-calls-p
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `finalE` (2026-12-02), External audit: The deprecation warning of a symbol is the message returned by `sym_deprecation` (see `stdlib/sym.md`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Bare calls resolve through the math module (2026-12-22)
+
+Measurement (base commit `a12eeca9bfec5cc8802b80651eabbf71313ec0cb`, clean tree; release binary SHA-256 prefix `621137b66eaee7f8`, built from the same code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 13:50 UTC−3). The names bound in both the `math` module and the global scope to different values are the same in both binaries: `angle`, `circle`, `ellipse`, `gradient`, `image`, `quote`, `ratio`, `rect`, `square`, `top`. `repr($name(a)$.body)`:
+
+| call | vanilla | base |
+|---|---|---|
+| `circle(a)` | `accent(base: [a], accent: "\u{30a}")` | `circle(body: [a])` |
+| `ellipse(a)`, `rect(a)`, `square(a)`, `quote(a)` | the symbol ⬭, ▭, □ or `"`, then `lr((a))` | `ellipse`, `rect`, `square` or `quote` element |
+| `image(a)` | `sequence([⊷], lr(…))` | error: expected path, string, or bytes |
+| `angle(a)`, `gradient(a)`, `ratio(a)`, `top(a)` | the symbol, then `lr((a))` | same as vanilla |
+
+`$circle(a)$` is 5.82 pt wide in vanilla and 24.77 pt at base; the upstream section `math-accent-dotless` draws such a circle over the page at base.
+
+Source: in math, vanilla resolves a name in the lexical scopes and then in the `math` module, never in the global scope (`lab/typst-original/crates/typst-library/src/foundations/scope.rs:83-101`). At base the fallback looks the name up with `Scopes::get`, whose last step is the global scope, so a global function shadows the `math` module's symbol.
+
+Classification: language (name resolution in math), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow). The six calls above stop producing shapes, quotes or an error; none of these is a use the pinned language supports.
+
+What must hold: a bare call in math looks its name up in the lexical scopes, then in the `math` module of the standard library (not a user binding named `math`), and only then keeps the existing global lookup for names the `math` module lacks. The `class` and `underline` special cases are unchanged.
+
+Limits: names found only in the global scope keep resolving there, as at base, rather than failing as in vanilla.
+
+After (uncommitted working tree on `a12eeca9bf`, files `00_nucleo/prompts/core/compiler/eval/math/call_fallback.md`, `00_nucleo/prompts/core/compiler/math/layout/{attach,accent,math_accent_layout_tests}.md`, `01_core/src/compiler/eval/math/call_fallback.rs` and `01_core/src/compiler/math/layout/{attach,accent,math_accent_layout_tests}.rs`; release binary SHA-256 prefix `2ae7ccec23493a7c`, against the base binary `621137b66eaee7f8` built from the code of `a12eeca9bf`; full upstream suite, 2026-12-22 14:42–14:43 UTC−3), for this section and the sections of the same date in `attach.md` and `accent.md`: `math-accent-bottom-wide-base` and `math-accent-bottom-cramped` now match vanilla; `math-accent-superscript`, `math-accent-bottom`, `math-accent-bottom-high-base` and `math-accent-bottom-sized` go from page-size differences to near (6, 15, 13 and 2 px); `math-accent-bottom-subscript` goes from 26 to 6 px; `math-accent-sym-call`, `math-accent-nested` and `issue-6170-equation-stroke` lose their page-size differences (53, 36 and 49 px left). No test changes class for the worse. The dotless forms of `math-accent-dotless` still differ: vanilla shapes them with the font's `dtls` OpenType feature, which this package does not add.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

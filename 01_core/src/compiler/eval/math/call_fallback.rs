@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/call_fallback.md
-//! @prompt-hash 74dbe6a0
+//! @prompt-hash b3527f08
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -34,7 +34,15 @@ pub(super) fn eval_math_call_fallback(
             _ => None,
         }
     } else {
-        scopes.get(&name).cloned()
+        let math_binding = scopes.base.and_then(|base| match base.global.get("math") {
+            Some(Value::Module(module)) => module.scope().get(&name).cloned(),
+            _ => None,
+        });
+        scopes
+            .get_local(&name)
+            .cloned()
+            .or(math_binding)
+            .or_else(|| scopes.get(&name).cloned())
     };
     let maybe_func = if let Some(Value::Symbol(symbol)) = &maybe_func {
         crate::compiler::stdlib::symbol_accent_func(symbol.value.as_str(), call.span())
@@ -181,6 +189,30 @@ mod readiness_math_tests {
             true
         });
         count
+    }
+    #[test]
+    fn bare_calls_prefer_the_math_module_over_global_functions() {
+        let accents = |text: &str| {
+            let module = evaluate(text).expect("valid source");
+            let mut accents = Vec::new();
+            let mut shapes = 0;
+            module.content().expect("content").visit_content_static(&mut |node| {
+                if let crate::entities::content::Content::MathAccent(accent) = node {
+                    accents.push(accent.accent);
+                }
+                if let crate::entities::content::Content::Symbol(text) = node {
+                    if ["▭", "□", "⬭"].contains(&text.as_str()) {
+                        shapes += 1;
+                    }
+                }
+                true
+            });
+            (accents, shapes)
+        };
+        assert_eq!(accents("$circle(a)$"), (vec!['\u{030a}'], 0));
+        assert_eq!(accents("#let math = 5\n$circle(a)$"), (vec!['\u{030a}'], 0));
+        assert_eq!(accents("$rect(a) square(a) ellipse(a)$"), (vec![], 3));
+        assert_eq!(accents("#let circle(x) = x\n$circle(a)$"), (vec![], 0));
     }
     #[test]
     fn readiness_math_class_bare_reaches_existing_native() {

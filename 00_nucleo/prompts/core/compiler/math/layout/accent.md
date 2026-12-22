@@ -1,5 +1,5 @@
 # L0 — math/layout/accent
-Hash do Código: cb1303fc
+Hash do Código: fe0809b7
 
 
 
@@ -172,3 +172,15 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Bottom accents hang from the bottom of the base (2026-12-22)
+
+Measurement (base commit `a12eeca9bfec5cc8802b80651eabbf71313ec0cb`, clean tree; release binary SHA-256 prefix `621137b66eaee7f8`, built from the same code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; math section of the upstream suite, 2026-12-22): `math-accent-bottom`, `math-accent-bottom-wide-base`, `math-accent-bottom-high-base`, `math-accent-bottom-sized` and `math-accent-bottom-cramped` differ from vanilla in page size, and the marks of `accent(q, \u{032C})` sit inside the descender of `q` rather than below it.
+
+Source: vanilla places a bottom accent so that its baseline lies at the bottom of the base (`gap = -accent.ascent()`, accent frame top at `base.height() + gap`; `lab/typst-original/crates/typst-layout/src/math/accent.rs:65-68`), that is `base.descent` below the base's baseline. At base the accent is offset by `base.descent + accent.ascent`, and the ascent of a mark drawn below the baseline is negative, which lifts it into the base.
+
+Classification: language (layout of `accent` as the language defines it), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: a bottom accent's baseline is `base.descent` below the base's baseline; the descent of the result is the larger of the base's and the accent's bottom.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

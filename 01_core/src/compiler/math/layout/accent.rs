@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/accent.md
-//! @prompt-hash 4a11c879
+//! @prompt-hash ef20c075
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -424,11 +424,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 
         // Accent items
         let min_h = base_box.ascent.min(accent_base_height_pt);
-        let accent_y = if bottom {
-            base_box.descent + accent_box.ascent
-        } else {
-            -base_box.ascent + min_h
-        };
+        let accent_y = if bottom { base_box.descent } else { -base_box.ascent + min_h };
         for item in accent_box.items {
             items.push(offset_item(item, Pt(accent_x), Pt(accent_y)));
         }
@@ -759,6 +755,43 @@ fn dotless_base(content: &Content) -> Content {
 mod smoke {
     #[test]
     fn module_compila_e_carrega() {}
+}
+
+#[cfg(test)]
+mod bottom_accent_tests {
+    use super::super::MathLayouter;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::{
+        content::Content,
+        layout_types::{FrameItem, Pt, TextStyle},
+    };
+
+    #[test]
+    fn bottom_accent_baseline_sits_at_the_bottom_of_the_base() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let base = ml.layout_node(&Content::MathText("q".into()), &style);
+        let accented = ml.layout_node(
+            &Content::math_accent(Content::MathText("q".into()), '\u{032C}'),
+            &style,
+        );
+        fn find_mark(items: &[FrameItem]) -> Option<f64> {
+            items.iter().find_map(|item| {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    if text.as_str() == "\u{032C}" {
+                        return Some(pos.y.val());
+                    }
+                }
+                if let FrameItem::TextReplacement { items, .. } = item {
+                    return find_mark(items);
+                }
+                None
+            })
+        }
+        let accent_y = find_mark(&accented.items)
+            .unwrap_or_else(|| panic!("accent mark: {:?}", accented.items));
+        assert!((accent_y - base.descent).abs() < 1e-9, "{accent_y} vs {}", base.descent);
+    }
 }
 
 #[cfg(test)]

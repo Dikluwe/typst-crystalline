@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash 08ebb218
+//! @prompt-hash 13e2fe60
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -1119,6 +1119,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                 | Content::MathText(_)
                 | Content::MathOp(_) => true,
                 Content::MathDelimited(e) => content_is_text_like(&e.body),
+                Content::MathAccent(e) => content_is_text_like(&e.base),
                 Content::MathSequence(xs) | Content::Sequence(xs) => {
                     xs.iter().all(content_is_text_like)
                 }
@@ -1170,7 +1171,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                 | Content::Linebreak(_)
                 | Content::MathMatrix(_)
                 | Content::MathCases(_)
-                | Content::MathAccent(_)
                 | Content::MathCancel(_)
                 | Content::MathUnderline(_)
                 | Content::MathOverline(_)
@@ -2321,6 +2321,40 @@ mod math_size_limits_tests {
         assert!(sup_offset("∑", false, MathSize::Display).abs() < 1.0);
         assert!(sup_offset("∑", true, MathSize::Text) > 3.0);
         assert!(sup_offset("∑", true, MathSize::Display).abs() < 1.0);
+    }
+
+    #[test]
+    fn accented_text_bases_keep_the_plain_script_height() {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let sup_y = |base: Content| {
+            let attach = Content::math_attach_scripts(
+                base,
+                MathAttachSlot::Omitted,
+                MathAttachSlot::Omitted,
+                MathAttachSlot::Omitted,
+                MathAttachSlot::Present(Content::MathText("1".into())),
+            );
+            let laid = ml.layout_node(&attach, &style);
+            laid.items
+                .iter()
+                .find_map(|item| match item {
+                    FrameItem::Text { pos, text, .. } if text.as_str() == "1" => {
+                        Some(pos.y.val())
+                    }
+                    _ => None,
+                })
+                .expect("superscript")
+        };
+        let plain = sup_y(Content::MathText("A".into()));
+        let accented =
+            sup_y(Content::math_accent(Content::MathText("A".into()), '\u{0302}'));
+        let twice = sup_y(Content::math_accent(
+            Content::math_accent(Content::MathText("A".into()), '\u{0302}'),
+            '\u{0302}',
+        ));
+        assert!((accented - plain).abs() < 1e-9, "{accented} vs {plain}");
+        assert!((twice - plain).abs() < 1e-9, "{twice} vs {plain}");
     }
 
     #[test]
