@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash 2af1c42b
+//! @prompt-hash 6f0234ce
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -531,7 +531,23 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             return self.layout_node(&view, style);
         }
         let size = self.lr_size(elem);
-        match elem.body.source_body() {
+        let material = match elem.body.source_body() {
+            Content::MathSequence(items)
+                if items.iter().any(super::spacing::is_default_ignorable_symbol) =>
+            {
+                let kept: Vec<Content> = items
+                    .iter()
+                    .filter(|item| !super::spacing::is_default_ignorable_symbol(item))
+                    .cloned()
+                    .collect();
+                Some(match kept.len() {
+                    1 => kept.into_iter().next().unwrap_or(Content::Empty),
+                    _ => Content::MathSequence(kept.into()),
+                })
+            }
+            _ => None,
+        };
+        match material.as_ref().unwrap_or_else(|| elem.body.source_body()) {
             Content::MathDelimited(delimited) => self.layout_delimited_sized(
                 delimited.open,
                 &delimited.body,
@@ -625,12 +641,26 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         close: char,
         style: &TextStyle,
     ) -> MathBox {
+        let has_mid = match body.source_body() {
+            Content::MathSequence(items) => items
+                .iter()
+                .any(|item| matches!(item.source_body(), Content::MathMid(_))),
+            other => matches!(other, Content::MathMid(_)),
+        };
+        let axis_pt = self.constants.to_pt(self.constants.axis_height, style.size).val();
+        let inherited = if has_mid {
+            let natural_body = self.measure_lr_body(body, style);
+            let mid_target = fenced_body_target_pt(body, &natural_body, axis_pt);
+            self.mid_target_pt.replace(Some(mid_target))
+        } else {
+            self.mid_target_pt.replace(None)
+        };
         let body_box = self.layout_node(body, style);
+        self.mid_target_pt.set(inherited);
 
         // Converter altura do corpo de pt para design units. Cercas comuns são
         // balanceadas no eixo; o frac-like sem barra de `binom` segue o braço
         // `balanced=false` do vanilla e usa a altura real do corpo.
-        let axis_pt = self.constants.to_pt(self.constants.axis_height, style.size).val();
         let body_height_pt = fenced_body_target_pt(body, &body_box, axis_pt);
         let min_height_du = if style.size.val() > 0.0 {
             body_height_pt * self.constants.upem / style.size.val()
@@ -736,6 +766,44 @@ mod issue_8973_tests {
                 }
             })
             .expect("text occurrence")
+    }
+    #[test]
+    fn ignorable_symbols_do_not_hide_the_lr_delimiter() {
+        let style = TextStyle::regular(Pt(10.0));
+        let layout = super::super::MathLayouter::new(&Metrics, true, &style);
+        let size = Rel { rel: 0.0, abs: Length::em(3.0) };
+        let plain = Content::math_lr(atom("|"), size, true);
+        let with_zws = Content::math_lr(
+            seq(vec![Content::Symbol("\u{200B}".into()), atom("|")]),
+            size,
+            true,
+        );
+        let (plain_items, _) = layout.layout_equation_measured(&plain, &style);
+        let (zws_items, _) = layout.layout_equation_measured(&with_zws, &style);
+        assert_eq!(glyph(&zws_items, '|').1, glyph(&plain_items, '|').1);
+        assert!(glyph(&zws_items, '|').1 > 300);
+    }
+    #[test]
+    fn mid_in_an_implicit_group_stretches_like_in_lr() {
+        let style = TextStyle::regular(Pt(10.0));
+        let layout = super::super::MathLayouter::new(&Metrics, true, &style);
+        let tall = || {
+            Content::math_frac(
+                atom("a"),
+                Content::math_frac(atom("b"), Content::math_frac(atom("c"), atom("d"))),
+            )
+        };
+        let middle = || vec![atom("x"), Content::math_mid(atom("|")), tall()];
+        let implicit = Content::math_delimited('[', seq(middle()), ']');
+        let mut explicit_nodes = vec![atom("[")];
+        explicit_nodes.extend(middle());
+        explicit_nodes.push(atom("]"));
+        let explicit =
+            Content::math_lr(seq(explicit_nodes), Rel::from_percent(100.0), false);
+        let (implicit_items, _) = layout.layout_equation_measured(&implicit, &style);
+        let (explicit_items, _) = layout.layout_equation_measured(&explicit, &style);
+        assert_eq!(glyph(&implicit_items, '|').1, glyph(&explicit_items, '|').1);
+        assert!(glyph(&implicit_items, '|').1 > 300);
     }
     #[test]
     fn issue_8973_multiline_lr_exposes_rows_and_segment_endpoints() {

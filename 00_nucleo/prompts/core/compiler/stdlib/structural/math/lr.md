@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/lr
-Hash do Código: f7111d13
+Hash do Código: 2c01224c
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/lr.rs`
@@ -53,3 +53,15 @@ Measurement (base commit `1633ff9adf3d9c53a31275138094fcb938c6bd10`, clean tree,
 What must hold: this owner holds the language's left/right pair table (moved here from `00_nucleo/prompts/core/compiler/eval/math/arguments.md`, which reads it through `lr_symbol_pair`) and classifies callable symbols from it. `symbol_lr_func` casts a left delimiter symbol to a function: `ceil` and `floor` for `⌈` and `⌊`, otherwise an anonymous wrapper whose repr is `(..) => ..`. Called, it takes one positional body and an optional named `size`; without `size` it builds the delimited group of the pair, with `size` an `lr` of the pair around the body, as the math call of the symbol does; a missing body fails with `missing argument: body` and an extra positional argument with `unexpected argument`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Flat body for several arguments (2026-12-22)
+
+Measurement (base commit `61baa3e93752dca5094f3a9de91e690e16d83f42`; release binary SHA-256 prefix `b74f9065523d9b8e`, built from the same math code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 13:07 UTC−3), `repr` of `$lr(| ]1,2\[ + 1/2|)$.body`: vanilla gives `lr(body: sequence([|], [ ], []], [1], [,], [2], [[], [ ], [+], [ ], frac(…), [|]))`; base gives `lr(body: sequence(sequence([|], [ ], []], [1]), [,], sequence([2], [[], …, [|])))`. The equation is 45.66 × 27.54 pt in vanilla and 44.45 × 22.32 pt at base, whose outer bars are not stretched.
+
+Source: vanilla joins several arguments with content addition (`lab/typst-original/crates/typst-library/src/math/lr.rs:31-35`), which splices the children of a sequence into the result (`lab/typst-original/crates/typst-library/src/foundations/content/mod.rs:642-662`).
+
+Classification: language (morphology of the `lr` body), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: with two or more positional arguments, the body is one sequence of the arguments separated by `,`, where an argument that is a sequence contributes its children. A single argument is kept as it is.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr sizing, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

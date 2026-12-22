@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/spacing.md
-//! @prompt-hash 1dfc75af
+//! @prompt-hash a168f16d
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -208,7 +208,7 @@ fn base_math_class(content: &Content) -> MathClass {
 /// idênticos a `.class()` excepto em `MathDelimited`, onde a assimetria
 /// abertura/fecho aplica sempre (cristalino não tem o caso `Fenced`
 /// opcional do vanilla — os dois delimitadores estão sempre presentes).
-fn is_default_ignorable_symbol(content: &Content) -> bool {
+pub(super) fn is_default_ignorable_symbol(content: &Content) -> bool {
     use icu_properties::props::DefaultIgnorableCodePoint;
     use icu_properties::CodePointSetDataBorrowed;
     const IGNORABLE: CodePointSetDataBorrowed =

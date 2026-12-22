@@ -1,5 +1,5 @@
 # L0 — math/layout/spacing
-Hash do Código: 6b880dbb
+Hash do Código: 431dd441
 
 
 **Layer:** L1
@@ -210,3 +210,9 @@ Provenance: base commit `7b6f13ad6c` (clean tree); crystalline release product b
 After: uncommitted working tree on base `7b6f13ad6c` changing only `crystalline.toml`, the four owners of this package (`01_core/src/compiler/math/layout/{spacing,sequence_composition,mod,tests}.rs`) and their L0s; crystalline release product binary SHA-256 `fe397c9e906566601a1c714bda94f50ae83992893dd86e52a5774930ead3d805`, built from the exported index and rendered on 2026-12-18 at 22:45 (UTC−3). Every measurement above gives the vanilla width or position except the limits named. Full upstream suite against base `7b6f13ad6c`: `math-lr-fences`, `math-box-without-baseline` and `math-spacing-kept-spaces` move from `visual` to `match`, `mozilla-mathml-test-18` from `near` to `match`, `mozilla-mathml-test-14` from `visual` (page-size difference) to `near`; `math-lr-scripts`, `math-size-math-content-3` and `math-text-styled-num` lose differing pixels; `math-text-size` gains differing pixels (77 to 85) while its positions now equal vanilla's up to the script values named in the limits; no section leaves `match`.
 
 Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacing beside spaced math items, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Default-ignorable symbols shared with delimited groups (2026-12-22)
+
+The default-ignorable symbol test of this unit is visible to the math layout module, so that `00_nucleo/prompts/core/compiler/math/layout/delimited.md` (“Mid and ignorable items in delimited groups (2026-12-22)”) applies the same rule when finding the delimiters of `lr`. Its behaviour is unchanged.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr sizing, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

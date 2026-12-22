@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: b3fff728
+Hash do Código: c4191bdd
 
 
 **Layer:** L1
@@ -241,3 +241,27 @@ retargeting are not certified by these absolute-target fixtures.
 Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
 
 Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Mid and ignorable items in delimited groups (2026-12-22)
+
+Measurement (base commit `61baa3e93752dca5094f3a9de91e690e16d83f42`; release binary SHA-256 prefix `b74f9065523d9b8e`, built from the same math code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 13:07 UTC−3), block equation alone, width × height:
+
+| source | vanilla | base |
+|---|---|---|
+| `{ x mid(\|) sum_(i=1)^oo y }` | 59.33 × 33.04 pt | 58.72 × 33.00 pt |
+| `lr(size: #3em, zws\|)` | 3.66 × 33.04 pt | 3.06 × 11.00 pt |
+| `lr(size: #3em, \|)` | 3.66 × 33.04 pt | same as vanilla |
+
+In the upstream section `math-lr-mid` the `mid(|)` of `{ x mid(|) sum … }` and of `floor(… mid(|) I/n)` stays at its natural size at base, and in `math-lr-scripts` the bar of `lr(size: #3em, zws|)` does not grow.
+
+Source: vanilla turns an implicit delimited group into the same fenced item as `lr`, and stretches every `mid` among the group's items to the group's size (`lab/typst-original/crates/typst-layout/src/math/fenced.rs:17-60`). A default-ignorable symbol produces no item (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:341-344`), so `lr(size: #3em, zws|)` is a group of the single bar. At base the implicit group path (`layout_delimited`) sets no target for `mid`, which then keeps the target of an enclosing `lr` or none, and `layout_lr` treats the zero-width space as material.
+
+Classification: language (layout of `mid` and `lr` as the language defines them), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: an implicit delimited group gives its `mid` items the target computed from its body measured without them, as `lr` already does, and its delimiters keep their existing sizing. `layout_lr` ignores default-ignorable symbols of its body when finding the delimiters, so a body that is one delimiter besides them is sized as that delimiter. The flattening of `lr` arguments that makes `lr(| ]1,2\[ + 1/2|)` a paired group is owned by `00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`.
+
+Limits: `mid` still applies at any depth below the group, as at base, rather than only to the group's own items.
+
+After (uncommitted working tree on `61baa3e937`, files `00_nucleo/prompts/core/compiler/math/layout/{delimited,spacing}.md`, `00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, `01_core/src/compiler/math/layout/{delimited,spacing}.rs` and `01_core/src/compiler/stdlib/structural/math/lr.rs`; release binary SHA-256 prefix `621137b66eaee7f8`, against a base rebuilt from a clean export of `61baa3e937` with SHA-256 prefix `7b4cbc0c254f992a`; full upstream suite, 2026-12-22 13:34–13:36 UTC−3): `math-lr-call` now matches vanilla, `math-lr-scripts` goes from visual (163 px) to near (11 px), and `math-lr-mid` loses its page-size difference, every `mid` now drawn at vanilla's size, with 131 px left from a horizontal offset of its second line, which overflows the page. No test changes class for the worse.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr sizing, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

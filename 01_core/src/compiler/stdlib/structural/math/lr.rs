@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md
-//! @prompt-hash fa2dbf0b
+//! @prompt-hash 234f7353
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -26,7 +26,15 @@ pub(crate) fn math_lr_from_args(args: &Args) -> SourceResult<Content> {
         if index > 0 {
             body.push(Content::text(","));
         }
-        body.push(math_lr_content_value(value, args.span)?);
+        let content = math_lr_content_value(value, args.span)?;
+        match content {
+            Content::MathSequence(children) | Content::Sequence(children)
+                if args.items.len() > 1 =>
+            {
+                body.extend(children.iter().cloned())
+            }
+            other => body.push(other),
+        }
     }
     let body = match body.len() {
         0 => Content::Empty,
@@ -203,5 +211,30 @@ mod symbol_function_tests {
             assert_eq!(function.name(), Some(name));
         }
         assert!(symbol_lr_func("+", Span::detached()).is_none());
+    }
+
+    #[test]
+    fn several_arguments_join_into_one_flat_sequence() {
+        let atom = |text: &str| Content::MathText(text.into());
+        let first = Content::MathSequence(vec![atom("|"), atom("1")].into());
+        let second = Content::MathSequence(vec![atom("2"), atom("|")].into());
+        let lr = math_lr_from_args(&Args::positional(vec![
+            Value::Content(first.clone()),
+            Value::Content(second),
+        ]))
+        .expect("lr");
+        let Content::MathLr(elem) = lr else { panic!("lr expected: {lr:?}") };
+        assert_eq!(
+            elem.body,
+            Content::MathSequence(
+                vec![atom("|"), atom("1"), Content::text(","), atom("2"), atom("|")]
+                    .into()
+            )
+        );
+        let single =
+            math_lr_from_args(&Args::positional(vec![Value::Content(first.clone())]))
+                .expect("lr");
+        let Content::MathLr(elem) = single else { panic!("lr expected: {single:?}") };
+        assert_eq!(elem.body, first);
     }
 }
