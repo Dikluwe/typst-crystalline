@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_emit.md
-//! @prompt-hash b0cfff66
+//! @prompt-hash 0653d9af
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -255,7 +255,11 @@ fn emit_prepared_impl<M: FontMetrics, S: ImageSizer>(
             p,
             Line { start: 0, end: p.words.len() },
             width,
-            LineMode { justify, continued: i + 1 < lines.len(), lend },
+            LineMode {
+                justify: justify && !p.forced_end,
+                continued: i + 1 < lines.len(),
+                lend,
+            },
             identity.map(|id| (id, i)),
         );
     }

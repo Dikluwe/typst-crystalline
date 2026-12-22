@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash 884aab84
+//! @prompt-hash ec8a18ed
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -43,6 +43,10 @@ pub(super) struct Prepared {
     pub right_overhang: f64,
     /// Quote context reached after resolving automatic quotes, if any.
     pub quotes: Option<crate::compiler::lang::quotes::SmartQuoteContext>,
+    /// Forced line breaks: the word that follows each one and how many gaps precede it.
+    pub breaks: Vec<(usize, usize)>,
+    /// A selected line that ends at a forced line break.
+    pub forced_end: bool,
 }
 
 impl Prepared {
@@ -118,6 +122,18 @@ fn style_supported<M: FontMetrics, S: ImageSizer>(
         && !l.smallcaps
 }
 
+/// Without `justify:` in the call, `set linebreak(justify:)` applies.
+fn justified_break<M: FontMetrics, S: ImageSizer>(
+    l: &Layouter<M, S>,
+    e: &crate::entities::elements::linebreak::LinebreakElem,
+) -> bool {
+    if e.justify_explicit {
+        e.justify
+    } else {
+        matches!(l.chain.custom("linebreak.justify"), Some(Value::Bool(true)))
+    }
+}
+
 fn gap<M: FontMetrics, S: ImageSizer>(
     l: &Layouter<M, S>,
     p: &mut Prepared,
@@ -178,7 +194,10 @@ fn attach<M: FontMetrics, S: ImageSizer>(
     part: &str,
     style: &TextStyle,
 ) -> Option<()> {
-    if p.words.is_empty() || !p.trailing.is_empty() {
+    if p.words.is_empty()
+        || !p.trailing.is_empty()
+        || p.breaks.last().is_some_and(|&(word, _)| word == p.words.len())
+    {
         p.words.push(Word {
             fragments: Vec::new(),
             before: std::mem::take(&mut p.trailing),
@@ -286,6 +305,11 @@ fn collect<M: FontMetrics, S: ImageSizer>(
             styled(l, p, &s.body, &Styles::from_iter([Style::strong()]))
         }
         Content::Emph(s) => styled(l, p, &s.body, &Styles::from_iter([Style::emph()])),
+        Content::Linebreak(e) if !justified_break(l, e) && !p.words.is_empty() => {
+            l.smartquote_context.observe_text("\n");
+            p.breaks.push((p.words.len(), p.trailing.len()));
+            Some(())
+        }
         _ => None,
     }
 }
@@ -293,7 +317,10 @@ fn finish<M: FontMetrics, S: ImageSizer>(
     l: &Layouter<M, S>,
     mut p: Prepared,
 ) -> Option<Prepared> {
-    if p.words.is_empty() {
+    if p.words.is_empty()
+        || p.breaks.iter().any(|&(word, _)| word >= p.words.len())
+        || p.breaks.windows(2).any(|pair| pair[0].0 >= pair[1].0)
+    {
         return None;
     }
     for word in &mut p.words {

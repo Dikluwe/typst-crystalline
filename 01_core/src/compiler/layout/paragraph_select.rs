@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_select.md
-//! @prompt-hash 7d8ce809
+//! @prompt-hash 8f287c09
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -274,6 +274,8 @@ mod tests {
             trailing: Vec::new(),
             right_overhang: 0.0,
             quotes: None,
+            breaks: Vec::new(),
+            forced_end: false,
         }
     }
     #[test]

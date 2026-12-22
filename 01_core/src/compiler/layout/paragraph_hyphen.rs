@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md
-//! @prompt-hash 843b8175
+//! @prompt-hash 9b7a6b25
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -267,6 +267,8 @@ fn materialize(p: &Prepared, a: Point, b: Point) -> Prepared {
         trailing,
         right_overhang,
         quotes: p.quotes.clone(),
+        breaks: Vec::new(),
+        forced_end: false,
     }
 }
 pub(super) fn select(
@@ -418,6 +420,8 @@ mod tests {
                 trailing: Vec::new(),
                 right_overhang: 0.0,
                 quotes: None,
+                breaks: Vec::new(),
+                forced_end: false,
             };
             for strategy in [Strategy::Simple, Strategy::Optimized] {
                 let lines = select(&p, 60.0, 12.0, true, strategy, LineCosts::default());
@@ -530,6 +534,8 @@ mod tests {
             trailing: Vec::new(),
             right_overhang: 0.0,
             quotes: None,
+            breaks: Vec::new(),
+            forced_end: false,
         };
         for strategy in [Strategy::Simple, Strategy::Optimized] {
             let lines = select(&p, 60.0, 12.0, true, strategy, LineCosts::default());
@@ -565,6 +571,8 @@ mod tests {
             trailing: Vec::new(),
             right_overhang: 0.0,
             quotes: None,
+            breaks: Vec::new(),
+            forced_end: false,
         };
         let end = Point { word: 0, cut: 1 };
         let first = penalty(&p, end, Point { word: 0, cut: 0 }, LineCosts::default());

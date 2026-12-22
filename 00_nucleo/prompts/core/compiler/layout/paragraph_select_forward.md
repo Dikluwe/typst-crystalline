@@ -1,5 +1,5 @@
 # L0 — paragraph_select_forward
-Hash do Código: 73f001fa
+Hash do Código: 4df2555a
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/paragraph_select_forward.rs`
@@ -45,3 +45,9 @@ Test paragraphs built here carry no smart quote context (`quotes: None`).
 Selection does not read it.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Forced-break fields in prepared literals (2026-12-22)
+
+The `Prepared` literals here also set `breaks: Vec::new()` and `forced_end: false`, the fields added by `00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md` (section “Forced line breaks (2026-12-22)”); selection itself is unchanged.
+
+Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

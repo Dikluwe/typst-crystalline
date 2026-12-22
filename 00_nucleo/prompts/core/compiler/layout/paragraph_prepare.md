@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: b5d4bea1
+Hash do Código: 3a7a2342
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -202,3 +202,11 @@ Vanilla prepares and breaks Greek and Cyrillic text through the same paragraph p
 **After.** Product built from the staged index of branch `claude/par-greek` on base `4db993620d` (exported with `git checkout-index`), release binary SHA-256 `c8a79de386b1af77970519d7e870a576809758a258eac31770ee735bec370ae6`; changed files: `01_core/src/compiler/layout/paragraph_prepare.rs` and this owner. The justified Greek and Russian probes now match vanilla word for word at 0.001pt; the hyphenated ones, a Greek paragraph in a 50pt block, the grid-cell probes of `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` and the punctuation probes of `00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md` still match. Upstream suite runner run on 2026-12-22 between 17:12:31 and 17:14:16 (UTC−3): only `smartquote-el` changed, staying visual with 256 differing pixels instead of 344 (1264 match, 885 visual, 127 near); `hyphenate` still differs because its Greek cell holds a forced line break, and `text-lang-hyphenate` because its cells hold smart quotes. RED→GREEN: `greek_and_cyrillic_letters_join_the_certified_subset` here.
 
 Approved on 2026-12-22 (“Escrita não latina”): vanilla-parity correction of the certified preparation of Greek and Cyrillic paragraphs, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Forced line breaks (2026-12-22)
+
+`collect` accepts a `linebreak` that does not justify, from its own `justify:` or else from `set linebreak(justify:)` as `linebreak::layout` resolves it, once a word exists: it observes a newline for smart quotes and records in `Prepared.breaks` the index of the next word and the number of gaps before the break. The next text then starts a new word even when no gap separates it. `finish` refuses a break with no following word and two breaks before the same word. `Prepared.forced_end` marks a selected line that ends at a forced break.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Forced line breaks in certified paragraphs (2026-12-22)”).
+
+Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

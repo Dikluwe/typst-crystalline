@@ -1,5 +1,5 @@
 # L0 — paragraph_hyphen
-Hash do Código: 0ecee6d8
+Hash do Código: 188ce346
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -169,3 +169,9 @@ Vanilla hyphenates each UAX #29 word segment of the text between two break oppor
 **After.** Product built from the staged index of branch `claude/par-punctuation` on base `28a9cd68bc` (exported with `git checkout-index`), release binary SHA-256 `083d6f9112ecaf5f52d6d8874a3603c21221c2c0d95fb421e741fb3331a94cc6`; changed files: `01_core/src/compiler/layout/{paragraph_hyphen,paragraph_prepare}.rs` and their two owners. All six probes (justified, `hyphenate: false`, optimized with hyphenation, inside `rect(width: 100pt)`, apostrophes and semicolons with hyphenation, narrow page) match vanilla to 0.01pt; at base four differed. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 15:31:04 and 15:32:30 (UTC−3): no section changed class or pixel count against base (1262 match, 891 visual, 123 near); the suite's justified paragraphs with `;` or `’` sit in grid cells, which the certified selection still refuses. RED→GREEN: `semicolons_and_apostrophes_follow_the_word_segments_of_vanilla` here and `semicolon_and_typographic_apostrophe_join_the_latin_subset` in `paragraph_prepare.rs`; the earlier refusal case `repre'sentação` became `repre-sentação`, since an internal apostrophe no longer refuses.
 
 Approved on 2026-12-22 (“Pontuação ; e ’”): vanilla-parity correction of the certified preparation and hyphenation of words with a semicolon or an apostrophe, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Forced-break fields in prepared literals (2026-12-22)
+
+The `Prepared` literals here also set `breaks: Vec::new()` and `forced_end: false`, the fields added by `00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md` (section “Forced line breaks (2026-12-22)”); selection itself is unchanged.
+
+Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

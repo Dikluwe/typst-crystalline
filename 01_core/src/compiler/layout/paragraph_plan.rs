@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_plan.md
-//! @prompt-hash 9f021f66
+//! @prompt-hash 81dc94e0
 //! @layer L1
 //! @updated 2026-12-12
 
@@ -84,6 +84,9 @@ fn select_product(
     ),
     preserves_atoms: bool,
 ) -> std::sync::Arc<super::paragraph_session::Product> {
+    if !p.breaks.is_empty() {
+        return select_forced(p, options, preserves_atoms);
+    }
     let (strategy, shape, font, justify, costs) = options;
     let (lines, hyphenated) = if p.words.iter().any(|w| w.hyphenation.is_some()) {
         let lines = if shape.is_uniform() {
@@ -134,6 +137,101 @@ fn select_product(
         lines,
         hyphenated,
     })
+}
+/// Each forced break ends a segment selected on its own; the lines join one product.
+fn select_forced(
+    p: paragraph_prepare::Prepared,
+    options: (
+        Strategy,
+        super::paragraph_indent::Shape,
+        f64,
+        bool,
+        crate::compiler::text_costs::LineCosts,
+    ),
+    preserves_atoms: bool,
+) -> std::sync::Arc<super::paragraph_session::Product> {
+    let (strategy, shape, font, justify, costs) = options;
+    let mut starts = vec![(0, 0)];
+    starts.extend(p.breaks.iter().copied());
+    let mut lines = Vec::new();
+    let mut paintable = true;
+    for (index, &(start, _)) in starts.iter().enumerate() {
+        let next = starts.get(index + 1).copied();
+        let end = next.map_or(p.words.len(), |(word, _)| word);
+        let mut words = p.words[start..end].to_vec();
+        if index > 0 {
+            words[0].before.clear();
+        }
+        let trailing = match next {
+            Some((word, gaps)) => p.words[word].before[..gaps].to_vec(),
+            None => p.trailing.clone(),
+        };
+        let segment = paragraph_prepare::Prepared {
+            words,
+            trailing,
+            right_overhang: p.right_overhang,
+            quotes: None,
+            breaks: Vec::new(),
+            forced_end: false,
+        };
+        let segment_shape = if index == 0 {
+            shape
+        } else {
+            super::paragraph_indent::Shape::uniform(shape.width(false))
+        };
+        let product = select_product(
+            segment,
+            (strategy, segment_shape, font, justify, costs),
+            preserves_atoms,
+        );
+        paintable &= product.paintable;
+        let mut selected = match &product.hyphenated {
+            Some(selected) => selected.clone(),
+            None => product
+                .lines
+                .iter()
+                .map(|&line| line_prepared(&product.prepared, line))
+                .collect(),
+        };
+        if next.is_some() {
+            if let Some(last) = selected.last_mut() {
+                last.forced_end = true;
+            }
+        }
+        lines.extend(selected);
+    }
+    std::sync::Arc::new(super::paragraph_session::Product {
+        paint_id: std::sync::Arc::new(()),
+        paintable,
+        preserves_atoms,
+        prepared: p,
+        lines: Vec::new(),
+        hyphenated: Some(lines),
+    })
+}
+fn line_prepared(
+    p: &paragraph_prepare::Prepared,
+    line: paragraph_select::Line,
+) -> paragraph_prepare::Prepared {
+    let mut words = p.words[line.start..line.end].to_vec();
+    if line.start > 0 {
+        if let Some(first) = words.first_mut() {
+            first.before.clear();
+        }
+    }
+    let trailing = if line.end < p.words.len() {
+        p.words[line.end].before.clone()
+    } else {
+        p.trailing.clone()
+    };
+    paragraph_prepare::Prepared {
+        words,
+        trailing,
+        right_overhang: p.right_overhang,
+        quotes: None,
+        breaks: Vec::new(),
+        forced_end: false,
+    }
 }
 pub(super) fn try_layout<M: FontMetrics, S: ImageSizer>(
     l: &mut Layouter<M, S>,
@@ -708,5 +806,49 @@ mod certified_region_tests {
         assert!(options(&l).is_none());
         l.chain = l.chain.push_custom("par.justify", Value::Bool(true));
         assert!(options(&l).is_some());
+    }
+}
+
+#[cfg(test)]
+mod forced_break_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::{
+        elements::linebreak::LinebreakElem,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+    };
+    use comemo::Track;
+
+    #[test]
+    fn a_forced_break_splits_selection_and_marks_the_line_it_ends() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        let body = Content::sequence(vec![
+            Content::text("aaa bbb ccc ddd eee fff"),
+            Content::Linebreak(std::sync::Arc::new(LinebreakElem {
+                justify: false,
+                justify_explicit: false,
+            })),
+            Content::text("ggg hhh iii"),
+        ]);
+        let p =
+            paragraph_prepare::prepare(&mut l, &body).expect("forced break is certified");
+        assert_eq!(p.breaks, vec![(6, 0)]);
+        assert_eq!(p.words.len(), 9);
+        let costs = crate::compiler::text_costs::resolve(&l.chain);
+        let shape = super::super::paragraph_indent::Shape::uniform(1000.0);
+        let product =
+            select_product(p, (Strategy::Optimized, shape, 10.0, true, costs), true);
+        let lines = product.hyphenated.as_ref().unwrap();
+        let words: Vec<usize> = lines.iter().map(|line| line.words.len()).collect();
+        assert_eq!(words, vec![6, 3]);
+        let ends: Vec<bool> = lines.iter().map(|line| line.forced_end).collect();
+        assert_eq!(ends, vec![true, false]);
     }
 }

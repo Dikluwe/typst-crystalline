@@ -1,5 +1,5 @@
 # L0 — paragraph_emit
-Hash do Código: e350417a
+Hash do Código: 01739483
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/optical-overhang.toml sha256:8c4e3b767247e54f966c3a86be1b528b030dc4c8d05ea9b358533351720a3cf2
@@ -181,3 +181,11 @@ Since the certified selection reaches sub-frames for explicit strategies (`00_nu
 **After.** Product built from the staged index of branch `claude/par-certified-2` on base `11e2ba4bfc` (exported with `git checkout-index`), release binary SHA-256 `fa85c3b0d474213a40e2a98ad687f20c64eb42e7c703ffc7a7d94ff2907b070d`; changed files: `01_core/src/compiler/layout/{paragraph_emit,line_commit}.rs` and their two owners. The three probes above end at x = 98.25, as vanilla. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 14:27:02 and 14:29:03 (UTC−3): no section changed class or pixel count against base (1262 match, 891 visual, 123 near); the suite has no auto-sized frame around an explicitly selected strategy. RED→GREEN: `natural_width_tests::a_selected_ragged_line_does_not_measure_its_terminal_space` (extent 105.6 against a content right of 99.0 at base).
 
 Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of the natural width of a paragraph broken by the certified selection, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Lines ending at a forced break (2026-12-22)
+
+`emit_prepared_impl` emits a line whose `Prepared.forced_end` is set without justification, like the last line of a paragraph, and still flushes it as a continued line.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Forced line breaks in certified paragraphs (2026-12-22)”).
+
+Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
