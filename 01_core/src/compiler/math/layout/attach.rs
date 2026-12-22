@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash 13e2fe60
+//! @prompt-hash 37278655
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -120,14 +120,16 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             }
         }
 
+        let outer = [t, b, tl, bl, tr, br].map(|slot| present(slot).cloned());
+        let (base, [t, b, tl, bl, tr, br]) = merge_nested_attachments(base, outer);
         self.layout_attach(
-            base,
-            present(t),
-            present(b),
-            present(tl),
-            present(bl),
-            present(tr),
-            present(br),
+            &base,
+            t.as_ref(),
+            b.as_ref(),
+            tl.as_ref(),
+            bl.as_ref(),
+            tr.as_ref(),
+            br.as_ref(),
             style,
         )
     }
@@ -2048,6 +2050,69 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     }
 }
 
+fn unwrap_equation_base(base: &Content) -> &Content {
+    let mut base = base.source_body();
+    while let Content::Equation(equation) = base {
+        base = equation.body.source_body();
+    }
+    base
+}
+
+fn merge_nested_attachments(
+    base: &Content,
+    outer: [Option<Content>; 6],
+) -> (Content, [Option<Content>; 6]) {
+    let mut levels = vec![outer];
+    let mut innermost = unwrap_equation_base(base);
+    while let Content::MathAttach(inner) = innermost {
+        levels.push(
+            [&inner.t, &inner.b, &inner.tl, &inner.bl, &inner.tr, &inner.br].map(
+                |slot| match slot {
+                    MathAttachSlot::Present(content) => Some(content.clone()),
+                    MathAttachSlot::Omitted | MathAttachSlot::ExplicitNone => None,
+                },
+            ),
+        );
+        innermost = unwrap_equation_base(&inner.base);
+    }
+    if levels.len() == 1 {
+        let [outer] = <[_; 1]>::try_from(levels).unwrap_or_else(|_| unreachable!());
+        return (innermost.clone(), outer);
+    }
+    levels.reverse();
+    for position in 0..6 {
+        let scripts: Vec<Content> =
+            levels.iter_mut().filter_map(|level| level[position].take()).collect();
+        for (level, script) in levels.iter_mut().zip(scripts) {
+            level[position] = Some(script);
+        }
+    }
+    let mut kept = levels.into_iter().filter(|level| level.iter().any(Option::is_some));
+    let Some(mut current) = kept.next() else {
+        return (innermost.clone(), [None, None, None, None, None, None]);
+    };
+    let mut merged_base = innermost.clone();
+    for next in kept {
+        let [t, b, tl, bl, tr, br] = current.map(|script| match script {
+            Some(content) => MathAttachSlot::Present(content),
+            None => MathAttachSlot::Omitted,
+        });
+        merged_base = Content::MathAttach(std::sync::Arc::new(
+            crate::entities::elements::math_attach::MathAttachElem {
+                base: merged_base,
+                t,
+                b,
+                tl,
+                bl,
+                tr,
+                br,
+            },
+        ));
+        current = next;
+    }
+    (merged_base, current)
+}
+
 #[cfg(test)]
 mod smoke {
     use super::super::MathLayouter;
@@ -2321,6 +2386,55 @@ mod math_size_limits_tests {
         assert!(sup_offset("∑", false, MathSize::Display).abs() < 1.0);
         assert!(sup_offset("∑", true, MathSize::Text) > 3.0);
         assert!(sup_offset("∑", true, MathSize::Display).abs() < 1.0);
+    }
+
+    #[test]
+    fn nested_attachments_merge_inward() {
+        use crate::entities::elements::math_attach::MathAttachElem;
+        use std::sync::Arc;
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&FixedMetrics, false, &style);
+        let text = |s: &str| Content::MathText(s.into());
+        let slot = |s: Option<&str>| match s {
+            Some(s) => MathAttachSlot::Present(Content::MathText(s.into())),
+            None => MathAttachSlot::Omitted,
+        };
+        let attach = |base: Content, t: Option<&str>, b: Option<&str>| {
+            Content::MathAttach(Arc::new(MathAttachElem {
+                base,
+                t: slot(t),
+                b: slot(b),
+                tl: MathAttachSlot::Omitted,
+                bl: MathAttachSlot::Omitted,
+                tr: MathAttachSlot::Omitted,
+                br: MathAttachSlot::Omitted,
+            }))
+        };
+        let placed = |content: &Content| {
+            let laid = ml.layout_node(content, &style);
+            let items: Vec<(String, f64, f64)> = laid
+                .items
+                .iter()
+                .filter_map(|item| {
+                    if let FrameItem::Text { pos, text, .. } = item {
+                        return Some((text.to_string(), pos.x.val(), pos.y.val()));
+                    }
+                    None
+                })
+                .collect();
+            (laid.width, items)
+        };
+        let flat = placed(&attach(text("a"), Some("b"), Some("c")));
+        let nested = attach(attach(text("a"), Some("b"), None), None, Some("c"));
+        assert_eq!(placed(&nested), flat);
+        let in_equation = attach(
+            Content::equation(attach(text("a"), Some("b"), None), false),
+            None,
+            Some("c"),
+        );
+        assert_eq!(placed(&in_equation), flat);
+        let kept = attach(attach(text("a"), Some("b"), None), Some("d"), None);
+        assert_ne!(placed(&kept).0, placed(&attach(text("a"), Some("b"), None)).0);
     }
 
     #[test]

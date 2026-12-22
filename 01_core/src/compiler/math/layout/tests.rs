@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash cf8accce
+//! @prompt-hash 5436b485
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -9948,4 +9948,37 @@ fn ptyps_identity_hat_mu_uses_math_italic_default_inside_accent() {
         )),
         "hat(mu) deve conservar 𝜇 e o acento como uma ocorrência"
     );
+}
+
+#[test]
+fn equations_nested_in_math_lay_out_as_their_body() {
+    let style = default_style();
+    let ml = MathLayouter::new(&FixedMetrics, false, &style);
+    let body = || {
+        Content::math_attach_scripts(
+            Content::MathText("a".into()),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Present(Content::MathText("1".into())),
+            MathAttachSlot::Omitted,
+        )
+    };
+    let placed = |content: Content| {
+        let laid = ml.layout_node(
+            &Content::MathSequence(vec![Content::MathText("x".into()), content].into()),
+            &style,
+        );
+        let items: Vec<(String, f64, f64)> = laid
+            .items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    return Some((text.to_string(), pos.x.val(), pos.y.val()));
+                }
+                None
+            })
+            .collect();
+        (laid.width, items)
+    };
+    assert_eq!(placed(Content::equation(body(), false)), placed(body()));
 }

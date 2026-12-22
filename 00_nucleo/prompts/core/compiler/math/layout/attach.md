@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 07accf15
+Hash do Código: 19d92a9a
 
 
 **Layer:** L1
@@ -273,3 +273,19 @@ Classification: language (placement of scripts), vanilla-parity correction; no p
 What must hold: an accent is text-like for its attachments exactly when its base is.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Nested attachments merge inward (2026-12-22)
+
+Measurement (base commit `48edc44357fb56b8a99ca2f1604d3ba6f5eeb643`; release binary SHA-256 prefix `58f222a1f2b3bdca`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 16:20 UTC−3): both executables give the same content tree for `$attach(a^b, b: c)$`, `attach(base: attach(base: [a], t: [b]), b: [c])`, and for `a1_2` with `#let a1 = $alpha^1$`, `attach(base: equation(body: attach(base: [α], t: [1])), b: [2])`. In the upstream section `math-attach-nested-base`, vanilla draws `a_c^b`, `α_2^1` and a sum with all six scripts around one glyph; the base stacks the outer script beside or below the inner attachment and leaves `a1_2` and `a2_2` scattered.
+
+Source: before laying out an attachment, vanilla unwraps an equation base to its body and, when the base is itself an attachment, resolves both levels together (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:425-525`). For each of the six positions an outer script fills the nearest inner level where that position is empty, keeping the order of the scripts across levels; a level left without scripts is dropped.
+
+Classification: language (layout of nested attachments), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: `attach` unwraps equation bases and merges nested attachments inward position by position, as above, before applying its limits and placement rules to each level that keeps scripts. `attach(attach(a, t: b), b: c)` lays out as `attach(a, t: b, b: c)`, and an inline equation `$alpha^1$` used as a base lays out as its body.
+
+Limits: vanilla moves a merged prime in the top-right position back outward when the inner level has a top script and no limits (`resolve.rs:537-545`); this section does not add that rule.
+
+After (uncommitted working tree on `48edc44357`, files `00_nucleo/prompts/core/compiler/math/layout/{attach,mod,tests}.md` and `01_core/src/compiler/math/layout/{attach,mod,tests}.rs`; release binary SHA-256 prefix `1c129e38f6bc6627`, against the base binary `72a90af53e66c23c` built from `48edc44357` with fresh file times; full upstream suite, 2026-12-22 16:37 and 17:01 UTC−3), for this section and the section of the same date in `mod.md`: `math-class-nested`, `math-lr-unparen`, `math-mat-align-complex` and `math-op-symbol-baseline` now match vanilla; `math-attach-nested-deep-base` goes from 25 to 4 px; `math-call-pass-to-box`, `issue-math-realize-scripting`, `math-size-math-content-2` and `math-stretch-vertical-scripts` lose their page-size differences. In `content-fields-complex` and `math-mat-align-explicit-mixed` the base drew nested equations as empty space and now draws their content, which still differs from vanilla (upright identifiers, the missing result, cell alignment), so their pixel counts rise. No test changes class for the worse.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of nested math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

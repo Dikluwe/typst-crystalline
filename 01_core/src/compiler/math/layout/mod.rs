@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash bbd83a96
+//! @prompt-hash a8e4f9f4
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1448,6 +1448,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                     ),
                 }
             }
+
+            Content::Equation(e) => self.layout_node(&e.body, style),
 
             Content::MathAttach(e) => self.layout_attach_slots(
                 &e.base, &e.t, &e.b, &e.tl, &e.bl, &e.tr, &e.br, style,
