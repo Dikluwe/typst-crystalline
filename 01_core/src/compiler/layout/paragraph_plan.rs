@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_plan.md
-//! @prompt-hash 68b1577d
+//! @prompt-hash 159de368
 //! @layer L1
 //! @updated 2026-12-12
 
@@ -58,11 +58,9 @@ fn options<M: FontMetrics, S: ImageSizer>(
         - l.regions.current.line_start_x.0;
     if !width.is_finite()
         || width <= 0.0
-        || l.column_mode
-        || l.page_columns.is_some()
         || l.regions.cell.is_some()
         || !l.floats_pending.is_empty()
-        || l.is_sub_frame
+        || (l.is_sub_frame && implicit_regional_only(l))
         || l.smallcaps
         || html_frame::items_have_material(&l.regions.current.current_line)
         || l.regions.current.cursor_x != l.regions.current.line_start_x
@@ -680,5 +678,36 @@ mod paragraph_fallback_tests {
         assert!(!try_parts(&mut l, &source));
         assert!(l.regions.current.current_line.is_empty());
         assert!(l.pages.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod certified_region_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::{
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+    };
+    use comemo::Track;
+
+    #[test]
+    fn columns_and_explicit_sub_frames_select_certified_breaks() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.column_mode = true;
+        l.page_columns = Some(2);
+        assert!(options(&l).is_some());
+        l.column_mode = false;
+        l.page_columns = None;
+        l.is_sub_frame = true;
+        assert!(options(&l).is_none());
+        l.chain = l.chain.push_custom("par.justify", Value::Bool(true));
+        assert!(options(&l).is_some());
     }
 }
