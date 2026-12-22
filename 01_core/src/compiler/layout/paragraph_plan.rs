@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_plan.md
-//! @prompt-hash 159de368
+//! @prompt-hash 9f021f66
 //! @layer L1
 //! @updated 2026-12-12
 
@@ -58,7 +58,6 @@ fn options<M: FontMetrics, S: ImageSizer>(
         - l.regions.current.line_start_x.0;
     if !width.is_finite()
         || width <= 0.0
-        || l.regions.cell.is_some()
         || !l.floats_pending.is_empty()
         || (l.is_sub_frame && implicit_regional_only(l))
         || l.smallcaps

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_body
-Hash do Código: 5108cdf5
+Hash do Código: d6e317fb
 
 
 
@@ -239,3 +239,11 @@ The clip of a fixed row reads the row track with `TrackSizing::at`, so a row pas
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Text replacements in the cell transfer (2026-12-22)
+
+When the cell body is transferred to absolute positions, a `TextReplacement` whose items are all `Text`, `TextShaped` or `TextSeparator` is a text item: it receives the same top-edge rebase as those items, so a hyphen emitted as a replacement stays on its line's baseline. A replacement holding any other item keeps the non-text rebase.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Certified paragraphs in grid cells (2026-12-22)”).
+
+Approved on 2026-12-22 (“Hífen nas células”): vanilla-parity correction of line breaking and hyphen placement of paragraphs in grid cells, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash b8544fb6
+//! @prompt-hash 04e6eb82
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -472,12 +472,25 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             .into_iter()
             .map(|item| {
                 let (lx, ly) = item_pos(&item);
-                let is_text = matches!(
-                    &item,
-                    FrameItem::Text { .. }
-                        | FrameItem::TextShaped { .. }
-                        | FrameItem::TextSeparator { .. }
-                );
+                let is_text = match &item {
+                    FrameItem::TextReplacement { items, .. } => {
+                        !items.is_empty()
+                            && items.iter().all(|child| {
+                                matches!(
+                                    child,
+                                    FrameItem::Text { .. }
+                                        | FrameItem::TextShaped { .. }
+                                        | FrameItem::TextSeparator { .. }
+                                )
+                            })
+                    }
+                    other => matches!(
+                        other,
+                        FrameItem::Text { .. }
+                            | FrameItem::TextShaped { .. }
+                            | FrameItem::TextSeparator { .. }
+                    ),
+                };
                 let abs_pos = if geometric_origin {
                     Point { x: Pt(lx), y: Pt(body_y + ly) }
                 } else if is_text {
@@ -1033,6 +1046,63 @@ mod aligned_cell_baseline_tests {
         ])));
         for (a, b) in actual.iter().zip(&expected) {
             assert!((a - b).abs() < 0.001, "{actual:?} vs {expected:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod hyphenated_cell_tests {
+    use super::*;
+    use crate::entities::image_sizer::NullImageSizer;
+    use crate::entities::introspector::{Introspector, TagIntrospector};
+    use crate::entities::style::Styles;
+    use crate::entities::value::Value;
+    use comemo::Track;
+
+    #[test]
+    fn a_hyphen_in_a_cell_sits_on_its_line_baseline() {
+        let intr = TagIntrospector::empty();
+        let mut l = super::super::super::Layouter::new(
+            super::super::super::FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        let body = Content::styled(
+            Content::text("representação representação representação"),
+            Styles::new()
+                .push_custom("text.hyphenate", Value::Bool(true))
+                .push_custom("par.justify", Value::Bool(true)),
+        );
+        let table = Content::table(
+            vec![TrackSizing::Fixed(60.0)],
+            vec![TrackSizing::Auto],
+            vec![body],
+        );
+        l.layout_content(&table);
+        let doc = l.finish();
+        let mut text_ys = Vec::new();
+        let mut hyphen_ys = Vec::new();
+        for item in &doc.pages[0].items {
+            if let FrameItem::Text { pos, text, .. } = item {
+                if !text.trim().is_empty() {
+                    text_ys.push(pos.y.0)
+                }
+            }
+            if let FrameItem::TextReplacement { items, .. } = item {
+                for child in items {
+                    if let FrameItem::Text { pos, .. } = child {
+                        hyphen_ys.push(pos.y.0)
+                    }
+                }
+            }
+        }
+        assert!(!hyphen_ys.is_empty(), "the cell paragraph is hyphenated");
+        for y in hyphen_ys {
+            assert!(
+                text_ys.iter().any(|t| (t - y).abs() < 0.001),
+                "hyphen at {y} is off every line baseline {text_ys:?}"
+            );
         }
     }
 }
