@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash 6ce0ec29
+//! @prompt-hash e20a27ac
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -68,60 +68,37 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         let row_gap = resolve_gap(effective.row_gap, font);
         let cell_style = self.denominator_style(style);
 
-        let mut any_align = false;
-        let mut split_rows = Vec::new();
-        let mut align_boundaries = Vec::new();
-        for row in &elem.rows {
-            let mut out_row = Vec::new();
-            let mut marks = Vec::new();
-            for cell in row {
-                let parts = split_cell_on_align_point(cell);
-                any_align |= parts.len() > 1;
-                for (index, part) in parts.into_iter().enumerate() {
-                    out_row.push(part);
-                    marks.push(index > 0);
-                }
-            }
-            split_rows.push(out_row);
-            align_boundaries.push(marks);
-        }
-
-        let boundary_measured: Vec<Vec<MathBox>> = split_rows
+        let split_rows: Vec<Vec<Vec<Content>>> = elem
+            .rows
             .iter()
-            .map(|row| row.iter().map(|cell| self.layout_node(cell, style)).collect())
+            .map(|row| row.iter().map(split_cell_on_align_point).collect())
             .collect();
-        let mut measured: Vec<Vec<MathBox>> = split_rows
-            .iter()
-            .map(|row| {
-                row.iter().map(|cell| self.layout_node(cell, &cell_style)).collect()
-            })
-            .collect();
-        if any_align {
-            for (row_index, row) in split_rows.iter().enumerate() {
-                for column in 1..row.len() {
-                    if !align_boundaries[row_index][column] {
-                        continue;
-                    }
-                    let gap = self.align_boundary_spacing(
-                        &row[column - 1],
-                        &row[column],
-                        &cell_style,
-                    );
-                    if let Some(left) = measured[row_index].get_mut(column - 1) {
-                        left.width += gap;
-                    }
-                }
-            }
-        }
+        let any_align = split_rows.iter().flatten().any(|parts| parts.len() > 1);
 
-        let align = if any_align {
-            GridAlign::Alternating
+        let (measured, boundary_measured, align) = if any_align {
+            let alignment = effective.align;
+            (
+                self.compose_aligned_columns(&split_rows, &cell_style, alignment),
+                self.compose_aligned_columns(&split_rows, style, alignment),
+                GridAlign::Left,
+            )
         } else {
-            match effective.align {
+            let measure = |measure_style: &TextStyle| -> Vec<Vec<MathBox>> {
+                elem.rows
+                    .iter()
+                    .map(|row| {
+                        row.iter()
+                            .map(|cell| self.layout_node(cell, measure_style))
+                            .collect()
+                    })
+                    .collect()
+            };
+            let align = match effective.align {
                 HAlign::Start | HAlign::Left => GridAlign::Left,
                 HAlign::Center => GridAlign::Center,
                 HAlign::Right | HAlign::End => GridAlign::Right,
-            }
+            };
+            (measure(&cell_style), measure(style), align)
         };
         let geometry = GridGeometry::measure(
             self,
@@ -131,13 +108,12 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             row_gap,
             &cell_style,
         );
-        let boundaries = if any_align { align_boundaries.as_slice() } else { &[] };
         let grid_box = self.layout_grid_boxes(
             measured,
             align,
             Pt(col_gap),
             Pt(row_gap),
-            boundaries,
+            &[],
             &cell_style,
         );
 
@@ -282,6 +258,80 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         }
         effective.explicit = elem.explicit;
         effective
+    }
+
+    fn compose_aligned_columns(
+        &self,
+        split_rows: &[Vec<Vec<Content>>],
+        style: &TextStyle,
+        alignment: HAlign,
+    ) -> Vec<Vec<MathBox>> {
+        let columns = split_rows.iter().map(Vec::len).max().unwrap_or(0);
+        let mut composed: Vec<Vec<MathBox>> =
+            split_rows.iter().map(|_| Vec::with_capacity(columns)).collect();
+        for column in 0..columns {
+            let parts: Vec<Vec<MathBox>> = split_rows
+                .iter()
+                .map(|row| {
+                    let cell_parts = row.get(column).map(Vec::as_slice).unwrap_or(&[]);
+                    let mut boxes: Vec<MathBox> = cell_parts
+                        .iter()
+                        .map(|part| self.layout_node(part, style))
+                        .collect();
+                    for index in 1..cell_parts.len() {
+                        let gap = self.align_boundary_spacing(
+                            &cell_parts[index - 1],
+                            &cell_parts[index],
+                            style,
+                        );
+                        boxes[index - 1].width += gap;
+                    }
+                    boxes
+                })
+                .collect();
+            let count = parts.iter().map(Vec::len).max().unwrap_or(0);
+            let mut sub_widths = vec![0.0_f64; count];
+            for row in &parts {
+                for (index, part) in row.iter().enumerate() {
+                    sub_widths[index] = sub_widths[index].max(part.width);
+                }
+            }
+            let column_width: f64 = sub_widths.iter().sum();
+            for (row_index, row) in parts.into_iter().enumerate() {
+                let mut items = Vec::new();
+                let mut ascent = 0.0_f64;
+                let mut descent = 0.0_f64;
+                let mut point = 0.0_f64;
+                for (index, part) in row.into_iter().enumerate() {
+                    let x = if count <= 1 {
+                        match alignment {
+                            HAlign::Start | HAlign::Left => 0.0,
+                            HAlign::Center => (column_width - part.width) / 2.0,
+                            HAlign::Right | HAlign::End => column_width - part.width,
+                        }
+                    } else if index % 2 == 0 {
+                        point + sub_widths[index] - part.width
+                    } else {
+                        point
+                    };
+                    point += sub_widths[index];
+                    ascent = ascent.max(part.ascent);
+                    descent = descent.max(part.descent);
+                    items.extend(
+                        part.items
+                            .into_iter()
+                            .map(|item| offset_item(item, Pt(x), Pt(0.0))),
+                    );
+                }
+                composed[row_index].push(MathBox {
+                    width: column_width,
+                    ascent,
+                    descent,
+                    items,
+                });
+            }
+        }
+        composed
     }
 
     pub(super) fn align_boundary_spacing(

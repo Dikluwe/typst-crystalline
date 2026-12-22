@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: a424fbbc
+Hash do Código: f9af252d
 
 
 
@@ -262,3 +262,28 @@ Measurement: at HEAD `4d4a2d50d` (clean tree) the base release binary and the va
 What must hold: the augment stroke fold copies `dash_em` together with `dash`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of shape fields and block strokes without a pipeline phase change.
+
+## Alignment points per matrix column (2026-12-22)
+
+Measurement (base commit `742cbf9eb522b3bd51228e6c4dd2e5494ba020fa`, clean tree, release binary SHA-256 prefix `6759b10723591818`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 12:09 UTC−3), page width of the equation alone:
+
+| source | vanilla | base |
+|---|---|---|
+| `mat(delim: #none, a&, b&; c c, d d)` | 22.84 pt | 37.71 pt |
+| `mat(delim: #none, a, b; c c, d d)` | 22.84 pt | 22.84 pt |
+| `mat(-1&, 1&, 1&; 1, -1, 1; 1, 1, -1)` | 61.37 pt | 82.25 pt |
+| `mat(&"a", &"a a a"; &"a a a", &"a")` | 51.96 pt | 68.07 pt |
+
+The upstream sections `math-mat-align-explicit-{left,right,alternating,mixed}`, `math-mat-align-complex` and `math-mat-align-signed-numbers` show the same: wider matrices, and cells of rows with different numbers of `&` in different columns.
+
+Source: vanilla splits each cell at its alignment points into sub-columns, pads the sub-columns of every matrix column to the same count (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:1155-1162`), and lays out each matrix column on its own: sub-column widths are the maxima down that column, the alignment points are their running sums, the parts alternate right- and left-aligned at those points, and a column without alignment points is aligned by the matrix `align` (`lab/typst-original/crates/typst-layout/src/math/table.rs:131-160,211-221`, `run.rs:113-148,302-359`). The column gap separates matrix columns only. At base the parts of all cells of a row are flattened into one row of grid columns, so widths and column gaps are shared between parts of different matrix columns.
+
+Classification: language (layout of the matrix as the language defines it), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: when any cell of a matrix has an alignment point, each matrix column is composed on its own from its cells' parts as above, and the composed columns are placed with the column gap between them. The spacing at an alignment boundary inside a cell, the row heights and the augmentation lines keep their existing rules, measured on the composed columns. Matrices without alignment points keep their layout.
+
+Limits: `cases` and `vec` keep their own paths; the spacing added at an alignment boundary keeps its existing rule rather than vanilla's `alignment_lspace`.
+
+After (uncommitted working tree on `742cbf9eb5`, files `00_nucleo/prompts/core/compiler/math/layout/{matrix,math_matrix_layout_tests}.md` and `01_core/src/compiler/math/layout/{matrix,math_matrix_layout_tests}.rs`, before `cargo fmt` reflowed three lines; release binary SHA-256 prefix `b74f9065523d9b8e`, against the base binary `6759b10723591818` built from the code of `742cbf9eb5`; full upstream suite, 2026-12-22 12:32–12:33 UTC−3): `math-mat-align-explicit-alternating` and `math-mat-align-signed-numbers` now match vanilla, `math-mat-align-complex` goes from visual (711 px) to near (10 px) and `math-mat-align-explicit-right` from 389 to 358 px; no test changes class for the worse. `math-mat-align-explicit-left` (352 → 361 px) and `math-mat-semicolon` (407 → 416 px) move by a few pixels: their columns now line up as in vanilla, and what remains are narrower word spaces inside quoted cell text and the missing spacing around `+` before the `&` in `1 + &2`, both present at base and outside this package.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of alignment points in matrices, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

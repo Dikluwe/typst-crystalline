@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/math_matrix_layout_tests
-Hash do Código: f7ecce6d
+Hash do Código: 6469d5e9
 
 
 **Layer:** L1 (tests)
@@ -186,3 +186,9 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics reported through this unit are keyed messages, so its tests assert the key and arguments through `described` (or the rendered text where a legacy path still reports text) instead of reading `.message`. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Alignment points per matrix column (2026-12-22)
+
+Cover the rule in `00_nucleo/prompts/core/compiler/math/layout/matrix.md` (“Alignment points per matrix column (2026-12-22)”): in `mat(delim: #none, a&, b&; "cc", "dd")` the right edges of `a` and `cc` coincide, the right edges of `b` and `dd` coincide, and the matrix is as wide as `mat(delim: #none, a, b; "cc", "dd")`.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of alignment points in matrices, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

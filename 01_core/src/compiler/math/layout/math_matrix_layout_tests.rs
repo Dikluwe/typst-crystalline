@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/math_matrix_layout_tests.md
-//! @prompt-hash f206c5c9
+//! @prompt-hash 7eaa0dc9
 //! @layer L1
 #![cfg(test)]
 
@@ -716,4 +716,25 @@ fn p1431_layout_e_stroke_opacos_falham_fechado() {
     };
     assert_eq!(classify(false, true), ("UNKNOWN_LAYOUT_OBSERVATION", false, false));
     assert_eq!(classify(true, false), ("UNKNOWN_STROKE_OBSERVATION", false, false));
+}
+
+#[test]
+fn alignment_points_are_composed_per_matrix_column() {
+    let aligned = project(&matrix("$mat(delim: #none, a&, b&; \"cc\", \"dd\")$"));
+    let plain = project(&matrix("$mat(delim: #none, a, b; \"cc\", \"dd\")$"));
+    let items = texts(&aligned);
+    let right = |label: &str| {
+        let (_, x, _, size) = text(&items, label);
+        x + FixedMetrics
+            .text_width(label, Pt(*size), &TextStyle::regular(Pt(*size)))
+            .val()
+    };
+    assert!((right("a") - right("cc")).abs() < 1e-9, "{items:?}");
+    assert!((right("b") - right("dd")).abs() < 1e-9, "{items:?}");
+    assert!(
+        (aligned.width - plain.width).abs() < 1e-9,
+        "{} vs {}",
+        aligned.width,
+        plain.width
+    );
 }
