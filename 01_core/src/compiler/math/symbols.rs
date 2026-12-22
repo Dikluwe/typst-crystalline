@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/symbols.md
-//! @prompt-hash 8d9cda4d
+//! @prompt-hash f4f6c873
 //! @layer L1
 //! @updated 2026-04-03
 
@@ -235,17 +235,8 @@ pub fn is_single_letter_var(name: &str) -> bool {
 /// vanilla `Limits::for_char_with_class` (`MathClass::Large` só empilha se
 /// `!is_integral_char(c)`; ver `math/attach.rs:166-174` no vanilla).
 pub fn is_large_operator(c: char) -> bool {
-    matches!(
-        c,
-        // Somatório, produto, coproduto
-        '∑' | '∏' | '∐' |
-        // União, intersecção e variantes
-        '⋃' | '⋂' | '⨄' | '⨅' | '⨆' |
-        // Integrais
-        '∫' | '∬' | '∭' | '∮' | '∯' | '∰' |
-        // Outros operadores grandes comuns
-        '⨁' | '⨂' | '⨀' | '⋀' | '⋁'
-    )
+    crate::entities::math_class::default_math_class(c)
+        == Some(crate::entities::math_class::MathClass::Large)
 }
 
 /// Retorna `true` se o caractere é um sinal de integral — vanilla nunca
@@ -266,6 +257,19 @@ pub fn is_limit_function(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn large_operators_follow_the_unicode_math_class() {
+        for c in ['⨙', '⨛', '⨊', '⨝', '⨉', '⫿'] {
+            assert!(is_large_operator(c), "{c} should be large");
+        }
+        for c in ['∑', '∫', '⋃', '⨁'] {
+            assert!(is_large_operator(c), "{c} should stay large");
+        }
+        for c in ['x', '+', '∩', '='] {
+            assert!(!is_large_operator(c), "{c} should not be large");
+        }
+    }
 
     #[test]
     fn alpha_converte_para_unicode() {

@@ -1,5 +1,5 @@
 # L0 — math/symbols
-Hash do Código: bec3df82
+Hash do Código: 07b87e97
 
 
 **Layer:** L1
@@ -171,3 +171,26 @@ boundaries; table breadth is not evidence of global mathematical parity.
 | `".."` | `‥` |
 
 Upright function names: `sin`, `cos`, `tan`, `cot`, `sec`, `csc`, `arcsin`, `arccos`, `arctan`, `sinh`, `cosh`, `tanh`, `log`, `ln`, `exp`, `lim`, `limsup`, `liminf`, `max`, `min`, `sup`, `inf`, `det`, `tr`, `rank`, `dim`, `ker`, `im`, `gcd`, `lcm`, `mod`, `div`, `Pr`, `Var`, `Cov`, `E`, `sqrt`, `root`.
+
+## Large operators follow the Unicode math class (2026-12-22)
+
+Measurement (base commit `183a1f077ebbc764877566ac3b338fb5739676e4` math code, release binary SHA-256 prefix `b6fa100d9fa3a8fc` built from the same math sources on `a5ea971aaa`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 19:05 UTC−3), display equation alone with a 1 pt margin, page size:
+
+| source | vanilla | base |
+|---|---|---|
+| `integral` | 12.99 × 26.44 pt | same as vanilla |
+| `integral.inter` (U+2A19) | 12.99 × 26.44 pt | 10.97 × 14.22 pt |
+| `\u{2a1b}` | 15.23 × 29.09 pt | 12.07 × 16.00 pt |
+| `\u{02A0A}` | 18.21 × 17.40 pt | 13.62 × 13.00 pt |
+| `bowtie.big` (U+2A1D) | 16.20 × 13.79 pt | 12.22 × 10.43 pt |
+| `sum`, `product` | 17.88 × 17.40, 16.06 × 17.40 pt | same as vanilla |
+
+Source: vanilla grows a glyph in display size when its math class is `Large` (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:354-357`), and the default class comes from the Unicode math class table; display limits follow the same class. At base `is_large_operator` is a hand-written list of twenty characters.
+
+Classification: language (size and limits of large operators), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: `is_large_operator(c)` is true exactly when the default Unicode math class of `c` is `Large` (`01_core/src/entities/math_class.rs`, `default_math_class`).
+
+After (uncommitted working tree on `183a1f077e`, files `00_nucleo/prompts/core/compiler/math/symbols.md` and `01_core/src/compiler/math/symbols.rs`; release binary SHA-256 prefix `a265870807290f68`, against the base binary `fe5a5e3f3fbc73a9` built from `183a1f077e`; full upstream suite, 2026-12-22 19:44 and 19:51 UTC−3): `\u{2a1b}` in display now gives 15.23 × 29.09 pt as in vanilla; `math-attach-large-operator` now matches vanilla and `math-attach-integral` loses its page-size difference (127 px left). No other test changes.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of large-operator classification, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
