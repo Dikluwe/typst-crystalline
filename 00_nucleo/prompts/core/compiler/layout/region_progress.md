@@ -1,5 +1,5 @@
 # L0 — region progress
-Hash do Código: 79e16c25
+Hash do Código: 394b491b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -219,3 +219,11 @@ root/Auto continuation, or material-line and empty-region safeguards.
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/pagebreak.md` (section “Closing a region at a break (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 2: pagebreak”): vanilla-parity correction of the end of a page or column closed by a page or column break, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Footnotes on auto-height pages (2026-12-22)
+
+`next_region` sizes a closed auto-height page as the flow end plus `footnote_reserved_height`, as `finish` does for the last page.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/finish.md` (section “Footnotes on auto-height pages (2026-12-22)”).
+
+Approved on 2026-12-22 (“Pacote 3: rodapés”): vanilla-parity correction of the height of an auto-height page that carries footnotes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

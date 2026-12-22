@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/footnote_flush.md
-//! @prompt-hash 1e6b02be
+//! @prompt-hash 6479eb65
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -24,6 +24,9 @@ type EntryFrame = (
     Vec<super::PendingAlignXEntry>,
     Vec<super::PendingAlignYEntry>,
 );
+
+/// Tolerance of a footnote entry fit, as vanilla's `Abs::fits`.
+const FIT_EPSILON: f64 = 1e-4;
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     fn layout_entry_separator(
@@ -342,7 +345,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             } else {
                 (available_h - acc_h - overhead).max(0.0)
             };
-            if frame.height <= remaining {
+            if frame.height <= remaining + FIT_EPSILON {
                 continuation_anchor |= continuation;
                 if measured.is_empty() {
                     separator_size = Some(frame.entry.clone());

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/region_progress.md
-//! @prompt-hash b859ae15
+//! @prompt-hash ef912e29
 //! @layer L1
 //! @updated 2026-09-28
 
@@ -52,7 +52,7 @@ pub(super) fn next_region<M: FontMetrics, S: ImageSizer>(layouter: &mut Layouter
         layouter.page_config.width
     };
     let page_height = if layouter.page_config.height.is_infinite() {
-        layouter.compute_page_height()
+        layouter.compute_page_height() + layouter.footnote_reserved_height
     } else {
         layouter.page_config.height
     };

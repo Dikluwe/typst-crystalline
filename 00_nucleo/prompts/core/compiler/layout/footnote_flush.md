@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/footnote_flush
-Hash do Código: d52fcea6
+Hash do Código: 56ebfaac
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -411,3 +411,11 @@ Batch `finalC`: The footnote-height warning is the keyed message `FootnoteBodyEx
 **What must hold.** The footnote-height warning is pushed as a warning diagnostic with a detached span, as the pipeline built it before. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Footnotes on auto-height pages (2026-12-22)
+
+An entry fits the remaining footnote area when its height exceeds the remaining height by at most `1e-4` pt, as vanilla's `Abs::fits` (`lab/typst-original/crates/typst-library/src/layout/abs.rs:122–124`, `AbsUnit::EPS` at `abs.rs:267`). On an auto-height page the area is the reserved footnote height itself, recomputed from different terms, so an exact comparison rejects an entry that fills it by a rounding error (measured on 2026-12-22 in the unit test of `finish.rs`: remaining `23.04499999999996`, entry `23.044999999999998`), and the entry is moved to a new page.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/finish.md` (section “Footnotes on auto-height pages (2026-12-22)”).
+
+Approved on 2026-12-22 (“Pacote 3: rodapés”): vanilla-parity correction of the height of an auto-height page that carries footnotes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

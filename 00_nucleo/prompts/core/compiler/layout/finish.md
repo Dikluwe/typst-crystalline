@@ -1,5 +1,5 @@
 # L0 — compiler/layout/finish
-Hash do Código: 97bb147d
+Hash do Código: 6a10100c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -239,3 +239,19 @@ What must hold: when the document ends with no causal pending line, no terminal 
 RED→GREEN: `terminal_tag_tests::a_terminal_tag_after_a_paragraph_sits_at_the_end_of_the_flow`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Footnotes on auto-height pages (2026-12-22)
+
+**Measurement.** Probes compiled on 2026-12-22 between 11:16 and 11:25 (UTC−3) with the pinned vanilla `lab/typst-original/target/release/typst` and the crystalline product built from base `da2a3bc7e1` (clean tree, release binary SHA-256 `940a947b0a2b6bd0a0624323b4ee19684e5b4d6b15c97082e38c0fdd8ab56607`), page `width: 120pt, height: auto, margin: 10pt`, `text(10pt)`, page sizes from `pdfinfo` and word coordinates from `pdftotext -bbox`:
+
+- `#footnote[Hi]` and `A#footnote[Hi] B`: vanilla one page of 47.173 with the entry at y = 29.574; crystalline three pages (26.58, 27.238, 26.58) with the entry alone on the second page.
+- Two paragraphs with one footnote each: vanilla one page of 76.346; crystalline three pages. A footnote on each side of a `#pagebreak()`: vanilla two pages of 47.173; crystalline six pages. `footnote.entry(clearance: 30pt)`: vanilla 67.173; a nested footnote: vanilla 57.766 with both entries; a footnote in `block(height: 40pt)`: vanilla 80.593; crystalline split every case across extra pages.
+- On a fixed-height page (`height: 200pt`) both place the entry at y = 182.401.
+
+At base, the auto page height is `compute_page_height()` alone (`01_core/src/compiler/layout/finish.rs:69–70`, `region_progress.rs:54–55`), the flow end without the footnote area that `refresh_footnote_reservation` keeps in `footnote_reserved_height` (`footnote_fragments.rs:762–804`), so the closed page has no room for its entries and they are carried to further pages. Vanilla sizes the page flow as the inner flow plus its insertions, footnote separator and entries included (`lab/typst-original/crates/typst-layout/src/flow/compose.rs:935`, `Insertions::finalize`), and places the entries at the bottom of that size (`compose.rs:978`). This is language (page geometry and the page a footnote entry belongs to), not mechanics.
+
+**Decided behavior.** When the page height is auto, the closed page measures the flow end plus `footnote_reserved_height`, both when the last page is finished and when a region is closed before the next one. A fixed page height is unchanged. The entry fit uses the vanilla tolerance of `Abs::fits` (`footnote_flush.md`, same date), because the reserved area and the remaining area are computed from different terms.
+
+**After.** Product built from the staged index of branch `claude/footnote-auto-height` on base `da2a3bc7e1` (exported with `git checkout-index`), release binary SHA-256 `84dd47303474fb43aabe8dcc0dfef98077fda6df54bfd02da09bed8a76457546`; changed files: `01_core/src/compiler/layout/{finish,region_progress,footnote_flush}.rs` and their three owners. Every probe above matches vanilla in page count, page size and entry position. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 11:56:39 and 11:57:57 (UTC−3): 1255 match (1251 at base), 901 visual (910), 120 near (115), no section changed to a worse class; 9 sections improved (4 match, 5 near: `footnote-basic`, `locate-start-of-par`, `issue-5256-multiple-footnotes-in-footnote`, `footnote-numbering-too-high`, `footnote-ref`, `footnote-ref-forward`, `footnote-ref-call`, `footnote-styling`, `footnote-space-collapsing`), and 8 further visual sections now have vanilla's page count. RED→GREEN: `auto_height_footnote_tests::an_auto_height_page_grows_to_hold_its_footnote_entries` (three pages at base, one page after).
+
+Approved on 2026-12-22 (“Pacote 3: rodapés”): vanilla-parity correction of the height of an auto-height page that carries footnotes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/finish.md
-//! @prompt-hash e392670a
+//! @prompt-hash 15f6c87a
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -67,7 +67,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             self.page_config.width
         };
         let page_height = if self.page_config.height.is_infinite() {
-            self.compute_page_height()
+            self.compute_page_height() + self.footnote_reserved_height
         } else {
             self.page_config.height
         };
@@ -443,5 +443,54 @@ mod terminal_tag_tests {
             doc.extracted_positions.position_of(Locator::new().next()).unwrap();
         assert_eq!(position.point.y.0, end);
         assert!(position.point.y.0 < next_baseline);
+    }
+}
+
+#[cfg(test)]
+mod auto_height_footnote_tests {
+    use super::*;
+    use crate::entities::{
+        content::Content,
+        elements::footnote::FootnoteElem,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::FrameItem,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn an_auto_height_page_grows_to_hold_its_footnote_entries() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.page_config.height = f64::INFINITY;
+        l.regions.current.height = f64::INFINITY;
+        l.layout_content(&Content::text("A"));
+        super::super::footnote::layout(
+            &mut l,
+            &FootnoteElem {
+                body: Content::text("NOTE"),
+                numbering: None,
+                reference: None,
+            },
+        );
+        l.layout_content(&Content::Parbreak);
+        let doc = l.finish();
+        assert_eq!(doc.pages.len(), 1);
+        let page = &doc.pages[0];
+        let note = super::super::tests::frame_items_recursive(&page.items)
+            .iter()
+            .find_map(|i| match i {
+                FrameItem::Text { pos, text, .. } if text.as_str() == "NOTE" => {
+                    Some(pos.y.0)
+                }
+                _ => None,
+            })
+            .unwrap();
+        assert!(note < page.height, "note={note}, height={}", page.height);
     }
 }
