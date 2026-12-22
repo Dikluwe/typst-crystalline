@@ -1,5 +1,5 @@
 # L0 — line commit
-Hash do Código: a3c1449f
+Hash do Código: 6145f67b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -377,3 +377,11 @@ Provenance: base commit `0079234a99` (clean tree), crystalline release product b
 **After.** Measured on 2026-12-18 between 00:22 and 00:24 (UTC−3) from an uncommitted working tree on base `0079234a99` (40 files: the 20 L0 owners and 20 consumers named in this package's sections), crystalline release product binary SHA-256 `b46164fdfbcbd357251f1dfe73e0d668eb35070f2c0d2f6b12896b7653bbfb3a`, against the pinned vanilla. Base column: the base product binary `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (commit `0079234a99`, clean tree), measured on 2026-12-17 at 23:09. Pixels differing by more than 40 in some channel at 150 ppi, base → after: `#highlight[abc def ghi]` 1651 → 1; `fill: blue` 244 → 106; `radius: 3pt` 1608 → 0; `extent: 2pt` 1312 → 24; `a #highlight[b c] d` 463 → 24; `#highlight[abc *def* ghi]` 1703 → 24; `#highlight[#lorem(20)]` 21329 → 437; justified `#lorem(20)` 24005 → 444; `#align(center, highlight[abc def])` 1101 → 0; eight stroke forms (`1pt`, `2pt + blue`, sides dictionaries, `stroke` with `radius`, `fill: none`, dashed, `none`) refused at base → 0 each. In the SVG output the highlight rectangles have the same position and size as vanilla (to 0.01pt) in every probe with a plain rectangle; rounded and per-side cases draw the same pixels with a different path encoding; the remaining PNG pixels sit on the one-pixel antialiased edges of rectangles whose SVG geometry is equal (rasterizer mechanics, ADR-0107). Wrong stroke types give the vanilla message (`#highlight(stroke: 5)[x]`, unknown sides key). Upstream suite with the same binaries (base run `r9` on 2026-12-17): `text/deco.typ:highlight-stroke` tekt-error → match; `model/figure.typ:figure-par` 97 → 92 and `model/par.typ:par-semantic` 1693 → 1675 differing pixels; class totals match 1196 → 1197 and tekt-error 4 → 3, no other section changed class or pixel count (`foundations/datetime.typ:datetime-display` changes only the date in its vanilla-error message, from the clock).
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Natural width of certified lines (2026-12-22)
+
+`flush_selected_line(justified)` closes a line that the certified paragraph selection broke, with the same `continued` value as `flush_continued_line` (`!justified`), without justifying it again, because the certified emission already distributes the justification.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_emit.md` (section “Natural width of certified lines (2026-12-22)”).
+
+Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of the natural width of a paragraph broken by the certified selection, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

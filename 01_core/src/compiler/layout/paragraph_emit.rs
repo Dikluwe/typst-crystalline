@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_emit.md
-//! @prompt-hash b4dcaa0e
+//! @prompt-hash b0cfff66
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -194,7 +194,7 @@ fn emit_line<M: FontMetrics, S: ImageSizer>(
         None
     };
     if continued {
-        l.flush_line();
+        l.flush_selected_line(justify);
     }
     tail
 }
@@ -365,5 +365,50 @@ mod pagination_tests {
         let result = pages(3, 25.0, false, None, None, true);
         assert_eq!(result, vec!["aaaaaaaaaaaa bbbbbbbbbbbb", "cccccccccccc"]);
         assert_eq!(pages(1, 15.0, false, None, None, true), vec!["aaaaaaaaaaaa"]);
+    }
+}
+
+#[cfg(test)]
+mod natural_width_tests {
+    use super::super::{FixedMetrics, Layouter};
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::{PageMarginSpec, PageMargins, Pt},
+        value::Value,
+    };
+    use comemo::Track;
+
+    #[test]
+    fn a_selected_ragged_line_does_not_measure_its_terminal_space() {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.page_config.width = 120.0;
+        l.page_config.margin = PageMargins::uniform(10.0);
+        l.page_config.margin_spec = PageMarginSpec::uniform(10.0);
+        l.regions.current.width = 120.0;
+        l.regions.current.cursor_x = Pt(10.0);
+        l.regions.current.line_start_x = Pt(10.0);
+        l.chain = l.chain.push_custom("par.linebreaks", Value::Str("optimized".into()));
+        l.flow_frame_extent = (10.0, 0.0);
+        l.layout_content(&Content::text("aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk"));
+        let lines = l.regions.current.current_items.len();
+        assert!(lines > 0);
+        let right = super::super::helpers::line_content_right(
+            l.regions.current.current_items.iter(),
+            &l.metrics,
+        );
+        assert!(
+            l.flow_frame_extent.1 <= right - 10.0 + 1e-9,
+            "extent {} beyond the content right {}",
+            l.flow_frame_extent.1,
+            right - 10.0
+        );
     }
 }

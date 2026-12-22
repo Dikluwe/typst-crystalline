@@ -1,5 +1,5 @@
 # L0 — paragraph_emit
-Hash do Código: ba02679a
+Hash do Código: e350417a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/optical-overhang.toml sha256:8c4e3b767247e54f966c3a86be1b528b030dc4c8d05ea9b358533351720a3cf2
@@ -169,3 +169,15 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 
 Lend only the terminal item range of replayed paint to the source caller
 after first-word admission. Intermediate flushes use the ordinary path.
+
+## Natural width of certified lines (2026-12-22)
+
+**Measurement.** Probes compiled on 2026-12-22 between 13:35 and 14:06 (UTC−3) with the pinned vanilla, the product of base `11e2ba4bfc` (clean tree) and the product of `ce8968a67a` before it, page `width: 120pt, height: auto, margin: 10pt`, `text(10pt)`, ink bounding box at 288 dpi: `rect(inset: 4pt)` around `text(8pt)` and “But, soft! what light through yonder window breaks?” with `par(linebreaks: "optimized")` or `text(hyphenate: true)` ends at x = 98.25 in vanilla and at `ce8968a67a`, and at x = 100.25 at `11e2ba4bfc`; with the default strategy all three end at 98.25. The 2pt are the width of the 8pt space that ends the widest line.
+
+Since the certified selection reaches sub-frames for explicit strategies (`00_nucleo/prompts/core/compiler/layout/paragraph_plan.md`, section of the same date), `emit_line` (`01_core/src/compiler/layout/paragraph_emit.rs:197–199`) closes a continued line with `flush_line`, which records the line width with its terminal literal space (`line_commit.rs:662`, `record_line_width(!continued)` with `continued` false), so an auto-sized frame grows by that space. The incremental path closes a soft wrap with `flush_continued_line`, whose `continued` is true for a ragged line (`line_commit.rs:573–584`). Vanilla keeps the trailing whitespace of a broken line shaped but zeroes its advance, so it does not influence layout (`lab/typst-original/crates/typst-layout/src/inline/linebreak.rs:78–98`, `Breakpoint::trim`, applied by `line.rs:154–160`), and a frame of auto width takes the widest trimmed line. This is language (the size of an auto-sized container), not mechanics.
+
+**Decided behavior.** A continued line of a certified product is closed with `Layouter::flush_selected_line(justify)`, which ends it as the incremental soft wrap does: a ragged line does not measure its terminal spaces; a justified line keeps the current measurement, since it fills the width. The last line of a paragraph is closed as before. Plain paragraphs in sub-frames keep the incremental path: with this correction, admitting them changed no upstream-suite section (run ending at 14:03), so there is no measured reason to change their route.
+
+**After.** Product built from the staged index of branch `claude/par-certified-2` on base `11e2ba4bfc` (exported with `git checkout-index`), release binary SHA-256 `fa85c3b0d474213a40e2a98ad687f20c64eb42e7c703ffc7a7d94ff2907b070d`; changed files: `01_core/src/compiler/layout/{paragraph_emit,line_commit}.rs` and their two owners. The three probes above end at x = 98.25, as vanilla. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 14:27:02 and 14:29:03 (UTC−3): no section changed class or pixel count against base (1262 match, 891 visual, 123 near); the suite has no auto-sized frame around an explicitly selected strategy. RED→GREEN: `natural_width_tests::a_selected_ragged_line_does_not_measure_its_terminal_space` (extent 105.6 against a content right of 99.0 at base).
+
+Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of the natural width of a paragraph broken by the certified selection, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

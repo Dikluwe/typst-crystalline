@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/line_commit.md
-//! @prompt-hash 760b5966
+//! @prompt-hash f5f7365a
 //! @layer L1
 //! @updated 2026-10-26
 //!
@@ -585,6 +585,14 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
 
     pub(super) fn flush_line(&mut self) {
         self.flush_line_with_tail(None);
+    }
+
+    /// Ends a line the certified selection broke, as a soft wrap of the
+    /// incremental path ends it: a ragged line does not measure its terminal spaces.
+    pub(super) fn flush_selected_line(&mut self, justified: bool) {
+        let force_outer_singleton =
+            std::mem::take(&mut self.wrapped_inline_prefix_line_armed);
+        self.flush_line_with_outer_singleton(force_outer_singleton, !justified, None);
     }
 
     pub(super) fn flush_line_with_tail(
