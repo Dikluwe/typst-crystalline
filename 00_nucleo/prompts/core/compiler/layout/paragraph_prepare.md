@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: 42b74c0a
+Hash do Código: b5d4bea1
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -190,3 +190,15 @@ The certified Latin text subset also accepts `;` and the typographic apostrophe 
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md` (section “Semicolon and apostrophes (2026-12-22)”).
 
 Approved on 2026-12-22 (“Pontuação ; e ’”): vanilla-parity correction of the certified preparation and hyphenation of words with a semicolon or an apostrophe, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Greek and Cyrillic letters (2026-12-22)
+
+**Measurement.** Probes compiled on 2026-12-22 between 16:35 and 16:58 (UTC−3) with the pinned vanilla and the product of base `4db993620d` (release binary SHA-256 `be998ebcc8eea25c06f363477543bd1cd098ca278ab456fe93a9b5dc17e4c991`, built from the same source), page `width: 120pt, height: auto, margin: 10pt`, `text(10pt)`, word coordinates from `pdftotext -bbox` compared at 0.001pt. A justified Greek paragraph (`lang: "el"`, 23 words) and a justified Russian one (`lang: "ru"`, 19 words): vanilla breaks with hyphens (“χώ-”, “ι-”, “πο-”, “αρ-”; “бога-”), base breaks elsewhere, with other hyphens (“ιστο-”, “πολιτι-”, “νη-”) or none, 25 against 26 and 21 against 20 words. The same paragraphs with `hyphenate: true` and no justification already matched. At base `text` here (`01_core/src/compiler/layout/paragraph_prepare.rs:146–153`) accepts only code points up to U+024F, so a Greek or Cyrillic letter sends the whole paragraph to the incremental path, which does not select optimized breaks.
+
+Vanilla prepares and breaks Greek and Cyrillic text through the same paragraph path as Latin (`lab/typst-original/crates/typst-layout/src/inline/linebreak.rs:152–160`): these scripts separate words with spaces, their letters carry no break opportunity of their own (UAX #14 class AL), and hyphenation uses the patterns of the text language. This is language (line breaks and hyphenation), not mechanics.
+
+**Decided behavior.** The certified text subset also accepts alphabetic characters of the Greek and Coptic (U+0370–U+03FF), Greek Extended (U+1F00–U+1FFF) and Cyrillic (U+0400–U+04FF) blocks. Combining marks, digits and punctuation of those blocks, and other scripts, still refuse. A forced line break inside the paragraph remains outside the certified preparation for every script.
+
+**After.** Product built from the staged index of branch `claude/par-greek` on base `4db993620d` (exported with `git checkout-index`), release binary SHA-256 `c8a79de386b1af77970519d7e870a576809758a258eac31770ee735bec370ae6`; changed files: `01_core/src/compiler/layout/paragraph_prepare.rs` and this owner. The justified Greek and Russian probes now match vanilla word for word at 0.001pt; the hyphenated ones, a Greek paragraph in a 50pt block, the grid-cell probes of `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` and the punctuation probes of `00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md` still match. Upstream suite runner run on 2026-12-22 between 17:12:31 and 17:14:16 (UTC−3): only `smartquote-el` changed, staying visual with 256 differing pixels instead of 344 (1264 match, 885 visual, 127 near); `hyphenate` still differs because its Greek cell holds a forced line break, and `text-lang-hyphenate` because its cells hold smart quotes. RED→GREEN: `greek_and_cyrillic_letters_join_the_certified_subset` here.
+
+Approved on 2026-12-22 (“Escrita não latina”): vanilla-parity correction of the certified preparation of Greek and Cyrillic paragraphs, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

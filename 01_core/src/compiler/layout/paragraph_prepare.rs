@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash cb8c2b7d
+//! @prompt-hash 884aab84
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -150,6 +150,8 @@ fn text<M: FontMetrics, S: ImageSizer>(
             || ((c as u32) <= 0x024f
                 && (c.is_alphanumeric()
                     || matches!(c, ',' | '.' | ':' | ';' | '!' | '?' | '\'')))
+            || (matches!(c as u32, 0x0370..=0x03ff | 0x1f00..=0x1fff | 0x0400..=0x04ff)
+                && c.is_alphabetic())
     }) {
         return None;
     }
@@ -402,6 +404,19 @@ mod tests {
             prepare(&mut l, &Content::text("all beautiful; the king’s castle")).unwrap();
         assert_eq!(p.words.len(), 5);
         assert!(prepare(&mut l, &Content::text("well-known")).is_none());
+    }
+    #[test]
+    fn greek_and_cyrillic_letters_join_the_certified_subset() {
+        let intr = TagIntrospector::empty();
+        let mut l = make(&intr);
+        let greek =
+            prepare(&mut l, &Content::text("Η Ελλάδα είναι χώρα, ἀρχαία.")).unwrap();
+        assert_eq!(greek.words.len(), 5);
+        let cyrillic =
+            prepare(&mut l, &Content::text("Россия является страной.")).unwrap();
+        assert_eq!(cyrillic.words.len(), 3);
+        assert!(prepare(&mut l, &Content::text("Հայաստան")).is_none());
+        assert!(prepare(&mut l, &Content::text("α\u{0301}")).is_none());
     }
     #[test]
     fn prose_colon_preparation_preserves_word_and_fragment_adjacency() {
