@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash e9bf4b87
+//! @prompt-hash cb8c2b7d
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -146,9 +146,10 @@ fn text<M: FontMetrics, S: ImageSizer>(
     // This is a certified Latin space-break subset, not an approximation of UAX14.
     if !text.chars().all(|c| {
         c == ' '
+            || c == '\u{2019}'
             || ((c as u32) <= 0x024f
                 && (c.is_alphanumeric()
-                    || matches!(c, ',' | '.' | ':' | '!' | '?' | '\'')))
+                    || matches!(c, ',' | '.' | ':' | ';' | '!' | '?' | '\'')))
     }) {
         return None;
     }
@@ -392,6 +393,15 @@ mod tests {
         let mut l = Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr.track());
         l.chain = l.chain.push_custom("text.hyphenate", Value::Bool(false));
         l
+    }
+    #[test]
+    fn semicolon_and_typographic_apostrophe_join_the_latin_subset() {
+        let intr = TagIntrospector::empty();
+        let mut l = make(&intr);
+        let p =
+            prepare(&mut l, &Content::text("all beautiful; the king’s castle")).unwrap();
+        assert_eq!(p.words.len(), 5);
+        assert!(prepare(&mut l, &Content::text("well-known")).is_none());
     }
     #[test]
     fn prose_colon_preparation_preserves_word_and_fragment_adjacency() {

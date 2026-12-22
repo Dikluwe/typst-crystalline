@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md
-//! @prompt-hash b8045c0e
+//! @prompt-hash 843b8175
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -38,6 +38,9 @@ impl Hyphenation {
             .checked_add(self.widths.len().checked_mul(std::mem::size_of::<f64>())?)
     }
 }
+fn is_apostrophe(c: char) -> bool {
+    matches!(c, '\'' | '\u{2019}')
+}
 /// Fail closed for mixed policies/styles inside a word, not for missing patterns.
 pub(super) fn prepare<M: FontMetrics>(
     metrics: &M,
@@ -58,12 +61,20 @@ pub(super) fn prepare<M: FontMetrics>(
     if alphabetic_end == 0 && text.chars().all(|c| c.is_ascii_digit()) {
         return Some(None);
     }
-    if alphabetic_end == 0
-        || !text[alphabetic_end..]
-            .chars()
-            .all(|c| matches!(c, '.' | ',' | ':' | '!' | '?'))
+    if alphabetic_end == 0 {
+        return None;
+    }
+    let rest = &text[alphabetic_end..];
+    let tail = rest.trim_start_matches(|c: char| c.is_alphabetic() || is_apostrophe(c));
+    if !tail
+        .chars()
+        .all(|c| matches!(c, '.' | ',' | ':' | ';' | '!' | '?') || is_apostrophe(c))
     {
         return None;
+    }
+    let inner = &rest[..rest.len() - tail.len()];
+    if inner.chars().any(char::is_alphabetic) {
+        return Some(None);
     }
     let alpha = &text[..alphabetic_end];
     let len = alpha.chars().count();
@@ -496,7 +507,7 @@ mod tests {
 
     #[test]
     fn r2_hyphenation_unsupported_words_and_mixed_policies_stay_refused() {
-        for text in [":", "12:34", "12:", "repre:sentação", "repre'sentação"] {
+        for text in [":", "12:34", "12:", "repre:sentação", "repre-sentação"] {
             let mut w = word("representação", true);
             w.fragments[0].text = text.into();
             assert!(prepare(&FixedMetrics, &w).is_none(), "{text}");
@@ -610,5 +621,20 @@ mod tests {
         assert_eq!(h.widths[n - 1], 169.0);
         assert!(h.widths[1] + h.widths[n + n - 1] < h.widths[n - 1]);
         assert_eq!(h.dash_width, 1.0);
+    }
+
+    #[test]
+    fn semicolons_and_apostrophes_follow_the_word_segments_of_vanilla() {
+        for text in ["beautiful;", "daughters’", "castles'.", "beautiful’;"] {
+            let mut w = word("representação", true);
+            w.fragments[0].text = text.into();
+            let h = prepare(&FixedMetrics, &w).unwrap();
+            assert!(h.is_some(), "{text} keeps its hyphenation candidates");
+        }
+        for text in ["king’s", "don't", "repre'sentação", "king’s,"] {
+            let mut w = word("representação", true);
+            w.fragments[0].text = text.into();
+            assert!(matches!(prepare(&FixedMetrics, &w), Some(None)), "{text}");
+        }
     }
 }

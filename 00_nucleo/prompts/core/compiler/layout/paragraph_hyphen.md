@@ -1,5 +1,5 @@
 # L0 — paragraph_hyphen
-Hash do Código: cad2bade
+Hash do Código: 0ecee6d8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -157,3 +157,15 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 unchanged; hyphenation never resolves quotes.
 
 Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-package-2026-11-26.pt-BR.md`
+
+## Semicolon and apostrophes (2026-12-22)
+
+**Measurement.** Probes compiled on 2026-12-22 between 14:55 and 15:13 (UTC−3) with the pinned vanilla and the product of base `28a9cd68bc` (clean tree, release binary SHA-256 `fa85c3b0d474213a40e2a98ad687f20c64eb42e7c703ffc7a7d94ff2907b070d`), page `width: 152pt, height: auto, margin: 10pt`, `text(10pt)`, `par(justify: true)`, word coordinates from `pdftotext -bbox` rounded to 0.01pt. A 45-word English paragraph with one `;` and one `king’s`: the last words of its lines are `wishing|a|all|was|itself,|was|in|cas-|forest.` in vanilla and `wishing|a|all|was|itself,|was|shone|king’s|forest.` at base, which does not hyphenate “castle”; the same paragraph with `,` for `;` and without `’` already matched at base; in `rect(width: 100pt)` vanilla is 170.46 tall, base 183.54. A page `width: 80pt` with `hyphenate: true` and “unbelievably; extraordinarily’ misunderstandings; internationalization’s”: vanilla and base differ in the last line. At base `paragraph_prepare::text` (`01_core/src/compiler/layout/paragraph_prepare.rs:145–153`) accepts only Latin letters, digits and `, . : ! ? '`, so `;` or `’` sends the whole paragraph to the incremental path, which neither selects optimized breaks nor hyphenates implicitly; and `prepare` here (`paragraph_hyphen.rs:53–66`) refuses a word whose alphabetic prefix is followed by an apostrophe.
+
+Vanilla hyphenates each UAX #29 word segment of the text between two break opportunities only when the segment is entirely alphabetic (`lab/typst-original/crates/typst-layout/src/inline/linebreak.rs:779–786`, `split_word_bounds`): `beautiful;` yields the segment `beautiful`, hyphenated; `king’s` and `don't` are one segment with an apostrophe between letters, not hyphenated; `kings’` yields `kings` and `’`, so `kings` is hyphenated. `;` and `’` add no break opportunity inside a space-delimited word (UAX #14 classes IS and QU). This is language (line breaking and hyphenation), not mechanics.
+
+**Decided behavior.** In a hyphenated word, the alphabetic prefix may be followed by letters and apostrophes (`'` or `’`) and then by terminal punctuation `. , : ; ! ?` or apostrophes. When letters follow an apostrophe inside the word, the word is prepared without hyphenation candidates; otherwise the prefix is hyphenated as before. This supersedes, for apostrophes only, the earlier rule of this owner that internal apostrophes keep the fallback; mixed intra-word styles and other punctuation still refuse.
+
+**After.** Product built from the staged index of branch `claude/par-punctuation` on base `28a9cd68bc` (exported with `git checkout-index`), release binary SHA-256 `083d6f9112ecaf5f52d6d8874a3603c21221c2c0d95fb421e741fb3331a94cc6`; changed files: `01_core/src/compiler/layout/{paragraph_hyphen,paragraph_prepare}.rs` and their two owners. All six probes (justified, `hyphenate: false`, optimized with hyphenation, inside `rect(width: 100pt)`, apostrophes and semicolons with hyphenation, narrow page) match vanilla to 0.01pt; at base four differed. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 15:31:04 and 15:32:30 (UTC−3): no section changed class or pixel count against base (1262 match, 891 visual, 123 near); the suite's justified paragraphs with `;` or `’` sit in grid cells, which the certified selection still refuses. RED→GREEN: `semicolons_and_apostrophes_follow_the_word_segments_of_vanilla` here and `semicolon_and_typographic_apostrophe_join_the_latin_subset` in `paragraph_prepare.rs`; the earlier refusal case `repre'sentação` became `repre-sentação`, since an internal apostrophe no longer refuses.
+
+Approved on 2026-12-22 (“Pontuação ; e ’”): vanilla-parity correction of the certified preparation and hyphenation of words with a semicolon or an apostrophe, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

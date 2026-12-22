@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: 1130b500
+Hash do Código: 42b74c0a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -182,3 +182,11 @@ Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-pa
 The delta certificate admits the `declared` channel as it is: set-rule declarations are read only by get rules and are inert for layout.
 
 Approved on 2026-12-01 (“Aprovo A–D”): `00_nucleo/diagnostics/get-rules-package-2026-12-01.pt-BR.md`.
+
+## Semicolon and apostrophes (2026-12-22)
+
+The certified Latin text subset also accepts `;` and the typographic apostrophe `’` (U+2019), which add no break opportunity inside a space-delimited word; other punctuation, hyphens, dashes and slashes still refuse, since they carry break opportunities of their own.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md` (section “Semicolon and apostrophes (2026-12-22)”).
+
+Approved on 2026-12-22 (“Pontuação ; e ’”): vanilla-parity correction of the certified preparation and hyphenation of words with a semicolon or an apostrophe, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
