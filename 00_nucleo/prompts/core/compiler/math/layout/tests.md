@@ -1,5 +1,5 @@
 # L0 — math/layout/tests
-Hash do Código: 500ebeb1
+Hash do Código: e94d5b1b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/layout-observables.toml sha256:b1f5e8d937f80e207e7cb5f1cd7ee03f3a3eebc89af5bfc0e13ebd95c615ecd0
@@ -302,3 +302,9 @@ Approved on 2026-12-18 (“Pacote E”): vanilla-parity correction of when attac
 Cover the rule in `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Equations nested in math are transparent (2026-12-22)”): a math sequence holding an inline equation lays out like the same sequence holding the equation's body.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of nested math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Text fill and size over math content (2026-12-22)
+
+Cover the rule in `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Text fill and size over math content (2026-12-22)”): an attachment styled with a fill keeps the width and script placement of the unstyled attachment, and its items carry the fill.
+
+Approved on 2026-12-22 (“Recriar o pacote L”): vanilla-parity correction of text fill and size over math content, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash a8e4f9f4
+//! @prompt-hash 26787aee
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -626,6 +626,44 @@ pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
 /// baseline da matemática vizinha, `$ 9 & "dado" $`, `$ sin(x) $`) e
 /// aninhava-o num `Group` — regressão real de posicionamento, não só de
 /// estrutura de items.
+fn styles_math_paint_and_size(styled: &crate::entities::content::StyledContent) -> bool {
+    let d = styled.styles.delta();
+    (d.size.is_some() || d.fill.is_some())
+        && d.weight.is_none()
+        && d.font.is_none()
+        && d.tracking.is_none()
+        && d.leading.is_none()
+        && d.lang.is_none()
+        && d.bold.is_none()
+        && d.italic.is_none()
+        && !d.custom.iter().any(|(key, _)| key.as_str() == "text.dir")
+        && holds_math_structure(&styled.body)
+}
+
+fn holds_math_structure(content: &Content) -> bool {
+    if let Content::Sequence(items) | Content::MathSequence(items) = content {
+        return items.iter().any(holds_math_structure);
+    }
+    matches!(
+        content,
+        Content::MathFrac(_)
+            | Content::MathAttach(_)
+            | Content::MathPrimes(_)
+            | Content::MathRoot(_)
+            | Content::MathStretch(_)
+            | Content::MathDelimited(_)
+            | Content::MathLr(_)
+            | Content::MathAccent(_)
+            | Content::MathMatrix(_)
+            | Content::MathVec(_)
+            | Content::MathCases(_)
+            | Content::MathCancel(_)
+            | Content::MathUnderover(_)
+            | Content::MathOverline(_)
+            | Content::MathUnderline(_)
+    )
+}
+
 fn needs_external_layout(content: &Content) -> bool {
     match content.source_body() {
         Content::Equation(_)
@@ -1591,6 +1629,17 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             //   ancorados na baseline da equação, em vez de achatados por
             //   `plain_text()` (que matava itálico, `^`/`_`, tamanhos e
             //   caixas — diagnóstico de P993).
+            Content::Styled(styled) if styles_math_paint_and_size(styled) => {
+                let delta = styled.styles.delta();
+                let mut inner = style.clone();
+                if let Some(size) = delta.size {
+                    inner.size = Pt(size.resolve_pt(style.size.val()));
+                }
+                if let Some(fill) = &delta.fill {
+                    inner.fill = Some(fill.clone());
+                }
+                self.layout_node(&styled.body, &inner)
+            }
             other if !needs_external_layout(other) => {
                 let text: EcoString = other.plain_text().into();
                 if text.trim().is_empty() {

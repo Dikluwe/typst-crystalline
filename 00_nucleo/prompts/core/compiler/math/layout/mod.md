@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: d4d594e6
+Hash do Código: 106c1125
 
 
 
@@ -731,3 +731,27 @@ Classification: language (layout of equations nested in math), vanilla-parity co
 What must hold: an equation met while laying out math is laid out as its body, in the current math style. The attachment rule for equation bases is in `00_nucleo/prompts/core/compiler/math/layout/attach.md` (“Nested attachments merge inward (2026-12-22)”).
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of nested math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Text fill and size over math content (2026-12-22)
+
+Measurement (base commit `a5ea971aaa07cc96b8e3566443405ab169d96e13`; release binary SHA-256 prefix `3ab48815bef10b4c`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 17:54 UTC−3), inline equation alone with a 1 pt margin, page size and extracted text:
+
+| source | vanilla | base |
+|---|---|---|
+| `text(#red, x^2)` | 13.29 × 9.51 pt, `𝑥2` | 19.91 × 9.51 pt, `𝑥^2` |
+| `text(#red, "time"^2)` | 28.38 × 9.51 pt, `time2` | 35.00 × 9.51 pt, `time^2` |
+| `text(#red, 1/2)` | 8.58 × 9.51 pt, a fraction | 35.62 × 9.51 pt, `(1)/(2)` |
+| `text(#20pt, x^2)` | 22.53 × 13.55 pt | 34.56 × 11.90 pt, `𝑥^2` |
+| `text(#red, sqrt(x))` | 17.46 × 9.51 pt, a radical | 35.58 × 9.51 pt, `sqrt(𝑥)` |
+
+Source: vanilla resolves styled content inside an equation as math under the added styles (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:127-146`), so the structure keeps its layout and takes the fill or size. At base a `Styled` that sets `fill` or `size` goes to `layout_external`, where the ordinary layouter writes math content as its plain text (`01_core/src/compiler/layout/equation.rs`, `layout_math_fallback`).
+
+Classification: language (layout of math content under text styles), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: a `Styled` whose body holds math structure and whose styles set only `fill` and/or `size` among the text properties is laid out as math, with the fill and the size (resolved against the current size) applied to the text style of its body. Other styled content keeps its existing path.
+
+Limits: styles setting font, weight, emphasis, tracking, leading, language or direction over math structure keep the external path.
+
+After (uncommitted working tree on `a5ea971aaa`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests}.md` and `01_core/src/compiler/math/layout/{mod,tests}.rs`; release binary SHA-256 prefix `b6fa100d9fa3a8fc`, against the base binary `3ab48815bef10b4c` built from `a5ea971aaa`; full upstream suite, 2026-12-22 18:29–18:30 UTC−3): the five sources in the table above now give the vanilla page size and text; `math-text-color` goes from 86 px to near (1 px). No other test changes.
+
+Approved on 2026-12-22 (“Recriar o pacote L”): vanilla-parity correction of text fill and size over math content, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

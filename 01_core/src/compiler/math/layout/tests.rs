@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 5436b485
+//! @prompt-hash 1a001faf
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -9981,4 +9981,43 @@ fn equations_nested_in_math_lay_out_as_their_body() {
         (laid.width, items)
     };
     assert_eq!(placed(Content::equation(body(), false)), placed(body()));
+}
+
+#[test]
+fn fill_over_math_structure_keeps_the_math_layout() {
+    use crate::entities::style::{Style, Styles};
+    let style = default_style();
+    let ml = MathLayouter::new(&FixedMetrics, false, &style);
+    let attach = || {
+        Content::math_attach_scripts(
+            Content::MathText("x".into()),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Present(Content::MathText("2".into())),
+        )
+    };
+    let red: crate::entities::paint::Paint =
+        crate::entities::color::Color::rgb(255, 0, 0).into();
+    let mut styles = Styles::new();
+    styles.push(Style::Fill(red.clone()));
+    let plain = ml.layout_node(&attach(), &style);
+    let styled = ml.layout_node(&Content::styled(attach(), styles), &style);
+    assert!(
+        (styled.width - plain.width).abs() < 1e-9,
+        "{} vs {}",
+        styled.width,
+        plain.width
+    );
+    let fills: Vec<_> = styled
+        .items
+        .iter()
+        .filter_map(|item| {
+            if let FrameItem::Text { style, .. } = item {
+                return Some(style.fill.clone());
+            }
+            None
+        })
+        .collect();
+    assert_eq!(fills, vec![Some(red.clone()), Some(red)], "{:?}", styled.items);
 }
