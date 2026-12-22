@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/expression
-Hash do Código: 0cda0c01
+Hash do Código: 0ff1b68b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -41,3 +41,28 @@ What must hold: a math space evaluates to the space content element, in every ma
 Measured consequence (same provenance, uncommitted working tree of this package): the PDF bookmark of `= Title $a b + c$ end` was `Title ab+c end` at base and is now `Title a b + c end`, as in the pinned vanilla; the page raster is unchanged.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Bracket shorthand delimiters (2026-12-22)
+
+Measurement (base commit `da2a3bc7e1298969db00cca15bc7b2d481e9c81c`, clean tree, release binary SHA-256 prefix `19ddd32bf010ba1e`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 11:11 UTC−3), `repr($…$.body)`:
+
+| source | vanilla | base |
+|---|---|---|
+| `[\|x\|]` | `lr(body: sequence([⟦], [x], [⟧]))` | `lr(body: sequence([[], [x], [\|]))` |
+| `[\|x)` | `lr(body: sequence([⟦], [x], [)]))` | `lr(body: sequence([[], [x], [)]))` |
+| `[\|x \ y\|]` | `lr(body: sequence([⟦], …, [⟧]))` | `sequence([[\|], …, [\|]])` |
+| `\|]x[\|` and `lr(\|]a/b\|])` | `⟧ … ⟦` | same as vanilla |
+
+`$[|x|]$` is 19.378 pt wide in vanilla and 16.474 pt at base; `$⟦x⟧$` is 19.378 pt in both.
+
+Source: the vanilla lexer turns `[|` and `|]` into a math shorthand nested in the opening or closing delimiter (`lab/typst-original/crates/typst-syntax/src/lexer.rs:713-731`), so the delimiter evaluates to the shorthand's symbol, ⟦ or ⟧. At base the delimited arm takes the delimiter's source text and keeps only its first character (`01_core/src/compiler/eval/math/expression.rs:117-120`), or the whole source text on the multiline path. A shorthand that is not a delimiter already evaluates to its symbol.
+
+Classification: language (semantics and morphology of the content), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: when the opening or closing delimiter of a delimited math group is a shorthand, the group uses the shorthand's symbol as that delimiter, on the single-line path and on the multiline path. Other delimiters keep their source text.
+
+Limits: the multiline path keeps the existing decision to emit the delimiters as plain glyphs, one per line, rather than vanilla's `lr` over the whole body; only the delimiter symbols change here.
+
+After (uncommitted working tree on `da2a3bc7e1`, files `00_nucleo/prompts/core/compiler/eval/math/expression.md` and `01_core/src/compiler/eval/math/expression.rs`; release binary SHA-256 prefix `6759b107235918187ee96415a3aeadd346eb83b4`, base rebuilt from a clean export of `da2a3bc7e1` with SHA-256 prefix `79d2f8ddd853a03ad6de77752b1030ef65ae33b8`; full upstream suite, 2026-12-22 11:38–11:41 UTC−3): `repr` of the three measured sources equals vanilla's, and `$[|x|]$` is 19.378 pt wide as in vanilla. No test changes class for the worse. `math-root-large-body` goes from visual (190 px) to near (6 px); `math-frac-precedence` (633 → 405 px) and `math-frac-implicit-func` (136 → 90 px) shrink. `math-shorthands` goes from 423 to 424 px: its ⟦1⟧ now matches vanilla, and what remains is the alignment of `cases`, which this package does not touch.
+
+Approved on 2026-12-22 (“Continue”): vanilla-parity correction of bracket shorthand delimiters in math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/expression.md
-//! @prompt-hash 951d5b8a
+//! @prompt-hash df326c07
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -114,8 +114,12 @@ pub(super) fn eval_math_expr(
         Expr::MathDelimited(delim) => {
             let body = eval_math_content(scopes, ctx, engine, delim.body())?;
             // Extrair o char delimitador do expr (MathText ou MathIdent com 1 char)
-            let open_str = delim.open().to_untyped().text();
-            let close_str = delim.close().to_untyped().text();
+            let delimiter_text = |expr: Expr<'_>| match expr {
+                Expr::MathShorthand(shorthand) => EcoString::from(shorthand.get()),
+                other => EcoString::from(other.to_untyped().text().as_str()),
+            };
+            let open_str = delimiter_text(delim.open());
+            let close_str = delimiter_text(delim.close());
             let open = open_str.as_str().chars().next().unwrap_or('(');
             let close = close_str.as_str().chars().next().unwrap_or(')');
             // **P996** — `\` é quebra de linha ANTES do emparelhamento lr
@@ -253,6 +257,20 @@ mod math_space_morphology_tests {
             ("repr($a b$.body)", "sequence([a], [ ], [b])"),
             ("repr($a : b$.body)", "sequence([a], [ ], [:], [ ], [b])"),
             ("repr($ a $.body)", "[a]"),
+        ] {
+            assert_eq!(evaluate(source), Value::Str(expected.into()), "{source}");
+        }
+    }
+
+    #[test]
+    fn bracket_shorthand_delimiters_are_their_symbols() {
+        for (source, expected) in [
+            ("repr($[|x|]$.body)", "lr(body: sequence([⟦], [x], [⟧]))"),
+            ("repr($[|x)$.body)", "lr(body: sequence([⟦], [x], [)]))"),
+            (
+                "repr($[|x \\ y|]$.body)",
+                "sequence([⟦], [x], [ ], linebreak(), [ ], [y], [⟧])",
+            ),
         ] {
             assert_eq!(evaluate(source), Value::Str(expected.into()), "{source}");
         }
