@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: a42cb561
+Hash do Código: a965fc32
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -413,3 +413,11 @@ Repeated header and footer rows take their row track with `TrackSizing::at`, so 
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Rows broken across pages (2026-12-23)
+
+The row loop emits a cut row one fragment per page, using `row_pagination` for the lines of each region, and asks the existing header and footer replay to open the next one. It also tracks whether the current region holds a body row, to keep a header-only region from breaking.
+
+The decision and measurement are in `00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md` (section “Rows broken across pages (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

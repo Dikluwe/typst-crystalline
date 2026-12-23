@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: 9785726c
+Hash do Código: f4d8da14
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -67,3 +67,13 @@ A paginação real usa o mesmo predicado, mantendo flush antes de new_page e
 overflow da linha maior que área útil. Consulta não pagina, não mede corpo,
 não executa conteúdo e não altera estado. O emissor pode consultá-lo com fim
 da linha atual para decidir se a próxima permanece na página.
+
+## Rows broken across pages (2026-12-23)
+
+**Measurement.** Probes on 2026-12-23 with the pinned vanilla and the product of `08dbe4e939` (release binary SHA-256 `5fc9125bdbc33e031b8d311f62fa7692d5b1b74cc8243e125838eebf9dd8f4d0`), `text(10pt)`, page 120pt × 100pt, margin 10pt. A table with one cell holding `lorem(30)`: vanilla uses three pages (five, four and two lines); the product uses one page and 12 of the 30 words fall off it. The same with a header, a footer or both. A repeated header and footer around a 50pt rectangle: vanilla uses one page with the footer at the bottom; the product uses three, two of them without body content. Vanilla breaks every breakable auto row into the remaining regions (`lab/typst-original/crates/typst-layout/src/grid/layouter.rs:1149–1600`), and each fragment but the last fills its region.
+
+**Decided behavior.** A row is cut across pages when it does not fit what is left of the page (after the repeated footer), its track is `auto`, it is not a header or footer row, no row span crosses it, no cell declares `breakable: false`, the page height is finite, the grid is not in columns or a sub-frame, and every cell holds only text lines and its own fill, without footnotes. The trial layout of a row that stays whole is rolled back. Each cell is laid out once and its lines are assigned to regions in order: a line stays when it fits above the bottom padding; a single line is not left alone at the start of a cell nor carried alone to the next page. Every fragment but the last takes all the height left; fills and borders follow each fragment. Repeated headers and footers surround every fragment. A region that so far holds only header rows does not break before its first body row; an `auto` row that cannot be cut then takes the height left. Rows with other content (shapes, images, blocks), with row spans or in the excluded contexts keep the previous behavior.
+
+**After.** Product built from the staged index on base `08dbe4e939` (exported with `git checkout-index`), release binary SHA-256 `3585fcdb82c0cc7da28ceabe05c9bfb653ad6f8617bf2efc9d52e4c0659d54b0`; changed files: `01_core/src/compiler/layout/grid/{row_pagination,cell_emission}.rs` and their two owners. Long text rows with one or several cells, with headers, footers, fills, strokes, gutters and rules, match vanilla word for word at 0.001pt; so does the header-and-footer case around a rectangle. Two probes still differ: a fixed-height block, which vanilla splits and this leaves whole (it now takes the space left), and a row span. Upstream suite runner on 2026-12-23 between 13:48:51 and 13:50:17 (UTC−3) against the base run: 1297 → 1299 match, 855 → 853 visual, no section left a class for a worse one; `issue-7103-wrong-state-calculation` and `grid-header-too-large-repeating-orphan` now match, `issue-7188-grid-counter-order` goes from 1 to 2 pages (vanilla 3). A first version cut rows with footnotes and put the note on the page before its marker; such rows now stay whole. RED→GREEN: `a_row_taller_than_the_page_continues_on_the_next_pages` and `a_region_holding_only_headers_does_not_break_before_the_first_row` here both fail at base and pass after.
+
+Approved on 2026-12-23 (“Sim, quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
