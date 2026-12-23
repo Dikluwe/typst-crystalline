@@ -1,5 +1,5 @@
 # L0 — paragraph_select_bounded
-Hash do Código: 9b91db1f
+Hash do Código: a70b9644
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/paragraph_select_bounded.rs`
@@ -39,3 +39,11 @@ Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-pa
 The `Prepared` literals here also set `breaks: Vec::new()` and `forced_end: false`, the fields added by `00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md` (section “Forced line breaks (2026-12-22)”); selection itself is unchanged.
 
 Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Justified forced line breaks (2026-12-23)
+
+The `Prepared` literals here set `forced_end: None` for the new type of the field; selection itself is unchanged.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Justified forced line breaks (2026-12-23)”).
+
+Approved on 2026-12-23 (“Siga com a quebra justificada no layout”): vanilla-parity correction of line selection in certified paragraphs with justified forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

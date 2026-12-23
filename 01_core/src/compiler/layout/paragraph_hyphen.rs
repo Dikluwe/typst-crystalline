@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_hyphen.md
-//! @prompt-hash 9b7a6b25
+//! @prompt-hash 8e8f5069
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -268,7 +268,7 @@ fn materialize(p: &Prepared, a: Point, b: Point) -> Prepared {
         right_overhang,
         quotes: p.quotes.clone(),
         breaks: Vec::new(),
-        forced_end: false,
+        forced_end: None,
     }
 }
 pub(super) fn select(
@@ -342,14 +342,17 @@ pub(super) fn select_shaped(
                 {
                     active += 1;
                 }
+                let unbreakable = end == start + 1;
+                let justified_end = end == n - 1 && p.forced_end == Some(true);
+                let runt = if justified_end && unbreakable { costs.runt } else { 0.0 };
                 let cost = line_cost(
                     m,
                     width,
                     font,
                     justify,
-                    end == n - 1,
-                    end == start + 1,
-                    penalty(p, points[end], points[start], costs),
+                    end == n - 1 && !justified_end,
+                    unbreakable,
+                    penalty(p, points[end], points[start], costs) + runt,
                     costs,
                 );
                 let total = totals[start] + cost;
@@ -421,7 +424,7 @@ mod tests {
                 right_overhang: 0.0,
                 quotes: None,
                 breaks: Vec::new(),
-                forced_end: false,
+                forced_end: None,
             };
             for strategy in [Strategy::Simple, Strategy::Optimized] {
                 let lines = select(&p, 60.0, 12.0, true, strategy, LineCosts::default());
@@ -535,7 +538,7 @@ mod tests {
             right_overhang: 0.0,
             quotes: None,
             breaks: Vec::new(),
-            forced_end: false,
+            forced_end: None,
         };
         for strategy in [Strategy::Simple, Strategy::Optimized] {
             let lines = select(&p, 60.0, 12.0, true, strategy, LineCosts::default());
@@ -572,7 +575,7 @@ mod tests {
             right_overhang: 0.0,
             quotes: None,
             breaks: Vec::new(),
-            forced_end: false,
+            forced_end: None,
         };
         let end = Point { word: 0, cut: 1 };
         let first = penalty(&p, end, Point { word: 0, cut: 0 }, LineCosts::default());

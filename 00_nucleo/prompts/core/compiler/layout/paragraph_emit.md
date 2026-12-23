@@ -1,5 +1,5 @@
 # L0 — paragraph_emit
-Hash do Código: 01739483
+Hash do Código: 1168ff9b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/optical-overhang.toml sha256:8c4e3b767247e54f966c3a86be1b528b030dc4c8d05ea9b358533351720a3cf2
@@ -189,3 +189,11 @@ Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of t
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Forced line breaks in certified paragraphs (2026-12-22)”).
 
 Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Justified forced line breaks (2026-12-23)
+
+`emit_prepared_impl` justifies a line by `Prepared.forced_end` when it is set, and by the paragraph's `justify` otherwise.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Justified forced line breaks (2026-12-23)”).
+
+Approved on 2026-12-23 (“Siga com a quebra justificada no layout”): vanilla-parity correction of line selection in certified paragraphs with justified forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — paragraph_select
-Hash do Código: fdf6e7c0
+Hash do Código: f46c0a2a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/paragraph-hanging-indent.toml sha256:12bf17ff10c443c56512c508693160e37e80f6ee925c506912718231b39ced12
@@ -92,3 +92,11 @@ Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-pa
 The `Prepared` literals here also set `breaks: Vec::new()` and `forced_end: false`, the fields added by `00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md` (section “Forced line breaks (2026-12-22)”); selection itself is unchanged.
 
 Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Justified forced line breaks (2026-12-23)
+
+The optimized search reads `Prepared.forced_end`: when it is `Some(true)` the last line is priced as a justified line, with cubic badness when underfull and the runt cost passed as penalty when it holds one word. The greedy search and the ratio that retires candidates are unchanged.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Justified forced line breaks (2026-12-23)”).
+
+Approved on 2026-12-23 (“Siga com a quebra justificada no layout”): vanilla-parity correction of line selection in certified paragraphs with justified forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

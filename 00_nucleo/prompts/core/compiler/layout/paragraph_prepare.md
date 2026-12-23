@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: 3a7a2342
+Hash do Código: 54cd3ce0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -210,3 +210,11 @@ Approved on 2026-12-22 (“Escrita não latina”): vanilla-parity correction of
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Forced line breaks in certified paragraphs (2026-12-22)”).
 
 Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of line selection in certified paragraphs with forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Justified forced line breaks (2026-12-23)
+
+`collect` accepts a justifying `linebreak` as it accepts a non-justifying one, and `Prepared.breaks` carries the resolved `justify` of each. `Prepared.forced_end` becomes `Option<bool>`: `Some(justify)` marks what ends at a forced break.
+
+Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Justified forced line breaks (2026-12-23)”).
+
+Approved on 2026-12-23 (“Siga com a quebra justificada no layout”): vanilla-parity correction of line selection in certified paragraphs with justified forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

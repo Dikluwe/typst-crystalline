@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_select.md
-//! @prompt-hash 8f287c09
+//! @prompt-hash 3098a64e
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -90,6 +90,19 @@ fn cost(
     costs: LineCosts,
 ) -> f64 {
     line_cost(m, width, font, justify, last, line.end == line.start + 1, 0.0, costs)
+}
+/// The line a justifying break ends: full badness, and the runt cost of a last line.
+fn justified_end_cost(
+    m: Measure,
+    line: Line,
+    width: f64,
+    font: f64,
+    justify: bool,
+    costs: LineCosts,
+) -> f64 {
+    let unbreakable = line.end == line.start + 1;
+    let runt = if unbreakable { costs.runt } else { 0.0 };
+    line_cost(m, width, font, justify, false, unbreakable, runt, costs)
 }
 #[expect(
     clippy::too_many_arguments,
@@ -207,8 +220,13 @@ pub(super) fn select_shaped(
             {
                 active += 1;
             }
-            let total =
-                totals[start] + cost(m, line, width, font, justify, end == n, costs);
+            let last = end == n;
+            let price = if last && p.forced_end == Some(true) {
+                justified_end_cost(m, line, width, font, justify, costs)
+            } else {
+                cost(m, line, width, font, justify, last, costs)
+            };
+            let total = totals[start] + price;
             if total <= totals[end] {
                 totals[end] = total;
                 predecessors[end] = start;
@@ -275,7 +293,7 @@ mod tests {
             right_overhang: 0.0,
             quotes: None,
             breaks: Vec::new(),
-            forced_end: false,
+            forced_end: None,
         }
     }
     #[test]

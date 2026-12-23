@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash ec8a18ed
+//! @prompt-hash 0249d912
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -44,9 +44,9 @@ pub(super) struct Prepared {
     /// Quote context reached after resolving automatic quotes, if any.
     pub quotes: Option<crate::compiler::lang::quotes::SmartQuoteContext>,
     /// Forced line breaks: the word that follows each one and how many gaps precede it.
-    pub breaks: Vec<(usize, usize)>,
+    pub breaks: Vec<(usize, usize, bool)>,
     /// A selected line that ends at a forced line break.
-    pub forced_end: bool,
+    pub forced_end: Option<bool>,
 }
 
 impl Prepared {
@@ -196,7 +196,7 @@ fn attach<M: FontMetrics, S: ImageSizer>(
 ) -> Option<()> {
     if p.words.is_empty()
         || !p.trailing.is_empty()
-        || p.breaks.last().is_some_and(|&(word, _)| word == p.words.len())
+        || p.breaks.last().is_some_and(|&(word, ..)| word == p.words.len())
     {
         p.words.push(Word {
             fragments: Vec::new(),
@@ -305,9 +305,10 @@ fn collect<M: FontMetrics, S: ImageSizer>(
             styled(l, p, &s.body, &Styles::from_iter([Style::strong()]))
         }
         Content::Emph(s) => styled(l, p, &s.body, &Styles::from_iter([Style::emph()])),
-        Content::Linebreak(e) if !justified_break(l, e) && !p.words.is_empty() => {
+        Content::Linebreak(e) if !p.words.is_empty() => {
             l.smartquote_context.observe_text("\n");
-            p.breaks.push((p.words.len(), p.trailing.len()));
+            p.breaks
+                .push((p.words.len(), p.trailing.len(), justified_break(l, e)));
             Some(())
         }
         _ => None,
@@ -318,7 +319,7 @@ fn finish<M: FontMetrics, S: ImageSizer>(
     mut p: Prepared,
 ) -> Option<Prepared> {
     if p.words.is_empty()
-        || p.breaks.iter().any(|&(word, _)| word >= p.words.len())
+        || p.breaks.iter().any(|&(word, ..)| word >= p.words.len())
         || p.breaks.windows(2).any(|pair| pair[0].0 >= pair[1].0)
     {
         return None;
