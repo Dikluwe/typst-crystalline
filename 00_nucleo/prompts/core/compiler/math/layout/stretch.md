@@ -1,5 +1,5 @@
 # L0 — math/layout/stretch
-Hash do Código: 126aea6c
+Hash do Código: 984fde2b
 
 
 
@@ -126,3 +126,11 @@ Measurement: pre-E inputs and bilateral reflection in
 The owner approved the native Symbol declaration on 2026-10-23.
 Apply the pinned Symbol claims in this consumer’s existing exhaustive projections and match arms.
 Preserve the existing unit responsibility and all other variants/effects; no public contract beyond the approved Content addition or phase move.
+
+## Stretch reference from attachments (2026-12-23)
+
+Measurement, source and classification: see “Scripts follow primes, stretched bases and equation bases (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/attach.md`, measured on base `e95ebe6a9fd1f8c2fdfc1b97baf731df5bb875c7`.
+
+What must hold: the unit's entry for attachments takes an optional reference width. When the glyph stretches horizontally and a reference is given, the requested size resolves against it instead of the natural width; otherwise, and for vertical stretching, the behaviour is unchanged.
+
+Approved on 2026-12-23 (“Sim, pacote dos anexos”): vanilla-parity correction of math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

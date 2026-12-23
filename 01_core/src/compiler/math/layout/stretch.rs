@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/stretch.md
-//! @prompt-hash 9435e2f0
+//! @prompt-hash 3af5ceb1
 //! @layer L1
 
 use crate::compiler::layout::FontMetrics;
@@ -192,6 +192,17 @@ pub(super) fn layout<M: FontMetrics>(
     elem: &MathStretchElem,
     style: &TextStyle,
 ) -> MathBox {
+    layout_relative(layouter, elem, style, None)
+}
+
+/// Stretches a glyph; `relative_to` replaces the natural width as the reference
+/// of a horizontal stretch.
+pub(super) fn layout_relative<M: FontMetrics>(
+    layouter: &MathLayouter<'_, M>,
+    elem: &MathStretchElem,
+    style: &TextStyle,
+    relative_to: Option<f64>,
+) -> MathBox {
     let natural = layouter.layout_node(&elem.body, style);
     let Some(c) = leaf_char(&elem.body) else { return natural };
 
@@ -213,7 +224,8 @@ pub(super) fn layout<M: FontMetrics>(
         return natural;
     }
 
-    let reference = if horizontal { natural.width } else { natural.height() };
+    let reference =
+        if horizontal { relative_to.unwrap_or(natural.width) } else { natural.height() };
     let target_pt = size.resolve(Length::pt(reference)).resolve_pt(style.size.val());
     let target_du = target_pt * layouter.constants.upem / style.size.val().max(0.001);
     if horizontal {

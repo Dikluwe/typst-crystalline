@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash 37278655
+//! @prompt-hash 66b740e8
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -8,12 +8,15 @@
 //! no Passo 96.8 conforme ADR-0037. Suporta 6 anexos concomitantes: t, b, tl, bl, tr, br.
 
 use crate::compiler::layout::FontMetrics;
+use crate::entities::elements::math_stretch::MathStretchElem;
 use crate::entities::{
     content::Content,
     elements::math_attach::MathAttachSlot,
     layout_types::{FrameItem, MathSize, Pt, TextStyle},
 };
 
+use super::sequence_composition::without_math_spaces;
+use super::style_transform::apply_math_default;
 use super::symbols;
 use super::{offset_item, MathBox};
 
@@ -147,7 +150,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         style: &TextStyle,
     ) -> MathBox {
         let base = base.source_body();
-        let base_box = self.layout_node(base, style);
+        let mut base_box = self.layout_node(base, style);
 
         let (script_math_size, factor) = match style.math_size {
             MathSize::Display | MathSize::Text => {
@@ -182,6 +185,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                     Content::MathClassOverride(e) => b = &e.body,
                     Content::MathStyled(e) => b = &e.body,
                     Content::Styled(styled) => b = &styled.body,
+                    Content::MathStretch(e) => b = &e.body,
                     Content::Source(_)
                     | Content::ShowRecipe(_)
                     | Content::Realized(_)
@@ -212,7 +216,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                     | Content::MathAttach(_)
                     | Content::MathPrimes(_)
                     | Content::MathRoot(_)
-                    | Content::MathStretch(_)
                     | Content::MathDelimited(_)
                     | Content::MathLr(_)
                     | Content::MathMid(_)
@@ -305,7 +308,12 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         let display = style.math_size == MathSize::Display;
-        let is_limits = match base {
+        // A stretched glyph keeps the limit placement of its body.
+        let mut limits_base = base;
+        while let Content::MathStretch(e) = limits_base {
+            limits_base = e.body.source_body();
+        }
+        let is_limits = match limits_base {
             Content::MathLimitsOverride(e) => e.limits && (e.inline || display),
             Content::Source(_)
             | Content::ShowRecipe(_)
@@ -585,6 +593,22 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             (None, b)
         };
 
+        // Outside limits, a top script follows the top-right primes on their line.
+        let primed_scripts;
+        let mut t = t;
+        let mut tr = tr;
+        if !is_limits {
+            if let (Some(script), Some(primes)) = (t, tr) {
+                if let Content::MathPrimes(_) = primes.source_body() {
+                    primed_scripts = Content::MathSequence(
+                        vec![primes.clone(), script.clone()].into(),
+                    );
+                    t = None;
+                    tr = Some(&primed_scripts);
+                }
+            }
+        }
+
         // Somente `Present` cria caixa. Em particular, markup vazio continua
         // presente e reserva `SpaceAfterScript`; `ExplicitNone` não o faz.
         let t_box = t.map(|c| self.layout_node(c, &top_style));
@@ -593,6 +617,25 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         let bl_box = bl.map(|c| self.layout_node(c, &bottom_style));
         let tr_box = tr.map(|c| self.layout_node(c, &top_style));
         let br_box = br.map(|c| self.layout_node(c, &bottom_style));
+
+        // A stretched base is sized relative to its widest limit.
+        if is_limits {
+            if let Some(stretch) = stretched_glyph(base) {
+                let width = t_box
+                    .iter()
+                    .chain(b_box.iter())
+                    .map(|script| script.width)
+                    .fold(0.0, f64::max);
+                if width > 0.0 {
+                    base_box = super::stretch::layout_relative(
+                        self,
+                        stretch,
+                        style,
+                        Some(width),
+                    );
+                }
+            }
+        }
 
         // Extrair chars para consulta a MathGlyphKern
         let base_char: Option<char> = match unwrapped_base {
@@ -2050,12 +2093,32 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     }
 }
 
-fn unwrap_equation_base(base: &Content) -> &Content {
+/// The stretched glyph an attachment base is, through limit and class wrappers.
+fn stretched_glyph(base: &Content) -> Option<&MathStretchElem> {
     let mut base = base.source_body();
-    while let Content::Equation(equation) = base {
-        base = equation.body.source_body();
+    loop {
+        if let Content::MathStretch(stretch) = base {
+            return Some(stretch);
+        }
+        if let Content::MathLimitsOverride(e) = base {
+            base = e.body.source_body();
+        } else if let Content::MathClassOverride(e) = base {
+            base = e.body.source_body();
+        } else {
+            return None;
+        }
     }
-    base
+}
+
+/// An equation used as a base is its body, styled as math.
+fn unwrap_equation_base(base: &Content) -> Content {
+    let base = base.source_body();
+    if let Content::Equation(equation) = base {
+        return unwrap_equation_base(&apply_math_default(&without_math_spaces(
+            &equation.body,
+        )));
+    }
+    base.clone()
 }
 
 fn merge_nested_attachments(
@@ -2064,7 +2127,7 @@ fn merge_nested_attachments(
 ) -> (Content, [Option<Content>; 6]) {
     let mut levels = vec![outer];
     let mut innermost = unwrap_equation_base(base);
-    while let Content::MathAttach(inner) = innermost {
+    while let Content::MathAttach(inner) = &innermost {
         levels.push(
             [&inner.t, &inner.b, &inner.tl, &inner.bl, &inner.tr, &inner.br].map(
                 |slot| match slot {
@@ -2073,11 +2136,12 @@ fn merge_nested_attachments(
                 },
             ),
         );
-        innermost = unwrap_equation_base(&inner.base);
+        let next = unwrap_equation_base(&inner.base);
+        innermost = next;
     }
     if levels.len() == 1 {
         let [outer] = <[_; 1]>::try_from(levels).unwrap_or_else(|_| unreachable!());
-        return (innermost.clone(), outer);
+        return (innermost, outer);
     }
     levels.reverse();
     for position in 0..6 {
@@ -2089,9 +2153,9 @@ fn merge_nested_attachments(
     }
     let mut kept = levels.into_iter().filter(|level| level.iter().any(Option::is_some));
     let Some(mut current) = kept.next() else {
-        return (innermost.clone(), [None, None, None, None, None, None]);
+        return (innermost, [None, None, None, None, None, None]);
     };
-    let mut merged_base = innermost.clone();
+    let mut merged_base = innermost;
     for next in kept {
         let [t, b, tl, bl, tr, br] = current.map(|script| match script {
             Some(content) => MathAttachSlot::Present(content),
@@ -2432,7 +2496,9 @@ mod math_size_limits_tests {
             None,
             Some("c"),
         );
-        assert_eq!(placed(&in_equation), flat);
+        // Inside an equation the letters carry the math italic.
+        let italic = placed(&attach(text("𝑎"), Some("𝑏"), Some("c")));
+        assert_eq!(placed(&in_equation), italic);
         let kept = attach(attach(text("a"), Some("b"), None), Some("d"), None);
         assert_ne!(placed(&kept).0, placed(&attach(text("a"), Some("b"), None)).0);
     }
@@ -2476,5 +2542,170 @@ mod math_size_limits_tests {
         assert!(sup_offset("=", false, MathSize::Text).abs() < 1.0);
         assert!(sup_offset("=", true, MathSize::Script).abs() < 1.0);
         assert!(sup_offset("x", true, MathSize::Display) > 3.0);
+    }
+}
+
+#[cfg(test)]
+mod script_base_tests {
+    use super::super::MathLayouter;
+    use crate::compiler::layout::{FixedMetrics, FontMetrics};
+    use crate::entities::elements::math_attach::MathAttachSlot;
+    use crate::entities::glyph_variants::{GlyphVariant, GlyphVariants};
+    use crate::entities::{
+        content::Content,
+        layout_types::{FrameItem, Length, MathSize, Pt, TextStyle},
+        rel::Rel,
+    };
+
+    #[derive(Clone, Copy)]
+    struct Arrows;
+
+    impl FontMetrics for Arrows {
+        fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(text, size, style)
+        }
+
+        fn vertical_metrics(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(size, style)
+        }
+
+        fn cap_height(&self, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(size, style)
+        }
+
+        fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.text_edges(size, style)
+        }
+
+        fn horizontal_glyph_variants(&self, c: char, _: &TextStyle) -> GlyphVariants {
+            if c != '→' {
+                return GlyphVariants::default();
+            }
+            GlyphVariants {
+                variants: vec![GlyphVariant {
+                    glyph_id: 77,
+                    advance: 20000.0,
+                    hor_advance: 20000.0,
+                    top_accent_attach: None,
+                }],
+            }
+        }
+    }
+
+    fn placed(content: &Content) -> Vec<(String, f64, f64)> {
+        let style = TextStyle {
+            math_size: MathSize::Display,
+            ..TextStyle::regular(Pt(10.0))
+        };
+        let laid = MathLayouter::new(&Arrows, true, &style).layout_node(content, &style);
+        let mut found = Vec::new();
+        collect(&laid.items, &mut found);
+        found
+    }
+
+    fn collect(items: &[FrameItem], found: &mut Vec<(String, f64, f64)>) {
+        for item in items {
+            if let FrameItem::Text { pos, text, .. } = item {
+                found.push((text.to_string(), pos.x.val(), pos.y.val()));
+            }
+            if let FrameItem::Glyph { pos, glyph_id, .. } = item {
+                found.push((format!("glyph{glyph_id}"), pos.x.val(), pos.y.val()));
+            }
+            if let FrameItem::TextReplacement { items, .. } = item {
+                collect(items, found);
+            }
+        }
+    }
+
+    fn at<'a>(found: &'a [(String, f64, f64)], wanted: &str) -> &'a (String, f64, f64) {
+        found
+            .iter()
+            .find(|(text, ..)| text == wanted)
+            .unwrap_or_else(|| panic!("{wanted} missing in {found:?}"))
+    }
+
+    fn present(text: &str) -> MathAttachSlot {
+        MathAttachSlot::Present(Content::MathText(text.into()))
+    }
+
+    fn scripts(
+        base: Content,
+        t: MathAttachSlot,
+        b: MathAttachSlot,
+        tr: MathAttachSlot,
+    ) -> Content {
+        Content::math_attach(
+            base,
+            t,
+            b,
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+            tr,
+            MathAttachSlot::Omitted,
+        )
+    }
+
+    fn arrow() -> Content {
+        Content::math_stretch(
+            Content::MathText("→".into()),
+            Rel { rel: 1.0, abs: Length::ZERO },
+            false,
+        )
+    }
+
+    #[test]
+    fn a_top_script_follows_the_primes_on_their_line() {
+        let found = placed(&scripts(
+            Content::MathIdent("x".into()),
+            present("2"),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Present(Content::math_primes(1)),
+        ));
+        let prime = at(&found, "′");
+        let two = at(&found, "2");
+        assert!(two.1 > prime.1, "{found:?}");
+        assert!((two.2 - prime.2).abs() < 1e-9, "{found:?}");
+    }
+
+    #[test]
+    fn an_equation_base_keeps_the_math_italic_with_its_scripts() {
+        let inner = scripts(
+            Content::MathIdent("f".into()),
+            MathAttachSlot::Omitted,
+            present("n"),
+            MathAttachSlot::Omitted,
+        );
+        let found = placed(&scripts(
+            Content::equation(inner, false),
+            present("2"),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+        ));
+        at(&found, "𝑓");
+        at(&found, "𝑛");
+    }
+
+    #[test]
+    fn a_stretched_relation_takes_its_scripts_as_limits() {
+        let found = placed(&scripts(
+            arrow(),
+            present("a"),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+        ));
+        let base = at(&found, "→");
+        let top = at(&found, "a");
+        assert!(top.2 < base.2 && top.1 < base.1 + 5.0, "{found:?}");
+    }
+
+    #[test]
+    fn a_stretched_base_grows_to_the_width_of_its_limits() {
+        let found = placed(&scripts(
+            arrow(),
+            present("a much longer label"),
+            MathAttachSlot::Omitted,
+            MathAttachSlot::Omitted,
+        ));
+        at(&found, "glyph77");
     }
 }

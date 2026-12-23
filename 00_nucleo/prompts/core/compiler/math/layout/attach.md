@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 19d92a9a
+Hash do Código: 25d345a2
 
 
 **Layer:** L1
@@ -289,3 +289,26 @@ Limits: vanilla moves a merged prime in the top-right position back outward when
 After (uncommitted working tree on `48edc44357`, files `00_nucleo/prompts/core/compiler/math/layout/{attach,mod,tests}.md` and `01_core/src/compiler/math/layout/{attach,mod,tests}.rs`; release binary SHA-256 prefix `1c129e38f6bc6627`, against the base binary `72a90af53e66c23c` built from `48edc44357` with fresh file times; full upstream suite, 2026-12-22 16:37 and 17:01 UTC−3), for this section and the section of the same date in `mod.md`: `math-class-nested`, `math-lr-unparen`, `math-mat-align-complex` and `math-op-symbol-baseline` now match vanilla; `math-attach-nested-deep-base` goes from 25 to 4 px; `math-call-pass-to-box`, `issue-math-realize-scripting`, `math-size-math-content-2` and `math-stretch-vertical-scripts` lose their page-size differences. In `content-fields-complex` and `math-mat-align-explicit-mixed` the base drew nested equations as empty space and now draws their content, which still differs from vanilla (upright identifiers, the missing result, cell alignment), so their pixel counts rise. No test changes class for the worse.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of nested math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Scripts follow primes, stretched bases and equation bases (2026-12-23)
+
+Measurement (base commit `e95ebe6a9fd1f8c2fdfc1b97baf731df5bb875c7`, clean tree; release binary SHA-256 prefix `fe82b181774d70d3`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): in the upstream sections `math-primes-with-superscript` and `math-attach-double-chain` the base stacks the `2` of `f'^2` over the prime; in `math-stretch-basic`, `math-stretch-vertical-attach` and `math-stretch-horizontal-attach-constants` it places the label of a stretched arrow as a script or leaves the arrow unstretched under it; in `math-primes-after-code-expr` and `math-attach-nested-deep-base` a letter taken from an equation used as a base is drawn upright.
+
+Source: vanilla joins top-right primes and the top script, primes first, when the base has no limits (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:535-556`); a stretched element keeps the limit placement of its glyph, and its glyph is sized relative to the wider of the top and bottom attachments (`lab/typst-original/crates/typst-layout/src/math/scripts.rs:40-50`); an equation used as a base is resolved as its body (`resolve.rs:425-525`).
+
+Classification: language (placement and size of math attachments), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold:
+
+- when the base takes no limits and both a top and a top-right script are present and the latter is primes, the two are laid out as one top-right sequence, primes first;
+- a stretched base takes the limit placement of the body it stretches, through nested stretches and limit or class wrappers;
+- with limits and a non-empty attachment width, a horizontally stretched base takes that width as the reference of its size;
+- an equation used as a base is its body with the math letter defaults applied to the whole body, including its own scripts, at every nesting level.
+
+The last rule supersedes the upright expectation the merge test had for letters inside an equation base: the same letters drawn by the equation alone are italic.
+
+Limits: a merged prime is not moved back outward (see the previous section). Without any top or bottom attachment a stretched base keeps its natural width as the reference. `stretch` applied to a variable that holds an equation is not covered.
+
+After (uncommitted working tree on `e95ebe6a9f`, files `00_nucleo/prompts/core/compiler/math/layout/{attach,stretch}.md` and `01_core/src/compiler/math/layout/{attach,stretch}.rs`; release binary SHA-256 prefix `1ce679e7353bb184`; full upstream suite, 2026-12-23): the seven sections named above now match vanilla and no section changes class for the worse.
+
+Approved on 2026-12-23 (“Sim, pacote dos anexos”): vanilla-parity correction of math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
