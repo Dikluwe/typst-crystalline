@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 1a001faf
+//! @prompt-hash 8f0a5d64
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -9980,7 +9980,10 @@ fn equations_nested_in_math_lay_out_as_their_body() {
             .collect();
         (laid.width, items)
     };
-    assert_eq!(placed(Content::equation(body(), false)), placed(body()));
+    assert_eq!(
+        placed(Content::equation(body(), false)),
+        placed(apply_math_default(&sequence_composition::without_math_spaces(&body())))
+    );
 }
 
 #[test]
@@ -10020,4 +10023,29 @@ fn fill_over_math_structure_keeps_the_math_layout() {
         })
         .collect();
     assert_eq!(fills, vec![Some(red.clone()), Some(red)], "{:?}", styled.items);
+}
+
+#[test]
+fn nested_equations_take_the_math_defaults() {
+    let style = default_style();
+    let ml = MathLayouter::new(&FixedMetrics, false, &style);
+    let nested = Content::MathSequence(
+        vec![
+            Content::MathText("a".into()),
+            Content::equation(Content::MathIdent("x".into()), false),
+        ]
+        .into(),
+    );
+    let laid = ml.layout_node(&nested, &style);
+    let texts: Vec<String> = laid
+        .items
+        .iter()
+        .filter_map(|item| {
+            if let FrameItem::Text { text, .. } = item {
+                return Some(text.to_string());
+            }
+            None
+        })
+        .collect();
+    assert!(texts.iter().any(|t| t == "𝑥"), "{texts:?}");
 }

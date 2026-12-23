@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 106c1125
+Hash do Código: 27b94092
 
 
 
@@ -755,3 +755,17 @@ Limits: styles setting font, weight, emphasis, tracking, leading, language or di
 After (uncommitted working tree on `a5ea971aaa`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests}.md` and `01_core/src/compiler/math/layout/{mod,tests}.rs`; release binary SHA-256 prefix `b6fa100d9fa3a8fc`, against the base binary `3ab48815bef10b4c` built from `a5ea971aaa`; full upstream suite, 2026-12-22 18:29–18:30 UTC−3): the five sources in the table above now give the vanilla page size and text; `math-text-color` goes from 86 px to near (1 px). No other test changes.
 
 Approved on 2026-12-22 (“Recriar o pacote L”): vanilla-parity correction of text fill and size over math content, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Nested equations take the math defaults (2026-12-22)
+
+Measurement (base commit `f1f566b3af471b058708388c10ad63f5f6e1292b`; release binary SHA-256 prefix `a265870807290f68`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 20:25 UTC−3): in the upstream section `math-call-pass-to-box`, with `#let eq(body) = math.equation(body)`, vanilla draws `eq(x y)`, `eq(x (y z))` and `eq(x y^z)` with italic letters, as the unwrapped forms. The base draws them upright, and so draws the `x y + y^2` of `content-fields-complex`.
+
+Source: an equation nested in math is realized as math (`lab/typst-original/crates/typst-realize/src/lib.rs:302-311`), so its letters take the default math style like any other math content. Since “Equations nested in math are transparent (2026-12-22)” the base lays out the nested body without the default math transform that the top-level body receives (`layout_equation_measured`, `apply_math_default` over `without_math_spaces`).
+
+Classification: language (math style of nested equations), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: an equation met while laying out math is laid out as its body after the same default math transform as a top-level equation body.
+
+After (uncommitted working tree on `f1f566b3af`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests}.md` and `01_core/src/compiler/math/layout/{mod,tests}.rs`; release binary SHA-256 prefix `755056dbd916db38`, against the base binary `a265870807290f68` built from the code of `f1f566b3af`; full upstream suite, 2026-12-22 20:58 UTC−3): the `eq(...)` row of `math-call-pass-to-box`, the `x y + y^2` of `content-fields-complex` and five of the six lines of `issue-math-realize-scripting` now draw italic letters as in vanilla; `issue-math-realize-scripting` goes from 355 to 130 px. `math-call-pass-to-box` (563 → 573 px) and `content-fields-complex` (102 → 104 px) keep earlier differences (the boxed row, the missing result) and count slightly more pixels. No test changes class.
+
+Approved on 2026-12-22 (“p f g”): vanilla-parity correction of the math style of nested equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
