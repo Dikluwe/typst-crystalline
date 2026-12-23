@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/accent.md
-//! @prompt-hash ef20c075
+//! @prompt-hash 7d2fd526
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -117,278 +117,27 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         let accent_box = self.layout_stretchy_or_node(accent, min_width_du, style, 0.5);
         // **P988-B** — centragem horizontal com `TopAccentAttachment`
         // (vanilla `accent.rs:37-52`: `accent_x = base_attach −
-        // accent_attach`, frame = largura da base). Cada attach vem da
-        // tabela MATH via `FontMetrics::top_accent_attach` (fallback L3:
-        // `(advance + IC)/2`, `fragment/glyph.rs:222-224`); para bases
-        // multi-carácter (ou métricas sem o método), o attach é metade da
-        // largura da caixa — o fallback do vanilla para fragmentos
-        // compostos (`fragment/mod.rs:149`) — que degenera na centragem
-        // simples pré-P988 quando os dois lados caem no fallback.
-        fn extract_base_char(c: &Content) -> Option<char> {
-            match c.source_body() {
-                Content::MathText(s) if s.chars().count() == 1 => s.chars().next(),
-                Content::MathAccent(a) => extract_base_char(&a.base),
-                Content::Source(_)
-                | Content::ShowRecipe(_)
-                | Content::Realized(_)
-                | Content::Located(_)
-                | Content::Empty
-                | Content::Text(_)
-                | Content::Space
-                | Content::SpaceFromNewline
-                | Content::Parbreak
-                | Content::Sequence(_)
-                | Content::HtmlElem(_)
-                | Content::HtmlFrame(_)
-                | Content::Par { .. }
-                | Content::Heading(_)
-                | Content::Title(_)
-                | Content::Strong(_)
-                | Content::Emph(_)
-                | Content::Raw(_)
-                | Content::ListItem(_)
-                | Content::EnumItem(_)
-                | Content::Link(_)
-                | Content::Equation(_)
-                | Content::MathSequence(_)
-                | Content::Symbol(_)
-                | Content::MathIdent(_)
-                | Content::MathText(_)
-                | Content::MathFrac(_)
-                | Content::MathAttach(_)
-                | Content::MathPrimes(_)
-                | Content::MathRoot(_)
-                | Content::MathStretch(_)
-                | Content::MathDelimited(_)
-                | Content::MathLr(_)
-                | Content::MathMid(_)
-                | Content::MathOverbrace(_)
-                | Content::MathUnderbrace(_)
-                | Content::MathUnderbracket(_)
-                | Content::MathUnderparen(_)
-                | Content::MathUndershell(_)
-                | Content::MathOverbracket(_)
-                | Content::MathOverparen(_)
-                | Content::MathOvershell(_)
-                | Content::MathAlignPoint(_)
-                | Content::Linebreak(_)
-                | Content::MathMatrix(_)
-                | Content::MathCases(_)
-                | Content::MathCancel(_)
-                | Content::MathUnderline(_)
-                | Content::MathOverline(_)
-                | Content::MathVec(_)
-                | Content::MathClassOverride(_)
-                | Content::MathLimitsOverride(_)
-                | Content::MathUnderover(_)
-                | Content::MathOp(_)
-                | Content::MathStyled(_)
-                | Content::Label(_)
-                | Content::Ref(_)
-                | Content::CounterDisplay(_)
-                | Content::CounterUpdate(_)
-                | Content::Outline(_)
-                | Content::OutlineEntry(_)
-                | Content::Figure(_)
-                | Content::FigureCaption(_)
-                | Content::Image(_)
-                | Content::Shape(_)
-                | Content::Curve(_)
-                | Content::Transform(_)
-                | Content::Grid(_)
-                | Content::GridHeader(_)
-                | Content::GridFooter(_)
-                | Content::GridCell(_)
-                | Content::SetPage(_)
-                | Content::PageRun(_)
-                | Content::Align(_)
-                | Content::Place(_)
-                | Content::Flush(_)
-                | Content::Styled(_)
-                | Content::Divider(_)
-                | Content::Terms(_)
-                | Content::TermItem(_)
-                | Content::Quote(_)
-                | Content::Document { .. }
-                | Content::Asset { .. }
-                | Content::SmartQuote(_)
-                | Content::PdfAttach(_)
-                | Content::PdfArtifact(_)
-                | Content::Underline(_)
-                | Content::Strike(_)
-                | Content::Overline(_)
-                | Content::SmallCaps { .. }
-                | Content::Pad(_)
-                | Content::Hide(_)
-                | Content::HSpace(_)
-                | Content::VSpace(_)
-                | Content::Pagebreak(_)
-                | Content::Colbreak(_)
-                | Content::Stack(_)
-                | Content::Boxed(_)
-                | Content::Block(_)
-                | Content::TableCell(_)
-                | Content::Bibliography(_)
-                | Content::Cite(_)
-                | Content::Footnote(_)
-                | Content::FootnoteEntry(_)
-                | Content::TableHeader(_)
-                | Content::TableFooter(_)
-                | Content::GridHLine(_)
-                | Content::GridVLine(_)
-                | Content::TableHLine(_)
-                | Content::TableVLine(_)
-                | Content::Table(_)
-                | Content::Repeat(_)
-                | Content::Columns(_)
-                | Content::Metadata(_)
-                | Content::State(_)
-                | Content::StateUpdate(_)
-                | Content::StateDisplay(_)
-                | Content::CounterDisplayCallback(_)
-                | Content::ContextBlock(_)
-                | Content::Dynamic(_) => None,
-            }
-        }
-        let one_char = |c: &Content| match c.source_body() {
-            Content::MathText(s) if s.chars().count() == 1 => s.chars().next(),
-            Content::Source(_)
-            | Content::ShowRecipe(_)
-            | Content::Realized(_)
-            | Content::Located(_)
-            | Content::Empty
-            | Content::Text(_)
-            | Content::Space
-            | Content::SpaceFromNewline
-            | Content::Parbreak
-            | Content::Sequence(_)
-            | Content::HtmlElem(_)
-            | Content::HtmlFrame(_)
-            | Content::Par { .. }
-            | Content::Heading(_)
-            | Content::Title(_)
-            | Content::Strong(_)
-            | Content::Emph(_)
-            | Content::Raw(_)
-            | Content::ListItem(_)
-            | Content::EnumItem(_)
-            | Content::Link(_)
-            | Content::Equation(_)
-            | Content::MathSequence(_)
-            | Content::Symbol(_)
-            | Content::MathIdent(_)
-            | Content::MathText(_)
-            | Content::MathFrac(_)
-            | Content::MathAttach(_)
-            | Content::MathPrimes(_)
-            | Content::MathRoot(_)
-            | Content::MathStretch(_)
-            | Content::MathDelimited(_)
-            | Content::MathLr(_)
-            | Content::MathMid(_)
-            | Content::MathOverbrace(_)
-            | Content::MathUnderbrace(_)
-            | Content::MathUnderbracket(_)
-            | Content::MathUnderparen(_)
-            | Content::MathUndershell(_)
-            | Content::MathOverbracket(_)
-            | Content::MathOverparen(_)
-            | Content::MathOvershell(_)
-            | Content::MathAlignPoint(_)
-            | Content::Linebreak(_)
-            | Content::MathMatrix(_)
-            | Content::MathCases(_)
-            | Content::MathAccent(_)
-            | Content::MathCancel(_)
-            | Content::MathUnderline(_)
-            | Content::MathOverline(_)
-            | Content::MathVec(_)
-            | Content::MathClassOverride(_)
-            | Content::MathLimitsOverride(_)
-            | Content::MathUnderover(_)
-            | Content::MathOp(_)
-            | Content::MathStyled(_)
-            | Content::Label(_)
-            | Content::Ref(_)
-            | Content::CounterDisplay(_)
-            | Content::CounterUpdate(_)
-            | Content::Outline(_)
-            | Content::OutlineEntry(_)
-            | Content::Figure(_)
-            | Content::FigureCaption(_)
-            | Content::Image(_)
-            | Content::Shape(_)
-            | Content::Curve(_)
-            | Content::Transform(_)
-            | Content::Grid(_)
-            | Content::GridHeader(_)
-            | Content::GridFooter(_)
-            | Content::GridCell(_)
-            | Content::SetPage(_)
-            | Content::PageRun(_)
-            | Content::Align(_)
-            | Content::Place(_)
-            | Content::Flush(_)
-            | Content::Styled(_)
-            | Content::Divider(_)
-            | Content::Terms(_)
-            | Content::TermItem(_)
-            | Content::Quote(_)
-            | Content::Document { .. }
-            | Content::Asset { .. }
-            | Content::SmartQuote(_)
-            | Content::PdfAttach(_)
-            | Content::PdfArtifact(_)
-            | Content::Underline(_)
-            | Content::Strike(_)
-            | Content::Overline(_)
-            | Content::SmallCaps { .. }
-            | Content::Pad(_)
-            | Content::Hide(_)
-            | Content::HSpace(_)
-            | Content::VSpace(_)
-            | Content::Pagebreak(_)
-            | Content::Colbreak(_)
-            | Content::Stack(_)
-            | Content::Boxed(_)
-            | Content::Block(_)
-            | Content::TableCell(_)
-            | Content::Bibliography(_)
-            | Content::Cite(_)
-            | Content::Footnote(_)
-            | Content::FootnoteEntry(_)
-            | Content::TableHeader(_)
-            | Content::TableFooter(_)
-            | Content::GridHLine(_)
-            | Content::GridVLine(_)
-            | Content::TableHLine(_)
-            | Content::TableVLine(_)
-            | Content::Table(_)
-            | Content::Repeat(_)
-            | Content::Columns(_)
-            | Content::Metadata(_)
-            | Content::State(_)
-            | Content::StateUpdate(_)
-            | Content::StateDisplay(_)
-            | Content::CounterDisplayCallback(_)
-            | Content::ContextBlock(_)
-            | Content::Dynamic(_) => None,
-        };
-
-        let base_ch = extract_base_char(base);
-        let base_attach = base_ch
-            .and_then(|ch| self.metrics.top_accent_attach(ch, style.size, style))
-            .map(|a| a.val())
-            .unwrap_or(base_box.width / 2.0);
-
-        let accent_attach = if base_ch.is_none() {
-            accent_box.width / 2.0
+        // accent_attach`, frame = largura da base). O attach é o do glifo
+        // disposto (`fragment/glyph.rs:220-236`); bases compostas, variantes
+        // esticadas e métricas sem o método usam metade da largura
+        // (`fragment/mod.rs:153-158`).
+        let base_ch = self.attachment_char(base, &base_box, &base_style);
+        let base_attach = if bottom {
+            let italics = base_ch.map_or(0.0, |ch| {
+                self.metrics.char_italics_correction(ch, style.size, style).val()
+            });
+            base_box.width / 2.0 - italics
         } else {
-            one_char(accent)
+            base_ch
                 .and_then(|ch| self.metrics.top_accent_attach(ch, style.size, style))
                 .map(|a| a.val())
-                .unwrap_or(accent_box.width / 2.0)
+                .unwrap_or(base_box.width / 2.0)
         };
+
+        let accent_attach = lone_char(&accent_box.items)
+            .and_then(|ch| self.metrics.top_accent_attach(ch, style.size, style))
+            .map(|a| a.val())
+            .unwrap_or(accent_box.width / 2.0);
         let accent_base_height_pt = self
             .constants
             .to_pt(self.constants.accent_base_height, style.size)
@@ -448,6 +197,32 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             items,
         }
     }
+
+    /// O glifo que dá o attach de uma base: o da própria caixa ou, num
+    /// acento aninhado, o da base interior.
+    fn attachment_char(
+        &self,
+        base: &Content,
+        base_box: &MathBox,
+        style: &TextStyle,
+    ) -> Option<char> {
+        if let Content::MathAccent(accent) = base.source_body() {
+            let inner = self.layout_node(&accent.base, style);
+            return self.attachment_char(&accent.base, &inner, style);
+        }
+        lone_char(&base_box.items)
+    }
+}
+
+/// O carácter de uma caixa que é um único glifo de texto.
+fn lone_char(items: &[FrameItem]) -> Option<char> {
+    if let [FrameItem::Text { text, .. }] = items {
+        let mut chars = text.chars();
+        if let (Some(ch), None) = (chars.next(), chars.next()) {
+            return Some(ch);
+        }
+    }
+    None
 }
 
 /// O texto autoral de um acento é independente das posições e dos glifos
@@ -791,6 +566,106 @@ mod bottom_accent_tests {
         let accent_y = find_mark(&accented.items)
             .unwrap_or_else(|| panic!("accent mark: {:?}", accented.items));
         assert!((accent_y - base.descent).abs() < 1e-9, "{accent_y} vs {}", base.descent);
+    }
+}
+
+#[cfg(test)]
+mod attachment_tests {
+    use super::super::MathLayouter;
+    use crate::compiler::layout::{FixedMetrics, FontMetrics};
+    use crate::entities::{
+        content::Content,
+        layout_types::{FrameItem, Pt, TextStyle},
+    };
+
+    #[derive(Clone, Copy)]
+    struct Attachments;
+
+    impl FontMetrics for Attachments {
+        fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(text, size, style)
+        }
+
+        fn vertical_metrics(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(size, style)
+        }
+
+        fn cap_height(&self, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(size, style)
+        }
+
+        fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.text_edges(size, style)
+        }
+
+        fn char_italics_correction(&self, c: char, _: Pt, _: &TextStyle) -> Pt {
+            Pt(if c == 'x' { 0.5 } else { 0.0 })
+        }
+
+        fn top_accent_attach(&self, c: char, _: Pt, _: &TextStyle) -> Option<Pt> {
+            match c {
+                'x' => Some(Pt(4.0)),
+                '\u{307}' | '\u{302}' => Some(Pt(-3.0)),
+                '\u{323}' => Some(Pt(-2.0)),
+                _ => None,
+            }
+        }
+    }
+
+    fn mark_x(items: &[FrameItem], mark: &str) -> Option<f64> {
+        items.iter().find_map(|item| {
+            if let FrameItem::Text { pos, text, .. } = item {
+                if text.as_str() == mark {
+                    return Some(pos.x.val());
+                }
+            }
+            if let FrameItem::TextReplacement { items, .. } = item {
+                return mark_x(items, mark);
+            }
+            None
+        })
+    }
+
+    fn place(base: Content, mark: char) -> (f64, f64) {
+        let style = TextStyle::regular(Pt(10.0));
+        let ml = MathLayouter::new(&Attachments, false, &style);
+        let width = ml.layout_node(&base, &style).width;
+        let accented = ml.layout_node(&Content::math_accent(base, mark), &style);
+        let x = mark_x(&accented.items, &mark.to_string())
+            .unwrap_or_else(|| panic!("accent mark: {:?}", accented.items));
+        (x, width)
+    }
+
+    fn close(found: f64, expected: f64) {
+        assert!((found - expected).abs() < 1e-9, "{found} vs {expected}");
+    }
+
+    #[test]
+    fn a_letter_base_is_attached_at_its_own_glyph_attachment() {
+        let (x, _) = place(Content::MathIdent("x".into()), '\u{307}');
+        close(x, 4.0 - -3.0);
+    }
+
+    #[test]
+    fn a_bottom_accent_attaches_at_half_the_base_less_its_italics_correction() {
+        let (x, width) = place(Content::MathIdent("x".into()), '\u{323}');
+        close(x, width / 2.0 - 0.5 - -2.0);
+    }
+
+    #[test]
+    fn a_composite_base_attaches_at_half_its_width_and_keeps_the_mark_attachment() {
+        let base = Content::MathSequence(
+            vec![Content::MathIdent("a".into()), Content::MathIdent("b".into())].into(),
+        );
+        let (x, width) = place(base, '\u{307}');
+        close(x, width / 2.0 - -3.0);
+    }
+
+    #[test]
+    fn a_nested_accent_keeps_the_attachment_of_the_inner_base() {
+        let inner = Content::math_accent(Content::MathIdent("x".into()), '\u{302}');
+        let (x, _) = place(inner, '\u{307}');
+        close(x, 4.0 - -3.0);
     }
 }
 

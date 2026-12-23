@@ -1,5 +1,5 @@
 # L0 — math/layout/accent
-Hash do Código: fe0809b7
+Hash do Código: ff95672b
 
 
 
@@ -184,3 +184,19 @@ Classification: language (layout of `accent` as the language defines it), vanill
 What must hold: a bottom accent's baseline is `base.descent` below the base's baseline; the descent of the result is the larger of the base's and the accent's bottom.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of math name resolution and accented script bases, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Accents attach at the laid-out glyph (2026-12-23)
+
+Measurement (base commit `f4921e7de0`, clean tree; release binary SHA-256 prefix `46285c202f5d19ed`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23 between 14:12 and 14:57 UTC−3): in `$ dot(x) quad hat(x) quad accent(T, \u{0323}) quad dot(T) $` on a page of automatic size with a 5pt margin, the dot of `dot(x)` starts at x=11.534pt in vanilla and at 8.146pt at base, left of the letter. `math-accent-align`, `math-accent-func`, `math-accent-overlay`, `math-accent-bounds` and `math-accent-dotless-set-rule` differ by 1 to 14 pixels.
+
+Source (pinned vanilla): `accent_x = base_attach − accent_attach` (`lab/typst-original/crates/typst-layout/src/math/accent.rs:21,37-41`). A glyph fragment takes its top attachment from the `MathTopAccentAttachment` entry of the glyph it shows, or `(width + italics)/2`; its bottom attachment is `(width − italics)/2`, with the advance as width (`lab/typst-original/crates/typst-layout/src/math/fragment/glyph.rs:220-236`). Any other fragment uses half its width (`fragment/mod.rs:153-158`), and an accent keeps the attachment of its base (`accent.rs`, `with_accent_attach`). At base only a base that was itself `MathText` was looked up, so a letter base fell back to half widths on both sides, which gives 0 for a zero-width mark attachment.
+
+Classification: language (placement of `accent` as the language defines it), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: the base attachment is that of the single glyph the base lays out, whatever content produced it, and that of the inner base for a nested accent; a composite base attaches at half its width; a bottom accent attaches at half the box width less the italics correction of the base glyph. The mark attaches at its own table entry when it is laid out as a single character, whether or not the base is one glyph, and at half its width otherwise.
+
+Limit: a stretched variant of the mark has no table lookup by glyph identity in `FontMetrics`, so it attaches at half its width. This replaces the approximation of §P988-B (the attachment of the unstretched character), still named in the documentation of `FontMetrics::top_accent_attach`: with a base glyph now attached, that approximation moves `tilde(sum)` away from vanilla.
+
+After: uncommitted working tree on `2b1f830c6f` changing only this prompt and `accent.rs`; release binary SHA-256 prefix `fe82b181774d70d3`, against the base binary `1cc1c4d037bb4c41` built from a clean export of `2b1f830c6f` with fresh file times; full upstream suite, 2026-12-23, finished 15:34 UTC−3: matches go from 1311 to 1318. `math-accent-align`, `math-accent-func`, `math-accent-bounds`, `math-accent-superscript`, `math-accent-dotless-set-rule`, `math-accent-bottom-subscript` and `math-accent-overlay` now match vanilla; `math-accent-sym-call` goes from 53 to 23 px, `math-accent-dotless-disabled` from 32 to 30 and `math-accent-nested` from 36 to 30. No test leaves `match`. Two tests that already differed count more pixels with their marks now in place: `math-accent-show-rule-3` (3 to 8), where the centred mark is drawn black instead of the green of its show rule, and `issue-math-realize-scripting` (130 to 135), where `u` and `v` under the wide hat are still not drawn, as at base. 11458 workspace tests pass.
+
+Approved on 2026-12-23 (“Peça para eles continuarem”, relayed by the parent session): investigation and preparation of this vanilla-parity correction of accent placement, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
