@@ -1,10 +1,33 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash b42c414c
+//! @prompt-hash 4c9c0aad
 //! @layer L1
 //! @updated 2026-10-31
 
 use super::*;
+use crate::entities::math_class::MathClass;
+
+struct RowAtom {
+    width: f64,
+    gap: f64,
+    ascent: f64,
+    descent: f64,
+    classes: (MathClass, MathClass),
+}
+
+type RowParts = (Vec<MathBox>, Vec<f64>, Vec<(MathClass, MathClass)>, Vec<Content>);
+
+impl RowAtom {
+    fn new(b: &MathBox, gap: f64, classes: (MathClass, MathClass)) -> Self {
+        Self {
+            width: b.width,
+            gap,
+            ascent: b.ascent,
+            descent: b.descent,
+            classes,
+        }
+    }
+}
 
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     pub(super) fn layout_symbol(&self, text: &EcoString, style: &TextStyle) -> MathBox {
@@ -28,7 +51,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         } else if self.block && needs_grid_layout(nodes) {
             self.layout_grid(nodes, style)
         } else {
-            let (boxes, gaps, _) = self.row_parts(nodes, style);
+            let (boxes, gaps, _, _) = self.row_parts(nodes, style);
             self.hconcat_spaced(boxes, &gaps)
         }
     }
@@ -38,42 +61,38 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         nodes: &[Content],
         style: &TextStyle,
     ) -> Vec<super::InlineFragment> {
-        use crate::entities::math_class::MathClass;
         let expanded = self.lr_multiline_nodes(nodes, style);
         let nodes = expanded.as_deref().unwrap_or(nodes);
         if grid_composition::has_linebreak(nodes) || self.block {
             return Vec::new();
         }
-        let (boxes, gaps, classes) = self.row_parts(nodes, style);
-        if classes.len() != boxes.len() {
+        let Some(atoms) = self.row_atoms(nodes, style) else {
             return Vec::new();
-        }
+        };
         let mut fragments = Vec::new();
         let mut start = 0.0_f64;
         let mut ascent = 0.0_f64;
         let mut descent = 0.0_f64;
         let mut x = 0.0_f64;
-        for (index, b) in boxes.iter().enumerate() {
-            if index > 0 {
-                x += gaps.get(index - 1).copied().unwrap_or(0.0);
-            }
-            ascent = ascent.max(b.ascent);
-            descent = descent.max(b.descent);
-            x += b.width;
-            let Some(next) = classes.get(index + 1) else {
+        for (index, atom) in atoms.iter().enumerate() {
+            x += atom.gap;
+            ascent = ascent.max(atom.ascent);
+            descent = descent.max(atom.descent);
+            x += atom.width;
+            let Some(next) = atoms.get(index + 1) else {
                 continue;
             };
-            let class = classes[index].1;
+            let class = atom.classes.1;
             let cut = if class == MathClass::Binary {
-                next.0 != MathClass::Closing
+                next.classes.0 != MathClass::Closing
             } else if class == MathClass::Relation {
-                !matches!(next.0, MathClass::Relation | MathClass::Closing)
+                !matches!(next.classes.0, MathClass::Relation | MathClass::Closing)
             } else {
                 false
             };
             if cut {
                 fragments.push(super::InlineFragment { start, end: x, ascent, descent });
-                start = x + gaps.get(index).copied().unwrap_or(0.0);
+                start = x + next.gap;
                 ascent = 0.0;
                 descent = 0.0;
             }
@@ -85,18 +104,82 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         fragments
     }
 
-    fn row_parts(
+    fn row_atoms(&self, nodes: &[Content], style: &TextStyle) -> Option<Vec<RowAtom>> {
+        let (boxes, gaps, classes, views) = self.row_parts(nodes, style);
+        if classes.len() != boxes.len() || views.len() != boxes.len() {
+            return None;
+        }
+        let mut atoms = Vec::new();
+        for (index, ((b, classes), view)) in
+            boxes.iter().zip(classes).zip(views).enumerate()
+        {
+            let gap = index
+                .checked_sub(1)
+                .and_then(|previous| gaps.get(previous).copied())
+                .unwrap_or(0.0);
+            self.push_atoms(&view, b, gap, classes, style, &mut atoms);
+        }
+        Some(atoms)
+    }
+
+    fn push_atoms(
         &self,
-        nodes: &[Content],
+        content: &Content,
+        whole: &MathBox,
+        gap: f64,
+        classes: (MathClass, MathClass),
         style: &TextStyle,
-    ) -> (
-        Vec<MathBox>,
-        Vec<f64>,
-        Vec<(
-            crate::entities::math_class::MathClass,
-            crate::entities::math_class::MathClass,
-        )>,
+        atoms: &mut Vec<RowAtom>,
     ) {
+        if let Some(inner) = self.fence_atoms(content, classes, style) {
+            let width: f64 = inner.iter().map(|atom| atom.gap + atom.width).sum();
+            if (width - whole.width).abs() < 1e-6 {
+                atoms.extend(inner.into_iter().enumerate().map(|(index, mut atom)| {
+                    if index == 0 {
+                        atom.gap += gap;
+                    }
+                    atom
+                }));
+                return;
+            }
+        }
+        atoms.push(RowAtom::new(whole, gap, classes));
+    }
+
+    fn fence_atoms(
+        &self,
+        content: &Content,
+        classes: (MathClass, MathClass),
+        style: &TextStyle,
+    ) -> Option<Vec<RowAtom>> {
+        let (open, body, close) = self.fence_parts(content, style)?;
+        let mut atoms = Vec::new();
+        if let Some(open) = &open {
+            atoms.push(RowAtom::new(open, 0.0, (classes.0, MathClass::Opening)));
+        }
+        let inner = match body.source_body() {
+            Content::MathSequence(nodes)
+                if !grid_composition::has_linebreak(nodes)
+                    && !needs_grid_layout(nodes) =>
+            {
+                self.row_atoms(nodes, style)?
+            }
+            _ => {
+                let whole = self.layout_node(&body, style);
+                let mut single = Vec::new();
+                let body_classes = spacing::node_math_class(&body);
+                self.push_atoms(&body, &whole, 0.0, body_classes, style, &mut single);
+                single
+            }
+        };
+        atoms.extend(inner);
+        if let Some(close) = &close {
+            atoms.push(RowAtom::new(close, 0.0, (MathClass::Closing, classes.1)));
+        }
+        Some(atoms)
+    }
+
+    fn row_parts(&self, nodes: &[Content], style: &TextStyle) -> RowParts {
         {
             let mut flat = Vec::new();
             flatten_math_sequence_nodes(nodes, &mut flat);
@@ -335,7 +418,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             let classes = spacing::effective_classes(&spacing_view);
             let boxes: Vec<MathBox> =
                 layout_view.iter().map(|n| self.layout_node(n, style)).collect();
-            (boxes, gaps, classes)
+            (boxes, gaps, classes, layout_view)
         }
     }
 

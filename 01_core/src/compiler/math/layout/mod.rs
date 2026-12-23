@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash b6e966f5
+//! @prompt-hash daf3b914
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1435,12 +1435,14 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             apply_math_default(&sequence_composition::without_math_spaces(body));
         let transformed =
             self.lr_multiline_view(&transformed, style).unwrap_or(transformed);
-        if let Content::MathSequence(nodes) = transformed.source_body() {
-            if !needs_grid_layout(nodes) {
-                return self.row_fragments(nodes, style);
-            }
+        let nodes: &[Content] = match transformed.source_body() {
+            Content::MathSequence(nodes) => nodes,
+            _ => std::slice::from_ref(&transformed),
+        };
+        if needs_grid_layout(nodes) {
+            return Vec::new();
         }
-        Vec::new()
+        self.row_fragments(nodes, style)
     }
 
     pub(in crate::compiler) fn layout_equation_from_external(

@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 87607f56
+Hash do Código: d5118018
 
 
 
@@ -802,3 +802,17 @@ Measurement, vanilla source and classification are in `00_nucleo/prompts/core/co
 **What must hold.** `MathLayouter::inline_fragments` reads the equation body after the same transforms as `layout_equation_measured`. When the body is a top-level math sequence laid out on one row, it returns the fragments of that row, in order: each with its start and end on the row and the ascent and descent of its boxes, the cut falling after a box whose effective right class is binary (the next box's left class not closing) or relation (the next not relation or closing). A row with no cut, a multiline body, a block equation or any other body gives no fragments. The positions are those of the laid-out equation, so its items can be split at the fragment starts.
 
 Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Inline fragments inside parentheses (2026-12-23)
+
+**Measurement.** Base commit `1ea42d71fc508bdb30825850ccb270f0e1725b39` (clean tree); release binary SHA-256 prefix `86a727eb25b82ce0`, built from the working tree later committed as `1ea42d71fc` with identical code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; upstream `math-linebreaking-lr` on a 120pt-wide page, 2026-12-23. Vanilla breaks `(a + b)` and `paren.l a + b paren.r` into `(a +` and `b)`; crystalline keeps each group whole.
+
+**Source.** Vanilla lays out a fenced group by pushing the opening delimiter, the fragments of its body and the closing delimiter into the surrounding run (`lab/typst-original/crates/typst-layout/src/math/fenced.rs:40-60`), so the cut rule of “Inline fragments (2026-12-22)” also applies inside it. A nested group that is not fenced stays one frame (`lab/typst-original/crates/typst-layout/src/math/mod.rs:530`).
+
+**Classification.** Language (line breaking of inline math), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+**What must hold.** The inline fragments of a row descend into a delimited or left-right group (matched delimiters, positional delimiters, or an `lr` without a multiline body): the opening delimiter, the body's row and the closing delimiter are cut by the same rule, the delimiters counting as opening and closing classes. This holds recursively and also when the equation body is one such group. A group whose body holds a `mid`, a multiline body, or whose parts do not add up to the laid-out width stays one fragment. The layout of the equation does not change.
+
+**After.** Uncommitted working tree on `1ea42d71fc`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,delimited,sequence_composition,tests}.md` and the paired `01_core/src/compiler/math/layout/*.rs`; release binary SHA-256 prefix `e76457448414d7a8`, against the base binary `86a727eb25b82ce0` built from the code of `1ea42d71fc`; full upstream suite, 2026-12-23 00:48 (UTC−3). The binary was built before a type alias was added for `row_parts` to satisfy clippy, with no change of behaviour. `math-linebreaking-lr` now matches vanilla; no other test changes.
+
+Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

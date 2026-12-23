@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: c4191bdd
+Hash do Código: e9bbcf34
 
 
 **Layer:** L1
@@ -265,3 +265,9 @@ Limits: `mid` still applies at any depth below the group, as at base, rather tha
 After (uncommitted working tree on `61baa3e937`, files `00_nucleo/prompts/core/compiler/math/layout/{delimited,spacing}.md`, `00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`, `01_core/src/compiler/math/layout/{delimited,spacing}.rs` and `01_core/src/compiler/stdlib/structural/math/lr.rs`; release binary SHA-256 prefix `621137b66eaee7f8`, against a base rebuilt from a clean export of `61baa3e937` with SHA-256 prefix `7b4cbc0c254f992a`; full upstream suite, 2026-12-22 13:34–13:36 UTC−3): `math-lr-call` now matches vanilla, `math-lr-scripts` goes from visual (163 px) to near (11 px), and `math-lr-mid` loses its page-size difference, every `mid` now drawn at vanilla's size, with 131 px left from a horizontal offset of its second line, which overflows the page. No test changes class for the worse.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr sizing, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Parts of a fenced group for inline fragments (2026-12-23)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments inside parentheses (2026-12-23)”): the delimiter layout is split into producing the opening box, the body and the closing box and joining them, and `fence_parts` exposes these for a delimited or left-right group, sized as the group is laid out. The layout of a group does not change.
+
+Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 5ee22d40
+//! @prompt-hash 28abd080
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10148,7 +10148,24 @@ fn inline_fragments_cut_after_binary_operators_and_relations() {
         crate::entities::rel::Rel::from_percent(100.0),
         true,
     );
-    assert!(ml.inline_fragments(&grouped, &style).is_empty());
+    let fragments = ml.inline_fragments(&grouped, &style);
+    assert_eq!(fragments.len(), 2, "{fragments:?}");
+    let (items, extent) = ml.layout_equation_measured(&grouped, &style);
+    let last_x = items
+        .iter()
+        .filter_map(|item| {
+            if let FrameItem::Text { pos, text, .. } = item {
+                return (text.as_str() == "\u{1d44f}").then_some(pos.x.0);
+            }
+            None
+        })
+        .next()
+        .expect("b placed");
+    assert!((fragments[1].start - last_x).abs() < 1e-9, "{fragments:?} {items:?}");
+    assert!((fragments[1].end - extent.width).abs() < 1e-9);
+    let auto =
+        Content::math_delimited('(', seq(&[ident("a"), sym("+"), ident("b")]), ')');
+    assert_eq!(ml.inline_fragments(&auto, &style).len(), 2);
     let block = MathLayouter::new(&FixedMetrics, true, &style);
     assert!(block.inline_fragments(&body, &style).is_empty());
 }

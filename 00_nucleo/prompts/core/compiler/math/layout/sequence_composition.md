@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 861b887f
+Hash do Código: 0362d1f6
 
 
 Núcleos Tekt:
@@ -181,3 +181,9 @@ Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacin
 Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments (2026-12-22)”): the one-row branch of `layout_sequence` is split into building the boxes, the gaps and the effective classes of the row and concatenating them, so that the inline fragments are read from the same boxes and gaps the equation is laid out with. The layout of a sequence does not change.
 
 Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Row atoms inside parentheses (2026-12-23)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments inside parentheses (2026-12-23)”): the inline fragments are read from the atoms of the row, where a fenced group contributes its delimiters and the atoms of its body.
+
+Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash 6f0234ce
+//! @prompt-hash 745b6d77
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -605,6 +605,70 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         size: Rel<Length>,
         style: &TextStyle,
     ) -> MathBox {
+        let (open_box, body_box, close_box) =
+            self.sized_delimited_parts(open, body, close, size, style);
+        self.hconcat(open_box.into_iter().chain([body_box]).chain(close_box).collect())
+    }
+
+    pub(super) fn fence_parts(
+        &self,
+        content: &Content,
+        style: &TextStyle,
+    ) -> Option<(Option<MathBox>, Content, Option<MathBox>)> {
+        let parts = |open: char,
+                     body: Content,
+                     close: char,
+                     size: Option<Rel<Length>>| {
+            let has_mid = match body.source_body() {
+                Content::MathSequence(items) => items
+                    .iter()
+                    .any(|item| matches!(item.source_body(), Content::MathMid(_))),
+                other => matches!(other, Content::MathMid(_)),
+            };
+            if has_mid {
+                return None;
+            }
+            let (open_box, _, close_box) = match size {
+                Some(size) => self.sized_delimited_parts(open, &body, close, size, style),
+                None => {
+                    let (open_box, body_box, close_box) =
+                        self.delimited_parts(open, &body, close, style);
+                    (Some(open_box), body_box, Some(close_box))
+                }
+            };
+            Some((open_box, body, close_box))
+        };
+        match content.source_body() {
+            Content::MathDelimited(e) => parts(e.open, e.body.clone(), e.close, None),
+            Content::MathLr(elem) => {
+                let projected = self.lr_layout_view(elem);
+                let elem = projected.as_ref().unwrap_or(elem);
+                if self.lr_multiline_body(elem, style).is_some() {
+                    return None;
+                }
+                let size = Some(self.lr_size(elem));
+                match elem.body.source_body() {
+                    Content::MathDelimited(e) => {
+                        parts(e.open, e.body.clone(), e.close, size)
+                    }
+                    body => {
+                        let (open, middle, close) = positional_lr_delimiters(body)?;
+                        parts(open, middle, close, size)
+                    }
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn sized_delimited_parts(
+        &self,
+        open: char,
+        body: &Content,
+        close: char,
+        size: Rel<Length>,
+        style: &TextStyle,
+    ) -> (Option<MathBox>, MathBox, Option<MathBox>) {
         let inherited = self.mid_target_pt.replace(None);
         let reference = if size.rel == 0.0 {
             0.0
@@ -623,15 +687,11 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         } else {
             0.0
         };
-        let mut boxes = Vec::with_capacity(3);
-        if open != '\0' {
-            boxes.push(self.layout_stretchy_delimiter(open, target_du, style));
-        }
-        boxes.push(body_box);
-        if close != '\0' {
-            boxes.push(self.layout_stretchy_delimiter(close, target_du, style));
-        }
-        self.hconcat(boxes)
+        let fence = |character: char| {
+            (character != '\0')
+                .then(|| self.layout_stretchy_delimiter(character, target_du, style))
+        };
+        (fence(open), body_box, fence(close))
     }
 
     pub(super) fn layout_delimited(
@@ -641,6 +701,18 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         close: char,
         style: &TextStyle,
     ) -> MathBox {
+        let (open_box, body_box, close_box) =
+            self.delimited_parts(open, body, close, style);
+        self.hconcat(vec![open_box, body_box, close_box])
+    }
+
+    fn delimited_parts(
+        &self,
+        open: char,
+        body: &Content,
+        close: char,
+        style: &TextStyle,
+    ) -> (MathBox, MathBox, MathBox) {
         let has_mid = match body.source_body() {
             Content::MathSequence(items) => items
                 .iter()
@@ -676,7 +748,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         // delimitadores vêm pré-centrados (mecanismo próprio, equivalente a
         // `layout_stretchy_delimiter`) e o corpo mantém a sua própria
         // baseline, inalterada. Ver `delimited.md` §P919.
-        self.hconcat(vec![open_box, body_box, close_box])
+        (open_box, body_box, close_box)
     }
 }
 
