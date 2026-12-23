@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: cdfad717
+Hash do Código: 861b887f
 
 
 Núcleos Tekt:
@@ -175,3 +175,9 @@ Measurement and source: `00_nucleo/prompts/core/compiler/math/layout/spacing.md`
 Provenance: base commit `7b6f13ad6c` (clean tree); crystalline release product binary SHA-256 `d63ebea42fb98b754b6349c4aaadcc6c5003f7717fc89bf3d2e6bd65d43fd031`, built from the working tree later committed as `7b6f13ad6c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 20:45 and 22:30 (UTC−3) at 11pt on pages of automatic size, positions read with `pdftotext -bbox` and widths with `pdfinfo`.
 
 Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacing beside spaced math items, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Sequence parts for inline fragments (2026-12-22)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments (2026-12-22)”): the one-row branch of `layout_sequence` is split into building the boxes, the gaps and the effective classes of the row and concatenating them, so that the inline fragments are read from the same boxes and gaps the equation is laid out with. The layout of a sequence does not change.
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

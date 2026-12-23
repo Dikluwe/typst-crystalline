@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 0ca4e3d4
+Hash do Código: 87607f56
 
 
 
@@ -794,3 +794,11 @@ Limits: show rules that insert spacing or other content around a symbol (`math-s
 After (uncommitted working tree on `9bf906b447`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests,style_transform}.md` and `01_core/src/compiler/math/layout/{mod,tests,style_transform}.rs`; release binary SHA-256 prefix `1d7de33f942b4a29`, against the base binary `755056dbd916db38` built from the code of `9bf906b447`; full upstream suite, 2026-12-22 22:14 UTC−3), for this section and the section of the same date in `style_transform.md`: `#show "+": set text(red)` and `#show math.frac: set text(red)` now give the vanilla width and red fill; `text(2em)[+]` and `text(red)[+]` take the size and the fill but keep a narrower width than vanilla (35.00 and 26.45 pt against 37.42 and 28.86 pt), as the spacing around a text `+` still differs. `math-root-show-rule-4`, `math-root-show-rule-5`, `math-delim-show-rule-2`, `math-primes-show-rule` and `math-primes-show-rules` now match vanilla; `math-accent-show-rule-3` goes from 9 to 3 px. No test changes class for the worse.
 
 Approved on 2026-12-22 (“p f g”): vanilla-parity correction of set and show text styles over math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Inline fragments (2026-12-22)
+
+Measurement, vanilla source and classification are in `00_nucleo/prompts/core/compiler/layout/equation.md` (“Inline equations break after binary operators and relations (2026-12-22)”).
+
+**What must hold.** `MathLayouter::inline_fragments` reads the equation body after the same transforms as `layout_equation_measured`. When the body is a top-level math sequence laid out on one row, it returns the fragments of that row, in order: each with its start and end on the row and the ascent and descent of its boxes, the cut falling after a box whose effective right class is binary (the next box's left class not closing) or relation (the next not relation or closing). A row with no cut, a multiline body, a block equation or any other body gives no fragments. The positions are those of the laid-out equation, so its items can be split at the fragment starts.
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

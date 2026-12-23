@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 89eb7d19
+//! @prompt-hash 8e9cd5f6
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -31,6 +31,15 @@ use crate::entities::{
 };
 
 use super::metrics::FontMetrics;
+use crate::compiler::math::layout::{EquationExtent, InlineFragment};
+
+type QueuedInlinePart = (Vec<FrameItem>, Option<EquationExtent>, Vec<InlineFragment>);
+
+enum InlinePart {
+    Whole(Vec<FrameItem>, Option<EquationExtent>),
+    Split(Vec<FrameItem>, Option<EquationExtent>, QueuedInlinePart),
+    WrapFirst(QueuedInlinePart),
+}
 use crate::entities::font_list::FontFamily;
 use crate::entities::source_result::{Message, MessageArg, MessageKey, SourceDiagnostic};
 use crate::entities::style_chain::StyleChain;
@@ -213,6 +222,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // (que pode rodar sub_frame/layout_node interno).
 
         let planned_external = planned_frame.is_some();
+        let breakable = !block
+            && !planned_external
+            && super::paragraph::chain_direction(&self.chain)
+                != crate::entities::dir::Dir::RTL;
+        let fragments = if breakable {
+            math_layouter.inline_fragments(body, &math_style)
+        } else {
+            Vec::new()
+        };
         let (math_items, extent) = {
             let (items, mut ext) = match planned_frame {
                 Some(frame) => {
@@ -231,320 +249,343 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         self.prev_block_below_pending = saved_below;
         self.prev_block_equation_descent = saved_prev_descent;
 
-        // P1292 amendment-3 — the raw math extent is normalized to the
-        // paragraph frame before it reaches the canonical line aggregator.
-        // Bounds edges are the frame's own bounds; all other edges retain the
-        // typed TextStyle/FontMetrics resolution. Block equations keep using
-        // the unmodified raw extent below.
-        if !block {
-            let ext = extent.as_ref().expect("equation extent is always measured");
-            let (line_left, line_right) = super::paragraph_indent::bounds(self);
-            if super::break_selection::should_wrap(
-                Pt(ext.width),
-                self.regions.current.cursor_x.0,
-                line_right,
-                line_left,
+        let mut queued = Some((math_items, extent, fragments));
+        let mut last_offset_x = self.regions.current.cursor_x;
+        let mut last_extent = extent;
+        let mut last_natural_center = false;
+        while let Some((queued_items, queued_extent, queued_fragments)) = queued.take() {
+            let (math_items, extent) = match self.choose_inline_part(
+                queued_items,
+                queued_extent,
+                queued_fragments,
             ) {
-                self.flush_continued_line();
-            }
-            let leading = math_style
-                .leading
-                .as_ref()
-                .map(|length| length.resolve_pt(math_style.size.val()))
-                .unwrap_or(math_style.size.val() * super::vanilla_defaults::PAR_LEADING);
-            let slack = leading * 0.7;
-            let (top_edge, bottom_edge) =
-                self.metrics.text_edges(math_style.size, &math_style);
-            let top_is_bounds = matches!(
-                math_style.top_edge.as_ref(),
-                Some(TextEdge::Metric(name)) if name.as_str() == "bounds"
-            );
-            let bottom_is_bounds = matches!(
-                math_style.bottom_edge.as_ref(),
-                Some(TextEdge::Metric(name)) if name.as_str() == "bounds"
-            );
-            let edge_ascent = if top_is_bounds { ext.ascent } else { top_edge.0 };
-            let edge_descent =
-                if bottom_is_bounds { ext.descent } else { -bottom_edge.0 };
-            let inline_ascent = edge_ascent.max(ext.ascent - slack);
-            let inline_descent = edge_descent.max(ext.descent - slack).max(0.0);
-            self.ensure_line_baseline(inline_ascent);
-            self.note_inline_extent(inline_ascent, inline_descent);
-        }
-
-        // **P896** — `Some(largura_da_equação)` quando a centragem teve de
-        // ser adiada (`width: auto`, valor ainda infinito neste ponto).
-        let mut pending_center_width: Option<f64> = None;
-        let natural_center = block && self.block_auto_width && !is_numbered;
-        let mut offset_x = self.regions.current.cursor_x;
-
-        if block {
-            let ext = extent.expect("bloco tem extent medido (P813)");
-            // **P813** / **P1087** — spacing vertical de bloco 1.2em (BLOCK_SPACING)
-            // acima e abaixo (paridade vanilla BlockElem::above/below default —
-            // lab/typst-original/crates/typst-library/src/layout/container.rs:342).
-            let spacing =
-                Pt(self.style.size.val() * super::vanilla_defaults::BLOCK_SPACING);
-            if self.is_sub_frame
-                && !super::html_frame::items_have_material(
-                    &self.regions.current.current_items,
-                )
-                && !super::html_frame::items_have_material(
-                    &self.regions.current.current_line,
-                )
-            {
-                // The active Block owns its inset-adjusted geometric origin.
-                let top = self.block_place_region.as_ref().map_or(0.0, |r| r.y.0);
-                self.regions.current.cursor_y = Pt(top + ext.ascent);
-                self.prev_block_below_pending = 0.0;
-                self.initial_baseline_pending = false;
-            } else if was_initial_baseline_pending
-                || (!self.is_sub_frame
-                    && !self.column_mode
-                    && self.page_columns.is_none()
-                    && super::pagebreak::page_is_empty(self)
-                    && self.flow_placement_end.is_none()
-                    && !self.block_chain_active)
-            {
-                // A root Block may already have installed an inset-adjusted origin.
-                let top = self
-                    .block_place_region
-                    .as_ref()
-                    .map_or(self.page_config.margin.top, |region| region.y.0);
-                self.regions.current.cursor_y = Pt(top + ext.ascent);
-                self.prev_block_below_pending = 0.0;
-                self.initial_baseline_pending = false;
-            } else {
-                let pages_before = self.pages.len();
-                let prev_baseline = if super::html_frame::items_have_material(
-                    &self.regions.current.current_line,
+                InlinePart::Whole(items, ext) => (items, ext),
+                InlinePart::Split(head, head_extent, rest) => {
+                    queued = Some(rest);
+                    (head, head_extent)
+                }
+                InlinePart::WrapFirst(rest) => {
+                    self.flush_continued_line();
+                    queued = Some(rest);
+                    continue;
+                }
+            };
+            // P1292 amendment-3 — the raw math extent is normalized to the
+            // paragraph frame before it reaches the canonical line aggregator.
+            // Bounds edges are the frame's own bounds; all other edges retain the
+            // typed TextStyle/FontMetrics resolution. Block equations keep using
+            // the unmodified raw extent below.
+            if !block {
+                let ext = extent.as_ref().expect("equation extent is always measured");
+                let (line_left, line_right) = super::paragraph_indent::bounds(self);
+                if super::break_selection::should_wrap(
+                    Pt(ext.width),
+                    self.regions.current.cursor_x.0,
+                    line_right,
+                    line_left,
                 ) {
-                    let b = self.regions.current.cursor_y.0;
-                    self.flush_line();
-                    b
+                    self.flush_continued_line();
+                }
+                let leading = math_style
+                    .leading
+                    .as_ref()
+                    .map(|length| length.resolve_pt(math_style.size.val()))
+                    .unwrap_or(
+                        math_style.size.val() * super::vanilla_defaults::PAR_LEADING,
+                    );
+                let slack = leading * 0.7;
+                let (top_edge, bottom_edge) =
+                    self.metrics.text_edges(math_style.size, &math_style);
+                let top_is_bounds = matches!(
+                    math_style.top_edge.as_ref(),
+                    Some(TextEdge::Metric(name)) if name.as_str() == "bounds"
+                );
+                let bottom_is_bounds = matches!(
+                    math_style.bottom_edge.as_ref(),
+                    Some(TextEdge::Metric(name)) if name.as_str() == "bounds"
+                );
+                let edge_ascent = if top_is_bounds { ext.ascent } else { top_edge.0 };
+                let edge_descent =
+                    if bottom_is_bounds { ext.descent } else { -bottom_edge.0 };
+                let inline_ascent = edge_ascent.max(ext.ascent - slack);
+                let inline_descent = edge_descent.max(ext.descent - slack).max(0.0);
+                self.ensure_line_baseline(inline_ascent);
+                self.note_inline_extent(inline_ascent, inline_descent);
+            }
+
+            // **P896** — `Some(largura_da_equação)` quando a centragem teve de
+            // ser adiada (`width: auto`, valor ainda infinito neste ponto).
+            let mut pending_center_width: Option<f64> = None;
+            let natural_center = block && self.block_auto_width && !is_numbered;
+            let mut offset_x = self.regions.current.cursor_x;
+
+            if block {
+                let ext = extent.expect("bloco tem extent medido (P813)");
+                // **P813** / **P1087** — spacing vertical de bloco 1.2em (BLOCK_SPACING)
+                // acima e abaixo (paridade vanilla BlockElem::above/below default —
+                // lab/typst-original/crates/typst-library/src/layout/container.rs:342).
+                let spacing =
+                    Pt(self.style.size.val() * super::vanilla_defaults::BLOCK_SPACING);
+                if self.is_sub_frame
+                    && !super::html_frame::items_have_material(
+                        &self.regions.current.current_items,
+                    )
+                    && !super::html_frame::items_have_material(
+                        &self.regions.current.current_line,
+                    )
+                {
+                    // The active Block owns its inset-adjusted geometric origin.
+                    let top = self.block_place_region.as_ref().map_or(0.0, |r| r.y.0);
+                    self.regions.current.cursor_y = Pt(top + ext.ascent);
+                    self.prev_block_below_pending = 0.0;
+                    self.initial_baseline_pending = false;
+                } else if was_initial_baseline_pending
+                    || (!self.is_sub_frame
+                        && !self.column_mode
+                        && self.page_columns.is_none()
+                        && super::pagebreak::page_is_empty(self)
+                        && self.flow_placement_end.is_none()
+                        && !self.block_chain_active)
+                {
+                    // A root Block may already have installed an inset-adjusted origin.
+                    let top = self
+                        .block_place_region
+                        .as_ref()
+                        .map_or(self.page_config.margin.top, |region| region.y.0);
+                    self.regions.current.cursor_y = Pt(top + ext.ascent);
+                    self.prev_block_below_pending = 0.0;
+                    self.initial_baseline_pending = false;
                 } else {
-                    self.prev_line_baseline
-                };
-                if self.pages.len() == pages_before {
-                    // **P1088/P1108/P1121** — Protocolo de colapso de margens nominal:
-                    // - Se vier de Heading (prev_block_equation_descent == 0 e prev_block_below_pending > 0),
-                    //   usa o gap colapsado do Heading (8.129pt).
-                    // - Se vier de outra equação de bloco (ou se a cadeia de bloco estiver activa entre equações),
-                    //   o espaçamento de bloco nominal é SEMPRE BLOCK_SPACING = 1.2em (13.2pt para fonte 11pt).
-                    // **P1088/P1108/P1124** — Colapso de margens de bloco:
-                    // - Se vier de Heading (prev_block_equation_descent == 0 e prev_block_below_pending > 0),
-                    //   o gap colapsado é o below do Heading (8.25pt/8.129pt per P1063/P1108).
-                    // - Se vier de outra equação de bloco, o gap nominal é BLOCK_SPACING (13.2pt).
-                    let is_heading_preceding = self.block_chain_active
-                        && self.prev_block_equation_descent == 0.0
-                        && self.prev_block_below_pending > 0.0;
-                    let gap = if is_heading_preceding {
-                        self.prev_block_below_pending
+                    let pages_before = self.pages.len();
+                    let prev_baseline = if super::html_frame::items_have_material(
+                        &self.regions.current.current_line,
+                    ) {
+                        let b = self.regions.current.cursor_y.0;
+                        self.flush_line();
+                        b
                     } else {
-                        spacing.val()
+                        self.prev_line_baseline
                     };
-                    let prev_descent = self.prev_block_equation_descent;
+                    if self.pages.len() == pages_before {
+                        // **P1088/P1108/P1121** — Protocolo de colapso de margens nominal:
+                        // - Se vier de Heading (prev_block_equation_descent == 0 e prev_block_below_pending > 0),
+                        //   usa o gap colapsado do Heading (8.129pt).
+                        // - Se vier de outra equação de bloco (ou se a cadeia de bloco estiver activa entre equações),
+                        //   o espaçamento de bloco nominal é SEMPRE BLOCK_SPACING = 1.2em (13.2pt para fonte 11pt).
+                        // **P1088/P1108/P1124** — Colapso de margens de bloco:
+                        // - Se vier de Heading (prev_block_equation_descent == 0 e prev_block_below_pending > 0),
+                        //   o gap colapsado é o below do Heading (8.25pt/8.129pt per P1063/P1108).
+                        // - Se vier de outra equação de bloco, o gap nominal é BLOCK_SPACING (13.2pt).
+                        let is_heading_preceding = self.block_chain_active
+                            && self.prev_block_equation_descent == 0.0
+                            && self.prev_block_below_pending > 0.0;
+                        let gap = if is_heading_preceding {
+                            self.prev_block_below_pending
+                        } else {
+                            spacing.val()
+                        };
+                        let prev_descent = self.prev_block_equation_descent;
 
-                    // Avanço nominal exato de equação de bloco
-                    self.regions.current.cursor_y =
-                        Pt(prev_baseline + prev_descent + gap + ext.ascent);
-                }
-            }
-            // The block baseline already incorporates its raw ascent. Hand
-            // that same extent to whole-line admission before any migration.
-            self.line_assumed_ascent = Some(ext.ascent);
-            self.note_inline_extent(ext.ascent, ext.descent);
-            self.prev_line_baseline = self.regions.current.cursor_y.0;
-
-            // **P1102** — A posição horizontal da equação de bloco deve ser capturada
-            // APÓS o `flush_line()` acima fechar a linha anterior.
-            // Para equações de bloco, a linha começa em `line_start_x` (a margem).
-            offset_x = self.regions.current.cursor_x;
-
-            // **P813** — centragem horizontal na região (paridade vanilla
-            // ShowSet `align(center)` para equações de bloco —
-            // lab/typst-original/crates/typst-library/src/math/equation.rs:190).
-            // Sem clamp: equação mais larga que a região sangra centrada,
-            // como no vanilla (`position(size - width)` com center).
-            //
-            // **P895** — `regions.current.width` é `f64::INFINITY` quando
-            // `#set page(width: auto)` está activo (o valor final só é
-            // resolvido depois, em `compute_page_width()`, a partir do
-            // conteúdo já colocado). Centrar contra uma largura ainda por
-            // resolver não tem resposta bem definida — em vez de propagar
-            // infinito (que corrompia a `MediaBox` exportada, achado de
-            // `typst-passo-894-relatorio.md`), a equação fica encostada à
-            // margem (sem offset de centragem), paridade com o comportamento
-            // observado no vanilla para o caso de uma única equação de bloco
-            // com `width: auto` (o próprio conteúdo define a largura da
-            // página, logo `usable == largura da equação` e a centragem
-            // degenera para offset zero de qualquer forma).
-            let origin = self.regions.current.line_start_x.0;
-            let available =
-                (self.regions.current.width - self.page_config.margin.right - origin)
-                    .max(0.0);
-            if natural_center {
-                // Keep the wrapping constraint; the owning frame settles visual slack.
-                offset_x = Pt(origin);
-            } else if self.regions.current.width.is_finite() {
-                offset_x = Pt(origin + (available - ext.width) / 2.0);
-            } else {
-                // **P896** — largura ainda não resolvida: registar para
-                // correcção adiada em `finish()`/`new_page()`, quando a
-                // largura final da página for conhecida (ver
-                // `pending_equation_centering`, `layout/mod.rs`).
-                pending_center_width = Some(ext.width);
-            }
-        }
-
-        // Integrar items matemáticos no frame actual.
-        // Os items vêm com posições relativas à **baseline** da fórmula
-        // (y = 0 na baseline; sup/sub deslocados a partir dela).
-        // **P800** — Equações inline: a baseline da fórmula coincide com a
-        // baseline do texto circundante (paridade vanilla medida por
-        // `mutool trace` — texto e math partilham o mesmo y). Basta somar
-        // `cursor_y`. A regra anterior (Passo 48: deslocar por `axis_pt`
-        // para "alinhar o eixo matemático à baseline") deslocava a fórmula
-        // ~0.5em para cima do texto — refutada por medição. O eixo só
-        // governa o centrado interno (frac/delims/root, `apply_axis_offset`).
-        // Bloco (P813): `cursor_y` foi posicionado acima em
-        // `baseline_anterior + spacing + ascent_ink`.
-        let offset_y = self.regions.current.cursor_y;
-        // **P896** — capturado antes do loop para saber exactamente quantos
-        // items esta equação empurra para `current_line` (nem todos os
-        // arms do match abaixo empurram um item — `TextShaped`/`Image`/
-        // `Link` são no-ops em modo math inline; `Shape`/`Group` empurram
-        // desde P994, conteúdo externo embutido por `layout_external`) e a
-        // partir de que índice esses items vão ficar em `current_items`
-        // depois do `flush_line()` (que só acontece mais abaixo, `if block`).
-        let current_line_len_before_eq = self.regions.current.current_line.len();
-        for item in math_items {
-            match item {
-                FrameItem::TextReplacement { text, mut items } => {
-                    for child in &mut items {
-                        super::helpers::offset_frame_item(child, offset_x.0, offset_y.0);
-                    }
-                    let envelope = FrameItem::TextReplacement { text, items };
-                    let extent = super::helpers::item_pos(&envelope).0
-                        + super::helpers::item_width(&envelope, &self.metrics);
-                    self.regions.current.cursor_x =
-                        Pt(self.regions.current.cursor_x.0.max(extent));
-                    self.regions.current.current_line.push(envelope);
-                }
-                FrameItem::TextSeparator { pos, advance, style, origin, bidi } => {
-                    self.regions.current.current_line.push(FrameItem::TextSeparator {
-                        pos: Point { x: offset_x + pos.x, y: offset_y + pos.y },
-                        advance,
-                        style,
-                        origin,
-                        bidi,
-                    })
-                }
-                FrameItem::Text { pos, text, style, bidi } => {
-                    let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
-                    let advance = self.metrics.advance(&text, style.size, &style);
-                    self.regions.current.current_line.push(FrameItem::Text {
-                        pos: abs_pos,
-                        text,
-                        style,
-                        bidi,
-                    });
-                    // **P967** — o cursor acompanha o EXTENT real (pos.x +
-                    // advance, que já inclui o espaçamento de classe
-                    // embutido nas posições pela `compute_gaps`, P772y),
-                    // não a soma simples de advances — sem isto, texto após
-                    // equação inline com relações ficava ~gaps antes do fim
-                    // real e SOBREPUNHA o fim da equação (medido:
-                    // `$3x + y = 9$ dado`). Ver `equation.md` §P967.
-                    let extent_x = abs_pos.x + advance;
-                    if extent_x > self.regions.current.cursor_x {
-                        self.regions.current.cursor_x = extent_x;
+                        // Avanço nominal exato de equação de bloco
+                        self.regions.current.cursor_y =
+                            Pt(prev_baseline + prev_descent + gap + ext.ascent);
                     }
                 }
-                FrameItem::Line { start, end, thickness, color, cap } => {
-                    let abs_start =
-                        Point { x: offset_x + start.x, y: offset_y + start.y };
-                    let abs_end = Point { x: offset_x + end.x, y: offset_y + end.y };
-                    self.regions.current.current_line.push(FrameItem::Line {
-                        start: abs_start,
-                        end: abs_end,
-                        thickness,
-                        // P285: equação preserva cor da Line original (math
-                        // frac/sqrt usam None → preto bit-exact).
-                        color,
-                        cap,
-                    });
+                // The block baseline already incorporates its raw ascent. Hand
+                // that same extent to whole-line admission before any migration.
+                self.line_assumed_ascent = Some(ext.ascent);
+                self.note_inline_extent(ext.ascent, ext.descent);
+                self.prev_line_baseline = self.regions.current.cursor_y.0;
+
+                // **P1102** — A posição horizontal da equação de bloco deve ser capturada
+                // APÓS o `flush_line()` acima fechar a linha anterior.
+                // Para equações de bloco, a linha começa em `line_start_x` (a margem).
+                offset_x = self.regions.current.cursor_x;
+
+                // **P813** — centragem horizontal na região (paridade vanilla
+                // ShowSet `align(center)` para equações de bloco —
+                // lab/typst-original/crates/typst-library/src/math/equation.rs:190).
+                // Sem clamp: equação mais larga que a região sangra centrada,
+                // como no vanilla (`position(size - width)` com center).
+                //
+                // **P895** — `regions.current.width` é `f64::INFINITY` quando
+                // `#set page(width: auto)` está activo (o valor final só é
+                // resolvido depois, em `compute_page_width()`, a partir do
+                // conteúdo já colocado). Centrar contra uma largura ainda por
+                // resolver não tem resposta bem definida — em vez de propagar
+                // infinito (que corrompia a `MediaBox` exportada, achado de
+                // `typst-passo-894-relatorio.md`), a equação fica encostada à
+                // margem (sem offset de centragem), paridade com o comportamento
+                // observado no vanilla para o caso de uma única equação de bloco
+                // com `width: auto` (o próprio conteúdo define a largura da
+                // página, logo `usable == largura da equação` e a centragem
+                // degenera para offset zero de qualquer forma).
+                let origin = self.regions.current.line_start_x.0;
+                let available =
+                    (self.regions.current.width - self.page_config.margin.right - origin)
+                        .max(0.0);
+                if natural_center {
+                    // Keep the wrapping constraint; the owning frame settles visual slack.
+                    offset_x = Pt(origin);
+                } else if self.regions.current.width.is_finite() {
+                    offset_x = Pt(origin + (available - ext.width) / 2.0);
+                } else {
+                    // **P896** — largura ainda não resolvida: registar para
+                    // correcção adiada em `finish()`/`new_page()`, quando a
+                    // largura final da página for conhecida (ver
+                    // `pending_equation_centering`, `layout/mod.rs`).
+                    pending_center_width = Some(ext.width);
                 }
-                FrameItem::TextShaped {
-                    pos,
-                    text,
-                    style,
-                    glyphs,
-                    units_per_em,
-                    bidi,
-                    font,
-                } => {
-                    let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
-                    let advance = glyphs
-                        .iter()
-                        .map(|g| {
-                            g.x_advance as f64 / units_per_em as f64 * style.size.val()
+            }
+
+            // Integrar items matemáticos no frame actual.
+            // Os items vêm com posições relativas à **baseline** da fórmula
+            // (y = 0 na baseline; sup/sub deslocados a partir dela).
+            // **P800** — Equações inline: a baseline da fórmula coincide com a
+            // baseline do texto circundante (paridade vanilla medida por
+            // `mutool trace` — texto e math partilham o mesmo y). Basta somar
+            // `cursor_y`. A regra anterior (Passo 48: deslocar por `axis_pt`
+            // para "alinhar o eixo matemático à baseline") deslocava a fórmula
+            // ~0.5em para cima do texto — refutada por medição. O eixo só
+            // governa o centrado interno (frac/delims/root, `apply_axis_offset`).
+            // Bloco (P813): `cursor_y` foi posicionado acima em
+            // `baseline_anterior + spacing + ascent_ink`.
+            let offset_y = self.regions.current.cursor_y;
+            // **P896** — capturado antes do loop para saber exactamente quantos
+            // items esta equação empurra para `current_line` (nem todos os
+            // arms do match abaixo empurram um item — `TextShaped`/`Image`/
+            // `Link` são no-ops em modo math inline; `Shape`/`Group` empurram
+            // desde P994, conteúdo externo embutido por `layout_external`) e a
+            // partir de que índice esses items vão ficar em `current_items`
+            // depois do `flush_line()` (que só acontece mais abaixo, `if block`).
+            let current_line_len_before_eq = self.regions.current.current_line.len();
+            for item in math_items {
+                match item {
+                    FrameItem::TextReplacement { text, mut items } => {
+                        for child in &mut items {
+                            super::helpers::offset_frame_item(
+                                child, offset_x.0, offset_y.0,
+                            );
+                        }
+                        let envelope = FrameItem::TextReplacement { text, items };
+                        let extent = super::helpers::item_pos(&envelope).0
+                            + super::helpers::item_width(&envelope, &self.metrics);
+                        self.regions.current.cursor_x =
+                            Pt(self.regions.current.cursor_x.0.max(extent));
+                        self.regions.current.current_line.push(envelope);
+                    }
+                    FrameItem::TextSeparator { pos, advance, style, origin, bidi } => {
+                        self.regions.current.current_line.push(FrameItem::TextSeparator {
+                            pos: Point { x: offset_x + pos.x, y: offset_y + pos.y },
+                            advance,
+                            style,
+                            origin,
+                            bidi,
                         })
-                        .sum::<f64>();
-                    self.regions.current.current_line.push(FrameItem::TextShaped {
-                        pos: abs_pos,
+                    }
+                    FrameItem::Text { pos, text, style, bidi } => {
+                        let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
+                        let advance = self.metrics.advance(&text, style.size, &style);
+                        self.regions.current.current_line.push(FrameItem::Text {
+                            pos: abs_pos,
+                            text,
+                            style,
+                            bidi,
+                        });
+                        // **P967** — o cursor acompanha o EXTENT real (pos.x +
+                        // advance, que já inclui o espaçamento de classe
+                        // embutido nas posições pela `compute_gaps`, P772y),
+                        // não a soma simples de advances — sem isto, texto após
+                        // equação inline com relações ficava ~gaps antes do fim
+                        // real e SOBREPUNHA o fim da equação (medido:
+                        // `$3x + y = 9$ dado`). Ver `equation.md` §P967.
+                        let extent_x = abs_pos.x + advance;
+                        if extent_x > self.regions.current.cursor_x {
+                            self.regions.current.cursor_x = extent_x;
+                        }
+                    }
+                    FrameItem::Line { start, end, thickness, color, cap } => {
+                        let abs_start =
+                            Point { x: offset_x + start.x, y: offset_y + start.y };
+                        let abs_end = Point { x: offset_x + end.x, y: offset_y + end.y };
+                        self.regions.current.current_line.push(FrameItem::Line {
+                            start: abs_start,
+                            end: abs_end,
+                            thickness,
+                            // P285: equação preserva cor da Line original (math
+                            // frac/sqrt usam None → preto bit-exact).
+                            color,
+                            cap,
+                        });
+                    }
+                    FrameItem::TextShaped {
+                        pos,
                         text,
                         style,
                         glyphs,
                         units_per_em,
                         bidi,
                         font,
-                    });
-                    let extent_x = abs_pos.x + Pt(advance);
-                    if extent_x > self.regions.current.cursor_x {
-                        self.regions.current.cursor_x = extent_x;
+                    } => {
+                        let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
+                        let advance = glyphs
+                            .iter()
+                            .map(|g| {
+                                g.x_advance as f64 / units_per_em as f64
+                                    * style.size.val()
+                            })
+                            .sum::<f64>();
+                        self.regions.current.current_line.push(FrameItem::TextShaped {
+                            pos: abs_pos,
+                            text,
+                            style,
+                            glyphs,
+                            units_per_em,
+                            bidi,
+                            font,
+                        });
+                        let extent_x = abs_pos.x + Pt(advance);
+                        if extent_x > self.regions.current.cursor_x {
+                            self.regions.current.cursor_x = extent_x;
+                        }
                     }
-                }
-                FrameItem::Glyph { pos, glyph_id, x_advance, size, style, base_char } => {
-                    let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
-                    self.regions.current.current_line.push(FrameItem::Glyph {
-                        pos: abs_pos,
+                    FrameItem::Glyph {
+                        pos,
                         glyph_id,
                         x_advance,
                         size,
                         style,
                         base_char,
-                    });
-                    let extent_x = abs_pos.x + x_advance;
-                    if extent_x > self.regions.current.cursor_x {
-                        self.regions.current.cursor_x = extent_x;
+                    } => {
+                        let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
+                        self.regions.current.current_line.push(FrameItem::Glyph {
+                            pos: abs_pos,
+                            glyph_id,
+                            x_advance,
+                            size,
+                            style,
+                            base_char,
+                        });
+                        let extent_x = abs_pos.x + x_advance;
+                        if extent_x > self.regions.current.cursor_x {
+                            self.regions.current.cursor_x = extent_x;
+                        }
                     }
-                }
-                FrameItem::Image { .. } if planned_external => {
-                    let mut item = item;
-                    super::helpers::offset_frame_item(&mut item, offset_x.0, offset_y.0);
-                    self.regions.current.current_line.push(item);
-                }
-                FrameItem::Image { .. } => {} // legacy unplanned path
-                // **P994** — `Shape`/`Group` OCORREM desde P994: o catch-all
-                // de `layout_node` (`layout_external`) embute conteúdo externo
-                // (`box()`/`block()`/`pad()`/…) como `Group` (com `Shape`s de
-                // borda/preenchimento dentro). Integração como o braço `Text`:
-                // posição absoluta + avanço do cursor pela largura interna.
-                FrameItem::Shape {
-                    pos,
-                    kind,
-                    width,
-                    height,
-                    fill,
-                    stroke,
-                    fill_rule,
-                    parent_bbox_at_emit,
-                } => {
-                    let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
-                    let extent_x = abs_pos.x + Pt(width);
-                    self.regions.current.current_line.push(FrameItem::Shape {
-                        pos: abs_pos,
+                    FrameItem::Image { .. } if planned_external => {
+                        let mut item = item;
+                        super::helpers::offset_frame_item(
+                            &mut item, offset_x.0, offset_y.0,
+                        );
+                        self.regions.current.current_line.push(item);
+                    }
+                    FrameItem::Image { .. } => {} // legacy unplanned path
+                    // **P994** — `Shape`/`Group` OCORREM desde P994: o catch-all
+                    // de `layout_node` (`layout_external`) embute conteúdo externo
+                    // (`box()`/`block()`/`pad()`/…) como `Group` (com `Shape`s de
+                    // borda/preenchimento dentro). Integração como o braço `Text`:
+                    // posição absoluta + avanço do cursor pela largura interna.
+                    FrameItem::Shape {
+                        pos,
                         kind,
                         width,
                         height,
@@ -552,142 +593,170 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                         stroke,
                         fill_rule,
                         parent_bbox_at_emit,
-                    });
-                    if extent_x > self.regions.current.cursor_x {
-                        self.regions.current.cursor_x = extent_x;
+                    } => {
+                        let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
+                        let extent_x = abs_pos.x + Pt(width);
+                        self.regions.current.current_line.push(FrameItem::Shape {
+                            pos: abs_pos,
+                            kind,
+                            width,
+                            height,
+                            fill,
+                            stroke,
+                            fill_rule,
+                            parent_bbox_at_emit,
+                        });
+                        if extent_x > self.regions.current.cursor_x {
+                            self.regions.current.cursor_x = extent_x;
+                        }
                     }
-                }
-                FrameItem::Group {
-                    paint_root,
-                    pos,
-                    matrix,
-                    clip_mask,
-                    inner_width,
-                    inner_height,
-                    items,
-                } => {
-                    let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
-                    let extent_x = abs_pos.x + Pt(inner_width);
-                    self.regions.current.current_line.push(FrameItem::Group {
+                    FrameItem::Group {
                         paint_root,
-                        pos: abs_pos,
+                        pos,
                         matrix,
                         clip_mask,
                         inner_width,
                         inner_height,
                         items,
-                    });
-                    if extent_x > self.regions.current.cursor_x {
-                        self.regions.current.cursor_x = extent_x;
-                    }
-                }
-                FrameItem::Link { .. } if planned_external => {
-                    let mut item = item;
-                    super::helpers::offset_frame_item(&mut item, offset_x.0, offset_y.0);
-                    self.regions.current.current_line.push(item);
-                }
-                FrameItem::Link { .. } => {} // legacy unplanned path
-                FrameItem::Semantic { kind, placement, alt, mut items } => {
-                    if planned_external {
-                        for child in &mut items {
-                            super::helpers::offset_frame_item(
-                                child, offset_x.0, offset_y.0,
-                            );
+                    } => {
+                        let abs_pos = Point { x: offset_x + pos.x, y: offset_y + pos.y };
+                        let extent_x = abs_pos.x + Pt(inner_width);
+                        self.regions.current.current_line.push(FrameItem::Group {
+                            paint_root,
+                            pos: abs_pos,
+                            matrix,
+                            clip_mask,
+                            inner_width,
+                            inner_height,
+                            items,
+                        });
+                        if extent_x > self.regions.current.cursor_x {
+                            self.regions.current.cursor_x = extent_x;
                         }
                     }
-                    self.regions.current.current_line.push(FrameItem::Semantic {
-                        kind,
-                        placement,
-                        alt,
-                        items,
-                    });
+                    FrameItem::Link { .. } if planned_external => {
+                        let mut item = item;
+                        super::helpers::offset_frame_item(
+                            &mut item, offset_x.0, offset_y.0,
+                        );
+                        self.regions.current.current_line.push(item);
+                    }
+                    FrameItem::Link { .. } => {} // legacy unplanned path
+                    FrameItem::Semantic { kind, placement, alt, mut items } => {
+                        if planned_external {
+                            for child in &mut items {
+                                super::helpers::offset_frame_item(
+                                    child, offset_x.0, offset_y.0,
+                                );
+                            }
+                        }
+                        self.regions.current.current_line.push(FrameItem::Semantic {
+                            kind,
+                            placement,
+                            alt,
+                            items,
+                        });
+                    }
                 }
             }
-        }
 
-        let mut equation_items = self
-            .regions
-            .current
-            .current_line
-            .split_off(current_line_len_before_eq);
-        let ext = extent.as_ref().expect("equation extent is always measured");
-        let frame_pos = Point { x: offset_x, y: offset_y - Pt(ext.ascent) };
-        for item in &mut equation_items {
-            super::helpers::offset_frame_item(item, -frame_pos.x.0, -frame_pos.y.0);
-        }
-        let equation_frame = FrameItem::Group {
-            paint_root: false,
-            pos: frame_pos,
-            matrix: crate::entities::layout_types::TransformMatrix::identity(),
-            clip_mask: None,
-            inner_width: ext.width,
-            inner_height: ext.ascent + ext.descent,
-            items: equation_items,
-        };
-        let alt = match self.chain.custom("equation.alt") {
-            Some(crate::entities::value::Value::Str(text)) => Some(text.clone()),
-            _ => None,
-        };
-        self.regions.current.current_line.push(FrameItem::Semantic {
-            kind: SemanticKind::Formula,
-            placement: if block {
-                SemanticPlacement::Block
-            } else {
-                SemanticPlacement::Inline
-            },
-            alt,
-            items: vec![equation_frame],
-        });
+            let mut equation_items = self
+                .regions
+                .current
+                .current_line
+                .split_off(current_line_len_before_eq);
+            let ext = extent.as_ref().expect("equation extent is always measured");
+            let frame_pos = Point { x: offset_x, y: offset_y - Pt(ext.ascent) };
+            for item in &mut equation_items {
+                super::helpers::offset_frame_item(item, -frame_pos.x.0, -frame_pos.y.0);
+            }
+            let equation_frame = FrameItem::Group {
+                paint_root: false,
+                pos: frame_pos,
+                matrix: crate::entities::layout_types::TransformMatrix::identity(),
+                clip_mask: None,
+                inner_width: ext.width,
+                inner_height: ext.ascent + ext.descent,
+                items: equation_items,
+            };
+            let alt = match self.chain.custom("equation.alt") {
+                Some(crate::entities::value::Value::Str(text)) => Some(text.clone()),
+                _ => None,
+            };
+            self.regions.current.current_line.push(FrameItem::Semantic {
+                kind: SemanticKind::Formula,
+                placement: if block {
+                    SemanticPlacement::Block
+                } else {
+                    SemanticPlacement::Inline
+                },
+                alt,
+                items: vec![equation_frame],
+            });
 
-        // **P896** — se a centragem ficou pendente, o índice inicial dos
-        // items desta equação em `current_items` (depois do `flush_line()`
-        // abaixo) é o comprimento actual de `current_items` mais o que já
-        // estava em `current_line` antes desta equação começar a empurrar
-        // os seus próprios items (preserva ordem: `flush_line` drena
-        // `current_line` para `current_items` em sequência).
-        if natural_center {
-            self.pending_align_centering.push((
-                vec![
-                    self.regions.current.current_items.len() + current_line_len_before_eq,
-                ],
-                1,
-                Align2D { h: Some(HAlign::Center), v: None },
-                ext.width,
-                self.regions.current.line_start_x.0,
-                offset_x.0,
-            ));
-        }
-        if block && self.block_auto_width {
-            let available = (self.regions.current.width
-                - self.page_config.margin.right
-                - self.regions.current.line_start_x.0)
-                .max(0.0);
-            let width =
-                if is_numbered && available.is_finite() { available } else { ext.width };
-            self.record_flow_width_at(self.regions.current.line_start_x.0, width);
-        }
-
-        if let Some(eq_width) = pending_center_width {
-            if !self.is_sub_frame {
-                let start_idx =
-                    self.regions.current.current_items.len() + current_line_len_before_eq;
-                let items_pushed =
-                    self.regions.current.current_line.len() - current_line_len_before_eq;
-                self.pending_equation_centering.push((
-                    start_idx,
-                    items_pushed,
-                    eq_width,
-                    offset_x.val(),
+            // **P896** — se a centragem ficou pendente, o índice inicial dos
+            // items desta equação em `current_items` (depois do `flush_line()`
+            // abaixo) é o comprimento actual de `current_items` mais o que já
+            // estava em `current_line` antes desta equação começar a empurrar
+            // os seus próprios items (preserva ordem: `flush_line` drena
+            // `current_line` para `current_items` em sequência).
+            if natural_center {
+                self.pending_align_centering.push((
+                    vec![
+                        self.regions.current.current_items.len()
+                            + current_line_len_before_eq,
+                    ],
+                    1,
+                    Align2D { h: Some(HAlign::Center), v: None },
+                    ext.width,
+                    self.regions.current.line_start_x.0,
+                    offset_x.0,
                 ));
             }
-        }
+            if block && self.block_auto_width {
+                let available = (self.regions.current.width
+                    - self.page_config.margin.right
+                    - self.regions.current.line_start_x.0)
+                    .max(0.0);
+                let width = if is_numbered && available.is_finite() {
+                    available
+                } else {
+                    ext.width
+                };
+                self.record_flow_width_at(self.regions.current.line_start_x.0, width);
+            }
 
-        if let Some(ref ext) = extent {
-            let total_extent_x = offset_x + Pt(ext.width);
-            if total_extent_x > self.regions.current.cursor_x {
-                self.regions.current.cursor_x = total_extent_x;
+            if let Some(eq_width) = pending_center_width {
+                if !self.is_sub_frame {
+                    let start_idx = self.regions.current.current_items.len()
+                        + current_line_len_before_eq;
+                    let items_pushed = self.regions.current.current_line.len()
+                        - current_line_len_before_eq;
+                    self.pending_equation_centering.push((
+                        start_idx,
+                        items_pushed,
+                        eq_width,
+                        offset_x.val(),
+                    ));
+                }
+            }
+
+            if let Some(ref ext) = extent {
+                let total_extent_x = offset_x + Pt(ext.width);
+                if total_extent_x > self.regions.current.cursor_x {
+                    self.regions.current.cursor_x = total_extent_x;
+                }
+            }
+            last_offset_x = offset_x;
+            last_extent = extent;
+            last_natural_center = natural_center;
+            if queued.is_some() {
+                self.flush_continued_line();
             }
         }
+        let offset_x = last_offset_x;
+        let extent = last_extent;
+        let natural_center = last_natural_center;
 
         // Guardar a baseline da linha antes do flush; usada para posicionar o
         // número à direita verticalmente alinhado com a equação.
@@ -835,6 +904,67 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     /// Braço `Content::Equation` do `layout_content` (atomização ADR-0109
     /// P382): decodifica o gate de numeração da chain e delega a
     /// `layout_equation`. Content-preserving — era inline no `layout_content`.
+    fn choose_inline_part(
+        &self,
+        items: Vec<FrameItem>,
+        extent: Option<EquationExtent>,
+        fragments: Vec<InlineFragment>,
+    ) -> InlinePart {
+        let Some(ext) = extent else {
+            return InlinePart::Whole(items, extent);
+        };
+        if fragments.len() < 2 {
+            return InlinePart::Whole(items, extent);
+        }
+        let (line_left, line_right) = super::paragraph_indent::bounds(self);
+        let cursor = self.regions.current.cursor_x.0;
+        let fits = |width: f64| cursor + width <= line_right;
+        if fits(ext.width) {
+            return InlinePart::Whole(items, extent);
+        }
+        let last_fitting = (0..fragments.len() - 1)
+            .rev()
+            .find(|&index| fits(fragments[index].end));
+        let cut = match last_fitting {
+            Some(index) => index,
+            None if cursor > line_left => {
+                return InlinePart::WrapFirst((items, extent, fragments));
+            }
+            None => 0,
+        };
+        let rest_start = fragments[cut + 1].start;
+        let (head, mut rest): (Vec<FrameItem>, Vec<FrameItem>) = items
+            .into_iter()
+            .partition(|item| super::helpers::item_pos(item).0 < rest_start - 1e-6);
+        for item in &mut rest {
+            super::helpers::offset_frame_item(item, -rest_start, 0.0);
+        }
+        let span = |parts: &[InlineFragment]| EquationExtent {
+            width: parts.last().map_or(0.0, |f| f.end),
+            ascent: parts.iter().fold(0.0_f64, |a, f| a.max(f.ascent)),
+            descent: parts.iter().fold(0.0_f64, |a, f| a.max(f.descent)),
+            line_count: 1,
+            first_baseline: 0.0,
+            last_baseline: 0.0,
+        };
+        let head_extent = span(&fragments[..=cut]);
+        let rest_fragments: Vec<InlineFragment> = fragments[cut + 1..]
+            .iter()
+            .map(|f| InlineFragment {
+                start: f.start - rest_start,
+                end: f.end - rest_start,
+                ascent: f.ascent,
+                descent: f.descent,
+            })
+            .collect();
+        let rest_extent = span(&rest_fragments);
+        InlinePart::Split(
+            head,
+            Some(head_extent),
+            (rest, Some(rest_extent), rest_fragments),
+        )
+    }
+
     pub(super) fn layout_equation_arm(&mut self, e: &EquationElem) {
         // F-5a de-bake (P364, §3a.9): o gate vive **só na chain**; lido
         // de `self.chain`; Str e Func ativam, None desativa.

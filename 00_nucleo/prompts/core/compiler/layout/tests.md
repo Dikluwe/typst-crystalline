@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: d395b6be
+Hash do Código: f94cfe3a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -758,3 +758,9 @@ Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction
 `inline_items_that_do_not_fit_start_the_next_line`: after a word that fills most of a narrow line, an inline equation and an inline box that do not fit are placed on a lower line, starting at the line start; an inline equation that fits stays on the word's line. Rule and measurement in `00_nucleo/prompts/core/compiler/layout/equation.md` (“Inline items that do not fit start the next line (2026-12-22)”).
 
 Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks around inline equations and boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Inline equations break after binary operators and relations (2026-12-22)
+
+`inline_equations_break_after_binary_operators`: after a word, an inline `a + b + c` that does not fit in the rest of the line puts its first fragments on the word's line, ending with `+`, and the rest at the start of the next line; an inline equation that fits stays whole. Rule in `00_nucleo/prompts/core/compiler/layout/equation.md` (“Inline equations break after binary operators and relations (2026-12-22)”).
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — math/layout/tests
-Hash do Código: a2779d1e
+Hash do Código: 7b55cf78
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/layout-observables.toml sha256:b1f5e8d937f80e207e7cb5f1cd7ee03f3a3eebc89af5bfc0e13ebd95c615ecd0
@@ -320,3 +320,9 @@ Approved on 2026-12-22 (“p f g”): vanilla-parity correction of the math styl
 Cover the rule in `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Set and show text styles over math (2026-12-22)”): realized show-rule output wrapping a fraction lays out as the fraction, a fraction styled through the custom `text.fill` entry keeps the fraction layout and takes the fill, and a single styled glyph takes the fill and the size.
 
 Approved on 2026-12-22 (“p f g”): vanilla-parity correction of set and show text styles over math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Inline fragments (2026-12-22)
+
+`inline_fragments_cut_after_binary_operators_and_relations`: `a + b = c` gives three fragments ending after `+` and after `=`, each starting where the next box is laid out; `a < = b` does not cut between the two relations; `(a + b)` and a block equation give none. Rule in `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments (2026-12-22)”).
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

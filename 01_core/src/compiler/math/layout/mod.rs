@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 718f5626
+//! @prompt-hash b6e966f5
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -435,6 +435,14 @@ impl MathBox {
             })
             .collect()
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InlineFragment {
+    pub start: f64,
+    pub end: f64,
+    pub ascent: f64,
+    pub descent: f64,
 }
 
 /// **P813** — Extensão geométrica de uma equação laid out, em pontos:
@@ -1416,6 +1424,23 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             | Content::Dynamic(_) => (self.layout_node(&transformed, style), vec![0.0]),
         };
         self.measure_box(math_box, &line_baselines)
+    }
+
+    pub fn inline_fragments(
+        &self,
+        body: &Content,
+        style: &TextStyle,
+    ) -> Vec<InlineFragment> {
+        let transformed =
+            apply_math_default(&sequence_composition::without_math_spaces(body));
+        let transformed =
+            self.lr_multiline_view(&transformed, style).unwrap_or(transformed);
+        if let Content::MathSequence(nodes) = transformed.source_body() {
+            if !needs_grid_layout(nodes) {
+                return self.row_fragments(nodes, style);
+            }
+        }
+        Vec::new()
     }
 
     pub(in crate::compiler) fn layout_equation_from_external(

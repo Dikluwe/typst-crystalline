@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/spacing.md
-//! @prompt-hash a168f16d
+//! @prompt-hash 297e2d45
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -566,6 +566,27 @@ pub(super) fn compute_gaps(
     }
 
     gaps
+}
+
+pub(super) fn effective_classes(nodes: &[Content]) -> Vec<(MathClass, MathClass)> {
+    let mut classes = Vec::with_capacity(nodes.len());
+    let mut prev_rclass: Option<MathClass> = None;
+    for node in nodes {
+        if matches!(node, Content::Space) {
+            continue;
+        }
+        if matches!(node, Content::HSpace(_)) {
+            classes.push((MathClass::Space, MathClass::Space));
+            prev_rclass = None;
+            continue;
+        }
+        let (raw_l, raw_r) = node_math_class(node);
+        let l = promote_vary(raw_l, prev_rclass);
+        let r = if raw_l == raw_r { l } else { raw_r };
+        classes.push((l, r));
+        prev_rclass = Some(r);
+    }
+    classes
 }
 
 pub(super) fn may_be_spaced(content: &Content) -> bool {

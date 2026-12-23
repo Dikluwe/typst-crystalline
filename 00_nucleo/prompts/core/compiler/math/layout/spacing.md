@@ -1,5 +1,5 @@
 # L0 — math/layout/spacing
-Hash do Código: 431dd441
+Hash do Código: 07ab3361
 
 
 **Layer:** L1
@@ -216,3 +216,9 @@ Approved on 2026-12-18 (“Pacote C”): vanilla-parity correction of the spacin
 The default-ignorable symbol test of this unit is visible to the math layout module, so that `00_nucleo/prompts/core/compiler/math/layout/delimited.md` (“Mid and ignorable items in delimited groups (2026-12-22)”) applies the same rule when finding the delimiters of `lr`. Its behaviour is unchanged.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr sizing, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Effective classes of a row (2026-12-22)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments (2026-12-22)”): `effective_classes` gives, for the nodes `compute_gaps` spaces, the left and right class of each non-space node after the same variable-operator promotion; a horizontal space has the space class and resets the previous class, as in `compute_gaps`.
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

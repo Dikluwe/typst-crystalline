@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash d8747e56
+//! @prompt-hash 5ee22d40
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10109,4 +10109,46 @@ fn set_text_styles_reach_math_content() {
     painted.push(Style::Fill(red_paint.clone()));
     let colored = ml.layout_node(&Content::styled(glyph(), painted), &style);
     assert_eq!(fills(&colored), vec![Some(red_paint)], "{:?}", colored.items);
+}
+
+#[test]
+fn inline_fragments_cut_after_binary_operators_and_relations() {
+    let style = default_style();
+    let ml = MathLayouter::new(&FixedMetrics, false, &style);
+    let seq = |parts: &[Content]| Content::MathSequence(parts.to_vec().into());
+    let sym = |s: &str| Content::Symbol(s.into());
+    let ident = |s: &str| Content::MathText(s.into());
+    let body = seq(&[ident("a"), sym("+"), ident("b"), sym("="), ident("c")]);
+    let fragments = ml.inline_fragments(&body, &style);
+    assert_eq!(fragments.len(), 3, "{fragments:?}");
+    let (items, extent) = ml.layout_equation_measured(&body, &style);
+    let xs: Vec<f64> = items
+        .iter()
+        .filter_map(|item| {
+            if let FrameItem::Text { pos, .. } = item {
+                return Some(pos.x.0);
+            }
+            None
+        })
+        .collect();
+    assert_eq!(xs.len(), 5, "{items:?}");
+    assert!((fragments[0].start - 0.0).abs() < 1e-9);
+    assert!((fragments[1].start - xs[2]).abs() < 1e-9, "{fragments:?} {xs:?}");
+    assert!((fragments[2].start - xs[4]).abs() < 1e-9, "{fragments:?} {xs:?}");
+    assert!(fragments[0].end > xs[1] && fragments[0].end < fragments[1].start);
+    assert!(fragments[1].end > xs[3] && fragments[1].end < fragments[2].start);
+    assert!((fragments[2].end - extent.width).abs() < 1e-9);
+
+    let relations = seq(&[ident("a"), sym("<"), sym("="), ident("b")]);
+    let fragments = ml.inline_fragments(&relations, &style);
+    assert_eq!(fragments.len(), 2, "{fragments:?}");
+
+    let grouped = Content::math_lr(
+        seq(&[sym("("), ident("a"), sym("+"), ident("b"), sym(")")]),
+        crate::entities::rel::Rel::from_percent(100.0),
+        true,
+    );
+    assert!(ml.inline_fragments(&grouped, &style).is_empty());
+    let block = MathLayouter::new(&FixedMetrics, true, &style);
+    assert!(block.inline_fragments(&body, &style).is_empty());
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash 70ab40f8
+//! @prompt-hash b42c414c
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -28,6 +28,76 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         } else if self.block && needs_grid_layout(nodes) {
             self.layout_grid(nodes, style)
         } else {
+            let (boxes, gaps, _) = self.row_parts(nodes, style);
+            self.hconcat_spaced(boxes, &gaps)
+        }
+    }
+
+    pub(super) fn row_fragments(
+        &self,
+        nodes: &[Content],
+        style: &TextStyle,
+    ) -> Vec<super::InlineFragment> {
+        use crate::entities::math_class::MathClass;
+        let expanded = self.lr_multiline_nodes(nodes, style);
+        let nodes = expanded.as_deref().unwrap_or(nodes);
+        if grid_composition::has_linebreak(nodes) || self.block {
+            return Vec::new();
+        }
+        let (boxes, gaps, classes) = self.row_parts(nodes, style);
+        if classes.len() != boxes.len() {
+            return Vec::new();
+        }
+        let mut fragments = Vec::new();
+        let mut start = 0.0_f64;
+        let mut ascent = 0.0_f64;
+        let mut descent = 0.0_f64;
+        let mut x = 0.0_f64;
+        for (index, b) in boxes.iter().enumerate() {
+            if index > 0 {
+                x += gaps.get(index - 1).copied().unwrap_or(0.0);
+            }
+            ascent = ascent.max(b.ascent);
+            descent = descent.max(b.descent);
+            x += b.width;
+            let Some(next) = classes.get(index + 1) else {
+                continue;
+            };
+            let class = classes[index].1;
+            let cut = if class == MathClass::Binary {
+                next.0 != MathClass::Closing
+            } else if class == MathClass::Relation {
+                !matches!(next.0, MathClass::Relation | MathClass::Closing)
+            } else {
+                false
+            };
+            if cut {
+                fragments.push(super::InlineFragment { start, end: x, ascent, descent });
+                start = x + gaps.get(index).copied().unwrap_or(0.0);
+                ascent = 0.0;
+                descent = 0.0;
+            }
+        }
+        if fragments.is_empty() {
+            return fragments;
+        }
+        fragments.push(super::InlineFragment { start, end: x, ascent, descent });
+        fragments
+    }
+
+    fn row_parts(
+        &self,
+        nodes: &[Content],
+        style: &TextStyle,
+    ) -> (
+        Vec<MathBox>,
+        Vec<f64>,
+        Vec<(
+            crate::entities::math_class::MathClass,
+            crate::entities::math_class::MathClass,
+        )>,
+    ) {
+        {
             let mut flat = Vec::new();
             flatten_math_sequence_nodes(nodes, &mut flat);
 
@@ -262,9 +332,10 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                     ),
                 text_space_pt,
             );
+            let classes = spacing::effective_classes(&spacing_view);
             let boxes: Vec<MathBox> =
                 layout_view.iter().map(|n| self.layout_node(n, style)).collect();
-            self.hconcat_spaced(boxes, &gaps)
+            (boxes, gaps, classes)
         }
     }
 
