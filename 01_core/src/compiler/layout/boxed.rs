@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/boxed.md
-//! @prompt-hash 380b0b9c
+//! @prompt-hash bf32f9f7
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -89,6 +89,28 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
             layouter.inline_allocation = saved;
         }
     } else {
+        let font = layouter.style.size.val();
+        let outer_width = match &e.width {
+            Some(w) => w.resolve_pt(font),
+            None => {
+                let available = super::paragraph_indent::current_width(
+                    layouter,
+                    layouter.available_width(),
+                );
+                layouter.measure_content_constrained(&e.body, available).0
+                    + e.inset.left.resolve_pt(font)
+                    + e.inset.right.resolve_pt(font)
+            }
+        };
+        let (line_left, line_right) = super::paragraph_indent::bounds(layouter);
+        if super::break_selection::should_wrap(
+            Pt(outer_width),
+            layouter.regions.current.cursor_x.0,
+            line_right,
+            line_left,
+        ) {
+            layouter.flush_continued_line();
+        }
         layout_sized(layouter, e, None);
     }
     // The exterior inline Box is an opaque terminal allocation.

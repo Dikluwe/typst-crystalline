@@ -1,5 +1,5 @@
 # L0 — tests
-Hash do Código: 65437d37
+Hash do Código: d395b6be
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -752,3 +752,9 @@ The two column-resolution replicas measure a `TrackSizing::Relative` track as `a
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Inline items that do not fit start the next line (2026-12-22)
+
+`inline_items_that_do_not_fit_start_the_next_line`: after a word that fills most of a narrow line, an inline equation and an inline box that do not fit are placed on a lower line, starting at the line start; an inline equation that fits stays on the word's line. Rule and measurement in `00_nucleo/prompts/core/compiler/layout/equation.md` (“Inline items that do not fit start the next line (2026-12-22)”).
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks around inline equations and boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

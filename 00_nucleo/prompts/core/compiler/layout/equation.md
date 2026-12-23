@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: f5d83e32
+Hash do Código: 7a49024e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -584,3 +584,17 @@ Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equ
 Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product binary SHA-256 `8fab574e2eaf9e838cb02475debeb5a4a1f85301954bb699d4db373e540b623a`, built from the working tree later committed as `1d70d7d84c` with identical code (only the L0 text and the lineage hash header differ); pinned vanilla `lab/typst-original/target/release/typst` (SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`); rendered on 2026-12-18 between 19:55 and 20:20 (UTC−3) at 10pt on a 120pt-wide page.
 
 Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Inline items that do not fit start the next line (2026-12-22)
+
+**Measurement.** Base commit `c649f14e9afebbafeccb1974069c431b29a644e2` (clean tree); crystalline release binary SHA-256 prefix `1d7de33f942b4a29`, built from the working tree later committed as `c649f14e9a` with identical code; pinned vanilla SHA-256 prefix `e36333ee02be2066`; upstream tests on a 120pt-wide page, 2026-12-22 22:40 (UTC−3). In `math-linebreaking-in-box`, `#box(line(length: 80pt))#box($a+b$)` puts the second box on a new line in vanilla (page height 67 px) and leaves it overflowing the first line in crystalline (54 px). The inline equations of `math-linebreaking-lr`, `math-linebreaking-after-binop-and-rel` and `math-linebreaking-trailing-linebreak` also overflow their line in crystalline.
+
+**Source.** Vanilla gives every inline item an object replacement character in the paragraph text (`lab/typst-original/crates/typst-layout/src/inline/collect.rs:22,92`), and that character offers a break opportunity before and after it (`lab/typst-original/crates/typst-layout/src/inline/linebreak.rs:754-775`), so an inline equation or box that does not fit after earlier content starts the next line. At base the incremental equation layout places an inline equation at the cursor without checking the line width.
+
+**Classification.** Language (line breaking around inline items), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+**What must hold.** Before placing an inline equation, if its measured width does not fit between the cursor and the line's right edge and the line already holds content past its start, the current line is closed as a continued line, by the same rule a word uses (`break_selection::should_wrap`), and the equation starts the next line. An equation alone on its line is placed even when it overflows. Breaks inside the equation are outside this section.
+
+**After.** Uncommitted working tree on `c649f14e9a`, files `00_nucleo/prompts/core/compiler/layout/{equation,boxed,tests}.md` and `01_core/src/compiler/layout/{equation,boxed,tests}.rs`; release binary SHA-256 prefix `dcf2f04243fc331b`, against the base binary `1d7de33f942b4a29` built from the code of `c649f14e9a`; full upstream suite, 2026-12-22 23:04 (UTC−3), for this section and the section of the same date in `boxed.md`. `math-at-line-start`, `math-linebreaking-in-box`, `issue-4278-par-trim-before-equation`, `show-text-regex-character-class` and `color-spaces` now match vanilla, and no test changes class for the worse. Two tests that already differed now wrap their inline boxes and differ in more pixels. In `transform-skew-both-axes` (807 to 1190 px) the measured width of a reflowed skewed box leaves out the skew, so two boxes share a line where vanilla puts one. In `columns-rtl` (2336 to 2397 px) one inline box moves to the next right-to-left line. `math-linebreaking-between-consecutive-relations` and `math-spacing-weak` change size class to a pixel count. A trailing `\` at the end of a paragraph adds an empty line at base and after this change, also after plain text; that is outside this section.
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks around inline equations and boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

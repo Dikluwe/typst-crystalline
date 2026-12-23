@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash f26913d8
+//! @prompt-hash 89eb7d19
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -238,6 +238,15 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         // the unmodified raw extent below.
         if !block {
             let ext = extent.as_ref().expect("equation extent is always measured");
+            let (line_left, line_right) = super::paragraph_indent::bounds(self);
+            if super::break_selection::should_wrap(
+                Pt(ext.width),
+                self.regions.current.cursor_x.0,
+                line_right,
+                line_left,
+            ) {
+                self.flush_continued_line();
+            }
             let leading = math_style
                 .leading
                 .as_ref()

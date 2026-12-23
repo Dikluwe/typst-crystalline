@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/tests.md
-//! @prompt-hash 0f1491c1
+//! @prompt-hash 598d0909
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -27877,4 +27877,78 @@ mod text_runs_package {
     fn texts(doc: &PagedDocument) -> Vec<String> {
         items(doc).into_iter().map(|(text, _)| text).collect()
     }
+}
+
+#[test]
+fn inline_items_that_do_not_fit_start_the_next_line() {
+    use crate::entities::image_sizer::NullImageSizer;
+    use crate::entities::introspector::{Introspector, TagIntrospector};
+    use crate::entities::layout_types::{Length, PageMarginSpec, PageMargins};
+    use crate::entities::sides::Sides;
+    use comemo::Track;
+    let place = |item: Content, slack: f64| -> (f64, f64, f64, f64) {
+        let intr = TagIntrospector::empty();
+        let intr_dyn: &dyn Introspector = &intr;
+        let mut l = Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr_dyn.track());
+        l.page_config.margin = PageMargins::uniform(0.0);
+        l.page_config.margin_spec = PageMarginSpec::uniform(0.0);
+        l.page_config.height = 400.0;
+        l.regions.current.height = 400.0;
+        l.regions.current.cursor_x = Pt(0.0);
+        l.regions.current.line_start_x = Pt(0.0);
+        l.style = TextStyle::regular(Pt(12.0));
+        l.layout_word("WORD");
+        let width = l.regions.current.cursor_x.0 + slack;
+        l.page_config.width = width;
+        l.regions.current.width = width;
+        l.layout_content(&item);
+        l.flush_line();
+        let doc = l.finish();
+        fn walk(
+            items: &[FrameItem],
+            dx: f64,
+            dy: f64,
+            found: &mut Vec<(String, f64, f64)>,
+        ) {
+            for entry in items {
+                if let FrameItem::Text { pos, text, .. } = entry {
+                    found.push((text.to_string(), dx + pos.x.0, dy + pos.y.0));
+                } else if let FrameItem::Group { pos, items, .. } = entry {
+                    walk(items, dx + pos.x.0, dy + pos.y.0, found);
+                } else if let FrameItem::Semantic { items, .. } = entry {
+                    walk(items, dx, dy, found);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        walk(&doc.pages[0].items, 0.0, 0.0, &mut found);
+        let at = |wanted: &[&str]| {
+            found
+                .iter()
+                .find(|(text, _, _)| wanted.contains(&text.as_str()))
+                .map(|(_, x, y)| (*x, *y))
+                .unwrap_or_else(|| panic!("{found:?}"))
+        };
+        let (wx, wy) = at(&["WORD"]);
+        let (ox, oy) = at(&["x", "\u{1d465}"]);
+        (wx, wy, ox, oy)
+    };
+    let equation = || Content::equation(Content::MathText("x".into()), false);
+    let boxed = || {
+        Content::boxed(
+            Content::text("x"),
+            None,
+            None,
+            Sides::new(Length::ZERO, Length::ZERO, Length::ZERO, Length::ZERO),
+            Length::ZERO,
+        )
+    };
+    let (_, wy, ox, oy) = place(equation(), 1.0);
+    assert!(oy > wy, "equation {ox},{oy} vs word line {wy}");
+    assert!(ox < 1.0, "equation starts the next line at {ox}");
+    let (_, wy, ox, oy) = place(boxed(), 1.0);
+    assert!(oy > wy, "box {ox},{oy} vs word line {wy}");
+    assert!(ox < 1.0, "box starts the next line at {ox}");
+    let (_, wy, _, oy) = place(equation(), 40.0);
+    assert!((oy - wy).abs() < 1e-6, "fitting equation {oy} vs word line {wy}");
 }

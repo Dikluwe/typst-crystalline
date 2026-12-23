@@ -1,5 +1,5 @@
 # L0 — boxed
-Hash do Código: d3667a9a
+Hash do Código: daef9829
 
 
 **Layer:** L1
@@ -882,3 +882,9 @@ contexts above, every dot lies strictly between the preceding word and the
 suffix, on the suffix's line, and the suffix reaches the right edge. The
 measured rows must match vanilla. Certified, plain-text and inline-allocation
 controls must stay unchanged.
+
+## Inline boxes that do not fit start the next line (2026-12-22)
+
+Under `00_nucleo/prompts/core/compiler/layout/equation.md` (“Inline items that do not fit start the next line (2026-12-22)”), which holds the measurement and the vanilla source: before an inline box without a fractional width is laid out, its width (the explicit width, or the measured body width, plus the left and right insets) is checked against the line by the rule a word uses (`break_selection::should_wrap`). If it does not fit and the line already holds content past its start, the current line is closed as a continued line and the box starts the next line. A box with a fractional width keeps its line, as its width is a share of the line.
+
+Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks around inline equations and boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
