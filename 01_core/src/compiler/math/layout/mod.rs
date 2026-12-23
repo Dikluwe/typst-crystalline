@@ -17,7 +17,7 @@ use crate::entities::{
     elements::math_attach::MathAttachSlot,
     layout_types::{Color, FrameItem, Length, MathSize, Point, Pt, TextStyle},
     math_constants::MathConstants,
-    math_style::{is_math_italic_default, map_glyph, map_glyph_vs, MathStyleKind},
+    math_style::{styled_chars, MathStyleKind},
 };
 
 // Sub-métodos do layout matemático extraídos por fase (Passo 96.8, ADR-0037).

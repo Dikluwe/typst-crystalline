@@ -180,8 +180,10 @@ types = ["MarkovChain", "LOREM_IPSUM", "LIBER_PRIMUS", "new", "learn", "iter_fro
 # 2026-12-09 ("Liberar numbering") — os padrões de numeração usam os sistemas
 # numerais do codex, como o vanilla; apenas o enum nomeado e o erro de
 # representação, ambos puros e sem estado.
+# 2026-12-23 — as letras estilizadas de math usam `codex::styling`, como o
+# vanilla: dois enums e a função de conversão, puros e sem estado.
 [l1_allowed_external.codex]
-types = ["Def", "Module", "ModifierSet", "Symbol", "SYM", "EMOJI", "NamedNumeralSystem", "RepresentationError"]
+types = ["Def", "Module", "ModifierSet", "Symbol", "SYM", "EMOJI", "NamedNumeralSystem", "RepresentationError", "MathStyle", "MathVariant", "to_style"]
 
 # P937 — mmap como referência estável de bytes sem cópia. L1 apenas recebe o
 # tipo já construído por L3; nunca cria mmap nem faz I/O de ficheiros.

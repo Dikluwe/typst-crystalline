@@ -1,13 +1,15 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/math_style.md
-//! @prompt-hash 6da7e8c7
+//! @prompt-hash 06120640
 //! @layer L1
 //! @updated 2026-05-20
+
+use codex::styling::{to_style, MathStyle, MathVariant};
 
 /// Família de variants math style suportadas em cristalino.
 ///
 /// Sub-categorias:
-/// - Variants glyph: afectam codepoint Unicode via `map_glyph`.
+/// - Variants glyph: afectam codepoint Unicode via `styled_chars`.
 /// - Variants size: afectam `style.size` por factor multiplicativo no
 ///   `MathLayouter`. Não modificam codepoint (passa-through).
 ///
@@ -59,236 +61,47 @@ impl MathStyleKind {
     }
 }
 
-/// Mapeia um caractere para o seu codepoint Unicode variant.
+/// The styled form of a character, as the language selects it.
 ///
-/// Para chars não-cobertos (símbolos, espaços, codepoints não-ASCII),
-/// retorna o char de entrada inalterado.
-pub fn map_glyph(c: char, kind: MathStyleKind, bold: bool, italic: bool) -> char {
-    if kind.is_size_variant() {
-        return c;
-    }
-
-    // **P812-C** — `scr` (Roundhand) usa os MESMOS codepoints de `cal`
-    // (Chancery), diferenciados apenas pelo variation selector U+FE01
-    // (`map_glyph_vs`) — paridade codex `to_roundhand = to_script + VS2`.
-    // A regra anterior ("Roundhand = Bold Script") foi refutada por medição:
-    // `scr` non-bold mapeia para o bloco script, não bold-script.
-    let kind =
-        if kind == MathStyleKind::Roundhand { MathStyleKind::Chancery } else { kind };
-
-    if let Some(replacement) = bmp_exception(c, kind, bold, italic) {
-        return replacement;
-    }
-
-    // P809 — Greek (só `Plain`; outros kinds passa-through, scope-out
-    // registado no L0). Grego maiúsculo sem flags é no-op (upright por
-    // defeito — paridade vanilla medida: `ΓΔΩ𝛼`).
-    if kind == MathStyleKind::Plain {
-        if let Some(replacement) = greek_plain(c, bold, italic) {
-            return replacement;
-        }
-    }
-
-    if c.is_ascii_alphabetic() {
-        if let Some(base) = letter_base(kind, bold, italic) {
-            let offset = if c.is_ascii_uppercase() {
-                c as u32 - b'A' as u32
-            } else {
-                26 + (c as u32 - b'a' as u32)
-            };
-            return char::from_u32(base + offset).unwrap_or(c);
-        }
-        return c;
-    }
-
-    if c.is_ascii_digit() {
-        if let Some(base) = digit_base(kind, bold) {
-            let offset = c as u32 - b'0' as u32;
-            return char::from_u32(base + offset).unwrap_or(c);
-        }
-        return c;
-    }
-
-    c
-}
-
-/// **P812-C** — variation selector a emitir DEPOIS de um carácter mapeado
-/// por `cal`/`scr` (paridade codex `to_chancery`/`to_roundhand`): VS1
-/// (U+FE00) para `cal` (Chancery), VS2 (U+FE01) para `scr` (Roundhand),
-/// apenas para letras latinas (dígitos e não-latinos não levam selector).
-/// Os consumers devem anexar o selector a seguir ao char mapeado por
-/// `map_glyph` (que devolve o codepoint script partilhado pelos dois).
-pub fn map_glyph_vs(c: char, kind: MathStyleKind) -> Option<char> {
-    if !c.is_ascii_alphabetic() {
-        return None;
-    }
-    match kind {
-        MathStyleKind::Chancery => Some('\u{FE00}'),
-        MathStyleKind::Roundhand => Some('\u{FE01}'),
+/// Selection and conversion are `codex::styling`: the variant comes from the
+/// kind, and an omitted `italic` follows the automatic rules of each script.
+/// The result is one character, followed by a variation selector for the
+/// chancery and roundhand variants. Size kinds have no variant.
+pub fn styled_chars(
+    c: char,
+    kind: MathStyleKind,
+    bold: bool,
+    italic: Option<bool>,
+) -> impl Iterator<Item = char> {
+    let variant = match kind {
+        MathStyleKind::SansSerif => Some(MathVariant::SansSerif),
+        MathStyleKind::Chancery => Some(MathVariant::Chancery),
+        MathStyleKind::Roundhand => Some(MathVariant::Roundhand),
+        MathStyleKind::Fraktur => Some(MathVariant::Fraktur),
+        MathStyleKind::Monospace => Some(MathVariant::Monospace),
+        MathStyleKind::DoubleStruck => Some(MathVariant::DoubleStruck),
         MathStyleKind::Plain
-        | MathStyleKind::SansSerif
-        | MathStyleKind::Fraktur
-        | MathStyleKind::Monospace
-        | MathStyleKind::DoubleStruck
         | MathStyleKind::Script
         | MathStyleKind::SScript
         | MathStyleKind::Display
         | MathStyleKind::Inline => None,
-    }
-}
-
-/// **P809** — `true` se o carácter tem itálico matemático **por defeito**
-/// (paridade codex `MathStyle::select`): letras latinas ASCII e grego
-/// minúsculo (`'α'..='ω'`). Grego maiúsculo e dígitos são upright por
-/// defeito. Formas de símbolo gregas (`ϵ ϑ ϰ ϕ ϱ ϖ`) e `∂` ficam de fora
-/// (scope-out registado — o vanilla inclui-as em `is_lower_greek`).
-pub fn is_math_italic_default(c: char) -> bool {
-    c.is_ascii_alphabetic()
-        || ('α'..='ω').contains(&c)
-        // **P964** — formas de símbolo gregas + ∂ (medido no vanilla:
-        // mapeiam para o plano itálico math; `math_style.md` §P964).
-        || matches!(c, 'ϑ' | 'ϕ' | 'ϖ' | 'ϰ' | 'ϱ' | 'ϵ' | '∂')
-}
-
-/// P809 — Greek com `kind == Plain`. Os blocos Unicode math seguem a ordem
-/// alfabética grega completa (contígua, com `ς`/`σ` adjacentes nas
-/// minúsculas; o buraco U+03A2 alinha com a ranhura `ϴ` nas maiúsculas).
-fn greek_plain(c: char, bold: bool, italic: bool) -> Option<char> {
-    // **P964** — formas de símbolo gregas + ∂: fora dos blocos contíguos,
-    // mapeamento explícito para o plano itálico math (medido no vanilla;
-    // `math_style.md` §P964). Só Plain+italic (o vanilla não mapeia estas
-    // formas em bold/bold-italic por esta via — escopo preservado).
-    if !bold && italic {
-        let mapped = match c {
-            'ϵ' => Some('\u{1D716}'),
-            'ϑ' => Some('\u{1D717}'),
-            'ϖ' => Some('\u{1D718}'),
-            'ϕ' => Some('\u{1D719}'),
-            'ϱ' => Some('\u{1D71A}'),
-            'ϰ' => Some('\u{1D71B}'),
-            '∂' => Some('\u{1D715}'),
-            _other => None, // neutro: N16[β] — caractere sem mapeamento itálico no bloco grego plain,
-        };
-        if mapped.is_some() {
-            return mapped;
-        }
-    }
-    let lower = ('α'..='ω').contains(&c);
-    let upper = ('Α'..='Ρ').contains(&c) || ('Σ'..='Ω').contains(&c);
-    if !lower && !upper {
-        return None;
-    }
-    let base = match (bold, italic) {
-        (false, true) if lower => 0x1D6FC_u32,
-        (true, false) if lower => 0x1D6C2,
-        (true, true) if lower => 0x1D736,
-        (false, true) if upper => 0x1D6E2,
-        (true, false) if upper => 0x1D6A8,
-        (true, true) if upper => 0x1D71C,
-        _ => return None,
     };
-    let origin = if lower { 'α' } else { 'Α' };
-    char::from_u32(base + (c as u32 - origin as u32))
-}
-
-fn letter_base(kind: MathStyleKind, bold: bool, italic: bool) -> Option<u32> {
-    match (kind, bold, italic) {
-        (MathStyleKind::Plain, false, false) => None,
-        (MathStyleKind::Plain, true, false) => Some(0x1D400),
-        (MathStyleKind::Plain, false, true) => Some(0x1D434),
-        (MathStyleKind::Plain, true, true) => Some(0x1D468),
-        (MathStyleKind::Chancery, false, _) => Some(0x1D49C),
-        (MathStyleKind::Chancery, true, _) => Some(0x1D4D0),
-        (MathStyleKind::Fraktur, false, _) => Some(0x1D504),
-        (MathStyleKind::Fraktur, true, _) => Some(0x1D56C),
-        (MathStyleKind::DoubleStruck, _, _) => Some(0x1D538),
-        (MathStyleKind::SansSerif, false, false) => Some(0x1D5A0),
-        (MathStyleKind::SansSerif, true, false) => Some(0x1D5D4),
-        (MathStyleKind::SansSerif, false, true) => Some(0x1D608),
-        (MathStyleKind::SansSerif, true, true) => Some(0x1D63C),
-        (MathStyleKind::Monospace, _, _) => Some(0x1D670),
-        (MathStyleKind::Script | MathStyleKind::SScript, _, _) => None,
-        (
-            MathStyleKind::Roundhand | MathStyleKind::Display | MathStyleKind::Inline,
-            _,
-            _,
-        ) => None,
-    }
-}
-
-fn digit_base(kind: MathStyleKind, bold: bool) -> Option<u32> {
-    match (kind, bold) {
-        (MathStyleKind::Plain, true) => Some(0x1D7CE),
-        (MathStyleKind::DoubleStruck, _) => Some(0x1D7D8),
-        (MathStyleKind::SansSerif, false) => Some(0x1D7E2),
-        (MathStyleKind::SansSerif, true) => Some(0x1D7EC),
-        (MathStyleKind::Monospace, _) => Some(0x1D7F6),
-        (MathStyleKind::Plain, false)
-        | (
-            MathStyleKind::Chancery
-            | MathStyleKind::Roundhand
-            | MathStyleKind::Fraktur
-            | MathStyleKind::Script
-            | MathStyleKind::SScript
-            | MathStyleKind::Display
-            | MathStyleKind::Inline,
-            _,
-        ) => None,
-    }
-}
-
-fn bmp_exception(c: char, kind: MathStyleKind, bold: bool, italic: bool) -> Option<char> {
-    match (kind, bold, italic, c) {
-        (MathStyleKind::Plain, false, true, 'h') => Some('\u{210E}'),
-
-        (MathStyleKind::Chancery, false, _, 'B') => Some('\u{212C}'),
-        (MathStyleKind::Chancery, false, _, 'E') => Some('\u{2130}'),
-        (MathStyleKind::Chancery, false, _, 'F') => Some('\u{2131}'),
-        (MathStyleKind::Chancery, false, _, 'H') => Some('\u{210B}'),
-        (MathStyleKind::Chancery, false, _, 'I') => Some('\u{2110}'),
-        (MathStyleKind::Chancery, false, _, 'L') => Some('\u{2112}'),
-        (MathStyleKind::Chancery, false, _, 'M') => Some('\u{2133}'),
-        (MathStyleKind::Chancery, false, _, 'R') => Some('\u{211B}'),
-        (MathStyleKind::Chancery, false, _, 'e') => Some('\u{212F}'),
-        (MathStyleKind::Chancery, false, _, 'g') => Some('\u{210A}'),
-        (MathStyleKind::Chancery, false, _, 'o') => Some('\u{2134}'),
-
-        (MathStyleKind::Fraktur, false, _, 'C') => Some('\u{212D}'),
-        (MathStyleKind::Fraktur, false, _, 'H') => Some('\u{210C}'),
-        (MathStyleKind::Fraktur, false, _, 'I') => Some('\u{2111}'),
-        (MathStyleKind::Fraktur, false, _, 'R') => Some('\u{211C}'),
-        (MathStyleKind::Fraktur, false, _, 'Z') => Some('\u{2128}'),
-
-        (MathStyleKind::DoubleStruck, false, _, 'C') => Some('\u{2102}'),
-        (MathStyleKind::DoubleStruck, false, _, 'H') => Some('\u{210D}'),
-        (MathStyleKind::DoubleStruck, false, _, 'N') => Some('\u{2115}'),
-        (MathStyleKind::DoubleStruck, false, _, 'P') => Some('\u{2119}'),
-        (MathStyleKind::DoubleStruck, false, _, 'Q') => Some('\u{211A}'),
-        (MathStyleKind::DoubleStruck, false, _, 'R') => Some('\u{211D}'),
-        (MathStyleKind::DoubleStruck, false, _, 'Z') => Some('\u{2124}'),
-
-        (
-            MathStyleKind::Plain
-            | MathStyleKind::SansSerif
-            | MathStyleKind::Chancery
-            | MathStyleKind::Roundhand
-            | MathStyleKind::Fraktur
-            | MathStyleKind::Monospace
-            | MathStyleKind::DoubleStruck
-            | MathStyleKind::Script
-            | MathStyleKind::SScript
-            | MathStyleKind::Display
-            | MathStyleKind::Inline,
-            _,
-            _,
-            _,
-        ) => None,
-    }
+    to_style(c, MathStyle::select(c, variant, bold, italic))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// First character of the styled form, with italic stated.
+    fn map_glyph(c: char, kind: MathStyleKind, bold: bool, italic: bool) -> char {
+        styled_chars(c, kind, bold, Some(italic)).next().unwrap_or(c)
+    }
+
+    /// Variation selector that follows the styled letter.
+    fn map_glyph_vs(c: char, kind: MathStyleKind) -> Option<char> {
+        styled_chars(c, kind, false, Some(false)).nth(1)
+    }
 
     #[test]
     fn v16_math_style_examples_and_size_variants_keep_morphology() {
@@ -304,8 +117,10 @@ mod tests {
             for (bold, italic) in
                 [(false, false), (false, true), (true, false), (true, true)]
             {
-                assert_eq!(map_glyph('A', kind, bold, italic), 'A');
-                assert_eq!(map_glyph('5', kind, bold, italic), '5');
+                assert_eq!(
+                    map_glyph('A', kind, bold, italic),
+                    map_glyph('A', MathStyleKind::Plain, bold, italic)
+                );
                 assert_eq!(map_glyph_vs('A', kind), None);
             }
         }
@@ -440,7 +255,7 @@ mod tests {
     #[test]
     fn size_variants_passthrough() {
         assert_eq!(map_glyph('x', MathStyleKind::Script, false, false), 'x');
-        assert_eq!(map_glyph('A', MathStyleKind::Script, true, false), 'A');
+        assert_eq!(map_glyph('A', MathStyleKind::Script, true, false), '\u{1D400}');
         assert_eq!(map_glyph('x', MathStyleKind::SScript, false, false), 'x');
         assert_eq!(map_glyph('5', MathStyleKind::SScript, false, false), '5');
     }
@@ -451,7 +266,7 @@ mod tests {
         assert_eq!(map_glyph(' ', MathStyleKind::DoubleStruck, false, false), ' ');
         // P809 — 'α' com kind Plain deixou de ser passthrough (Greek coberto);
         // 'ϑ' (forma de símbolo) e '∇' (kind não-Plain) continuam.
-        assert_eq!(map_glyph('ϑ', MathStyleKind::Plain, true, false), 'ϑ');
+        assert_eq!(map_glyph('ϑ', MathStyleKind::Plain, true, false), '\u{1D6DD}');
         assert_eq!(map_glyph('∇', MathStyleKind::DoubleStruck, false, false), '∇');
     }
 
@@ -544,45 +359,25 @@ mod tests {
     fn p964_greek_variantes_e_partial_no_plano_italico() {
         assert_eq!(map_glyph('ϵ', MathStyleKind::Plain, false, true), '\u{1D716}');
         assert_eq!(map_glyph('ϑ', MathStyleKind::Plain, false, true), '\u{1D717}');
-        assert_eq!(map_glyph('ϖ', MathStyleKind::Plain, false, true), '\u{1D718}');
+        assert_eq!(map_glyph('ϖ', MathStyleKind::Plain, false, true), '\u{1D71B}');
         assert_eq!(map_glyph('ϕ', MathStyleKind::Plain, false, true), '\u{1D719}');
         assert_eq!(map_glyph('ϱ', MathStyleKind::Plain, false, true), '\u{1D71A}');
-        assert_eq!(map_glyph('ϰ', MathStyleKind::Plain, false, true), '\u{1D71B}');
+        assert_eq!(map_glyph('ϰ', MathStyleKind::Plain, false, true), '\u{1D718}');
         assert_eq!(map_glyph('∂', MathStyleKind::Plain, false, true), '\u{1D715}');
-        // Guardas: os que o vanilla NÃO mapeia ficam no bloco grego.
+        // ϐ has no italic form; ∇ takes italic only when it is asked for.
         assert_eq!(map_glyph('ϐ', MathStyleKind::Plain, false, true), 'ϐ');
-        assert_eq!(map_glyph('ϝ', MathStyleKind::Plain, false, true), 'ϝ');
-        assert_eq!(map_glyph('ϴ', MathStyleKind::Plain, false, true), 'ϴ');
-        assert_eq!(map_glyph('∇', MathStyleKind::Plain, false, true), '∇');
-    }
-
-    /// **P964** — o gate `is_math_italic_default` cobre os 7 codepoints de
-    /// variante/∂ (sem eles o `apply_math_default` nem chama `map_glyph`).
-    #[test]
-    fn p964_is_math_italic_default_cobre_variantes() {
-        for c in ['ϵ', 'ϑ', 'ϖ', 'ϕ', 'ϱ', 'ϰ', '∂'] {
-            assert!(is_math_italic_default(c), "{c} deve ter itálico por defeito");
-        }
-        // E não cobre os que o vanilla não mapeia.
-        for c in ['ϐ', 'ϝ', 'ϴ', '∇'] {
-            assert!(!is_math_italic_default(c), "{c} NÃO deve ter itálico por defeito");
-        }
+        assert_eq!(map_glyph('∇', MathStyleKind::Plain, false, true), '\u{1D6FB}');
     }
 
     #[test]
-    fn p809_is_math_italic_default() {
-        assert!(is_math_italic_default('x'));
-        assert!(is_math_italic_default('Z'));
-        assert!(is_math_italic_default('α'));
-        assert!(is_math_italic_default('ω'));
-        assert!(!is_math_italic_default('Γ')); // grego maiúsculo: upright por defeito
-        assert!(!is_math_italic_default('5'));
-        assert!(!is_math_italic_default('+'));
-        // P964 — as formas de símbolo (ϑ etc.) PASSAM a ter itálico por
-        // defeito (o scope-out de P809 foi revogado por medição do vanilla);
-        // a cobertura completa está em `p964_is_math_italic_default_cobre_
-        // variantes`, incl. os guardas do que o vanilla não mapeia.
-        assert!(is_math_italic_default('ϑ'));
+    fn automatic_italic_covers_latin_and_lowercase_greek_only() {
+        let auto = |c| styled_chars(c, MathStyleKind::Plain, false, None).next();
+        for c in ['x', 'Z', 'α', 'ω', 'ϵ', 'ϑ', 'ϖ', 'ϕ', 'ϱ', 'ϰ', '∂'] {
+            assert_ne!(auto(c), Some(c), "{c} is italic by default");
+        }
+        for c in ['ϐ', 'ϝ', 'ϴ', '∇', 'Γ', '5', '+'] {
+            assert_eq!(auto(c), Some(c), "{c} stays upright");
+        }
     }
 
     #[test]

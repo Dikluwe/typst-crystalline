@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/style_transform.md
-//! @prompt-hash ba8c4103
+//! @prompt-hash 05e96b71
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -43,36 +43,14 @@ pub(super) fn apply_math_default(body: &Content) -> Content {
         // Folhas: default de itálico por codepoint (P809).
         Content::Symbol(text) => Content::Symbol(
             text.chars()
-                .map(|c| {
-                    if is_math_italic_default(c) {
-                        map_glyph(c, MathStyleKind::Plain, false, true)
-                    } else {
-                        c
-                    }
-                })
+                .flat_map(|c| styled_chars(c, MathStyleKind::Plain, false, None))
                 .collect(),
         ),
-        Content::MathIdent(name) => {
-            let mut chars = name.chars();
-            if matches!((chars.next(), chars.next()), (Some(c), None) if is_math_italic_default(c))
-            {
-                let c = name.chars().next().unwrap();
-                return Content::MathIdent(
-                    map_glyph(c, MathStyleKind::Plain, false, true).into(),
-                );
-            }
-            body.clone()
+        Content::MathIdent(name) if name.chars().count() == 1 => {
+            Content::MathIdent(style_word(name, None, None, None).into())
         }
-        Content::MathText(text) => {
-            let mut chars = text.chars();
-            if matches!((chars.next(), chars.next()), (Some(c), None) if is_math_italic_default(c))
-            {
-                let c = text.chars().next().unwrap();
-                return Content::MathText(
-                    map_glyph(c, MathStyleKind::Plain, false, true).into(),
-                );
-            }
-            body.clone()
+        Content::MathText(text) if text.chars().count() == 1 => {
+            Content::MathText(style_word(text, None, None, None).into())
         }
         // Containers: recursão (mesma cobertura de `apply_math_style`).
         Content::MathSequence(seq) => {
@@ -281,6 +259,20 @@ pub(super) fn apply_math_default(body: &Content) -> Content {
     }
 }
 
+/// Styles an identifier or text leaf. Only a single letter is italic by itself.
+fn style_word(
+    word: &str,
+    kind: Option<MathStyleKind>,
+    bold: Option<bool>,
+    italic: Option<bool>,
+) -> String {
+    let italic = italic.or((word.chars().count() != 1).then_some(false));
+    let kind = kind.unwrap_or(MathStyleKind::Plain);
+    word.chars()
+        .flat_map(|c| styled_chars(c, kind, bold.unwrap_or(false), italic))
+        .collect()
+}
+
 pub(super) fn apply_math_style(
     body: &Content,
     kind: Option<MathStyleKind>,
@@ -314,75 +306,19 @@ pub(super) fn apply_math_style(
                 transformed
             }
         }
-        // Folha textual: aplica map_glyph char-by-char.
         Content::Symbol(text) => {
             let k = kind.unwrap_or(MathStyleKind::Plain);
-            let glyph_kind = if k.is_size_variant() { MathStyleKind::Plain } else { k };
-            let mapped = text
-                .chars()
-                .flat_map(|c| {
-                    let glyph = map_glyph(
-                        c,
-                        glyph_kind,
-                        bold.unwrap_or(false),
-                        italic.unwrap_or_else(|| is_math_italic_default(c)),
-                    );
-                    std::iter::once(glyph).chain(map_glyph_vs(c, glyph_kind))
-                })
-                .collect();
-            Content::Symbol(mapped)
+            Content::Symbol(
+                text.chars()
+                    .flat_map(|c| styled_chars(c, k, bold.unwrap_or(false), italic))
+                    .collect(),
+            )
         }
         Content::MathIdent(name) => {
-            // **P812** — variants de tamanho (Display/Inline/Script/SScript)
-            // não têm mapping de glifo próprio: tratam-se como Plain no eixo
-            // glifo (o itálico por defeito atravessa o wrapper de tamanho —
-            // `$script(x)$` → 𝑥, medido no vanilla).
-            let k = kind.unwrap_or(MathStyleKind::Plain);
-            let k_glyph = if k.is_size_variant() { MathStyleKind::Plain } else { k };
-            let b = bold.unwrap_or(false);
-            // **P809** — default de italic: `is_math_italic_default` para
-            // folhas de 1 carácter (paridade codex `MathStyle::select`,
-            // medida: `bold(x)` → bold-italic U+1D499). `italic: Some(_)`
-            // explícito prevalece (upright continua plain).
-            let i = italic.unwrap_or_else(|| {
-                let mut chars = name.chars();
-                matches!((chars.next(), chars.next()), (Some(c), None) if is_math_italic_default(c))
-            });
-            let new: EcoString = name
-                .chars()
-                .flat_map(|c| {
-                    let mapped = map_glyph(c, k_glyph, b, i);
-                    // P812-C — variation selector de cal/scr (codex: VS após
-                    // cada letra latina mapeada).
-                    match map_glyph_vs(c, k_glyph) {
-                        Some(vs) => [mapped, vs],
-                        None => [mapped, '\0'],
-                    }
-                })
-                .filter(|c| *c != '\0')
-                .collect();
-            Content::MathIdent(new)
+            Content::MathIdent(style_word(name, kind, bold, italic).into())
         }
         Content::MathText(text) => {
-            let k = kind.unwrap_or(MathStyleKind::Plain);
-            let k_glyph = if k.is_size_variant() { MathStyleKind::Plain } else { k };
-            let b = bold.unwrap_or(false);
-            let i = italic.unwrap_or_else(|| {
-                let mut chars = text.chars();
-                matches!((chars.next(), chars.next()), (Some(c), None) if is_math_italic_default(c))
-            });
-            let new: EcoString = text
-                .chars()
-                .flat_map(|c| {
-                    let mapped = map_glyph(c, k_glyph, b, i);
-                    match map_glyph_vs(c, k_glyph) {
-                        Some(vs) => [mapped, vs],
-                        None => [mapped, '\0'],
-                    }
-                })
-                .filter(|c| *c != '\0')
-                .collect();
-            Content::MathText(new)
+            Content::MathText(style_word(text, kind, bold, italic).into())
         }
         // Containers math: propaga context.
         Content::MathSequence(seq) => {
@@ -629,5 +565,46 @@ mod readiness_math_tests {
             panic!("class lost")
         };
         assert!(matches!(&e.body,Content::Text(text) if text=="x"));
+    }
+}
+
+#[cfg(test)]
+mod codex_style_tests {
+    use super::{apply_math_default, apply_math_style};
+    use crate::entities::content::Content;
+    use crate::entities::math_style::MathStyleKind;
+
+    fn styled(
+        text: &str,
+        kind: Option<MathStyleKind>,
+        bold: Option<bool>,
+        italic: Option<bool>,
+    ) -> String {
+        apply_math_style(&Content::Symbol(text.into()), kind, bold, italic).plain_text()
+    }
+
+    #[test]
+    fn double_struck_covers_greek_the_sum_and_the_italic_letters() {
+        let bb = Some(MathStyleKind::DoubleStruck);
+        assert_eq!(styled("Γγ∏π∑", bb, None, None), "ℾℽ∏ℼ⅀");
+        assert_eq!(styled("Ddeij", bb, None, Some(true)), "ⅅⅆⅇⅈⅉ");
+    }
+
+    #[test]
+    fn sans_serif_greek_is_bold() {
+        let sans = Some(MathStyleKind::SansSerif);
+        assert_eq!(styled("Θ", sans, None, None), "𝝝");
+    }
+
+    #[test]
+    fn hebrew_letters_are_letterlike_symbols_unless_upright() {
+        let default = apply_math_default(&Content::Symbol("אבגד".into()));
+        assert_eq!(default.plain_text(), "ℵℶℷℸ");
+        assert_eq!(styled("א", None, None, Some(false)), "א");
+    }
+
+    #[test]
+    fn digamma_takes_bold() {
+        assert_eq!(styled("ϝ", None, Some(true), None), "𝟋");
     }
 }

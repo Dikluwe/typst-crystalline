@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/style_transform
-Hash do Código: d71a2f51
+Hash do Código: 2d9d4d2e
 
 
 Núcleos Tekt:
@@ -84,3 +84,11 @@ Continuous ADR-0127: L0 first, RED→GREEN, seals and full existing validation.
 Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Set and show text styles over math (2026-12-22)”) realized show-rule output in math is laid out from its visual content. `apply_math_default` descends into that visual content, keeping the original, so the letters a show rule produces in math take the default math style as in vanilla, where show-rule output in math is realized as math (`lab/typst-original/crates/typst-realize/src/lib.rs:302-311`).
 
 Approved on 2026-12-22 (“p f g”): vanilla-parity correction of set and show text styles over math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Leaves are styled through codex selection (2026-12-23)
+
+Measurement, source and classification: see “Styled characters come from codex (2026-12-23)” in `00_nucleo/prompts/core/entities/math_style.md`, measured on base `3359046e0ab29f5aed7f167cc81de4c4791bb5ae`.
+
+What must hold: `apply_math_default` and `apply_math_style` style symbol leaves character by character with `styled_chars`, passing an omitted italic on to it. An identifier or text leaf of one character follows the same rule; a longer one is never italic by itself. The default no longer depends on a predicate of italic letters, so every character with a default form takes it, including Hebrew letters.
+
+Approved on 2026-12-23 (“Sim, pacote das letras”): vanilla-parity correction of math character styling, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”), including the three `codex` names in the L1 allow-list.
