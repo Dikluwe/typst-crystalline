@@ -1,5 +1,5 @@
 # L0 — math/layout/vec
-Hash do Código: 79a5ad13
+Hash do Código: a38e6d8e
 
 
 Núcleos Tekt:
@@ -41,3 +41,11 @@ Center the grid on the math axis, stretch optional delimiters with the shared
 policy and retain full extents. Acceptance varies region independently from
 page/grid/font dimensions, including percent-only, absolute and mixed gaps
 under finite/auto height, alignment and empty/nonempty vectors.
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: the line breaks of an element are dropped before it is laid out, as for a matrix cell.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/cases.md
-//! @prompt-hash 03546881
+//! @prompt-hash de23f3be
 //! @layer L1
 //! @updated 2026-08-14
 //!
@@ -87,8 +87,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         let rows = elem
             .children
             .iter()
-            .cloned()
-            .map(|child| vec![child])
+            .map(|child| vec![super::matrix::without_linebreaks(child)])
             .collect::<Vec<_>>();
 
         // **P1042** — vanilla `resolve_cases` usa `Axes::with_y(elem.gap)` com `x = 0` (o espaçamento entre sub-colunas provém de `align_boundary_spacing`).

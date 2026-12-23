@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_dispatch
-Hash do Código: 1ed4b7ee
+Hash do Código: 772a0dd3
 
 ## Ownership and evidence
 
@@ -16,3 +16,11 @@ L1 tests, `cargo build` and `crystalline-lint .` must pass. Do not infer perform
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimiters, `scripts`/`limits`/`sqrt`/`root`/`floor`/`ceil`/`norm`/`bar` arity, unknown math variables and their hints, symbol deprecation warnings) are keyed messages, with the vanilla English text measured on the pinned binary; the deprecation text of a symbol is carried as `External`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: each positional branch of `cases` with a line break warns “linebreaks are ignored in branches” at its span.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

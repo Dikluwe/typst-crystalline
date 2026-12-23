@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: f9af252d
+Hash do Código: 9e05b60d
 
 
 
@@ -287,3 +287,17 @@ Limits: `cases` and `vec` keep their own paths; the spacing added at an alignmen
 After (uncommitted working tree on `742cbf9eb5`, files `00_nucleo/prompts/core/compiler/math/layout/{matrix,math_matrix_layout_tests}.md` and `01_core/src/compiler/math/layout/{matrix,math_matrix_layout_tests}.rs`, before `cargo fmt` reflowed three lines; release binary SHA-256 prefix `b74f9065523d9b8e`, against the base binary `6759b10723591818` built from the code of `742cbf9eb5`; full upstream suite, 2026-12-22 12:32–12:33 UTC−3): `math-mat-align-explicit-alternating` and `math-mat-align-signed-numbers` now match vanilla, `math-mat-align-complex` goes from visual (711 px) to near (10 px) and `math-mat-align-explicit-right` from 389 to 358 px; no test changes class for the worse. `math-mat-align-explicit-left` (352 → 361 px) and `math-mat-semicolon` (407 → 416 px) move by a few pixels: their columns now line up as in vanilla, and what remains are narrower word spaces inside quoted cell text and the missing spacing around `+` before the `&` in `1 + &2`, both present at base and outside this package.
 
 Approved on 2026-12-22 (“Continue”): vanilla-parity correction of alignment points in matrices, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement (base commit `21d397c35a`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): for `$mat(a \ b \ c)$`, `$vec(a \ b \ c)$` and `$cases(a \ b \ c)$` the base draws three lines and says nothing; vanilla draws `abc` on one line and warns that line breaks are ignored in cells, elements or branches, with the hint to use commas, pointing at the cell.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:1119-1150` (`resolve_cells`).
+
+Classification: language (layout of cells) plus an observable diagnostic. It changes a use the base accepts, so it was put to the user before implementation (ADR-0127); no pipeline phase changes.
+
+What must hold: the line breaks at the top level of a matrix cell are dropped before the cell is measured or split at alignment points. The element keeps its content as written.
+
+After: the sections `math-mat-linebreaks`, `math-cases-linebreaks` and `math-vec-linebreaks` of the upstream suite match vanilla.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

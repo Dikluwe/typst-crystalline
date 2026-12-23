@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_dispatch.md
-//! @prompt-hash c3917056
+//! @prompt-hash c15ccbe8
 //! @layer L1
 //! @updated 2026-09-30
 
@@ -231,6 +231,16 @@ pub(super) fn dispatch_math_native(
         // conservam children/MathAlignPoint até ao layout.
         "cases" => {
             let args = eval_p1293_math_args(scopes, ctx, engine, call.args())?;
+            for branch in args.occurrence_sequence() {
+                if branch.name.is_none() {
+                    super::arguments::warn_ignored_linebreaks(
+                        engine,
+                        &branch.value,
+                        branch.value_span,
+                        MessageKey::LinebreaksIgnoredInBranches,
+                    );
+                }
+            }
             apply_p1293_math_constructor("cases", args, scopes, ctx, engine)
         }
 

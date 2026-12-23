@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/native_decorations.md
-//! @prompt-hash 69e10666
+//! @prompt-hash b16726eb
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -110,6 +110,12 @@ pub(super) fn dispatch_math_decoration(
                     // A child is cast to content, as the language does.
                     Arg::Pos(expr) => {
                         let value = eval_math_arg_value(scopes, ctx, engine, expr)?;
+                        super::arguments::warn_ignored_linebreaks(
+                            engine,
+                            &value,
+                            expr.span(),
+                            MessageKey::LinebreaksIgnoredInElements,
+                        );
                         children.push(vec_child(value, expr.span())?);
                     }
                     Arg::Named(named) => {

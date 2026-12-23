@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: ec03cedf
+Hash do Código: 961ce1b0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -155,3 +155,13 @@ What must hold: an argument keeps the spaces inside it (`$args(a : b)$` passes `
 The delimiter-pair table of `lr_wrapper` now lives with the stdlib left/right owner (`00_nucleo/prompts/core/compiler/stdlib/structural/math/lr.md`), which also casts these symbols to functions; `lr_wrapper` reads the same pairs from there, with unchanged behavior.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of math morphology without a pipeline phase change.
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: a matrix cell whose content has a line break at its top level warns “linebreaks are ignored in cells”, with the hint to use commas, at the span of the cell. This unit provides that warning to the case and vector constructors too.
+
+Limit: the warning comes from evaluating a math call written by name. A call from code, such as `#math.vec([a \ b])`, draws the same way and does not warn; vanilla warns there as well.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/vec.md
-//! @prompt-hash b4127dfa
+//! @prompt-hash b8d3fdf6
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -32,7 +32,10 @@ pub(super) fn layout<M: FontMetrics>(
     let rows = elem
         .children
         .iter()
-        .map(|child| vec![layouter.layout_node(child, &cell_style)])
+        .map(|child| {
+            let cell = super::matrix::without_linebreaks(child);
+            vec![layouter.layout_node(&cell, &cell_style)]
+        })
         .collect();
     let align = match elem.align {
         HAlign::Left | HAlign::Start => GridAlign::Left,

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash 098a9983
+//! @prompt-hash 62e6271f
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -185,6 +185,34 @@ fn math_arg_pieces(call_args: AstArgs<'_>) -> Vec<MathArgPiece<'_>> {
     let mut out = Vec::new();
     walk(call_args.to_untyped(), &mut out);
     out
+}
+
+/// Warns that a matrix cell, vector element or case branch ignores its line
+/// breaks, pointing at it.
+pub(super) fn warn_ignored_linebreaks(
+    engine: &mut Engine<'_>,
+    value: &Value,
+    span: crate::entities::span::Span,
+    message: MessageKey,
+) {
+    let Value::Content(content) = value else { return };
+    let is_linebreak = |node: &Content| {
+        if let Content::Linebreak(_) = node.source_body() {
+            return true;
+        }
+        false
+    };
+    let broken = if let Content::MathSequence(nodes) = content.source_body() {
+        nodes.iter().any(is_linebreak)
+    } else {
+        is_linebreak(content)
+    };
+    if broken {
+        engine.sink.warn_diagnostic(
+            SourceDiagnostic::warning(span, Message::new(message, vec![]))
+                .with_hint(Message::new(MessageKey::UseCommasForLines, vec![])),
+        );
+    }
 }
 
 /// Avalia uma lista de argumentos math uma vez, como os `MathArgs` da
@@ -483,9 +511,15 @@ pub(super) fn eval_p1431_mat_args(
                             value_span: named.expr().span(),
                         });
                     } else {
-                        row.push(Value::Content(eval_math_expr(
-                            scopes, ctx, engine, expr,
-                        )?));
+                        let cell =
+                            Value::Content(eval_math_expr(scopes, ctx, engine, expr)?);
+                        warn_ignored_linebreaks(
+                            engine,
+                            &cell,
+                            expr.span(),
+                            MessageKey::LinebreaksIgnoredInCells,
+                        );
+                        row.push(cell);
                     }
                 }
                 if !row.is_empty() {
@@ -525,14 +559,27 @@ pub(super) fn eval_p1431_mat_args(
                             value_span: named.expr().span(),
                         });
                     } else {
-                        trailing_row.push(Value::Content(eval_math_expr(
-                            scopes, ctx, engine, expr,
-                        )?));
+                        let cell =
+                            Value::Content(eval_math_expr(scopes, ctx, engine, expr)?);
+                        warn_ignored_linebreaks(
+                            engine,
+                            &cell,
+                            expr.span(),
+                            MessageKey::LinebreaksIgnoredInCells,
+                        );
+                        trailing_row.push(cell);
                     }
                 } else {
+                    let value = eval_math_arg_value(scopes, ctx, engine, expr)?;
+                    warn_ignored_linebreaks(
+                        engine,
+                        &value,
+                        expr.span(),
+                        MessageKey::LinebreaksIgnoredInCells,
+                    );
                     occurrences.push(ArgOccurrence {
                         name: None,
-                        value: eval_math_arg_value(scopes, ctx, engine, expr)?,
+                        value,
                         span: expr.span(),
                         value_span: expr.span(),
                     });
@@ -924,5 +971,99 @@ mod value_cast_parity_tests {
                 "sequence([f], lr(body: sequence([(], [a], [ ], [b], [)])))".into()
             )
         );
+    }
+}
+
+#[cfg(test)]
+mod cell_linebreak_tests {
+    use crate::compiler::eval::tests::eval_for_test_keep_sink;
+    use crate::contracts::world::World;
+    use crate::entities::font_book::FontBook;
+    use crate::entities::world_types::{
+        Bytes, Datetime, FileError, FileResult, Font, Library,
+    };
+    use crate::entities::{file_id::FileId, source::Source};
+    use std::num::NonZeroU16;
+
+    struct TestWorld {
+        library: Library,
+        book: FontBook,
+        source: Source,
+    }
+    impl World for TestWorld {
+        fn library(&self) -> &Library {
+            &self.library
+        }
+        fn book(&self) -> &FontBook {
+            &self.book
+        }
+        fn main(&self) -> FileId {
+            self.source.id()
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Ok(self.source.clone())
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            None
+        }
+    }
+
+    /// The source text each line-break warning points at, with its message.
+    fn warned(text: &str) -> Vec<(String, String)> {
+        let id = FileId::from_raw(NonZeroU16::new(1432).unwrap());
+        let world = TestWorld {
+            library: Library::new(),
+            book: FontBook::new(),
+            source: Source::new(id, text.into()).expect("valid Source test fixture"),
+        };
+        let (result, sink) = eval_for_test_keep_sink(&world, &world.source);
+        result.expect("cells with line breaks must evaluate");
+        sink.into_diagnostics()
+            .into_iter()
+            .filter(|d| d.described().starts_with("LinebreaksIgnored"))
+            .map(|d| {
+                assert_eq!(d.described_hints(), ["UseCommasForLines"]);
+                let range = world.source.span_byte_range(d.span).expect("span in source");
+                (d.described(), text[range].to_string())
+            })
+            .collect()
+    }
+
+    fn pair(message: &str, at: &str) -> (String, String) {
+        (message.to_string(), at.to_string())
+    }
+
+    #[test]
+    fn each_cell_with_a_line_break_warns_at_the_cell() {
+        assert_eq!(
+            warned("$ mat(a; b; c) mat(a \\ b \\ c) $"),
+            [pair("LinebreaksIgnoredInCells", "a \\ b \\ c")]
+        );
+        assert_eq!(
+            warned("$ vec(a, b) vec(a \\ b) $"),
+            [pair("LinebreaksIgnoredInElements", "a \\ b")]
+        );
+        assert_eq!(
+            warned("$ cases(reverse: #true, a \\ ) $"),
+            [pair("LinebreaksIgnoredInBranches", "a \\")]
+        );
+        assert_eq!(
+            warned("$ mat(a \\ b, c; d, e) $"),
+            [pair("LinebreaksIgnoredInCells", "a \\ b")]
+        );
+    }
+
+    #[test]
+    fn cells_without_line_breaks_do_not_warn() {
+        assert!(warned("$ mat(a, b; c, d) vec(a) cases(a) a \\ b $").is_empty());
     }
 }

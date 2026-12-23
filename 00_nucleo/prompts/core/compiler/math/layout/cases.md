@@ -1,5 +1,5 @@
 # L0 — math/layout/cases
-Hash do Código: 4a2a200a
+Hash do Código: 3ad30b86
 
 
 **Layer:** L1
@@ -65,3 +65,11 @@ rows/delim/reverse/gap wrapper is test-only. Preserve productive routes, existin
 test names/bodies, external APIs, defaults and phase. ADR-0127 internal continuous
 flow applies. Revalidate all workspace-target build/check, core suite, test
 inventory, Clippy and lineage; do not remove expectations to pass the gate.
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: the line breaks of a branch are dropped before it is laid out, as for a matrix cell.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # Prompt L0 — entities/source_result
-Hash do Código: 3a0ce3c8
+Hash do Código: a12dc782
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/source_result.rs`
@@ -321,3 +321,11 @@ Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equ
 **What must hold.** `MessageKey` has `StackSpacingIsInfinite` (“stack spacing is infinite”), `CannotExpandIntoInfiniteWidth` (“cannot expand into infinite width”), `GridInfiniteWidth` (“cannot create grid with infinite width”) and `GridInfiniteHeight` (“cannot create grid with infinite height”), none with arguments. Measurement and vanilla source in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: the message keys `LinebreaksIgnoredInCells`, `LinebreaksIgnoredInElements`, `LinebreaksIgnoredInBranches` and `UseCommasForLines` exist, without arguments; their texts live in the L2 catalog (ADR-0133).
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

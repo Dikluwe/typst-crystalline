@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash e20a27ac
+//! @prompt-hash 74805893
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -68,6 +68,10 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         let row_gap = resolve_gap(effective.row_gap, font);
         let cell_style = self.denominator_style(style);
 
+        let mut elem = elem.clone();
+        for cell in elem.rows.iter_mut().flatten() {
+            *cell = without_linebreaks(cell);
+        }
         let split_rows: Vec<Vec<Vec<Content>>> = elem
             .rows
             .iter()
@@ -558,6 +562,29 @@ impl GridGeometry {
     }
 }
 
+/// A cell has no lines of its own: its line breaks are ignored.
+pub(super) fn without_linebreaks(cell: &Content) -> Content {
+    if let Content::Linebreak(_) = cell.source_body() {
+        return Content::Empty;
+    }
+    if let Content::MathSequence(nodes) = cell.source_body() {
+        let kept: Vec<Content> = nodes
+            .iter()
+            .filter(|node| {
+                if let Content::Linebreak(_) = node.source_body() {
+                    return false;
+                }
+                true
+            })
+            .cloned()
+            .collect();
+        if kept.len() < nodes.len() {
+            return Content::MathSequence(kept.into());
+        }
+    }
+    cell.clone()
+}
+
 pub(super) fn split_cell_on_align_point(cell: &Content) -> Vec<Content> {
     let parts = match cell.source_body() {
         Content::MathSequence(sequence) => {
@@ -787,5 +814,66 @@ mod tests {
         let after = taller_cells[2].2 - taller_cells[0].2;
         assert!((after - before - 11.0).abs() < 1e-9);
         assert!((taller.width - wider.width).abs() < 1e-9);
+    }
+}
+
+#[cfg(test)]
+mod cell_linebreak_layout_tests {
+    use super::super::MathLayouter;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::{
+        content::Content,
+        layout_types::{FrameItem, Pt, TextStyle},
+    };
+
+    fn heights(content: &Content) -> Vec<f64> {
+        fn collect(items: &[FrameItem], found: &mut Vec<f64>) {
+            for item in items {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    if text.as_str() == "x" || text.as_str() == "y" {
+                        found.push(pos.y.val());
+                    }
+                }
+                if let FrameItem::TextReplacement { items, .. } = item {
+                    collect(items, found);
+                }
+            }
+        }
+        let style = TextStyle::regular(Pt(10.0));
+        let laid =
+            MathLayouter::new(&FixedMetrics, false, &style).layout_node(content, &style);
+        let mut found = Vec::new();
+        collect(&laid.items, &mut found);
+        found
+    }
+
+    fn broken() -> Content {
+        Content::MathSequence(
+            vec![
+                Content::MathText("x".into()),
+                Content::linebreak(),
+                Content::MathText("y".into()),
+            ]
+            .into(),
+        )
+    }
+
+    #[test]
+    fn a_line_break_in_a_matrix_vector_or_branch_cell_is_ignored() {
+        for content in [
+            Content::math_matrix(vec![vec![broken()]], ('(', ')')),
+            Content::math_vec_full(
+                vec![broken()],
+                ('(', ')'),
+                crate::entities::layout_types::HAlign::Center,
+                Default::default(),
+                Default::default(),
+            ),
+            Content::math_cases(vec![vec![broken()]], ('{', '}'), false, None),
+        ] {
+            let found = heights(&content);
+            assert_eq!(found.len(), 2, "{content:?}");
+            assert_eq!(found[0], found[1], "{content:?}");
+        }
     }
 }

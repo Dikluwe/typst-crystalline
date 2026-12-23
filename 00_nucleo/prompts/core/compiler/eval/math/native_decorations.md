@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/native_decorations
-Hash do Código: c5c2fc97
+Hash do Código: 867d2aab
 
 ## Ownership and evidence
 
@@ -28,3 +28,11 @@ Batch `batch6` (ADR-0133): the diagnostics of this unit (math arguments, delimit
 **What must hold.** A named option of `vec(..)` is reported at the span of its value, as the pinned vanilla does, and no longer at the call; measured with `vec(1, 2, delim: ..)` in `compiler/stdlib/structural/math/vector.md` of the same date.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Line breaks in cells are ignored (2026-12-23)
+
+Measurement, source and classification: see “Line breaks in cells are ignored (2026-12-23)” in `00_nucleo/prompts/core/compiler/math/layout/matrix.md`.
+
+What must hold: each element of `vec` with a line break warns “linebreaks are ignored in elements” at its span.
+
+Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
