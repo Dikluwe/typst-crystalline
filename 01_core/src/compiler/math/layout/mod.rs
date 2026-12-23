@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash d22c914e
+//! @prompt-hash 718f5626
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -626,18 +626,63 @@ pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
 /// baseline da matemática vizinha, `$ 9 & "dado" $`, `$ sin(x) $`) e
 /// aninhava-o num `Group` — regressão real de posicionamento, não só de
 /// estrutura de items.
-fn styles_math_paint_and_size(styled: &crate::entities::content::StyledContent) -> bool {
+fn styles_math_paint_and_size(
+    styled: &crate::entities::content::StyledContent,
+) -> Option<(
+    Option<crate::entities::layout_types::Length>,
+    Option<crate::entities::paint::Paint>,
+)> {
+    use crate::entities::value::Value;
     let d = styled.styles.delta();
-    (d.size.is_some() || d.fill.is_some())
-        && d.weight.is_none()
-        && d.font.is_none()
-        && d.tracking.is_none()
-        && d.leading.is_none()
-        && d.lang.is_none()
-        && d.bold.is_none()
-        && d.italic.is_none()
-        && !d.custom.iter().any(|(key, _)| key.as_str() == "text.dir")
-        && holds_math_structure(&styled.body)
+    if d.weight.is_some()
+        || d.font.is_some()
+        || d.tracking.is_some()
+        || d.leading.is_some()
+        || d.lang.is_some()
+        || d.bold.is_some()
+        || d.italic.is_some()
+    {
+        return None;
+    }
+    let mut size = d.size;
+    let mut fill = d.fill.clone();
+    for (key, value) in &d.custom {
+        let accepted = match key.as_str() {
+            "text.size" => {
+                if let Value::Length(length) = value {
+                    size = Some(*length);
+                    true
+                } else {
+                    false
+                }
+            }
+            "text.fill" => {
+                if let Value::Color(color) = value {
+                    fill = Some(color.clone().into());
+                    true
+                } else if let Value::Gradient(gradient) = value {
+                    fill = Some(gradient.clone().into());
+                    true
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        };
+        if !accepted {
+            return None;
+        }
+    }
+    let body = &styled.body;
+    let applies = holds_math_structure(body)
+        || matches!(
+            body,
+            Content::Symbol(_)
+                | Content::MathText(_)
+                | Content::MathIdent(_)
+                | Content::Text(_)
+        );
+    (applies && (size.is_some() || fill.is_some())).then_some((size, fill))
 }
 
 fn holds_math_structure(content: &Content) -> bool {
@@ -1632,14 +1677,16 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             //   ancorados na baseline da equação, em vez de achatados por
             //   `plain_text()` (que matava itálico, `^`/`_`, tamanhos e
             //   caixas — diagnóstico de P993).
-            Content::Styled(styled) if styles_math_paint_and_size(styled) => {
-                let delta = styled.styles.delta();
+            Content::Realized(e) => self.layout_node(&e.visual, style),
+            Content::Styled(styled) if styles_math_paint_and_size(styled).is_some() => {
+                let (size, fill) =
+                    styles_math_paint_and_size(styled).unwrap_or((None, None));
                 let mut inner = style.clone();
-                if let Some(size) = delta.size {
+                if let Some(size) = size {
                     inner.size = Pt(size.resolve_pt(style.size.val()));
                 }
-                if let Some(fill) = &delta.fill {
-                    inner.fill = Some(fill.clone());
+                if let Some(fill) = fill {
+                    inner.fill = Some(fill);
                 }
                 self.layout_node(&styled.body, &inner)
             }

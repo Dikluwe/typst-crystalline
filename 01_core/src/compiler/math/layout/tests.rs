@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/tests.md
-//! @prompt-hash 8f0a5d64
+//! @prompt-hash d8747e56
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -10048,4 +10048,65 @@ fn nested_equations_take_the_math_defaults() {
         })
         .collect();
     assert!(texts.iter().any(|t| t == "𝑥"), "{texts:?}");
+}
+
+#[test]
+fn set_text_styles_reach_math_content() {
+    use crate::entities::style::{Style, Styles};
+    use crate::entities::value::Value;
+    let style = default_style();
+    let ml = MathLayouter::new(&FixedMetrics, false, &style);
+    let red = crate::entities::color::Color::rgb(255, 0, 0);
+    let red_paint: crate::entities::paint::Paint = red.clone().into();
+    let fills = |laid: &MathBox| -> Vec<Option<crate::entities::paint::Paint>> {
+        laid.items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Text { style, .. } = item {
+                    return Some(style.fill.clone());
+                }
+                None
+            })
+            .collect()
+    };
+    let frac = || {
+        Content::math_frac(Content::MathText("1".into()), Content::MathText("2".into()))
+    };
+    let plain = ml.layout_node(&frac(), &style);
+    let realized =
+        Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+            original: frac(),
+            visual: frac(),
+        }));
+    let shown = ml.layout_node(&realized, &style);
+    assert!(
+        (shown.width - plain.width).abs() < 1e-9,
+        "{} vs {}",
+        shown.width,
+        plain.width
+    );
+    let custom = Styles::new().push_custom("text.fill", Value::Color(red.clone()));
+    let styled = ml.layout_node(&Content::styled(frac(), custom), &style);
+    assert!(
+        (styled.width - plain.width).abs() < 1e-9,
+        "{} vs {}",
+        styled.width,
+        plain.width
+    );
+    assert!(
+        fills(&styled).iter().all(|fill| fill.as_ref() == Some(&red_paint)),
+        "{:?}",
+        styled.items
+    );
+
+    let glyph = || Content::MathText("+".into());
+    let mut big = Styles::new();
+    big.push(Style::Size(crate::entities::layout_types::Length::em(2.0)));
+    let small = ml.layout_node(&glyph(), &style);
+    let large = ml.layout_node(&Content::styled(glyph(), big), &style);
+    assert!(large.width > small.width * 1.5, "{} vs {}", large.width, small.width);
+    let mut painted = Styles::new();
+    painted.push(Style::Fill(red_paint.clone()));
+    let colored = ml.layout_node(&Content::styled(glyph(), painted), &style);
+    assert_eq!(fills(&colored), vec![Some(red_paint)], "{:?}", colored.items);
 }

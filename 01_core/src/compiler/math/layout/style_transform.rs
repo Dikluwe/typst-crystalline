@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/style_transform.md
-//! @prompt-hash f03321a1
+//! @prompt-hash ba8c4103
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -270,6 +270,12 @@ pub(super) fn apply_math_default(body: &Content) -> Content {
         }
         Content::Styled(styled) => {
             Content::styled(apply_math_default(&styled.body), styled.styles.clone())
+        }
+        Content::Realized(e) => {
+            Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+                original: e.original.clone(),
+                visual: apply_math_default(&e.visual),
+            }))
         }
         other => other.clone(),
     }

@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/style_transform
-Hash do Código: ac517dca
+Hash do Código: d71a2f51
 
 
 Núcleos Tekt:
@@ -78,3 +78,9 @@ Require RED for default/outer bold/nested class plus literal/upright/inner-style
 controls; bilateral source/render checks must retain unrelated bold-string
 negatives. No geometry/callback/public/default/phase change is authorized.
 Continuous ADR-0127: L0 first, RED→GREEN, seals and full existing validation.
+
+## Realized show-rule output takes the math defaults (2026-12-22)
+
+Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Set and show text styles over math (2026-12-22)”) realized show-rule output in math is laid out from its visual content. `apply_math_default` descends into that visual content, keeping the original, so the letters a show rule produces in math take the default math style as in vanilla, where show-rule output in math is realized as math (`lab/typst-original/crates/typst-realize/src/lib.rs:302-311`).
+
+Approved on 2026-12-22 (“p f g”): vanilla-parity correction of set and show text styles over math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).

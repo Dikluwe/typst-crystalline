@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 27b94092
+Hash do Código: 0ca4e3d4
 
 
 
@@ -769,3 +769,28 @@ What must hold: an equation met while laying out math is laid out as its body af
 After (uncommitted working tree on `f1f566b3af`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests}.md` and `01_core/src/compiler/math/layout/{mod,tests}.rs`; release binary SHA-256 prefix `755056dbd916db38`, against the base binary `a265870807290f68` built from the code of `f1f566b3af`; full upstream suite, 2026-12-22 20:58 UTC−3): the `eq(...)` row of `math-call-pass-to-box`, the `x y + y^2` of `content-fields-complex` and five of the six lines of `issue-math-realize-scripting` now draw italic letters as in vanilla; `issue-math-realize-scripting` goes from 355 to 130 px. `math-call-pass-to-box` (563 → 573 px) and `content-fields-complex` (102 → 104 px) keep earlier differences (the boxed row, the missing result) and count slightly more pixels. No test changes class.
 
 Approved on 2026-12-22 (“p f g”): vanilla-parity correction of the math style of nested equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Set and show text styles over math (2026-12-22)
+
+Measurement (base commit `9bf906b44794ccdbd4de03fa744be9d844cb56b3`; release binary SHA-256 prefix `755056dbd916db38`; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-22 21:30 UTC−3), inline equation alone with a 1 pt margin, SVG width and red fills:
+
+| source | vanilla | base |
+|---|---|---|
+| `#show "+": set text(red)` with `$1 + 1$` | 26.45 pt, red `+` | 26.45 pt, black `+` |
+| `#show "+": text(2em)[+]` with `$1 + 1$` | 37.42 pt | 26.45 pt |
+| `#show "+": text(red)[+]` with `$1 + 1$` | 28.86 pt, red `+` | 26.45 pt, black `+` |
+| `#show math.frac: set text(red)` with `$1/2$` | 8.58 pt, red fraction | 35.62 pt, the text `(1)/(2)` |
+
+A debug build of the base (2026-12-22 21:55 UTC−3) shows that the result of a show rule reaches `layout_node` as `Realized { original, visual }`, which falls to the plain-text fallback, and that inside it `set text(red)` is a `Styled` with the fill in the custom channel (`text.fill`, and `text.size` for a size), while `text(red)[...]` carries it in `StyleDelta::fill`.
+
+Source: vanilla resolves styled content in math as math under the added styles (`lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:127-146`), whichever rule produced them. At base the rule of “Text fill and size over math content (2026-12-22)” reads only `StyleDelta::fill` and `StyleDelta::size`, and only over math structure: a styled glyph keeps the outer style, and a fill in the custom channel leaves the styled fraction to the plain-text fallback.
+
+Classification: language (text styles over math content), vanilla-parity correction; no protected contract, default or pipeline phase changes (ADR-0107, ADR-0127 continuous flow).
+
+What must hold: realized show-rule output met in math is laid out as math from its visual content, after the default math transform. The fill and size of a `Styled` in math are read from `StyleDelta::fill`/`StyleDelta::size` and from the custom entries `text.fill` (a color or gradient) and `text.size` (a length). The rule of “Text fill and size over math content (2026-12-22)” applies when the styles set nothing else, both when the body holds math structure and when it is a single glyph (`Symbol`, `MathText`, `MathIdent` or `Text`).
+
+Limits: show rules that insert spacing or other content around a symbol (`math-symbol-show-rule`) and styles naming a font are outside this section.
+
+After (uncommitted working tree on `9bf906b447`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,tests,style_transform}.md` and `01_core/src/compiler/math/layout/{mod,tests,style_transform}.rs`; release binary SHA-256 prefix `1d7de33f942b4a29`, against the base binary `755056dbd916db38` built from the code of `9bf906b447`; full upstream suite, 2026-12-22 22:14 UTC−3), for this section and the section of the same date in `style_transform.md`: `#show "+": set text(red)` and `#show math.frac: set text(red)` now give the vanilla width and red fill; `text(2em)[+]` and `text(red)[+]` take the size and the fill but keep a narrower width than vanilla (35.00 and 26.45 pt against 37.42 and 28.86 pt), as the spacing around a text `+` still differs. `math-root-show-rule-4`, `math-root-show-rule-5`, `math-delim-show-rule-2`, `math-primes-show-rule` and `math-primes-show-rules` now match vanilla; `math-accent-show-rule-3` goes from 9 to 3 px. No test changes class for the worse.
+
+Approved on 2026-12-22 (“p f g”): vanilla-parity correction of set and show text styles over math, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
