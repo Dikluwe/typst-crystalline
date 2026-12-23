@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 0362d1f6
+Hash do Código: 6b6eed19
 
 
 Núcleos Tekt:
@@ -187,3 +187,9 @@ Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line bre
 Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments inside parentheses (2026-12-23)”): the inline fragments are read from the atoms of the row, where a fenced group contributes its delimiters and the atoms of its body.
 
 Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Math content outside equations (2026-12-23)
+
+**What must hold.** The removal of math spaces does not descend into the body of a box, which is laid out outside math and keeps its spaces (vanilla `x y` in `#box($x y$.body)` inside an equation; the product drew `xy`). The measurement is in `00_nucleo/prompts/core/compiler/layout/equation.md` (section “Math content outside equations (2026-12-23)”).
+
+Approved on 2026-12-23 (“Seguir para o box com math solta (F)”): vanilla-parity correction of math content laid out outside equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

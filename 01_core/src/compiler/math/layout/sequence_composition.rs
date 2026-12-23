@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash 4c9c0aad
+//! @prompt-hash 2063f998
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -502,7 +502,9 @@ pub(super) fn without_math_spaces(body: &Content) -> Content {
             other => break matches!(other, Content::Space | Content::SpaceFromNewline),
         }
     };
-    let mut strip = |content: &Content| {
+    let strip = |content: &Content| -> crate::entities::source_result::SourceResult<
+        Option<Content>,
+    > {
         let Content::MathSequence(nodes) = content else {
             return Ok(None);
         };
@@ -544,7 +546,20 @@ pub(super) fn without_math_spaces(body: &Content) -> Content {
             _ => Content::MathSequence(kept.into()),
         }))
     };
-    body.map_content(&mut strip).unwrap_or_else(|_| body.clone())
+    // The body of a box or a block is laid out outside math and keeps its spaces.
+    body.map_content_pre(&mut |node| {
+        if matches!(node, Content::Boxed(_) | Content::Block(_)) {
+            return Ok(Some(node.clone()));
+        }
+        let Content::MathSequence(nodes) = node else {
+            return Ok(None);
+        };
+        let inner = Content::MathSequence(
+            nodes.iter().map(without_math_spaces).collect::<Vec<_>>().into(),
+        );
+        Ok(Some(strip(&inner)?.unwrap_or(inner)))
+    })
+    .unwrap_or_else(|_| body.clone())
 }
 
 #[cfg(test)]
@@ -556,6 +571,33 @@ mod smoke {
 #[cfg(test)]
 mod source_space_tests {
     use super::*;
+
+    #[test]
+    fn math_spaces_stay_in_the_body_of_a_box() {
+        use crate::entities::corners::Corners;
+        use crate::entities::elements::boxed::BoxedElem;
+        use crate::entities::layout_types::Length;
+        use crate::entities::sides::Sides;
+        let ident = |name: &str| Content::MathIdent(name.into());
+        let body =
+            Content::MathSequence(vec![ident("x"), Content::Space, ident("y")].into());
+        let boxed = Content::Boxed(std::sync::Arc::new(BoxedElem {
+            extra: Default::default(),
+            body,
+            width: None,
+            width_fraction: None,
+            height: None,
+            inset: Sides::uniform(Length::ZERO),
+            baseline: Length::ZERO,
+            outset: Sides::uniform(Length::ZERO),
+            radius: Corners::uniform(Length::ZERO),
+            clip: false,
+            fill: None,
+            stroke: None,
+        }));
+        let row = Content::MathSequence(vec![ident("a"), boxed.clone()].into());
+        assert_eq!(without_math_spaces(&row), row);
+    }
 
     #[test]
     fn math_spaces_leave_the_layout_view_only() {

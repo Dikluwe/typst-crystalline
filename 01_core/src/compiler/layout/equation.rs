@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 8e9cd5f6
+//! @prompt-hash 93f5b8d3
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -1065,6 +1065,19 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     /// layout — o despacho real é `MathLayouter::layout_node`. Se aparecerem,
     /// renderiza como texto. Content-preserving — era inline no `layout_content`.
     pub(super) fn layout_math_fallback(&mut self, content: &Content) {
+        if let Content::MathSequence(parts) = content {
+            for part in parts.iter() {
+                self.layout_content(part);
+            }
+            return;
+        }
+        // A math element met outside an equation is laid out as one.
+        if let Some(equation) =
+            crate::compiler::realize::bare_math::prepare_root(content, &self.chain)
+        {
+            self.layout_content(&equation);
+            return;
+        }
         let text = content.plain_text();
         for word in text.split_whitespace() {
             self.layout_word(word);
@@ -2021,5 +2034,63 @@ mod block_math_advance_tests {
         ));
         let bottom = formula_bottom(&l.regions.current.current_items);
         near(following_line(&mut l), bottom + 13.2);
+    }
+}
+
+#[cfg(test)]
+mod stray_math_tests {
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::{
+        content::Content,
+        image_sizer::NullImageSizer,
+        introspector::{Introspector, TagIntrospector},
+        layout_types::FrameItem,
+    };
+    use comemo::Track;
+
+    fn texts(content: &Content) -> Vec<(String, f64)> {
+        fn walk(items: &[FrameItem], out: &mut Vec<(String, f64)>) {
+            for item in items {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    if !text.is_empty() {
+                        out.push((text.to_string(), pos.x.0));
+                    }
+                }
+                if let FrameItem::Group { items, .. }
+                | FrameItem::Semantic { items, .. } = item
+                {
+                    walk(items, out);
+                }
+            }
+        }
+        let intr = TagIntrospector::empty();
+        let mut layouter = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        layouter.layout_content(content);
+        let mut out = Vec::new();
+        walk(&layouter.finish().pages[0].items, &mut out);
+        out
+    }
+
+    #[test]
+    fn math_outside_equations_keeps_spaces_and_is_not_flattened() {
+        let sequence = Content::MathSequence(
+            vec![
+                Content::MathIdent("x".into()),
+                Content::Space,
+                Content::MathIdent("y".into()),
+            ]
+            .into(),
+        );
+        let drawn = texts(&sequence);
+        assert_eq!(drawn.len(), 2, "{drawn:?}");
+        assert!(drawn[1].1 > drawn[0].1 + 11.0 * 0.6, "{drawn:?}");
+        let fraction = Content::math_frac(Content::text("1"), Content::text("2"));
+        let drawn = texts(&fraction);
+        assert!(drawn.iter().all(|(text, _)| !text.contains('/')), "{drawn:?}");
     }
 }

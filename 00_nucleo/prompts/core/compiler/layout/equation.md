@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 14d839ed
+Hash do Código: 8e1ef692
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -612,3 +612,17 @@ Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line bre
 **After.** Uncommitted working tree on `1893b8e0e0`, files `00_nucleo/prompts/core/compiler/layout/{equation,tests}.md`, `00_nucleo/prompts/core/compiler/math/layout/{mod,sequence_composition,spacing,tests}.md` and the paired `01_core/src/compiler/layout/{equation,tests}.rs` and `01_core/src/compiler/math/layout/{mod,sequence_composition,spacing,tests}.rs`; release binary SHA-256 prefix `86a727eb25b82ce0`, against the base binary `dcf2f04243fc331b` built from the code of `1893b8e0e0`; full upstream suite, 2026-12-22 23:44 (UTC−3). `math-linebreaking-after-binop-and-rel` now matches vanilla, and no test changes class for the worse. In `math-linebreaking-between-consecutive-relations` and `math-linebreaking-after-relation-without-space` the equations now break where vanilla breaks them; their pages stay taller, because a line holding only a box after a forced line break is taller than in vanilla when the next line wraps, also without math (`x\` then `#box(line(length: 95pt))aaa`: 52.74 pt against 46.16 pt, the same at `c649f14e9a`). `math-linebreaking-lr` still differs: vanilla also breaks inside parentheses (`(a +` then `b)`), which this section does not cover.
 
 Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Math content outside equations (2026-12-23)
+
+**Measurement.** Product `68a9be3c27` (release binary SHA-256 prefix `9ed4a3cbc0fc0874`, built from the same code) against the pinned oracle of `lab/parity/vanilla.json`, `context measure` widths in pt, 2026-12-23: `$x y$.body` 13.805 against 11.055, `$a + b$.body` 22 against 16.5, `$x^2$.body` 11.29 against 16.20, `$sqrt(2)$.body` 14.66 against 29.06. In `math-call-pass-to-box`, `box(x y^z, ..)` draws the literal text `xy^z`.
+
+**Vanilla source.** Outside math, realization wraps a mathy element in an equation and turns a symbol into text (`lab/typst-original/crates/typst-realize/src/lib.rs:329-345`); spaces of the content stay.
+
+**Classification.** Morphology of the language: parity under ADR-0107.
+
+**What must hold.** Math content met by the layout outside an equation is not flattened to its plain text: a sequence lays out its children one by one, with their spaces, and a mathy element is laid out as an inline equation (the same elements as `00_nucleo/prompts/core/compiler/realize/bare_math.md`). Other math nodes keep the plain-text rendering.
+
+**After.** Product built from the staged index of branch `claude/math-multiline-rows` on base `68a9be3c27`, release binary SHA-256 prefix `fe6b122377d1cebe`; base binary `9ed4a3cbc0fc0874`. Upstream suite: `std-math` and `math-call-pass-to-box` now match, no matching test stops matching. `cases-content-symbol` goes from 29 to 37 px: its symbols now keep their spaces, and `lower` still does not reach math symbols, as before.
+
+Approved on 2026-12-23 (“Seguir para o box com math solta (F)”): vanilla-parity correction of math content laid out outside equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
