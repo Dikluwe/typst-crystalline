@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/shape.md
-//! @prompt-hash 258987ac
+//! @prompt-hash 1975ba44
 //! @layer L1
 //! @updated 2026-09-27
 //!
@@ -540,6 +540,9 @@ pub(super) fn layout_outlined<M: FontMetrics, S: ImageSizer>(
     // Após `flush_line`, o cursor aponta para a baseline da *próxima* linha;
     // para ancorar a forma na grelha de linhas do parágrafo actual, usamos
     // a baseline *antes* do avanço.
+    if layouter.ends_at_explicit_break() {
+        super::parbreak::layout(layouter);
+    }
     let baseline_before_flush = layouter.regions.current.cursor_y;
     layouter.flush_line();
     let cursor_after_flush = layouter.regions.current.cursor_y;

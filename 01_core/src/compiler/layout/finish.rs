@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/finish.md
-//! @prompt-hash 15f6c87a
+//! @prompt-hash 41a3b8b3
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -21,7 +21,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         // (drena, alinha e aplica a descida de baseline de P1120).
         let had_last_line =
             html_frame::items_have_causal_line(&self.regions.current.current_line);
-        let had_terminal_paragraph = self.terminal_paragraph_line;
+        let had_terminal_paragraph =
+            self.terminal_paragraph_line || self.ends_at_explicit_break();
         let terminal_tags = if had_last_line
             || had_terminal_paragraph
             || self.is_sub_frame

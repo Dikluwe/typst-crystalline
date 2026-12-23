@@ -1,5 +1,5 @@
 # L0 — compiler/layout/checkpoint
-Hash do Código: 48bee62b
+Hash do Código: 5f4ac0eb
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -493,3 +493,9 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 The checkpoint keeps and restores the `Option<Arc<bib_csl::BibliographyPlans>>` of `bib_layout` by shared reference (`00_nucleo/prompts/core/compiler/layout/bibliography.md` (same section, with the measurement)).
 
 Approval: granted by the owner on 2026-12-11, including the new `full` field of `BibliographyElem`.
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** The checkpoint keeps and restores the pending explicit break of `Layouter`. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

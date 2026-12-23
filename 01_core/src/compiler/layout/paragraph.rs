@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph.md
-//! @prompt-hash e436a3b9
+//! @prompt-hash 8888ed26
 //! @layer L1
 //! @updated 2026-12-12
 
@@ -752,7 +752,9 @@ pub(super) fn layout_with_edge<M: FontMetrics, S: ImageSizer>(
         layouter.prev_margin_is_parbreak = true;
         layouter.last_flush_advance = 0.0;
         layouter.terminal_paragraph_line = false;
-    } else if html_frame::items_have_material(&layouter.regions.current.current_line) {
+    } else if html_frame::items_have_material(&layouter.regions.current.current_line)
+        || layouter.ends_at_explicit_break()
+    {
         parbreak::layout(layouter);
         layouter.terminal_paragraph_line = true;
     }

@@ -1,5 +1,5 @@
 # L0 — v space
-Hash do Código: 2c00d1ea
+Hash do Código: 3f757de0
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -59,3 +59,9 @@ L0 precedes code under continuous-flow ADR-0127. No public field, signature, tra
 `v` ends the paragraph in progress, keeping the paragraph spacing. Weak spacing disappears at the start of a region and otherwise fixes the gap to the next block or paragraph. Negative amounts are the author's request.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** `v` after an explicit break ends that paragraph, as after a pending line. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

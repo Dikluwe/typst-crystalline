@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sub_frame.md
-//! @prompt-hash 320df7ee
+//! @prompt-hash 7438cf20
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -460,6 +460,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         let saved_line_ascent = std::mem::replace(&mut self.line_inline_ascent, 0.0);
         let saved_line_descent = std::mem::replace(&mut self.line_inline_descent, 0.0);
         let saved_line_assumed_ascent = self.line_assumed_ascent.take();
+        let saved_trailing_break = self.trailing_break.take();
         if !geometric_origin && super::raw::terminal_block(content) {
             self.line_assumed_ascent =
                 Some(self.metrics.text_edges(self.style.size, &self.style).0 .0);
@@ -658,6 +659,12 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             self.regions.current.cursor_y += Pt(extra);
         }
 
+        // An explicit break with nothing after it opens no further line.
+        let trailing_break = !had_items && self.ends_at_explicit_break();
+        if trailing_break {
+            self.regions.current.cursor_y = Pt(self.prev_line_baseline);
+        }
+
         if had_items {
             self.record_flow_baseline(Some(self.regions.current.cursor_y.0));
         }
@@ -716,7 +723,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
                 } else {
                     height
                 }
-            } else if had_items {
+            } else if had_items || trailing_break {
                 // P1050 — Altura real do conteúdo no sub-frame: da borda superior da primeira
                 // linha ao fundo da última linha (sem adicionar leading espúrio após a última linha).
                 let (top, bottom) = self.metrics.text_edges(max_font_size, &max_style);
@@ -815,6 +822,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         self.last_flush_advance = saved_last_flush_advance;
         self.prev_block_equation_descent = saved_prev_eq_descent;
         self.line_assumed_ascent = saved_line_assumed_ascent;
+        self.trailing_break = saved_trailing_break;
         self.line_inline_ascent = saved_line_ascent;
         self.line_inline_descent = saved_line_descent;
         self.wrapped_inline_prefix_line_armed = saved_wrapped_inline_prefix_line_armed;

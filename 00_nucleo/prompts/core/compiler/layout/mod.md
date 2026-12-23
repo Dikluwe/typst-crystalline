@@ -1,5 +1,5 @@
 # L0 — Layout engine coordination
-Hash do Código: b036c68b
+Hash do Código: ee38089d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -1055,3 +1055,9 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `Layouter::layout_warnings` becomes `Vec<SourceDiagnostic>`, so that a layout warning keeps its span and hints. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** `Layouter` holds the page and baseline left pending by the last explicit break, empty at the start. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

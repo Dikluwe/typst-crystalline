@@ -1,5 +1,5 @@
 # L0 — line commit
-Hash do Código: 6145f67b
+Hash do Código: 0f7da87f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -385,3 +385,9 @@ Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-pa
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_emit.md` (section “Natural width of certified lines (2026-12-22)”).
 
 Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of the natural width of a paragraph broken by the certified selection, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** A soft-wrapped line whose only material is inline boxes is as tall as the boxes: it does not keep the assumed text ascent, and the settled baseline of the line follows. This module says what a box line is, for `linebreak.md`, and whether the content still ends at the last explicit break. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

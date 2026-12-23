@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/checkpoint.md
-//! @prompt-hash 32563879
+//! @prompt-hash 8440d98c
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -18,6 +18,7 @@ pub(in crate::compiler) struct FlowSuffixCheckpoint {
     superscript_source_break: bool,
     literal_script_break_pending: bool,
     space_wrap_line: Option<(usize, f64)>,
+    trailing_break: Option<(usize, f64)>,
     chain: StyleChain,
     text_tracking_state: text_tracking::State,
     page_config: PageConfig,
@@ -219,6 +220,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             superscript_source_break: self.superscript_source_break,
             literal_script_break_pending: self.literal_script_break_pending,
             space_wrap_line: self.space_wrap_line,
+            trailing_break: self.trailing_break,
             chain: self.chain.clone(),
             text_tracking_state: self.text_tracking_state.clone(),
             page_config: self.page_config.clone(),
@@ -370,6 +372,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
         self.superscript_source_break = checkpoint.superscript_source_break;
         self.literal_script_break_pending = checkpoint.literal_script_break_pending;
         self.space_wrap_line = checkpoint.space_wrap_line;
+        self.trailing_break = checkpoint.trailing_break;
         self.chain = checkpoint.chain;
         self.text_tracking_state = checkpoint.text_tracking_state;
         self.page_config = checkpoint.page_config;

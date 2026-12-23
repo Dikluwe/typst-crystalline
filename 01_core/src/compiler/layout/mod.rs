@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 1fda86b9
+//! @prompt-hash 3c130c95
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -309,6 +309,9 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// Page and baseline of a line just closed by a trailing space that did
     /// not fit. A following explicit break ends that same line.
     pub(super) space_wrap_line: Option<(usize, f64)>,
+    /// Page and baseline left pending by the last explicit break. While nothing
+    /// advances past them, the content ends on the line the break closed.
+    pub(super) trailing_break: Option<(usize, f64)>,
     /// Primeiro idioma efetivo, inclusive sem glifos emitidos.
     document_language: Option<crate::entities::lang::Lang>,
     /// Cadeia de estilos activa — source-of-truth do estilo (Passo 100,
@@ -1077,6 +1080,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             superscript_source_break: false,
             literal_script_break_pending: false,
             space_wrap_line: None,
+            trailing_break: None,
             document_language: None,
             chain: StyleChain::default_chain(),
             text_tracking_state: text_tracking::State::default(),

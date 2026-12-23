@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_grid
-Hash do Código: 5b4656a1
+Hash do Código: 622a0ff7
 
 
 
@@ -258,3 +258,13 @@ Approved on 2026-12-06 (“Seguir sem fase”, “Sim, continuar”): vanilla-pa
 **Limits.** The `grid(..)` constructor itself is owned by `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md`, which has uncommitted work by another author in the main tree; it is not changed here. A `table.cell` given directly to `grid(..)` is still accepted, and the errors that constructor already reports for table lines, headers and footers still have no hint.
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of grid and table items of the other kind; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## A group argument that is a sequence (2026-12-23)
+
+**Measurement.** Product `c1505d693c` against the pinned oracle, `width: 120pt`, `height: auto`, `margin: 10pt`, 10pt text: `#grid(grid.header([a\\ a\\ a], repeat: false), [b])` gives 72.48pt, vanilla 59.32pt. The single argument was split into one cell per element. With the line heights of `00_nucleo/prompts/core/compiler/layout/linebreak.md` (same date), two upstream grid tests lost a page that the extra lines had supplied by accident.
+
+**Vanilla source.** `GridHeader::children` is variadic over the call arguments: one argument is one child (`lab/typst-original/crates/typst-library/src/layout/grid/mod.rs`).
+
+**What must hold.** `grid.header` and `grid.footer` make one cell per positional argument; a single argument that is a sequence stays one cell.
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of the cells of grid headers and footers, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/linebreak.md
-//! @prompt-hash 0ca6f2fe
+//! @prompt-hash ed1d7575
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -31,9 +31,15 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     {
         return;
     }
-    if !super::html_frame::items_have_causal_line(&layouter.regions.current.current_line)
-    {
+    let empty = !super::html_frame::items_have_causal_line(
+        &layouter.regions.current.current_line,
+    );
+    if empty {
         super::text_baseline::admit(layouter);
+    }
+    // A line that ends in an explicit break takes the text height even when it
+    // holds only boxes.
+    if empty || super::line_commit::is_box_line(&layouter.regions.current.current_line) {
         layouter.regions.current.current_line.push(FrameItem::Text {
             pos: Point {
                 x: layouter.regions.current.cursor_x,
@@ -79,6 +85,8 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
         layouter.justify_current_line();
     }
     layouter.flush_line();
+    layouter.trailing_break =
+        Some((layouter.pages.len(), layouter.regions.current.cursor_y.0));
 }
 
 #[cfg(test)]
@@ -142,5 +150,87 @@ mod empty_line_tests {
                 "count={count} actual={actual:?} material={y:?}"
             );
         }
+    }
+
+    fn page_height(parts: Vec<Content>) -> f64 {
+        let intr = TagIntrospector::empty();
+        let mut l = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        l.page_config.height = f64::INFINITY;
+        l.regions.current.height = f64::INFINITY;
+        l.layout_content(&Content::sequence(parts));
+        l.finish().pages[0].height
+    }
+
+    fn inline_box(body: Content, width: Option<f64>, height: Option<f64>) -> Content {
+        use crate::entities::corners::Corners;
+        use crate::entities::elements::boxed::BoxedElem;
+        use crate::entities::layout_types::Length;
+        use crate::entities::sides::Sides;
+        Content::Boxed(std::sync::Arc::new(BoxedElem {
+            extra: Default::default(),
+            body,
+            width: width.map(Length::pt),
+            width_fraction: None,
+            height: height.map(Length::pt),
+            inset: Sides::uniform(Length::ZERO),
+            baseline: Length::ZERO,
+            outset: Sides::uniform(Length::ZERO),
+            radius: Corners::uniform(Length::ZERO),
+            clip: false,
+            fill: None,
+            stroke: None,
+        }))
+    }
+
+    fn close(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-6, "actual={actual} expected={expected}");
+    }
+
+    #[test]
+    fn a_trailing_explicit_break_opens_no_further_line() {
+        let a = || Content::text("A");
+        close(page_height(vec![a(), br()]), page_height(vec![a()]));
+        close(page_height(vec![br()]), page_height(vec![a()]));
+        close(page_height(vec![a(), br(), br()]), page_height(vec![a(), br(), a()]));
+        close(
+            page_height(vec![inline_box(Content::sequence(vec![a(), br()]), None, None)]),
+            page_height(vec![inline_box(a(), None, None)]),
+        );
+        let gap = || {
+            Content::VSpace(std::sync::Arc::new(
+                crate::entities::elements::v_space::VSpaceElem {
+                    amount: crate::entities::layout_types::Length::pt(5.0),
+                    weak: false,
+                    weak_explicit: false,
+                },
+            ))
+        };
+        close(page_height(vec![a(), br(), gap()]), page_height(vec![a(), gap()]));
+        let par = |parts| Content::par(Content::sequence(parts));
+        close(
+            page_height(vec![par(vec![a(), br()]), a()]),
+            page_height(vec![par(vec![a()]), a()]),
+        );
+    }
+
+    #[test]
+    fn a_line_of_boxes_takes_the_text_height_only_before_an_explicit_break() {
+        let a = || Content::text("A");
+        let wide = |height| inline_box(Content::Empty, Some(10_000.0), Some(height));
+        let two_lines = page_height(vec![a(), br(), a()]);
+        let advance = two_lines - page_height(vec![a()]);
+        let leading = 11.0 * super::super::vanilla_defaults::PAR_LEADING;
+        for height in [0.0, 3.0] {
+            close(
+                page_height(vec![a(), Content::Space, wide(height), Content::Space, a()]),
+                two_lines + leading + height,
+            );
+        }
+        close(page_height(vec![wide(0.0), br(), a()]), page_height(vec![a()]) + advance);
     }
 }

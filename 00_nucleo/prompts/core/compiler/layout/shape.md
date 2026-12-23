@@ -1,5 +1,5 @@
 # L0 — shape block behaviour
-Hash do Código: 1dabc25e
+Hash do Código: 4aecf818
 
 
 **Layer:** L1
@@ -386,3 +386,9 @@ Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size
 **What must hold.** The module re-exports the per-side rectangle items of `00_nucleo/prompts/core/compiler/layout/shape/rectangle.md` (same date) to the layout module, so that a committed line can draw highlight runs with them. Transport for the highlight package; behaviour and measurement in `00_nucleo/prompts/core/compiler/layout/line_commit.md` and `00_nucleo/prompts/core/compiler/stdlib/text/deco.md` (sections “Highlight runs and strokes”, 2026-12-17).
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** A shape after an explicit break ends that paragraph before it is placed. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

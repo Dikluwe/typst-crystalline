@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/parbreak.md
-//! @prompt-hash 9062bb4e
+//! @prompt-hash 4d0a08ff
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -47,8 +47,10 @@ pub(super) fn layout_with_tail<M: FontMetrics, S: ImageSizer>(
 ) {
     layouter.smartquote_context.reset_paragraph();
     super::h_space::close_paragraph(layouter);
+    // A paragraph ending in an explicit break is closed on the broken line.
     let had_items =
-        html_frame::items_have_causal_line(&layouter.regions.current.current_line);
+        html_frame::items_have_causal_line(&layouter.regions.current.current_line)
+            || layouter.ends_at_explicit_break();
     if had_items {
         if !html_frame::items_have_material(&layouter.regions.current.current_line) {
             super::text_baseline::admit_literal_line(layouter);

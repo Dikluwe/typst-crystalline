@@ -1,5 +1,5 @@
 # L0 — linebreak
-Hash do Código: 0f2ab846
+Hash do Código: 7e0c3db2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -65,3 +65,30 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 Without `justify:` in the call, `set linebreak(justify:)` applies.
 
 Approved on 2026-11-26 (“Aprovo A–E”): `00_nucleo/diagnostics/layout-package-2026-11-26.pt-BR.md`.
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**Measurement.** Page heights in pt, `width: 120pt`, `height: auto`, `margin: 10pt`, 10pt text; product `c1505d693c` (release binary SHA-256 prefix `e76457448414d7a8`, built before a type alias) against the pinned oracle of `lab/parity/vanilla.json`.
+
+| source | vanilla | product |
+|---|---|---|
+| `x\` | 26.58 | 39.66 |
+| `#box[a\ ] c` | 26.58 | 39.66 |
+| `a\ #rect(height: 5pt)` | 43.58 | 38.08 |
+| `x #box(width: 95pt, height: 0pt) aaaa` | 46.16 | 52.74 |
+| `#box(width: 95pt, height: 0pt)\ aaaa` | 39.66 | 33.08 |
+
+**Vanilla source.** A mandatory break at the end of the text is the end of the only line (`lab/typst-original/crates/typst-layout/src/inline/linebreak.rs`, `breakpoints` and `Breakpoint::trim`). A line with no text item takes the height of the empty text cut from it (`inline/line.rs:228-234` and `314-319`): a line ended by a break has such text, a soft-wrapped line of boxes does not.
+
+**Classification.** Morphology of the language (the position of everything after these lines): parity under ADR-0107.
+
+**What must hold.**
+- An explicit break with nothing after it opens no further line, in the document, in a container and before vertical spacing or a shape. `a\ \` still has the empty second line.
+- A line ended by an explicit break that holds only boxes takes at least the text height.
+- The break records the page and the baseline it left pending; the record counts only while neither moved and the pending line is empty.
+
+**Out of scope.** A line holding only horizontal spacing after a break (`x\ #h(5pt)`, vanilla 33.08, product 26.58) is unchanged.
+
+**After.** Product built from the staged index of branch `claude/math-multiline-rows` on base `c1505d693c`, release binary SHA-256 prefix `9ed4a3cbc0fc0874`; base binary `e76457448414d7a8`. Upstream suite: matches go from 1282 to 1294, no test that matched stops matching, and `grid-subheaders-too-large-non-repeating-orphan-before-relative` goes from a page-count difference to near.
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

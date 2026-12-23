@@ -1,5 +1,5 @@
 # L0 — compiler/layout/finish
-Hash do Código: 6a10100c
+Hash do Código: 7c74afe7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/link-frame-scopes.toml sha256:91cb1c097fc694c138acf2d044a3fc46dc7c41ec608ac557f086e1dc41ec0f57
@@ -255,3 +255,9 @@ At base, the auto page height is `compute_page_height()` alone (`01_core/src/com
 **After.** Product built from the staged index of branch `claude/footnote-auto-height` on base `da2a3bc7e1` (exported with `git checkout-index`), release binary SHA-256 `84dd47303474fb43aabe8dcc0dfef98077fda6df54bfd02da09bed8a76457546`; changed files: `01_core/src/compiler/layout/{finish,region_progress,footnote_flush}.rs` and their three owners. Every probe above matches vanilla in page count, page size and entry position. Upstream suite runner `lab/results/grid-headers-package-2026-11-26/up2.py` run on 2026-12-22 between 11:56:39 and 11:57:57 (UTC−3): 1255 match (1251 at base), 901 visual (910), 120 near (115), no section changed to a worse class; 9 sections improved (4 match, 5 near: `footnote-basic`, `locate-start-of-par`, `issue-5256-multiple-footnotes-in-footnote`, `footnote-numbering-too-high`, `footnote-ref`, `footnote-ref-forward`, `footnote-ref-call`, `footnote-styling`, `footnote-space-collapsing`), and 8 further visual sections now have vanilla's page count. RED→GREEN: `auto_height_footnote_tests::an_auto_height_page_grows_to_hold_its_footnote_entries` (three pages at base, one page after).
 
 Approved on 2026-12-22 (“Pacote 3: rodapés”): vanilla-parity correction of the height of an auto-height page that carries footnotes, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** A document that ends at an explicit break ends on the line the break closed, as it ends after a last line. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — parbreak
-Hash do Código: b5c97178
+Hash do Código: a2e0cd4b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/horizontal-space-paragraph.toml sha256:bbcb7c79c93e3d2da4580dfbc5586174a9698f02e3d3579ea886a1ff2608ed4b
@@ -117,3 +117,9 @@ The candidate2 frozen state and pilot/geometry.json in image-flow-fix-2026-10-27
 
 Pass the optional width witness to the flush after emitting the current
 paragraph boundary. Keep spacing, markers and flow effects live.
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** A paragraph that ends at an explicit break is closed like a paragraph with a pending line, keeping the paragraph spacing. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

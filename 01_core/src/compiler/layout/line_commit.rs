@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/line_commit.md
-//! @prompt-hash f5f7365a
+//! @prompt-hash bf5b6b87
 //! @layer L1
 //! @updated 2026-10-26
 //!
@@ -370,7 +370,31 @@ fn visit_text_styles(
     }
 }
 
+/// A line whose only material is inline boxes.
+pub(super) fn is_box_line(items: &[FrameItem]) -> bool {
+    let mut material = items.iter().filter(|item| {
+        !super::html_frame::is_context_marker(item)
+            && !matches!(item, FrameItem::TextSeparator { .. })
+    });
+    let is_box = |item: &FrameItem| {
+        if let FrameItem::Link { items, .. } = item {
+            is_box_line(items)
+        } else {
+            matches!(item, FrameItem::Group { .. })
+        }
+    };
+    material.next().is_some_and(is_box) && material.all(is_box)
+}
+
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
+    /// Whether nothing was laid out after the last explicit break.
+    pub(super) fn ends_at_explicit_break(&self) -> bool {
+        self.trailing_break == Some((self.pages.len(), self.regions.current.cursor_y.0))
+            && !super::html_frame::items_have_causal_line(
+                &self.regions.current.current_line,
+            )
+    }
+
     pub(super) fn record_pending_line_width(&mut self) {
         self.record_line_width(true);
     }
@@ -829,11 +853,18 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         } else {
             line_extra_ascent
         };
-        let mut line_extra_ascent = if reconcile_text_top || legacy_sub_frame_start {
-            line_extra_ascent
-        } else {
-            line_extra_ascent.max(0.0)
-        };
+        // A soft-wrapped line holding only boxes is as tall as the boxes.
+        let box_line = had_items
+            && text_count == 0
+            && !self.column_mode
+            && !force_outer_singleton
+            && is_box_line(&self.regions.current.current_line);
+        let mut line_extra_ascent =
+            if reconcile_text_top || legacy_sub_frame_start || box_line {
+                line_extra_ascent
+            } else {
+                line_extra_ascent.max(0.0)
+            };
 
         // P1292-D v10 — uma inserção bottom reduz a geometria efectiva
         // antes de o próximo child estabilizar. Se a tinta da linha corrente
@@ -969,6 +1000,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         if had_items && line_extra_ascent != 0.0 {
             self.shift_current_line_y(line_extra_ascent);
             self.regions.current.cursor_y += Pt(line_extra_ascent);
+            if box_line {
+                self.prev_line_baseline += line_extra_ascent;
+            }
         }
 
         merge_highlight_runs(self);

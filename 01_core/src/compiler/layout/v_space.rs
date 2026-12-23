@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/v_space.md
-//! @prompt-hash 1dee3141
+//! @prompt-hash 17f18afe
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -25,7 +25,9 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     let pt = e.amount.resolve_pt(layouter.style.size.val());
     // `v` is block-level: it ends the paragraph in progress, which keeps the
     // spacing between paragraphs.
-    if super::html_frame::items_have_causal_line(&layouter.regions.current.current_line) {
+    if super::html_frame::items_have_causal_line(&layouter.regions.current.current_line)
+        || layouter.ends_at_explicit_break()
+    {
         super::parbreak::layout(layouter);
     } else if layouter.regions.current.cursor_x.0
         > layouter.regions.current.line_start_x.0

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_grid.md
-//! @prompt-hash 300cb5b3
+//! @prompt-hash ed116a87
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -1544,6 +1544,20 @@ pub fn native_grid_cell(
 /// Semantic real de repetição em page breaks adiada per ADR-0054 graded
 /// (paridade P157C; pattern N=5 cumulativo "Field armazenado semantic
 /// adiada" P156D/E/G/P223/P224).
+/// The body of a header or footer group, one part per argument. A single
+/// argument that is itself a sequence stays one cell.
+fn group_body(cells: Vec<Content>) -> Content {
+    let single_sequence = cells.len() == 1
+        && cells
+            .iter()
+            .any(|cell| matches!(cell.source_body(), Content::Sequence(_)));
+    if single_sequence {
+        Content::Sequence(cells.into())
+    } else {
+        Content::sequence(cells)
+    }
+}
+
 pub fn native_grid_header(
     _ctx: &mut EvalContext,
     args: &Args,
@@ -1570,7 +1584,7 @@ pub fn native_grid_header(
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
-    let body = Content::sequence(cell_values);
+    let body = group_body(cell_values);
 
     for key in args.named.keys() {
         if !["repeat", "level"].contains(&key.as_str()) {
@@ -1612,7 +1626,7 @@ pub fn native_grid_footer(
             other => return Err(vec![found_diag(Span::detached(), &["content"], other)]),
         }
     }
-    let body = Content::sequence(cell_values);
+    let body = group_body(cell_values);
 
     for key in args.named.keys() {
         if !["repeat"].contains(&key.as_str()) {
@@ -1969,6 +1983,25 @@ mod v16_table_tests {
         let Content::TableCell(cell) = &mut c else { panic!("cell") };
         Arc::make_mut(cell).kind = kind;
         c
+    }
+    #[test]
+    fn a_grid_group_argument_that_is_a_sequence_stays_one_cell() {
+        let world = TestWorld::new("");
+        let pair = Content::sequence(vec![Content::text("a"), Content::text("b")]);
+        for group in [native_grid_header, native_grid_footer] {
+            let args = Args::positional(vec![Value::Content(pair.clone())]);
+            let value =
+                group(&mut EvalContext::new(), &args, &world, world.main()).unwrap();
+            let body = match unwrap_value(value) {
+                Content::GridHeader(header) => header.body.clone(),
+                Content::GridFooter(footer) => footer.body.clone(),
+                other => other,
+            };
+            let Content::Sequence(cells) = body.source_body() else {
+                panic!("group of cells")
+            };
+            assert_eq!(cells.len(), 1);
+        }
     }
     fn header(c: Content) -> Content {
         let world = TestWorld::new("");

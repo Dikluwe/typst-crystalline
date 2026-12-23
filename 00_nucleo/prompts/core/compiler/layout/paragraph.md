@@ -1,5 +1,5 @@
 # L0 — paragraph
-Hash do Código: fe97e7c7
+Hash do Código: 62ed9d9c
 
 
 
@@ -217,3 +217,9 @@ paragraph situation that `00_nucleo/prompts/core/compiler/layout/paragraph_inden
 uses for vanilla's first-line indent. A `par[...]` after a paragraph is
 Consecutive, and the paragraph after it follows a paragraph. Nothing else in
 this owner changes.
+
+## Line heights around explicit breaks and boxes (2026-12-23)
+
+**What must hold.** A `par` whose body ends at an explicit break is closed as a paragraph with a pending line. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
+
+Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
