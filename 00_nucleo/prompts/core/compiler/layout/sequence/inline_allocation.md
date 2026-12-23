@@ -1,5 +1,5 @@
 # L0 — certified inline fractional allocation
-Hash do Código: 995c49cc
+Hash do Código: 2314b540
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/symbol-identity.toml sha256:5060f0989415e92d54eab2a82afd84ba11472aef635d15830f9fb6ee3469aea9
@@ -749,3 +749,10 @@ scope when the chain declares `par.first-line-indent`, `styles_supported`
 refuses a delta that declares it, and the existing custom check in
 `safe_style` stays. Those lines use the uncertified route; a
 `box(width: Nfr, repeat(...))` leader is handled there by boxed.md.
+
+## Quotes by language and region (2026-12-23)
+
+**Decided behavior.** `text.region` is admitted among the typographic keys, as
+`text.lang` is.
+
+Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

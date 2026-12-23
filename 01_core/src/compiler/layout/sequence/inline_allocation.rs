@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sequence/inline_allocation.md
-//! @prompt-hash 5e21f9c2
+//! @prompt-hash 6b93cd36
 //! @layer L1
 //! @updated 2026-12-12
 //!
@@ -752,6 +752,7 @@ fn styles_supported(styles: &Styles, body: &Content) -> bool {
                     | "text.style"
                     | "text.font"
                     | "text.lang"
+                    | "text.region"
                     | "text.dir"
                     | "text.hyphenate"
                     | "text.overhang"

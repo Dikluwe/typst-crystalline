@@ -1,5 +1,5 @@
 # L0 — paragraph_prepare
-Hash do Código: 54cd3ce0
+Hash do Código: 8438df17
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/content/source-origin.toml sha256:059eb35863a413593c98fb7195a521e3d019dadf461433e9c42422218be89065
@@ -218,3 +218,10 @@ Approved on 2026-12-22 (“Quebra forçada”): vanilla-parity correction of lin
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Justified forced line breaks (2026-12-23)”).
 
 Approved on 2026-12-23 (“Siga com a quebra justificada no layout”): vanilla-parity correction of line selection in certified paragraphs with justified forced line breaks, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Quotes by language and region (2026-12-23)
+
+**Decided behavior.** `text.region` is admitted among the typographic keys, as
+`text.lang` is: a region does not move a paragraph to the uncertified route.
+
+Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

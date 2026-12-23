@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/set/text — Set text and lexical transport
-Hash do Código: ceb7f59a
+Hash do Código: e6ecb285
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -258,3 +258,11 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction without
 **Decided behavior.** After evaluating the arguments once, the rule calls `check_text_options`; only then does it apply options and warn. `weight`, `style` and `lang` use the constructor's casts instead of a copy. An unknown name is reported after the options, as the first leftover argument in source order together with positional ones. Valid but unapplied options keep the `SetPropertyUnsupported` warning.
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Quotes by language and region (2026-12-23)
+
+**Decided behavior.** `set text(region:)` is applied: a code is stored in upper
+case as `text.region`, and `none` clears it. It no longer warns. Only automatic
+quotes read it (`lang/quotes`).
+
+Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

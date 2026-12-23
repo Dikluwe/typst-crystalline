@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/set/text.md
-//! @prompt-hash a39e1fe8
+//! @prompt-hash ef830af7
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -167,6 +167,13 @@ pub(super) fn eval_set_text(
                     *engine.styles = engine
                         .styles
                         .push_custom("text.lang", Value::Str(lang.as_str().into()));
+                }
+                "region" => {
+                    let region = match &val {
+                        Value::Str(code) => Value::Str(code.to_uppercase()),
+                        _ => Value::None,
+                    };
+                    *engine.styles = engine.styles.push_custom("text.region", region);
                 }
                 "font" => {
                     // P407 (DEBT-52): string/array/dict aceites. Inspeccionamos o
@@ -769,6 +776,16 @@ mod value_cast_parity_tests {
                 assert!(warnings.is_empty(), "{source}: {warnings:?}");
             }
         }
+    }
+
+    #[test]
+    fn set_text_region_is_applied_without_warning() {
+        let (result, warnings) = crate::compiler::eval::eval_expression(
+            &TestWorld::default(),
+            "[#set text(lang: \"de\", region: \"ch\"); x]",
+        );
+        assert!(result.is_ok());
+        assert!(warnings.is_empty(), "{warnings:?}");
     }
 
     #[test]

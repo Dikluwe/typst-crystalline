@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/paragraph_prepare.md
-//! @prompt-hash 0249d912
+//! @prompt-hash 04b500cf
 //! @layer L1
 //! @updated 2026-10-08
 
@@ -92,6 +92,7 @@ fn styles_supported(styles: &Styles) -> bool {
                 | "text.style"
                 | "text.font"
                 | "text.lang"
+                | "text.region"
                 | "text.hyphenate"
                 | "text.overhang"
                 | "eval.flow.scope"

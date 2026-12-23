@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/lang/quotes.md
-//! @prompt-hash 4e00f1dc
+//! @prompt-hash 8c751d05
 //! @layer L1
 //! @updated 2026-10-06
 //!
@@ -24,36 +24,61 @@ use crate::entities::span::Span;
 use crate::entities::value::Value;
 use unicode_segmentation::UnicodeSegmentation;
 
-/// Tabela inicial de aspas primárias por idioma (Passo 155).
-///
-/// Cobertura inicial: 6 idiomas + default ASCII.
-/// Outras línguas (zh, ja, ar, ...) caem em `DEFAULT_QUOTES`; expansível
-/// em passo futuro sem breaking change.
-const LANG_QUOTES: &[(&str, (&str, &str))] = &[
-    // (lang_code, (open, close))
-    ("pt", ("\u{00AB}", "\u{00BB}")), // « »
-    ("en", ("\u{201C}", "\u{201D}")), // " "
-    ("de", ("\u{201E}", "\u{201C}")), // „ "
-    ("fr", ("\u{00AB}\u{00A0}", "\u{00A0}\u{00BB}")), // « »  com NBSP
-    ("es", ("\u{00AB}", "\u{00BB}")), // « »
-    ("it", ("\u{00AB}", "\u{00BB}")), // « »
-];
-
 /// Aspas default (ASCII) para línguas não cobertas pela tabela.
 pub const DEFAULT_QUOTES: (&str, &str) = ("\u{201C}", "\u{201D}");
 
 /// Aspas simples default (curly inglesas) para línguas não cobertas.
 pub const DEFAULT_SINGLE_QUOTES: (&str, &str) = ("\u{2018}", "\u{2019}");
 
-/// Tabela inicial de aspas simples por idioma (Passo 445).
-///
-/// Cobertura inicial: inglês + default curly. Outras línguas caem em
-/// `DEFAULT_SINGLE_QUOTES`.
-const LANG_SINGLE_QUOTES: &[(&str, (&str, &str))] = &[
-    // (lang_code, (open, close))
-    ("en", ("\u{2018}", "\u{2019}")), // ‘ ’
-    ("de", ("\u{201A}", "\u{2018}")), // ‚ ‘
-];
+/// Aspas `[abre simples, fecha simples, abre dupla, fecha dupla]` por idioma,
+/// região e alternativa.
+// ref: lab/typst-original/crates/typst-library/src/text/smartquote.rs:225-290
+fn localized(lang: &str, region: Option<&str>, alternative: bool) -> [&'static str; 4] {
+    let default = ["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"]; // ‘ ’ “ ”
+    let low_high = ["\u{201A}", "\u{2018}", "\u{201E}", "\u{201C}"]; // ‚ ‘ „ “
+    match lang {
+        "de" if matches!(region, Some("CH" | "LI")) => {
+            if alternative {
+                low_high
+            } else {
+                ["‹", "›", "«", "»"]
+            }
+        }
+        "fr" if region == Some("CH") => {
+            if alternative {
+                default
+            } else {
+                ["‹\u{202F}", "\u{202F}›", "«\u{202F}", "\u{202F}»"]
+            }
+        }
+        "cs" | "da" | "de" | "sk" | "sl" if alternative => ["›", "‹", "»", "«"],
+        "cs" | "de" | "et" | "is" | "lt" | "lv" | "sk" | "sl" => low_high,
+        "da" => default,
+        "fr" if alternative => default,
+        "fr" => ["“", "”", "«\u{202F}", "\u{202F}»"],
+        "fi" | "sv" if alternative => ["’", "’", "»", "»"],
+        "gl" => ["“", "”", "«", "»"],
+        "bs" | "fi" | "sv" => ["’", "’", "”", "”"],
+        "it" if alternative => default,
+        "la" if alternative => ["“", "”", "«\u{202F}", "\u{202F}»"],
+        "it" | "la" => ["“", "”", "«", "»"],
+        "es" if matches!(region, Some("ES") | None) => ["“", "”", "«", "»"],
+        "hu" | "pl" | "ro" => ["’", "’", "„", "”"],
+        "no" | "nb" | "nn" if alternative => low_high,
+        "no" | "nb" | "nn" => ["’", "’", "«", "»"],
+        "ru" => ["„", "“", "«", "»"],
+        "uk" => ["“", "”", "«", "»"],
+        "el" => ["‘", "’", "«", "»"],
+        "he" => ["’", "’", "”", "”"],
+        "hr" => ["‘", "’", "„", "”"],
+        "bg" => ["’", "’", "„", "“"],
+        "ar" if !alternative => ["’", "‘", "«", "»"],
+        "ar" | "dv" | "fa" | "ks" | "pa" | "ps" | "sd" | "ug" | "ur" | "yi" => {
+            ["’", "‘", "”", "“"]
+        }
+        _ => default,
+    }
+}
 
 fn pair(open: &str, close: &str) -> SmartQuotePair {
     SmartQuotePair { open: open.into(), close: close.into() }
@@ -150,23 +175,17 @@ pub fn parse_smartquote_quotes(
 /// Resolve o par efectivo depois da precedência leaf > style > localizado.
 pub fn resolve_smartquote_pair(
     lang: Option<&Lang>,
+    region: Option<&str>,
     alternative: bool,
     quotes: Option<&SmartQuoteQuotes>,
     double: bool,
 ) -> SmartQuotePair {
-    let localized = if alternative && lang.is_some_and(|lang| lang.as_str() == "de") {
-        if double {
-            pair("»", "«")
-        } else {
-            pair("›", "‹")
-        }
-    } else if double {
-        let (open, close) = lang.map(localize_quotes).unwrap_or(DEFAULT_QUOTES);
-        pair(open, close)
+    let [single_open, single_close, double_open, double_close] =
+        localized(lang.map_or("", Lang::as_str), region, alternative);
+    let localized = if double {
+        pair(double_open, double_close)
     } else {
-        let (open, close) =
-            lang.map(localize_single_quotes).unwrap_or(DEFAULT_SINGLE_QUOTES);
-        pair(open, close)
+        pair(single_open, single_close)
     };
 
     match quotes {
@@ -230,8 +249,13 @@ pub fn resolve_smart_quote(
         None
     };
     let lang = chain.lang();
+    let region = match chain.custom("text.region") {
+        Some(Value::Str(region)) => Some(region.as_str()),
+        _ => None,
+    };
     let pair = resolve_smartquote_pair(
         effective_lang.or(lang.as_ref()),
+        region,
         alternative,
         element.quotes.as_ref().or(inherited.as_ref()),
         double,
@@ -263,32 +287,18 @@ pub fn resolve_smart_quote(
     Ok(glyph)
 }
 
-/// Devolve par `(open, close)` de aspas primárias para o `Lang` dado.
-///
-/// Lookup por exact match no código ISO. Línguas não cobertas devolvem
-/// `DEFAULT_QUOTES` (ASCII).
+/// Devolve par `(open, close)` de aspas primárias para o `Lang` dado, sem
+/// região nem alternativa.
 pub fn localize_quotes(lang: &Lang) -> (&'static str, &'static str) {
-    let code = lang.as_str();
-    for (key, pair) in LANG_QUOTES.iter() {
-        if *key == code {
-            return *pair;
-        }
-    }
-    DEFAULT_QUOTES
+    let [_, _, open, close] = localized(lang.as_str(), None, false);
+    (open, close)
 }
 
-/// Devolve par `(open, close)` de aspas simples para o `Lang` dado.
-///
-/// Lookup por exact match no código ISO. Línguas não cobertas devolvem
-/// `DEFAULT_SINGLE_QUOTES` (curly inglesas).
+/// Devolve par `(open, close)` de aspas simples para o `Lang` dado, sem região
+/// nem alternativa.
 pub fn localize_single_quotes(lang: &Lang) -> (&'static str, &'static str) {
-    let code = lang.as_str();
-    for (key, pair) in LANG_SINGLE_QUOTES.iter() {
-        if *key == code {
-            return *pair;
-        }
-    }
-    DEFAULT_SINGLE_QUOTES
+    let [open, close, _, _] = localized(lang.as_str(), None, false);
+    (open, close)
 }
 
 #[cfg(test)]
@@ -297,9 +307,9 @@ mod tests {
     use std::str::FromStr;
 
     #[test]
-    fn localize_quotes_pt_devolve_aspas_baixas() {
+    fn localize_quotes_pt_devolve_curly() {
         let lang = Lang::from_str("pt").unwrap();
-        assert_eq!(localize_quotes(&lang), ("\u{00AB}", "\u{00BB}"));
+        assert_eq!(localize_quotes(&lang), ("\u{201C}", "\u{201D}"));
     }
 
     #[test]
@@ -316,11 +326,10 @@ mod tests {
     }
 
     #[test]
-    fn localize_quotes_fr_inclui_nbsp() {
+    fn localize_quotes_fr_inclui_espaco_fino() {
         let lang = Lang::from_str("fr").unwrap();
         let (open, close) = localize_quotes(&lang);
-        assert!(open.contains('\u{00A0}'), "FR open deve conter NBSP: {:?}", open);
-        assert!(close.contains('\u{00A0}'), "FR close deve conter NBSP: {:?}", close);
+        assert_eq!((open, close), ("«\u{202F}", "\u{202F}»"));
     }
 
     #[test]
@@ -398,6 +407,56 @@ mod contextual_tests {
         assert_eq!(emit(&mut ctx, false, &chain), "’");
         assert_eq!(emit(&mut ctx, true, &chain), "”");
     }
+    #[test]
+    fn automatic_quotes_follow_language_region_and_alternative() {
+        let quotes = |lang: &str, region: Option<&str>, alternative: bool| {
+            let mut chain = StyleChain::default_chain()
+                .push_custom("text.lang", Value::Str(lang.into()))
+                .push_custom("smartquote.alternative", Value::Bool(alternative));
+            if let Some(region) = region {
+                chain = chain.push_custom("text.region", Value::Str(region.into()));
+            }
+            let mut ctx = SmartQuoteContext::default();
+            let mut out = emit(&mut ctx, true, &chain);
+            ctx.observe_text("d");
+            out += &emit(&mut ctx, true, &chain);
+            ctx.observe_text(" ");
+            out += &emit(&mut ctx, false, &chain);
+            ctx.observe_text("s");
+            out + &emit(&mut ctx, false, &chain)
+        };
+        for (lang, region, alternative, expected) in [
+            ("pt", None, false, "“”‘’"),
+            ("de", Some("CH"), false, "«»‹›"),
+            ("de", Some("LI"), true, "„“‚‘"),
+            ("de", Some("AT"), true, "»«›‹"),
+            ("fr", None, false, "«\u{202F}\u{202F}»“”"),
+            ("fr", Some("CH"), false, "«\u{202F}\u{202F}»‹\u{202F}\u{202F}›"),
+            ("es", None, false, "«»“”"),
+            ("es", Some("MX"), false, "“”‘’"),
+            ("cs", None, false, "„“‚‘"),
+            ("da", None, true, "»«›‹"),
+            ("fi", None, false, "””’’"),
+            ("fi", None, true, "»»’’"),
+            ("nb", None, false, "«»’’"),
+            ("nb", None, true, "„“‚‘"),
+            ("ru", None, false, "«»„“"),
+            ("el", None, false, "«»‘’"),
+            ("he", None, false, "””’’"),
+            ("pl", None, false, "„”’’"),
+            ("ar", None, false, "«»’‘"),
+            ("ur", None, false, "”“’‘"),
+            ("la", None, true, "«\u{202F}\u{202F}»“”"),
+            ("nl", None, false, "“”‘’"),
+        ] {
+            assert_eq!(
+                quotes(lang, region, alternative),
+                expected,
+                "{lang} {region:?} {alternative}"
+            );
+        }
+    }
+
     #[test]
     fn semantic_quote_explicit_fields_beat_styles_without_fabricating_presence() {
         use crate::entities::elements::smartquote::SmartQuoteElem;

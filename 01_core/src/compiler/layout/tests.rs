@@ -19615,8 +19615,8 @@ mod p287_smartquote_tests {
     }
 
     #[test]
-    fn p288_smartquote_double_lang_pt_emite_chevrons() {
-        // Lang pt: ("«", "»") per LANG_QUOTES.
+    fn p288_smartquote_double_lang_pt_emite_curly() {
+        // Vanilla gives Portuguese the English pair.
         use crate::entities::lang::Lang;
         use crate::entities::style::{Style, Styles};
         use std::str::FromStr;
@@ -19629,13 +19629,13 @@ mod p287_smartquote_tests {
             Styles::from_iter([Style::Lang(lang_pt)]),
         );
         let txt = collect_text(&layout(&styled));
-        assert!(txt.contains('\u{00AB}'), "lang=pt open → «");
-        assert!(txt.contains('\u{00BB}'), "lang=pt close → »");
+        assert!(txt.contains('\u{201C}'), "lang=pt open");
+        assert!(!txt.contains('\u{00AB}'), "lang=pt has no chevrons");
     }
 
     #[test]
-    fn p288_smartquote_double_lang_fr_inclui_nbsp() {
-        // Lang fr: ("«\u{00A0}", "\u{00A0}»") — chevrons com NBSP intercalado.
+    fn p288_smartquote_double_lang_fr_inclui_espaco_fino() {
+        // Lang fr: chevrons spaced with U+202F.
         use crate::entities::lang::Lang;
         use crate::entities::style::{Style, Styles};
         use std::str::FromStr;
@@ -19648,14 +19648,10 @@ mod p287_smartquote_tests {
             Styles::from_iter([Style::Lang(lang_fr)]),
         );
         let txt = collect_text(&layout(&styled));
-        // Em fr a sequência open inclui NBSP (U+00A0) após `«` e antes de `»`.
+        // Two adjacent quotes reopen after the thin space.
         assert!(
-            txt == "«\u{00A0}«\u{00A0}",
-            "lang=fr adjacent quotes reopen after NBSP (measured pinned oracle); got {txt:?}"
-        );
-        assert!(
-            txt.contains('\u{00A0}'),
-            "lang=fr deve incluir NBSP per LANG_QUOTES fr; got {txt:?}"
+            txt == "«\u{202F}«\u{202F}",
+            "lang=fr adjacent quotes reopen after the thin space; got {txt:?}"
         );
     }
 }

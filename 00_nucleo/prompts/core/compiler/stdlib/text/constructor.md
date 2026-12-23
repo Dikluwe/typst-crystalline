@@ -1,5 +1,5 @@
 # L0 — stdlib/text/constructor
-Hash do Código: 4504ef8d
+Hash do Código: 750e4178
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/paragraph-break-policy.toml sha256:41e38095ab33ab1710ba11f43d6a5ca50def5a703f77a0001a066b72964c4165
@@ -142,3 +142,10 @@ A string option admits a symbol. `font` is checked for its outer type only, and 
 This package validates values. An option that had no effect still has none; `text(..)` stays silent about it and `#set text` keeps its warning.
 
 Approved on 2026-12-10 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of text option values.
+
+## Quotes by language and region (2026-12-23)
+
+**Decided behavior.** `text(region:)` carries the region in upper case as
+`text.region`, and `none` clears it, as `set text` does.
+
+Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

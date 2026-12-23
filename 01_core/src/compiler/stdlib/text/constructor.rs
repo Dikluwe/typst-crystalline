@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/text/constructor.md
-//! @prompt-hash b510db70
+//! @prompt-hash a081f4f8
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -218,6 +218,13 @@ pub fn native_text(
             "lang" => {
                 let lang = parse_text_lang(value, span)?;
                 styles.push(Style::Lang(lang));
+            }
+            "region" => {
+                let region = match value {
+                    Value::Str(code) => Value::Str(code.to_uppercase()),
+                    _ => Value::None,
+                };
+                styles = styles.push_custom("text.region", region);
             }
             "fallback" => {
                 if !matches!(value, Value::Bool(_)) {

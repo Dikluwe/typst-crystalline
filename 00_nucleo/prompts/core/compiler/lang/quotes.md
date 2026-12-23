@@ -1,5 +1,5 @@
 # L0 — lang/quotes
-Hash do Código: cf28deab
+Hash do Código: 8124ded8
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/lang/defaults.toml sha256:9dda215eac16294572a1775094e5ecf6dc4b1118d9b2e5300e3ce668dcf65494
@@ -133,3 +133,33 @@ sequence and approval wording are preserved in
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the `quotes` validation errors are keyed (`ExpectedTwoCharacters`, `ExpectedTwoQuotes`, their singular forms, `ExpectedFound`, `UnexpectedKeyValid`). Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Quotes by language and region (2026-12-23)
+
+**Measurement.** Base `f4921e7de0` against the pinned vanilla. A probe of 44
+language/region pairs, with `alternative` off and on, differed in 82 of 88 lines:
+this table knew six languages, gave `pt` chevrons, spaced French with U+00A0,
+had alternatives only for German and ignored `region`. In the upstream suite,
+18 sections of `text/smartquote.typ` differ.
+
+**Decided behavior.** The localized quotes are those of the pinned vanilla
+(`typst-library/src/text/smartquote.rs:225-290`), chosen by language, region and
+`alternative`, for single and double quotes. The region is the one given by
+`text.region`, compared in upper case; it is never inferred. Languages without
+an entry use the English pair, except right-to-left languages (ar dv fa he ks
+pa ps sd ug ur yi), which use `’`/`‘` and `”`/`“`. French and Swiss French space
+their marks with U+202F. `resolve_smartquote_pair` receives the region;
+`localize_quotes` and `localize_single_quotes` give the pair without region or
+alternative. This replaces the pairs and the German-only alternative listed
+above, and the earlier restriction on new language and region tables.
+
+**After.** Base `f4921e7de0` plus the 11 files of this package (staged, not
+committed). Release binary SHA-256
+`cecc9e5b2aa59756e7651a145c9f83ad43607c65dc42146eca38b212abd9a84b`; upstream
+suite run between 14:52:07 and 14:53:34 on 2026-12-23: match 1299 to 1311, visual
+853 to 843, near 124 to 122, with no section in a worse class. The probe of 44
+language/region pairs gives the same text as vanilla. `smartquote-he`,
+`smartquote-ru` and `smartquote-disabled-temporarily` still differ. The `quote`
+element still takes its pair from the language alone, without region.
+
+Prepared on 2026-12-23 after the request relayed by the coordinating session (“Peça para eles continuarem”): vanilla-parity correction of automatic quotes by language and region, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
