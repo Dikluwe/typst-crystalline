@@ -1,11 +1,52 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/rules.md
-//! @prompt-hash 56f29e85
+//! @prompt-hash 8d292ae6
 //! @layer L1
 //! @updated 2026-09-30
 
 use super::*;
 use crate::entities::source_result::{Message, MessageArg, MessageKey};
+
+/// A vline is drawn after its column for `end`, and for `right`/`left` in
+/// left-to-right/right-to-left text.
+fn drawn_after(position: &str, rtl: bool) -> bool {
+    match position {
+        "end" => true,
+        "right" => !rtl,
+        "left" => rtl,
+        _ => false,
+    }
+}
+
+/// The explicit lines by the boundary each one is drawn at.
+pub(super) fn explicit_lines<H: LayoutHLine, V: LayoutVLine>(
+    hlines: &[H],
+    vlines: &[V],
+    num_rows: usize,
+    num_cols: usize,
+    rtl: bool,
+) -> GridLines {
+    let horizontal = hlines
+        .iter()
+        .map(|line| ExplicitLine {
+            at: (line.row() + usize::from(line.position() == "bottom")).min(num_rows),
+            start: line.start(),
+            end: line.end().unwrap_or(usize::MAX),
+            stroke: line.stroke().cloned(),
+        })
+        .collect();
+    let vertical = vlines
+        .iter()
+        .map(|line| ExplicitLine {
+            at: (line.col() + usize::from(drawn_after(line.position(), rtl)))
+                .min(num_cols),
+            start: line.start(),
+            end: line.end().unwrap_or(usize::MAX),
+            stroke: line.stroke().cloned(),
+        })
+        .collect();
+    GridLines { horizontal, vertical }
+}
 
 /// Emite as regras h/v explícitas sobre as células após paginação.
 #[allow(clippy::too_many_arguments)]
@@ -23,18 +64,12 @@ pub(super) fn emit_explicit_rules<
     row_heights: &[f64],
     col_starts: &[f64],
     resolved_widths: &[f64],
+    draw: bool,
     layouter: &mut super::super::Layouter<M, S>,
 ) {
-    // Grid lines package — a vline is drawn after its column for `end`, and
-    // for `right`/`left` in left-to-right/right-to-left text.
     let rtl = super::super::paragraph::chain_direction(&layouter.chain)
         == crate::entities::dir::Dir::RTL;
-    let after = |position: &str| match position {
-        "end" => true,
-        "right" => !rtl,
-        "left" => rtl,
-        _ => false,
-    };
+    let after = |position: &str| drawn_after(position, rtl);
     // Grid lines package — lines are checked against the laid-out grid,
     // like the language (`typst-library/src/layout/grid/resolve.rs:1726-1779`).
     for h in hlines {
@@ -103,7 +138,8 @@ pub(super) fn emit_explicit_rules<
 
     // P512 — desenhar hlines/vlines por cima das células, usando os
     // Y reais emitidos (já consideraram paginação).
-    if !hlines.is_empty() || !vlines.is_empty() {
+    // With shared edges the lines are part of the borders (`borders::with_lines`).
+    if draw && (!hlines.is_empty() || !vlines.is_empty()) {
         let grid_left = col_starts.first().copied().unwrap_or(0.0);
         let row_bottom = |r: usize| {
             emitted_row_starts.get(r).copied().unwrap_or(0.0)

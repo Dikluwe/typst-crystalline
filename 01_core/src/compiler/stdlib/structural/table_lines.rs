@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/table_lines.md
-//! @prompt-hash 22b0a057
+//! @prompt-hash 858e685c
 //! @layer L1
 //! @updated 2026-08-12
 //!
@@ -168,11 +168,9 @@ pub fn native_grid_hline(
     // não é desenhada. Zero-thickness proibido (hairline em PDF — P726).
     let stroke = match args.named.get("stroke") {
         Some(Value::None) => None,
-        Some(v) => Some(crate::compiler::stdlib::layout::extract_stroke(
-            v,
-            "grid.hline",
-            "stroke",
-        )?),
+        Some(v) => {
+            Some(crate::compiler::stdlib::layout::specified_stroke(v, "grid.hline")?)
+        }
         None => Some(default_hline_stroke()),
     };
     let position = hline_position(args, "grid.hline")?;
@@ -195,11 +193,9 @@ pub fn native_grid_vline(
     let (start, end) = extract_line_range(args, "grid.vline")?;
     let stroke = match args.named.get("stroke") {
         Some(Value::None) => None,
-        Some(v) => Some(crate::compiler::stdlib::layout::extract_stroke(
-            v,
-            "grid.vline",
-            "stroke",
-        )?),
+        Some(v) => {
+            Some(crate::compiler::stdlib::layout::specified_stroke(v, "grid.vline")?)
+        }
         None => Some(default_hline_stroke()),
     };
     let position = vline_position(args, "grid.vline")?;
@@ -222,11 +218,9 @@ pub fn native_table_hline(
     let (start, end) = extract_line_range(args, "table.hline")?;
     let stroke = match args.named.get("stroke") {
         Some(Value::None) => None,
-        Some(v) => Some(crate::compiler::stdlib::layout::extract_stroke(
-            v,
-            "table.hline",
-            "stroke",
-        )?),
+        Some(v) => {
+            Some(crate::compiler::stdlib::layout::specified_stroke(v, "table.hline")?)
+        }
         None => Some(default_hline_stroke()),
     };
     let position = hline_position(args, "table.hline")?;
@@ -249,11 +243,9 @@ pub fn native_table_vline(
     let (start, end) = extract_line_range(args, "table.vline")?;
     let stroke = match args.named.get("stroke") {
         Some(Value::None) => None,
-        Some(v) => Some(crate::compiler::stdlib::layout::extract_stroke(
-            v,
-            "table.vline",
-            "stroke",
-        )?),
+        Some(v) => {
+            Some(crate::compiler::stdlib::layout::specified_stroke(v, "table.vline")?)
+        }
         None => Some(default_hline_stroke()),
     };
     let position = vline_position(args, "table.vline")?;

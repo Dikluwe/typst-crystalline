@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/borders
-Hash do Código: 8212d857
+Hash do Código: 1b1ea513
 
 
 Núcleos Tekt:
@@ -207,3 +207,31 @@ Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package
 D. Strokes are resolved per side like the language. The cell own side folds over the grid side and marks the side as overridden. At a boundary the prioritized cell side folds over the other: the overridden side wins, and on a tie the cell below or to the right. Horizontal borders are resolved per column at each row boundary and merged into runs; a row boundary covered by a rowspan draws nothing. A uniform table only takes the uniform path when no cell has per-side strokes. Explicit lines keep being drawn over the cell borders. A stroke that marks no field as given is complete and does not take fields from the other side.
 
 Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-package-2026-11-30.pt-BR.md`.
+
+## Explicit lines in the borders (2026-12-24)
+
+**Measurement.** Base `a1cb55117a` against the pinned vanilla. Explicit lines
+were painted over the cell borders: a line without stroke removed nothing, two
+lines at one position were both drawn, a line did not take the cells' unset
+stroke fields, it stopped at the cell edges instead of covering half its
+thickness beyond them, and the vertical borders, emitted last, crossed thicker
+and higher priority lines.
+
+**Decided behavior.** Where cells share their edges, the lines are part of each
+segment (`typst-layout/src/grid/lines.rs:96-360`): the lines at one boundary
+fold in declaration order and then over the cells' stroke, and a line without
+stroke removes the segment. A segment inside a span draws nothing. Runs join
+only with the same stroke and priority (grid, cell, explicit line), and the
+segments of a page are drawn after the cells' fills, thinner and lower priority
+first. A table with explicit lines does not use the uniform lattice path.
+With gutters the previous emission remains, and the lines at the outer
+boundaries are not repeated at page breaks.
+
+**After.** Base `a1cb55117a` plus this package (not committed): upstream suite
+match 1347 to 1360, visual 811 to 805, near 118 to 111, with no section in a
+worse class. `grid-rtl-header` and `grid-rtl-vline-position` stay visual with a
+larger pixel difference. Release binary SHA-256
+`0f345aabdf21cb53eb816dcf875f0e39a37a07461175b21f214ea7b975c5c058`, suite run
+between 09:00:31 and 09:01:38 on 2026-12-24.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

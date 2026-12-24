@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 2ee2b33f
+//! @prompt-hash 0467673e
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -58,6 +58,7 @@ pub(super) struct GridEmissionInput<'b> {
     pub(super) stroke: Option<&'b Stroke>,
     pub(super) fill: Option<&'b Color>,
     pub(super) routes: Option<&'b [Option<super::super::page_running_requests::Cursor>]>,
+    pub(super) lines: &'b GridLines,
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
@@ -66,6 +67,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         input: GridEmissionInput<'_>,
     ) -> Vec<f64> {
         let GridEmissionInput {
+            lines,
             paint_borders,
             header_groups,
             footer_group,
@@ -124,18 +126,16 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // nesta linha ou ainda por iniciar. Descarregado (emitido) quando
         // o stroke muda, há quebra de página, ou no fim da função —
         // ver `emit_row_borders`/`flush_all_vsegments`.
-        let mut open_vsegments: Vec<Option<(f64, f64, Stroke)>> =
-            vec![None; num_cols + 1];
+        let mut open_vsegments = BorderState::new(num_cols + 1);
 
         // With gutters every cell owns its whole outline: no edge is shared.
-        let gapped = (1..col_starts.len().min(resolved_widths.len())).any(|i| {
-            (col_starts[i] - col_starts[i - 1] - resolved_widths[i - 1]).abs() > 1e-9
-        }) || self
-            .grid_row_gaps
-            .iter()
-            .take(num_rows_produced_final.saturating_sub(1))
-            .any(|gap| *gap != 0.0);
-        let uniform_stroke = if paint_borders && !gapped {
+        let gapped = super::borders::is_gapped(
+            col_starts,
+            resolved_widths,
+            &self.grid_row_gaps,
+            num_rows_produced_final,
+        );
+        let uniform_stroke = if paint_borders && !gapped && lines.is_empty() {
             uniform_table_stroke(
                 placed_cells,
                 &grid_owner,
@@ -322,6 +322,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             stroke,
                             fill,
                             routes,
+                            lines,
                         },
                     ) {
                         Ok(starts) => starts,
@@ -506,6 +507,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         stroke,
                         fill,
                         routes: repeated_routes.as_deref(),
+                        lines: &lines.slice(group.start..group.end),
                     });
                     self.current_location = location;
                     self.transported_root_location = transported;
@@ -684,6 +686,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     stroke,
                     next_on_same_page,
                     prev_on_same_page,
+                    lines,
                 );
                 previous_border = Some((row_idx, self.pages.len(), next_on_same_page));
             }
@@ -782,6 +785,7 @@ pub(super) struct GridReplayInput<'b> {
     pub(super) stroke: Option<&'b Stroke>,
     pub(super) fill: Option<&'b Color>,
     pub(super) routes: Option<&'b [Option<super::super::page_running_requests::Cursor>]>,
+    pub(super) lines: &'b GridLines,
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
@@ -857,6 +861,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             stroke: input.stroke,
             fill: input.fill,
             routes: replay_routes.as_deref(),
+            lines: &input.lines.slice(rows.clone()),
         });
         self.current_location = location;
         self.transported_root_location = transported;

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: a965fc32
+Hash do Código: a0530d2e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -421,3 +421,11 @@ The row loop emits a cut row one fragment per page, using `row_pagination` for t
 The decision and measurement are in `00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md` (section “Rows broken across pages (2026-12-23)”).
 
 Approved on 2026-12-23 (“Sim, quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Explicit lines in the borders (2026-12-24)
+
+**Decided behavior.** The emission receives the explicit lines, gives a
+repeated row group the lines of its rows, and keeps the border state of each
+page until it is flushed.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

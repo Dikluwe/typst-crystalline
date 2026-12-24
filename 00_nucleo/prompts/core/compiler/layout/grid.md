@@ -1,5 +1,5 @@
 # L0 — grid
-Hash do Código: 70601467
+Hash do Código: 35386713
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -328,3 +328,10 @@ Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Explicit lines in the borders (2026-12-24)
+
+**Decided behavior.** The grid builds the explicit lines by boundary before
+emitting and tells `rules` whether to draw them.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

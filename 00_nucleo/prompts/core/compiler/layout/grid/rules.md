@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/rules
-Hash do Código: a2e786fc
+Hash do Código: e2b22743
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -35,3 +35,11 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch8` (ADR-0133): the line placement errors are the keys `HLineInvalidRow`, `HLineBottomBorder`, `VLineInvalidColumn`, `VLineEndBorder` and their hints `TryHLinePosition` and `TryVLinePosition`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Explicit lines in the borders (2026-12-24)
+
+**Decided behavior.** This owner validates the lines and gives them by the
+boundary each one is drawn at (`explicit_lines`). It draws them only when
+gutters separate the cells; otherwise `borders` draws them.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

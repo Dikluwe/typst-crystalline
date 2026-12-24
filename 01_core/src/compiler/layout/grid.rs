@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid.md
-//! @prompt-hash 478ece05
+//! @prompt-hash 36e01891
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -698,8 +698,23 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 row_groups::footer_range(f, num_cols, num_rows_produced_final)
             })
         });
+        let grid_lines = rules::explicit_lines(
+            hlines,
+            vlines,
+            num_rows_produced_final,
+            num_cols,
+            super::paragraph::chain_direction(&self.chain)
+                == crate::entities::dir::Dir::RTL,
+        );
+        let gapped = is_gapped(
+            &col_starts,
+            &resolved_widths,
+            &self.grid_row_gaps,
+            num_rows_produced_final,
+        );
         let emitted_row_starts =
             self.emit_grid_cells_planned(cell_emission::GridEmissionInput {
+                lines: &grid_lines,
                 paint_borders: true,
                 header_groups,
                 footer_group,
@@ -728,6 +743,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             &row_heights,
             &col_starts,
             &resolved_widths,
+            gapped,
             self,
         );
 
@@ -999,7 +1015,7 @@ mod smoke {
         let intr: &dyn Introspector = &intr;
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr.track());
-        let mut open_v = vec![None; 3];
+        let mut open_v = BorderState::new(3);
         let grid_owner = vec![vec![Some(0), Some(1)]];
         emit_row_borders(
             &mut layouter,
@@ -1016,6 +1032,7 @@ mod smoke {
             Some(&stroke),
             false,
             false,
+            &GridLines::default(),
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -1058,7 +1075,7 @@ mod smoke {
         let intr: &dyn Introspector = &intr;
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr.track());
-        let mut open_v = vec![None; 3];
+        let mut open_v = BorderState::new(3);
         let grid_owner = vec![vec![Some(0), Some(1)]];
         // Gap: col 0 ends at 50, col 1 starts at 60
         emit_row_borders(
@@ -1076,6 +1093,7 @@ mod smoke {
             Some(&stroke),
             false,
             false,
+            &GridLines::default(),
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -1152,7 +1170,7 @@ mod smoke {
         let intr: &dyn Introspector = &intr;
         let mut layouter =
             Layouter::new(FixedMetrics, NullImageSizer, 12.0, intr.track());
-        let mut open_v = vec![None; 3];
+        let mut open_v = BorderState::new(3);
         let grid_owner = vec![vec![Some(0), Some(1)]];
         emit_row_borders(
             &mut layouter,
@@ -1169,6 +1187,7 @@ mod smoke {
             None,
             false,
             false,
+            &GridLines::default(),
         );
         let h_lines: Vec<_> = layouter
             .regions

@@ -28141,3 +28141,82 @@ fn a_plain_set_align_leaves_equations_centred() {
     let set = equation_marker_xs("#set align(left)\n$ 7 $");
     assert!((plain[0] - set[0]).abs() < 0.1, "{plain:?} {set:?}");
 }
+
+mod explicit_grid_lines {
+    use super::layout_test;
+    use crate::entities::{geometry::ShapeKind, layout_types::FrameItem};
+
+    /// (x, y, dx, dy, thickness) of every stroked line of the first page.
+    fn lines(source: &str) -> Vec<(f64, f64, f64, f64, f64)> {
+        layout_test(source).pages[0]
+            .items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Shape {
+                    pos,
+                    kind: ShapeKind::Line { dx, dy },
+                    stroke: Some(stroke),
+                    ..
+                } = item
+                {
+                    Some((pos.x.0, pos.y.0, *dx, *dy, stroke.thickness))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_line_without_stroke_removes_the_grid_stroke() {
+        let lines = lines(
+            "#grid(columns: (20pt, 20pt), rows: 20pt, stroke: 2pt, grid.vline(x: 1, stroke: none), grid.hline(y: 1, stroke: none), [a], [b], [c], [d])",
+        );
+        let middle_x = lines.iter().map(|l| l.0).fold(f64::INFINITY, f64::min) + 21.0;
+        assert!(
+            !lines.iter().any(|l| l.2 == 0.0 && (l.0 - middle_x).abs() < 0.5),
+            "{lines:?}"
+        );
+        assert_eq!(lines.iter().filter(|l| l.3 == 0.0).count(), 2, "{lines:?}");
+    }
+
+    #[test]
+    fn lines_at_the_same_position_fold_into_one_segment() {
+        let lines = lines(
+            "#grid(columns: (20pt, 20pt), rows: 20pt, stroke: 1pt, [a], [b], grid.hline(stroke: 3pt + red), grid.hline(stroke: blue), [c], [d])",
+        );
+        let thick: Vec<_> = lines.iter().filter(|l| l.4 == 3.0).collect();
+        assert_eq!(thick.len(), 1, "{lines:?}");
+        assert_eq!(thick[0].2, 43.0, "{lines:?}");
+        assert_eq!(lines.iter().filter(|l| l.3 == 0.0).count(), 3, "{lines:?}");
+    }
+
+    #[test]
+    fn thicker_segments_are_drawn_over_thinner_ones() {
+        let lines = lines(
+            "#grid(columns: (20pt, 20pt), rows: 20pt, stroke: 1pt, grid.cell(stroke: 3pt)[a], [b])",
+        );
+        let thickness: Vec<f64> = lines.iter().map(|l| l.4).collect();
+        let mut sorted = thickness.clone();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(thickness, sorted, "{lines:?}");
+    }
+
+    #[test]
+    fn an_explicit_table_line_replaces_the_border_and_covers_its_ends() {
+        let lines = lines(
+            "#table(columns: (20pt, 20pt), rows: 20pt, table.hline(y: 0, stroke: 3pt + blue), [a], [b])",
+        );
+        let top = lines
+            .iter()
+            .filter(|l| l.3 == 0.0)
+            .map(|l| l.1)
+            .fold(f64::INFINITY, f64::min);
+        let top: Vec<_> = lines
+            .iter()
+            .filter(|l| l.3 == 0.0 && (l.1 - top).abs() < 0.5)
+            .collect();
+        assert_eq!(top.len(), 1, "{lines:?}");
+        assert_eq!((top[0].2, top[0].4), (43.0, 3.0), "{lines:?}");
+    }
+}

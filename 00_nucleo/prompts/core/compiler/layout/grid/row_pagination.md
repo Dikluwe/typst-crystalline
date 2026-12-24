@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: f4d8da14
+Hash do Código: 4d19f398
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -77,3 +77,10 @@ da linha atual para decidir se a próxima permanece na página.
 **After.** Product built from the staged index on base `08dbe4e939` (exported with `git checkout-index`), release binary SHA-256 `3585fcdb82c0cc7da28ceabe05c9bfb653ad6f8617bf2efc9d52e4c0659d54b0`; changed files: `01_core/src/compiler/layout/grid/{row_pagination,cell_emission}.rs` and their two owners. Long text rows with one or several cells, with headers, footers, fills, strokes, gutters and rules, match vanilla word for word at 0.001pt; so does the header-and-footer case around a rectangle. Two probes still differ: a fixed-height block, which vanilla splits and this leaves whole (it now takes the space left), and a row span. Upstream suite runner on 2026-12-23 between 13:48:51 and 13:50:17 (UTC−3) against the base run: 1297 → 1299 match, 855 → 853 visual, no section left a class for a worse one; `issue-7103-wrong-state-calculation` and `grid-header-too-large-repeating-orphan` now match, `issue-7188-grid-counter-order` goes from 1 to 2 pages (vanilla 3). A first version cut rows with footnotes and put the note on the page before its marker; such rows now stay whole. RED→GREEN: `a_row_taller_than_the_page_continues_on_the_next_pages` and `a_region_holding_only_headers_does_not_break_before_the_first_row` here both fail at base and pass after.
 
 Approved on 2026-12-23 (“Sim, quebra de linha”): vanilla-parity correction of the pagination of grid and table rows, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Explicit lines in the borders (2026-12-24)
+
+**Decided behavior.** A page break inside the replay flushes the border state
+before the new page.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md
-//! @prompt-hash d95d9d36
+//! @prompt-hash a914edb5
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -181,7 +181,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
     pub(super) fn paginate_grid_row(
         &mut self,
         row_h: f64,
-        open_vsegments: &mut [Option<(f64, f64, Stroke)>],
+        open_vsegments: &mut BorderState,
         col_starts: &[f64],
         resolved_widths: &[f64],
         num_cols: usize,

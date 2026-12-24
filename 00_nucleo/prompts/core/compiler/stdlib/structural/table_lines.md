@@ -1,5 +1,5 @@
 # L0 — stdlib/structural/table_lines
-Hash do Código: d0bdce9a
+Hash do Código: 240d4172
 
 Layer: L1
 Exclusive consumer: `01_core/src/compiler/stdlib/structural/table_lines.rs`
@@ -52,3 +52,11 @@ Approved on 2026-11-30 (“Aprovo A–D”): `00_nucleo/diagnostics/grid-lines-p
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`NumberMustBeAtLeastZero`, `NumberMustBePositive`, `LineEndsBeforeStart`, `ExpectedFound`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Explicit lines in the borders (2026-12-24)
+
+**Decided behavior.** The stroke of `grid.hline`, `grid.vline`, `table.hline`
+and `table.vline` marks only the fields it gives (`specified_stroke`), so that
+the others fold with the cells' stroke.
+
+Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
