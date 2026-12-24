@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/math
-Hash do Código: c89e17f5
+Hash do Código: f5a9663b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/ssty-math-size.toml sha256:283876383094ef7a2af90ad0598b9ca3ca5cbe0f7fc7714546cc8758da40878d
@@ -184,3 +184,19 @@ PDF text/XML and independent PDF/SVG paint, retaining residues without tolerance
 changes. Internal mapping-table parity follows ADR-0127 continuous flow, no
 public/default/compatibility/phase gate. Do not certify full accent rendering or
 JPEG/resource qualification from the mapping test.
+
+## Reverse map of the stretched characters (2026-12-24)
+
+Measurement (base commit `d3d19e1355`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24): in a PDF with any text before the equation, `$ stretch(->, size: #40pt) $` writes glyph 0 for every part (`mutool clean -d`, `<0000> Tj`), and also for `stretch(=)^"def"`, `stretch(|->)`, `overshell`, `⟦` and double chevrons. The same equation alone is written correctly. Vanilla shows the arrow in both.
+
+Source: vanilla names a glyph by the fragment that produced it (`lab/typst-original/crates/typst-layout/src/math/fragment/glyph.rs`), so no character is left out.
+
+Cause: the exporter picks the font of a stretched glyph by the reverse map, which only knew a fixed list of characters; a glyph outside it took the first font and was remapped to glyph 0.
+
+Classification: correction of the written PDF (visible glyphs).
+
+What must hold: `math_glyph_reverse_map_for` holds the variants and parts, on both axes, of every character the document stretches, besides the fixed list.
+
+Limits: extracted text of a horizontal assembly reads the extender parts as `_`.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — infra/export/fonts
-Hash do Código: 5a99827e
+Hash do Código: e3e5884e
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/bidi-visual-identity.toml sha256:b234a166cefeba71803da8bcc3cb5e3daf4d7bed8313f5883bcc7bf12bf95f15
@@ -204,3 +204,9 @@ Evidence at baseline `0a15ccebf861e3cc0ea16d0397d55dc057664556`: `layout_types.r
 
 
 Only test fixture compatibility is authorized here: convert finished Vec fixtures with .into(), add explicit Vec collection types when necessary, and explicitly copy to Vec in test helpers. For the existing malformed-glyph negative test, thaw a private test copy, perform the same mutations, then replace the complete frozen payload. Preserve every assertion, input, tolerance and cfg.
+
+## Characters behind stretched glyphs (2026-12-24)
+
+`collect_glyph_bases` returns the `base_char` of every `FrameItem::Glyph` of the document, nested frames included. See `infra/font_metrics/math.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

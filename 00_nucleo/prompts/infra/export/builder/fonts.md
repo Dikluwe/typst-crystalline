@@ -1,5 +1,5 @@
 # L0 — builder/fonts
-Hash do Código: 41c670f0
+Hash do Código: 61b98b05
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/builder/fonts.rs`
@@ -347,3 +347,9 @@ three-glyph fixture repeatedly through both entry points and requires
 `Im1 Im2 Im3` and identical bytes; it failed before the change.
 
 Approved on 2026-12-04 (“Sim, investigue”): internal correction of PDF output reproducibility (ADR-0127 continuous flow).
+
+## Reverse maps follow the document (2026-12-24)
+
+Every reverse glyph map built for embedding, `/Fn` selection and ToUnicode comes from `math_glyph_reverse_map_for` with `collect_glyph_bases`. See `infra/font_metrics/math.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

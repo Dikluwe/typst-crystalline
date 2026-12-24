@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/fonts.md
-//! @prompt-hash a38167ae
+//! @prompt-hash 30346e26
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -110,6 +110,25 @@ pub(super) fn collect_text_codepoints(doc: &PagedDocument) -> Vec<char> {
         walk_frame_items(&mut visitor, &page.foreground);
     }
     seen.into_iter().collect()
+}
+
+/// The characters behind the document's stretched glyphs.
+pub(super) fn collect_glyph_bases(doc: &PagedDocument) -> BTreeSet<char> {
+    struct BaseCollector(BTreeSet<char>);
+    impl FrameVisitor for BaseCollector {
+        fn visit_glyph(&mut self, item: &FrameItem) {
+            if let FrameItem::Glyph { base_char, .. } = item {
+                self.0.insert(*base_char);
+            }
+        }
+    }
+    let mut visitor = BaseCollector(BTreeSet::new());
+    for page in &doc.pages {
+        walk_frame_items(&mut visitor, &page.background);
+        walk_frame_items(&mut visitor, &page.items);
+        walk_frame_items(&mut visitor, &page.foreground);
+    }
+    visitor.0
 }
 
 /// Coleciona todos os glyph IDs distintos usados em `FrameItem::Glyph` no documento.

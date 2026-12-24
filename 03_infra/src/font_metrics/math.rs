@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/math.md
-//! @prompt-hash 22408f23
+//! @prompt-hash f5b8dad4
 //! @layer L3
 //! @updated 2026-10-10
 
@@ -288,6 +288,37 @@ pub(crate) fn build_math_glyph_reverse_map(face: &Face<'_>) -> HashMap<u16, char
     map
 }
 
+/// The reverse map of `build_math_glyph_reverse_map` plus the variants and
+/// parts of every character the document stretches.
+pub(crate) fn math_glyph_reverse_map_for(
+    face: &Face<'_>,
+    stretched: &std::collections::BTreeSet<char>,
+) -> HashMap<u16, char> {
+    let mut map = build_math_glyph_reverse_map(face);
+    // A face without MATH variants stretches nothing.
+    if face.tables().math.and_then(|math| math.variants).is_none() {
+        return map;
+    }
+    for &base in stretched {
+        let vertical =
+            (extract_variants(face, base).variants, extract_assembly(face, base).parts);
+        let horizontal = (
+            extract_variants_horizontal(face, base).variants,
+            extract_assembly_horizontal(face, base).parts,
+        );
+        for ((variants, parts), extender) in [(vertical, '|'), (horizontal, '_')] {
+            for variant in variants {
+                map.entry(variant.glyph_id).or_insert(base);
+            }
+            for part in parts {
+                let mapped = if part.is_extender { extender } else { base };
+                map.entry(part.glyph_id).or_insert(mapped);
+            }
+        }
+    }
+    map
+}
+
 /// **P1129** — replica o predicado `num` de vanilla `resolve_text`
 /// (`ir/resolve.rs:284-292`): texto puramente numérico (dígitos ASCII +
 /// no máximo 1 ponto decimal, pelo menos 1 dígito) vira `NumberItem` —
@@ -560,6 +591,26 @@ mod tests {
             }
         }
         assert!(checked > 0, "embedded non-MATH coverage is required");
+    }
+
+    #[test]
+    fn reverse_map_covers_every_stretched_character() {
+        let data = typst_assets::fonts()
+            .find(|data| {
+                let Ok(face) = Face::parse(data, 0) else { return false };
+                face.tables().math.and_then(|m| m.variants).is_some()
+            })
+            .expect("embedded MATH variants font is required");
+        let face = Face::parse(data, 0).unwrap();
+        for base in ['\u{2192}', '=', '\u{21a6}'] {
+            let stretched = std::collections::BTreeSet::from([base]);
+            let map = math_glyph_reverse_map_for(&face, &stretched);
+            let parts = extract_assembly_horizontal(&face, base).parts;
+            assert!(!parts.is_empty(), "{base} has a horizontal assembly");
+            for part in parts {
+                assert!(map.contains_key(&part.glyph_id), "{base}: {}", part.glyph_id);
+            }
+        }
     }
 
     #[test]

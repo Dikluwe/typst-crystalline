@@ -47,7 +47,7 @@ mod tiling;
 pub(crate) use self::builder::inconsistent_spot_colorant;
 use self::builder::PdfBuilder;
 use self::fonts::{
-    char_to_utf16_hex, collect_codepoints, collect_glyph_ids,
+    char_to_utf16_hex, collect_codepoints, collect_glyph_bases, collect_glyph_ids,
     collect_shaped_cluster_texts, collect_shaped_glyph_mappings, collect_text_codepoints,
     escape_pdf_string, map_chars_to_glyphs, text_to_hex_string, to_unicode_cmap,
     widths_array,

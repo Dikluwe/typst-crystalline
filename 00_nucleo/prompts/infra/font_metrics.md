@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics
-Hash do Código: 7daa94ae
+Hash do Código: a4b4efb7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/complete-shaping-products.toml sha256:d612a88c4d14b13ea8e783dc06a984e26cc2c9978983a93dbabc6fac1277c2e3

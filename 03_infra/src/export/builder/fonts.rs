@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/builder/fonts.md
-//! @prompt-hash 85a39443
+//! @prompt-hash 0083240e
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -12,6 +12,7 @@ use crate::export::build_icc_profile_stream;
 use crate::export::build_page_stream;
 use crate::export::char_to_utf16_hex;
 use crate::export::collect_codepoints;
+use crate::export::collect_glyph_bases;
 use crate::export::collect_glyph_ids;
 use crate::export::collect_shaped_cluster_texts;
 use crate::export::collect_shaped_glyph_mappings;
@@ -35,7 +36,7 @@ use crate::export::ImageXObject;
 use crate::export::PageContext;
 use crate::export::PdfExport;
 use crate::export::StreamMode;
-use crate::font_metrics::build_math_glyph_reverse_map;
+use crate::font_metrics::math_glyph_reverse_map_for;
 use crate::font_variant::axis_variations_for_font_variant;
 use crate::font_variant::instantiate_variable_font;
 use crate::font_variant::merge_explicit_variations;
@@ -471,7 +472,7 @@ impl PdfBuilder {
 
         // Passo 45 — DEBT-9: adicionar glifos variantes (FrameItem::Glyph) ao ToUnicode.
         // O dicionário reverso mapeia glyph_id → char base para caracteres extensíveis.
-        let glyph_reverse = build_math_glyph_reverse_map(face);
+        let glyph_reverse = math_glyph_reverse_map_for(face, &collect_glyph_bases(doc));
         let existing_gids: BTreeSet<u16> = mappings.iter().map(|(_, gid)| *gid).collect();
         for gid in collect_glyph_ids(doc) {
             if !existing_gids.contains(&gid) {
@@ -966,7 +967,8 @@ impl PdfBuilder {
 
             // Adicionar glifos variantes de tamanho matemático
             // (Passo 45, DEBT-9) — mesmo tratamento que `build_cidfont`.
-            let glyph_reverse = build_math_glyph_reverse_map(face);
+            let glyph_reverse =
+                math_glyph_reverse_map_for(face, &collect_glyph_bases(doc));
             let existing_gids: BTreeSet<u16> =
                 mappings.iter().map(|(_, gid)| *gid).collect();
             for &gid in &glyph_ids {
@@ -1493,7 +1495,7 @@ impl PdfBuilder {
         let mut unicode = Vec::new();
         let clusters: HashMap<u16, String> =
             collect_shaped_cluster_texts(doc).into_iter().collect();
-        let reverse = build_math_glyph_reverse_map(face);
+        let reverse = math_glyph_reverse_map_for(face, &collect_glyph_bases(doc));
         let upem = f64::from(face.units_per_em().max(1));
         for gid in ids {
             let bmp = &refs[&gid];

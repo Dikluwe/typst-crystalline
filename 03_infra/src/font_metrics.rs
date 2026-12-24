@@ -17,7 +17,9 @@ mod resolution;
 
 pub(crate) use basic::{edge_offset_pt, superscript_in_face};
 use caches::{AdvanceWidthKey, CachedFace, CertifiedWidths, ShapedWidthKey};
-pub(crate) use math::{build_math_glyph_reverse_map, ssty_eligible_text};
+pub(crate) use math::{
+    build_math_glyph_reverse_map, math_glyph_reverse_map_for, ssty_eligible_text,
+};
 use typst_core::entities::layout_types::Pt;
 
 /// Métricas de fonte reais via `ttf-parser`.
