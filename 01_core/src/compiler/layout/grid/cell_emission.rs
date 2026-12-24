@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 0467673e
+//! @prompt-hash 795b8f5c
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -299,13 +299,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     && self.grid_row_breaks(cursor, required + footer_height)
                     && footer_height <= self.page_bottom_limit() - cursor + 1e-8
                 {
-                    flush_all_vsegments(
-                        &mut open_vsegments,
-                        col_starts,
-                        resolved_widths,
-                        num_cols,
-                        self,
-                    );
+                    open_vsegments.settle(self);
+                    flush_all_vsegments(&mut open_vsegments, self);
                     let starts = match self.replay_grid_rows(
                         start..num_rows_produced_final,
                         GridReplayInput {
@@ -361,13 +356,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             if let Some(index) = starting {
                 active
                     .retain(|old| header_groups[*old].level < header_groups[index].level);
-                flush_all_vsegments(
-                    &mut open_vsegments,
-                    col_starts,
-                    resolved_widths,
-                    num_cols,
-                    self,
-                );
+                flush_all_vsegments(&mut open_vsegments, self);
             }
             let header_height: f64 = starting.map_or(row_h, |i| {
                 row_heights[header_groups[i].start..header_groups[i].end].iter().sum()
@@ -391,13 +380,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                 && !only_headers
                 && self.grid_row_breaks(self.regions.current.cursor_y.0, required)
             {
-                flush_all_vsegments(
-                    &mut open_vsegments,
-                    col_starts,
-                    resolved_widths,
-                    num_cols,
-                    self,
-                );
+                open_vsegments.close_region(self);
+                flush_all_vsegments(&mut open_vsegments, self);
                 if let Some(stroke) = &uniform_stroke {
                     emit_uniform_table_borders(
                         self,
@@ -427,6 +411,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         active.clone()
                     };
                 headers_in_region = !repeats.is_empty();
+                if headers_in_region {
+                    open_vsegments.below_header();
+                }
                 for index in &repeats {
                     let group = &header_groups[*index];
                     let source_indices: Vec<_> = placed_cells
@@ -539,13 +526,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     }
                 }
             } else if !only_headers {
-                self.paginate_grid_row(
-                    row_h,
-                    &mut open_vsegments,
-                    col_starts,
-                    resolved_widths,
-                    num_cols,
-                );
+                self.paginate_grid_row(row_h, &mut open_vsegments);
             }
             if let Some(index) = starting {
                 capture = Some((index, self.pages.len(), self.locator.checkpoint()));
@@ -622,41 +603,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     border_boundaries.push(row_start_y);
                 }
                 border_boundaries.push(row_start_y + row_h);
-            } else if paint_borders && gapped {
-                for &index in &cells_per_row[row_idx] {
-                    let placed = &placed_cells[index];
-                    // Grid lines package — with gutters every cell draws each
-                    // side with its own resolved side stroke.
-                    let sides = super::borders::cell_sides(&placed.body, stroke).strokes;
-                    let last = (placed.col + placed.colspan.max(1) - 1).min(num_cols - 1);
-                    let x0 = col_starts[placed.col];
-                    let x1 = col_starts[last] + resolved_widths[last];
-                    let rows = placed.row..placed.row + placed.rowspan.max(1);
-                    let y1 = row_start_y
-                        + rows
-                            .clone()
-                            .map(|row| row_heights.get(row).copied().unwrap_or(0.0))
-                            .sum::<f64>()
-                        + rows
-                            .take(placed.rowspan.max(1) - 1)
-                            .map(|row| {
-                                self.grid_row_gaps.get(row).copied().unwrap_or(0.0)
-                            })
-                            .sum::<f64>();
-                    if let Some(side) = sides.top {
-                        emit_hsegment(self, x0, x1, row_start_y, side);
-                    }
-                    if let Some(side) = sides.bottom {
-                        emit_hsegment(self, x0, x1, y1, side);
-                    }
-                    if let Some(side) = sides.left {
-                        emit_vsegment(self, x0, row_start_y, y1, side);
-                    }
-                    if let Some(side) = sides.right {
-                        emit_vsegment(self, x1, row_start_y, y1, side);
-                    }
-                }
             } else if paint_borders {
+                // With gutters every cell side is its own boundary.
+                let gap = gapped
+                    .then(|| self.grid_row_gaps.get(row_idx).copied().unwrap_or(0.0));
                 let next_on_same_page = complete
                     && !header_groups.iter().any(|g| g.end == row_idx + 1)
                     && row_heights.get(row_idx + 1).is_some_and(|height| {
@@ -667,7 +617,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 row_heights[g.start..g.end].iter().sum::<f64>()
                                     + row_heights.get(g.end).copied().unwrap_or(0.0)
                             });
-                        !self.grid_row_breaks(row_start_y + row_h, required)
+                        !self.grid_row_breaks(
+                            row_start_y + row_h + gap.unwrap_or(0.0),
+                            required,
+                        )
                     });
                 let prev_on_same_page = row_idx > 0
                     && previous_border == Some((row_idx - 1, self.pages.len(), true));
@@ -687,6 +640,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     next_on_same_page,
                     prev_on_same_page,
                     lines,
+                    gap,
                 );
                 previous_border = Some((row_idx, self.pages.len(), next_on_same_page));
             }
@@ -702,13 +656,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     );
                     return emitted_row_starts;
                 }
-                flush_all_vsegments(
-                    &mut open_vsegments,
-                    col_starts,
-                    resolved_widths,
-                    num_cols,
-                    self,
-                );
+                flush_all_vsegments(&mut open_vsegments, self);
                 header_seeds[index] = Some((start, self.locator.checkpoint()));
                 if header_groups[index].repeat && !too_large[index] {
                     active.push(index);
@@ -758,13 +706,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
 
         // P888 — descarregar quaisquer segmentos verticais ainda abertos
         // no fim da última linha (nenhuma quebra de página os fechou).
-        flush_all_vsegments(
-            &mut open_vsegments,
-            col_starts,
-            resolved_widths,
-            num_cols,
-            self,
-        );
+        open_vsegments.settle(self);
+        flush_all_vsegments(&mut open_vsegments, self);
 
         emitted_row_starts
     }

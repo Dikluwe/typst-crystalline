@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/grid.md
-//! @prompt-hash c2983651
+//! @prompt-hash 00eba045
 //! @layer L1
 //! @updated 2026-11-25
 //!
@@ -263,6 +263,56 @@ fn fold_declared_strokes(cell: &mut GridCellElem, values: &[Value]) -> SourceRes
     strokes.own = Some(merged);
     cell.side_strokes = Some(Arc::new(strokes));
     Ok(())
+}
+
+/// The `set grid(stroke: ..)` values and then the argument folded side by
+/// side; `None` when there is a single value or one that does not fold.
+fn folded_stroke(
+    explicit: Option<&Value>,
+    engine: &Engine<'_>,
+) -> SourceResult<Option<Value>> {
+    let mut values = engine.styles.declared_values("grid.stroke");
+    values.extend(explicit);
+    let replaces = |value: &&Value| matches!(value, Value::Array(_) | Value::Func(_));
+    if let Some(last) = values.iter().rposition(replaces) {
+        values.drain(..=last);
+    }
+    let [outer, inner @ ..] = values.as_slice() else {
+        return Ok(None);
+    };
+    if inner.is_empty() {
+        return Ok(None);
+    }
+    let mut folded = crate::compiler::stdlib::cell_stroke_value(outer, "grid")?;
+    for value in inner {
+        let sides = crate::compiler::stdlib::cell_stroke_value(value, "grid")?;
+        folded = fold_sides(&sides, &folded);
+    }
+    Ok(Some(stroke_sides_value(&folded)))
+}
+
+/// A stroke value for resolved sides: one value when they are equal.
+fn stroke_sides_value(sides: &StrokeSides) -> Value {
+    let value = |side: &Option<Option<Stroke>>| match side {
+        Some(Some(stroke)) => Value::Stroke(Arc::new(stroke.clone())),
+        Some(None) | None => Value::None,
+    };
+    if sides.left == sides.top && sides.top == sides.right && sides.right == sides.bottom
+    {
+        return value(&sides.left);
+    }
+    let mut dict = indexmap::IndexMap::default();
+    for (name, side) in [
+        ("left", &sides.left),
+        ("top", &sides.top),
+        ("right", &sides.right),
+        ("bottom", &sides.bottom),
+    ] {
+        if side.is_some() {
+            dict.insert(name.into(), value(side));
+        }
+    }
+    Value::Dict(dict)
 }
 
 fn fold_sides(inner: &StrokeSides, outer: &StrokeSides) -> StrokeSides {
@@ -712,6 +762,11 @@ pub(super) fn prepare(
             args.named.insert(name.into(), value.clone());
             declared = true;
         }
+    }
+    // Declared grid strokes fold with each other and with the argument.
+    if let Some(stroke) = folded_stroke(spec.named("stroke"), engine)? {
+        args.named.insert("stroke".into(), stroke);
+        declared = true;
     }
     // `gutter` declared by `set` yields to the specific gutters given here.
     let mut grid = if declared {

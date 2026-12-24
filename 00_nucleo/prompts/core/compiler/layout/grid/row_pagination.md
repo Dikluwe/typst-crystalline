@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/row_pagination
-Hash do Código: 4d19f398
+Hash do Código: b9373630
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -84,3 +84,10 @@ Approved on 2026-12-23 (“Sim, quebra de linha”): vanilla-parity correction o
 before the new page.
 
 Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Gutters, page breaks and set strokes (2026-12-24)
+
+Each place that starts a new page inside a grid closes the borders of the
+region before leaving it.
+
+Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

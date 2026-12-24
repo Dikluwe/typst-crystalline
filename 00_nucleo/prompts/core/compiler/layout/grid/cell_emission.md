@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: a0530d2e
+Hash do Código: 7fb0d543
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -429,3 +429,11 @@ repeated row group the lines of its rows, and keeps the border state of each
 page until it is flushed.
 
 Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Gutters, page breaks and set strokes (2026-12-24)
+
+The emission tells the borders when a row's lower neighbor is on the same
+page, so that gutters and breaks are told apart. With gutters the borders are
+emitted row by row, as without them.
+
+Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

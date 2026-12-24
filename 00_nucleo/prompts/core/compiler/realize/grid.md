@@ -1,5 +1,5 @@
 # L0 — realize/grid
-Hash do Código: a0695376
+Hash do Código: 94257bc1
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/realize/grid.rs`
@@ -47,3 +47,16 @@ Batch `batch8` (ADR-0133): a per-cell value of the wrong type is the vanilla `Ex
 Provenance: base commit `fc94ba378` (clean tree, product binary SHA-256 `7aaf513ba0b18065dbd141f5509dc03dedf65cc59897dc3149b9e65396d782ab`) and the uncommitted working tree changing `01_core/src/compiler/realize/{grid,mod,recipes}.rs` and `01_core/src/compiler/stdlib/layout/grid.rs` (release binary SHA-256 `b9e9c9cfcf77dccb300ae040149a2ef7e377d3b7981b1bd0d6ddb391d88a8e60`, 2026-12-07); vanilla `lab/typst-original/target/release/typst` at commit `a6dcd82927b2a44bb089bc9151e29566e84e7d5a`, binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`.
 
 Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of grid cell fields without a pipeline phase change.
+
+## Gutters, page breaks and set strokes (2026-12-24)
+
+**Measurement.** Base `2bc3860b57`: of two `set grid(stroke: ..)` only the
+later one applied, so a thickness declared after a color drew black, and an
+explicit `stroke` argument took no field from the declarations.
+
+**Decided behavior.** The declared grid strokes and then the argument fold side
+by side, each keeping the fields it did not specify, and `none` replaces the
+side, as `Celled<Sides<..>>` folds in the language. Arrays and functions
+replace instead of folding.
+
+Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

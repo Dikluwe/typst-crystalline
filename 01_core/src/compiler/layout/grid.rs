@@ -706,44 +706,32 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             super::paragraph::chain_direction(&self.chain)
                 == crate::entities::dir::Dir::RTL,
         );
-        let gapped = is_gapped(
-            &col_starts,
-            &resolved_widths,
-            &self.grid_row_gaps,
+        self.emit_grid_cells_planned(cell_emission::GridEmissionInput {
+            lines: &grid_lines,
+            paint_borders: true,
+            header_groups,
+            footer_group,
+            measured_cells: &mut measured_cells,
+            placed_cells: &placed_cells,
+            cells_per_row: &cells_per_row,
             num_rows_produced_final,
-        );
-        let emitted_row_starts =
-            self.emit_grid_cells_planned(cell_emission::GridEmissionInput {
-                lines: &grid_lines,
-                paint_borders: true,
-                header_groups,
-                footer_group,
-                measured_cells: &mut measured_cells,
-                placed_cells: &placed_cells,
-                cells_per_row: &cells_per_row,
-                num_rows_produced_final,
-                num_cols,
-                row_heights: &row_heights,
-                col_starts: &col_starts,
-                resolved_widths: &resolved_widths,
-                row_tracks: &row_tracks,
-                inset,
-                stroke,
-                fill,
-                table_alignment,
-                routes: placed_routes.as_deref(),
-            });
+            num_cols,
+            row_heights: &row_heights,
+            col_starts: &col_starts,
+            resolved_widths: &resolved_widths,
+            row_tracks: &row_tracks,
+            inset,
+            stroke,
+            fill,
+            table_alignment,
+            routes: placed_routes.as_deref(),
+        });
 
-        rules::emit_explicit_rules(
+        rules::check_explicit_rules(
             hlines,
             vlines,
             num_rows_produced_final,
             num_cols,
-            &emitted_row_starts,
-            &row_heights,
-            &col_starts,
-            &resolved_widths,
-            gapped,
             self,
         );
 
@@ -1033,6 +1021,7 @@ mod smoke {
             false,
             false,
             &GridLines::default(),
+            None,
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -1094,6 +1083,7 @@ mod smoke {
             false,
             false,
             &GridLines::default(),
+            None,
         );
         let h_lines: Vec<_> = layouter
             .regions
@@ -1188,6 +1178,7 @@ mod smoke {
             false,
             false,
             &GridLines::default(),
+            None,
         );
         let h_lines: Vec<_> = layouter
             .regions

@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/rules
-Hash do Código: e2b22743
+Hash do Código: fc60ad5a
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -43,3 +43,12 @@ boundary each one is drawn at (`explicit_lines`). It draws them only when
 gutters separate the cells; otherwise `borders` draws them.
 
 Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Gutters, page breaks and set strokes (2026-12-24)
+
+The boundary of a line keeps whether the line lies after its track, which
+separates the two sides of a gutter. Explicit lines are no longer painted
+here: this module only places them at boundaries and checks them against the
+grid; `borders` draws them with and without gutters.
+
+Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

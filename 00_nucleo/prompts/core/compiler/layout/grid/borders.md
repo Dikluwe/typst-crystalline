@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/borders
-Hash do Código: 1b1ea513
+Hash do Código: d4dd7802
 
 
 Núcleos Tekt:
@@ -235,3 +235,35 @@ larger pixel difference. Release binary SHA-256
 between 09:00:31 and 09:01:38 on 2026-12-24.
 
 Prepared on 2026-12-24 after the request relayed by the coordinating session (“Chame as conversar para continuarem”): vanilla-parity correction of grid and table lines, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Gutters, page breaks and set strokes (2026-12-24)
+
+**Measurement.** Base `2bc3860b57` against the pinned vanilla, small grids
+rendered at 144 dpi. With gutters, explicit lines were painted apart from the
+borders: they stopped at the cell edges, did not replace the side they fall on
+and lay under the vertical lines at crossings. When a grid continued on
+another page, the lines of the outer boundaries appeared only on the first and
+the last page, and the bottom of a page did not take the bottom stroke of the
+last row.
+
+**Decided behavior.** With gutters each cell side is its own boundary
+(`typst-layout/src/grid/lines.rs:96-360`, `layouter.rs:467-800`): a line
+belongs to the side before or after its track, folds over that side's stroke,
+and continues across the gutters that no merged cell covers. A vertical line
+runs through a row gutter only on the same page. At one thickness and priority
+vertical segments are drawn first and horizontal segments over them. Every
+page after the first starts with the lines of the top boundary over the lines
+of the break, and the first row's top stroke has priority there. Every page
+before the last ends with the lines of the bottom boundary over the lines of
+the break, and the last row's bottom stroke has priority there. Under a
+repeated header the top boundary is not applied again, and before a repeated
+footer the bottom boundary is the footer's own.
+
+**After.** Base `2bc3860b57` plus this package (not committed): upstream suite
+match 1369 to 1373, visual 796 to 792, with no section in a worse class.
+Release binary SHA-256
+`335429d8dc151b29b10b327c919f1143f49a1fac9cfed05dee11491c26a5350c`, suite run
+between 12:35:02 and 12:36:24 on 2026-12-24. Small grids with gutters, breaks
+and set strokes render without text identical to vanilla at 144 dpi.
+
+Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

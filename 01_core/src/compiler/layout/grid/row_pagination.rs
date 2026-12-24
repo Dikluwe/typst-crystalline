@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/row_pagination.md
-//! @prompt-hash a914edb5
+//! @prompt-hash 0408895e
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -177,14 +177,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             && row_h <= self.regions.current.height - self.page_config.margin.vertical()
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn paginate_grid_row(
         &mut self,
         row_h: f64,
         open_vsegments: &mut BorderState,
-        col_starts: &[f64],
-        resolved_widths: &[f64],
-        num_cols: usize,
     ) {
         // Quebra durante a emissão se a linha individual não cabe
         // (caso conservador: começar a linha no topo da página seguinte).
@@ -192,13 +188,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // P234 nota: cells com rowspan > 1 cruzando pagination =
         // out-of-scope (Categoria C.2 multi-region span futura).
         if self.grid_row_breaks(self.regions.current.cursor_y.0, row_h) {
-            flush_all_vsegments(
-                open_vsegments,
-                col_starts,
-                resolved_widths,
-                num_cols,
-                self,
-            );
+            open_vsegments.close_region(self);
+            flush_all_vsegments(open_vsegments, self);
             self.new_page();
         }
     }

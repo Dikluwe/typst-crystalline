@@ -28219,4 +28219,103 @@ mod explicit_grid_lines {
         assert_eq!(top.len(), 1, "{lines:?}");
         assert_eq!((top[0].2, top[0].4), (43.0, 3.0), "{lines:?}");
     }
+
+    /// Every stroked line: page, position, extent, thickness and RGB paint.
+    #[derive(Debug, Clone, Copy)]
+    struct Segment {
+        page: usize,
+        dx: f64,
+        thickness: f64,
+        red: f32,
+        blue: f32,
+    }
+
+    fn segments(source: &str) -> Vec<Segment> {
+        let document = layout_test(source);
+        let mut out = Vec::new();
+        for (page, frame) in document.pages.iter().enumerate() {
+            for item in &frame.items {
+                if let FrameItem::Shape {
+                    kind: ShapeKind::Line { dx, .. },
+                    stroke: Some(stroke),
+                    ..
+                } = item
+                {
+                    let crate::entities::frame_paint::FramePaint::Solid(color) =
+                        &stroke.paint
+                    else {
+                        continue;
+                    };
+                    let (red, _, blue, _) = color.to_rgba_f32();
+                    out.push(Segment {
+                        page,
+                        dx: *dx,
+                        thickness: stroke.thickness,
+                        red,
+                        blue,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    fn is_red(s: &Segment) -> bool {
+        s.red > 0.8 && s.blue < 0.5
+    }
+
+    fn is_blue(s: &Segment) -> bool {
+        s.blue > 0.8 && s.red < 0.5
+    }
+
+    const PAGED: &str = "#set page(width: 100pt, height: 70pt, margin: 10pt)\n";
+
+    #[test]
+    fn explicit_lines_between_gutters_cover_their_ends_and_top_the_verticals() {
+        let lines = segments(
+            "#grid(columns: (40pt, 40pt), rows: 20pt, gutter: 6pt, grid.hline(y: 1, stroke: red), grid.vline(x: 1, stroke: blue), [a], [b], [c], [d])",
+        );
+        let red: Vec<_> = lines.iter().filter(|s| is_red(s)).collect();
+        assert_eq!(red.len(), 1, "{lines:?}");
+        assert_eq!(red[0].dx, 87.0, "{lines:?}");
+        assert!(is_red(lines.last().unwrap()), "{lines:?}");
+    }
+
+    #[test]
+    fn outer_lines_are_drawn_on_every_page() {
+        let lines = segments(&format!(
+            "{PAGED}#grid(columns: (40pt, 40pt), rows: 20pt, grid.hline(y: 0, stroke: red), grid.hline(y: 4, stroke: blue), [a], [b], [c], [d], [e], [f], [g], [h])"
+        ));
+        for page in [0, 1] {
+            assert!(lines.iter().any(|s| s.page == page && is_red(s)), "{lines:?}");
+            assert!(lines.iter().any(|s| s.page == page && is_blue(s)), "{lines:?}");
+        }
+    }
+
+    #[test]
+    fn a_broken_grid_closes_its_region_with_the_last_row_stroke() {
+        let lines = segments(&format!(
+            "{PAGED}#grid(columns: (40pt, 40pt), rows: 20pt, stroke: 1pt, [a], [b], [c], [d], [e], [f], [g], grid.cell(stroke: (bottom: blue + 2pt))[h])"
+        ));
+        assert!(
+            lines.iter().any(|s| s.page == 0 && is_blue(s) && s.thickness == 2.0),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn set_grid_strokes_fold_with_each_other_and_with_the_argument() {
+        for source in [
+            "#set grid(stroke: red)\n#set grid(stroke: 5pt)\n#grid(columns: (40pt,), rows: 20pt, [a])",
+            "#set grid(stroke: 5pt)\n#set grid(stroke: red)\n#grid(columns: (40pt,), rows: 20pt, [a])",
+            "#set grid(stroke: red)\n#grid(columns: (40pt,), rows: 20pt, stroke: 5pt, [a])",
+        ] {
+            let lines = segments(source);
+            assert_eq!(lines.len(), 4, "{source}: {lines:?}");
+            assert!(
+                lines.iter().all(|s| is_red(s) && s.thickness == 5.0),
+                "{source}: {lines:?}"
+            );
+        }
+    }
 }
