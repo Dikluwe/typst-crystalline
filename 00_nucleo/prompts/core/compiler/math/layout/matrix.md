@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: 12ca1622
+Hash do Código: a81dbf20
 
 
 
@@ -331,3 +331,17 @@ What must hold: a boundary adds no space when a side has nothing before or after
 Limits: a binary operator next to a `&` is still spaced by parts laid out alone (`a &+ b`, `a + & b`); quoted text keeps the word space at a boundary even when none was written, because the parts no longer tell.
 
 Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Operators next to an alignment point (2026-12-24)
+
+Measurement (base commit `45615f43b6`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), word positions from `pdftotext -bbox` at 10pt: `a &+ b`, `a +& b`, `a + & b`, `a & - b` lose the binary space beside the point; `a & sum b` and `a & & + b` put the space before the point, vanilla after it.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/process.rs` (`preprocess` and `spacing`: classes and spacing are decided on the whole row, alignment points included), `multiline.rs` `split_at_align` and `lab/typst-original/crates/typst-layout/src/math/run.rs:81-91` (only the space of a relation or binary operator opening a left-aligned column moves before the point).
+
+Classification: language (visible positions).
+
+What must hold: a variable operator is binary by what precedes it in the row, across `&`; a table cell does not look into another cell. In script size a boundary takes only the space of a large operator, so inline matrix cells have none beside `&`. The space the right side asks for stays after the point, except for a relation or binary operator that opens a left-aligned column; space asked for by the left side stays before it.
+
+Limits: an alignment point inside parentheses (`(a &) + b`) still differs; only operators at the edge of a part are promoted, and not those inside a styled wrapper's own sequence.
+
+Approved on 2026-12-24 (“Sim”, to the operator spacing package): operators next to `&` are classed and spaced as in vanilla; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

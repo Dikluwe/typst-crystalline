@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: 3b0b9d41
+Hash do Código: b90fd85f
 
 ## Ownership and evidence
 
@@ -60,3 +60,9 @@ What must hold: `\r\n` counts once; lines are centred on each other and stacked 
 Limits: the lines stay centred even where an alignment is set on the equation.
 
 Approved on 2026-12-24 (“Sim, pacote das quebras”): text with line breaks in math follows vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Operators next to an alignment point (2026-12-24)
+
+Multiline equations class and space each row with `promote_across_points` and `space_boundary`. See `matrix.md`, section of 2026-12-24.
+
+Approved on 2026-12-24 (“Sim”, to the operator spacing package): operators next to `&` are classed and spaced as in vanilla; reviewed and approved by the user on 2026-12-24 (“Aprovo”).

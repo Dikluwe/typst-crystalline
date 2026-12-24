@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 1b9f31c8
+//! @prompt-hash 2fae65e9
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -313,20 +313,17 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
 
         // Medir as células e incorporar o espaçamento do limite `&` na
         // largura da célula à esquerda (paridade vanilla `run.rs:76-94`).
+        let rows: Vec<Vec<Content>> = rows
+            .iter()
+            .map(|row| super::matrix::promote_across_points(row))
+            .collect();
         let mut grid_boxes: Vec<Vec<MathBox>> = rows
             .iter()
             .map(|row| row.iter().map(|cell| self.layout_node(cell, style)).collect())
             .collect();
         for (row_idx, row) in rows.iter().enumerate() {
             for col_idx in 1..row.len() {
-                let gap = self.align_boundary_spacing(
-                    super::matrix::left_neighbour(row, col_idx),
-                    &row[col_idx],
-                    style,
-                );
-                if let Some(left_box) = grid_boxes[row_idx].get_mut(col_idx - 1) {
-                    left_box.width += gap;
-                }
+                self.space_boundary(row, col_idx, &mut grid_boxes[row_idx], style);
             }
         }
         // Todos os limites internos são `&` (ver doc do método).

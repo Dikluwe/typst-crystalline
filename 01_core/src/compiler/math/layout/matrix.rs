@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash 7eafefb9
+//! @prompt-hash bafbd392
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -288,6 +288,10 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         alignment: HAlign,
         alternating: bool,
     ) -> Vec<Vec<MathBox>> {
+        let split_rows: Vec<Vec<Vec<Content>>> = split_rows
+            .iter()
+            .map(|row| row.iter().map(|cell| promote_across_points(cell)).collect())
+            .collect();
         let columns = split_rows.iter().map(Vec::len).max().unwrap_or(0);
         let mut composed: Vec<Vec<MathBox>> =
             split_rows.iter().map(|_| Vec::with_capacity(columns)).collect();
@@ -301,12 +305,7 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                         .map(|part| self.layout_node(part, style))
                         .collect();
                     for index in 1..cell_parts.len() {
-                        let gap = self.align_boundary_spacing(
-                            left_neighbour(cell_parts, index),
-                            &cell_parts[index],
-                            style,
-                        );
-                        boxes[index - 1].width += gap;
+                        self.space_boundary(cell_parts, index, &mut boxes, style);
                     }
                     boxes
                 })
@@ -356,6 +355,33 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         composed
     }
 
+    /// Puts the space of the boundary before `parts[index]` on the side of the
+    /// alignment point where vanilla puts it.
+    pub(super) fn space_boundary(
+        &self,
+        parts: &[Content],
+        index: usize,
+        boxes: &mut [MathBox],
+        style: &TextStyle,
+    ) {
+        let left = left_neighbour(parts, index);
+        let gap = self.align_boundary_spacing(left, &parts[index], style);
+        if gap == 0.0 {
+            return;
+        }
+        if stays_after_point(left, &parts[index], index) {
+            if let Some(part) = boxes.get_mut(index) {
+                part.width += gap;
+                part.items = std::mem::take(&mut part.items)
+                    .into_iter()
+                    .map(|item| offset_item(item, Pt(gap), Pt(0.0)))
+                    .collect();
+            }
+        } else if let Some(part) = boxes.get_mut(index - 1) {
+            part.width += gap;
+        }
+    }
+
     pub(super) fn align_boundary_spacing(
         &self,
         left: &Content,
@@ -378,7 +404,22 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             right_class,
             style.size.val(),
         ) {
-            Some(value) => value,
+            // In script size only the space of a large operator survives.
+            Some(value) => {
+                use crate::entities::{
+                    layout_types::MathSize, math_class::MathClass::Large,
+                };
+                let script = style.math_script
+                    || matches!(
+                        style.math_size,
+                        MathSize::Script | MathSize::ScriptScript
+                    );
+                if script && left_class != Large && right_class != Large {
+                    0.0
+                } else {
+                    value
+                }
+            }
             None => {
                 let spaced = matches!(left_edge, Content::Text(_))
                     || matches!(right_edge, Content::Text(_))
@@ -636,6 +677,76 @@ pub(super) fn left_neighbour(parts: &[Content], index: usize) -> &Content {
         .rev()
         .find(|part| spoken_edge(part, false).is_some())
         .unwrap_or(&parts[index - 1])
+}
+
+/// Whether the boundary space belongs to the right side and stays there. The
+/// space a relation or binary operator asks for moves before the point when
+/// the operator opens a left-aligned column (odd `index`); any other space the
+/// right side asks for stays with it.
+fn stays_after_point(left: &Content, right: &Content, index: usize) -> bool {
+    use crate::entities::math_class::MathClass::*;
+    let (Some(left), Some(right)) = (spoken_edge(left, false), spoken_edge(right, true))
+    else {
+        return false;
+    };
+    let (_, left) = super::spacing::node_math_class(left);
+    let (right, _) = super::spacing::node_math_class(right);
+    if matches!(left, Punctuation | Opening | Relation) {
+        return false;
+    }
+    match right {
+        Relation => index.is_multiple_of(2),
+        Binary => left != Binary && index.is_multiple_of(2),
+        Large => !matches!(left, Binary | Large),
+        _ => false,
+    }
+}
+
+/// The parts of one row or table cell with each variable operator at the edge of a part made
+/// binary when what precedes it, across the alignment point, asks for it.
+/// Operators inside a part are already classed by its own sequence.
+pub(super) fn promote_across_points(parts: &[Content]) -> Vec<Content> {
+    use crate::entities::math_class::MathClass;
+    let mut previous: Option<MathClass> = None;
+    parts
+        .iter()
+        .map(|part| {
+            let mut nodes: Vec<Content> =
+                if let Content::MathSequence(items) = part.source_body() {
+                    items.to_vec()
+                } else {
+                    vec![part.clone()]
+                };
+            let spoken: Vec<usize> = (0..nodes.len())
+                .filter(|&i| {
+                    !matches!(
+                        nodes[i].source_body(),
+                        Content::Space | Content::SpaceFromNewline | Content::Empty
+                    )
+                })
+                .collect();
+            let mut changed = false;
+            for &i in &spoken {
+                if is_spacing(&nodes[i]) {
+                    previous = None;
+                    continue;
+                }
+                let (left, right) = super::spacing::node_math_class(&nodes[i]);
+                let promoted = super::spacing::promote_vary(left, previous);
+                let at_edge = Some(&i) == spoken.first() || Some(&i) == spoken.last();
+                if promoted != left && at_edge {
+                    nodes[i] = Content::math_class_override(promoted, nodes[i].clone());
+                    changed = true;
+                }
+                previous = Some(if promoted != left { promoted } else { right });
+            }
+            if changed {
+                Content::MathSequence(std::sync::Arc::from(nodes))
+            } else {
+                part.clone()
+            }
+        })
+        .collect()
 }
 
 fn is_spacing(node: &Content) -> bool {
@@ -961,5 +1072,96 @@ mod cell_linebreak_layout_tests {
             assert_eq!(found.len(), 2, "{content:?}");
             assert_eq!(found[0], found[1], "{content:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod boundary_operator_tests {
+    use super::super::MathLayouter;
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+    use crate::entities::layout_types::TextStyle;
+
+    fn ident(name: &str) -> Content {
+        Content::MathIdent(name.into())
+    }
+
+    fn text(value: &str) -> Content {
+        Content::MathText(value.into())
+    }
+
+    fn seq(items: Vec<Content>) -> Content {
+        Content::MathSequence(std::sync::Arc::from(items))
+    }
+
+    fn twelve_points() -> TextStyle {
+        TextStyle { size: Pt(12.0), ..TextStyle::default() }
+    }
+
+    /// Width of the single composed column of one row.
+    fn width(parts: Vec<Content>) -> f64 {
+        let style = twelve_points();
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        let rows = vec![vec![parts]];
+        layouter.compose_aligned_columns(&rows, &style, HAlign::Center, true)[0][0].width
+    }
+
+    #[test]
+    fn an_operator_does_not_look_into_the_previous_cell() {
+        let style = twelve_points();
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        let rows = vec![vec![vec![ident("a")], vec![text("+"), ident("b")]]];
+        let composed =
+            layouter.compose_aligned_columns(&rows, &style, HAlign::Center, true);
+        let alone = width(vec![text("+"), ident("b")]);
+        assert!((composed[0][1].width - alone).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_boundary_in_script_size_takes_no_operator_space() {
+        let style = TextStyle { math_script: true, ..twelve_points() };
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        for operator in ["+", "="] {
+            let gap =
+                layouter.align_boundary_spacing(&ident("a"), &text(operator), &style);
+            assert!(gap.abs() < 0.01, "{operator}: {gap}");
+        }
+    }
+
+    #[test]
+    fn an_operator_after_the_point_is_binary() {
+        let split = width(vec![ident("a"), seq(vec![text("+"), ident("b")])]);
+        let joined = width(vec![seq(vec![ident("a"), text("+"), ident("b")])]);
+        assert!((split - joined).abs() < 0.01, "{split} != {joined}");
+    }
+
+    #[test]
+    fn an_operator_before_the_point_is_binary() {
+        let split = width(vec![seq(vec![ident("a"), text("+")]), ident("b")]);
+        let joined = width(vec![seq(vec![ident("a"), text("+"), ident("b")])]);
+        assert!((split - joined).abs() < 0.01, "{split} != {joined}");
+    }
+
+    #[test]
+    fn the_left_space_of_a_large_operator_stays_after_the_point() {
+        let style = twelve_points();
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        let rows =
+            vec![vec![vec![ident("a"), text("∑")]], vec![vec![ident("a"), ident("x")]]];
+        let composed =
+            layouter.compose_aligned_columns(&rows, &style, HAlign::Center, true);
+        let left = layouter.layout_node(&ident("a"), &style).width;
+        let second = composed[1][0]
+            .items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Text { pos, .. } | FrameItem::Glyph { pos, .. } = item {
+                    Some(pos.x.val())
+                } else {
+                    None
+                }
+            })
+            .fold(0.0_f64, f64::max);
+        assert!((second - left).abs() < 0.01, "{second} != {left}");
     }
 }

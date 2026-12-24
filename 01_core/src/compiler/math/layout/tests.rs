@@ -2077,15 +2077,12 @@ fn p825d_mat_align_coluna_par_alinhada_a_direita() {
 
 #[test]
 fn p825d_mat_align_spacing_de_classe_no_limite() {
-    let ml = MathLayouter::new(&FixedMetrics, true, &default_style());
-    let items = ml.layout_equation(&p825d_mat_align_content(), &default_style());
+    // A block equation: its cells are in text size, where the space exists.
+    let ml = MathLayouter::new(&FixedMetrics, true, &display_style());
+    let items = ml.layout_equation(&p825d_mat_align_content(), &display_style());
     let eqs = p825d_positions(&items, "=");
     let xs = p825d_positions(&items, "\u{1D465}");
-    // **P923** — células de `mat` são renderizadas em estilo de denominador
-    // (size * script_percent_scale_down), logo o espaçamento de classe no
-    // limite `&` é resolvido contra o tamanho reduzido.
-    let constants = crate::entities::math_constants::MathConstants::fallback();
-    let cell_size = default_style().size.val() * constants.script_percent_scale_down;
+    let cell_size = default_style().size.val();
     let adv = FixedMetrics.advance("\u{1D465}", Pt(cell_size), &default_style()).0;
     let thick = 5.0 / 18.0 * cell_size;
     let gap = eqs[1].0 - (xs[3].0 + adv);
