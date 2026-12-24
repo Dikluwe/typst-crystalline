@@ -28492,3 +28492,24 @@ mod grid_right_to_left {
         );
     }
 }
+
+#[cfg(test)]
+mod outline_numbering_pattern {
+    use crate::compiler::introspect::introspect_with_introspector;
+    use crate::compiler::layout::layout_with_introspector;
+
+    fn text_of(source: &str) -> String {
+        let content = super::evaluated(source);
+        let intr = introspect_with_introspector(&content);
+        layout_with_introspector(&content, intr).plain_text()
+    }
+
+    #[test]
+    fn outline_entries_use_the_heading_numbering_pattern() {
+        let text =
+            text_of("#set heading(numbering: \"I.a)\")\n#outline()\n= One\n== Sub\n");
+        // Once in the outline and once in the heading itself.
+        assert_eq!(text.matches("I.a)").count(), 2, "{text}");
+        assert!(!text.contains("1.1."), "{text}");
+    }
+}

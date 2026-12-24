@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/state.md
-//! @prompt-hash 5238ccf9
+//! @prompt-hash 0490f8db
 //! @layer L1
 //! @updated 2026-08-13
 //!
@@ -196,8 +196,8 @@ pub fn value_to_content(value: &Value) -> Content {
         Value::Content(c) => c.clone(),
         Value::LocatedContent(c, _) => c.content().clone(),
         Value::Str(s) => Content::text(s.clone()),
-        Value::Int(i) => Content::text(i.to_string()),
-        Value::Float(f) => Content::text(format_float(*f)),
+        Value::Int(i) => Content::text(display_int(*i)),
+        Value::Float(f) => Content::text(display_float(*f)),
         Value::Bool(b) => Content::text(b.to_string()),
         // **P821** (colateral do achado #8 de P810) — display de um tipo é o
         // seu nome curto (medido no vanilla: `#context type(1)` → "int",
@@ -259,11 +259,35 @@ pub fn value_to_content(value: &Value) -> Content {
     }
 }
 
-fn format_float(f: f64) -> String {
-    if f == f.trunc() {
-        format!("{:.1}", f)
+/// The text a number shows as content, with the minus sign.
+pub(crate) fn display_int(value: i64) -> String {
+    signed(value < 0, value.unsigned_abs().to_string())
+}
+
+/// Floats drop a zero fraction and spell infinity with its symbol.
+pub(crate) fn display_float(value: f64) -> String {
+    if value.is_nan() {
+        "NaN".into()
+    } else if value.is_infinite() {
+        signed(value < 0.0, "\u{221e}".into())
     } else {
-        f.to_string()
+        signed(value < 0.0, value.abs().to_string())
+    }
+}
+
+pub(crate) fn display_decimal(value: &crate::entities::decimal::Decimal) -> String {
+    let text = value.to_string();
+    match text.strip_prefix('-') {
+        Some(rest) => signed(true, rest.into()),
+        None => text,
+    }
+}
+
+fn signed(negative: bool, magnitude: String) -> String {
+    if negative {
+        format!("\u{2212}{magnitude}")
+    } else {
+        magnitude
     }
 }
 
@@ -524,6 +548,17 @@ mod tests {
             test_file_id(),
         );
         assert!(r.is_err());
+    }
+
+    #[test]
+    fn displayed_numbers_use_the_minus_sign() {
+        let shown = |value: Value| value_to_content(&value).plain_text();
+        assert_eq!(shown(Value::Int(-3)), "\u{2212}3");
+        assert_eq!(shown(Value::Float(-2.0)), "\u{2212}2");
+        assert_eq!(shown(Value::Float(-1.5)), "\u{2212}1.5");
+        assert_eq!(shown(Value::Float(-0.0)), "0");
+        assert_eq!(shown(Value::Float(f64::NEG_INFINITY)), "\u{2212}\u{221e}");
+        assert_eq!(shown(Value::Float(f64::NAN)), "NaN");
     }
 
     #[test]

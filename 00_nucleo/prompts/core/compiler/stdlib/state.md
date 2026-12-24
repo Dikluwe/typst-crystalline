@@ -1,5 +1,5 @@
 # L0 — state object and methods
-Hash do Código: dd176d72
+Hash do Código: 78cd7d97
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/state/language-semantics.toml sha256:58a1e343cd346a842c0e0a2760c8b7438e89054b228d00a1b4972019320996e5
@@ -35,3 +35,15 @@ Valid 1:1/pins before owner-restricted reseal; build/workspace/doctests/strict C
 ## Diagnostic catalog migration (ADR-0133)
 
 Batch `batch4`: the errors of `state` are keyed (`ExpectedFound`, `MissingArgument`, `UnexpectedArgument`); a read outside `context` reports `ContextRequired` with its two hints. The test doubles of this owner follow the new `FileError::NotFound(path)` and keyed `World` signatures of ADR-0133; no production message of this owner changed. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Displayed numbers (2026-12-24)
+
+**Measurement.** Vanilla displays integers, floats and decimals with the minus
+sign U+2212, drops a zero fraction of a float and shows infinity as `∞`
+(`typst-library/src/foundations/repr.rs:56-144`, `value.rs:191-207`). At
+`b95ffd4c85` content showed `-3`, `-2.0` and `-inf`.
+
+**Decided behavior.** The state owner formats numbers for display, both in
+context output and for markup interpolation. `repr` and `str` are unchanged.
+
+Prepared on 2026-12-24 after the request (“Sim, os dois”): vanilla-parity correction of displayed text, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

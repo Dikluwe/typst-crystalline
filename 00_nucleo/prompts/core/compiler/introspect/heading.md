@@ -1,5 +1,5 @@
 # L0 — introspect/heading
-Hash do Código: 82e71e6d
+Hash do Código: ada8a867
 
 ```text
 Núcleos Tekt:
@@ -307,3 +307,21 @@ Approved on 2026-12-07 (“Aprovar e seguir”): vanilla-parity correction of pr
 Approved on 2026-12-11 (“Aprovo”): vanilla-parity correction of introspection under show rules.
 
 The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). `walk_heading` receives the root visit. For the original of a `Realized` it publishes the automatic label, the outline entry and the bookmark and does not visit the body; for a produced copy at the registered location it visits only the body. A shown heading therefore keeps one outline entry and its children come from the product.
+
+## Outline numbers follow the heading pattern (2026-12-24)
+
+**Measurement.** At `b95ffd4c85`, `#set heading(numbering: "I.a)")` numbered the
+headings `I)` and `I.a)`, while their outline entries read `1.` and `1.1.`.
+
+**Decided behavior.** The outline and bookmark number of a heading uses the
+numbering pattern in scope at the heading. Without a pattern the dotted number
+stays.
+
+**After.** On base `5abf355b4a` plus this change and the displayed-number rules
+of the state owner (release binary SHA-256
+`dcc08f34334e115fc973303aabe29c334c8243d20522e16a26ab4034090092d3`, upstream
+suite of 2026-12-24 19:25), matching sections rise by seven over the same base,
+three outline and four number-display sections, and none changes to a worse
+class.
+
+Prepared on 2026-12-24 after the request (“Sim, os dois”): vanilla-parity correction of displayed text, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

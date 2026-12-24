@@ -1,5 +1,5 @@
 # L0 — compiler/eval/markup_stream
-Hash do Código: 64c8c743
+Hash do Código: f6852e5b
 
 
 
@@ -860,3 +860,10 @@ Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** `append_markup_sequence` also keeps the source wrapper of stack and grid content, so that layout reports a stack or grid of infinite size at its call, as vanilla does. Behaviour and measurement in `00_nucleo/prompts/core/compiler/eval/call_dispatch/contextual_calls.md` (section “Layout size and infinite stacks and grids”, 2026-12-17).
 
 Approved on 2026-12-17 (“O completo”): vanilla-parity correction of the size given to `layout()` and of the errors for stacks and grids of infinite size, without a pipeline phase change; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Displayed numbers (2026-12-24)
+
+**Measurement and decided behavior.** See the state owner: an interpolated
+integer, float or decimal shows the text its display formatting gives.
+
+Prepared on 2026-12-24 after the request (“Sim, os dois”): vanilla-parity correction of displayed text, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

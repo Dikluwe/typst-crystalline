@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/introspect/heading.md
-//! @prompt-hash 6c5a7c0e
+//! @prompt-hash 01855c33
 //! @layer L1
 //! @updated 2026-06-19
 //!
@@ -26,6 +26,8 @@ use crate::entities::selector::Selector;
 use crate::entities::style_chain::StyleChain;
 use crate::entities::tag::Tag;
 use crate::entities::value::Value;
+
+use crate::entities::counter_format::format_counter;
 
 use super::{materialize_time, populate_intr_from_tag_start, walk};
 
@@ -99,13 +101,31 @@ fn format_heading_number<I: Introspector>(
     intr: &I,
     location: Location,
     numbering_active: bool,
+    pattern: Option<&str>,
 ) -> Option<String> {
     if !numbering_active {
         return None;
     }
     let heading_key = CounterKey::Selector(Selector::Kind(ElementKind::Heading));
-    intr.formatted_counter_at(&heading_key, location)
-        .map(|n| format!("{}.", n))
+    pattern
+        .and_then(|pattern| {
+            intr.counter_values_at(&heading_key, location)
+                .and_then(|values| format_counter(values, pattern))
+        })
+        .or_else(|| {
+            intr.formatted_counter_at(&heading_key, location)
+                .map(|n| format!("{}.", n))
+        })
+}
+
+/// The numbering pattern the chain declares for headings.
+fn numbering_pattern(
+    chain: &crate::entities::style_chain::StyleChain,
+) -> Option<ecow::EcoString> {
+    match chain.custom("heading.numbering.pattern") {
+        Some(crate::entities::value::Value::Str(pattern)) => Some(pattern.clone()),
+        _ => None,
+    }
 }
 
 /// Computa `(auto_label, resolved_text)` para a auto-toc de um `Heading`
@@ -148,9 +168,10 @@ pub(super) fn compute_heading_for_toc<I: Introspector>(
     frozen_body: Content,
     level: usize,
     numbering_active: bool,
+    pattern: Option<&str>,
 ) -> Option<(Label, Option<String>, Content, usize)> {
     let auto_label = Label(format!("auto-toc-{}", auto_label_n));
-    let number = format_heading_number(intr, location, numbering_active);
+    let number = format_heading_number(intr, location, numbering_active, pattern);
     Some((auto_label, number, frozen_body, level))
 }
 
@@ -285,6 +306,7 @@ pub(super) fn walk_heading(
             frozen_body,
             *level as usize,
             numbering_active,
+            numbering_pattern(chain).as_deref(),
         ) {
             if h.outlined {
                 intr.outlined_heading_locations.push(loc);
@@ -321,6 +343,7 @@ pub(super) struct PlannedHeading {
     resolved_text: String,
     frozen_body: Content,
     numbering_active: bool,
+    pattern: Option<ecow::EcoString>,
 }
 
 pub(super) fn begin_planned(
@@ -343,6 +366,7 @@ pub(super) fn begin_planned(
         resolved_text,
         frozen_body: materialize_time(&h.body, intr, location),
         numbering_active,
+        pattern: numbering_pattern(chain),
     }
 }
 
@@ -368,6 +392,7 @@ pub(super) fn finish_planned(
         planned.frozen_body,
         h.level as usize,
         planned.numbering_active,
+        planned.pattern.as_deref(),
     ) {
         if h.outlined {
             intr.outlined_heading_locations.push(loc);

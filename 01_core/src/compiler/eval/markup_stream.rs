@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/markup_stream.md
-//! @prompt-hash 3bd692f8
+//! @prompt-hash 024f8a2b
 //! @layer L1
 //! @updated 2026-10-07
 
@@ -744,11 +744,17 @@ pub(crate) fn value_to_display_content(value: Value) -> Option<Content> {
             }
         }
         // Numeric display differs from constructor-form repr.
-        Value::Float(value) => Some(Content::Text(format!("{value}").into())),
-        Value::Decimal(value) => Some(Content::Text(value.to_string().into())),
+        Value::Int(value) => {
+            Some(Content::Text(crate::compiler::stdlib::state::display_int(value).into()))
+        }
+        Value::Float(value) => Some(Content::Text(
+            crate::compiler::stdlib::state::display_float(value).into(),
+        )),
+        Value::Decimal(value) => Some(Content::Text(
+            crate::compiler::stdlib::state::display_decimal(&value).into(),
+        )),
         // Preserve this bounded legacy path; it does not certify rich display parity.
-        other @ (Value::Int(..)
-        | Value::Array(..)
+        other @ (Value::Array(..)
         | Value::Dict(..)
         | Value::Module(..)
         | Value::Datetime(..)
@@ -1058,6 +1064,15 @@ mod v16_c_display_tests {
             Some(Content::Empty)
         ));
         assert_rich(&value_to_display_content(Value::Content(rich())).unwrap());
+    }
+
+    #[test]
+    fn v16_c_displayed_numbers_use_the_minus_sign() {
+        let shown = |value| value_to_display_content(value).unwrap().plain_text();
+        assert_eq!(shown(Value::Int(-3)), "\u{2212}3");
+        assert_eq!(shown(Value::Float(-1.5)), "\u{2212}1.5");
+        let decimal = crate::entities::decimal::Decimal::from_str("-2.5").unwrap();
+        assert_eq!(shown(Value::Decimal(decimal)), "\u{2212}2.5");
     }
 
     #[test]
