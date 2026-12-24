@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash 66b740e8
+//! @prompt-hash cfa8652e
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -2111,7 +2111,7 @@ fn stretched_glyph(base: &Content) -> Option<&MathStretchElem> {
 }
 
 /// An equation used as a base is its body, styled as math.
-fn unwrap_equation_base(base: &Content) -> Content {
+pub(super) fn unwrap_equation_base(base: &Content) -> Content {
     let base = base.source_body();
     if let Content::Equation(equation) = base {
         return unwrap_equation_base(&apply_math_default(&without_math_spaces(

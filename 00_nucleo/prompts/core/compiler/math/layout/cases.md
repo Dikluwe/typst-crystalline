@@ -1,5 +1,5 @@
 # L0 — math/layout/cases
-Hash do Código: 3ad30b86
+Hash do Código: 197e8a21
 
 
 **Layer:** L1
@@ -73,3 +73,9 @@ Measurement, source and classification: see “Line breaks in cells are ignored 
 What must hold: the line breaks of a branch are dropped before it is laid out, as for a matrix cell.
 
 Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Alignment points in branches (2026-12-24)
+
+Branches with `&` are composed by `compose_aligned_columns` as one column, every part left-aligned on the shared points, with no column gap between parts. See `matrix.md`, section of 2026-12-24. This supersedes the earlier rule that split a branch into grid columns separated by a space.
+
+Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

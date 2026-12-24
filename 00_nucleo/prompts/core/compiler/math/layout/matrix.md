@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: b8900fa9
+Hash do Código: 12ca1622
 
 
 
@@ -282,7 +282,7 @@ Classification: language (layout of the matrix as the language defines it), vani
 
 What must hold: when any cell of a matrix has an alignment point, each matrix column is composed on its own from its cells' parts as above, and the composed columns are placed with the column gap between them. The spacing at an alignment boundary inside a cell, the row heights and the augmentation lines keep their existing rules, measured on the composed columns. Matrices without alignment points keep their layout.
 
-Limits: `cases` and `vec` keep their own paths; the spacing added at an alignment boundary keeps its existing rule rather than vanilla's `alignment_lspace`.
+Limits: see the section of 2026-12-24 below for `cases`, `vec` and the spacing at a boundary.
 
 After (uncommitted working tree on `742cbf9eb5`, files `00_nucleo/prompts/core/compiler/math/layout/{matrix,math_matrix_layout_tests}.md` and `01_core/src/compiler/math/layout/{matrix,math_matrix_layout_tests}.rs`, before `cargo fmt` reflowed three lines; release binary SHA-256 prefix `b74f9065523d9b8e`, against the base binary `6759b10723591818` built from the code of `742cbf9eb5`; full upstream suite, 2026-12-22 12:32–12:33 UTC−3): `math-mat-align-explicit-alternating` and `math-mat-align-signed-numbers` now match vanilla, `math-mat-align-complex` goes from visual (711 px) to near (10 px) and `math-mat-align-explicit-right` from 389 to 358 px; no test changes class for the worse. `math-mat-align-explicit-left` (352 → 361 px) and `math-mat-semicolon` (407 → 416 px) move by a few pixels: their columns now line up as in vanilla, and what remains are narrower word spaces inside quoted cell text and the missing spacing around `+` before the `&` in `1 + &2`, both present at base and outside this package.
 
@@ -317,3 +317,17 @@ Divergence kept on purpose: with a line on the top border, vanilla places the ot
 Limits: an offset outside the matrix is still ignored instead of reported.
 
 Approved on 2026-12-23 (“Sim, pacote augment”): augmentation lines follow vanilla in position and style; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Spacing at alignment points (2026-12-24)
+
+Measurement (base commit `f48e3be65c`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23/24), sections `math-cases`, `math-mat-align-explicit-left`, `-right`, `-mixed` and `math-vec-align-explicit-alternating` of the upstream suite: the base adds a word space at a `&` even when one side is empty or ends in `quad`; cells passed as `$..$` values do not align on their points; vectors ignore their points; `cases` puts a column gap between the parts of a branch.
+
+Source: `lab/typst-original/crates/typst-layout/src/math/run.rs:72-95` and `:295-345`, `table.rs:119-145`, `lab/typst-original/crates/typst-library/src/math/ir/multiline.rs:118-145` and `resolve.rs:1007-1112`.
+
+Classification: language (visible alignment and spacing).
+
+What must hold: a boundary adds no space when a side has nothing before or after it, or when a side is itself horizontal space. A part spaces itself against the last part before it with something in it. A cell written as an equation aligns on the points of its body. `compose_aligned_columns` also serves `vec` and `cases`; `cases` asks for every part to start at its shared point instead of alternating.
+
+Limits: a binary operator next to a `&` is still spaced by parts laid out alone (`a &+ b`, `a + & b`); quoted text keeps the word space at a boundary even when none was written, because the parts no longer tell.
+
+Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

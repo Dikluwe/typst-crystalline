@@ -857,3 +857,47 @@ fn a_vector_built_by_code_takes_the_set_delimiter() {
     let drawn = format!("{:?}", project_with_chain(vector, &chain).items);
     assert!(drawn.contains("\"[\"") && !drawn.contains("\"(\""), "{drawn}");
 }
+
+fn text_xs(source: &str) -> Vec<(String, f64)> {
+    let module = evaluate(source).unwrap();
+    let laid = project(module.content().unwrap());
+    texts(&laid).into_iter().map(|item| (item.0, item.1)).collect()
+}
+
+fn x_of(found: &[(String, f64)], wanted: &str) -> f64 {
+    found
+        .iter()
+        .find(|(text, _)| text == wanted)
+        .unwrap_or_else(|| panic!("{wanted} in {found:?}"))
+        .1
+}
+
+#[test]
+fn an_empty_side_of_an_alignment_point_takes_no_space() {
+    let aligned = text_xs("$mat(delim: #none, &\"ab\", &\"cd\")$");
+    let plain = text_xs("$mat(delim: #none, \"ab\", \"cd\")$");
+    assert_eq!(x_of(&aligned, "cd"), x_of(&plain, "cd"));
+}
+
+#[test]
+fn spacing_before_an_alignment_point_is_not_doubled() {
+    let aligned = text_xs("$cases(1 quad &\"if\")$");
+    let plain = text_xs("$cases(1 quad \"if\")$");
+    let gap = |found: &[(String, f64)]| x_of(found, "if") - x_of(found, "1");
+    assert!(gap(&aligned) <= gap(&plain) + 1e-9, "{aligned:?} {plain:?}");
+}
+
+#[test]
+fn cells_given_as_equations_and_vector_elements_align_on_their_points() {
+    for source in [
+        "$#math.mat(($1&2$,), ($333&4$,))$",
+        "$vec(1&2, 333&4)$",
+        "$#math.vec($1&2$, $333&4$)$",
+    ] {
+        let found = text_xs(source);
+        assert!(
+            (x_of(&found, "2") - x_of(&found, "4")).abs() < 1e-9,
+            "{source} {found:?}"
+        );
+    }
+}

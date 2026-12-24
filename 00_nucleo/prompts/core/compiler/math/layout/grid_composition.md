@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: 25f8cffc
+Hash do Código: e0090815
 
 ## Ownership and evidence
 
@@ -40,3 +40,9 @@ Provenance: base commit `1d70d7d84c` (clean tree); crystalline release product b
 After: uncommitted working tree on base `1d70d7d84c` changing only the six owners of this package and their L0s (`00_nucleo/prompts/core/compiler/math/layout/{grid_composition,sequence_composition,mod,delimited,root}.md`, `00_nucleo/prompts/core/compiler/layout/equation.md` and the matching `.rs` files); crystalline release product binary SHA-256 `d63ebea42fb98b754b6349c4aaadcc6c5003f7717fc89bf3d2e6bd65d43fd031`, rendered on 2026-12-18 at 20:33 (UTC−3). Every measurement above now gives the vanilla positions (`x+(a` / `b)` at 4.87 / 21.33 pt, right-to-left rows at 97.18 / 86.62 pt, subscript rows at 8.42 / 15.10 pt, `c` at 33.65 pt, `x` at 16.92 pt beside a multiline radicand). Full upstream suite against base `1d70d7d84c`: `math-attach-limit` moves from `visual` to `match`, `math-attach-followed-by-func-call` and `math-style` from `visual` to `near`, eight more `visual` sections lose differing pixels or a page-size difference (`math-cases-linebreaks`, `math-mat-semicolon`, `math-mat-linebreaks`, `math-root-large-body`, `math-size`, `math-style-fallback`, `math-style-exceptions`, `math-vec-linebreaks`), and no section leaves `match` or gains differing pixels.
 
 Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction of the line breaks of equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Neighbour across empty columns (2026-12-24)
+
+At a `&` boundary of a row, the spacing is measured against the last non-empty part before it (`9 && "dado"` keeps the space before the text). `layout_grid_rows` remains only for the tests that measure grid placement, as `cfg(test)`. See `matrix.md`, section of 2026-12-24.
+
+Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

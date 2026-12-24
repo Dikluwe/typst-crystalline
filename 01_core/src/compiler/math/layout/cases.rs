@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/cases.md
-//! @prompt-hash de23f3be
+//! @prompt-hash fe668fac
 //! @layer L1
 //! @updated 2026-08-14
 //!
@@ -90,8 +90,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             .map(|child| vec![super::matrix::without_linebreaks(child)])
             .collect::<Vec<_>>();
 
-        // **P1042** — vanilla `resolve_cases` usa `Axes::with_y(elem.gap)` com `x = 0` (o espaçamento entre sub-colunas provém de `align_boundary_spacing`).
-        let col_gap = self.metrics.advance(" ", style.size, style);
         let row_gap =
             Pt(gap.resolve(Length::pt(style.size.val())).resolve_pt(style.size.val()));
 
@@ -103,41 +101,34 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         // raiz partilhada com `matrix.rs` — ver `matrix.md` §P945.
         let cell_style = self.denominator_style(style);
 
-        // **P1042** — suporte nativo a `&` dentro dos ramos de `cases`: parte
-        // a célula em pontos de alinhamento com espaçamento de símbolo natural
-        // (reaproveita `split_cell_on_align_point` e `align_boundary_spacing` de `matrix.rs`).
-        let mut any_align = false;
-        let mut split_rows: Vec<Vec<Content>> = Vec::with_capacity(rows.len());
-        let mut align_boundaries: Vec<Vec<bool>> = Vec::with_capacity(rows.len());
-        for row in &rows {
-            let mut out_row: Vec<Content> = Vec::new();
-            let mut marks: Vec<bool> = Vec::new();
-            for cell in row {
-                let parts = super::matrix::split_cell_on_align_point(cell);
-                let n = parts.len();
-                for (i, part) in parts.into_iter().enumerate() {
-                    out_row.push(part);
-                    marks.push(i > 0);
-                }
-                if n > 1 {
-                    any_align = true;
-                }
-            }
-            split_rows.push(out_row);
-            align_boundaries.push(marks);
-        }
-
-        let grid_box = if any_align {
-            self.layout_grid_rows(
+        // Branches with `&` are composed like a column of a matrix, every part
+        // left-aligned on the shared points.
+        let split_rows: Vec<Vec<Vec<Content>>> = rows
+            .iter()
+            .map(|row| row.iter().map(super::matrix::split_cell_on_align_point).collect())
+            .collect();
+        let cells = if split_rows.iter().flatten().any(|parts| parts.len() > 1) {
+            self.compose_aligned_columns(
                 &split_rows,
-                GridAlign::Left,
-                col_gap,
-                row_gap,
                 &cell_style,
+                crate::entities::layout_types::HAlign::Left,
+                false,
             )
         } else {
-            self.layout_grid_rows(&rows, GridAlign::Left, col_gap, row_gap, &cell_style)
+            rows.iter()
+                .map(|row| {
+                    row.iter().map(|cell| self.layout_node(cell, &cell_style)).collect()
+                })
+                .collect()
         };
+        let grid_box = self.layout_grid_boxes(
+            cells,
+            GridAlign::Left,
+            Pt(0.0),
+            row_gap,
+            &[],
+            &cell_style,
+        );
 
         let min_height_du = self.grid_delim_target_du(&grid_box, style);
 

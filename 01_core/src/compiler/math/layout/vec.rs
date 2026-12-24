@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/vec.md
-//! @prompt-hash 6d93ca5b
+//! @prompt-hash d46885bc
 //! @layer L1
 //! @updated 2026-09-01
 //!
@@ -58,18 +58,29 @@ pub(super) fn layout<M: FontMetrics>(
     }
 
     let cell_style = layouter.denominator_style(style);
-    let rows = elem
-        .children
-        .iter()
-        .map(|child| {
-            let cell = super::matrix::without_linebreaks(child);
-            vec![layouter.layout_node(&cell, &cell_style)]
-        })
-        .collect();
     let align = match options.align {
         HAlign::Left | HAlign::Start => GridAlign::Left,
         HAlign::Center => GridAlign::Center,
         HAlign::Right | HAlign::End => GridAlign::Right,
+    };
+    let cells: Vec<_> =
+        elem.children.iter().map(super::matrix::without_linebreaks).collect();
+    let split: Vec<Vec<Vec<_>>> = cells
+        .iter()
+        .map(|cell| vec![super::matrix::split_cell_on_align_point(cell)])
+        .collect();
+    // Elements with alignment points align them down the vector.
+    let (rows, align) = if split.iter().flatten().any(|parts| parts.len() > 1) {
+        (
+            layouter.compose_aligned_columns(&split, &cell_style, options.align, true),
+            GridAlign::Left,
+        )
+    } else {
+        let rows = cells
+            .iter()
+            .map(|cell| vec![layouter.layout_node(cell, &cell_style)])
+            .collect();
+        (rows, align)
     };
     let relative = if layouter.region_height.val().is_finite() {
         options.gap.rel * layouter.region_height.val()

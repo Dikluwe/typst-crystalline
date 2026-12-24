@@ -1,5 +1,5 @@
 # L0 — math/layout/vec
-Hash do Código: 57ae34d3
+Hash do Código: bc6aba03
 
 
 Núcleos Tekt:
@@ -61,3 +61,9 @@ Classification: language.
 What must hold: each of `delim`, `align` and `gap` that the element does not give itself takes the value of the set rule in scope, whether the vector was written in math syntax or built by code.
 
 Approved on 2026-12-23 (“Sim, pacote gap/delim”): vector set rules apply as in vanilla; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Alignment points in elements (2026-12-24)
+
+When any element has an alignment point, the elements are composed as one matrix column (`compose_aligned_columns`), alternating right and left. Without points the layout is unchanged. See `matrix.md`, section of 2026-12-24.
+
+Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

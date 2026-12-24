@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash 91149dab
+//! @prompt-hash 7eafefb9
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -84,7 +84,12 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
 
         let (measured, align) = if any_align {
             (
-                self.compose_aligned_columns(&split_rows, &cell_style, effective.align),
+                self.compose_aligned_columns(
+                    &split_rows,
+                    &cell_style,
+                    effective.align,
+                    true,
+                ),
                 GridAlign::Left,
             )
         } else {
@@ -276,11 +281,12 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         effective
     }
 
-    fn compose_aligned_columns(
+    pub(super) fn compose_aligned_columns(
         &self,
         split_rows: &[Vec<Vec<Content>>],
         style: &TextStyle,
         alignment: HAlign,
+        alternating: bool,
     ) -> Vec<Vec<MathBox>> {
         let columns = split_rows.iter().map(Vec::len).max().unwrap_or(0);
         let mut composed: Vec<Vec<MathBox>> =
@@ -296,7 +302,7 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                         .collect();
                     for index in 1..cell_parts.len() {
                         let gap = self.align_boundary_spacing(
-                            &cell_parts[index - 1],
+                            left_neighbour(cell_parts, index),
                             &cell_parts[index],
                             style,
                         );
@@ -325,7 +331,7 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                             HAlign::Center => (column_width - part.width) / 2.0,
                             HAlign::Right | HAlign::End => column_width - part.width,
                         }
-                    } else if index % 2 == 0 {
+                    } else if alternating && index % 2 == 0 {
                         point + sub_widths[index] - part.width
                     } else {
                         point
@@ -356,8 +362,15 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         right: &Content,
         style: &TextStyle,
     ) -> f64 {
-        let left_edge = edge_node(left, false);
-        let right_edge = edge_node(right, true);
+        // A side that is empty, or that already is horizontal space, gets none.
+        let (Some(left_edge), Some(right_edge)) =
+            (spoken_edge(left, false), spoken_edge(right, true))
+        else {
+            return 0.0;
+        };
+        if is_spacing(left_edge) || is_spacing(right_edge) {
+            return 0.0;
+        }
         let (_, left_class) = super::spacing::node_math_class(left_edge);
         let (right_class, _) = super::spacing::node_math_class(right_edge);
         match super::spacing::spacing_between_class(
@@ -592,6 +605,52 @@ impl GridGeometry {
     }
 }
 
+/// The first or last node of a cell part, past any spaces. `None` for a part
+/// with nothing in it.
+fn spoken_edge(part: &Content, first: bool) -> Option<&Content> {
+    let part = part.source_body();
+    if let Content::MathSequence(items) = part {
+        let is_space = |node: &&Content| {
+            if let Content::Space | Content::SpaceFromNewline = node.source_body() {
+                return true;
+            }
+            false
+        };
+        return if first {
+            items.iter().find(|node| !is_space(node))
+        } else {
+            items.iter().rev().find(|node| !is_space(node))
+        };
+    }
+    if let Content::Empty = part {
+        return None;
+    }
+    Some(part)
+}
+
+/// The part a part spaces itself against: the last one before it with
+/// something in it, since empty columns do not separate neighbours.
+pub(super) fn left_neighbour(parts: &[Content], index: usize) -> &Content {
+    parts[..index]
+        .iter()
+        .rev()
+        .find(|part| spoken_edge(part, false).is_some())
+        .unwrap_or(&parts[index - 1])
+}
+
+fn is_spacing(node: &Content) -> bool {
+    let node = node.source_body();
+    if let Content::HSpace(_) = node {
+        return true;
+    }
+    if let Content::Symbol(text) | Content::MathIdent(text) | Content::MathText(text) =
+        node
+    {
+        return !text.is_empty() && text.chars().all(char::is_whitespace);
+    }
+    false
+}
+
 /// A cell has no lines of its own: its line breaks are ignored.
 pub(super) fn without_linebreaks(cell: &Content) -> Content {
     if let Content::Linebreak(_) = cell.source_body() {
@@ -616,6 +675,13 @@ pub(super) fn without_linebreaks(cell: &Content) -> Content {
 }
 
 pub(super) fn split_cell_on_align_point(cell: &Content) -> Vec<Content> {
+    // A cell written as an equation aligns on the points of its body.
+    if let Content::Equation(_) = cell.source_body() {
+        let parts = split_cell_on_align_point(&super::attach::unwrap_equation_base(cell));
+        if parts.len() > 1 {
+            return parts;
+        }
+    }
     let parts = match cell.source_body() {
         Content::MathSequence(sequence) => {
             let mut parts = Vec::new();
@@ -765,16 +831,6 @@ pub(super) fn split_cell_on_align_point(cell: &Content) -> Vec<Content> {
         .into_iter()
         .map(|part| part.with_source_span(cell.source_span()))
         .collect()
-}
-
-pub(super) fn edge_node(cell: &Content, first: bool) -> &Content {
-    let cell = cell.source_body();
-    if let Content::MathSequence(items) = cell {
-        if let Some(node) = if first { items.first() } else { items.last() } {
-            return node;
-        }
-    }
-    cell
 }
 
 #[cfg(test)]

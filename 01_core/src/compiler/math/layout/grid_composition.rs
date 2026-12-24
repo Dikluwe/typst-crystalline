@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 0f816cac
+//! @prompt-hash 68c58ee0
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -12,6 +12,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     /// Duas passagens:
     ///   1. Mede todas as células → largura máxima por coluna.
     ///   2. Posiciona com essas larguras + `column_gap` entre colunas.
+    #[cfg(test)]
     pub(super) fn layout_grid_rows(
         &self,
         rows: &[Vec<Content>],
@@ -318,8 +319,11 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             .collect();
         for (row_idx, row) in rows.iter().enumerate() {
             for col_idx in 1..row.len() {
-                let gap =
-                    self.align_boundary_spacing(&row[col_idx - 1], &row[col_idx], style);
+                let gap = self.align_boundary_spacing(
+                    super::matrix::left_neighbour(row, col_idx),
+                    &row[col_idx],
+                    style,
+                );
                 if let Some(left_box) = grid_boxes[row_idx].get_mut(col_idx - 1) {
                     left_box.width += gap;
                 }
