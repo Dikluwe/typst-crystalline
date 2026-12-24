@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/math/arguments.md
-//! @prompt-hash 62e6271f
+//! @prompt-hash 1a1068b0
 //! @layer L1
 //! @updated 2026-10-06
 
@@ -472,6 +472,43 @@ pub(super) fn call_lr_wrapper(
     })
 }
 
+/// The array a semicolon makes of the cells before it has no parentheses of
+/// its own; an array written in code is just a value.
+fn is_row(array: crate::entities::ast::expr::Array<'_>) -> bool {
+    !array
+        .to_untyped()
+        .children()
+        .any(|child| child.kind() == crate::entities::syntax_kind::SyntaxKind::LeftParen)
+}
+
+/// The arguments a `..value` stands for.
+fn spread_occurrences(value: Value, span: Span) -> SourceResult<Vec<ArgOccurrence>> {
+    let occurrence = |name, value| ArgOccurrence { name, value, span, value_span: span };
+    Ok(match value {
+        Value::None => Vec::new(),
+        Value::Array(values) => {
+            values.into_iter().map(|value| occurrence(None, value)).collect()
+        }
+        Value::Dict(values) => values
+            .into_iter()
+            .map(|(name, value)| occurrence(Some(name), value))
+            .collect(),
+        Value::Args(args) => args.occurrence_sequence().to_vec(),
+        other => {
+            return Err(key_diags(
+                span,
+                MessageKey::CannotSpread,
+                vec![MessageArg::Type(
+                    crate::compiler::eval::operators::error_formatting::vanilla_type_name(
+                        &other,
+                    )
+                    .to_string(),
+                )],
+            ));
+        }
+    })
+}
+
 /// Variante de P1431: parênteses posicionais em `mat((a, b), (c, d))`
 /// representam linhas. A decomposição acontece ainda no AST, antes de o
 /// conteúdo matemático esconder as fronteiras entre células.
@@ -482,11 +519,13 @@ pub(super) fn eval_p1431_mat_args(
     call_args: AstArgs<'_>,
 ) -> SourceResult<Args> {
     let mut occurrences = Vec::new();
-    let row_mode = call_args.items().any(|arg| matches!(arg, Arg::Pos(Expr::Array(_))));
+    let row_mode = call_args
+        .items()
+        .any(|arg| matches!(arg, Arg::Pos(Expr::Array(array)) if is_row(array)));
     let mut trailing_row = Vec::new();
     for arg in call_args.items() {
         match arg {
-            Arg::Pos(Expr::Array(array)) => {
+            Arg::Pos(Expr::Array(array)) if is_row(array) => {
                 if !trailing_row.is_empty() {
                     occurrences.push(ArgOccurrence {
                         name: None,
@@ -497,7 +536,21 @@ pub(super) fn eval_p1431_mat_args(
                 }
                 let mut row = Vec::new();
                 for item in array.items() {
-                    let ArrayItem::Pos(expr) = item else { continue };
+                    let expr = match item {
+                        ArrayItem::Pos(expr) => expr,
+                        ArrayItem::Spread(spread) => {
+                            let value =
+                                eval_math_arg_value(scopes, ctx, engine, spread.expr())?;
+                            for spread in spread_occurrences(value, spread.span())? {
+                                if spread.name.is_some() {
+                                    occurrences.push(spread);
+                                } else {
+                                    row.push(spread.value);
+                                }
+                            }
+                            continue;
+                        }
+                    };
                     if let Some(named) = extract_math_named(expr.to_untyped()) {
                         occurrences.push(ArgOccurrence {
                             name: Some(named.name().as_str().into()),
@@ -593,40 +646,7 @@ pub(super) fn eval_p1431_mat_args(
             }),
             Arg::Spread(spread) => {
                 let value = eval_math_arg_value(scopes, ctx, engine, spread.expr())?;
-                match value {
-                    Value::None => {}
-                    Value::Array(values) => {
-                        occurrences.extend(values.into_iter().map(|value| {
-                            ArgOccurrence {
-                                name: None,
-                                value,
-                                span: spread.span(),
-                                value_span: spread.span(),
-                            }
-                        }));
-                    }
-                    Value::Dict(values) => {
-                        occurrences.extend(values.into_iter().map(|(name, value)| {
-                            ArgOccurrence {
-                                name: Some(name),
-                                value,
-                                span: spread.span(),
-                                value_span: spread.span(),
-                            }
-                        }));
-                    }
-                    Value::Args(args) => occurrences.extend(args.occurrence_sequence()),
-                    other => {
-                        return Err(key_diags(
-                            spread.span(),
-                            MessageKey::CannotSpread,
-                            vec![MessageArg::Type(
-                                crate::compiler::eval::operators::error_formatting::vanilla_type_name(&other)
-                                    .to_string(),
-                            )],
-                        ));
-                    }
-                }
+                occurrences.extend(spread_occurrences(value, spread.span())?);
             }
         }
     }

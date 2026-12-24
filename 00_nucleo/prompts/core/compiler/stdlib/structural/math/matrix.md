@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/matrix
-Hash do Código: 4771ee0f
+Hash do Código: a22ab901
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/matrix.rs`
@@ -95,3 +95,9 @@ absolute/em components. RED→GREEN, build/tests and scoped lineage are required
 Batch `batch3` (ADR-0133): the diagnostics of this unit are keyed messages (`CannotDrawHorizontalLine`, `CannotDrawVerticalLine`, `UnexpectedNamedArgument`, `ExpectedFound`, `DuplicateArgument`), with typed arguments; the English text of each key is the language's text, confirmed against the pinned vanilla, and the invented Portuguese messages were replaced. The unit no longer builds message text. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
 
 Batch `batch5`: the test of an invalid `augment` stroke asserts the `ExpectedFound` key now produced by `extract_stroke`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Cells holding arrays and dictionaries (2026-12-24)
+
+A matrix cell whose value is an array or a dictionary shows its code, as inline `typc` raw text (`lab/typst-original/crates/typst-library/src/foundations/value.rs`, `Value::display`); before, it was plain math text. Other value kinds keep their conversion. Limit: the raw highlighting of these values lacks vanilla's colors.
+
+Approved on 2026-12-24 (“Sim, pacote do spread”): spread arguments in matrices follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/matrix.md
-//! @prompt-hash 72a5aed3
+//! @prompt-hash 694f9268
 //! @layer L1
 //! @updated 2026-10-16
 //!
@@ -204,6 +204,12 @@ fn math_matrix_cell(value: &Value) -> Content {
         Value::LocatedContent(content, _) => content.content().clone(),
         Value::None => Content::Empty,
         Value::Symbol(symbol) => Content::Symbol(symbol.value.clone()),
+        // A value with no text form of its own shows as its code.
+        Value::Array(_) | Value::Dict(_) => Content::raw(
+            crate::compiler::eval::repr::repr_value(value),
+            Some("typc".into()),
+            false,
+        ),
         other => crate::compiler::stdlib::state::value_to_content(other),
     }
 }

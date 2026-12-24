@@ -901,3 +901,39 @@ fn cells_given_as_equations_and_vector_elements_align_on_their_points() {
         );
     }
 }
+
+/// Rows of the matrix built by `source`, each cell as its `repr`.
+fn rows_of(source: &str) -> Vec<Vec<String>> {
+    let content = matrix(source);
+    let Content::MathMatrix(elem) = &content else { panic!("{content:?}") };
+    elem.rows
+        .iter()
+        .map(|row| row.iter().map(repr_content).collect())
+        .collect()
+}
+
+fn shape(source: &str) -> Vec<usize> {
+    rows_of(source).iter().map(Vec::len).collect()
+}
+
+#[test]
+fn spread_values_stay_in_the_row_a_semicolon_ends() {
+    let data = "#let nums = ((1, 2), (3, 4))\n";
+    assert_eq!(shape(&format!("{data}$mat(..nums;)$")), [2]);
+    assert_eq!(shape(&format!("{data}$mat(..nums;,)$")), [2, 2]);
+    assert_eq!(shape(&format!("{data}$mat(..nums)$")), [2, 2]);
+    assert_eq!(shape("$mat(..#range(1, 5) ; 1, ..#range(2, 5))$"), [4, 4]);
+    assert_eq!(
+        shape("$mat(..#range(1, 3), ..#range(3, 5) ; ..#range(1, 4), 4)$"),
+        [4, 4]
+    );
+}
+
+#[test]
+fn an_array_written_in_code_is_a_value_not_a_row_syntax() {
+    let cells = rows_of("$mat(#(..range(2).map(_ => range(2))))$");
+    assert_eq!(cells.len(), 1, "{cells:?}");
+    assert_eq!(cells[0].len(), 2, "{cells:?}");
+    assert!(cells[0][0].contains("(0, 1)"), "{cells:?}");
+    assert!(cells[0][0].starts_with('`'), "shown as code: {cells:?}");
+}

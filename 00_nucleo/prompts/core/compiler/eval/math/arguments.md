@@ -1,5 +1,5 @@
 # L0 — compiler/eval/math/arguments
-Hash do Código: 961ce1b0
+Hash do Código: 19319dcd
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/math/call-arguments.toml sha256:2216358a7e23079093ab52e66fddb835d899aa955b0c16d01c336c94e478c2bc
@@ -165,3 +165,15 @@ What must hold: a matrix cell whose content has a line break at its top level wa
 Limit: the warning comes from evaluating a math call written by name. A call from code, such as `#math.vec([a \ b])`, draws the same way and does not warn; vanilla warns there as well.
 
 Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Spread and literal arrays in `mat` (2026-12-24)
+
+Measurement (base commit `56d6672f8c`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), sections `math-mat-spread`, `-1d` and `-2d` of the upstream suite: inside a row ended by `;` the base drops every `..` argument (`mat(..nums;)` renders empty, `mat(..#range(1, 5); 1, ..#range(2, 5))` renders two cells), and an array written in code (`mat(#(..))`) is taken as rows.
+
+Source: `lab/typst-original/crates/typst-library/src/math/matrix.rs:195-219` (every positional array is a row); the pinned binary for the grouping by `;`.
+
+Classification: language (which cells the matrix has).
+
+What must hold: inside a `;` row a spread contributes its items to that row, and its named items stay named arguments. Only the array that `;` builds, which has no parentheses, is row syntax; an array written in code is an ordinary value.
+
+Approved on 2026-12-24 (“Sim, pacote do spread”): spread arguments in matrices follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
