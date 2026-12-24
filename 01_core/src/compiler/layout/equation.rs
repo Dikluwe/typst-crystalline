@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 93f5b8d3
+//! @prompt-hash 43dba65c
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -424,11 +424,25 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 let available =
                     (self.regions.current.width - self.page_config.margin.right - origin)
                         .max(0.0);
+                let align = self.equation_block_align();
+                // An equation on the same side as its number leaves it room.
+                let room = if is_numbered {
+                    self.equation_number_room(align, &math_style)
+                } else {
+                    0.0
+                };
+                let slack = match align {
+                    HAlign::Left => 0.0,
+                    HAlign::Right => 1.0,
+                    HAlign::Center | HAlign::Start | HAlign::End => 0.5,
+                };
                 if natural_center {
                     // Keep the wrapping constraint; the owning frame settles visual slack.
                     offset_x = Pt(origin);
                 } else if self.regions.current.width.is_finite() {
-                    offset_x = Pt(origin + (available - ext.width) / 2.0);
+                    offset_x = Pt(origin + (available - ext.width) * slack + room);
+                } else if align == HAlign::Left {
+                    offset_x = Pt(origin + room);
                 } else {
                     // **P896** — largura ainda não resolvida: registar para
                     // correcção adiada em `finish()`/`new_page()`, quando a
@@ -707,7 +721,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                             + current_line_len_before_eq,
                     ],
                     1,
-                    Align2D { h: Some(HAlign::Center), v: None },
+                    Align2D { h: Some(self.equation_block_align()), v: None },
                     ext.width,
                     self.regions.current.line_start_x.0,
                     offset_x.0,
@@ -812,25 +826,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 })
                 .unwrap_or(Content::Empty);
             let formatted = number_content.plain_text();
-            let rtl = super::paragraph::chain_direction(&self.chain)
-                == crate::entities::dir::Dir::RTL;
-            let physical_h = match number_align.h.unwrap_or(HAlign::End) {
-                HAlign::Start => {
-                    if rtl {
-                        HAlign::Right
-                    } else {
-                        HAlign::Left
-                    }
-                }
-                HAlign::End => {
-                    if rtl {
-                        HAlign::Left
-                    } else {
-                        HAlign::Right
-                    }
-                }
-                h => h,
-            };
+            let physical_h = self.physical_side(number_align.h.unwrap_or(HAlign::End));
             let number_ink =
                 self.metrics.text_ink_bounds(&formatted, math_style.size, &math_style);
             let number_baseline_y = match number_align.v.unwrap_or(VAlign::Horizon) {
@@ -904,6 +900,64 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     /// Braço `Content::Equation` do `layout_content` (atomização ADR-0109
     /// P382): decodifica o gate de numeração da chain e delega a
     /// `layout_equation`. Content-preserving — era inline no `layout_content`.
+    /// `Start` and `End` as the side they name in the current direction.
+    fn physical_side(&self, side: HAlign) -> HAlign {
+        let rtl = super::paragraph::chain_direction(&self.chain)
+            == crate::entities::dir::Dir::RTL;
+        match side {
+            HAlign::Start if rtl => HAlign::Right,
+            HAlign::Start => HAlign::Left,
+            HAlign::End if rtl => HAlign::Left,
+            HAlign::End => HAlign::Right,
+            side => side,
+        }
+    }
+
+    /// Where a block equation sits: centred unless a show-set rule says else.
+    fn equation_block_align(&self) -> HAlign {
+        match self.chain.custom("equation.align") {
+            Some(Value::Align(align)) => {
+                self.physical_side(align.h.unwrap_or(HAlign::Center))
+            }
+            _ => HAlign::Center,
+        }
+    }
+
+    /// The signed shift that keeps an equation aligned to the number's side
+    /// clear of the number and its gutter.
+    fn equation_number_room(&self, align: HAlign, style: &TextStyle) -> f64 {
+        let number = match self.chain.custom("equation.number-align") {
+            Some(Value::Align(align)) => align.h.unwrap_or(HAlign::End),
+            _ => HAlign::End,
+        };
+        if self.physical_side(number) != align || align == HAlign::Center {
+            return 0.0;
+        }
+        use crate::entities::introspector::Introspector;
+        let text = self
+            .current_location
+            .and_then(|location| {
+                self.introspector.equation_numbering_content(location).or_else(|| {
+                    let pattern =
+                        self.introspector.equation_numbering_pattern(location)?;
+                    let key = CounterKey::Selector(Selector::Kind(ElementKind::Equation));
+                    let n = self.introspector.flat_counter_at(&key, location)?;
+                    let text =
+                        format_counter(&[n], pattern).unwrap_or_else(|| n.to_string());
+                    Some(Content::text(&text))
+                })
+            })
+            .unwrap_or(Content::Empty)
+            .plain_text();
+        let room =
+            self.metrics.advance(&text, style.size, style).val() + style.size.val() * 0.5;
+        if align == HAlign::Left {
+            room
+        } else {
+            -room
+        }
+    }
+
     fn choose_inline_part(
         &self,
         items: Vec<FrameItem>,

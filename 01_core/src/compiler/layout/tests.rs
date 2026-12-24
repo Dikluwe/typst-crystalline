@@ -28036,3 +28036,108 @@ fn inline_equations_break_after_binary_operators() {
         "the first + ends the word line: {narrow:?}"
     );
 }
+
+/// The x of every digit "7" laid out for `text`, in reading order.
+fn equation_marker_xs(text: &str) -> Vec<f64> {
+    use crate::{
+        compiler::eval::eval_for_test,
+        contracts::world::World,
+        entities::{
+            file_id::FileId,
+            font_book::FontBook,
+            source::Source,
+            world_types::{Bytes, Datetime, FileError, FileResult, Font, Library},
+        },
+    };
+    use std::num::NonZeroU16;
+
+    struct MockWorld {
+        library: Library,
+        book: FontBook,
+        source: Source,
+    }
+
+    impl MockWorld {
+        fn new(text: &str) -> Self {
+            let id = FileId::from_raw(NonZeroU16::new(1).unwrap());
+            Self {
+                library: Library::new(),
+                book: FontBook::new(),
+                source: Source::new(id, text.to_string())
+                    .expect("valid Source test fixture"),
+            }
+        }
+    }
+
+    impl World for MockWorld {
+        fn library(&self) -> &Library {
+            &self.library
+        }
+        fn book(&self) -> &FontBook {
+            &self.book
+        }
+        fn main(&self) -> FileId {
+            self.source.id()
+        }
+        fn source(&self, _: FileId) -> FileResult<Source> {
+            Ok(self.source.clone())
+        }
+        fn file(&self, _: FileId) -> FileResult<Bytes> {
+            Err(FileError::NotFound(Default::default()))
+        }
+        fn font(&self, _: usize) -> Option<Font> {
+            None
+        }
+        fn today(
+            &self,
+            _: Option<crate::entities::duration::Duration>,
+        ) -> Option<Datetime> {
+            None
+        }
+    }
+
+    fn walk(items: &[FrameItem], x: f64, out: &mut Vec<f64>) {
+        for item in items {
+            if let FrameItem::Text { pos, text, .. } = item {
+                if text.as_str() == "7" {
+                    out.push(x + pos.x.0);
+                }
+            } else if let FrameItem::Group { pos, items, .. } = item {
+                walk(items, x + pos.x.0, out);
+            } else if let FrameItem::Semantic { items, .. } = item {
+                walk(items, x, out);
+            }
+        }
+    }
+    let world = MockWorld::new(text);
+    let src = World::source(&world, World::main(&world)).unwrap();
+    let module = eval_for_test(&world, &src).unwrap();
+    let doc = layout(module.content().expect("content"));
+    let mut xs = Vec::new();
+    for page in &doc.pages {
+        walk(&page.items, 0.0, &mut xs);
+    }
+    xs
+}
+
+#[test]
+fn a_show_set_align_moves_block_equations() {
+    let xs = equation_marker_xs(
+        "$ 7 $\n#show math.equation: set align(left)\n$ 7 $\n\
+         #show math.equation: set align(right)\n$ 7 $\n\
+         #show math.equation.where(block: true): set align(center)\n$ 7 $",
+    );
+    assert_eq!(xs.len(), 4, "{xs:?}");
+    let (centre, left, right) = (xs[0], xs[1], xs[2]);
+    assert!(left < centre && centre < right, "{xs:?}");
+    assert!((left - 70.87).abs() < 0.1, "at the margin: {xs:?}");
+    assert!((centre - (left + right) / 2.0).abs() < 0.1, "{xs:?}");
+    assert!((xs[3] - centre).abs() < 0.1, "the latest rule wins: {xs:?}");
+}
+
+#[test]
+fn a_plain_set_align_leaves_equations_centred() {
+    let plain = equation_marker_xs("$ 7 $");
+    let set = equation_marker_xs("#set align(left)\n$ 7 $");
+    assert!((plain[0] - set[0]).abs() < 0.1, "{plain:?} {set:?}");
+}

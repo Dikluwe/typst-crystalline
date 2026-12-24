@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/show — Show rule evaluation
-Hash do Código: 6cb64c45
+Hash do Código: 0e3518a7
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/eval/core.toml sha256:9a193bdaa08a4eb5b41e9d4124388d0de24bd66776fedf04ef9273c1390462ec
@@ -439,3 +439,17 @@ Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): v
 **What must hold.** A `Value::LocatedContent` transformation is the content it carries. The behaviour of the surrounding code block is in `00_nucleo/prompts/core/compiler/eval/expression_dispatch.md` (section of the same date), with the limits.
 
 Approved on 2026-12-15 (“Bugs de heading/figure”): vanilla-parity correction of show rules inside the show recipe of a located element; reviewed and approved by the user on 2026-12-15 (“Sim, aprovo”).
+
+## `show math.equation: set align(..)` (2026-12-24)
+
+Measurement (base commit `a1cb55117a`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), sections `math-equation-align-numbered`, `-unnumbered`, `number-align` and `number-align-multiline-bottom` of the upstream suite: the base warns `set: align has no effect yet` and centres every block equation.
+
+Source: `lab/typst-original/crates/typst-library/src/math/equation.rs` (the built-in show-set centres block equations, so a plain `set align` does not reach them); `lab/typst-original/crates/typst-layout/src/math/mod.rs:262-300`.
+
+Classification: language (visible placement).
+
+What must hold: a show-set of a single horizontal `align` whose selector matches a block equation records `equation.align` and raises no warning. Any other `set align` keeps its earlier behaviour, warnings and errors.
+
+Limits: `set align` outside this case still has no effect.
+
+Approved on 2026-12-24 (“Só equações”): a show-set `align` reaches block equations; `set align` in general stays out of scope; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

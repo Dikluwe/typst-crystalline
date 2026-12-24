@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/show.md
-//! @prompt-hash 071466ff
+//! @prompt-hash 92324b0a
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -424,7 +424,10 @@ pub(crate) fn eval_show_rule(
         }
     };
 
-    let transform = capture_show_transformation(show_rule, scopes, ctx, engine)?;
+    let transform = match equation_alignment(show_rule, &selector, scopes, ctx, engine)? {
+        Some(styles) => Transformation::Style(Arc::new(styles)),
+        None => capture_show_transformation(show_rule, scopes, ctx, engine)?,
+    };
     let id = ctx.next_rule_id;
     ctx.next_rule_id += 1;
     // Reconstruir o slice com a nova regra (Passo 95 + 109: show_rules
@@ -433,6 +436,37 @@ pub(crate) fn eval_show_rule(
     rules.push(ShowRule { id, selector, transform });
     *engine.show_rules = Arc::from(rules);
     Ok(Value::None)
+}
+
+/// `show math.equation: set align(..)`: the alignment block equations take.
+/// A plain `set align` does not reach them, their own default being centred.
+fn equation_alignment(
+    show_rule: ShowRuleNode<'_>,
+    selector: &Selector,
+    scopes: &mut Scopes<'_>,
+    ctx: &mut EvalContext,
+    engine: &mut Engine<'_>,
+) -> SourceResult<Option<Styles>> {
+    let Expr::SetRule(set) = show_rule.transform() else { return Ok(None) };
+    let Expr::Ident(target) = set.target() else { return Ok(None) };
+    let block = Content::equation(Content::Empty, true);
+    if target.as_str() != "align"
+        || !crate::compiler::eval::selector_matching::selector_matches(&block, selector)
+    {
+        return Ok(None);
+    }
+    if set.condition().is_some() {
+        return Ok(None);
+    }
+    let args = call_dispatch::eval_args(set.args(), scopes, ctx, engine)?;
+    let ([Value::Align(align)], true) = (args.items.as_slice(), args.named.is_empty())
+    else {
+        return Ok(None);
+    };
+    if align.h.is_none() || align.v.is_some() {
+        return Ok(None);
+    }
+    Ok(Some(Styles::new().push_custom("equation.align", Value::Align(*align))))
 }
 
 pub(in crate::compiler::eval) fn capture_show_transformation(

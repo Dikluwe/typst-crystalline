@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 8e1ef692
+Hash do Código: fe31e45b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -626,3 +626,11 @@ Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line bre
 **After.** Product built from the staged index of branch `claude/math-multiline-rows` on base `68a9be3c27`, release binary SHA-256 prefix `fe6b122377d1cebe`; base binary `9ed4a3cbc0fc0874`. Upstream suite: `std-math` and `math-call-pass-to-box` now match, no matching test stops matching. `cases-content-symbol` goes from 29 to 37 px: its symbols now keep their spaces, and `lower` still does not reach math symbols, as before.
 
 Approved on 2026-12-23 (“Seguir para o box com math solta (F)”): vanilla-parity correction of math content laid out outside equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Horizontal alignment of block equations (2026-12-24)
+
+A block equation reads `equation.align` (`eval/rules/show.md`, same date), `Start` and `End` following the text direction, centred by default. Aligned to the same side as its number, it leaves the number's width plus 0.5em free on that side, as vanilla's `add_equation_number` does.
+
+Limits: lines of a multiline equation without alignment points stay centred among themselves; on an automatic page width, a numbered equation aligned right is still placed as centred.
+
+Approved on 2026-12-24 (“Só equações”): a show-set `align` reaches block equations; `set align` in general stays out of scope; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
