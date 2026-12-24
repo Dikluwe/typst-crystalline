@@ -1,5 +1,5 @@
 # L0 — core/compiler/eval/mod
-Hash do Código: 984beb06
+Hash do Código: 2aaa2991
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/builtin-module-identity.toml sha256:e79fb4e7f291d69f9108a4b17738b205861d818c6e9eeea873c337dc64bad2f8
@@ -682,3 +682,9 @@ Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction 
 **What must hold.** After the document content is computed (realized or not), the paged and HTML targets call `realize::reject_document_rules_in_containers` on it and fail with its error; the bundle target does not. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/realize/mod.md` (section of the same date).
 
 Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Math styles around equations without realization (2026-12-24)
+
+A document that needs no realization still has math styles around equations applied to their bodies. See `realize/mod.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

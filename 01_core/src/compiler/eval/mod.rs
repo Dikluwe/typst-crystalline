@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/mod.md
-//! @prompt-hash ca443f6b
+//! @prompt-hash fc20977d
 //! @layer L1
 //! @updated 2026-11-06
 //!
@@ -1022,7 +1022,10 @@ fn eval_with_subtree_session(
                 realization_introspector = Some(realized.introspector);
                 Some(realized.visual)
             } else {
-                Some(content.wrap_page_columns())
+                Some(
+                    crate::compiler::realize::style_inside_equations(&content)?
+                        .wrap_page_columns(),
+                )
             }
         }
         Value::None

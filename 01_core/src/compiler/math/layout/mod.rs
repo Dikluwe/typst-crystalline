@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 7719515c
+//! @prompt-hash f20282d7
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -681,7 +681,18 @@ fn styles_math_paint_and_size(
             return None;
         }
     }
-    let body = &styled.body;
+    // Show rules leave carriers around a leaf that change nothing about it.
+    let mut body = &styled.body;
+    loop {
+        body = match body.source_body() {
+            Content::Realized(done) => &done.visual,
+            Content::Located(located) => &located.body,
+            content => {
+                body = content;
+                break;
+            }
+        };
+    }
     let applies = holds_math_structure(body)
         || matches!(
             body,

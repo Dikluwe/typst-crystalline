@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/realize/mod.md
-//! @prompt-hash ecdb0a73
+//! @prompt-hash 5936d2b3
 //! @layer L1
 //! @updated 2026-10-10
 
@@ -605,6 +605,58 @@ pub fn reject_document_rules_in_containers(content: &Content) -> SourceResult<()
     }
 }
 
+/// A math style around a whole equation styles its body, so the equation
+/// stays an equation for layout. This runs after the show rules, which
+/// identify the equation they already transformed by its element.
+pub(crate) fn style_inside_equations(content: &Content) -> SourceResult<Content> {
+    content.map_content(&mut |node| {
+        let Content::MathStyled(styled) = node else { return Ok(None) };
+        Ok(style_equation(&styled.body, &|body| {
+            Content::math_styled(
+                styled.kind,
+                styled.bold,
+                styled.italic,
+                body,
+                styled.cramped,
+            )
+        }))
+    })
+}
+
+fn style_equation(
+    content: &Content,
+    style: &impl Fn(Content) -> Content,
+) -> Option<Content> {
+    if let Content::Equation(equation) = content {
+        return Some(Content::equation(style(equation.body.clone()), equation.block));
+    }
+    if let Content::Source(source) = content {
+        return style_equation(&source.body, style)
+            .map(|body| body.with_source_span(source.span));
+    }
+    if let Content::Styled(styled) = content {
+        return style_equation(&styled.body, style)
+            .map(|body| Content::styled(body, styled.styles.clone()));
+    }
+    if let Content::Located(located) = content {
+        return style_equation(&located.body, style).map(|body| {
+            Content::Located(Arc::new(LocatedContent {
+                body,
+                location: located.location,
+            }))
+        });
+    }
+    if let Content::Realized(done) = content {
+        return style_equation(&done.visual, style).map(|visual| {
+            Content::Realized(Arc::new(crate::entities::content::RealizedContent {
+                original: done.original.clone(),
+                visual,
+            }))
+        });
+    }
+    None
+}
+
 #[expect(
     clippy::too_many_arguments,
     reason = "C020: Contrato público de realização reproduzido literalmente no L0: conteúdo, recursos, source, registry, snapshot anterior e configuração são explícitos"
@@ -646,6 +698,7 @@ pub fn realize_document(
                 sink: &mut tracked_sink,
             };
             recipes::realize(content, &mut ctx, &mut engine)
+                .and_then(|visual| style_inside_equations(&visual))
                 .map(|visual| {
                     if target == EvalTarget::Paged {
                         lists::group(&visual)
@@ -1336,5 +1389,28 @@ mod batch_g_tests {
         assert_eq!(ctx.next_rule_id, 124);
         assert!(ctx.has_deferred_show_rules);
         assert_eq!(ctx.realization_locator.next(), Location::from_raw(0));
+    }
+}
+
+#[cfg(test)]
+mod equation_style_tests {
+    use super::*;
+
+    #[test]
+    fn a_math_style_around_an_equation_styles_its_body() {
+        let style = |body| Content::math_styled(None, Some(true), None, body, None);
+        let equation = Content::equation(Content::Symbol("x".into()), true);
+        let shown =
+            style_inside_equations(&style(style(equation))).expect("pure rewrite");
+        assert_eq!(
+            format!("{shown:?}"),
+            format!(
+                "{:?}",
+                Content::equation(style(style(Content::Symbol("x".into()))), true)
+            )
+        );
+        let leaf = style(Content::Symbol("x".into()));
+        let kept = style_inside_equations(&leaf).expect("pure rewrite");
+        assert_eq!(format!("{kept:?}"), format!("{leaf:?}"));
     }
 }

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/math_style.md
-//! @prompt-hash e8ddb275
+//! @prompt-hash 7021bc06
 //! @layer L1
 //! @updated 2026-08-31
 //!
@@ -101,6 +101,18 @@ fn wrap_math_style(
     Ok(Value::Content(Content::math_styled(kind, bold, italic, body, cramped)))
 }
 
+/// A whole equation chooses its own size when it is prepared, so a size style
+/// written around it by hand has no effect. A show rule receives the equation
+/// already prepared, and there the style does apply.
+fn equation_that_sizes_itself(ctx: &EvalContext, args: &Args) -> Option<Value> {
+    if ctx.show_styles_known || !args.named.is_empty() || args.items.len() != 1 {
+        return None;
+    }
+    let Some(Value::Content(body)) = args.items.first() else { return None };
+    matches!(body.source_body(), Content::Equation(_))
+        .then(|| Value::Content(body.clone()))
+}
+
 /// `bb(body)` — wrap em variant DoubleStruck (blackboard bold).
 pub fn native_bb(
     _ctx: &mut EvalContext,
@@ -133,11 +145,14 @@ pub fn native_cal(
 
 /// `display(body, cramped: false)` — forced display style in math.
 pub fn native_display(
-    _ctx: &mut EvalContext,
+    ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    if let Some(equation) = equation_that_sizes_itself(ctx, args) {
+        return Ok(equation);
+    }
     wrap_math_style(
         args,
         "display",
@@ -160,11 +175,14 @@ pub fn native_frak(
 
 /// `inline(body, cramped: false)` — forced inline (text) style in math.
 pub fn native_inline(
-    _ctx: &mut EvalContext,
+    ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    if let Some(equation) = equation_that_sizes_itself(ctx, args) {
+        return Ok(equation);
+    }
     wrap_math_style(args, "inline", Some(MathStyleKind::Inline), None, None, Some(false))
 }
 
@@ -210,11 +228,14 @@ pub fn native_scr(
 
 /// `script(body, cramped: true)` — wrap em variant Script (size factor 0.7) + cramped.
 pub fn native_script(
-    _ctx: &mut EvalContext,
+    ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    if let Some(equation) = equation_that_sizes_itself(ctx, args) {
+        return Ok(equation);
+    }
     wrap_math_style(args, "script", Some(MathStyleKind::Script), None, None, Some(true))
 }
 
@@ -230,11 +251,14 @@ pub fn native_serif(
 
 /// `sscript(body, cramped: true)` — wrap em variant SScript (size factor 0.5) + cramped.
 pub fn native_sscript(
-    _ctx: &mut EvalContext,
+    ctx: &mut EvalContext,
     args: &Args,
     _world: &dyn crate::contracts::world::World,
     _current_file: FileId,
 ) -> SourceResult<Value> {
+    if let Some(equation) = equation_that_sizes_itself(ctx, args) {
+        return Ok(equation);
+    }
     wrap_math_style(args, "sscript", Some(MathStyleKind::SScript), None, None, Some(true))
 }
 

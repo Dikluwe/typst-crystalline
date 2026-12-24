@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules/textual/matching.md
-//! @prompt-hash 001b87bb
+//! @prompt-hash c30e0235
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -382,10 +382,16 @@ fn transform_textual_match(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
+    // A math symbol keeps its identity when a textual rule matches it.
+    let element = if ctx.recipe_math_depth > 0 && is_symbol(original) {
+        Content::Symbol(matched.into())
+    } else {
+        Content::text(matched)
+    };
     match &rule.transform {
         Transformation::Func(func) => {
             let args = Args::positional(vec![Value::Content(
-                Content::text(matched).with_source_span(original.source_span()),
+                element.with_source_span(original.source_span()),
             )]);
             Ok(show_result(crate::compiler::eval::rules::apply::call_show_recipe(
                 func, args, scopes, ctx, engine,
@@ -394,10 +400,19 @@ fn transform_textual_match(
         Transformation::Content(content) => Ok(content.clone()),
         Transformation::Str(text) => Ok(Content::text(text.as_str())),
         Transformation::Style(styles) => Ok(Content::styled(
-            Content::text(matched).with_source_span(original.source_span()),
+            element.with_source_span(original.source_span()),
             styles.as_ref().clone(),
         )),
     }
+}
+
+fn is_symbol(content: &Content) -> bool {
+    if let Content::Sequence(parts) = content.source_body() {
+        let mut parts =
+            parts.iter().filter(|part| !matches!(part, Content::Empty)).peekable();
+        return parts.next().is_some_and(is_symbol) && parts.peek().is_none();
+    }
+    matches!(content.source_body(), Content::Symbol(_))
 }
 
 pub(super) fn textual_piece(content: &Content) -> Option<String> {

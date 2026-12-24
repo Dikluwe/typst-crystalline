@@ -2270,6 +2270,41 @@ mod p906_tests {
         assert!((stretched_width(&selected) - stretched_width(&single)).abs() < 0.01);
     }
 
+    fn realized(visual: Content) -> Content {
+        Content::Realized(std::sync::Arc::new(
+            crate::entities::content::RealizedContent {
+                original: visual.clone(),
+                visual,
+            },
+        ))
+    }
+
+    /// Red as `set text(fill:)` from a show rule writes it.
+    fn red(body: Content) -> Content {
+        let styles = crate::entities::style::Styles::default().push_custom(
+            "text.fill",
+            crate::entities::value::Value::Color(
+                crate::entities::layout_types::Color::rgb(255, 0, 0),
+            ),
+        );
+        Content::styled(body, styles)
+    }
+
+    #[test]
+    fn a_wrapped_leaf_keeps_its_paint_and_its_italic() {
+        let stub = StubHorizontalMetrics::new();
+        let style = default_style();
+        let layouter = MathLayouter::new(&stub, true, &style);
+        let shown = |body: Content| {
+            let body = super::super::prepare_direct_body(&body);
+            format!("{:?}", layouter.layout_node(&body, &style).place(0.0, 0.0))
+        };
+        let wrapped = shown(red(realized(Content::Symbol("x".into()))));
+        assert_eq!(wrapped, shown(red(Content::Symbol("x".into()))));
+        assert!(wrapped.contains('\u{1D465}'), "{wrapped}");
+        assert!(wrapped.contains("fill: Some"), "{wrapped}");
+    }
+
     #[test]
     fn a_stretch_around_lr_composes_with_the_lr_height() {
         let mut stub = StubHorizontalMetrics::new();

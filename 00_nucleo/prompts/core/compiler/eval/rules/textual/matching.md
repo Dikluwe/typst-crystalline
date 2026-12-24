@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/textual/matching
-Hash do Código: a1ddcf24
+Hash do Código: f09662e1
 
 
 
@@ -268,3 +268,17 @@ Textual show rules report `MaxShowRuleDepth` and `ShowRuleMustReturnContent`. Ac
 Measured before deciding at clean HEAD `8430de9c284709709931cd4c11a600ccf59110df` (release product binary built from that tree, 2026-12-05) against the pinned vanilla `a6dcd82927b2a44bb089bc9151e29566e84e7d5a` (binary SHA-256 `e36333ee02be2066646ad632996d92468af9a60b834c6e518ce00ccf3221bb3b`), running the upstream suite sections with the standard test preamble. Vanilla realizes every recipe with a context whose styles are the element's chained styles (`crates/typst-realize/src/lib.rs:380`, `Context::new(output.location(), Some(chained))`). Tekt runs recipes in `realize_document`, which evaluates once with an empty introspector (`compiler/eval/mod.rs:1004–1008`, `TagIntrospector::empty()`); a probe of `query(heading).len()` in a recipe returned 0 where vanilla returns 2, and `counter(heading).display()` returned `0.`. Language classification: style observation in recipes is semantics; introspection inside recipes needs a later pipeline phase and stays out of scope (ADR-0127 phase stop). Textual recipes call `apply::call_show_recipe` and display their result through `rules::show_result` (vanilla `foundations/styles.rs:497–525`). They no longer report `ShowRuleMustReturnContent`; the earlier statement listing it is superseded.
 
 Approved on 2026-12-05 (“Continue com os erros só do cristalino”): vanilla-parity correction of element fields and context.
+
+## A matched math symbol stays a symbol (2026-12-24)
+
+Measurement (base commit `b2a545ff38`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), probes rendered side by side: `#show "x": set text(red)` turns the variable `x` of an equation upright, and `it.func()` reports `text` where vanilla reports `symbol`.
+
+Source: `lab/typst-original/crates/typst-realize/src/lib.rs:1446-1470`: a match inside one element is a slice of it and keeps its element type.
+
+Classification: language (the variable keeps its math form).
+
+What must hold: inside math, a textual rule whose match is one symbol produces a symbol; in markup it produces text, as before.
+
+Limits: numbers in math are not matched by textual rules yet.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — compiler/realize/mod
-Hash do Código: ade8ce14
+Hash do Código: afc23d8e
 
 **Layer:** L1.
 **Exclusive productive consumer:** `01_core/src/compiler/realize/mod.rs`.
@@ -637,3 +637,15 @@ Approved on 2026-12-16 (“Seguir com invólucro”): vanilla-parity correction 
 **After.** Uncommitted working tree on base `52cb3778ad` (2026-12-17; files: `01_core/src/compiler/eval/mod.rs`, `01_core/src/compiler/eval/rules/set.rs`, `01_core/src/compiler/realize/mod.rs`, `01_core/src/entities/source_result.rs`, `02_shell/locales/en.json`, `02_shell/locales/pt-BR.json`, `03_infra/src/pipeline/tests.rs` and the five owning prompts), release product binary SHA-256 `834b1811ae3765962f538a7f0b9d055ec46864f01d64058daf0b42ec8e2ce14c`. Probes: 49 of the 52 agree with the pinned vanilla in message and position (15 before); the three left are explicit `par`, `measure` and a `layout` callback, the limits above. In the HTML target `box`, `heading` and `list` probes give the vanilla error and position. Upstream suite (3,829 sections): only `model/document.typ:document-set-in-container` changed, from accepted only by crystalline to an error in both with the same message (`tekt-accepts` 18 → 17); no other class or image diff changed. The workspace tests, clippy, fmt, documentation and lint gates pass.
 
 Approved on 2026-12-17 (“Pacote A (document)”): vanilla-parity correction of document set rules inside containers; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## A math style around a whole equation (2026-12-24)
+
+Measurement (base commit `b2a545ff38`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), probes rendered side by side: after `#show math.equation: math.display`, every equation is printed as plain text (`Σ^2_1`), and so is `#math.bold($x$)`.
+
+Classification: language (the equation must be typeset).
+
+What must hold: a math style around an equation styles the equation's body, after the show rules have run (they identify the equation they already transformed by its element), and also when a document needs no realization.
+
+Limits: `#math.display(..)` around bare math content that is not an equation keeps the display size, where vanilla uses the inline size.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

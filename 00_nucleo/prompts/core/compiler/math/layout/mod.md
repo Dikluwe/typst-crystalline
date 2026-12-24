@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 7442c579
+Hash do Código: 2d499c17
 
 
 
@@ -828,5 +828,15 @@ A `Styled` wrapper around a `MathMid` keeps the math path, so that its paint and
 ## Stretch package (2026-12-24)
 
 `single_math_leaf_char` ignores variation selectors. See `stretch.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Paint of a wrapped math leaf (2026-12-24)
+
+Measurement (base commit `b2a545ff38`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), probes rendered side by side: with two textual show rules declared, `#show "x": set text(red)` leaves every equation in black. The styled leaf arrives inside a realization carrier that the paint resolution did not look through.
+
+Classification: language (the rule's color must show).
+
+What must hold: size and fill of a `Styled` math leaf are applied through `Source`, `Realized` and `Located` carriers.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

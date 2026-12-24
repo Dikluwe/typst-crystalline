@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules/apply — Show rule application
-Hash do Código: 258bd79e
+Hash do Código: bcba868c
 
 
 Layer: L1

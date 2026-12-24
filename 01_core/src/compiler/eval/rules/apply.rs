@@ -1234,6 +1234,30 @@ mod string_transformation_tests {
         (result.map(|module| module.content().unwrap().clone()), sink.into_diagnostics())
     }
 
+    #[test]
+    fn a_matched_math_symbol_stays_a_symbol() {
+        let shown = |source: &str| {
+            format!("{:?}", evaluate_content(source).0.expect("valid source"))
+        };
+        let math = shown("#show \"x\": set text(red)\n$x$");
+        assert!(math.contains("symbol(\"x\")"), "{math}");
+        let markup = shown("#show \"x\": set text(red)\nx");
+        assert!(markup.contains("text(\"x\")"), "{markup}");
+    }
+
+    #[test]
+    fn a_size_style_written_around_an_equation_has_no_effect() {
+        let shown = |source: &str| {
+            format!("{:?}", evaluate_content(source).0.expect("valid source"))
+        };
+        for name in ["display", "inline", "script", "sscript"] {
+            assert_eq!(shown(&format!("#math.{name}($x$)")), shown("#$x$"), "{name}");
+        }
+        let bold = shown("#math.bold($x$)");
+        assert!(bold.contains("math.styled("), "{bold}");
+        assert!(shown("#math.display($x$.body)").contains("math.styled("));
+    }
+
     fn context_producers(content: &crate::entities::content::Content) -> usize {
         format!("{content:?}").matches("ContextBlockElem").count()
     }

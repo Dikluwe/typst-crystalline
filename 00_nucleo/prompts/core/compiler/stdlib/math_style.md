@@ -1,5 +1,5 @@
 # L0 — stdlib/math_style — mathematical style constructors
-Hash do Código: ac16f00d
+Hash do Código: f76d0847
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/math_style.rs`
@@ -61,3 +61,15 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** A symbol becomes symbol content and none becomes empty content.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## A size style written around an equation (2026-12-24)
+
+Measurement (base commit `b2a545ff38`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), probes rendered side by side: `#math.display($sum_1^2$)` keeps the inline size in vanilla, because the equation chooses its own size when prepared (`lab/typst-original/crates/typst-library/src/math/equation.rs:189-201`); `#show math.equation: math.display` does make equations big.
+
+Classification: language (visible sizes).
+
+What must hold: `display`, `inline`, `script` and `sscript` called outside a show rule on a whole equation return it unchanged. Inside a show rule they wrap it.
+
+Limits: a fresh equation styled by hand inside a show rule body takes the style, where vanilla does not.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
