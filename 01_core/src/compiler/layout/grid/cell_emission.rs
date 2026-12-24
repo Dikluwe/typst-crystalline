@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_emission.md
-//! @prompt-hash 795b8f5c
+//! @prompt-hash 4c36d766
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -126,7 +126,29 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // nesta linha ou ainda por iniciar. Descarregado (emitido) quando
         // o stroke muda, há quebra de página, ou no fim da função —
         // ver `emit_row_borders`/`flush_all_vsegments`.
-        let mut open_vsegments = BorderState::new(num_cols + 1);
+        // Right to left, columns are mirrored within the grid when painted.
+        let mirror = (super::super::paragraph::chain_direction(&self.chain)
+            == crate::entities::dir::Dir::RTL)
+            .then(|| {
+                let first = col_starts.first()?;
+                Some(first + col_starts.last()? + resolved_widths.last()?)
+            })
+            .flatten();
+        let painted_starts: Vec<f64> = {
+            let mut starts: Vec<f64> = col_starts
+                .iter()
+                .zip(resolved_widths)
+                .map(|(x, width)| super::borders::mirrored(mirror, *x, *width))
+                .collect();
+            starts.sort_by(f64::total_cmp);
+            starts
+        };
+        let painted_widths: Vec<f64> = if mirror.is_some() {
+            resolved_widths.iter().rev().copied().collect()
+        } else {
+            resolved_widths.to_vec()
+        };
+        let mut open_vsegments = BorderState::new(num_cols + 1).mirrored(mirror);
 
         // With gutters every cell owns its whole outline: no edge is shared.
         let gapped = super::borders::is_gapped(
@@ -252,6 +274,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         inset,
                         stroke,
                         fill,
+                        mirror,
                     );
                     self.cell_align = saved_alignment;
                     produced.push(self.regions.current.current_items.split_off(first));
@@ -345,8 +368,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     emit_uniform_table_borders(
                         self,
                         &mut border_boundaries,
-                        col_starts,
-                        resolved_widths,
+                        &painted_starts,
+                        &painted_widths,
                         stroke,
                     );
                 }
@@ -386,8 +409,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     emit_uniform_table_borders(
                         self,
                         &mut border_boundaries,
-                        col_starts,
-                        resolved_widths,
+                        &painted_starts,
+                        &painted_widths,
                         stroke,
                     );
                 }
@@ -579,6 +602,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         stroke,
                         fill,
                         cursor: Some(cursor.clone()),
+                        mirror,
                     });
                 } else {
                     self.emit_grid_cell_body(
@@ -593,6 +617,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                         inset,
                         stroke,
                         fill,
+                        mirror,
                     );
                 }
                 self.cell_align = saved_alignment;
@@ -698,8 +723,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             emit_uniform_table_borders(
                 self,
                 &mut border_boundaries,
-                col_starts,
-                resolved_widths,
+                &painted_starts,
+                &painted_widths,
                 stroke,
             );
         }

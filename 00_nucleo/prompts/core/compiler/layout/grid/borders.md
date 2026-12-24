@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/borders
-Hash do Código: d4dd7802
+Hash do Código: 363a4801
 
 
 Núcleos Tekt:
@@ -267,3 +267,14 @@ between 12:35:02 and 12:36:24 on 2026-12-24. Small grids with gutters, breaks
 and set strokes render without text identical to vanilla at 144 dpi.
 
 Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).
+
+## Mirrored borders (2026-12-24)
+
+**Measurement.** See the emission owner: vanilla mirrors each line segment after
+it is resolved in logical order.
+
+**Decided behavior.** The border state holds the mirror axis and applies it when
+it paints a horizontal run or a vertical segment; cell bounds apply it to a whole
+span.
+
+Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

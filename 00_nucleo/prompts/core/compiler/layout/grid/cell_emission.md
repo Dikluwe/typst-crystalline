@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_emission
-Hash do Código: 7fb0d543
+Hash do Código: 06b02ce6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/flow-frame-width.toml sha256:0684f5fcab7844d2ac81dd302d9afc7c12595cf5651a9f4c7c91daea8166b3f7
@@ -437,3 +437,24 @@ page, so that gutters and breaks are told apart. With gutters the borders are
 emitted row by row, as without them.
 
 Prepared on 2026-12-24 after the user's request (“Corrija”): vanilla-parity correction of grid lines and grid set strokes, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Aprovo”).
+
+## Right-to-left grids (2026-12-24)
+
+**Measurement.** Vanilla lays a grid out in logical column order and mirrors the
+horizontal position of cells, fills and lines when the text direction is right to
+left (`typst-layout/src/grid/layouter.rs:515,782,885,1511`,
+`rowspans.rs:131`). At `cd2c827483` the columns stayed left to right; only
+`grid.vline` positions followed the direction.
+
+**Decided behavior.** Track sizing, pagination and stroke sides stay logical.
+Cell emission derives one mirror axis from the grid's own extent and hands it to
+cell bodies, to the border state and to the uniform table border.
+
+**After.** On base `cd2c827483` plus this change and the spanning-column rules of
+the tracks owner (release binary SHA-256
+`ad9f8f30de4435e7e71f633a66284c18c0fe8658c2e535472e58347f530db92f`, upstream
+suite of 2026-12-24 18:03), matching sections rise by twelve over the same base,
+one more is near, two differ by a larger amount and none changes to a worse
+class.
+
+Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

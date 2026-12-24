@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: f134fcf1
+Hash do Código: f55e81c1
 
 
 
@@ -382,3 +382,20 @@ Column and row resolution read the row track with `TrackSizing::at` (the last tr
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/stdlib/layout/grid.md` (section “Relative track sizes (2026-12-18)”).
 
 Approved on 2026-12-18 (“Pacote 1: trilhas em/%”): vanilla-parity correction of relative grid and table track sizes and of the repetition of the last row track, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Right-to-left alignment and spanning cells (2026-12-24)
+
+**Measurement.** At `cd2c827483` a grid with several columns stayed at the left
+of a right-to-left region. An automatic column received a spanning cell's width
+in the first column of the span; vanilla measures a spanning cell only in the
+last automatic column it covers and subtracts what the other tracks and gutters
+already cover (`typst-layout/src/grid/layouter.rs:985-1091`).
+
+**Decided behavior.** In a right-to-left region a grid starts at the right, like
+a single-column grid. A spanning cell is measured in the last automatic column it
+covers, less the widths of the other tracks and the gutters inside the span. A
+prepared table cell gives its position and span itself. A span that covers every
+fraction column of a finite region widens no automatic column
+(`layouter.rs:1021-1036`).
+
+Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

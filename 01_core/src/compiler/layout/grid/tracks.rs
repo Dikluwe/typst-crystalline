@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash b52f7618
+//! @prompt-hash d8dfc40c
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -78,6 +78,25 @@ enum CellSpan {
 }
 
 /// The source span of a placed cell: its own, else the first one of its body.
+/// First column and span of a cell that covers more than one column.
+fn spanning(
+    positions: &[Option<super::GridCellPosition>],
+    index: usize,
+    cell: &Content,
+) -> Option<(usize, usize)> {
+    let (column, colspan) = match positions.get(index).and_then(|position| *position) {
+        Some(position) => (position.column, position.colspan),
+        None => {
+            let Content::TableCell(cell) = cell else {
+                return None;
+            };
+            let resolved = cell.resolved.as_ref()?;
+            (resolved.x, resolved.colspan)
+        }
+    };
+    (colspan > 1).then_some((column, colspan))
+}
+
 fn cell_span(cell: &Content) -> CellSpan {
     let mut current = cell;
     loop {
@@ -164,6 +183,29 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                     _ => idx % num_cols,
                 }
             };
+            // A span over every fraction column of a finite region takes its
+            // width from them and widens no automatic column.
+            let fraction = |i: usize| matches!(cols[i], TrackSizing::Fraction(_));
+            if available_width.is_finite()
+                && spanning(measurement.positions, idx, cell).is_some_and(
+                    |(column, colspan)| {
+                        (0..num_cols).any(fraction)
+                            && (0..num_cols)
+                                .filter(|i| fraction(*i))
+                                .all(|i| (column..column + colspan).contains(&i))
+                    },
+                )
+            {
+                continue;
+            }
+            // A spanning cell widens the last automatic column it covers.
+            let col = spanning(measurement.positions, idx, cell)
+                .and_then(|(column, colspan)| {
+                    (column..(column + colspan).min(num_cols))
+                        .rev()
+                        .find(|i| matches!(cols[*i], TrackSizing::Auto))
+                })
+                .unwrap_or(col);
             cols_cells[col].push(idx);
         }
 
@@ -175,6 +217,11 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             .map(|t| if let TrackSizing::Fixed(w) = t { *w } else { 0.0 })
             .sum();
         let available_for_auto = available_width - fixed_w;
+        for (width, sizing) in resolved_widths.iter_mut().zip(cols) {
+            if let TrackSizing::Fixed(w) = sizing {
+                *width = *w;
+            }
+        }
 
         for (i, sizing) in cols.iter().enumerate() {
             match sizing {
@@ -373,7 +420,20 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                             self.measure_content_constrained(&visual, body)
                         };
                         self.cell_align = saved_alignment;
-                        max_w = max_w.max(w + inset_l + inset_r);
+                        // The other tracks of a span already cover part of it.
+                        let covered = spanning(measurement.positions, ci, &cells[ci])
+                            .map_or(0.0, |(column, colspan)| {
+                                let end = (column + colspan).min(num_cols);
+                                let tracks: f64 = (column..end)
+                                    .filter(|other| *other != i)
+                                    .map(|other| resolved_widths[other])
+                                    .sum();
+                                let gaps: f64 = (column..end - 1)
+                                    .filter_map(|gap| measurement.column_gaps.get(gap))
+                                    .sum();
+                                tracks + gaps
+                            });
+                        max_w = max_w.max(w + inset_l + inset_r - covered);
                     }
                     if max_w.is_finite()
                         && max_w > 0.0
@@ -421,36 +481,36 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         // X de cada coluna.
         let mut col_starts = vec![0.0_f64; num_cols];
         {
-            let offset = if (num_cols == 1 || self.explicit_line_alignment.is_some())
-                && available_width.is_finite()
-            {
-                use crate::entities::{dir::Dir, layout_types::HAlign};
-                let rtl =
-                    super::super::paragraph::chain_direction(&self.chain) == Dir::RTL;
-                let free =
-                    (available_width - resolved_widths.iter().sum::<f64>()).max(0.0);
-                match self.explicit_line_alignment.unwrap_or(HAlign::Start) {
-                    HAlign::Left => 0.0,
-                    HAlign::Right => free,
-                    HAlign::Center => free / 2.0,
-                    HAlign::Start => {
-                        if rtl {
-                            free
-                        } else {
-                            0.0
+            use crate::entities::{dir::Dir, layout_types::HAlign};
+            let rtl = super::super::paragraph::chain_direction(&self.chain) == Dir::RTL;
+            let offset =
+                if (num_cols == 1 || rtl || self.explicit_line_alignment.is_some())
+                    && available_width.is_finite()
+                {
+                    let free =
+                        (available_width - resolved_widths.iter().sum::<f64>()).max(0.0);
+                    match self.explicit_line_alignment.unwrap_or(HAlign::Start) {
+                        HAlign::Left => 0.0,
+                        HAlign::Right => free,
+                        HAlign::Center => free / 2.0,
+                        HAlign::Start => {
+                            if rtl {
+                                free
+                            } else {
+                                0.0
+                            }
+                        }
+                        HAlign::End => {
+                            if rtl {
+                                0.0
+                            } else {
+                                free
+                            }
                         }
                     }
-                    HAlign::End => {
-                        if rtl {
-                            0.0
-                        } else {
-                            free
-                        }
-                    }
-                }
-            } else {
-                0.0
-            };
+                } else {
+                    0.0
+                };
             let mut x = self.regions.current.line_start_x.0 + offset;
             for i in 0..num_cols {
                 col_starts[i] = x;

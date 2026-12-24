@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash 04e6eb82
+//! @prompt-hash e89abc9d
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -55,6 +55,7 @@ pub(super) struct CellBodyInput<'b> {
     pub(super) stroke: Option<&'b Stroke>,
     pub(super) fill: Option<&'b Color>,
     pub(super) cursor: Option<super::super::page_running_requests::Cursor>,
+    pub(super) mirror: Option<f64>,
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
@@ -72,6 +73,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         inset: Sides<Length>,
         stroke: Option<&Stroke>,
         fill: Option<&Color>,
+        mirror: Option<f64>,
     ) {
         self.emit_grid_cell_body_planned(CellBodyInput {
             measured_cells,
@@ -86,6 +88,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             stroke,
             fill,
             cursor: None,
+            mirror,
         });
     }
 
@@ -103,13 +106,20 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
             stroke,
             fill,
             cursor,
+            mirror,
         } = input;
         let cell = &placed.body;
 
         // P234 — bounds reais usando placed.col/colspan ×
         // resolved_widths + placed.row/rowspan × row_heights.
-        let (cell_x, cell_y, cell_w, cell_h) =
-            cell_bounds(placed, col_starts, resolved_widths, row_heights, row_start_y);
+        let (cell_x, cell_y, cell_w, cell_h) = cell_bounds(
+            placed,
+            col_starts,
+            resolved_widths,
+            row_heights,
+            row_start_y,
+            mirror,
+        );
         // A row span covers the gutters between its rows.
         let cell_h = cell_h
             + (placed.row..placed.row + placed.rowspan.max(1) - 1)
@@ -778,6 +788,7 @@ mod smoke {
             Sides::uniform(Length::ZERO),
             None,
             None,
+            None,
         );
         let text_y = l
             .regions
@@ -878,6 +889,7 @@ mod smoke {
             Sides::uniform(Length::ZERO),
             None,
             None,
+            None,
         );
         assert!(l.regions.current.current_items.iter().any(|it|matches!(it,FrameItem::Shape {fill:Some(crate::entities::frame_paint::FramePaint::Solid(color)),..} if color==&red)));
     }
@@ -954,6 +966,7 @@ mod v16_d_boundaries {
                 Sides::uniform(Length::pt(7.0)),
                 None,
                 Some(&red),
+                None,
             );
             let items = &l.regions.current.current_items;
             let fills = items

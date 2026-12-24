@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_body
-Hash do Código: d6e317fb
+Hash do Código: 762f0a80
 
 
 
@@ -247,3 +247,12 @@ When the cell body is transferred to absolute positions, a `TextReplacement` who
 Measurement, vanilla source and the full decision are in `00_nucleo/prompts/core/compiler/layout/paragraph_plan.md` (section “Certified paragraphs in grid cells (2026-12-22)”).
 
 Approved on 2026-12-22 (“Hífen nas células”): vanilla-parity correction of line breaking and hyphen placement of paragraphs in grid cells, without a pipeline phase change; reviewed and approved by the user on 2026-12-22 (“Sim, aprovo”).
+
+## Mirrored cell position (2026-12-24)
+
+**Measurement.** See the emission owner.
+
+**Decided behavior.** A cell body takes the mirror axis and places the whole
+span at the mirrored position. Insets stay on their physical sides.
+
+Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

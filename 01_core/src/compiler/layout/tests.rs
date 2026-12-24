@@ -28389,3 +28389,106 @@ mod marker_spacing {
         assert!(markers("#\"A \"#footnote[x]")[0] > markers("A#footnote[x]")[0]);
     }
 }
+
+#[cfg(test)]
+mod grid_right_to_left {
+    use super::layout_test;
+    use crate::entities::geometry::ShapeKind;
+    use crate::entities::layout_types::FrameItem;
+
+    fn items(source: &str) -> Vec<FrameItem> {
+        layout_test(source).pages[0].items.clone()
+    }
+
+    /// Horizontal position of the first run that reads `wanted`.
+    fn x_of(items: &[FrameItem], wanted: &str) -> f64 {
+        items
+            .iter()
+            .find_map(|item| match item {
+                FrameItem::Text { pos, text, .. } if text == wanted => Some(pos.x.0),
+                _ => None,
+            })
+            .expect("run")
+    }
+
+    fn vertical_lines(items: &[FrameItem]) -> Vec<f64> {
+        items
+            .iter()
+            .filter_map(|item| match item {
+                FrameItem::Shape { pos, kind: ShapeKind::Line { dx, .. }, .. }
+                    if *dx == 0.0 =>
+                {
+                    Some(pos.x.0)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    const RTL: &str = "#set text(dir: rtl)\n";
+
+    #[test]
+    fn columns_run_from_right_to_left_at_the_right_edge() {
+        let source = "#grid(columns: (40pt, 20pt), [a], [b])";
+        let ltr = items(source);
+        let rtl = items(&format!("{RTL}{source}"));
+        assert!(x_of(&ltr, "a") < x_of(&ltr, "b"));
+        assert!(x_of(&rtl, "b") < x_of(&rtl, "a"));
+        // The grid sits at the right edge, not where the left-to-right one does.
+        assert!(x_of(&rtl, "b") > x_of(&ltr, "b"));
+    }
+
+    #[test]
+    fn strokes_and_fills_are_mirrored_with_the_cells() {
+        let source = "#grid(columns: (40pt, 20pt), stroke: none, \
+                      grid.vline(x: 0, stroke: 1pt), [a], [b])";
+        let rtl = items(&format!("{RTL}{source}"));
+        let lines = vertical_lines(&rtl);
+        assert!(!lines.is_empty());
+        // The line before the first column is on its right side.
+        assert!(lines.iter().all(|x| *x > x_of(&rtl, "a")), "{lines:?}");
+    }
+
+    #[test]
+    fn a_spanning_cell_keeps_its_columns() {
+        let source = "#grid(columns: (30pt, 30pt, 20pt), grid.cell(colspan: 2)[s], [c])";
+        let rtl = items(&format!("{RTL}{source}"));
+        assert!(x_of(&rtl, "c") < x_of(&rtl, "s"));
+        assert!(x_of(&rtl, "s") - x_of(&rtl, "c") >= 20.0 - 1e-6);
+    }
+
+    #[test]
+    fn an_automatic_span_widens_its_last_automatic_column() {
+        let source = "#grid(columns: (auto, auto), \
+                      grid.cell(colspan: 2)[wwwwwwwwwwww], [a], [b])";
+        let ltr = items(source);
+        let narrow = items("#grid(columns: (auto, auto), [a], [b])");
+        assert_eq!(
+            x_of(&ltr, "b") - x_of(&ltr, "a"),
+            x_of(&narrow, "b") - x_of(&narrow, "a")
+        );
+    }
+
+    #[test]
+    fn a_span_over_every_fraction_column_widens_no_automatic_column() {
+        let spanning = items(
+            "#grid(columns: (auto, 1fr), grid.cell(colspan: 2)[wwwwwwwwwwww], [a], [b])",
+        );
+        let plain = items("#grid(columns: (auto, 1fr), [a], [b])");
+        assert_eq!(x_of(&spanning, "b"), x_of(&plain, "b"));
+    }
+
+    #[test]
+    fn an_automatic_table_span_widens_its_last_automatic_column() {
+        let distance = |source: &str| {
+            let painted = items(source);
+            x_of(&painted, "b") - x_of(&painted, "a")
+        };
+        assert_eq!(
+            distance(
+                "#table(columns: 2, table.cell(colspan: 2)[wwwwwwwwwwww], [a], [b])"
+            ),
+            distance("#table(columns: 2, [a], [b])")
+        );
+    }
+}

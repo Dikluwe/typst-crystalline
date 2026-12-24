@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/borders.md
-//! @prompt-hash 4f0760fd
+//! @prompt-hash f71f99f1
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -151,6 +151,9 @@ pub(super) struct BorderState {
     drawn: Vec<Drawn>,
     pending: Option<PendingBottom>,
     new_region: bool,
+    /// Right-to-left grids are placed left to right and mirrored about this
+    /// axis when painted.
+    mirror: Option<f64>,
 }
 
 impl BorderState {
@@ -160,7 +163,13 @@ impl BorderState {
             drawn: Vec::new(),
             pending: None,
             new_region: false,
+            mirror: None,
         }
+    }
+
+    pub(super) fn mirrored(mut self, mirror: Option<f64>) -> Self {
+        self.mirror = mirror;
+        self
     }
 
     fn record<M: FontMetrics, S: ImageSizer>(
@@ -302,6 +311,7 @@ pub(super) fn cell_bounds(
     resolved_widths: &[f64],
     row_heights: &[f64],
     current_row_start_y: f64,
+    mirror: Option<f64>,
 ) -> (f64, f64, f64, f64) {
     let x0 = col_starts.get(placed.col).copied().unwrap_or(0.0);
     let y0 = current_row_start_y;
@@ -316,7 +326,12 @@ pub(super) fn cell_bounds(
     let cell_h: f64 = (placed.row..placed.row + placed.rowspan)
         .map(|i| row_heights.get(i).copied().unwrap_or(0.0))
         .sum();
-    (x0, y0, cell_w, cell_h)
+    (mirrored(mirror, x0, cell_w), y0, cell_w, cell_h)
+}
+
+/// The left edge of a span of `width` starting at `x`, seen in the mirror.
+pub(super) fn mirrored(mirror: Option<f64>, x: f64, width: f64) -> f64 {
+    mirror.map_or(x, |axis| axis - x - width)
 }
 
 /// P888 (achado 3 de P885, secção 7 de P887) — extrai o `stroke` de uma
@@ -767,7 +782,8 @@ fn emit_hruns<M: FontMetrics, S: ImageSizer>(
          (x0, x1, (stroke, priority)): (f64, f64, (Stroke, u8))| {
             let before = layouter.regions.current.current_items.len();
             let thickness = stroke.thickness.resolve_pt(layouter.style.size.val());
-            emit_hsegment(layouter, x0, x1, y, stroke);
+            let left = mirrored(state.mirror, x0, x1 - x0);
+            emit_hsegment(layouter, left, left + (x1 - x0), y, stroke);
             state.record(layouter, before, thickness, priority, true);
         };
     for (x0, x1, segment) in tracks {
@@ -1058,7 +1074,7 @@ fn draw_vsegment<M: FontMetrics, S: ImageSizer>(
 ) {
     let before = layouter.regions.current.current_items.len();
     let thickness = stroke.thickness.resolve_pt(layouter.style.size.val());
-    emit_vsegment(layouter, x, y0, y1, stroke);
+    emit_vsegment(layouter, mirrored(state.mirror, x, 0.0), y0, y1, stroke);
     state.record(layouter, before, thickness, priority, false);
 }
 

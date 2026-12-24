@@ -164,12 +164,18 @@ struct GridMeasurementInput<'b> {
     inset: Sides<Length>,
     table_alignment: Option<&'b crate::entities::elements::table::TableAlignment>,
     positions: &'b [Option<GridCellPosition>],
+    column_gaps: &'b [f64],
 }
 
 impl GridMeasurementInput<'_> {
     #[cfg(test)]
     fn uniform(inset: Sides<Length>) -> Self {
-        Self { inset, table_alignment: None, positions: &[] }
+        Self {
+            inset,
+            table_alignment: None,
+            positions: &[],
+            column_gaps: &[],
+        }
     }
     fn alignment_at(&self, column: usize, fallback: Option<Align2D>) -> Option<Align2D> {
         self.table_alignment.map_or(fallback, |alignment| {
@@ -494,15 +500,16 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 }
             }
         }
+        let column_gaps: Vec<f64> = (0..num_cols.saturating_sub(1))
+            .map(|i| GridSpec::gutter_at(column_gutter, i, size, available_width))
+            .collect();
         let measurement = GridMeasurementInput {
             inset,
             table_alignment,
             positions: &measurement_positions,
+            column_gaps: &column_gaps,
         };
         // Gutters sit between tracks; relative ones resolve against the region.
-        let column_gaps: Vec<f64> = (0..num_cols.saturating_sub(1))
-            .map(|i| GridSpec::gutter_at(column_gutter, i, size, available_width))
-            .collect();
         let tracks_available =
             (available_width - column_gaps.iter().sum::<f64>()).max(0.0);
         let (resolved_widths, mut col_starts) =
