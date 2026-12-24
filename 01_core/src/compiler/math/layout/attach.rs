@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash a9774bf6
+//! @prompt-hash c7907d57
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -573,8 +573,12 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         // Resolução inteligente de t/b vs tr/br (paridade vanilla resolve_attach)
+        // Limits pull a right script into the limit, but primes stay scripts.
+        let primes = |script: Option<&Content>| {
+            script.is_some_and(|c| matches!(c.source_body(), Content::MathPrimes(_)))
+        };
         let (t, tr) = if is_limits {
-            if t.is_some() {
+            if t.is_some() || primes(tr) {
                 (t, tr)
             } else {
                 (tr, None)
@@ -586,7 +590,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         let (b, br) = if is_limits {
-            if b.is_some() {
+            if b.is_some() || primes(br) {
                 (b, br)
             } else {
                 (br, None)
@@ -1691,7 +1695,9 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             | Content::ContextBlock(_)
             | Content::Dynamic(_) => false,
         };
-        let eff_base_ascent = if is_nested_attach && !is_op {
+        let primed =
+            tr.is_some_and(|c| matches!(c.source_body(), Content::MathPrimes(_)));
+        let eff_base_ascent = if is_nested_attach && !is_op && !primed {
             base_ascent.min(glyph_ascent)
         } else {
             base_ascent
@@ -2148,11 +2154,33 @@ fn merge_nested_attachments(
         return (innermost, outer);
     }
     levels.reverse();
+    let own: Vec<(bool, bool)> =
+        levels.iter().map(|l| (l[0].is_some(), l[4].is_some())).collect();
+    let mut inside = vec![false; own.len()];
+    let mut outer_inside = false;
+    for i in (0..own.len()).rev() {
+        outer_inside = !own[i].1 && (own[i].0 || outer_inside);
+        inside[i] = outer_inside;
+    }
     for position in 0..6 {
         let scripts: Vec<Content> =
             levels.iter_mut().filter_map(|level| level[position].take()).collect();
         for (level, script) in levels.iter_mut().zip(scripts) {
             level[position] = Some(script);
+        }
+    }
+    for i in 0..levels.len() - 1 {
+        let primed = levels[i][4]
+            .as_ref()
+            .is_some_and(|c| matches!(c.source_body(), Content::MathPrimes(_)));
+        if primed && inside[i] && levels[i][0].is_some() {
+            let mut carried = levels[i][4].take();
+            for level in levels.iter_mut().skip(i + 1) {
+                carried = std::mem::replace(&mut level[4], carried);
+                if carried.is_none() {
+                    break;
+                }
+            }
         }
     }
     let mut kept = levels.into_iter().filter(|level| level.iter().any(Option::is_some));
@@ -2655,6 +2683,31 @@ mod script_base_tests {
             Rel { rel: 1.0, abs: Length::ZERO },
             false,
         )
+    }
+
+    fn primed(base: Content, t: MathAttachSlot) -> Content {
+        let primes = MathAttachSlot::Present(Content::math_primes(1));
+        scripts(base, t, MathAttachSlot::Omitted, primes)
+    }
+
+    #[test]
+    fn primes_stay_beside_a_base_that_takes_limits() {
+        let base = Content::MathText("=".into());
+        let found = placed(&primed(base, MathAttachSlot::Omitted));
+        let (base, prime) = (at(&found, "="), at(&found, "′"));
+        assert!(prime.1 > base.1 + 4.0, "{found:?}");
+    }
+
+    #[test]
+    fn a_prime_outside_a_top_script_follows_it_above() {
+        let x = || Content::MathIdent("x".into());
+        let inner =
+            scripts(x(), present("2"), MathAttachSlot::Omitted, MathAttachSlot::Omitted);
+        let nested = placed(&primed(inner, MathAttachSlot::Omitted));
+        assert!(at(&nested, "′").1 > at(&nested, "2").1, "{nested:?}");
+        let alone = placed(&primed(x(), MathAttachSlot::Omitted));
+        let height = |found: &[(String, f64, f64)]| at(found, "x").2 - at(found, "′").2;
+        assert!(height(&nested) > height(&alone), "{nested:?} {alone:?}");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 5debacdb
+Hash do Código: 5a021ceb
 
 
 **Layer:** L1
@@ -320,5 +320,19 @@ Approved on 2026-12-23 (“Sim, pacote dos anexos”): vanilla-parity correction
 ## Stretch package (2026-12-24)
 
 A relation with a variation selector takes its scripts as limits. See `stretch.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Primes beside limits and above scripts (2026-12-24)
+
+Measurement (base commit `5abf355b4a`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), the prime sections of the suite side by side: a prime after `<` or `∑` is set above the base; in `attach(attach(e, b: 1, t: 2), tr: ')` the prime comes before the superscript; a prime over a superscript sits as low as on a bare letter.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:533-552`: limits leave `tr` and `br` where they are; a primed `tr` merged inward beside a `t` goes back to the outer attachment.
+
+Classification: language (where the prime reads).
+
+What must hold: primes stay right scripts beside a base that takes limits; a prime merged into a level that only has a top script returns outward; a prime over an attachment is raised by the height of that attachment.
+
+Limits: a `tr` or `br` that is not a prime is still pulled into the limit, where vanilla keeps it.
 
 Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
