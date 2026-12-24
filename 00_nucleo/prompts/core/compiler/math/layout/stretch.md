@@ -1,5 +1,5 @@
 # L0 — math/layout/stretch
-Hash do Código: 984fde2b
+Hash do Código: aa4455a9
 
 
 
@@ -134,3 +134,17 @@ Measurement, source and classification: see “Scripts follow primes, stretched 
 What must hold: the unit's entry for attachments takes an optional reference width. When the glyph stretches horizontally and a reference is given, the requested size resolves against it instead of the natural width; otherwise, and for vertical stretching, the behaviour is unchanged.
 
 Approved on 2026-12-23 (“Sim, pacote dos anexos”): vanilla-parity correction of math attachments, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Nested stretches, equation bodies and `lr` (2026-12-24)
+
+Measurement (base commit `5c16f65549`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), 17 probes side by side: the outer call of `stretch(stretch(->, size: #4em), size: #50%)` is ignored; `math.stretch($=$, size: #4em)` does not stretch; `arrow.hook`, whose symbol carries a variation selector, neither stretches nor takes its label as a limit; `lr(stretch(arrow.t, size: #3em))` keeps 3em; `stretch(lr(arrow.t, size: #3em), size: #50%)` ignores the 50%.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:640-651` and `:877-927`, `item.rs` `Stretch::update`, `StretchInfo::mul_assign` and `Stretch::resolve`: each stretch composes with the one inside it, only the latest counts when there is an outside reference, and `lr` replaces the height of a lone glyph.
+
+Classification: language (visible sizes).
+
+What must hold: nested stretches compose from the inside out; with an outside reference only the outermost size counts; an equation used as a body is its content; a variation selector does not make a symbol two characters; `lr` around a lone vertically stretchable glyph sets its height.
+
+Limits: stretches separated from the glyph by a `show` rule or a style wrapper are not composed.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: 184c2ec3
+Hash do Código: 02158bbb
 
 
 **Layer:** L1
@@ -285,3 +285,9 @@ What must hold: each end of the body, spaces aside, is judged on its own; styles
 Limits: an `lr` broken over several lines, the fences measured for accents and other wrappers, and nested `lr` sizes keep their earlier paths.
 
 Approved on 2026-12-24 (“Sim, pacote do lr”): `lr` delimiters stretch as vanilla does; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Stretch package (2026-12-24)
+
+`lr` around a lone vertical stretch lays out the glyph at the `lr` size. See `stretch.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

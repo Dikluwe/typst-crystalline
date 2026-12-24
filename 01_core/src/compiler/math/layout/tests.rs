@@ -2200,9 +2200,104 @@ mod p906_tests {
     use crate::entities::glyph_variants::{
         GlyphAssembly, GlyphPart, GlyphVariant, GlyphVariants,
     };
+    use crate::entities::rel::Rel;
     use std::collections::HashMap;
 
     // ── Área A — trait `FontMetrics`, default aditivo (mirror vertical) ────
+
+    /// An assembly of `→` whose parts stretch to any target from 1300du up.
+    fn arrow_assembly() -> GlyphAssembly {
+        let part = |glyph_id, start, end, is_extender| GlyphPart {
+            glyph_id,
+            start_connector: start,
+            end_connector: end,
+            full_advance: 500,
+            is_extender,
+            hor_advance: 500.0,
+        };
+        GlyphAssembly {
+            parts: vec![
+                part(70, 0, 250, false),
+                part(71, 250, 250, true),
+                part(72, 250, 0, false),
+            ],
+            ..Default::default()
+        }
+    }
+
+    fn arrow() -> Content {
+        Content::MathText("\u{2192}".into())
+    }
+
+    fn points(value: f64) -> Rel<Length> {
+        Rel { rel: 0.0, abs: Length::pt(value) }
+    }
+
+    fn ratio(value: f64) -> Rel<Length> {
+        Rel { rel: value, abs: Length::ZERO }
+    }
+
+    fn stretched_width(content: &Content) -> f64 {
+        let stub =
+            StubHorizontalMetrics::new().with_assembly('\u{2192}', arrow_assembly());
+        let style = default_style();
+        MathLayouter::new(&stub, true, &style)
+            .layout_node(content, &style)
+            .width
+    }
+
+    #[test]
+    fn a_nested_stretch_composes_its_sizes() {
+        let inner = Content::math_stretch(arrow(), points(80.0), true);
+        let nested = Content::math_stretch(inner, ratio(0.5), true);
+        let single = Content::math_stretch(arrow(), points(40.0), true);
+        assert!((stretched_width(&nested) - stretched_width(&single)).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_stretched_equation_body_is_its_glyph() {
+        let body = Content::equation(arrow(), false);
+        let wrapped = Content::math_stretch(body, points(40.0), true);
+        let single = Content::math_stretch(arrow(), points(40.0), true);
+        assert!((stretched_width(&wrapped) - stretched_width(&single)).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_variation_selector_does_not_stop_a_stretch() {
+        let body = Content::Symbol("\u{2192}\u{FE0E}".into());
+        let selected = Content::math_stretch(body, points(40.0), true);
+        let single = Content::math_stretch(arrow(), points(40.0), true);
+        assert!((stretched_width(&selected) - stretched_width(&single)).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_stretch_around_lr_composes_with_the_lr_height() {
+        let mut stub = StubHorizontalMetrics::new();
+        stub.vertical_assembly.insert('\u{2191}', arrow_assembly());
+        let style = default_style();
+        let layouter = MathLayouter::new(&stub, true, &style);
+        let up = || Content::MathText("\u{2191}".into());
+        let lr = Content::math_lr(up(), points(80.0), true);
+        let nested = Content::math_stretch(lr, ratio(0.5), true);
+        let single = Content::math_stretch(up(), points(40.0), true);
+        let nested = layouter.layout_node(&nested, &style);
+        let single = layouter.layout_node(&single, &style);
+        assert!((nested.height() - single.height()).abs() < 0.01);
+    }
+
+    #[test]
+    fn lr_replaces_the_vertical_stretch_inside_it() {
+        let mut stub = StubHorizontalMetrics::new();
+        stub.vertical_assembly.insert('\u{2191}', arrow_assembly());
+        let style = default_style();
+        let layouter = MathLayouter::new(&stub, true, &style);
+        let up = || Content::MathText("\u{2191}".into());
+        let stretched = Content::math_stretch(up(), points(40.0), true);
+        let lr = |body| Content::math_lr(body, ratio(1.0), false);
+        let outer = layouter.layout_node(&lr(stretched), &style);
+        let plain = layouter.layout_node(&lr(up()), &style);
+        assert!((outer.height() - plain.height()).abs() < 0.01);
+    }
 
     #[test]
     fn p906_fixed_metrics_sem_variantes_horizontais() {

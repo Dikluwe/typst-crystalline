@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash 31520d22
+//! @prompt-hash de632118
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -248,7 +248,7 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         probe.layout_node(body, style)
     }
 
-    fn lr_size(&self, elem: &MathLrElem) -> Rel<Length> {
+    pub(super) fn lr_size(&self, elem: &MathLrElem) -> Rel<Length> {
         let cascaded = self
             .lexical_styles
             .and_then(|styles| styles.custom("math.lr.size"))
@@ -625,7 +625,10 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             }
             _ => None,
         };
-        match material.as_ref().unwrap_or_else(|| elem.body.source_body()) {
+        let body = material.as_ref().unwrap_or_else(|| elem.body.source_body());
+        // `lr` sets the height of a lone glyph, replacing its own stretch.
+        let unstretched = super::stretch::vertical_leaf(self, body, style);
+        match unstretched.as_ref().unwrap_or(body) {
             Content::MathDelimited(delimited) => self.layout_delimited_sized(
                 delimited.open,
                 &delimited.body,

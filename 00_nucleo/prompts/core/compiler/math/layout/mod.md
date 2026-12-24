@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 64c1dbeb
+Hash do Código: 7442c579
 
 
 
@@ -824,3 +824,9 @@ A `Styled` wrapper around a `MathMid` keeps the math path, so that its paint and
 ## Text with line breaks (2026-12-24)
 
 `layout_text_node` hands a string with line breaks to `layout_text_lines`. See `grid_composition.md`, section of 2026-12-24.
+
+## Stretch package (2026-12-24)
+
+`single_math_leaf_char` ignores variation selectors. See `stretch.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

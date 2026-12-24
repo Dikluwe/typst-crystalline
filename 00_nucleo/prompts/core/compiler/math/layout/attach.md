@@ -1,5 +1,5 @@
 # L0 — math/layout/attach
-Hash do Código: 4d193711
+Hash do Código: 5debacdb
 
 
 **Layer:** L1
@@ -316,3 +316,9 @@ Approved on 2026-12-23 (“Sim, pacote dos anexos”): vanilla-parity correction
 ## Equation unwrapping shared with matrix cells (2026-12-24)
 
 `unwrap_equation_base` is visible to the sibling layout modules: a matrix cell written as an equation is split at the alignment points of its body. See `matrix.md`, section of 2026-12-24.
+
+## Stretch package (2026-12-24)
+
+A relation with a variation selector takes its scripts as limits. See `stretch.md`, section of 2026-12-24.
+
+Prepared on 2026-12-24; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

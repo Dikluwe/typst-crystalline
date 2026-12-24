@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash e7bdc209
+//! @prompt-hash 7719515c
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1950,11 +1950,16 @@ fn single_math_leaf_char(content: &Content) -> Option<char> {
         | Content::ContextBlock(_)
         | Content::Dynamic(_) => return None,
     };
-    let mut chars = text.chars();
+    let mut chars = text.chars().filter(|&c| !is_variation_selector(c));
     match (chars.next(), chars.next()) {
         (Some(c), None) => Some(c),
         _ => None,
     }
+}
+
+/// A variation selector picks a presentation, not another character.
+fn is_variation_selector(c: char) -> bool {
+    matches!(c, '\u{FE00}'..='\u{FE0F}')
 }
 
 /// Achata estrutura matemática, mas preserva caixas de markup. `Sequence`

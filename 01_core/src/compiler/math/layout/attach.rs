@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/attach.md
-//! @prompt-hash cfa8652e
+//! @prompt-hash a9774bf6
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -438,7 +438,11 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                 Content::Symbol(s) | Content::MathIdent(s) | Content::MathText(s) => {
                     let glyph = symbols::ident_to_unicode(s).unwrap_or(s.as_str());
                     let ch = glyph.chars().next().unwrap_or(' ');
-                    let single = glyph.chars().nth(1).is_none();
+                    let single = glyph
+                        .chars()
+                        .filter(|&c| !super::is_variation_selector(c))
+                        .nth(1)
+                        .is_none();
                     (single
                         && crate::entities::math_class::default_math_class(ch)
                             == Some(crate::entities::math_class::MathClass::Relation))
