@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 3543eb27
+Hash do Código: 5554e511
 
 
 
@@ -816,3 +816,7 @@ Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line bre
 **After.** Uncommitted working tree on `1ea42d71fc`, files `00_nucleo/prompts/core/compiler/math/layout/{mod,delimited,sequence_composition,tests}.md` and the paired `01_core/src/compiler/math/layout/*.rs`; release binary SHA-256 prefix `e76457448414d7a8`, against the base binary `86a727eb25b82ce0` built from the code of `1ea42d71fc`; full upstream suite, 2026-12-23 00:48 (UTC−3). The binary was built before a type alias was added for `row_parts` to satisfy clippy, with no change of behaviour. `math-linebreaking-lr` now matches vanilla; no other test changes.
 
 Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Styled stretched delimiters (2026-12-24)
+
+A `Styled` wrapper around a `MathMid` keeps the math path, so that its paint and size reach the stretched delimiter. See `delimited.md`, section of 2026-12-24.

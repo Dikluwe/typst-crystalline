@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash daf3b914
+//! @prompt-hash 0eb6210c
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -689,6 +689,7 @@ fn styles_math_paint_and_size(
                 | Content::MathText(_)
                 | Content::MathIdent(_)
                 | Content::Text(_)
+                | Content::MathMid(_)
         );
     (applies && (size.is_some() || fill.is_some())).then_some((size, fill))
 }

@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: e9bbcf34
+Hash do Código: 184c2ec3
 
 
 **Layer:** L1
@@ -271,3 +271,17 @@ Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr
 Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments inside parentheses (2026-12-23)”): the delimiter layout is split into producing the opening box, the body and the closing box and joining them, and `fence_parts` exposes these for a delimited or left-right group, sized as the group is laid out. The layout of a group does not change.
 
 Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line breaks inside parentheses of inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Delimiters that are not bare characters (2026-12-24)
+
+Measurement (base commit `d453a4f0d9`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), sections `math-lr-color`, `math-lr-half` and `math-lr-weak-spacing` of the upstream suite and a probe: the base stretches the ends of an `lr` only when both are bare fence characters; styled or classed ones and a delimiter on one side stay small.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:887-968` (each end of class opening, closing or fence is stretched, whatever wraps it; weak spacing right inside a delimiter is removed).
+
+Classification: language (visible size of delimiters).
+
+What must hold: each end of the body, spaces aside, is judged on its own; styles and class wrappers are kept on the stretched character; weak spacing next to a delimiter disappears.
+
+Limits: an `lr` broken over several lines, the fences measured for accents and other wrappers, and nested `lr` sizes keep their earlier paths.
+
+Approved on 2026-12-24 (“Sim, pacote do lr”): `lr` delimiters stretch as vanilla does; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

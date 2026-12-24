@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/delimited.md
-//! @prompt-hash 745b6d77
+//! @prompt-hash 31520d22
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -39,6 +39,84 @@ fn positional_lr_delimiters(body: &Content) -> Option<(char, Content, char)> {
         [] => Content::Empty,
         [only] => only.clone(),
         many => Content::MathSequence(std::sync::Arc::from(many.to_vec())),
+    };
+    Some((open, middle, close))
+}
+
+/// An `lr` delimiter as written: a single fence character, possibly under
+/// styles or a class. The result stretches the character where it stands.
+fn stretchable_end(node: &Content, classed: bool) -> Option<Content> {
+    use crate::entities::math_class::MathClass::{Closing, Fence, Opening};
+    let inner = node.source_body();
+    if let Content::Styled(styled) = inner {
+        let body = stretchable_end(&styled.body, classed)?;
+        return Some(Content::styled(Box::new(body), styled.styles.clone()));
+    }
+    if let Content::MathStyled(elem) = inner {
+        let mut elem = (**elem).clone();
+        elem.body = stretchable_end(&elem.body, classed)?;
+        return Some(Content::MathStyled(std::sync::Arc::new(elem)));
+    }
+    if let Content::MathClassOverride(elem) = inner {
+        if !matches!(elem.class, Opening | Closing | Fence) {
+            return None;
+        }
+        return stretchable_end(&elem.body, true);
+    }
+    super::single_math_leaf_char(inner)?;
+    let (class, _) = super::spacing::node_math_class(inner);
+    (classed || matches!(class, Opening | Closing | Fence))
+        .then(|| Content::math_mid(inner.clone()))
+}
+
+/// The delimiters at the ends of an `lr` body, each on its own, and what is
+/// between them. `None` when neither end is one.
+fn lr_ends(body: &Content) -> Option<(Option<Content>, Content, Option<Content>)> {
+    let Content::MathSequence(items) = body else { return None };
+    let is_space = |node: &Content| {
+        if let Content::Space | Content::SpaceFromNewline = node.source_body() {
+            return true;
+        }
+        false
+    };
+    let is_weak_space = |node: &Content| {
+        if let Content::HSpace(space) = node.source_body() {
+            return space.weak;
+        }
+        false
+    };
+    let mut middle: Vec<Content> = items.to_vec();
+    while middle.first().is_some_and(is_space) {
+        middle.remove(0);
+    }
+    while middle.last().is_some_and(is_space) {
+        middle.pop();
+    }
+    if middle.len() < 2 {
+        return None;
+    }
+    let open = middle.first().and_then(|node| stretchable_end(node, false));
+    if open.is_some() {
+        middle.remove(0);
+    }
+    let close = middle.last().and_then(|node| stretchable_end(node, false));
+    if close.is_some() {
+        middle.pop();
+    }
+    if open.is_none() && close.is_none() {
+        return None;
+    }
+    // Weak spacing right inside a delimiter disappears.
+    if open.is_some() && middle.first().is_some_and(is_weak_space) {
+        middle.remove(0);
+    }
+    if close.is_some() && middle.last().is_some_and(is_weak_space) {
+        middle.pop();
+    }
+    let middle = match middle.len() {
+        0 => Content::Empty,
+        1 => middle.remove(0),
+        _ => Content::MathSequence(middle.into()),
     };
     Some((open, middle, close))
 }
@@ -560,6 +638,9 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                     return self
                         .layout_delimited_sized(open, &middle, close, size, style);
                 }
+                if let Some((open, middle, close)) = lr_ends(body) {
+                    return self.layout_wrapped_ends(open, &middle, close, size, style);
+                }
                 let inherited = self.mid_target_pt.replace(None);
                 let natural = self.measure_lr_body(body, style);
                 let target =
@@ -595,6 +676,32 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
                 )
             }
         }
+    }
+
+    /// `layout_delimited_sized` for delimiters that carry their own styles,
+    /// or stand on one side only.
+    fn layout_wrapped_ends(
+        &self,
+        open: Option<Content>,
+        body: &Content,
+        close: Option<Content>,
+        size: Rel<Length>,
+        style: &TextStyle,
+    ) -> MathBox {
+        let reference = if size.rel == 0.0 {
+            0.0
+        } else {
+            let natural = self.measure_lr_body(body, style);
+            let axis = self.constants.to_pt(self.constants.axis_height, style.size).val();
+            fenced_body_target_pt(body, &natural, axis)
+        };
+        let target = lr_requested_target_pt(reference, style.size.val(), size);
+        let inherited = self.mid_target_pt.replace(Some(target));
+        let open = open.map(|end| self.layout_node(&end, style));
+        let body = self.layout_node(body, style);
+        let close = close.map(|end| self.layout_node(&end, style));
+        self.mid_target_pt.set(inherited);
+        self.hconcat(open.into_iter().chain([body]).chain(close).collect())
     }
 
     fn layout_delimited_sized(
@@ -1188,5 +1295,95 @@ mod inline_row_view_tests {
         let lr = Content::math_lr(body, Rel::from_percent(100.0), false);
         let view = ml.lr_multiline_view(&lr, &style);
         assert!(view.is_some(), "an inline lr with a line break keeps its rows");
+    }
+}
+
+#[cfg(test)]
+mod wrapped_delimiter_tests {
+    use super::*;
+    use crate::compiler::layout::{FixedMetrics, FontMetrics};
+    use crate::entities::glyph_variants::{GlyphVariant, GlyphVariants};
+    use crate::entities::layout_types::Pt;
+    use crate::entities::math_class::MathClass;
+    use crate::entities::style::Styles;
+
+    /// `|` grows up to 29pt at 10pt.
+    struct BarMetrics;
+    impl FontMetrics for BarMetrics {
+        fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(text, size, style)
+        }
+        fn vertical_metrics(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(size, style)
+        }
+        fn cap_height(&self, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(size, style)
+        }
+        fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.text_edges(size, style)
+        }
+        fn vertical_glyph_variants(&self, c: char, _style: &TextStyle) -> GlyphVariants {
+            if c != '|' {
+                return GlyphVariants::default();
+            }
+            GlyphVariants {
+                variants: [700.0, 1900.0, 2900.0]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, advance)| GlyphVariant {
+                        glyph_id: 100 + index as u16,
+                        advance,
+                        hor_advance: 400.0,
+                        top_accent_attach: None,
+                    })
+                    .collect(),
+            }
+        }
+        fn glyph_to_char(&self, glyph_id: u16) -> Option<char> {
+            (100..=102).contains(&glyph_id).then_some('|')
+        }
+    }
+
+    fn height_at_300(items: Vec<Content>) -> f64 {
+        let style = TextStyle::regular(Pt(10.0));
+        let layouter = super::super::MathLayouter::new(&BarMetrics, true, &style);
+        let elem = MathLrElem {
+            body: Content::MathSequence(items.into()),
+            size: Rel::from_percent(300.0),
+            size_explicit: true,
+        };
+        layouter.layout_lr(&elem, &style).height()
+    }
+
+    fn bar() -> Content {
+        Content::MathText("|".into())
+    }
+    fn a() -> Content {
+        Content::MathText("a".into())
+    }
+
+    #[test]
+    fn styled_and_classed_delimiters_stretch() {
+        let plain = height_at_300(vec![bar(), a(), bar()]);
+        assert!(plain > 20.0, "{plain}");
+        let red = crate::entities::value::Value::Color(
+            crate::entities::color::Color::rgb(255, 0, 0),
+        );
+        let styled =
+            Content::styled(Box::new(bar()), Styles::new().push_custom("text.fill", red));
+        let styled = height_at_300(vec![styled.clone(), a(), styled]);
+        assert!((styled - plain).abs() < 0.01, "styled {styled} vs {plain}");
+        let classed = Content::math_class_override(MathClass::Opening, bar());
+        let classed = height_at_300(vec![classed, a(), Content::Space]);
+        assert!((classed - plain).abs() < 0.01, "classed {classed} vs {plain}");
+    }
+
+    #[test]
+    fn a_delimiter_on_one_side_stretches() {
+        let plain = height_at_300(vec![bar(), a(), bar()]);
+        for items in [vec![a(), bar()], vec![bar(), a()]] {
+            let one = height_at_300(items);
+            assert!((one - plain).abs() < 0.01, "{one} vs {plain}");
+        }
     }
 }
