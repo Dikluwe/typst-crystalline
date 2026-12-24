@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/matrix.md
-//! @prompt-hash 74805893
+//! @prompt-hash 91149dab
 //! @layer L1
 //! @updated 2026-10-17
 
@@ -14,8 +14,11 @@ use crate::entities::content::Content;
 use crate::entities::elements::math_matrix::{MathMatrixAugment, MathMatrixElem};
 use crate::entities::geometry::{LineCap, Stroke};
 use crate::entities::layout_types::{FrameItem, HAlign, Length, Point, Pt, TextStyle};
+use crate::entities::paint::Paint;
 use crate::entities::rel::Rel;
 use crate::entities::span::Span;
+use crate::entities::style_chain::StyleChain;
+use crate::entities::value::Value;
 
 impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
     #[cfg(test)]
@@ -79,40 +82,29 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             .collect();
         let any_align = split_rows.iter().flatten().any(|parts| parts.len() > 1);
 
-        let (measured, boundary_measured, align) = if any_align {
-            let alignment = effective.align;
+        let (measured, align) = if any_align {
             (
-                self.compose_aligned_columns(&split_rows, &cell_style, alignment),
-                self.compose_aligned_columns(&split_rows, style, alignment),
+                self.compose_aligned_columns(&split_rows, &cell_style, effective.align),
                 GridAlign::Left,
             )
         } else {
-            let measure = |measure_style: &TextStyle| -> Vec<Vec<MathBox>> {
-                elem.rows
-                    .iter()
-                    .map(|row| {
-                        row.iter()
-                            .map(|cell| self.layout_node(cell, measure_style))
-                            .collect()
-                    })
-                    .collect()
-            };
             let align = match effective.align {
                 HAlign::Start | HAlign::Left => GridAlign::Left,
                 HAlign::Center => GridAlign::Center,
                 HAlign::Right | HAlign::End => GridAlign::Right,
             };
-            (measure(&cell_style), measure(style), align)
+            let measured = elem
+                .rows
+                .iter()
+                .map(|row| {
+                    row.iter().map(|cell| self.layout_node(cell, &cell_style)).collect()
+                })
+                .collect::<Vec<Vec<MathBox>>>();
+            (measured, align)
         };
-        let geometry = GridGeometry::measure(
-            self,
-            &measured,
-            &boundary_measured,
-            col_gap,
-            row_gap,
-            &cell_style,
-        );
-        let grid_box = self.layout_grid_boxes(
+        let geometry =
+            GridGeometry::measure(self, &measured, col_gap, row_gap, &cell_style);
+        let mut grid_box = self.layout_grid_boxes(
             measured,
             align,
             Pt(col_gap),
@@ -120,6 +112,30 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             &[],
             &cell_style,
         );
+
+        // A line on a border of the matrix opens a gap of its own there.
+        let borders = effective
+            .augment
+            .as_ref()
+            .map(|augment| geometry.borders(augment))
+            .unwrap_or_default();
+        if borders.left {
+            grid_box.items = grid_box
+                .items
+                .into_iter()
+                .map(|item| offset_item(item, Pt(col_gap), Pt(0.0)))
+                .collect();
+            grid_box.width += col_gap;
+        }
+        if borders.right {
+            grid_box.width += col_gap;
+        }
+        if borders.top {
+            grid_box.ascent += row_gap;
+        }
+        if borders.bottom {
+            grid_box.descent += row_gap;
+        }
 
         let min_height_du = self.grid_delim_target_du(&grid_box, style);
         let left_box = effective
@@ -136,9 +152,6 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                 self.layout_stretchy_delimiter(delimiter, min_height_du, style)
             })
             .unwrap_or_else(empty_box);
-        let axis_shift =
-            self.constants.to_pt(self.constants.axis_height, style.size).val()
-                - (grid_box.ascent - grid_box.descent) / 2.0;
         let grid_box = self.apply_axis_offset(grid_box, style.size);
 
         let mut items = Vec::new();
@@ -163,13 +176,14 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         );
 
         if let Some(augment) = effective.augment {
-            let (thickness, color, cap) = augment_stroke(&augment, font);
-            let color = color.map(crate::entities::paint::Paint::from);
+            let (thickness, color, cap) = augment_stroke(&augment, font, &style.fill);
+            let top = -grid_box.ascent;
             for offset in augment.hline {
-                if let Some(y) = geometry.horizontal_boundary(offset, -axis_shift) {
+                if let Some(boundary) = geometry.horizontal_boundary(offset, borders) {
+                    let y = Pt(top + boundary);
                     items.push(FrameItem::Line {
-                        start: Point { x: grid_origin_x, y: Pt(y) },
-                        end: Point { x: grid_origin_x + Pt(grid_box.width), y: Pt(y) },
+                        start: Point { x: grid_origin_x, y },
+                        end: Point { x: grid_origin_x + Pt(grid_box.width), y },
                         thickness,
                         color: color.clone(),
                         cap,
@@ -177,14 +191,11 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                 }
             }
             for offset in augment.vline {
-                if let Some(boundary_x) = geometry.vertical_boundary(offset) {
-                    let line_x = grid_origin_x + Pt(boundary_x);
+                if let Some(boundary) = geometry.vertical_boundary(offset, borders) {
+                    let line_x = grid_origin_x + Pt(boundary);
                     items.push(FrameItem::Line {
-                        start: Point { x: line_x, y: Pt(0.0) },
-                        end: Point {
-                            x: line_x,
-                            y: Pt(grid_box.ascent + grid_box.descent),
-                        },
+                        start: Point { x: line_x, y: Pt(top) },
+                        end: Point { x: line_x, y: Pt(grid_box.descent) },
                         thickness,
                         color: color.clone(),
                         cap,
@@ -227,7 +238,7 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                     false,
                 );
             }
-            for name in ["delim", "align", "augment", "row-gap", "column-gap"] {
+            for name in ["delim", "align", "row-gap", "column-gap"] {
                 if let Some(value) = chain.custom(&format!("math.mat.{name}")) {
                     let _ = apply_math_matrix_option(
                         &mut inherited,
@@ -238,6 +249,7 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
                     );
                 }
             }
+            inherited.augment = set_augment(chain);
         }
 
         let mut effective = inherited.clone();
@@ -382,6 +394,31 @@ fn empty_box() -> MathBox {
     }
 }
 
+/// The augmentation of the nested set rules, folded from the outermost in.
+fn set_augment(chain: &StyleChain) -> Option<MathMatrixAugment> {
+    let values: Vec<&Value> = chain
+        .raw_deltas()
+        .flat_map(|delta| delta.custom.iter().rev())
+        .filter(|(key, _)| key == "math.mat.augment")
+        .map(|(_, value)| value)
+        .collect();
+    values.into_iter().rev().fold(None, |outer, value| {
+        let mut options = MathMatrixOptions::default();
+        let applied = apply_math_matrix_option(
+            &mut options,
+            "augment",
+            value,
+            Span::detached(),
+            false,
+        );
+        match (applied, options.augment, outer) {
+            (Ok(()), Some(inner), Some(outer)) => Some(fold_augment(&inner, &outer)),
+            (Ok(()), inner, _) => inner,
+            (Err(_), _, outer) => outer,
+        }
+    })
+}
+
 fn fold_augment(
     inner: &MathMatrixAugment,
     outer: &MathMatrixAugment,
@@ -424,34 +461,58 @@ fn fold_stroke(inner: &Stroke, outer: &Stroke) -> Stroke {
     result
 }
 
+/// Thickness, paint and cap of the augmentation lines. Without a paint of its
+/// own, a stroke takes the text fill.
 fn augment_stroke(
     augment: &MathMatrixAugment,
     font: f64,
-) -> (f64, Option<crate::entities::layout_types::Color>, LineCap) {
-    match &augment.stroke {
-        Some(stroke) => {
-            (stroke.thickness.resolve_pt(font), Some(stroke.paint.to_color()), stroke.cap)
-        }
-        None => (0.05 * font, None, LineCap::Square),
-    }
+    fill: &Option<Paint>,
+) -> (f64, Option<Paint>, LineCap) {
+    let default_thickness = 0.05 * font;
+    let Some(stroke) = &augment.stroke else {
+        return (default_thickness, fill.clone(), LineCap::Square);
+    };
+    // Each field the stroke leaves unsaid comes from the automatic stroke.
+    let defaults = Stroke::default();
+    let paint = if stroke.specified.paint || stroke.paint != defaults.paint {
+        Some(Paint::from(stroke.paint.to_color()))
+    } else {
+        fill.clone()
+    };
+    let thickness =
+        if stroke.specified.thickness || stroke.thickness != defaults.thickness {
+            stroke.thickness.resolve_pt(font)
+        } else {
+            default_thickness
+        };
+    let cap = if stroke.specified.cap || stroke.cap != defaults.cap {
+        stroke.cap
+    } else {
+        LineCap::Square
+    };
+    (thickness, paint, cap)
+}
+
+/// Which borders of the matrix carry a line.
+#[derive(Debug, Clone, Copy, Default)]
+struct Borders {
+    left: bool,
+    right: bool,
+    top: bool,
+    bottom: bool,
 }
 
 struct GridGeometry {
     col_widths: Vec<f64>,
-    boundary_col_widths: Vec<f64>,
-    boundary_ascent: Vec<f64>,
-    boundary_descent: Vec<f64>,
-    row_baselines: Vec<f64>,
+    row_heights: Vec<f64>,
     column_gap: f64,
-    width: f64,
-    height: f64,
+    row_gap: f64,
 }
 
 impl GridGeometry {
     fn measure<M: crate::compiler::layout::FontMetrics>(
         layouter: &MathLayouter<'_, M>,
         rows: &[Vec<MathBox>],
-        boundary_rows: &[Vec<MathBox>],
         column_gap: f64,
         row_gap: f64,
         style: &TextStyle,
@@ -463,64 +524,19 @@ impl GridGeometry {
                 col_widths[column] = col_widths[column].max(cell.width);
             }
         }
-        let mut boundary_col_widths = vec![0.0_f64; columns];
-        for row in boundary_rows {
-            for (column, cell) in row.iter().enumerate() {
-                boundary_col_widths[column] = boundary_col_widths[column].max(cell.width);
-            }
-        }
         let paren_style = TextStyle { cramped: true, ..style.clone() };
         let paren = layouter.layout_text_node(&EcoString::from("("), &paren_style);
-        let row_ascent: Vec<_> = rows
+        let row_heights = rows
             .iter()
             .map(|row| {
-                row.iter()
-                    .map(|cell| cell.ascent)
-                    .fold(0.0, f64::max)
-                    .max(paren.ascent)
+                let ascent =
+                    row.iter().map(|cell| cell.ascent).fold(paren.ascent, f64::max);
+                let descent =
+                    row.iter().map(|cell| cell.descent).fold(paren.descent, f64::max);
+                ascent + descent
             })
             .collect();
-        let row_descent: Vec<_> = rows
-            .iter()
-            .map(|row| {
-                row.iter()
-                    .map(|cell| cell.descent)
-                    .fold(0.0, f64::max)
-                    .max(paren.descent)
-            })
-            .collect();
-        let boundary_ascent = boundary_rows
-            .iter()
-            .map(|row| row.iter().map(|cell| cell.ascent).fold(0.0, f64::max))
-            .collect();
-        let boundary_descent = boundary_rows
-            .iter()
-            .map(|row| row.iter().map(|cell| cell.descent).fold(0.0, f64::max))
-            .collect();
-        let mut row_baselines = vec![0.0; rows.len()];
-        for index in 1..rows.len() {
-            row_baselines[index] = row_baselines[index - 1]
-                + row_descent[index - 1]
-                + row_gap
-                + row_ascent[index];
-        }
-        let width = col_widths.iter().sum::<f64>()
-            + columns.saturating_sub(1) as f64 * column_gap;
-        let height = match (row_ascent.first(), row_descent.last(), row_baselines.last())
-        {
-            (Some(first), Some(last), Some(baseline)) => first + baseline + last,
-            _ => 0.0,
-        };
-        Self {
-            col_widths,
-            boundary_col_widths,
-            boundary_ascent,
-            boundary_descent,
-            row_baselines,
-            column_gap,
-            width,
-            height,
-        }
+        Self { col_widths, row_heights, column_gap, row_gap }
     }
 
     fn normalize(offset: i64, dimension: usize) -> Option<usize> {
@@ -530,35 +546,49 @@ impl GridGeometry {
             .then_some(normalized as usize)
     }
 
-    fn vertical_boundary(&self, offset: i64) -> Option<f64> {
+    fn borders(&self, augment: &MathMatrixAugment) -> Borders {
+        let has = |offsets: &[i64], dimension: usize, index: usize| {
+            offsets
+                .iter()
+                .any(|offset| Self::normalize(*offset, dimension) == Some(index))
+        };
+        let (columns, rows) = (self.col_widths.len(), self.row_heights.len());
+        Borders {
+            left: has(&augment.vline, columns, 0),
+            right: has(&augment.vline, columns, columns),
+            top: has(&augment.hline, rows, 0),
+            bottom: has(&augment.hline, rows, rows),
+        }
+    }
+
+    /// Distance of a vertical line from the left edge of the grid: the middle
+    /// of the gap that follows the column.
+    fn vertical_boundary(&self, offset: i64, borders: Borders) -> Option<f64> {
         let index = Self::normalize(offset, self.col_widths.len())?;
         if index == 0 {
-            return Some(0.0);
+            return Some(self.column_gap / 2.0);
         }
-        if index == self.col_widths.len() {
-            return Some(self.width);
-        }
+        let lead = if borders.left { self.column_gap } else { 0.0 };
         Some(
-            self.col_widths[..index].iter().sum::<f64>()
+            lead + self.col_widths[..index].iter().sum::<f64>()
                 + (index - 1) as f64 * self.column_gap
-                + self.column_gap / 2.0
-                + (self.boundary_col_widths[index - 1] - self.col_widths[index - 1])
-                    / 2.0,
+                + self.column_gap / 2.0,
         )
     }
 
-    fn horizontal_boundary(&self, offset: i64, interior_shift: f64) -> Option<f64> {
-        let index = Self::normalize(offset, self.row_baselines.len())?;
+    /// Distance of a horizontal line from the top edge of the grid. The top
+    /// line lies a whole gap down, as in the language.
+    fn horizontal_boundary(&self, offset: i64, borders: Borders) -> Option<f64> {
+        let index = Self::normalize(offset, self.row_heights.len())?;
         if index == 0 {
-            return Some(0.0);
+            return Some(self.row_gap);
         }
-        if index == self.row_baselines.len() {
-            return Some(self.height);
-        }
-        let upper_bottom =
-            self.row_baselines[index - 1] + self.boundary_descent[index - 1];
-        let lower_top = self.row_baselines[index] - self.boundary_ascent[index];
-        Some((upper_bottom + lower_top) / 2.0 + interior_shift)
+        let lead = if borders.top { self.row_gap } else { 0.0 };
+        Some(
+            lead + self.row_heights[..index].iter().sum::<f64>()
+                + (index - 1) as f64 * self.row_gap
+                + self.row_gap / 2.0,
+        )
     }
 }
 

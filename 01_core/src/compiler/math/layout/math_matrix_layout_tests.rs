@@ -409,6 +409,9 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
     let negative = project(&matrix(
         "$mat(delim: #none, augment: #(hline: (-2, -1), vline: (-2, -1)), (a, b), (c, d))$",
     ));
+    let same_from_start = project(&matrix(
+        "$mat(delim: #none, augment: #(hline: (0, 1), vline: (0, 1)), (a, b), (c, d))$",
+    ));
     let all = lines(&positive);
     assert_eq!(all.len(), 6, "one line per ordered offset: {all:?}");
     assert_eq!(all.iter().filter(|(x1, _, x2, _, _)| (x1 - x2).abs() < 1e-9).count(), 3);
@@ -417,10 +420,12 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
     assert_eq!(neg.len(), 4);
     for line in neg {
         assert!(
-            all.iter().any(|candidate| (candidate.0 - line.0).abs() < 1e-9
-                && (candidate.1 - line.1).abs() < 1e-9
-                && (candidate.2 - line.2).abs() < 1e-9
-                && (candidate.3 - line.3).abs() < 1e-9),
+            lines(&same_from_start)
+                .iter()
+                .any(|candidate| (candidate.0 - line.0).abs() < 1e-9
+                    && (candidate.1 - line.1).abs() < 1e-9
+                    && (candidate.2 - line.2).abs() < 1e-9
+                    && (candidate.3 - line.3).abs() < 1e-9),
             "negative offset did not coincide: {line:?} vs {all:?}"
         );
     }
@@ -450,12 +455,10 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
         "$mat(delim: #none, augment: #(hline: 1, vline: 1), (a, b), (c, d))$",
     ));
     let middle_text = texts(&middle);
-    let cell = project(&Content::text("a"));
-    let expected_h = ((text(&middle_text, "a").2 + cell.descent)
-        + (text(&middle_text, "c").2 - cell.ascent))
-        / 2.0;
-    let expected_v =
-        ((text(&middle_text, "a").1 + cell.width) + text(&middle_text, "b").1) / 2.0;
+    // Two equal rows: the line sits halfway down the grid, and halfway
+    // through the 0.5em gap before the second column.
+    let expected_h = (middle.descent - middle.ascent) / 2.0;
+    let expected_v = text(&middle_text, "b").1 - 3.0;
     let middle_lines = lines(&middle);
     let observed_h = middle_lines
         .iter()
@@ -486,12 +489,85 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
         .filter(|(x1, _, x2, _, _)| (x1 - x2).abs() < 1e-9)
         .map(|line| line.0)
         .collect();
-    assert!(horizontal.iter().any(|y| y.abs() < 1e-9));
+    // Border lines open a gap of their own: 0.2em above and below, 0.5em
+    // before and after.
+    let (row_gap, column_gap) = (2.4, 6.0);
     assert!(horizontal
         .iter()
-        .any(|y| (*y - (positive.ascent + positive.descent)).abs() < 1e-9));
-    assert!(vertical.iter().any(|x| x.abs() < 1e-9));
-    assert!(vertical.iter().any(|x| (*x - positive.width).abs() < 1e-9));
+        .any(|y| (*y - (row_gap - positive.ascent)).abs() < 1e-9));
+    assert!(horizontal
+        .iter()
+        .any(|y| (*y - (positive.descent - row_gap / 2.0)).abs() < 1e-9));
+    assert!(vertical.iter().any(|x| (x - column_gap / 2.0).abs() < 1e-9));
+    assert!(vertical
+        .iter()
+        .any(|x| (*x - (positive.width - column_gap / 2.0)).abs() < 1e-9));
+}
+
+#[test]
+fn augment_set_rules_fold_and_a_partial_stroke_keeps_the_square_cap() {
+    let mut outer_stroke = Stroke {
+        thickness: crate::entities::layout_types::Length::pt(2.0),
+        ..Stroke::default()
+    };
+    outer_stroke.specified.thickness = true;
+    let chain = StyleChain::default_chain()
+        .push_custom("math.mat.augment", augment_value(1, Some(outer_stroke)))
+        .push_custom("math.mat.augment", Value::Int(1));
+    let folded =
+        project_with_chain(&matrix("$mat(delim: #none, (a, b), (c, d))$"), &chain);
+    let [line] = lines(&folded)[..] else { panic!("one line") };
+    assert!((line.4 - 2.0).abs() < 1e-9, "{line:?}");
+    assert!(line_debugs(&folded).join(" | ").contains("Square"));
+
+    let off = chain.push_custom("math.mat.augment", Value::None);
+    let cleared =
+        project_with_chain(&matrix("$mat(delim: #none, (a, b), (c, d))$"), &off);
+    assert!(lines(&cleared).is_empty());
+}
+
+#[test]
+fn augment_lines_cover_the_grid_and_border_lines_widen_it() {
+    let plain = project(&matrix("$mat(delim: #none, (a, b), (c, d))$"));
+    let inner =
+        project(&matrix("$mat(delim: #none, augment: #(vline: 1), (a, b), (c, d))$"));
+    let [line] = lines(&inner)[..] else { panic!("one line") };
+    assert!((line.1 + inner.ascent).abs() < 1e-9, "top: {line:?}");
+    assert!((line.3 - inner.descent).abs() < 1e-9, "bottom: {line:?}");
+    assert!((inner.width - plain.width).abs() < 1e-9);
+
+    let bordered = project(&matrix(
+        "$mat(delim: #none, augment: #(vline: (0, 2), hline: (0, 2)), (a, b), (c, d))$",
+    ));
+    assert!((bordered.width - plain.width - 12.0).abs() < 1e-9);
+    let height = |b: &MathBox| b.ascent + b.descent;
+    assert!((height(&bordered) - height(&plain) - 4.8).abs() < 1e-9);
+}
+
+#[test]
+fn augment_lines_take_the_text_colour_unless_the_stroke_names_one() {
+    use crate::entities::{layout_types::Color, paint::Paint};
+    let colours = |source: &str| {
+        let text_style = TextStyle {
+            fill: Some(Paint::from(Color::rgb(255, 0, 0))),
+            ..style()
+        };
+        MathLayouter::new(&FixedMetrics, false, &text_style)
+            .layout_node(&matrix(source), &text_style)
+            .items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Line { color, .. } = item {
+                    return Some(color.clone());
+                }
+                None
+            })
+            .collect::<Vec<_>>()
+    };
+    let text = vec![Some(Paint::from(Color::rgb(255, 0, 0)))];
+    assert_eq!(colours("$mat(augment: #1, a, b)$"), text);
+    assert_eq!(colours("$mat(augment: #(vline: 1, stroke: 2pt), a, b)$"), text);
+    assert_ne!(colours("$mat(augment: #(vline: 1, stroke: 1pt + black), a, b)$"), text);
 }
 
 #[test]
@@ -536,11 +612,12 @@ fn p1431_augment_stroke_custom_chega_a_todas_as_linhas() {
     );
     assert!(debug.contains("Round"), "P29/P34 custom cap: {debug}");
 
-    let butt_stroke = Stroke {
+    let mut butt_stroke = Stroke {
         thickness: crate::entities::layout_types::Length::pt(3.0),
         cap: LineCap::Butt,
         ..Stroke::default()
     };
+    butt_stroke.specified.cap = true;
     let butt_chain = StyleChain::default_chain()
         .push_custom("math.mat.augment", augment_value(1, Some(butt_stroke)));
     let butt = project_with_chain(

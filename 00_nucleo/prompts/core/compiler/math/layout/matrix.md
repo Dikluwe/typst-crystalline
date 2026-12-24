@@ -1,5 +1,5 @@
 # L0 — math/layout/matrix
-Hash do Código: 9e05b60d
+Hash do Código: b8900fa9
 
 
 
@@ -44,8 +44,8 @@ Augment accepts multiple horizontal/vertical offsets, preserves duplicates
 and order, normalizes negative offsets from the end and accepts borders 0/n.
 Horizontal offsets validate against row count, vertical against column count;
 out-of-dimension offsets are diagnostic, not silently clamped or ignored.
-Interior strokes lie at the corresponding gap midpoint; borders use the
-full box boundary. Auto stroke uses Square cap; explicit/custom folded stroke
+Line positions, border gaps and the automatic stroke follow the section
+of 2026-12-23 below. Auto stroke uses Square cap; explicit/custom folded stroke
 preserves thickness, paint and cap. The compatibility wrapper retains its
 established Butt behavior and does not redefine public mat defaults.
 Do not bake raster/PDF behavior into this owner.
@@ -301,3 +301,19 @@ What must hold: the line breaks at the top level of a matrix cell are dropped be
 After: the sections `math-mat-linebreaks`, `math-cases-linebreaks` and `math-vec-linebreaks` of the upstream suite match vanilla.
 
 Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Augmentation line geometry and style (2026-12-23)
+
+Measurement (base commit `dc5d107b4a`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23), sections `math-mat-augment`, `math-mat-augment-set` and `issue-2268-mat-augment-color` of the upstream suite at 200 dpi: the base draws every line lower than vanilla (vertical lines start at the baseline); lines ignore the text fill; a second `#set math.mat(augment: 2)` loses the stroke of the outer rule; a stroke of the user's own drops the square cap.
+
+Source: `lab/typst-original/crates/typst-layout/src/math/table.rs:33-55` (stroke: unsaid fields come from the automatic stroke, with the text fill), `:100-182` (gaps at bordered sides, line positions); folding of `augment` across set rules.
+
+Classification: language (visible position and style of the lines). No contract, default or phase change.
+
+What must hold: lines are placed from the top left corner of the grid and cover its whole extent. A line on a border opens a gap of its own on that side (the row gap above or below, the column gap before or after). A vertical line lies in the middle of the gap after its column; a horizontal line in the middle of the gap after its row; the top line lies a whole row gap down. The set rules fold from the outermost in, `none` clearing. A field the stroke leaves unsaid takes the automatic value: thickness 0.05em, the text fill, square cap.
+
+Divergence kept on purpose: with a line on the top border, vanilla places the other horizontal lines a row gap too high, over the cells' margins; ours stay in the middle of their gaps.
+
+Limits: an offset outside the matrix is still ignored instead of reported.
+
+Approved on 2026-12-23 (“Sim, pacote augment”): augmentation lines follow vanilla in position and style; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
