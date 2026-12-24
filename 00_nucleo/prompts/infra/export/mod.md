@@ -1,5 +1,5 @@
 # L0 — infra/export/mod
-Hash do Código: 9d172289
+Hash do Código: df681eab
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/tiling-frame-transport.toml sha256:96c5b3ef9be3d171d3ca4c57f30fe826068c568fc17437f83b2b9b5d7372aeff
@@ -179,3 +179,7 @@ Approved on 2026-12-03 (“Aprovo A”).
 **What must hold.** The export module exposes `inconsistent_spot_colorant` to the crate, for the PDF validation of the pipeline. The behaviour and the measurement are in `00_nucleo/prompts/infra/pipeline/pdf.md` (section of the same date).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of spot colorants with distinct fallbacks in PDF/A; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## Shared with the PNG route (2026-12-23)
+
+The glyph font context of the SVG export also serves the raster painting of direct glyphs: the lookup is visible inside the export module, and `export_png_with_glyph_fonts` is the facade. See `infra/export/render.md`, section of 2026-12-23.

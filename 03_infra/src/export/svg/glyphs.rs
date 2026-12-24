@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/svg/glyphs.md
-//! @prompt-hash 2c6a5454
+//! @prompt-hash 8277944d
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -72,7 +72,10 @@ impl SvgGlyphFontContext {
         Self { entries }
     }
 
-    fn identity_for(&self, request: &GlyphFontRequest) -> Option<&GlyphFontIdentity> {
+    pub(in crate::export) fn identity_for(
+        &self,
+        request: &GlyphFontRequest,
+    ) -> Option<&GlyphFontIdentity> {
         self.entries
             .iter()
             .find(|(key, _)| key == request)

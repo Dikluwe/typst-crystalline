@@ -1,12 +1,14 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/pipeline/raster.md
-//! @prompt-hash 3ce09a59
+//! @prompt-hash 1f9f9804
 //! @layer L3
 //! @updated 2026-09-26
 //!
 //! Possui as fachadas PNG: compila pelo caminho paginado comum, resolve PPI documental/override uma vez, converte por 72, resolve fontes e exporta a primeira página com o fallback vazio vigente. Conserva erros, warnings e timings.
 
+use super::svg::svg_glyph_font_context_for_page;
 use super::*;
+use crate::export::export_png_with_glyph_fonts;
 
 /// Pipeline completo `Source` → bytes PNG (primeira página).
 pub fn compile_to_png_bytes(
@@ -106,7 +108,8 @@ pub fn compile_to_png_bytes_with_timings_full_error_and_features_and_ppi_overrid
             let png = if fonts.is_empty() {
                 export_png(&page, &render_options)
             } else {
-                export_png_with_fonts(&page, &render_options, &fonts)
+                let glyph_fonts = svg_glyph_font_context_for_page(&page, world);
+                export_png_with_glyph_fonts(&page, &render_options, &fonts, &glyph_fonts)
             };
             timings.render_ms = duration_ms(Instant::now().duration_since(t_render));
             timings.total_ms = timings.eval_ms
@@ -181,7 +184,13 @@ pub fn compile_to_png_output_files(
                 let png = if fonts.is_empty() {
                     export_png(page, &render_options)
                 } else {
-                    export_png_with_fonts(page, &render_options, &fonts)
+                    let glyph_fonts = svg_glyph_font_context_for_page(page, world);
+                    export_png_with_glyph_fonts(
+                        page,
+                        &render_options,
+                        &fonts,
+                        &glyph_fonts,
+                    )
                 };
                 (page_destination(output, indexable, index + 1, total), png)
             })

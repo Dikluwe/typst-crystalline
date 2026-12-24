@@ -1,5 +1,5 @@
 # L0 — infra/export/render
-Hash do Código: 9f595760
+Hash do Código: 2afcccf2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/raster-decode.toml sha256:2f0f61bd281ffb77a1c9b62a8b40733e248ef55dff4bf2b81104c3c0d6ce5d0f
@@ -40,8 +40,9 @@ no independent maximum allocation bound is implemented here.
 
 TextShaped renders only with a matching FontList/FontVariant/FontVariations and a
 valid supplied face. Preserve glyph advances, offsets, position, scale and alpha;
-the current pixglyph path uses its existing raster/outline support. Plain Text and
-direct Glyph are omitted by dispatch, even with fonts; do not promise tofu or
+the current pixglyph path uses its existing raster/outline support. Plain Text is
+omitted by dispatch, even with fonts; direct Glyph follows the section of
+2026-12-23 below; do not promise tofu or
 complete mathematical glyph coverage.
 
 Line maps Butt/Round/Square to the corresponding tiny-skia cap without changing
@@ -256,3 +257,15 @@ Measurement at HEAD `11c78c210` (clean tree): `render_document_to_png` (vertical
 Deleted because the behavior exists only in the removed function: the unit test `raster_document_stack_premultiplies_decoded_pages_before_composition` and the lab test file `c21_png_stack.rs` (a standalone lab crate outside the workspace).
 
 Approved on 2026-12-03 (“Aprovo A”).
+
+## Direct glyphs in PNG output (2026-12-23)
+
+Measurement (base commit `f09ab9cdaa`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): `--format png` of a matrix of four rows, a tall root, an under-brace or a `cases` shows the body without its stretched delimiters; the PDF of the same document shows them. Those items are `FrameItem::Glyph`, which this owner dropped.
+
+Classification: language (visible content of the PNG), a recorded limitation being lifted. No flag, default or phase change.
+
+What must hold: `render_page_to_png_with_glyph_fonts` paints each direct glyph by its glyph id, at its baseline position, size and text paint, with the face resolved for its base character (the same context the SVG export uses), under the current transform and mask. It does so inside groups, links and replacements. A glyph whose face is unknown paints nothing. The older entry points keep omitting direct glyphs.
+
+Limits: direct glyphs inside a tiling cell are still not painted; plain unshaped Text is unchanged. Statements above that leave direct glyphs out of raster output are superseded by this section.
+
+Approved on 2026-12-23 (“Sim, pacote do PNG”): stretched math glyphs appear in PNG output; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

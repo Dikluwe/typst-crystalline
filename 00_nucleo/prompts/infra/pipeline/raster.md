@@ -1,5 +1,5 @@
 # L0 — infra/pipeline/raster
-Hash do Código: 2b07852c
+Hash do Código: 6188259e
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/pipeline/raster.rs`
@@ -51,3 +51,9 @@ Add public `compile_to_png_output_files(world, source, full_error, features, ppi
 Approved on 2026-11-26 (“Aprovo A–D”): `00_nucleo/diagnostics/png-pages-package-2026-11-26.pt-BR.md`.
 
 A unit test checks that the first page of the collection has the bytes of the first-page facade.
+
+## Glyph fonts for PNG pages (2026-12-23)
+
+Each page is exported with the glyph font context built for it, as the SVG route does, through `export_png_with_glyph_fonts`. See `infra/export/render.md`, section of 2026-12-23.
+
+Approved on 2026-12-23 (“Sim, pacote do PNG”): stretched math glyphs appear in PNG output; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

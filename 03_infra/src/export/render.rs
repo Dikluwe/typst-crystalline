@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/render.md
-//! @prompt-hash a800e706
+//! @prompt-hash 38fad845
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -28,6 +28,7 @@ use typst_core::entities::geometry::{
 use typst_core::entities::image_format::{detect_image_format, ImageFormat};
 
 use super::pdf_defaults;
+use super::svg::{GlyphFontRequest, SvgGlyphFontContext};
 use typst_core::entities::layout_types::{
     Color, FrameItem, Page, Point, Pt, TransformMatrix,
 };
@@ -59,6 +60,8 @@ struct State<'a> {
     root_size: (f32, f32),
     sample_scale: (f32, f32),
     mask: Option<&'a sk::Mask>,
+    /// Font resolved for the base character of each direct glyph.
+    glyph_fonts: Option<&'a SvgGlyphFontContext>,
 }
 
 impl State<'_> {
@@ -66,6 +69,7 @@ impl State<'_> {
         Self {
             transform: sk::Transform::from_scale(pixel_per_pt, pixel_per_pt),
             mask: None,
+            glyph_fonts: None,
             local_to_root: TransformMatrix::identity(),
             root_size: (0.0, 0.0),
             sample_scale: (pixel_per_pt, pixel_per_pt),
@@ -89,7 +93,7 @@ impl State<'_> {
 
 /// Renderiza uma página para PNG (texto sem fontes resolvidas é omitido).
 pub fn render_page_to_png(page: &Page, opts: &RenderOptions) -> Vec<u8> {
-    render_page_to_png_with_fonts_inner(page, opts, None)
+    render_page_to_png_with_fonts_inner(page, opts, None, None)
 }
 
 /// Renderiza uma página para PNG com fontes resolvidas.
@@ -98,13 +102,25 @@ pub fn render_page_to_png_with_fonts(
     opts: &RenderOptions,
     fonts: &[FontKey],
 ) -> Vec<u8> {
-    render_page_to_png_with_fonts_inner(page, opts, Some(fonts))
+    render_page_to_png_with_fonts_inner(page, opts, Some(fonts), None)
+}
+
+/// Like `render_page_to_png_with_fonts`, painting direct glyphs from the font
+/// resolved for their base character.
+pub fn render_page_to_png_with_glyph_fonts(
+    page: &Page,
+    opts: &RenderOptions,
+    fonts: &[FontKey],
+    glyph_fonts: &SvgGlyphFontContext,
+) -> Vec<u8> {
+    render_page_to_png_with_fonts_inner(page, opts, Some(fonts), Some(glyph_fonts))
 }
 
 fn render_page_to_png_with_fonts_inner(
     page: &Page,
     opts: &RenderOptions,
     fonts: Option<&[FontKey]>,
+    glyph_fonts: Option<&SvgGlyphFontContext>,
 ) -> Vec<u8> {
     let prepared = fonts.map(|f| super::font_binding::PreparedFonts::new(page, f));
     let fonts = prepared.as_ref();
@@ -116,6 +132,7 @@ fn render_page_to_png_with_fonts_inner(
 
     let mut canvas = sk::Pixmap::new(pxw, pxh).expect("tamanho validado acima");
     let mut state = State {
+        glyph_fonts,
         root_size: (width as f32, height as f32),
         ..State::new(pixel_per_pt)
     };
@@ -185,7 +202,26 @@ fn render_item(
         FrameItem::Line { start, end, thickness, color, cap } => {
             render_line(canvas, state, start, end, *thickness, color.as_ref(), *cap);
         }
-        FrameItem::Glyph { .. } => {}
+        FrameItem::Glyph { pos, glyph_id, size, style, base_char, .. } => {
+            let request = GlyphFontRequest::new(*base_char, style);
+            let Some(bytes) = fonts.zip(state.glyph_fonts).and_then(|(fonts, known)| {
+                fonts.get_identity(known.identity_for(&request)?)
+            }) else {
+                return;
+            };
+            let Ok(face) = ttf_parser::Face::parse(bytes, 0) else { return };
+            let Some(paint) = TextPaint::new(style.fill.as_ref(), state) else { return };
+            render_glyph(
+                canvas,
+                state,
+                &face,
+                GlyphId(*glyph_id),
+                pos.x.0 as f32,
+                pos.y.0 as f32,
+                size.0 as f32,
+                &paint,
+            );
+        }
         FrameItem::Image {
             pos, data, width, height, orientation, clip_rect, ..
         } => {
@@ -909,6 +945,7 @@ fn raster_period(
         root_size: (width as f32, height as f32),
         sample_scale: (sx as f32, sy as f32),
         mask: Some(&mask),
+        glyph_fonts: None,
     };
     for item in &cell.frame.items {
         render_item(&mut body, state, item, fonts);
@@ -2163,5 +2200,54 @@ mod raster_bytes_webp_tests {
         );
         let alpha = texture.pixel(14, 6).unwrap();
         assert_eq!(alpha.alpha(), 128);
+    }
+
+    #[test]
+    fn a_direct_glyph_is_painted_from_the_font_of_its_base_character() {
+        let bytes = include_bytes!("../../fixtures/fonts/DejaVuSans.ttf").to_vec();
+        let id = ttf_parser::Face::parse(&bytes, 0).unwrap().glyph_index('H').unwrap();
+        let style = typst_core::entities::layout_types::TextStyle::regular(Pt(20.0));
+        let identity = (
+            FontList::single("DejaVu Sans".into()),
+            FontVariant::default(),
+            FontVariations::default(),
+        );
+        let glyph_fonts = SvgGlyphFontContext::from_resolutions([(
+            GlyphFontRequest::new('H', &style),
+            identity.clone(),
+        )]);
+        let glyph = FrameItem::Glyph {
+            pos: Point { x: Pt(4.0), y: Pt(24.0) },
+            glyph_id: id.0,
+            x_advance: Pt(15.0),
+            size: Pt(20.0),
+            style,
+            base_char: 'H',
+        };
+        let page = Page {
+            width: 32.0,
+            height: 32.0,
+            numbering: None,
+            logical_number: 1,
+            supplement: typst_core::entities::content::Content::Empty,
+            bleed: Default::default(),
+            fill: Default::default(),
+            background: vec![],
+            foreground: vec![],
+            items: vec![glyph],
+        };
+        let png = render_page_to_png_with_glyph_fonts(
+            &page,
+            &RenderOptions { pixel_per_pt: 2.0, render_bleed: false },
+            &[(identity, bytes)],
+            &glyph_fonts,
+        );
+        let image = image::load_from_memory(&png).unwrap().to_luma8();
+        let inked: Vec<_> = image
+            .enumerate_pixels()
+            .filter(|(_, _, pixel)| pixel.0[0] < 128)
+            .collect();
+        assert!(inked.len() > 100, "ink: {}", inked.len());
+        assert!(inked.iter().all(|(x, y, _)| *x >= 8 && *y < 50), "above its baseline");
     }
 }

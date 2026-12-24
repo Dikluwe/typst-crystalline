@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/font_binding.md
-//! @prompt-hash e4e7404a
+//! @prompt-hash af45bcf4
 //! @layer L3
 //! @updated 2026-11-07
 
@@ -11,6 +11,9 @@ use crate::font_variant::{
     merge_explicit_variations, text_style_to_font_variant,
 };
 use std::borrow::Cow;
+use typst_core::entities::font_book::FontVariant;
+use typst_core::entities::font_list::FontList;
+use typst_core::entities::font_variations::FontVariations;
 use typst_core::entities::frame_visitor::FrameVisitor;
 use typst_core::entities::layout_types::{FrameItem, Page, PagedDocument, TextStyle};
 use typst_core::entities::world_types::Font;
@@ -201,6 +204,17 @@ impl PreparedFonts {
     ) -> Option<(usize, &FontKey)> {
         let i = self.original_index(style, font)?;
         self.original.get(i).map(|key| (i, key))
+    }
+    /// Prepared bytes of the font with exactly this family, variant and axes.
+    pub(super) fn get_identity(
+        &self,
+        identity: &(FontList, FontVariant, FontVariations),
+    ) -> Option<&[u8]> {
+        let i = self
+            .original
+            .iter()
+            .position(|(candidate, _)| candidate == identity)?;
+        self.prepared.get(i).map(|(_, data)| data.as_slice())
     }
     pub(super) fn original_fonts(&self) -> &[FontKey] {
         &self.original

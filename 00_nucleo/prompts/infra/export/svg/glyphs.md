@@ -1,5 +1,5 @@
 # L0 — svg/glyphs
-Hash do Código: 9cbac1d5
+Hash do Código: 689e4f49
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/svg/glyphs.rs`
@@ -188,3 +188,7 @@ On 2026-11-24 the owner approved (“Aprovo o pacote”) the scope in
 the measured RED cases and the limits. Gradient glyph fill uses the definition for the actual glyph user space. Solid output is unchanged.
 Apply the pinned text-gradient-paint nucleus. Verify a gradient case that asserts
 paint, a solid control and the absence of tiling on this route.
+
+## Shared with the PNG route (2026-12-23)
+
+The glyph font context of the SVG export also serves the raster painting of direct glyphs: the lookup is visible inside the export module, and `export_png_with_glyph_fonts` is the facade. See `infra/export/render.md`, section of 2026-12-23.

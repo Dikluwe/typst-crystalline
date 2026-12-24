@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/mod.md
-//! @prompt-hash 51909433
+//! @prompt-hash 5272f84d
 //! @layer L3
 //! @updated 2026-09-21
 
@@ -1004,6 +1004,16 @@ pub use self::svg::{
 /// Exporta uma página para PNG (texto sem fontes resolvidas é omitido).
 pub fn export_png(page: &Page, opts: &RenderOptions) -> Vec<u8> {
     render_page_to_png(page, opts)
+}
+
+/// Like `export_png_with_fonts`, also painting direct glyphs.
+pub fn export_png_with_glyph_fonts(
+    page: &Page,
+    opts: &RenderOptions,
+    fonts: &[FontKey],
+    glyph_fonts: &SvgGlyphFontContext,
+) -> Vec<u8> {
+    render::render_page_to_png_with_glyph_fonts(page, opts, fonts, glyph_fonts)
 }
 
 /// Exporta uma página para PNG com fontes resolvidas.
