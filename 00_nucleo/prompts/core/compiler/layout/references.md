@@ -1,5 +1,5 @@
 # L0 — references
-Hash do Código: 392e1aa7
+Hash do Código: 46ca867f
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/footnote-numbering.toml sha256:3436aea5265f2a8dde1c1a5915b98f8fd8a3f3f211cc5f5ba8e5e9aa6a2638d4
@@ -283,3 +283,14 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of intr
 The measurement is in `00_nucleo/prompts/core/compiler/introspect/walk.md` (same section). In a pass without a source plan, the citation that this unit lays out takes the next location step when the introspection registered there a `Cite` with the same key, and records its position there, as the planned pass already does with the reserved citation location. Otherwise no step is taken: the element is the converted `Cite` itself, or the introspection did not convert the reference. The second case is a bibliography hidden by a show rule (`#show bibliography: none`), whose keys `00_nucleo/prompts/core/compiler/introspect/bibliography.md` does not collect; there the citation keeps the number of the entry in the file (vanilla numbers it by first citation), as before this change.
 
 Approved on 2026-12-11 (“Sim, commitar”).
+
+## No space before a footnote reference (2026-12-24)
+
+**Measurement.** A reference to a footnote is realized by vanilla as a footnote,
+with the same weak space before its number (`typst-layout/src/rules.rs:392-397`).
+At `5c16f65549`, `B @f` kept the space before the number.
+
+**Decided behavior.** Before placing the number of a referenced footnote, the
+reference takes back the markup separator that ends the open line.
+
+Prepared on 2026-12-24 after the request (“Sim, medir as causas de layout de novo”): vanilla-parity correction of a layout position, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

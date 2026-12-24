@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/position_marker.md
-//! @prompt-hash 6414a2f8
+//! @prompt-hash d5394c1b
 //! @layer L1
 
 use std::{collections::HashSet, num::NonZeroUsize};
@@ -87,6 +87,15 @@ fn rebase(item: &mut FrameItem, point: Point) {
 pub(super) fn rebase_markers(items: &mut [FrameItem], point: Point) {
     for item in items {
         rebase(item, point);
+    }
+}
+
+/// Moves captures horizontally, keeping the height each one recorded.
+pub(super) fn move_markers_to_x(items: &mut [FrameItem], x: Pt) {
+    for item in items {
+        if let Some((index, point)) = decode(item) {
+            *item = marker(index, Point { x, y: point.y });
+        }
     }
 }
 

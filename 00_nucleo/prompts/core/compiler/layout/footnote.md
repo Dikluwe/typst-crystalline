@@ -1,5 +1,5 @@
 # L0 — footnote
-Hash do Código: 9c554cb3
+Hash do Código: 76c0b191
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/layout/footnote.rs`
@@ -340,3 +340,20 @@ Approved on 2026-12-07 (“Sim, continuar”): vanilla-parity correction of foot
 **What must hold.** `layout_entry` registers the planned children of the entry as before. When the note is not located content, it also reports `FootnoteEntryMustHaveLocation` with the hint `TryQueryOrShowRuleFootnote` at the entry's source span. A located note keeps today's behaviour (the entry is still not drawn; that difference to vanilla is out of scope).
 
 Approved on 2026-12-14 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of shown entries without a location; reviewed and approved by the user on 2026-12-14 (“Sim, aprovo”).
+
+## No space before the number (2026-12-24)
+
+**Measurement.** See the space owner: vanilla's footnote rule starts with a weak
+space. At `5c16f65549`, six upstream sections differed only or partly by that
+space.
+
+**Decided behavior.** Before placing its number, a footnote takes back the
+markup separator that ends the open line. A show rule that replaces the footnote
+lays out no number and keeps the space.
+
+**After.** On base `b2a545ff38` plus this change (release binary SHA-256
+`5b1f1d8417571519f7620655cb0dec715b1cd3e5c73d9a6845df9e336b81c5f7`, upstream
+suite of 2026-12-24 16:43), matching sections rise by twelve over the same base,
+all in the footnote sections, and no section changes to a worse class.
+
+Prepared on 2026-12-24 after the request (“Sim, medir as causas de layout de novo”): vanilla-parity correction of a layout position, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

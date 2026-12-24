@@ -1,5 +1,5 @@
 # L0 — space
-Hash do Código: e31c20f9
+Hash do Código: 14a8ee71
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -128,3 +128,19 @@ Require module RED→GREEN, expanded54-source matrix without changing thresholds
 A trailing space that closes a line records that line for a following explicit break.
 
 Approved on 2026-11-25 (“Aprovo A–F”): `00_nucleo/diagnostics/grid-package-2026-11-25.pt-BR.md`.
+
+## The space before a footnote number (2026-12-24)
+
+**Measurement.** Vanilla realizes a footnote as a weak, zero-width horizontal
+space followed by the superscript number (`typst-layout/src/rules.rs:392-397`),
+so markup whitespace before the number collapses. At `5c16f65549`,
+`A #footnote[x]` kept the space: `space::layout` had already placed a
+`TextSeparator` when the marker was laid out.
+
+**Decided behavior.** The space owner can take back the separator that ends the
+open line: a markup or newline separator is removed, the cursor returns to its
+origin and its justification opportunity is dropped. A separator that comes from
+a text string stays. The footnote number and a reference to a footnote ask for
+this before placing their marker.
+
+Prepared on 2026-12-24 after the request (“Sim, medir as causas de layout de novo”): vanilla-parity correction of a layout position, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

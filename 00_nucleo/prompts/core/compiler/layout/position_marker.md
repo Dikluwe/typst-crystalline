@@ -1,5 +1,5 @@
 # L0 — Private captured-position projection
-Hash do Código: c7fadb49
+Hash do Código: 00195406
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -98,3 +98,13 @@ What must hold: the private `flow_tag_point` returns the raw cursor inside a lin
 RED→GREEN: `flow_tag_tests::a_tag_between_paragraphs_takes_the_top_of_the_next_paragraph`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## Captures that follow a retracted separator (2026-12-24)
+
+**Measurement.** A located footnote leaves its position capture on the open line
+after the markup separator that precedes its number.
+
+**Decided behavior.** When the space owner takes back that separator, the
+captures after it move to the separator's origin and keep their height.
+
+Prepared on 2026-12-24 after the request (“Sim, medir as causas de layout de novo”): vanilla-parity correction of a layout position, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

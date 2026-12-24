@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/references.md
-//! @prompt-hash aed38374
+//! @prompt-hash 90813be1
 //! @layer L1
 //! @updated 2026-09-18
 
@@ -341,6 +341,7 @@ pub(super) fn layout_ref<M: FontMetrics, S: ImageSizer>(
                         )
                         .unwrap_or_else(|| number.to_string())
                     });
+                super::space::retract_weak(layouter);
                 layouter.layout_link_capture(
                     &Content::superscript(Content::text(marker)),
                     LinkTarget::Destination(target_label),

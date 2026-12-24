@@ -2896,7 +2896,7 @@ fn layout_lista_para_enum_usa_espaco_de_paragrafo() {
 
 // ── Passo 48 — Baselines em equações inline ──────────────────────────────
 
-fn layout_test(src: &str) -> PagedDocument {
+fn evaluated(src: &str) -> Content {
     use crate::{
         compiler::eval::eval_for_test,
         contracts::world::World,
@@ -2957,9 +2957,13 @@ fn layout_test(src: &str) -> PagedDocument {
     let world = MockWorld::new(src);
     let source = World::source(&world, World::main(&world)).unwrap();
     let module = eval_for_test(&world, &source).unwrap();
-    let content = module.content().expect("deve ter content");
-    let _state = introspect(content);
-    layout(content)
+    module.content().expect("deve ter content").clone()
+}
+
+fn layout_test(src: &str) -> PagedDocument {
+    let content = evaluated(src);
+    let _state = introspect(&content);
+    layout(&content)
 }
 
 #[cfg(test)]
@@ -28317,5 +28321,71 @@ mod explicit_grid_lines {
                 "{source}: {lines:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod marker_spacing {
+    use crate::compiler::introspect::introspect_with_introspector;
+    use crate::compiler::layout::layout_with_introspector;
+    use crate::entities::content::Content;
+    use crate::entities::layout_types::FrameItem;
+
+    /// Horizontal positions of every `1` marker on the first page.
+    fn markers_of(content: &Content) -> Vec<f64> {
+        fn collect(items: &[FrameItem], out: &mut Vec<f64>) {
+            for item in items {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    if text == "1" {
+                        out.push(pos.x.0);
+                    }
+                } else if let FrameItem::Link { items, .. } = item {
+                    collect(items, out);
+                }
+            }
+        }
+        let intr = introspect_with_introspector(content);
+        let mut out = Vec::new();
+        collect(&layout_with_introspector(content, intr).pages[0].items, &mut out);
+        out
+    }
+
+    fn markers(source: &str) -> Vec<f64> {
+        markers_of(&super::evaluated(source))
+    }
+
+    #[test]
+    fn a_footnote_marker_takes_the_space_before_it() {
+        let glued = markers("A#footnote[x]");
+        assert!(!glued.is_empty());
+        assert_eq!(markers("A #footnote[x]"), glued);
+        assert_eq!(markers("A #footnote[x]<f>"), glued);
+    }
+
+    #[test]
+    fn a_reference_to_a_footnote_takes_the_space_before_it() {
+        let document = |space: bool| {
+            let mut parts = vec![
+                Content::label_auto(
+                    "f".to_owned(),
+                    Content::footnote(Content::text("x")),
+                ),
+                Content::Space,
+                Content::text("B"),
+            ];
+            if space {
+                parts.push(Content::Space);
+            }
+            parts.push(Content::reference("f".to_owned()));
+            Content::sequence(parts)
+        };
+        let glued = markers_of(&document(false));
+        assert_eq!(glued.len(), 3, "{glued:?}");
+        assert_eq!(markers_of(&document(true)), glued);
+    }
+
+    #[test]
+    fn a_space_inside_a_string_stays_before_the_marker() {
+        assert!(markers("#\"A \"#footnote[x]")[0] > markers("A#footnote[x]")[0]);
     }
 }

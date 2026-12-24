@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/space.md
-//! @prompt-hash d22eb7e7
+//! @prompt-hash 67ca42bf
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -44,6 +44,33 @@ pub(super) fn advance<M: FontMetrics, S: ImageSizer>(
     layouter
         .justify_opportunities
         .push(layouter.regions.current.cursor_x.0);
+}
+
+/// Takes back the markup separator that ends the open line.
+pub(super) fn retract_weak<M: FontMetrics, S: ImageSizer>(layouter: &mut Layouter<M, S>) {
+    let line = &mut layouter.regions.current.current_line;
+    // Position carriers may follow the separator; they move back with it.
+    let Some(index) =
+        line.iter().rposition(|item| !super::position_marker::is_marker(item))
+    else {
+        return;
+    };
+    let FrameItem::TextSeparator {
+        pos,
+        advance,
+        origin: TextSeparatorOrigin::Markup | TextSeparatorOrigin::Newline,
+        ..
+    } = &line[index]
+    else {
+        return;
+    };
+    let (start, end) = (pos.x, pos.x.0 + advance.0);
+    line.remove(index);
+    super::position_marker::move_markers_to_x(&mut line[index..], start);
+    layouter.regions.current.cursor_x = start;
+    if layouter.justify_opportunities.last() == Some(&end) {
+        layouter.justify_opportunities.pop();
+    }
 }
 
 pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
