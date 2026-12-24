@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: e0090815
+Hash do Código: 3b0b9d41
 
 ## Ownership and evidence
 
@@ -46,3 +46,17 @@ Approved on 2026-12-18 (“Seguir para o pacote B”): vanilla-parity correction
 At a `&` boundary of a row, the spacing is measured against the last non-empty part before it (`9 && "dado"` keeps the space before the text). `layout_grid_rows` remains only for the tests that measure grid placement, as `cfg(test)`. See `matrix.md`, section of 2026-12-24.
 
 Approved on 2026-12-24 (“Sim, pacote do alinhamento”): alignment points in matrices, vectors and cases follow vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Text with line breaks (2026-12-24)
+
+Measurement (base commit `479fcd45bf`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-24), sections `math-multiline-string`, `math-multiline-string-alignment` and `issue-1948-math-text-break` of the upstream suite: the base draws a string with newlines on one line.
+
+Source: `lab/typst-original/crates/typst-library/src/math/ir/resolve.rs:312-327` (split at newlines, drop one trailing empty line, more than one line becomes centred rows) and `lab/typst-original/crates/typst-layout/src/math/mod.rs:521-528` with `run.rs:43-60` and `:113-148` (baseline at half height plus the axis; paragraph leading, 0.25em in scripts).
+
+Classification: language (visible lines).
+
+What must hold: `\r\n` counts once; lines are centred on each other and stacked by the extent of their ink with the leading between them; the whole is centred on the math axis.
+
+Limits: the lines stay centred even where an alignment is set on the equation.
+
+Approved on 2026-12-24 (“Sim, pacote das quebras”): text with line breaks in math follows vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

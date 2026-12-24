@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/spacing.md
-//! @prompt-hash 297e2d45
+//! @prompt-hash f122af85
 //! @layer L1
 //! @updated 2026-10-17
 //!
@@ -610,7 +610,10 @@ fn is_external_item(content: &Content) -> bool {
         Content::ShowRecipe(recipe) => is_external_item(&recipe.body),
         Content::Located(located) => is_external_item(&located.body),
         Content::Realized(realized) => is_external_item(&realized.visual),
-        Content::Text(text) => !is_number_text(text),
+        // Text broken into lines is a block of rows, not a spaced word.
+        Content::Text(text) => {
+            !is_number_text(text) && !text.contains(super::grid_composition::is_newline)
+        }
         Content::Sequence(children) => children.iter().any(is_external_item),
         Content::HtmlElem(_)
         | Content::HtmlFrame(_)

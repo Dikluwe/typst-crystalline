@@ -1,5 +1,5 @@
 # L0 — math/layout/spacing
-Hash do Código: 07ab3361
+Hash do Código: d90e5b46
 
 
 **Layer:** L1
@@ -222,3 +222,9 @@ Approved on 2026-12-22 (“Continue”): vanilla-parity correction of mid and lr
 Under `00_nucleo/prompts/core/compiler/math/layout/mod.md` (“Inline fragments (2026-12-22)”): `effective_classes` gives, for the nodes `compute_gaps` spaces, the left and right class of each non-space node after the same variable-operator promotion; a horizontal space has the space class and resets the previous class, as in `compute_gaps`.
 
 Approved on 2026-12-22 (“P completo”): vanilla-parity correction of line breaks inside inline equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Text with line breaks is not a spaced word (2026-12-24)
+
+A string with line breaks is a block of rows and takes no text space from its neighbours, as vanilla's multiline item does. See `grid_composition.md`, section of 2026-12-24.
+
+Approved on 2026-12-24 (“Sim, pacote das quebras”): text with line breaks in math follows vanilla; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).

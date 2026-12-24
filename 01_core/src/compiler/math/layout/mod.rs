@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 0eb6210c
+//! @prompt-hash e7bdc209
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -1800,6 +1800,9 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                 descent: 0.0,
                 items: vec![],
             };
+        }
+        if text.contains(grid_composition::is_newline) {
+            return self.layout_text_lines(text, style);
         }
         let width = self.metrics.advance(text, style.size, style).val();
         // **P1088** — `text_ink_bounds_signed` (P989) permite descent negativo para

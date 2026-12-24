@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/grid_composition.md
-//! @prompt-hash 68c58ee0
+//! @prompt-hash 1b9f31c8
 //! @layer L1
 //! @updated 2026-10-01
 
@@ -479,5 +479,110 @@ mod multiline_row_tests {
         let (items, extent) = block.layout_equation_measured(&body, &style);
         assert_eq!(extent.line_count, 2);
         assert!(text_x(&items, "1") > text_x(&items, "222"));
+    }
+}
+
+/// The characters that end a line of text.
+pub(super) fn is_newline(c: char) -> bool {
+    matches!(c, '\n' | '\x0B' | '\x0C' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
+}
+
+/// The lines of `text`, `\r\n` counting once, without one trailing empty line.
+fn text_lines(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = text
+        .replace("\r\n", "\n")
+        .split(is_newline)
+        .map(String::from)
+        .collect();
+    if lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+    lines
+}
+
+impl<'a, M: FontMetrics> MathLayouter<'a, M> {
+    /// Text with line breaks: centred lines, the whole centred on the axis.
+    pub(super) fn layout_text_lines(&self, text: &str, style: &TextStyle) -> MathBox {
+        let lines = text_lines(text);
+        if let [line] = lines.as_slice() {
+            return self.layout_text_node(&line.as_str().into(), style);
+        }
+        let boxes: Vec<MathBox> = lines
+            .iter()
+            .map(|line| self.layout_text_node(&line.as_str().into(), style))
+            .collect();
+        let width = boxes.iter().fold(0.0_f64, |width, line| width.max(line.width));
+        let leading = match style.math_size {
+            MathSize::Display | MathSize::Text => style
+                .leading
+                .map(|leading| leading.resolve_pt(style.size.val()))
+                .unwrap_or(PAR_LEADING * style.size.val()),
+            MathSize::Script | MathSize::ScriptScript => 0.25 * style.size.val(),
+        };
+        let mut items = Vec::new();
+        let mut height = 0.0;
+        for (index, line) in boxes.into_iter().enumerate() {
+            if index > 0 {
+                height += leading;
+            }
+            // Each line takes the extent of its ink; an empty one takes none.
+            let (ascent, descent) = (line.ascent, line.descent);
+            let left = (width - line.width) / 2.0;
+            for item in line.items {
+                items.push(offset_item(item, Pt(left), Pt(height + ascent)));
+            }
+            height += ascent + descent;
+        }
+        let axis = self.constants.to_pt(self.constants.axis_height, style.size).val();
+        let ascent = height / 2.0 + axis;
+        let items = items
+            .into_iter()
+            .map(|item| offset_item(item, Pt(0.0), Pt(-ascent)))
+            .collect();
+        MathBox { width, ascent, descent: height - ascent, items }
+    }
+}
+
+#[cfg(test)]
+mod text_lines_tests {
+    use super::*;
+    use crate::compiler::layout::FixedMetrics;
+
+    fn text_box(text: &str) -> MathBox {
+        let style = TextStyle::regular(Pt(10.0));
+        let layouter = MathLayouter::new(&FixedMetrics, true, &style);
+        layouter.layout_node(&Content::MathText(text.into()), &style)
+    }
+
+    fn lines(node: &MathBox) -> Vec<(String, f64, f64)> {
+        node.items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Text { pos, text, .. } = item {
+                    return Some((text.to_string(), pos.x.0, pos.y.0));
+                }
+                None
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_newline_stacks_centred_lines_around_the_axis() {
+        let stacked = text_box("a\nbbb");
+        let found = lines(&stacked);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].2 < found[1].2, "{found:?}");
+        assert!(found[0].1 > found[1].1, "the short line is centred: {found:?}");
+        assert!((stacked.width - text_box("bbb").width).abs() < 0.01);
+        let height = stacked.ascent + stacked.descent;
+        assert!(stacked.ascent > height / 2.0 && stacked.ascent < height, "{found:?}");
+    }
+
+    #[test]
+    fn one_trailing_newline_is_dropped() {
+        assert_eq!(lines(&text_box("a\n")).len(), 1);
+        assert_eq!(lines(&text_box("a\r\nb\n")).len(), 2);
+        let blank = text_box("a\n\n\n");
+        assert!(blank.ascent + blank.descent > text_box("a\n\n").ascent);
     }
 }

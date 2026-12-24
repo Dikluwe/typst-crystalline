@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 5554e511
+Hash do Código: 64c1dbeb
 
 
 
@@ -820,3 +820,7 @@ Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line 
 ## Styled stretched delimiters (2026-12-24)
 
 A `Styled` wrapper around a `MathMid` keeps the math path, so that its paint and size reach the stretched delimiter. See `delimited.md`, section of 2026-12-24.
+
+## Text with line breaks (2026-12-24)
+
+`layout_text_node` hands a string with line breaks to `layout_text_lines`. See `grid_composition.md`, section of 2026-12-24.
