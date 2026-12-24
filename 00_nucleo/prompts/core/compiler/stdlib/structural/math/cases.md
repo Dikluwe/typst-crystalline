@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/cases
-Hash do Código: 2eb43a0d
+Hash do Código: 7767916b
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/cases.rs`
@@ -16,13 +16,13 @@ At the uncommitted working tree captured in `lab/results/construction/diagnostic
 
 Own `math.cases` with variadic children, including zero, and named `delim`, `reverse` and `gap`. Preserve defaults, order, source spans, duplicate detection, cast errors and explicit-presence bits. Unknown named and `children:` remain errors. Convert Content, LocatedContent, String, Symbol and None children to the existing semantic Content, including MathIdent-to-MathText normalization; other types receive the existing content-cast error. Construct the complete `Content::MathCases` carrier without layout or splitting `&`.
 
-Own the delimiter cast shared by cases and matrix. Accept none, a single valid delimiter in a string or symbol, or an array of exactly two delimiter values. Validate a single Unicode character using the existing opening/closing/fence classification, infer its matching pair with the current table and preserve the side when a closing delimiter is supplied. Array entries validate individually; empty, multiple-character and invalid delimiters retain their current diagnostics. The matrix owner calls this function directly and does not duplicate its policy. The layout cases consumer continues through the existing stdlib bridge.
+Own the delimiter cast shared by cases and matrix. Accept none, a single valid delimiter in a string or symbol, or an array of exactly two delimiter values. Validate a single Unicode character using the existing opening/closing/fence classification, and infer its partner as in the section of 2026-12-23 below. Array entries validate individually; empty, multiple-character and invalid delimiters retain their current diagnostics. The matrix owner calls this function directly and does not duplicate its policy. The layout cases consumer continues through the existing stdlib bridge.
 
 `reverse` accepts boolean only. `gap` accepts Relative, Ratio or Length and retains the relative and absolute components. Named presence marks its bit even when the value equals the default. Set rules still supply cascaded values without marking explicit presence. The parent `math.rs` owns only static binding registration; the structural hub reexports `MathCasesOptions`, `math_cases_delim` and `apply_math_cases_option` directly from this child. No public signature, default, pipeline phase or compatibility change is authorized.
 
 ## Acceptance
 
-The P1430 regression filter and full core suite remain green. A local regression verifies that a closing delimiter maps to its opening partner and retains its side. `cargo build` and `crystalline-lint .` have no new blocking violations. Header ownership is 1:1. No speedup is claimed without separate measurement.
+The P1430 regression filter and full core suite remain green. A local regression verifies the pair made from a single delimiter. `cargo build` and `crystalline-lint .` have no new blocking violations. Header ownership is 1:1. No speedup is claimed without separate measurement.
 
 ## Approved batch E integration
 
@@ -46,3 +46,15 @@ Provenance: base commit `9191afc6d`; probes compiled with the pinned vanilla `la
 **Decided behavior.** Symbol content is read as its text, like a symbol.
 
 Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correction of value casts.
+
+## Partner of a single delimiter (2026-12-23)
+
+Measurement (base commit `68b2954a75`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): `$mat(delim: ")", 1, 2; 3, 4)$` draws `( )` where vanilla draws `) (`; `delim: "⟦"` draws `⟦ ⟦` where vanilla draws `⟦ ⟧`.
+
+Source: `lab/typst-original/crates/typst-library/src/math/matrix.rs:311-325` (`find_matching`) and `:347` (the given delimiter opens).
+
+Classification: language.
+
+What must hold: a single delimiter is always the opening one. Its partner is `]`/`[` and `}`/`{` for brackets and braces; the next code point for another opening character, the previous one for another closing character; itself for a fence.
+
+Approved on 2026-12-23 (“Sim, pacote gap/delim”): delimiter pairs follow vanilla; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

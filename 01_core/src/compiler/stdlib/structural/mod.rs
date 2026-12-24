@@ -119,6 +119,7 @@ pub(crate) use math::root::sqrt_content;
 pub(crate) use math::round::math_round_from_args;
 pub(crate) use math::stretch::math_stretch_from_args;
 pub use math::underover::native_underover;
+pub(crate) use math::{apply_math_vec_option, MathVecOptions};
 pub(crate) use outline::realize_outline_entry_page;
 pub use outline::{
     native_lof, native_lot, native_outline, native_outline_entry,

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/eval/rules.md
-//! @prompt-hash 1a869d40
+//! @prompt-hash a7ffc680
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -234,6 +234,8 @@ const MATH_SET_LIGADOS: &[(&str, &str)] = &[
     ("mat", "row-gap"),
     ("mat", "column-gap"),
     ("vec", "delim"),
+    ("vec", "align"),
+    ("vec", "gap"),
     ("op", "limits"),
     ("cases", "delim"),
     ("cases", "reverse"),

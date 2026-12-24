@@ -1,5 +1,5 @@
 # L0 — native math catalog and composition
-Hash do Código: 7d0fc8df
+Hash do Código: 8ea803b6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/selectors/math-native-bridges.toml sha256:99bae094b60a12dbe90a88c5e32df53c0422584e53097bdad7892943337ca219

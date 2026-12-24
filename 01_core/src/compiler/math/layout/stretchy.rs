@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/stretchy.md
-//! @prompt-hash 143b757d
+//! @prompt-hash ae4bbc8a
 //! @layer L1
 //! @updated 2026-04-23
 //!
@@ -74,7 +74,14 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 
         let axis_pt = self.constants.to_pt(self.constants.axis_height, style.size).val();
 
-        if let Some(picked) = variants.select_variant(target_du) {
+        // Without a variant tall enough and without parts to build one, the
+        // largest variant stands.
+        let assembly = self.metrics.vertical_glyph_assembly(c, style);
+        let picked = variants
+            .select_variant(target_du)
+            .or_else(|| variants.variants.last().filter(|_| assembly.is_empty()));
+
+        if let Some(picked) = picked {
             let glyph_id = picked.glyph_id;
             // **P917** — `picked.advance` é a medida do eixo de esticamento
             // (altura, para construções verticais) — correcto aqui, só para
@@ -153,7 +160,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         }
 
         // Nenhuma variante suficiente — tentar GlyphAssembly
-        let assembly = self.metrics.vertical_glyph_assembly(c, style);
         if !assembly.is_empty() {
             return self.layout_assembly(c, assembly, min_height_du, style);
         }
@@ -268,7 +274,58 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 }
 
 #[cfg(test)]
-mod smoke {
+mod tests {
+    use super::*;
+    use crate::compiler::layout::{FixedMetrics, FontMetrics};
+    use crate::compiler::math::layout::MathLayouter;
+    use crate::entities::glyph_variants::{GlyphVariant, GlyphVariants};
+    use crate::entities::layout_types::Pt;
+
+    /// A font with two sizes of `⟨` and no parts to build a taller one.
+    struct TwoSizes;
+    impl FontMetrics for TwoSizes {
+        fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.advance(text, size, style)
+        }
+        fn vertical_metrics(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.vertical_metrics(size, style)
+        }
+        fn cap_height(&self, size: Pt, style: &TextStyle) -> Pt {
+            FixedMetrics.cap_height(size, style)
+        }
+        fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            FixedMetrics.text_edges(size, style)
+        }
+        fn vertical_glyph_variants(&self, _: char, _: &TextStyle) -> GlyphVariants {
+            GlyphVariants {
+                variants: [(1, 800.0), (2, 2000.0)]
+                    .into_iter()
+                    .map(|(glyph_id, advance)| GlyphVariant {
+                        glyph_id,
+                        advance,
+                        hor_advance: 400.0,
+                        top_accent_attach: None,
+                    })
+                    .collect(),
+            }
+        }
+    }
+
     #[test]
-    fn module_compila_e_carrega() {}
+    fn a_delimiter_taller_than_every_variant_keeps_the_largest_one() {
+        let style = TextStyle::regular(Pt(10.0));
+        let box_ = MathLayouter::new(&TwoSizes, true, &style)
+            .layout_stretchy_delimiter('⟨', 9000.0, &style);
+        let ids: Vec<_> = box_
+            .items
+            .iter()
+            .filter_map(|item| {
+                if let FrameItem::Glyph { glyph_id, .. } = item {
+                    return Some(glyph_id);
+                }
+                None
+            })
+            .collect();
+        assert_eq!(ids, [&2]);
+    }
 }

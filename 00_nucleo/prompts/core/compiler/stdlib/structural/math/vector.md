@@ -122,3 +122,7 @@ Approved on 2026-12-04 (“Erros só do cristalino”): vanilla-parity correctio
 **Decided behavior.** This section replaces the delimiter mapping, aliases and array fallback described above. `math_vec_delim` is `math_cases_delim` (`compiler/stdlib/structural/math/cases.md`) with an absent side as `'\0'`: one character that opens, closes or fences, its mirror on the other side, or exactly two sides. `math.vec(..)` reports each option at its own value.
 
 Approved on 2026-12-11 (“Continue com o próximo pacote de tekt-accepts”): vanilla-parity correction of option contents; reviewed and approved by the user on 2026-12-11 (“Sim, aprovo”).
+
+## Option cascade shared with layout (2026-12-23)
+
+`MathVecOptions` and `apply_math_vec_option` are reachable from the math layout through the same re-export chain as the matrix options, so that the vector layout reads set rules with the casts of this owner. See `math/layout/vec.md`, section of 2026-12-23.

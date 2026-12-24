@@ -1,5 +1,5 @@
 # L0 — compiler/eval/rules
-Hash do Código: c20e06b4
+Hash do Código: 34183c04
 
 
 **Layer:** L1
@@ -609,3 +609,13 @@ Approved on 2026-12-10 (“Sim, começar”).
 ## Copies of a shown entry in a product (2026-12-12)
 
 This owner re-exports `default_context_entries` from `rules/outline` at crate visibility for the realization of context outputs. See `00_nucleo/prompts/core/compiler/eval/rules/outline.md` (same section).
+
+## `math.vec` gap and align are connected (2026-12-23)
+
+Measurement (base commit `68b2954a75`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): `#set math.vec(gap: ..)` and `align` are accepted and reported as having no effect, while the vector already honours both as arguments.
+
+Classification: language; the warning for these two parameters goes away.
+
+What must hold: `("vec", "align")` and `("vec", "gap")` are in `MATH_SET_LIGADOS`.
+
+Approved on 2026-12-23 (“Sim, pacote gap/delim”): vector set rules apply as in vanilla; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

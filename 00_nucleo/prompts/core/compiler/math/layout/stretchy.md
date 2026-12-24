@@ -1,5 +1,5 @@
 # L0 — math/layout/stretchy
-Hash do Código: cb6ffc0c
+Hash do Código: 37cd5491
 
 
 **Layer:** L1
@@ -43,3 +43,15 @@ Delegate repeated parts to `00_nucleo/prompts/core/compiler/math/layout/assembly
 Acceptance discriminates keep-base, sufficient/largest variant, assembly,
 axis advance versus horizontal advance, signed ink and shortfall policies.
 Do not treat fallback approximations as proof of universal font parity.
+
+## A delimiter taller than every variant (2026-12-23)
+
+Measurement (base commit `68b2954a75`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): `⟨` around three rows (`math-cases-delim`, `mat(delim: chevron.l, a; b; c)`) stays at its base size; vanilla draws its largest variant.
+
+Source: `lab/typst-original/crates/typst-layout/src/math/fragment/glyph.rs:278-298`.
+
+Classification: language (visible size of the delimiter).
+
+What must hold: when no vertical variant reaches the target and the font has no assembly for the character, the largest variant is drawn.
+
+Approved on 2026-12-23 (“Sim, pacote gap/delim”): a delimiter with no tall enough variant keeps the largest one; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

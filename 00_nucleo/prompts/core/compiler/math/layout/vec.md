@@ -1,5 +1,5 @@
 # L0 — math/layout/vec
-Hash do Código: a38e6d8e
+Hash do Código: 57ae34d3
 
 
 Núcleos Tekt:
@@ -49,3 +49,15 @@ Measurement, source and classification: see “Line breaks in cells are ignored 
 What must hold: the line breaks of an element are dropped before it is laid out, as for a matrix cell.
 
 Approved on 2026-12-23 (“Sim, com aviso”): matrix, vector and case cells ignore line breaks and warn as vanilla does; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Set rules on vectors (2026-12-23)
+
+Measurement (base commit `68b2954a75`, clean tree; pinned vanilla SHA-256 prefix `e36333ee02be2066`; 2026-12-23): `#set math.vec(gap: 1em)` warns that it has no effect (`math-vec-gap`), and `#math.vec("1", "2")` ignores `#set math.vec(delim: "[")`; vanilla applies both.
+
+Source: `lab/typst-original/crates/typst-library/src/math/matrix.rs:44-80`, the settable fields of the vector element.
+
+Classification: language.
+
+What must hold: each of `delim`, `align` and `gap` that the element does not give itself takes the value of the set rule in scope, whether the vector was written in math syntax or built by code.
+
+Approved on 2026-12-23 (“Sim, pacote gap/delim”): vector set rules apply as in vanilla; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/stdlib/structural/math/cases.md
-//! @prompt-hash de61db5e
+//! @prompt-hash e495c805
 //! @layer L1
 //! @updated 2026-09-30
 //!
@@ -80,21 +80,23 @@ fn math_cases_delim_char(value: &Value, span: Span) -> SourceResult<Option<char>
     Ok(Some(character))
 }
 
+/// The partner of a delimiter: brackets and braces mirror each other; other
+/// opening and closing characters take the neighbouring code point; a fence
+/// is its own partner.
 fn math_cases_matching_delim(character: char) -> char {
+    let neighbour = |step: i32| {
+        char::from_u32((character as u32).wrapping_add_signed(step)).unwrap_or(character)
+    };
     match character {
         '[' => ']',
         ']' => '[',
         '{' => '}',
         '}' => '{',
-        '(' => ')',
-        ')' => '(',
-        '⌊' => '⌋',
-        '⌋' => '⌊',
-        '⌈' => '⌉',
-        '⌉' => '⌈',
-        '⟨' | '<' => '⟩',
-        '⟩' | '>' => '⟨',
-        other => other,
+        other => match crate::entities::math_class::default_math_class(other) {
+            Some(crate::entities::math_class::MathClass::Opening) => neighbour(1),
+            Some(crate::entities::math_class::MathClass::Closing) => neighbour(-1),
+            _ => other,
+        },
     }
 }
 
@@ -109,14 +111,9 @@ pub(crate) fn math_cases_delim(
         Value::None => Ok((None, None)),
         Value::Str(_) | Value::Symbol(_) => {
             let single = math_cases_delim_char(value, span)?;
+            // The given character opens, whatever its class.
             Ok(single.map_or((None, None), |character| {
-                let matching = math_cases_matching_delim(character);
-                match crate::entities::math_class::default_math_class(character) {
-                    Some(crate::entities::math_class::MathClass::Closing) => {
-                        (Some(matching), Some(character))
-                    }
-                    _ => (Some(character), Some(matching)),
-                }
+                (Some(character), Some(math_cases_matching_delim(character)))
             }))
         }
         Value::Array(values) => {
@@ -228,6 +225,22 @@ mod tests {
     #[test]
     fn closing_delimiter_preserves_side_and_infers_opening_partner() {
         let pair = math_cases_delim(&Value::Str(")".into()), Span::detached()).unwrap();
-        assert_eq!(pair, (Some('('), Some(')')));
+        assert_eq!(pair, (Some(')'), Some('(')));
+    }
+
+    #[test]
+    fn a_single_delimiter_stays_on_the_left_and_takes_its_partner() {
+        for (given, partner) in [
+            ("⟦", '⟧'),
+            ("]", '['),
+            ("}", '{'),
+            ("⟩", '⟨'),
+            ("⌈", '⌉'),
+            ("|", '|'),
+            ("‖", '‖'),
+        ] {
+            let pair = math_cases_delim(&Value::Str(given.into()), Span::detached());
+            assert_eq!(pair.unwrap(), (given.chars().next(), Some(partner)), "{given}");
+        }
     }
 }

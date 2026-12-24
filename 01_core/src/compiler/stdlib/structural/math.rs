@@ -71,6 +71,7 @@ pub(in crate::compiler) use primes::native_math_primes;
 pub(in crate::compiler) use root::native_math_root;
 pub(in crate::compiler) use stretch::native_math_stretch;
 pub(in crate::compiler) use underline::native_math_underline;
+pub(crate) use vector::{apply_math_vec_option, MathVecOptions};
 pub(in crate::compiler) use vector::{math_vec_delim, native_math_vec};
 
 mod math_limits_tests;

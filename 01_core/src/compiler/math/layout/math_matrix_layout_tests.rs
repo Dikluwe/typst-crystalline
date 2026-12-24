@@ -815,3 +815,45 @@ fn alignment_points_are_composed_per_matrix_column() {
         plain.width
     );
 }
+
+fn first_vec(content: &Content) -> Option<&Content> {
+    if let Content::MathVec(_) = content {
+        return Some(content);
+    }
+    if let Content::Equation(elem) = content {
+        return first_vec(&elem.body);
+    }
+    if let Content::Styled(styled) = content {
+        return first_vec(&styled.body);
+    }
+    if let Content::Sequence(items) | Content::MathSequence(items) = content {
+        return items.iter().find_map(first_vec);
+    }
+    None
+}
+
+#[test]
+fn vec_takes_gap_and_align_from_the_set_rule() {
+    let laid = |source: &str| {
+        let module = evaluate(source).unwrap();
+        project(first_vec(module.content().unwrap()).expect("a vector"))
+    };
+    let height = |b: &MathBox| b.ascent + b.descent;
+    let plain = laid("$vec(1, 22)$");
+    let spaced = laid("#set math.vec(gap: 1em)\n$vec(1, 22)$");
+    assert!((height(&spaced) - height(&plain) - 9.6).abs() < 1e-9);
+
+    let left = laid("#set math.vec(align: left)\n$vec(1, 22)$");
+    assert_ne!(format!("{:?}", left.items), format!("{:?}", plain.items));
+}
+
+#[test]
+fn a_vector_built_by_code_takes_the_set_delimiter() {
+    let module =
+        evaluate("#set math.vec(delim: \"[\")\n$#math.vec(\"1\", \"2\")$").unwrap();
+    let vector = first_vec(module.content().unwrap()).expect("a vector");
+    let chain =
+        StyleChain::default_chain().push_custom("math.vec.delim", Value::Str("[".into()));
+    let drawn = format!("{:?}", project_with_chain(vector, &chain).items);
+    assert!(drawn.contains("\"[\"") && !drawn.contains("\"(\""), "{drawn}");
+}

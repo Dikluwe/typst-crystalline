@@ -1,14 +1,16 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/vec.md
-//! @prompt-hash b8d3fdf6
+//! @prompt-hash 6d93ca5b
 //! @layer L1
 //! @updated 2026-09-01
 //!
 //! Layout de `MathVec`: linhas em estilo denominador e gap relativo à região.
 
 use crate::compiler::layout::FontMetrics;
+use crate::compiler::stdlib::{apply_math_vec_option, MathVecOptions};
 use crate::entities::elements::math_vec::MathVecElem;
 use crate::entities::layout_types::{FrameItem, HAlign, Pt, TextStyle};
+use crate::entities::span::Span;
 
 use super::{offset_item, GridAlign, MathBox, MathLayouter};
 
@@ -28,6 +30,33 @@ pub(super) fn layout<M: FontMetrics>(
         };
     }
 
+    // A vector built by code takes the set rules here; in math syntax the
+    // call already carries them.
+    let mut options = MathVecOptions {
+        delim: elem.delim,
+        align: elem.align,
+        gap: elem.gap,
+        explicit: elem.explicit,
+    };
+    let given = [
+        ("delim", elem.explicit.delim),
+        ("align", elem.explicit.align),
+        ("gap", elem.explicit.gap),
+    ];
+    if let Some(chain) = layouter.lexical_styles {
+        for (name, _) in given.into_iter().filter(|(_, explicit)| !explicit) {
+            if let Some(value) = chain.custom(&format!("math.vec.{name}")) {
+                let _ = apply_math_vec_option(
+                    &mut options,
+                    name,
+                    value,
+                    Span::detached(),
+                    false,
+                );
+            }
+        }
+    }
+
     let cell_style = layouter.denominator_style(style);
     let rows = elem
         .children
@@ -37,17 +66,17 @@ pub(super) fn layout<M: FontMetrics>(
             vec![layouter.layout_node(&cell, &cell_style)]
         })
         .collect();
-    let align = match elem.align {
+    let align = match options.align {
         HAlign::Left | HAlign::Start => GridAlign::Left,
         HAlign::Center => GridAlign::Center,
         HAlign::Right | HAlign::End => GridAlign::Right,
     };
     let relative = if layouter.region_height.val().is_finite() {
-        elem.gap.rel * layouter.region_height.val()
+        options.gap.rel * layouter.region_height.val()
     } else {
         0.0
     };
-    let row_gap = relative + elem.gap.abs.resolve_pt(style.size.val());
+    let row_gap = relative + options.gap.abs.resolve_pt(style.size.val());
     let grid =
         layouter.layout_grid_boxes(rows, align, Pt(0.0), Pt(row_gap), &[], &cell_style);
 
@@ -58,15 +87,15 @@ pub(super) fn layout<M: FontMetrics>(
         descent: 0.0,
         items: vec![],
     };
-    let left = if elem.delim.0 == '\0' {
+    let left = if options.delim.0 == '\0' {
         empty()
     } else {
-        layouter.layout_stretchy_delimiter(elem.delim.0, target, style)
+        layouter.layout_stretchy_delimiter(options.delim.0, target, style)
     };
-    let right = if elem.delim.1 == '\0' {
+    let right = if options.delim.1 == '\0' {
         empty()
     } else {
-        layouter.layout_stretchy_delimiter(elem.delim.1, target, style)
+        layouter.layout_stretchy_delimiter(options.delim.1, target, style)
     };
     let grid = layouter.apply_axis_offset(grid, style.size);
 
