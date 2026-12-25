@@ -659,7 +659,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             self.regions.current.cursor_y += Pt(extra);
         }
 
-        // An explicit break with nothing after it opens no further line.
         let trailing_break = !had_items && self.ends_at_explicit_break();
         if trailing_break {
             self.regions.current.cursor_y = Pt(self.prev_line_baseline);
@@ -1489,7 +1488,6 @@ mod issue_8935_residual_tests {
     }
 }
 
-/// The last flow part of the content is a block equation.
 fn ends_in_block_equation(content: &Content) -> bool {
     if let Content::Equation(e) = content {
         return e.block;

@@ -1,5 +1,5 @@
 # Prompt L0 — StyleChain
-Hash do Código: f4cbff49
+Hash do Código: ac4d4d52
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/set/declared-properties.toml sha256:f6c29c882bcf71b8a9c01b5821c5de90850ae02f92c81cc18162cdfd6299a5db

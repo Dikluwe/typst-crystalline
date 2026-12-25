@@ -1,5 +1,5 @@
 # L0 — math/layout/accent
-Hash do Código: ff95672b
+Hash do Código: 4af5edda
 
 
 

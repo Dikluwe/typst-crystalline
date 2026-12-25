@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/export/render.md
-//! @prompt-hash 2712e8a4
+//! @prompt-hash 74da9af2
 //! @layer L3
 //! @updated 2026-11-07
 //!
@@ -60,7 +60,6 @@ struct State<'a> {
     root_size: (f32, f32),
     sample_scale: (f32, f32),
     mask: Option<&'a sk::Mask>,
-    /// Font resolved for the base character of each direct glyph.
     glyph_fonts: Option<&'a SvgGlyphFontContext>,
 }
 
@@ -105,8 +104,6 @@ pub fn render_page_to_png_with_fonts(
     render_page_to_png_with_fonts_inner(page, opts, Some(fonts), None)
 }
 
-/// Like `render_page_to_png_with_fonts`, painting direct glyphs from the font
-/// resolved for their base character.
 pub fn render_page_to_png_with_glyph_fonts(
     page: &Page,
     opts: &RenderOptions,
@@ -381,7 +378,6 @@ fn render_glyph(
 ) {
     let ts = state.transform;
     let ppem = size * ts.sy;
-    // Um contorno precisa do caminho do glifo (vanilla `typst-render/src/text.rs:61`).
     if stroke.is_some()
         || ts.kx != 0.0
         || ts.ky != 0.0
@@ -417,7 +413,6 @@ fn render_glyph(
             return;
         };
         let scale = size / f32::from(face.units_per_em());
-        // O caminho passa a pt antes de pintar, para o contorno não escalar.
         let Some(path) = path.transform(sk::Transform::from_scale(scale, -scale)) else {
             return;
         };

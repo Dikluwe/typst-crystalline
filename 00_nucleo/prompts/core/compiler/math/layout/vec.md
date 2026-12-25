@@ -1,5 +1,5 @@
 # L0 — math/layout/vec
-Hash do Código: bc6aba03
+Hash do Código: 76df9d0b
 
 
 Núcleos Tekt:

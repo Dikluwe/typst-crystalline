@@ -419,7 +419,6 @@ pub(super) fn render_text_shaped(
 
     xml.end_element();
 }
-/// `text(stroke:)` nos atributos do próprio glifo, já escalado em pt.
 fn write_text_stroke(
     xml: &mut XmlWriter,
     style: &typst_core::entities::layout_types::TextStyle,

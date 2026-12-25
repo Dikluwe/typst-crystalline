@@ -43,8 +43,6 @@ fn positional_lr_delimiters(body: &Content) -> Option<(char, Content, char)> {
     Some((open, middle, close))
 }
 
-/// An `lr` delimiter as written: a single fence character, possibly under
-/// styles or a class. The result stretches the character where it stands.
 fn stretchable_end(node: &Content, classed: bool) -> Option<Content> {
     use crate::entities::math_class::MathClass::{Closing, Fence, Opening};
     let inner = node.source_body();
@@ -69,8 +67,6 @@ fn stretchable_end(node: &Content, classed: bool) -> Option<Content> {
         .then(|| Content::math_mid(inner.clone()))
 }
 
-/// The delimiters at the ends of an `lr` body, each on its own, and what is
-/// between them. `None` when neither end is one.
 fn lr_ends(body: &Content) -> Option<(Option<Content>, Content, Option<Content>)> {
     let Content::MathSequence(items) = body else { return None };
     let is_space = |node: &Content| {
@@ -106,7 +102,6 @@ fn lr_ends(body: &Content) -> Option<(Option<Content>, Content, Option<Content>)
     if open.is_none() && close.is_none() {
         return None;
     }
-    // Weak spacing right inside a delimiter disappears.
     if open.is_some() && middle.first().is_some_and(is_weak_space) {
         middle.remove(0);
     }
@@ -628,7 +623,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             _ => None,
         };
         let body = material.as_ref().unwrap_or_else(|| elem.body.source_body());
-        // `lr` sets the height of a lone glyph, replacing its own stretch.
         let unstretched = super::stretch::vertical_leaf(self, body, style);
         match unstretched.as_ref().unwrap_or(body) {
             Content::MathDelimited(delimited) => self.layout_delimited_sized(
@@ -683,8 +677,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         }
     }
 
-    /// `layout_delimited_sized` for delimiters that carry their own styles,
-    /// or stand on one side only.
     fn layout_wrapped_ends(
         &self,
         open: Option<Content>,
@@ -1312,7 +1304,6 @@ mod wrapped_delimiter_tests {
     use crate::entities::math_class::MathClass;
     use crate::entities::style::Styles;
 
-    /// `|` grows up to 29pt at 10pt.
     struct BarMetrics;
     impl FontMetrics for BarMetrics {
         fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {

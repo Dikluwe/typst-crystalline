@@ -288,8 +288,6 @@ pub fn native_text(
     Ok(Value::Content(styled))
 }
 
-/// Valor de `stroke` tal como segue no canal `"text.stroke"`: `none` remove o
-/// contorno, qualquer outra forma vira um `Stroke` com os campos declarados.
 pub(in crate::compiler) fn text_stroke(value: &Value, span: Span) -> SourceResult<Value> {
     Ok(match value {
         Value::None => Value::None,

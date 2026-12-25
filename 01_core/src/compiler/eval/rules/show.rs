@@ -438,8 +438,6 @@ pub(crate) fn eval_show_rule(
     Ok(Value::None)
 }
 
-/// `show math.equation: set align(..)`: the alignment block equations take.
-/// A plain `set align` does not reach them, their own default being centred.
 fn equation_alignment(
     show_rule: ShowRuleNode<'_>,
     selector: &Selector,

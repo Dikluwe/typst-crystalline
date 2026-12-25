@@ -111,8 +111,6 @@ impl Default for Stroke {
 }
 
 impl Stroke {
-    /// Completa os campos não declarados com os declarados num nível exterior
-    /// (`#[fold]` de `Stroke` no vanilla).
     pub fn inherit_unspecified(&mut self, outer: &Stroke) {
         let have = self.specified;
         if !have.paint && outer.specified.paint {

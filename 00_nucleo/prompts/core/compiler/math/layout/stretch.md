@@ -1,5 +1,5 @@
 # L0 — math/layout/stretch
-Hash do Código: aa4455a9
+Hash do Código: ebf67806
 
 
 

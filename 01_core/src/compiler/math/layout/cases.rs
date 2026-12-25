@@ -101,8 +101,9 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         // raiz partilhada com `matrix.rs` — ver `matrix.md` §P945.
         let cell_style = self.denominator_style(style);
 
-        // Branches with `&` are composed like a column of a matrix, every part
-        // left-aligned on the shared points.
+        // **P1042** — suporte nativo a `&` dentro dos ramos de `cases`: parte
+        // a célula em pontos de alinhamento com espaçamento de símbolo natural
+        // (reaproveita `split_cell_on_align_point` e `align_boundary_spacing` de `matrix.rs`).
         let split_rows: Vec<Vec<Vec<Content>>> = rows
             .iter()
             .map(|row| row.iter().map(super::matrix::split_cell_on_align_point).collect())

@@ -112,7 +112,6 @@ pub(super) fn collect_text_codepoints(doc: &PagedDocument) -> Vec<char> {
     seen.into_iter().collect()
 }
 
-/// The characters behind the document's stretched glyphs.
 pub(super) fn collect_glyph_bases(doc: &PagedDocument) -> BTreeSet<char> {
     struct BaseCollector(BTreeSet<char>);
     impl FrameVisitor for BaseCollector {

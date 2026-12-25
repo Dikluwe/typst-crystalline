@@ -1,5 +1,5 @@
 # L0 — math/layout/stretchy
-Hash do Código: 37cd5491
+Hash do Código: eb477294
 
 
 **Layer:** L1

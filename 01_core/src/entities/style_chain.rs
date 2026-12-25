@@ -840,9 +840,6 @@ impl StyleChain {
         None
     }
 
-    /// `text(stroke: ...)` (canal custom `"text.stroke"`): o nível interior
-    /// vence campo a campo e herda do exterior o que não declarou; `none`
-    /// interrompe a herança.
     pub fn stroke(&self) -> Option<crate::entities::layout_types::TextStroke> {
         let mut acc: Option<crate::entities::geometry::Stroke> = None;
         let mut node = self.0.as_deref();

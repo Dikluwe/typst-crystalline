@@ -2959,8 +2959,6 @@ mod integration {
     /// P816: `alignment` virou erro hard (não existe no vanilla) — trio
     /// rota para `hyphenate/baseline/stroke` (válidas no vanilla,
     /// não capturadas no cristalino).
-    /// Com o contorno de texto implementado, `stroke` cede a vez a
-    /// `ligatures`.
     #[test]
     fn debt49_set_text_multiplas_propriedades_desconhecidas() {
         let (world, _dir) = world_from_str(
@@ -6554,7 +6552,6 @@ mod text_stroke_tests {
             let stroked =
                 pdf(&format!("#set text(stroke: 2pt + rgb(\"#ff0000\"))\n{body}"));
             assert!(!plain.contains(RED), "{body}");
-            // The bar is a shape of its own, stroked after the text blocks.
             assert!(
                 stroked.matches(RED).count() > stroked.matches("2 Tr").count(),
                 "{body}"
@@ -6569,7 +6566,6 @@ mod content_in_formula_tests {
     use typst_core::contracts::world::World;
     use typst_core::entities::layout_types::{FrameItem, FrameVisitor};
 
-    /// Painted shapes and lines of a document, and its text.
     fn painted(src: &str) -> (usize, String) {
         let dir = std::env::temp_dir().join(format!(
             "content-in-formula-{}-{:?}",
@@ -6648,7 +6644,6 @@ mod aligned_block_equation_tests {
     use typst_core::contracts::world::World;
     use typst_core::entities::layout_types::FrameItem;
 
-    /// Position of the equation's letter in the laid out document.
     fn letter(src: &str) -> (f64, f64) {
         let dir = std::env::temp_dir().join(format!(
             "aligned-equation-{}-{:?}",
@@ -6672,7 +6667,6 @@ mod aligned_block_equation_tests {
         found[0]
     }
 
-    /// Page positions of the letter, adding up the offsets of its frames.
     fn letters(items: &[FrameItem], at: (f64, f64), found: &mut Vec<(f64, f64)>) {
         for item in items {
             match item {
@@ -6712,7 +6706,6 @@ mod aligned_block_equation_tests {
         for side in ["left", "center", "right"] {
             assert_same_place(&format!("#align({side})[$ b $]"), "$ b $");
         }
-        // A vertical side moves it down, never sideways.
         let (x, y) = letter("#align(bottom + right)[$ b $]");
         let (plain_x, plain_y) = letter("$ b $");
         assert!((x - plain_x).abs() < 0.01 && y > plain_y, "{:?}", (x, y));
@@ -6743,7 +6736,6 @@ mod shape_around_block_equation_tests {
     use typst_core::contracts::world::World;
     use typst_core::entities::layout_types::FrameItem;
 
-    /// Width of the outermost shape of the laid out document.
     fn shape_width(src: &str) -> f64 {
         let dir = std::env::temp_dir().join(format!(
             "shape-equation-{}-{:?}",

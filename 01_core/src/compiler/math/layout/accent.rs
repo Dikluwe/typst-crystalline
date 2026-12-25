@@ -198,8 +198,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         }
     }
 
-    /// O glifo que dá o attach de uma base: o da própria caixa ou, num
-    /// acento aninhado, o da base interior.
     fn attachment_char(
         &self,
         base: &Content,
@@ -214,7 +212,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     }
 }
 
-/// O carácter de uma caixa que é um único glifo de texto.
 fn lone_char(items: &[FrameItem]) -> Option<char> {
     if let [FrameItem::Text { text, .. }] = items {
         let mut chars = text.chars();

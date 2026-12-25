@@ -2205,7 +2205,6 @@ mod p906_tests {
 
     // ── Área A — trait `FontMetrics`, default aditivo (mirror vertical) ────
 
-    /// An assembly of `→` whose parts stretch to any target from 1300du up.
     fn arrow_assembly() -> GlyphAssembly {
         let part = |glyph_id, start, end, is_extender| GlyphPart {
             glyph_id,
@@ -2279,7 +2278,6 @@ mod p906_tests {
         ))
     }
 
-    /// Red as `set text(fill:)` from a show rule writes it.
     fn red(body: Content) -> Content {
         let styles = crate::entities::style::Styles::default().push_custom(
             "text.fill",

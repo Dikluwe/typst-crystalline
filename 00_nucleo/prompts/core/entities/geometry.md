@@ -1,5 +1,5 @@
 # Prompt L0 — geometry
-Hash do Código: b0f80acc
+Hash do Código: 792f0b85
 
 **Layer:** L1, pure geometry; no I/O or font metrics. **Exclusive consumer:** `01_core/src/entities/geometry.rs`. Use existing domain Color/Paint dependencies;no additional external dependency or separate RgbaColor.
 

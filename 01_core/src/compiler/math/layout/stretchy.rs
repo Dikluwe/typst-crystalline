@@ -74,8 +74,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
 
         let axis_pt = self.constants.to_pt(self.constants.axis_height, style.size).val();
 
-        // Without a variant tall enough and without parts to build one, the
-        // largest variant stands.
         let assembly = self.metrics.vertical_glyph_assembly(c, style);
         let picked = variants
             .select_variant(target_du)
@@ -281,7 +279,6 @@ mod tests {
     use crate::entities::glyph_variants::{GlyphVariant, GlyphVariants};
     use crate::entities::layout_types::Pt;
 
-    /// A font with two sizes of `⟨` and no parts to build a taller one.
     struct TwoSizes;
     impl FontMetrics for TwoSizes {
         fn advance(&self, text: &str, size: Pt, style: &TextStyle) -> Pt {

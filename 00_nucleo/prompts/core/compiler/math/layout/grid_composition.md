@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/grid_composition
-Hash do Código: b90fd85f
+Hash do Código: e008a761
 
 ## Ownership and evidence
 

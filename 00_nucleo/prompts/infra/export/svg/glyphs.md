@@ -1,5 +1,5 @@
 # L0 — svg/glyphs
-Hash do Código: 52963262
+Hash do Código: 9d29d00b
 
 **Layer:** L3
 **Exclusive consumer:** `03_infra/src/export/svg/glyphs.rs`

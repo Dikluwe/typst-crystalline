@@ -37,8 +37,6 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     if empty {
         super::text_baseline::admit(layouter);
     }
-    // A line that ends in an explicit break takes the text height even when it
-    // holds only boxes.
     if empty || super::line_commit::is_box_line(&layouter.regions.current.current_line) {
         layouter.regions.current.current_line.push(FrameItem::Text {
             pos: Point {

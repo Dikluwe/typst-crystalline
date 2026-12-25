@@ -1534,18 +1534,6 @@ pub fn native_grid_cell(
     ))))
 }
 
-/// `grid_header(body, repeat: true)` → `Content::GridHeader`.
-///
-/// **P224.B** — paridade absoluta com `native_table_header` (P157C);
-/// implementação literal excepto naming `table_header → grid_header` +
-/// variant `TableHeader → GridHeader`.
-///
-/// `repeat: bool` ADR-0064 Caso D; default `true` (paridade vanilla).
-/// Semantic real de repetição em page breaks adiada per ADR-0054 graded
-/// (paridade P157C; pattern N=5 cumulativo "Field armazenado semantic
-/// adiada" P156D/E/G/P223/P224).
-/// The body of a header or footer group, one part per argument. A single
-/// argument that is itself a sequence stays one cell.
 fn group_body(cells: Vec<Content>) -> Content {
     let single_sequence = cells.len() == 1
         && cells
@@ -1558,6 +1546,16 @@ fn group_body(cells: Vec<Content>) -> Content {
     }
 }
 
+/// `grid_header(body, repeat: true)` → `Content::GridHeader`.
+///
+/// **P224.B** — paridade absoluta com `native_table_header` (P157C);
+/// implementação literal excepto naming `table_header → grid_header` +
+/// variant `TableHeader → GridHeader`.
+///
+/// `repeat: bool` ADR-0064 Caso D; default `true` (paridade vanilla).
+/// Semantic real de repetição em page breaks adiada per ADR-0054 graded
+/// (paridade P157C; pattern N=5 cumulativo "Field armazenado semantic
+/// adiada" P156D/E/G/P223/P224).
 pub fn native_grid_header(
     _ctx: &mut EvalContext,
     args: &Args,

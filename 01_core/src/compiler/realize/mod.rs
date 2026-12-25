@@ -605,9 +605,6 @@ pub fn reject_document_rules_in_containers(content: &Content) -> SourceResult<()
     }
 }
 
-/// A math style around a whole equation styles its body, so the equation
-/// stays an equation for layout. This runs after the show rules, which
-/// identify the equation they already transformed by its element.
 pub(crate) fn style_inside_equations(content: &Content) -> SourceResult<Content> {
     content.map_content(&mut |node| {
         let Content::MathStyled(styled) = node else { return Ok(None) };

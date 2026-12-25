@@ -1,5 +1,5 @@
 # L0 — Mathematical style glyph mapping
-Hash do Código: 13de3c50
+Hash do Código: e6b87476
 
 **Layer:** L1, pure domain. **Exclusive consumer:** `01_core/src/entities/math_style.rs`.
 

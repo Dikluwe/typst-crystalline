@@ -205,7 +205,6 @@ impl PreparedFonts {
         let i = self.original_index(style, font)?;
         self.original.get(i).map(|key| (i, key))
     }
-    /// Prepared bytes of the font with exactly this family, variant and axes.
     pub(super) fn get_identity(
         &self,
         identity: &(FontList, FontVariant, FontVariations),

@@ -118,7 +118,6 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             &cell_style,
         );
 
-        // A line on a border of the matrix opens a gap of its own there.
         let borders = effective
             .augment
             .as_ref()
@@ -355,8 +354,6 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         composed
     }
 
-    /// Puts the space of the boundary before `parts[index]` on the side of the
-    /// alignment point where vanilla puts it.
     pub(super) fn space_boundary(
         &self,
         parts: &[Content],
@@ -388,7 +385,6 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
         right: &Content,
         style: &TextStyle,
     ) -> f64 {
-        // A side that is empty, or that already is horizontal space, gets none.
         let (Some(left_edge), Some(right_edge)) =
             (spoken_edge(left, false), spoken_edge(right, true))
         else {
@@ -404,7 +400,6 @@ impl<'a, M: crate::compiler::layout::FontMetrics> MathLayouter<'a, M> {
             right_class,
             style.size.val(),
         ) {
-            // In script size only the space of a large operator survives.
             Some(value) => {
                 use crate::entities::{
                     layout_types::MathSize, math_class::MathClass::Large,
@@ -448,7 +443,6 @@ fn empty_box() -> MathBox {
     }
 }
 
-/// The augmentation of the nested set rules, folded from the outermost in.
 fn set_augment(chain: &StyleChain) -> Option<MathMatrixAugment> {
     let values: Vec<&Value> = chain
         .raw_deltas()
@@ -515,8 +509,6 @@ fn fold_stroke(inner: &Stroke, outer: &Stroke) -> Stroke {
     result
 }
 
-/// Thickness, paint and cap of the augmentation lines. Without a paint of its
-/// own, a stroke takes the text fill.
 fn augment_stroke(
     augment: &MathMatrixAugment,
     font: f64,
@@ -526,7 +518,6 @@ fn augment_stroke(
     let Some(stroke) = &augment.stroke else {
         return (default_thickness, fill.clone(), LineCap::Square);
     };
-    // Each field the stroke leaves unsaid comes from the automatic stroke.
     let defaults = Stroke::default();
     let paint = if stroke.specified.paint || stroke.paint != defaults.paint {
         Some(Paint::from(stroke.paint.to_color()))
@@ -547,7 +538,6 @@ fn augment_stroke(
     (thickness, paint, cap)
 }
 
-/// Which borders of the matrix carry a line.
 #[derive(Debug, Clone, Copy, Default)]
 struct Borders {
     left: bool,
@@ -615,8 +605,6 @@ impl GridGeometry {
         }
     }
 
-    /// Distance of a vertical line from the left edge of the grid: the middle
-    /// of the gap that follows the column.
     fn vertical_boundary(&self, offset: i64, borders: Borders) -> Option<f64> {
         let index = Self::normalize(offset, self.col_widths.len())?;
         if index == 0 {
@@ -630,8 +618,6 @@ impl GridGeometry {
         )
     }
 
-    /// Distance of a horizontal line from the top edge of the grid. The top
-    /// line lies a whole gap down, as in the language.
     fn horizontal_boundary(&self, offset: i64, borders: Borders) -> Option<f64> {
         let index = Self::normalize(offset, self.row_heights.len())?;
         if index == 0 {
@@ -646,8 +632,6 @@ impl GridGeometry {
     }
 }
 
-/// The first or last node of a cell part, past any spaces. `None` for a part
-/// with nothing in it.
 fn spoken_edge(part: &Content, first: bool) -> Option<&Content> {
     let part = part.source_body();
     if let Content::MathSequence(items) = part {
@@ -669,8 +653,6 @@ fn spoken_edge(part: &Content, first: bool) -> Option<&Content> {
     Some(part)
 }
 
-/// The part a part spaces itself against: the last one before it with
-/// something in it, since empty columns do not separate neighbours.
 pub(super) fn left_neighbour(parts: &[Content], index: usize) -> &Content {
     parts[..index]
         .iter()
@@ -679,10 +661,6 @@ pub(super) fn left_neighbour(parts: &[Content], index: usize) -> &Content {
         .unwrap_or(&parts[index - 1])
 }
 
-/// Whether the boundary space belongs to the right side and stays there. The
-/// space a relation or binary operator asks for moves before the point when
-/// the operator opens a left-aligned column (odd `index`); any other space the
-/// right side asks for stays with it.
 fn stays_after_point(left: &Content, right: &Content, index: usize) -> bool {
     use crate::entities::math_class::MathClass::*;
     let (Some(left), Some(right)) = (spoken_edge(left, false), spoken_edge(right, true))
@@ -702,9 +680,6 @@ fn stays_after_point(left: &Content, right: &Content, index: usize) -> bool {
     }
 }
 
-/// The parts of one row or table cell with each variable operator at the edge of a part made
-/// binary when what precedes it, across the alignment point, asks for it.
-/// Operators inside a part are already classed by its own sequence.
 pub(super) fn promote_across_points(parts: &[Content]) -> Vec<Content> {
     use crate::entities::math_class::MathClass;
     let mut previous: Option<MathClass> = None;
@@ -762,7 +737,6 @@ fn is_spacing(node: &Content) -> bool {
     false
 }
 
-/// A cell has no lines of its own: its line breaks are ignored.
 pub(super) fn without_linebreaks(cell: &Content) -> Content {
     if let Content::Linebreak(_) = cell.source_body() {
         return Content::Empty;
@@ -786,7 +760,6 @@ pub(super) fn without_linebreaks(cell: &Content) -> Content {
 }
 
 pub(super) fn split_cell_on_align_point(cell: &Content) -> Vec<Content> {
-    // A cell written as an equation aligns on the points of its body.
     if let Content::Equation(_) = cell.source_body() {
         let parts = split_cell_on_align_point(&super::attach::unwrap_equation_base(cell));
         if parts.len() > 1 {
@@ -1098,7 +1071,6 @@ mod boundary_operator_tests {
         TextStyle { size: Pt(12.0), ..TextStyle::default() }
     }
 
-    /// Width of the single composed column of one row.
     fn width(parts: Vec<Content>) -> f64 {
         let style = twelve_points();
         let layouter = MathLayouter::new(&FixedMetrics, true, &style);

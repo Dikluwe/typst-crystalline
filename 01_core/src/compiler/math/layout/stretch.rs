@@ -195,8 +195,6 @@ pub(super) fn layout<M: FontMetrics>(
     layout_relative(layouter, elem, style, None)
 }
 
-/// The stretched body under every nested stretch, with their sizes from the
-/// outermost in. An equation used as a body is its content.
 fn stretch_chain<M: FontMetrics>(
     layouter: &MathLayouter<'_, M>,
     elem: &MathStretchElem,
@@ -217,7 +215,6 @@ fn stretch_chain<M: FontMetrics>(
     let mut body = elem.body.clone();
     loop {
         let unwrapped = super::attach::unwrap_equation_base(&body);
-        // `lr` around a lone glyph replaces its height: nothing inside counts.
         if let Content::MathLr(lr) = &unwrapped {
             let mut leaf = super::attach::unwrap_equation_base(&lr.body);
             while let Content::MathStretch(inner) = &leaf {
@@ -238,7 +235,6 @@ fn stretch_chain<M: FontMetrics>(
     }
 }
 
-/// The glyph of a stretch that only stretches vertically, without the stretch.
 pub(super) fn vertical_leaf<M: FontMetrics>(
     layouter: &MathLayouter<'_, M>,
     content: &Content,
@@ -251,7 +247,6 @@ pub(super) fn vertical_leaf<M: FontMetrics>(
     (vertical && !horizontal).then_some(body)
 }
 
-/// Whether the font can stretch `c` horizontally and vertically.
 fn stretch_axes<M: FontMetrics>(
     layouter: &MathLayouter<'_, M>,
     c: char,
@@ -284,8 +279,6 @@ pub(super) fn layout_relative<M: FontMetrics>(
     let resolve = |size: &Rel<Length>, reference: f64| {
         size.resolve(Length::pt(reference)).resolve_pt(style.size.val())
     };
-    // With an outside reference only the outermost size counts; otherwise each
-    // one is relative to the size before it.
     let target_pt = match relative_to.filter(|_| horizontal) {
         Some(reference) => resolve(&sizes[0], reference),
         None => {

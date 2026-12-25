@@ -204,7 +204,6 @@ fn math_matrix_cell(value: &Value) -> Content {
         Value::LocatedContent(content, _) => content.content().clone(),
         Value::None => Content::Empty,
         Value::Symbol(symbol) => Content::Symbol(symbol.value.clone()),
-        // A value with no text form of its own shows as its code.
         Value::Array(_) | Value::Dict(_) => Content::raw(
             crate::compiler::eval::repr::repr_value(value),
             Some("typc".into()),

@@ -288,14 +288,11 @@ pub(crate) fn build_math_glyph_reverse_map(face: &Face<'_>) -> HashMap<u16, char
     map
 }
 
-/// The reverse map of `build_math_glyph_reverse_map` plus the variants and
-/// parts of every character the document stretches.
 pub(crate) fn math_glyph_reverse_map_for(
     face: &Face<'_>,
     stretched: &std::collections::BTreeSet<char>,
 ) -> HashMap<u16, char> {
     let mut map = build_math_glyph_reverse_map(face);
-    // A face without MATH variants stretches nothing.
     if face.tables().math.and_then(|math| math.variants).is_none() {
         return map;
     }

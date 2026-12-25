@@ -382,7 +382,6 @@ fn transform_textual_match(
     ctx: &mut EvalContext,
     engine: &mut Engine<'_>,
 ) -> SourceResult<Content> {
-    // A math symbol keeps its identity when a textual rule matches it.
     let element = if ctx.recipe_math_depth > 0 && is_symbol(original) {
         Content::Symbol(matched.into())
     } else {

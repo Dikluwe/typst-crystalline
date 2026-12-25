@@ -259,7 +259,6 @@ pub(super) fn apply_math_default(body: &Content) -> Content {
     }
 }
 
-/// Styles an identifier or text leaf. Only a single letter is italic by itself.
 fn style_word(
     word: &str,
     kind: Option<MathStyleKind>,

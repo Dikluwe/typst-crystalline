@@ -47,7 +47,6 @@ pub(super) fn layout_with_tail<M: FontMetrics, S: ImageSizer>(
 ) {
     layouter.smartquote_context.reset_paragraph();
     super::h_space::close_paragraph(layouter);
-    // A paragraph ending in an explicit break is closed on the broken line.
     let had_items =
         html_frame::items_have_causal_line(&layouter.regions.current.current_line)
             || layouter.ends_at_explicit_break();

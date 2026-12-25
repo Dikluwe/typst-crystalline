@@ -428,7 +428,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     (self.regions.current.width - self.page_config.margin.right - origin)
                         .max(0.0);
                 let align = self.equation_block_align();
-                // An equation on the same side as its number leaves it room.
                 let room = if is_numbered {
                     self.equation_number_room(align, &math_style)
                 } else {
@@ -777,8 +776,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let mut equation_baseline_y = self.regions.current.cursor_y;
 
         if block {
-            // A block equation is already placed (or its frame owns the deferred
-            // centering): its line is not aligned a second time.
+            // The block frame owns its deferred centering, including in RTL prose.
             let saved_alignment = self.explicit_line_alignment.replace(HAlign::Left);
             self.flush_line();
             self.explicit_line_alignment = saved_alignment;
@@ -895,10 +893,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         }
     }
 
-    /// Braço `Content::Equation` do `layout_content` (atomização ADR-0109
-    /// P382): decodifica o gate de numeração da chain e delega a
-    /// `layout_equation`. Content-preserving — era inline no `layout_content`.
-    /// `Start` and `End` as the side they name in the current direction.
     fn physical_side(&self, side: HAlign) -> HAlign {
         let rtl = super::paragraph::chain_direction(&self.chain)
             == crate::entities::dir::Dir::RTL;
@@ -911,7 +905,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         }
     }
 
-    /// Where a block equation sits: centred unless a show-set rule says else.
     fn equation_block_align(&self) -> HAlign {
         match self.chain.custom("equation.align") {
             Some(Value::Align(align)) => {
@@ -921,8 +914,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         }
     }
 
-    /// The signed shift that keeps an equation aligned to the number's side
-    /// clear of the number and its gutter.
     fn equation_number_room(&self, align: HAlign, style: &TextStyle) -> f64 {
         let number = match self.chain.custom("equation.number-align") {
             Some(Value::Align(align)) => align.h.unwrap_or(HAlign::End),
@@ -1017,6 +1008,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         )
     }
 
+    /// Braço `Content::Equation` do `layout_content` (atomização ADR-0109
+    /// P382): decodifica o gate de numeração da chain e delega a
+    /// `layout_equation`. Content-preserving — era inline no `layout_content`.
     pub(super) fn layout_equation_arm(&mut self, e: &EquationElem) {
         // F-5a de-bake (P364, §3a.9): o gate vive **só na chain**; lido
         // de `self.chain`; Str e Func ativam, None desativa.
@@ -1123,7 +1117,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             }
             return;
         }
-        // A math element met outside an equation is laid out as one.
         if let Some(equation) =
             crate::compiler::realize::bare_math::prepare_root(content, &self.chain)
         {

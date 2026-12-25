@@ -669,8 +669,6 @@ fn compose_native_body<M: FontMetrics, S: ImageSizer>(
         unconstrained_height: height.is_none(),
     };
     let (body_h, items, deco, align_x, align_y) =
-        // A block equation is measured by its own width, not by where the
-        // region would centre it.
         if super::placement::holds_block_equation(content) {
             l.layout_box_child(content, region, planned, true)
         } else {

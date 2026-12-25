@@ -255,7 +255,6 @@ fn emit_text_pdf_inner(
                 String::new()
             };
             let stroke_pt = style.faux_bold_stroke_pt(pdf_defaults::FAUX_BOLD_K);
-            // The declared stroke is already in the scope and replaces faux bold.
             let bold_ops = if style.stroke.is_none() && stroke_pt > f64::EPSILON {
                 if scope.is_empty() {
                     scope.push_str("q\n");
@@ -466,8 +465,6 @@ pub(super) fn verbose_block_prefix(
     ));
 }
 
-/// `text(stroke:)`: cor, espessura, cap, join, miter e tracejado do contorno,
-/// seguidos de `2 Tr` (preencher e contornar). `None` sem contorno visível.
 pub(super) fn stroke_tr_ops(
     style: &typst_core::entities::layout_types::TextStyle,
 ) -> Option<String> {

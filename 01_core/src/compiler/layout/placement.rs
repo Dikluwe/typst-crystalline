@@ -210,7 +210,6 @@ fn text_alignment_body_in(content: &Content, actual_align_scope: bool) -> bool {
     false
 }
 
-/// A body with a block equation among its flow parts.
 pub(super) fn holds_block_equation(content: &Content) -> bool {
     if let Content::Equation(e) = content {
         return e.block;
@@ -292,7 +291,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let frame_aligned = avail_w.is_finite()
             && matches!(alignment.v, None | Some(VAlign::Top))
             && flow_frame_alignment_body(body);
-        // A block equation places itself in the region; align must not move it.
         let equation_aligned = avail_w.is_finite() && holds_block_equation(body);
         let flow_aligned = textual || frame_aligned || equation_aligned;
         let intrinsic_piece = avail_w.is_finite()

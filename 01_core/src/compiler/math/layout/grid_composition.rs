@@ -479,12 +479,10 @@ mod multiline_row_tests {
     }
 }
 
-/// The characters that end a line of text.
 pub(super) fn is_newline(c: char) -> bool {
     matches!(c, '\n' | '\x0B' | '\x0C' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
 }
 
-/// The lines of `text`, `\r\n` counting once, without one trailing empty line.
 fn text_lines(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = text
         .replace("\r\n", "\n")
@@ -498,7 +496,6 @@ fn text_lines(text: &str) -> Vec<String> {
 }
 
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
-    /// Text with line breaks: centred lines, the whole centred on the axis.
     pub(super) fn layout_text_lines(&self, text: &str, style: &TextStyle) -> MathBox {
         let lines = text_lines(text);
         if let [line] = lines.as_slice() {
@@ -522,7 +519,6 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             if index > 0 {
                 height += leading;
             }
-            // Each line takes the extent of its ink; an empty one takes none.
             let (ascent, descent) = (line.ascent, line.descent);
             let left = (width - line.width) / 2.0;
             for item in line.items {

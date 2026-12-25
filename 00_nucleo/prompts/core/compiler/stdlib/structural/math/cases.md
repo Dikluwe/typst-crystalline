@@ -1,5 +1,5 @@
 # L0 — compiler/stdlib/structural/math/cases
-Hash do Código: 7767916b
+Hash do Código: f190f0f3
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/compiler/stdlib/structural/math/cases.rs`

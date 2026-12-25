@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/math
-Hash do Código: f5a9663b
+Hash do Código: 8d1729a2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/ssty-math-size.toml sha256:283876383094ef7a2af90ad0598b9ca3ca5cbe0f7fc7714546cc8758da40878d

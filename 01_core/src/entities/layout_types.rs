@@ -173,8 +173,6 @@ pub type HighlightStroke = std::sync::Arc<
     crate::entities::sides::Sides<Option<crate::entities::geometry::Stroke>>,
 >;
 
-/// Contorno de texto (`text(stroke: ...)`), partilhado entre estilos; a
-/// espessura em `em` resolve no tamanho do glifo que o exportador pinta.
 pub type TextStroke = std::sync::Arc<crate::entities::geometry::Stroke>;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -222,7 +220,6 @@ pub struct TextStyle {
     pub highlight_extent: Option<Length>,
     /// Traços por lado do highlight; `None` = sem borda.
     pub highlight_stroke: Option<HighlightStroke>,
-    /// Contorno dos glifos e das linhas de math. `None` = sem contorno.
     pub stroke: Option<TextStroke>,
     /// **P471**: tamanho explícito do subscrito. `None` = 65% do font-size.
     pub subscript_size: Option<Length>,
@@ -302,8 +299,6 @@ impl TextStyle {
         Self { bold: false, italic: true, size, ..Self::default() }
     }
 
-    /// O contorno visível deste texto, com `em` resolvido no tamanho do glifo.
-    /// Gradiente e ladrilho ficam na cor representativa.
     pub fn frame_stroke(&self) -> Option<crate::entities::frame_paint::FrameStroke> {
         use crate::entities::frame_paint::{FramePaint, FrameStroke};
         let stroke = self.stroke.as_deref()?;

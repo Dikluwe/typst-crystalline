@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: e59386c7
+Hash do Código: 002cbf25
 
 
 

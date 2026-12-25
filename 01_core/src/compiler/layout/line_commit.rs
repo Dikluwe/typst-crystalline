@@ -370,7 +370,6 @@ fn visit_text_styles(
     }
 }
 
-/// A line whose only material is inline boxes.
 pub(super) fn is_box_line(items: &[FrameItem]) -> bool {
     let mut material = items.iter().filter(|item| {
         !super::html_frame::is_context_marker(item)
@@ -387,7 +386,6 @@ pub(super) fn is_box_line(items: &[FrameItem]) -> bool {
 }
 
 impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
-    /// Whether nothing was laid out after the last explicit break.
     pub(super) fn ends_at_explicit_break(&self) -> bool {
         self.trailing_break == Some((self.pages.len(), self.regions.current.cursor_y.0))
             && !super::html_frame::items_have_causal_line(
@@ -853,7 +851,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         } else {
             line_extra_ascent
         };
-        // A soft-wrapped line holding only boxes is as tall as the boxes.
         let box_line = had_items
             && text_count == 0
             && !self.column_mode

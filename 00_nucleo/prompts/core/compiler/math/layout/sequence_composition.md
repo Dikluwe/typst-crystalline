@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: f50dcb44
+Hash do Código: 029cfd83
 
 
 Núcleos Tekt:

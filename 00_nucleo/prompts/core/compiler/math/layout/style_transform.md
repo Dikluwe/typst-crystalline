@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/style_transform
-Hash do Código: 2d9d4d2e
+Hash do Código: b75a7c63
 
 
 Núcleos Tekt:

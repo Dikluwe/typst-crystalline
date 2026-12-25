@@ -308,7 +308,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         let display = style.math_size == MathSize::Display;
-        // A stretched glyph keeps the limit placement of its body.
         let mut limits_base = base;
         while let Content::MathStretch(e) = limits_base {
             limits_base = e.body.source_body();
@@ -573,7 +572,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         };
 
         // Resolução inteligente de t/b vs tr/br (paridade vanilla resolve_attach)
-        // Limits pull a right script into the limit, but primes stay scripts.
         let primes = |script: Option<&Content>| {
             script.is_some_and(|c| matches!(c.source_body(), Content::MathPrimes(_)))
         };
@@ -601,7 +599,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             (None, b)
         };
 
-        // Outside limits, a top script follows the top-right primes on their line.
         let primed_scripts;
         let mut t = t;
         let mut tr = tr;
@@ -626,7 +623,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
         let tr_box = tr.map(|c| self.layout_node(c, &top_style));
         let br_box = br.map(|c| self.layout_node(c, &bottom_style));
 
-        // A stretched base is sized relative to its widest limit.
         if is_limits {
             if let Some(stretch) = stretched_glyph(base) {
                 let width = t_box
@@ -2103,7 +2099,6 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
     }
 }
 
-/// The stretched glyph an attachment base is, through limit and class wrappers.
 fn stretched_glyph(base: &Content) -> Option<&MathStretchElem> {
     let mut base = base.source_body();
     loop {
@@ -2120,7 +2115,6 @@ fn stretched_glyph(base: &Content) -> Option<&MathStretchElem> {
     }
 }
 
-/// An equation used as a base is its body, styled as math.
 pub(super) fn unwrap_equation_base(base: &Content) -> Content {
     let base = base.source_body();
     if let Content::Equation(equation) = base {
@@ -2528,7 +2522,6 @@ mod math_size_limits_tests {
             None,
             Some("c"),
         );
-        // Inside an equation the letters carry the math italic.
         let italic = placed(&attach(text("𝑎"), Some("𝑏"), Some("c")));
         assert_eq!(placed(&in_equation), italic);
         let kept = attach(attach(text("a"), Some("b"), None), Some("d"), None);

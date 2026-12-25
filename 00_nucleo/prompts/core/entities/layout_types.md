@@ -1,5 +1,5 @@
 # Prompt L0 — layout_types
-Hash do Código: 6766d450
+Hash do Código: d9d33a29
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b

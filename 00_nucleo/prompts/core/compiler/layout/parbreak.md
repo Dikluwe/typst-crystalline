@@ -1,5 +1,5 @@
 # L0 — parbreak
-Hash do Código: a2e0cd4b
+Hash do Código: b1090873
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/horizontal-space-paragraph.toml sha256:bbcb7c79c93e3d2da4580dfbc5586174a9698f02e3d3579ea886a1ff2608ed4b

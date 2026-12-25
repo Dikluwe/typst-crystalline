@@ -1006,7 +1006,6 @@ pub fn export_png(page: &Page, opts: &RenderOptions) -> Vec<u8> {
     render_page_to_png(page, opts)
 }
 
-/// Like `export_png_with_fonts`, also painting direct glyphs.
 pub fn export_png_with_glyph_fonts(
     page: &Page,
     opts: &RenderOptions,

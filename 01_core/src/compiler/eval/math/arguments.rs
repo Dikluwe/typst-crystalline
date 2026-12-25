@@ -187,8 +187,6 @@ fn math_arg_pieces(call_args: AstArgs<'_>) -> Vec<MathArgPiece<'_>> {
     out
 }
 
-/// Warns that a matrix cell, vector element or case branch ignores its line
-/// breaks, pointing at it.
 pub(super) fn warn_ignored_linebreaks(
     engine: &mut Engine<'_>,
     value: &Value,
@@ -472,8 +470,6 @@ pub(super) fn call_lr_wrapper(
     })
 }
 
-/// The array a semicolon makes of the cells before it has no parentheses of
-/// its own; an array written in code is just a value.
 fn is_row(array: crate::entities::ast::expr::Array<'_>) -> bool {
     !array
         .to_untyped()
@@ -481,7 +477,6 @@ fn is_row(array: crate::entities::ast::expr::Array<'_>) -> bool {
         .any(|child| child.kind() == crate::entities::syntax_kind::SyntaxKind::LeftParen)
 }
 
-/// The arguments a `..value` stands for.
 fn spread_occurrences(value: Value, span: Span) -> SourceResult<Vec<ArgOccurrence>> {
     let occurrence = |name, value| ArgOccurrence { name, value, span, value_span: span };
     Ok(match value {
@@ -1037,7 +1032,6 @@ mod cell_linebreak_tests {
         }
     }
 
-    /// The source text each line-break warning points at, with its message.
     fn warned(text: &str) -> Vec<(String, String)> {
         let id = FileId::from_raw(NonZeroU16::new(1432).unwrap());
         let world = TestWorld {

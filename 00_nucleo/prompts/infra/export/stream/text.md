@@ -1,5 +1,5 @@
 # L0 — stream/text
-Hash do Código: eed13e63
+Hash do Código: 2db65875
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/export/shaped-text-products.toml sha256:f856f51068f7a213d8eca2c9d609bfad9338c169650af1388ec939ee0c9a99b3

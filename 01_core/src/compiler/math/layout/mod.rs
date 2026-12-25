@@ -477,10 +477,6 @@ pub struct EquationExtent {
     pub last_baseline: f64,
 }
 
-/// Desloca um `FrameItem` por `(dx, dy)`.
-/// Barra horizontal de math (fração, radical, `underline`/`overline`). Com
-/// `text(stroke:)` é um retângulo preenchido com a cor do texto e contornado,
-/// como os glifos (vanilla `math/fraction.rs:74-82`, `math/line.rs:63-71`).
 pub(super) fn math_rule(
     x0: f64,
     x1: f64,
@@ -509,7 +505,6 @@ pub(super) fn math_rule(
     }
 }
 
-/// Cor lisa de um paint numa barra de math; ladrilho fica na cor representativa.
 fn solid_paint(paint: Option<&Paint>) -> FramePaint {
     let Some(paint) = paint else { return FramePaint::Solid(Color::rgb(0, 0, 0)) };
     match paint {
@@ -519,6 +514,7 @@ fn solid_paint(paint: Option<&Paint>) -> FramePaint {
     }
 }
 
+/// Desloca um `FrameItem` por `(dx, dy)`.
 pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
     match item {
         FrameItem::TextSeparator { pos, advance, style, origin, .. } => {
@@ -723,7 +719,6 @@ fn styles_math_paint_and_size(
             return None;
         }
     }
-    // Show rules leave carriers around a leaf that change nothing about it.
     let mut body = &styled.body;
     loop {
         body = match body.source_body() {
@@ -748,8 +743,6 @@ fn styles_math_paint_and_size(
         .then_some((size, fill, stroke))
 }
 
-/// `text(stroke:)` à volta de math: `none` remove; um `Stroke` herda do
-/// exterior os campos que não declara.
 fn inner_stroke(
     value: crate::entities::value::Value,
     outer: Option<&crate::entities::geometry::Stroke>,
@@ -801,8 +794,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Transform(..)
         | Content::Figure(..)
         | Content::Raw(_) => true,
-        // A located element is what its element is; a located equation
-        // stays math.
         Content::Located(e) => {
             !matches!(e.body.source_body(), Content::Equation(_))
                 && needs_external_layout(&e.body)
@@ -2046,7 +2037,6 @@ fn single_math_leaf_char(content: &Content) -> Option<char> {
     }
 }
 
-/// A variation selector picks a presentation, not another character.
 fn is_variation_selector(c: char) -> bool {
     matches!(c, '\u{FE00}'..='\u{FE0F}')
 }

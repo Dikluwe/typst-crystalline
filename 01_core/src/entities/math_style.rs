@@ -61,12 +61,6 @@ impl MathStyleKind {
     }
 }
 
-/// The styled form of a character, as the language selects it.
-///
-/// Selection and conversion are `codex::styling`: the variant comes from the
-/// kind, and an omitted `italic` follows the automatic rules of each script.
-/// The result is one character, followed by a variation selector for the
-/// chancery and roundhand variants. Size kinds have no variant.
 pub fn styled_chars(
     c: char,
     kind: MathStyleKind,
@@ -93,12 +87,10 @@ pub fn styled_chars(
 mod tests {
     use super::*;
 
-    /// First character of the styled form, with italic stated.
     fn map_glyph(c: char, kind: MathStyleKind, bold: bool, italic: bool) -> char {
         styled_chars(c, kind, bold, Some(italic)).next().unwrap_or(c)
     }
 
-    /// Variation selector that follows the styled letter.
     fn map_glyph_vs(c: char, kind: MathStyleKind) -> Option<char> {
         styled_chars(c, kind, false, Some(false)).nth(1)
     }
@@ -364,7 +356,6 @@ mod tests {
         assert_eq!(map_glyph('ϱ', MathStyleKind::Plain, false, true), '\u{1D71A}');
         assert_eq!(map_glyph('ϰ', MathStyleKind::Plain, false, true), '\u{1D718}');
         assert_eq!(map_glyph('∂', MathStyleKind::Plain, false, true), '\u{1D715}');
-        // ϐ has no italic form; ∇ takes italic only when it is asked for.
         assert_eq!(map_glyph('ϐ', MathStyleKind::Plain, false, true), 'ϐ');
         assert_eq!(map_glyph('∇', MathStyleKind::Plain, false, true), '\u{1D6FB}');
     }

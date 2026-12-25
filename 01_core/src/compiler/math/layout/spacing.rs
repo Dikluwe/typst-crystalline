@@ -610,7 +610,6 @@ fn is_external_item(content: &Content) -> bool {
         Content::ShowRecipe(recipe) => is_external_item(&recipe.body),
         Content::Located(located) => is_external_item(&located.body),
         Content::Realized(realized) => is_external_item(&realized.visual),
-        // Text broken into lines is a block of rows, not a spaced word.
         Content::Text(text) => {
             !is_number_text(text) && !text.contains(super::grid_composition::is_newline)
         }

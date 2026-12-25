@@ -1,5 +1,5 @@
 # L0 — math/layout/spacing
-Hash do Código: d90e5b46
+Hash do Código: c17605ec
 
 
 **Layer:** L1

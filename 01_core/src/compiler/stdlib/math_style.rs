@@ -101,9 +101,6 @@ fn wrap_math_style(
     Ok(Value::Content(Content::math_styled(kind, bold, italic, body, cramped)))
 }
 
-/// A whole equation chooses its own size when it is prepared, so a size style
-/// written around it by hand has no effect. A show rule receives the equation
-/// already prepared, and there the style does apply.
 fn equation_that_sizes_itself(ctx: &EvalContext, args: &Args) -> Option<Value> {
     if ctx.show_styles_known || !args.named.is_empty() || args.items.len() != 1 {
         return None;

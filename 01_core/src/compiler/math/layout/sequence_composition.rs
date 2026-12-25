@@ -551,7 +551,6 @@ pub(super) fn without_math_spaces(body: &Content) -> Content {
             _ => Content::MathSequence(kept.into()),
         }))
     };
-    // The body of a box or a block is laid out outside math and keeps its spaces.
     body.map_content_pre(&mut |node| {
         if matches!(node, Content::Boxed(_) | Content::Block(_)) {
             return Ok(Some(node.clone()));

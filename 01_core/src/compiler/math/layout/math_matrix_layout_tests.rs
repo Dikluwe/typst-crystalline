@@ -455,8 +455,6 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
         "$mat(delim: #none, augment: #(hline: 1, vline: 1), (a, b), (c, d))$",
     ));
     let middle_text = texts(&middle);
-    // Two equal rows: the line sits halfway down the grid, and halfway
-    // through the 0.5em gap before the second column.
     let expected_h = (middle.descent - middle.ascent) / 2.0;
     let expected_v = text(&middle_text, "b").1 - 3.0;
     let middle_lines = lines(&middle);
@@ -489,8 +487,6 @@ fn p1431_augment_emite_todas_as_linhas_bordas_e_negativos() {
         .filter(|(x1, _, x2, _, _)| (x1 - x2).abs() < 1e-9)
         .map(|line| line.0)
         .collect();
-    // Border lines open a gap of their own: 0.2em above and below, 0.5em
-    // before and after.
     let (row_gap, column_gap) = (2.4, 6.0);
     assert!(horizontal
         .iter()
@@ -902,7 +898,6 @@ fn cells_given_as_equations_and_vector_elements_align_on_their_points() {
     }
 }
 
-/// Rows of the matrix built by `source`, each cell as its `repr`.
 fn rows_of(source: &str) -> Vec<Vec<String>> {
     let content = matrix(source);
     let Content::MathMatrix(elem) = &content else { panic!("{content:?}") };

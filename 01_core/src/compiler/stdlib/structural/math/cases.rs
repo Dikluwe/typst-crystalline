@@ -80,9 +80,6 @@ fn math_cases_delim_char(value: &Value, span: Span) -> SourceResult<Option<char>
     Ok(Some(character))
 }
 
-/// The partner of a delimiter: brackets and braces mirror each other; other
-/// opening and closing characters take the neighbouring code point; a fence
-/// is its own partner.
 fn math_cases_matching_delim(character: char) -> char {
     let neighbour = |step: i32| {
         char::from_u32((character as u32).wrapping_add_signed(step)).unwrap_or(character)
@@ -111,7 +108,6 @@ pub(crate) fn math_cases_delim(
         Value::None => Ok((None, None)),
         Value::Str(_) | Value::Symbol(_) => {
             let single = math_cases_delim_char(value, span)?;
-            // The given character opens, whatever its class.
             Ok(single.map_or((None, None), |character| {
                 (Some(character), Some(math_cases_matching_delim(character)))
             }))

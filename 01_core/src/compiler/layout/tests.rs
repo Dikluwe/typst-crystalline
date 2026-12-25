@@ -28041,7 +28041,6 @@ fn inline_equations_break_after_binary_operators() {
     );
 }
 
-/// The x of every digit "7" laid out for `text`, in reading order.
 fn equation_marker_xs(text: &str) -> Vec<f64> {
     use crate::{
         compiler::eval::eval_for_test,

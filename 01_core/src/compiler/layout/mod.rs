@@ -309,8 +309,6 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     /// Page and baseline of a line just closed by a trailing space that did
     /// not fit. A following explicit break ends that same line.
     pub(super) space_wrap_line: Option<(usize, f64)>,
-    /// Page and baseline left pending by the last explicit break. While nothing
-    /// advances past them, the content ends on the line the break closed.
     pub(super) trailing_break: Option<(usize, f64)>,
     /// Primeiro idioma efetivo, inclusive sem glifos emitidos.
     document_language: Option<crate::entities::lang::Lang>,

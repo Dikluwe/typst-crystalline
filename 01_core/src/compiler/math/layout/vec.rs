@@ -30,8 +30,6 @@ pub(super) fn layout<M: FontMetrics>(
         };
     }
 
-    // A vector built by code takes the set rules here; in math syntax the
-    // call already carries them.
     let mut options = MathVecOptions {
         delim: elem.delim,
         align: elem.align,
@@ -69,7 +67,6 @@ pub(super) fn layout<M: FontMetrics>(
         .iter()
         .map(|cell| vec![super::matrix::split_cell_on_align_point(cell)])
         .collect();
-    // Elements with alignment points align them down the vector.
     let (rows, align) = if split.iter().flatten().any(|parts| parts.len() > 1) {
         (
             layouter.compose_aligned_columns(&split, &cell_style, options.align, true),
