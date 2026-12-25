@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 7ac94cdc
+//! @prompt-hash 85b79f2f
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -419,7 +419,14 @@ impl MathBox {
                         pos.x = Pt(pos.x.val() + x_origin);
                         pos.y = Pt(baseline_y - self.ascent + pos.y.val());
                     }
-                    FrameItem::Image { .. } => {} // imagens não ocorrem em contexto math
+                    FrameItem::Image { ref mut pos, ref mut clip_rect, .. } => {
+                        pos.x = Pt(pos.x.val() + x_origin);
+                        pos.y = Pt(baseline_y - self.ascent + pos.y.val());
+                        if let Some(rect) = clip_rect {
+                            rect.x = Pt(rect.x.val() + x_origin);
+                            rect.y = Pt(baseline_y - self.ascent + rect.y.val());
+                        }
+                    }
                     FrameItem::Shape { .. } => {} // formas não ocorrem em contexto math
                     FrameItem::Group { .. } => {} // grupos não ocorrem em contexto math
                     FrameItem::Link { .. } => {}  // links não ocorrem em contexto math
@@ -573,31 +580,16 @@ pub(super) fn offset_item(item: FrameItem, dx: Pt, dy: Pt) -> FrameItem {
                 base_char,
             }
         }
-        FrameItem::Image {
-            pos,
-            data,
-            alt,
-            width,
-            height,
-            intrinsic_width,
-            intrinsic_height,
-            orientation,
-            ..
-        } => FrameItem::Image {
-            format: None,
-            pos: Point {
-                x: Pt(pos.x.val() + dx.val()),
-                y: Pt(pos.y.val() + dy.val()),
-            },
-            data,
-            alt,
-            width,
-            height,
-            intrinsic_width,
-            intrinsic_height,
-            clip_rect: None,
-            orientation,
-        },
+        mut image @ FrameItem::Image { .. } => {
+            if let FrameItem::Image { pos, clip_rect, .. } = &mut image {
+                *pos = Point { x: pos.x + dx, y: pos.y + dy };
+                if let Some(rect) = clip_rect {
+                    rect.x += dx;
+                    rect.y += dy;
+                }
+            }
+            image
+        }
         FrameItem::Shape {
             pos,
             kind,
@@ -802,6 +794,7 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Block(_)
         | Content::Shape(..)
         | Content::Curve(..)
+        | Content::Image(..)
         | Content::Table(..)
         | Content::Grid(..)
         | Content::Stack(..)
@@ -880,7 +873,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Strike(_)
         | Content::Overline(_)
         | Content::Realized(_)
-        | Content::Image(_)
         | Content::Repeat(_)
         | Content::MathAlignPoint(_)
         | Content::Linebreak(_)
@@ -1152,6 +1144,8 @@ pub struct MathLayouter<'a, M: FontMetrics> {
     pub(super) region_height: Pt,
     pub(super) lexical_styles: Option<&'a crate::entities::style_chain::StyleChain>,
     pub(super) callback_pass: Option<&'a callbacks::MathCallbackPassState>,
+    pub(super) region_width: f64,
+    pub(super) image_sizer: Option<&'a dyn crate::entities::image_sizer::ImageSizer>,
     pub(super) cancel_occurrence: Cell<usize>,
     /// Meta vertical transitória herdada pelo `math.mid` do `math.lr` mais próximo.
     pub(super) mid_target_pt: Cell<Option<f64>>,
@@ -1172,6 +1166,8 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             region_height: Pt(0.0),
             lexical_styles: None,
             callback_pass: None,
+            region_width: f64::INFINITY,
+            image_sizer: None,
             cancel_occurrence: Cell::new(0),
             mid_target_pt: Cell::new(None),
             rows_start_right: false,
@@ -1180,6 +1176,16 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
 
     pub(in crate::compiler) fn with_rows_starting_right(mut self, right: bool) -> Self {
         self.rows_start_right = right;
+        self
+    }
+
+    pub(in crate::compiler) fn with_image_sizer(
+        mut self,
+        sizer: &'a dyn crate::entities::image_sizer::ImageSizer,
+        region_width: f64,
+    ) -> Self {
+        self.image_sizer = Some(sizer);
+        self.region_width = region_width;
         self
     }
 

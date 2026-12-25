@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/external_bridge.md
-//! @prompt-hash 238adfdc
+//! @prompt-hash ef7c72d2
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -75,6 +75,14 @@ fn geometry_items(items: &[FrameItem]) -> Vec<FrameItem> {
         .collect()
 }
 
+fn is_image(content: &Content) -> bool {
+    let body = content.source_body();
+    if let Content::Located(located) = body {
+        return is_image(&located.body);
+    }
+    matches!(body, Content::Image(_))
+}
+
 impl<'a, M: FontMetrics> MathLayouter<'a, M> {
     /// **P994** — layout de conteúdo não-matemático embutido em math
     /// (equivalente ao `ExternalItem`/`layout_external` do vanilla,
@@ -109,7 +117,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         use comemo::Track;
 
         use crate::compiler::layout::{Layouter, SubLayoutRegion};
-        use crate::entities::image_sizer::NullImageSizer;
+        use crate::entities::image_sizer::{ImageSizer, NullImageSizer};
         use crate::entities::introspector::{Introspector, TagIntrospector};
         use crate::entities::style_chain::StyleChain;
 
@@ -117,12 +125,9 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
         let metrics_dyn: &dyn FontMetrics = self.metrics;
         let intr = TagIntrospector::empty();
         let intr_dyn: &dyn Introspector = &intr;
-        let mut layouter = Layouter::new(
-            metrics_dyn,
-            NullImageSizer,
-            style.size.val(),
-            intr_dyn.track(),
-        );
+        let sizer: &dyn ImageSizer = self.image_sizer.unwrap_or(&NullImageSizer);
+        let mut layouter =
+            Layouter::new(metrics_dyn, sizer, style.size.val(), intr_dyn.track());
 
         // 2. Cadeia reconstruída dos campos de `TextStyle` com variante
         //    `Style` correspondente (os dois lados existem); `font`/`weight`
@@ -138,7 +143,7 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
             content,
             SubLayoutRegion {
                 origin_x: 0.0,
-                width: f64::INFINITY,
+                width: if is_image(content) { self.region_width } else { f64::INFINITY },
                 height: None,
                 align_rtl: false,
                 unconstrained_height: true,

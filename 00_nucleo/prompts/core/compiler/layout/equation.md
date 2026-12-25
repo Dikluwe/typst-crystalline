@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 5b2a0e6b
+Hash do Código: 2cdb4ad9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -662,5 +662,19 @@ Parity correction, continuous flow (ADR-0127).
 
 **What must hold.** Closing the line of a block equation applies no alignment
 of the surrounding flow to it.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Images of an equation (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2bbd19651b` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. The equation drops the image items of
+its formula unless they come from the planned route.
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** The equation hands its sizer and region width to the math
+layouter, and places every image item of the formula.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

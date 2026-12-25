@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 27f0746f
+//! @prompt-hash 24749141
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -211,6 +211,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             &self.chain,
             callback_pass,
         )
+        .with_image_sizer(&self.sizer, self.available_width())
         .with_rows_starting_right(
             super::paragraph::chain_direction(&self.chain)
                 == crate::entities::dir::Dir::RTL,
@@ -587,14 +588,13 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                             self.regions.current.cursor_x = extent_x;
                         }
                     }
-                    FrameItem::Image { .. } if planned_external => {
+                    FrameItem::Image { .. } => {
                         let mut item = item;
                         super::helpers::offset_frame_item(
                             &mut item, offset_x.0, offset_y.0,
                         );
                         self.regions.current.current_line.push(item);
                     }
-                    FrameItem::Image { .. } => {} // legacy unplanned path
                     // **P994** — `Shape`/`Group` OCORREM desde P994: o catch-all
                     // de `layout_node` (`layout_external`) embute conteúdo externo
                     // (`box()`/`block()`/`pad()`/…) como `Group` (com `Shape`s de

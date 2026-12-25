@@ -241,6 +241,8 @@ impl<'a, M: FontMetrics> super::MathLayouter<'a, M> {
             region_height: self.region_height,
             lexical_styles: self.lexical_styles,
             callback_pass: Some(&pass),
+            region_width: self.region_width,
+            image_sizer: self.image_sizer,
             cancel_occurrence: std::cell::Cell::new(0),
             mid_target_pt: std::cell::Cell::new(None),
             rows_start_right: self.rows_start_right,

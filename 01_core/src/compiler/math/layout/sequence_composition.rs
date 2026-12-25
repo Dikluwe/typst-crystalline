@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/sequence_composition.md
-//! @prompt-hash 2063f998
+//! @prompt-hash 5e4481b2
 //! @layer L1
 //! @updated 2026-10-31
 
@@ -461,7 +461,12 @@ impl<'a, M: FontMetrics> MathLayouter<'a, M> {
                     FrameItem::Glyph { ref mut pos, .. } => {
                         pos.x = Pt(pos.x.val() + x);
                     }
-                    FrameItem::Image { .. } => {} // imagens não ocorrem em contexto math
+                    FrameItem::Image { ref mut pos, ref mut clip_rect, .. } => {
+                        pos.x = Pt(pos.x.val() + x);
+                        if let Some(rect) = clip_rect {
+                            rect.x = Pt(rect.x.val() + x);
+                        }
+                    }
                     // **P994** — formas OCORREM desde P994 (borda de
                     // `box()` embutido, achatada por `layout_external`);
                     // deslocar em X como as outras variantes posicionadas.

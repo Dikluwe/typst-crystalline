@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 0a104849
+Hash do Código: e59386c7
 
 
 
@@ -871,5 +871,27 @@ grid, stack, transform and figure, also when the element is located, so the
 
 **Limits.** An image in a formula is still not painted: the external layouter
 has no image sizer. Line decorations and `repeat` keep their previous route.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Images in a formula (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2bbd19651b` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. An image in a formula is not
+painted: with a declared size it leaves a gap, and without one it leaves
+nothing. Vanilla lays it out as an external item
+(`typst-layout/src/math/mod.rs`, `layout_external`).
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127). The formula receives the document's existing image sizer through the
+`ImageSizer` trait, which keeps its methods.
+
+**What must hold.** An image is external content of a formula. Its items move
+with the formula's sequence, including their clip rectangle, and keep their
+format. This replaces the image limit of "Elements held by a formula".
+
+**Limits.** `fit` with both sides declared does not size the formula by the
+target box as vanilla does. A relative image width is ignored, inside and
+outside formulas.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

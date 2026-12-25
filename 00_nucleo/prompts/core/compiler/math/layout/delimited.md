@@ -1,5 +1,5 @@
 # L0 — math/layout/delimited
-Hash do Código: 02158bbb
+Hash do Código: 75994228
 
 
 **Layer:** L1

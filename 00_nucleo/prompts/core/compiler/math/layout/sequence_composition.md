@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/sequence_composition
-Hash do Código: 6b6eed19
+Hash do Código: f50dcb44
 
 
 Núcleos Tekt:
@@ -193,3 +193,17 @@ Approved on 2026-12-23 (“Sim, fazer P3”): vanilla-parity correction of line 
 **What must hold.** The removal of math spaces does not descend into the body of a box, which is laid out outside math and keeps its spaces (vanilla `x y` in `#box($x y$.body)` inside an equation; the product drew `xy`). The measurement is in `00_nucleo/prompts/core/compiler/layout/equation.md` (section “Math content outside equations (2026-12-23)”).
 
 Approved on 2026-12-23 (“Seguir para o box com math solta (F)”): vanilla-parity correction of math content laid out outside equations, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Images in a sequence (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2bbd19651b` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. A sequence moves every positioned
+item along its row except images, which stay at the start of the formula.
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** An image and its clip rectangle move with the rest of the
+row.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

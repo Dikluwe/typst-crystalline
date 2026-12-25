@@ -6794,3 +6794,123 @@ mod shape_around_block_equation_tests {
         assert!((width - 140.0).abs() < 0.01, "{width}");
     }
 }
+
+#[cfg(test)]
+mod image_in_formula_tests {
+    use crate::image_sizer::ImageSizeImageSizer;
+    use crate::world::SystemWorld;
+    use typst_core::compiler::layout::{FixedMetrics, FontMetrics};
+    use typst_core::contracts::world::World;
+    use typst_core::entities::introspector::TagIntrospector;
+    use typst_core::entities::layout_types::FrameItem;
+
+    const PNG: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 4, 0, 0,
+        0, 2, 8, 2, 0, 0, 0, 240, 202, 234, 52, 0, 0, 0, 16, 73, 68, 65, 84, 120, 156,
+        99, 60, 193, 128, 0, 76, 72, 108, 6, 0, 19, 214, 0, 204, 57, 32, 76, 77, 0, 0, 0,
+        0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+
+    const WIDE: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 1, 144, 0, 0,
+        0, 2, 8, 2, 0, 0, 0, 249, 4, 29, 103, 0, 0, 0, 32, 73, 68, 65, 84, 120, 156, 99,
+        60, 193, 48, 10, 70, 193, 40, 24, 5, 67, 3, 48, 13, 180, 3, 70, 193, 40, 24, 5,
+        163, 128, 88, 0, 0, 112, 87, 0, 204, 178, 31, 247, 175, 0, 0, 0, 0, 73, 69, 78,
+        68, 174, 66, 96, 130,
+    ];
+
+    #[derive(Debug, Default)]
+    struct Placed {
+        images: Vec<(f64, f64)>,
+        letters: Vec<f64>,
+    }
+
+    fn collect(items: &[FrameItem], at: f64, placed: &mut Placed) {
+        for item in items {
+            match item {
+                FrameItem::Image { pos, width, .. } => {
+                    placed.images.push((at + pos.x.val(), width.val()));
+                }
+                FrameItem::Text { pos, text, .. } if text.as_str() == "𝑥" => {
+                    placed.letters.push(at + pos.x.val());
+                }
+                FrameItem::Group { pos, items, .. } => {
+                    collect(items, at + pos.x.val(), placed);
+                }
+                FrameItem::Semantic { items, .. }
+                | FrameItem::TextReplacement { items, .. }
+                | FrameItem::Link { items, .. } => collect(items, at, placed),
+                FrameItem::Text { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Shape { .. } => {}
+            }
+        }
+    }
+
+    fn placed(body: &str) -> Placed {
+        let dir = std::env::temp_dir().join(format!(
+            "image-in-formula-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("i.png"), PNG).unwrap();
+        std::fs::write(dir.join("wide.png"), WIDE).unwrap();
+        let src = format!("#set page(width: 160pt, margin: 10pt)\n{body}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let metrics: &dyn FontMetrics = &FixedMetrics;
+        let doc = typst_core::compiler::layout::layout_with_introspector_and_metrics(
+            module.content().unwrap(),
+            TagIntrospector::empty(),
+            metrics,
+            ImageSizeImageSizer,
+            11.0,
+        )
+        .unwrap();
+        let mut placed = Placed::default();
+        for page in &doc.pages {
+            collect(&page.items, 0.0, &mut placed);
+        }
+        placed
+    }
+
+    const IMAGE: &str = "#image(\"i.png\", width: 12pt)";
+
+    #[test]
+    fn a_formula_paints_its_images() {
+        for (body, count) in [
+            (format!("$ {IMAGE} $"), 1),
+            (format!("a ${IMAGE}$"), 1),
+            (format!("$ {IMAGE} / 2 $"), 1),
+            (format!("$x^({IMAGE}) + x_({IMAGE})$"), 2),
+            (format!("$ mat({IMAGE}, 1; 2, {IMAGE}) $"), 2),
+        ] {
+            assert_eq!(placed(&body).images.len(), count, "{body}");
+        }
+    }
+
+    #[test]
+    fn an_image_follows_what_precedes_it_in_the_formula() {
+        for body in [
+            format!("$x + {IMAGE}$"),
+            format!("$ x + {IMAGE} $"),
+            format!("$x^({IMAGE})$"),
+        ] {
+            let found = placed(&body);
+            assert!(found.images[0].0 > found.letters[0] + 1.0, "{body}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn an_image_wider_than_the_region_is_fitted_to_it() {
+        let found = placed("$ #image(\"wide.png\") $");
+        assert!(found.images[0].1 <= 140.0 + 0.01, "{found:?}");
+    }
+}

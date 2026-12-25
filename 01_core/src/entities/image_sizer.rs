@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/entities/image_sizer.md
-//! @prompt-hash 12137157
+//! @prompt-hash 46fd992d
 //! @layer L1
 //! @updated 2026-04-19
 
@@ -36,6 +36,33 @@ pub trait ImageSizer {
     /// Retorna o valor da tag EXIF Orientation (0x0112), se presente (P774).
     /// 1 = normal; 2-8 = transformações de espelhamento/rotação.
     fn orientation(&self, data: &[u8]) -> Option<u32>;
+}
+
+impl ImageSizer for &dyn ImageSizer {
+    fn prepare_svg(
+        &self,
+        data: &[u8],
+        source: &crate::entities::svg_image::SvgSource,
+        families: Option<&crate::entities::font_list::FontList>,
+        fallback: bool,
+    ) -> Result<
+        crate::entities::svg_image::PreparedSvg,
+        crate::entities::source_result::Message,
+    > {
+        (**self).prepare_svg(data, source, families, fallback)
+    }
+
+    fn size(&self, data: &[u8]) -> Option<(u32, u32)> {
+        (**self).size(data)
+    }
+
+    fn dpi(&self, data: &[u8]) -> Option<f64> {
+        (**self).dpi(data)
+    }
+
+    fn orientation(&self, data: &[u8]) -> Option<u32> {
+        (**self).orientation(data)
+    }
 }
 
 /// Implementação nula — retorna sempre None.

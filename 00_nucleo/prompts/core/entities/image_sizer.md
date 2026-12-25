@@ -1,5 +1,5 @@
 # Prompt L0 — entities/image_sizer
-Hash do Código: b83bb089
+Hash do Código: 66012b7d
 
 **Layer:** L1
 **Exclusive consumer:** `01_core/src/entities/image_sizer.rs`
@@ -66,3 +66,17 @@ Transport the approved selected image format and SVG provenance through existing
 ## Diagnostic catalog migration (ADR-0133)
 
 `ImageSizer::prepare_svg` returns `Result<PreparedSvg, Message>`; the default uses the key `SvgPreparationUnavailable`. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## A borrowed sizer (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2bbd19651b` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. The isolated layout of a formula's
+external content cannot share the document's sizer, which it only borrows.
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127). The trait and its methods are unchanged.
+
+**What must hold.** `&dyn ImageSizer` is an `ImageSizer` that forwards every
+method, the default ones included.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

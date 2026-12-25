@@ -1,5 +1,5 @@
 # L0 — compiler/math/layout/external_bridge
-Hash do Código: 7d3e79f1
+Hash do Código: 064fefb9
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/physical-page-occurrences.toml sha256:b33f2e3c6238da01aa48783aecee6a8b6153b4f36ddcdc23edfe78434bae5b42
@@ -151,3 +151,19 @@ without position markers (`geometry_items`), as the planned path already
 measures them.
 
 Approved on 2026-12-04 (“Sim, corrija”): vanilla-parity correction of locatable elements.
+
+## Sizer and region of external images (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2bbd19651b` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. The isolated layout of external
+content has no image sizer and no width, so an image has no size, and a large
+one would not be fitted to the region.
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** The isolated layout uses the sizer of the formula. When the
+external content is one image, also when located, its width is the region's;
+other content stays unbounded.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
