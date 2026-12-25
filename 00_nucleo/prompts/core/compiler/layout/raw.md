@@ -1,5 +1,5 @@
 # L0 — raw highlight
-Hash do Código: 01d64f53
+Hash do Código: 24eed785
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/installed-line-ascent.toml sha256:993c94c8c186448b35b1ba8a0d84c1aadd95e9db0a09b19394fe95b08db52c7e
@@ -330,3 +330,29 @@ Approved on 2026-12-17 (“B1 completo”): vanilla-parity correction of raw syn
 What must hold: raw text takes the surrounding text stroke, as it takes the fill.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Source lines without text — 2026-12-25
+
+### Measurement
+
+The pinned vanilla splits raw text with `split_newlines` and gives every part a
+line: `a`, blank, `b` is three lines high, leading and trailing blank parts
+count. This consumer flushed only a line
+that held text, so blank lines disappeared. Five upstream sections differ only by this in a prototype.
+
+### Decided behavior
+
+Raw text is split as `split_newlines` does. In a block, every part takes one line
+of the raw text height, also when it has no text; empty raw text is unchanged.
+Highlighting, literal spaces and block margins are unchanged. Inline raw keeps
+adding no physical break, although vanilla breaks it at newlines; that stays
+open.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of line geometry, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `5267fafd71`, both packages of this round together, binary
+`d58497367305…` against `6ab9b4eb35ee…`, 3829 upstream sections: the five raw
+sections named by the measurement now match and none changes to a worse class.

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/raw.md
-//! @prompt-hash 7284468f
+//! @prompt-hash 81530718
 //! @layer L1
 //! @updated 2026-10-31
 //!
@@ -490,6 +490,34 @@ pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter.explicit_line_alignment = saved_alignment;
 }
 
+/// A source line without text still takes its line height.
+fn reserve_empty_line<M: FontMetrics, S: ImageSizer>(l: &mut Layouter<M, S>) {
+    if super::html_frame::items_have_causal_line(&l.regions.current.current_line) {
+        return;
+    }
+    super::text_baseline::admit(l);
+    let item = crate::entities::layout_types::FrameItem::Text {
+        pos: crate::entities::layout_types::Point {
+            x: l.regions.current.cursor_x,
+            y: l.baseline_y(),
+        },
+        text: "".into(),
+        style: l.style.clone(),
+        bidi: None,
+    };
+    l.regions.current.current_line.push(item);
+}
+
+fn end_source_line<M: FontMetrics, S: ImageSizer>(
+    l: &mut Layouter<M, S>,
+    style: &TextStyle,
+) {
+    l.style = style.clone();
+    reserve_empty_line(l);
+    l.flush_line();
+    l.regions.current.cursor_x = l.regions.current.line_start_x;
+}
+
 fn layout_prepared<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     e: &RawElem,
@@ -578,15 +606,18 @@ fn layout_prepared<M: FontMetrics, S: ImageSizer>(
     if let Some(syntax) = syntax {
         let mut highlighter = syntect::easy::HighlightLines::new(syntax, theme);
         let lines: Vec<&str> = if python {
-            e.text.split_inclusive('\n').collect()
+            let mut lines: Vec<&str> = e.text.split_inclusive('\n').collect();
+            if e.text.is_empty() || e.text.ends_with('\n') {
+                lines.push("");
+            }
+            lines
         } else {
-            e.text.lines().collect()
+            crate::compiler::lexer::split_newlines(&e.text)
         };
 
         for (i, line) in lines.iter().enumerate() {
             if i > 0 && e.block {
-                layouter.flush_line();
-                layouter.regions.current.cursor_x = layouter.regions.current.line_start_x;
+                end_source_line(layouter, &base_style);
             }
 
             let visible = line
@@ -641,14 +672,21 @@ fn layout_prepared<M: FontMetrics, S: ImageSizer>(
             }
         }
     } else {
-        layouter.style = base_style;
-        for (i, line) in e.text.lines().enumerate() {
+        layouter.style = base_style.clone();
+        for (i, line) in
+            crate::compiler::lexer::split_newlines(&e.text).iter().enumerate()
+        {
             if i > 0 && e.block {
-                layouter.flush_line();
-                layouter.regions.current.cursor_x = layouter.regions.current.line_start_x;
+                end_source_line(layouter, &base_style);
             }
             paint_literal_spaces(layouter, line);
         }
+    }
+
+    let ends_empty = e.text.ends_with(crate::compiler::lexer::is_newline);
+    if e.block && ends_empty {
+        layouter.style = base_style;
+        reserve_empty_line(layouter);
     }
 
     if let Some(state) = raw_indent_state {
@@ -1196,5 +1234,51 @@ mod issue_9015_tests {
                 "missed regression: {mutation}"
             );
         }
+    }
+
+    fn baseline_of(source: &str, lang: &str, block: bool, wanted: char) -> f64 {
+        observed_layout(source, lang, block)
+            .into_iter()
+            .find(|observation| observation.ch == wanted)
+            .map(|observation| observation.pos.y.0)
+            .expect("character is drawn")
+    }
+
+    #[test]
+    fn empty_raw_lines_keep_their_line_height() {
+        for lang in ["txt", "rust", "python"] {
+            let pitch = baseline_of("a\nb", lang, true, 'b')
+                - baseline_of("a\nb", lang, true, 'a');
+            let spaced = baseline_of("a\n\nb", lang, true, 'b')
+                - baseline_of("a\n\nb", lang, true, 'a');
+            assert!((spaced - 2.0 * pitch).abs() < 1e-6, "{lang}: {spaced} vs {pitch}");
+            let leading =
+                baseline_of("\n\na", lang, true, 'a') - baseline_of("a", lang, true, 'a');
+            assert!((leading - 2.0 * pitch).abs() < 1e-6, "{lang}: {leading} vs {pitch}");
+        }
+    }
+
+    #[test]
+    fn a_trailing_empty_raw_line_occupies_the_block() {
+        let height = |source: &str| {
+            let intr = TagIntrospector::empty();
+            let mut l = Layouter::new(
+                super::super::FixedMetrics,
+                NullImageSizer,
+                11.0,
+                (&intr as &dyn Introspector).track(),
+            );
+            l.layout_content(&Content::raw(source, None, true));
+            l.layout_content(&Content::text("z"));
+            let doc = l.finish();
+            super::super::tests::frame_items_recursive(&doc.pages[0].items)
+                .into_iter()
+                .find_map(|item| match item {
+                    FrameItem::Text { text, pos, .. } if text == "z" => Some(pos.y.0),
+                    _ => None,
+                })
+                .expect("following text")
+        };
+        assert!(height("a\n\n") > height("a"));
     }
 }
