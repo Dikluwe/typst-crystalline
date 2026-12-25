@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/tracks
-Hash do Código: f55e81c1
+Hash do Código: a5c730e5
 
 
 
@@ -399,3 +399,27 @@ fraction column of a finite region widens no automatic column
 (`layouter.rs:1021-1036`).
 
 Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Block equations in automatic columns (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2b4f19d0ed` (clean tree) against the pinned vanilla (`e36333ee02be2066…`). An automatic column takes no width from a block
+equation: `#grid(columns: 2, $ a $, $ b $)` on an automatic page is 10.692pt
+wide in vanilla and 2.91pt here, and the two cells are painted over each other.
+`measure_content_constrained` answers `(0, 0)` for a block equation. Vanilla
+lays every cell of an automatic column out and takes the frame width
+(`typst-layout/src/grid/layouter.rs`, `measure_auto_columns`); an unnumbered
+block equation's frame is as wide as the equation
+(`typst-layout/src/math/mod.rs`, `layout_equation_block`).
+
+**Classification.** Language: which content a column holds and whether cells
+overlap are observable (ADR-0107). Parity correction, continuous flow
+(ADR-0127).
+
+**What must hold.** A cell that holds a block equation is measured by laying it
+out in its own region with automatic width, so the column is at least as wide
+as the equation, or as the available width when the equation is numbered.
+
+**Limits.** `inset` given in `em` is still ignored by the grid, with any
+content; `table` or other content inside a formula is unchanged.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

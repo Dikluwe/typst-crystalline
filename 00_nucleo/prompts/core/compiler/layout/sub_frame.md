@@ -1,5 +1,5 @@
 # L0 — sub frame
-Hash do Código: f9ee0d00
+Hash do Código: e3066ed6
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -659,3 +659,17 @@ Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-pa
 **What must hold.** A sub-frame that ends at an explicit break has the height of the lines before it. The pending break of the parent flow is saved and restored around the sub-frame. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
 
 Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Height of a cell that ends in a block equation (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2b4f19d0ed` (clean tree) against the pinned vanilla (`e36333ee02be2066…`). The height of a cell without text is bounded by the
+cursor advance. A block equation leaves the cursor on its baseline, so the
+bound cuts its descent and a row with a fraction or a limit under a sum is
+shorter than its content.
+
+**Classification.** Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A cell whose last block is an equation ends at the bottom of
+the equation; the cursor bound stays for the other closed blocks.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

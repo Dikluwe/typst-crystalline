@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sub_frame.md
-//! @prompt-hash 7438cf20
+//! @prompt-hash 9a739554
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -692,50 +692,54 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             self.regions.current.current_items.push(item);
         }
 
-        let cell_height =
-            if closed_frame && !had_items && self.last_block_descent_y.is_some() {
-                (self.last_block_descent_y.unwrap() - start_y).max(0.0)
-            } else if closed_frame
-                && !had_items
-                && matches!(self.flow_baseline, Some(Option::None))
-            {
-                self.flow_placement_end
-                    .map_or(0.0, |(end, _)| (end - start_y).max(0.0))
-            } else if !had_items && super::transform::terminal_native(content) {
-                self.flow_placement_end
-                    .map_or(0.0, |(end, _)| (end - start_y).max(0.0))
-            } else if !had_items
-                && (self.in_cell_frame || super::raw::terminal_block(content))
-                && self.last_block_descent_y.is_some()
-            {
-                // A closed final block (raw, heading in a cell) ends at its
-                // own bottom; its trailing spacing does not belong to the frame.
-                let top = if geometric_origin {
-                    start_y
-                } else if self.in_cell_frame {
-                    self.sub_frame_top_y
-                } else {
-                    start_y - self.metrics.text_edges(self.style.size, &self.style).0 .0
-                };
-                let height = (self.last_block_descent_y.unwrap() - top).max(0.0);
-                if self.in_cell_frame {
-                    height.min((self.regions.current.cursor_y.0 - start_y).max(0.0))
-                } else {
-                    height
-                }
-            } else if had_items || trailing_break {
-                // P1050 — Altura real do conteúdo no sub-frame: da borda superior da primeira
-                // linha ao fundo da última linha (sem adicionar leading espúrio após a última linha).
-                let (top, bottom) = self.metrics.text_edges(max_font_size, &max_style);
-                let content_top =
-                    if geometric_origin { start_y } else { start_y - top.0 };
-                let text_descent = if direct_text { -bottom.0 } else { 0.0 };
-                let content_bottom = self.regions.current.cursor_y.0
-                    + text_descent.max(self.line_inline_descent);
-                (content_bottom - content_top).max(0.0)
+        let cell_height = if closed_frame
+            && !had_items
+            && self.last_block_descent_y.is_some()
+        {
+            (self.last_block_descent_y.unwrap() - start_y).max(0.0)
+        } else if closed_frame
+            && !had_items
+            && matches!(self.flow_baseline, Some(Option::None))
+        {
+            self.flow_placement_end
+                .map_or(0.0, |(end, _)| (end - start_y).max(0.0))
+        } else if !had_items && super::transform::terminal_native(content) {
+            self.flow_placement_end
+                .map_or(0.0, |(end, _)| (end - start_y).max(0.0))
+        } else if !had_items
+            && (self.in_cell_frame || super::raw::terminal_block(content))
+            && self.last_block_descent_y.is_some()
+        {
+            // A closed final block (raw, heading in a cell) ends at its
+            // own bottom; its trailing spacing does not belong to the frame.
+            let top = if geometric_origin {
+                start_y
+            } else if self.in_cell_frame {
+                self.sub_frame_top_y
             } else {
-                (self.regions.current.cursor_y.0 - start_y).max(0.0)
+                start_y - self.metrics.text_edges(self.style.size, &self.style).0 .0
             };
+            let height = (self.last_block_descent_y.unwrap() - top).max(0.0);
+            let equation_last = self.prev_block_equation_descent > 0.0
+                && self.last_block_descent_y
+                    == Some(self.prev_line_baseline + self.prev_block_equation_descent);
+            if self.in_cell_frame && !equation_last {
+                height.min((self.regions.current.cursor_y.0 - start_y).max(0.0))
+            } else {
+                height
+            }
+        } else if had_items || trailing_break {
+            // P1050 — Altura real do conteúdo no sub-frame: da borda superior da primeira
+            // linha ao fundo da última linha (sem adicionar leading espúrio após a última linha).
+            let (top, bottom) = self.metrics.text_edges(max_font_size, &max_style);
+            let content_top = if geometric_origin { start_y } else { start_y - top.0 };
+            let text_descent = if direct_text { -bottom.0 } else { 0.0 };
+            let content_bottom = self.regions.current.cursor_y.0
+                + text_descent.max(self.line_inline_descent);
+            (content_bottom - content_top).max(0.0)
+        } else {
+            (self.regions.current.cursor_y.0 - start_y).max(0.0)
+        };
 
         // **P1120** — fundo real do sub-frame (`baseline + descent` da última
         // equação de bloco, quando existe) antes de o estado ser restaurado.

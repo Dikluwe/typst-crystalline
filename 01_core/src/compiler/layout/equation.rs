@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 43dba65c
+//! @prompt-hash 2598a291
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -335,7 +335,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                     )
                 {
                     // The active Block owns its inset-adjusted geometric origin.
-                    let top = self.block_place_region.as_ref().map_or(0.0, |r| r.y.0);
+                    let top = self
+                        .block_place_region
+                        .as_ref()
+                        .map_or(self.sub_frame_top_y, |r| r.y.0);
                     self.regions.current.cursor_y = Pt(top + ext.ascent);
                     self.prev_block_below_pending = 0.0;
                     self.initial_baseline_pending = false;

@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: fe31e45b
+Hash do Código: 1eafee30
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -634,3 +634,17 @@ A block equation reads `equation.align` (`eval/rules/show.md`, same date), `Star
 Limits: lines of a multiline equation without alignment points stay centred among themselves; on an automatic page width, a numbered equation aligned right is still placed as centred.
 
 Approved on 2026-12-24 (“Só equações”): a show-set `align` reaches block equations; `set align` in general stays out of scope; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## A block equation that opens a cell (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2b4f19d0ed` (clean tree) against the pinned vanilla (`e36333ee02be2066…`). The first block equation of a sub-frame starts at local
+`y = 0`. In a cell the body top is the sub-frame's start minus the style's top
+edge, so the equation was placed off its cell.
+
+**Classification.** Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** Without an owning block, the first block equation of a
+sub-frame starts at `sub_frame_top_y`: the cell's body top in a cell, zero
+elsewhere.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

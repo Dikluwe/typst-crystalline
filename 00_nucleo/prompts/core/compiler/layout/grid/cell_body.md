@@ -1,5 +1,5 @@
 # L0 — compiler/layout/grid/cell_body
-Hash do Código: 762f0a80
+Hash do Código: 902eedb8
 
 
 
@@ -256,3 +256,22 @@ Approved on 2026-12-22 (“Hífen nas células”): vanilla-parity correction of
 span at the mirrored position. Insets stay on their physical sides.
 
 Prepared on 2026-12-24 after the request (“Sim, grid RTL”): vanilla-parity correction of grid placement, without a protected contract or pipeline phase change; reviewed and approved by the user on 2026-12-24 (“Sim, aprovo”).
+
+## Formulas on the cell's text baseline (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `2b4f19d0ed` (clean tree) against the pinned vanilla (`e36333ee02be2066…`). In a table or grid cell a formula is painted about one
+line above its row: `#table(columns: 2, $b$, [x])` paints `b` across the top
+border, in inline and block form. A cell rebases text items by the style's top
+edge and every other item without it; a formula is a `Formula` semantic frame
+and was treated as other content.
+
+**Classification.** Language: a formula belongs to its cell and shares the
+line's baseline (ADR-0107). Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A `Formula` frame of a cell is rebased as text is, so an
+inline formula shares the baseline of the text of its line.
+
+**Limits.** A block equation under `align: horizon` or an explicit `align`
+around it keeps its previous vertical placement.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

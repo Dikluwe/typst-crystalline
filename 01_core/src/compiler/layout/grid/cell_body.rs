@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/cell_body.md
-//! @prompt-hash e89abc9d
+//! @prompt-hash 6a44adfe
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -494,6 +494,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                 )
                             })
                     }
+                    FrameItem::Semantic {
+                        kind: crate::entities::layout_types::SemanticKind::Formula,
+                        ..
+                    } => true,
                     other => matches!(
                         other,
                         FrameItem::Text { .. }
@@ -1117,5 +1121,106 @@ mod hyphenated_cell_tests {
                 "hyphen at {y} is off every line baseline {text_ys:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod equation_cell_tests {
+    use super::*;
+    use crate::entities::image_sizer::NullImageSizer;
+    use crate::entities::introspector::{Introspector, TagIntrospector};
+    use comemo::Track;
+
+    /// Text runs of a two-column table with automatic columns, in order.
+    fn runs(cells: Vec<Content>) -> Vec<(String, f64, f64)> {
+        let intr = TagIntrospector::empty();
+        let mut l = super::super::super::Layouter::new(
+            super::super::super::FixedMetrics,
+            NullImageSizer,
+            11.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        let rows = cells.len().div_ceil(2);
+        let table = Content::table(
+            vec![TrackSizing::Auto; 2],
+            vec![TrackSizing::Auto; rows],
+            cells,
+        );
+        l.layout_content(&table);
+        let doc = l.finish();
+        let mut out = Vec::new();
+        for page in &doc.pages {
+            collect(&page.items, 0.0, 0.0, &mut out);
+        }
+        out
+    }
+
+    /// Group children are relative to their group.
+    fn collect(items: &[FrameItem], x: f64, y: f64, out: &mut Vec<(String, f64, f64)>) {
+        for item in items {
+            if let FrameItem::Text { text, pos, .. } = item {
+                out.push((text.to_string(), x + pos.x.0, y + pos.y.0));
+            } else if let FrameItem::Group { pos, items, .. } = item {
+                collect(items, x + pos.x.0, y + pos.y.0, out);
+            } else if let FrameItem::Semantic { items, .. } = item {
+                collect(items, x, y, out);
+            } else if let FrameItem::TextReplacement { items, .. } = item {
+                collect(items, x, y, out);
+            }
+        }
+    }
+
+    fn find(runs: &[(String, f64, f64)], needle: &str) -> (f64, f64) {
+        let run = runs.iter().find(|run| run.0.contains(needle));
+        let run = run.unwrap_or_else(|| panic!("{needle}: {runs:?}"));
+        (run.1, run.2)
+    }
+
+    #[test]
+    fn an_inline_equation_shares_the_cell_text_baseline() {
+        let out = runs(vec![
+            Content::equation(Content::text("qq"), false),
+            Content::text("zz"),
+        ]);
+        assert!((find(&out, "q").1 - find(&out, "z").1).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn a_leading_block_equation_sits_inside_its_cell() {
+        let out =
+            runs(vec![Content::equation(Content::text("qq"), true), Content::text("zz")]);
+        let inline = runs(vec![
+            Content::equation(Content::text("qq"), false),
+            Content::text("zz"),
+        ]);
+        assert!(
+            (find(&out, "q").1 - find(&inline, "q").1).abs() < 0.001,
+            "{out:?} {inline:?}"
+        );
+    }
+
+    #[test]
+    fn an_automatic_column_is_as_wide_as_its_block_equation() {
+        let out = runs(vec![
+            Content::equation(Content::text("qqqqqqqq"), true),
+            Content::text("zz"),
+        ]);
+        let inline = runs(vec![
+            Content::equation(Content::text("qqqqqqqq"), false),
+            Content::text("zz"),
+        ]);
+        assert!((find(&out, "z").0 - find(&inline, "z").0).abs() < 0.001, "{out:?}");
+    }
+
+    #[test]
+    fn a_row_ends_below_its_block_equation() {
+        let fraction = Content::math_frac(Content::text("m"), Content::text("n"));
+        let out = runs(vec![
+            Content::equation(fraction, true),
+            Content::text("zz"),
+            Content::text("kk"),
+            Content::text("ww"),
+        ]);
+        assert!(find(&out, "k").1 > find(&out, "n").1 + 5.0, "{out:?}");
     }
 }

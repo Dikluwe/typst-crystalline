@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/grid/tracks.md
-//! @prompt-hash d8dfc40c
+//! @prompt-hash 9d06de04
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -136,7 +136,19 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
         let checkpoint = note.then(|| self.capture_flow_suffix_checkpoint());
         let seed = self.locator.checkpoint();
         self.cell_frame_request = true;
-        let product = self.layout_sub_frame(content, region);
+        let mut block_equation = false;
+        content.visit_content_static(&mut |node| {
+            if matches!(node, Content::Equation(e) if e.block) {
+                block_equation = true;
+            }
+            !block_equation
+        });
+        // A block equation is as wide as itself in an automatic column.
+        let product = if block_equation {
+            self.layout_box_child(content, region, None, true)
+        } else {
+            self.layout_sub_frame(content, region)
+        };
         self.locator = crate::entities::locator::Locator::from_seed(seed);
         if let Some(checkpoint) = checkpoint {
             let results = (
@@ -392,7 +404,8 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::super::Layouter<'a, M, S> {
                                     | Content::Grid(_)
                                     | Content::Raw(_)
                                     | Content::Terms(_)
-                            ) {
+                            ) || matches!(c, Content::Equation(e) if e.block)
+                            {
                                 nested_table = true;
                                 return Ok(Some(c.clone()));
                             }
