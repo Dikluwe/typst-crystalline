@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/sub_frame.md
-//! @prompt-hash 9a739554
+//! @prompt-hash 33346766
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -707,7 +707,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             self.flow_placement_end
                 .map_or(0.0, |(end, _)| (end - start_y).max(0.0))
         } else if !had_items
-            && (self.in_cell_frame || super::raw::terminal_block(content))
+            && (self.in_cell_frame
+                || super::raw::terminal_block(content)
+                || ends_in_block_equation(content))
             && self.last_block_descent_y.is_some()
         {
             // A closed final block (raw, heading in a cell) ends at its
@@ -1485,4 +1487,42 @@ mod issue_8935_residual_tests {
             "a queued entry must reserve the restored physical parent before following flow"
         );
     }
+}
+
+/// The last flow part of the content is a block equation.
+fn ends_in_block_equation(content: &Content) -> bool {
+    if let Content::Equation(e) = content {
+        return e.block;
+    }
+    if let Content::Source(e) = content {
+        return ends_in_block_equation(&e.body);
+    }
+    if let Content::Styled(e) = content {
+        return ends_in_block_equation(&e.body);
+    }
+    if let Content::Located(e) = content {
+        return ends_in_block_equation(&e.body);
+    }
+    if let Content::Realized(e) = content {
+        return ends_in_block_equation(&e.visual);
+    }
+    if let Content::Align(e) = content {
+        return ends_in_block_equation(&e.body);
+    }
+    if let Content::TableCell(e) = content {
+        return ends_in_block_equation(e.visual());
+    }
+    if let Content::GridCell(e) = content {
+        return ends_in_block_equation(&e.body);
+    }
+    if let Content::Sequence(parts) = content {
+        let last = parts.iter().rev().find(|part| {
+            !matches!(
+                part.source_body(),
+                Content::Space | Content::SpaceFromNewline | Content::Empty
+            )
+        });
+        return last.is_some_and(ends_in_block_equation);
+    }
+    false
 }

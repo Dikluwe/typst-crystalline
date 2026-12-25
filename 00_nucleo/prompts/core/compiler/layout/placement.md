@@ -1,5 +1,5 @@
 # L0 — placement
-Hash do Código: 28f07560
+Hash do Código: 9cf964f3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -332,3 +332,25 @@ What must hold: an Align body that does not fit opens a new page only outside a 
 Provenance: base commit `b2727bb0e4b0e361c6a147f2f7d7a7c0d5dae7ec` (only the files of this package changed, listed by `git diff HEAD --stat`), base release binary SHA-256 `09e4cfc3966b082884b48a55b0aa604431ec6d9e453579f622d4bc80b7ec7b27`; pinned vanilla `lab/typst-original/target/release/typst`. Every section of `lab/typst-original/tests/suite/**/*.typ` ran with the standard preamble from a scratch directory under `lab/typst-original/tests`, removed afterwards.
 
 Approved on 2026-12-09 (“Contexto ADR-0072”): vanilla-parity correction of context convergence without a pipeline phase change; reviewed and approved by the user on 2026-12-09 (“Aprovar e commitar”).
+
+## Block equations under `align` (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `5267fafd71` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. `#align(center)[$ b $]` puts the letter
+34pt right of where `$ b $` puts it, `align(right)` sends it to the margin,
+and text around the equation stays centred under `align(right)`. Vanilla keeps
+the equation in place and aligns only the text. Vanilla: a block equation carries its own `align(center)`
+(`typst-library/src/math/equation.rs:203-207`).
+
+**Classification.** Language: where the document shows the content (ADR-0107).
+Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A horizontal `align` around a body with a block equation
+among its flow parts does not move the equation; the other lines of that body
+follow the alignment. A vertical side still moves the whole body.
+
+**Limits.** Under `page(width: auto)` with a longer line, the side of `align`
+still moves the equation. A block equation in `rect`, `block` or `pad` differs
+from vanilla with or without `align`.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

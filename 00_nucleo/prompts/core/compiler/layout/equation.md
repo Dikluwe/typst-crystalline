@@ -1,5 +1,5 @@
 # L0 — equation
-Hash do Código: 1eafee30
+Hash do Código: 5b2a0e6b
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/shaped-face-identity.toml sha256:06ae067763e4c77876f7d999903f2e5e4144df34eb799eb62f2c52a31d8a030b
@@ -646,5 +646,21 @@ edge, so the equation was placed off its cell.
 **What must hold.** Without an owning block, the first block equation of a
 sub-frame starts at `sub_frame_top_y`: the cell's body top in a cell, zero
 elsewhere.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## One alignment for a block equation (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `5267fafd71` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. A block equation is placed at its own
+side and its line is then aligned again by an enclosing `align`, which adds a
+second offset. Vanilla: a block equation carries its own `align(center)`
+(`typst-library/src/math/equation.rs:203-207`).
+
+**Classification.** Language: where the document shows the content (ADR-0107).
+Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** Closing the line of a block equation applies no alignment
+of the surrounding flow to it.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

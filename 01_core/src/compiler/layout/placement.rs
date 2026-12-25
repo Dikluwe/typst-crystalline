@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/placement.md
-//! @prompt-hash 6462a38f
+//! @prompt-hash d819b0f9
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -210,6 +210,32 @@ fn text_alignment_body_in(content: &Content, actual_align_scope: bool) -> bool {
     false
 }
 
+/// A body with a block equation among its flow parts.
+pub(super) fn holds_block_equation(content: &Content) -> bool {
+    if let Content::Equation(e) = content {
+        return e.block;
+    }
+    if let Content::Source(e) = content {
+        return holds_block_equation(&e.body);
+    }
+    if let Content::Styled(e) = content {
+        return holds_block_equation(&e.body);
+    }
+    if let Content::Located(e) = content {
+        return holds_block_equation(&e.body);
+    }
+    if let Content::Realized(e) = content {
+        return holds_block_equation(&e.visual);
+    }
+    if let Content::Align(e) = content {
+        return holds_block_equation(&e.body);
+    }
+    if let Content::Sequence(parts) = content {
+        return parts.iter().any(holds_block_equation);
+    }
+    false
+}
+
 /// A complete flow frame owns its horizontal placement inside the region.
 fn flow_frame_alignment_body(content: &Content) -> bool {
     if let Content::Source(source) = content {
@@ -266,7 +292,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let frame_aligned = avail_w.is_finite()
             && matches!(alignment.v, None | Some(VAlign::Top))
             && flow_frame_alignment_body(body);
-        let flow_aligned = textual || frame_aligned;
+        // A block equation places itself in the region; align must not move it.
+        let equation_aligned = avail_w.is_finite() && holds_block_equation(body);
+        let flow_aligned = textual || frame_aligned || equation_aligned;
         let intrinsic_piece = avail_w.is_finite()
             && matches!(alignment.v, None | Some(VAlign::Top))
             && self.block_auto_width

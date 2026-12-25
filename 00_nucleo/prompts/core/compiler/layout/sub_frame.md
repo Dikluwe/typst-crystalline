@@ -1,5 +1,5 @@
 # L0 — sub frame
-Hash do Código: e3066ed6
+Hash do Código: 7890dd89
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/block-place-region.toml sha256:ad1c3b199f21c8a84384ff679c5c79a9b9e7cbbcc8d49e2d3f30a288fa210c47
@@ -671,5 +671,21 @@ shorter than its content.
 
 **What must hold.** A cell whose last block is an equation ends at the bottom of
 the equation; the cursor bound stays for the other closed blocks.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Height of a frame that ends in a block equation (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `5267fafd71` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`), on a 160pt page with 10pt text. Inside `align`, a box or a table cell the
+frame of `$ b $` is 12pt taller than vanilla's: the block spacing below the
+equation is counted in it. A following line moves down, and a cell with
+`align: horizon` or `bottom` puts the equation 6pt or 12pt too high.
+
+**Classification.** Language: where the document shows the content (ADR-0107).
+Parity correction, continuous flow (ADR-0127).
+
+**What must hold.** A sub-frame whose last flow part is a block equation, also
+behind a table or grid cell, ends at the equation's own bottom.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

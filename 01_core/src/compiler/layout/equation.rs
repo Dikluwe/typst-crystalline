@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/equation.md
-//! @prompt-hash 2598a291
+//! @prompt-hash 27f0746f
 //! @layer L1
 //! @updated 2026-11-01
 //!
@@ -252,7 +252,6 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         let mut queued = Some((math_items, extent, fragments));
         let mut last_offset_x = self.regions.current.cursor_x;
         let mut last_extent = extent;
-        let mut last_natural_center = false;
         while let Some((queued_items, queued_extent, queued_fragments)) = queued.take() {
             let (math_items, extent) = match self.choose_inline_part(
                 queued_items,
@@ -766,25 +765,21 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
             }
             last_offset_x = offset_x;
             last_extent = extent;
-            last_natural_center = natural_center;
             if queued.is_some() {
                 self.flush_continued_line();
             }
         }
         let offset_x = last_offset_x;
         let extent = last_extent;
-        let natural_center = last_natural_center;
 
         // Guardar a baseline da linha antes do flush; usada para posicionar o
         // número à direita verticalmente alinhado com a equação.
         let mut equation_baseline_y = self.regions.current.cursor_y;
 
         if block {
-            // The block frame owns its deferred centering, including in RTL prose.
-            let saved_alignment = self.explicit_line_alignment;
-            if natural_center {
-                self.explicit_line_alignment = Some(HAlign::Left);
-            }
+            // A block equation is already placed (or its frame owns the deferred
+            // centering): its line is not aligned a second time.
+            let saved_alignment = self.explicit_line_alignment.replace(HAlign::Left);
             self.flush_line();
             self.explicit_line_alignment = saved_alignment;
             // Closure may migrate the entire formula. Its settled baseline

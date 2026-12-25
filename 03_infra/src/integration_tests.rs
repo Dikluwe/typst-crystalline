@@ -6641,3 +6641,98 @@ mod content_in_formula_tests {
         assert!(text.contains('b') && text.chars().count() > 1, "{text:?}");
     }
 }
+
+#[cfg(test)]
+mod aligned_block_equation_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+    use typst_core::entities::layout_types::FrameItem;
+
+    /// Position of the equation's letter in the laid out document.
+    fn letter(src: &str) -> (f64, f64) {
+        let dir = std::env::temp_dir().join(format!(
+            "aligned-equation-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!("#set page(width: 160pt, margin: 10pt)\n{src}");
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let doc = typst_core::compiler::layout::layout(module.content().unwrap());
+
+        let mut found = Vec::new();
+        for page in &doc.pages {
+            letters(&page.items, (0.0, 0.0), &mut found);
+        }
+        assert_eq!(found.len(), 1);
+        found[0]
+    }
+
+    /// Page positions of the letter, adding up the offsets of its frames.
+    fn letters(items: &[FrameItem], at: (f64, f64), found: &mut Vec<(f64, f64)>) {
+        for item in items {
+            match item {
+                FrameItem::Text { pos, text, .. } if text.as_str() == "𝑏" => {
+                    found.push((at.0 + pos.x.val(), at.1 + pos.y.val()));
+                }
+                FrameItem::Group { pos, items, .. } => {
+                    letters(items, (at.0 + pos.x.val(), at.1 + pos.y.val()), found);
+                }
+                FrameItem::Semantic { items, .. }
+                | FrameItem::TextReplacement { items, .. }
+                | FrameItem::Link { items, .. } => letters(items, at, found),
+                FrameItem::Text { .. }
+                | FrameItem::TextShaped { .. }
+                | FrameItem::TextSeparator { .. }
+                | FrameItem::Line { .. }
+                | FrameItem::Glyph { .. }
+                | FrameItem::Image { .. }
+                | FrameItem::Shape { .. } => {}
+            }
+        }
+    }
+
+    fn assert_same_place(wrapped: &str, plain: &str) {
+        let (x, y) = letter(wrapped);
+        let (px, py) = letter(plain);
+        assert!(
+            (x - px).abs() < 0.01 && (y - py).abs() < 0.01,
+            "{wrapped}: {:?} != {:?}",
+            (x, y),
+            (px, py)
+        );
+    }
+
+    #[test]
+    fn align_does_not_move_a_block_equation() {
+        for side in ["left", "center", "right"] {
+            assert_same_place(&format!("#align({side})[$ b $]"), "$ b $");
+        }
+        // A vertical side moves it down, never sideways.
+        let (x, y) = letter("#align(bottom + right)[$ b $]");
+        let (plain_x, plain_y) = letter("$ b $");
+        assert!((x - plain_x).abs() < 0.01 && y > plain_y, "{:?}", (x, y));
+        assert_same_place("#align(right)[a\n$ b $\nc]", "a\n$ b $\nc");
+    }
+
+    #[test]
+    fn what_follows_an_aligned_block_equation_keeps_its_place() {
+        assert_same_place("#align(center)[$ a $]\n$ b $", "$ a $\n$ b $");
+    }
+
+    #[test]
+    fn a_cell_aligns_a_block_equation_as_it_aligns_inline_math() {
+        for side in ["horizon", "bottom"] {
+            let cell = |body: &str| {
+                format!("#table(columns: 2, align: {side})[a\\ a\\ a][{body}]")
+            };
+            let (_, block) = letter(&cell("$ b $"));
+            let (_, inline) = letter(&cell("$b$"));
+            assert!((block - inline).abs() < 0.01, "{side}: {block} != {inline}");
+        }
+    }
+}
