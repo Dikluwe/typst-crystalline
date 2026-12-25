@@ -1,5 +1,5 @@
 # L0 — line commit
-Hash do Código: 0f7da87f
+Hash do Código: 843af6b2
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -391,3 +391,19 @@ Approved on 2026-12-22 (“Pacote 4: etapa 2”): vanilla-parity correction of t
 **What must hold.** A soft-wrapped line whose only material is inline boxes is as tall as the boxes: it does not keep the assumed text ascent, and the settled baseline of the line follows. This module says what a box line is, for `linebreak.md`, and whether the content still ends at the last explicit break. The measurement and the vanilla source are in `00_nucleo/prompts/core/compiler/layout/linebreak.md` (section “Line heights around explicit breaks and boxes (2026-12-23)”).
 
 Approved on 2026-12-23 (“Sim, fazer o pacote”): vanilla-parity correction of line heights around explicit breaks and inline boxes, without a pipeline phase change; reviewed and approved by the user on 2026-12-23 (“Sim, aprovo”).
+
+## Line edges of the faces that draw the text — 2026-12-25
+
+**What must hold.** The line's text top and bottom come from
+`text_edges_for` with the text of each item (empty for separators), over the
+same items as before. A character drawn by a fallback face raises the line by
+that face's edge. The measurement and the decision are in
+`00_nucleo/prompts/core/compiler/layout/metrics.md` (section of the same name).
+
+**Scope.** Lines closed by this module. Paths that place a baseline from the
+style alone (sub-frames such as `move`) are unchanged.
+
+Prepared on 2026-12-25 after the request (“Sim, emoji”) and the approval of
+the new `FontMetrics` method (“Sim, aprovo o método”): vanilla-parity
+correction of line heights, without a pipeline phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

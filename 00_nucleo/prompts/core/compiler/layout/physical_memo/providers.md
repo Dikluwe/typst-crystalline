@@ -1,5 +1,5 @@
 # L0 — core/compiler/layout/physical_memo/providers
-Hash do Código: 04ffdeeb
+Hash do Código: a25473d3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -112,3 +112,15 @@ and pinned vanilla comparison. No commit is authorized by this adoption.
 ## Diagnostic catalog migration (ADR-0133)
 
 `prepare_svg` forwards the keyed `Message` error of the `ImageSizer` contract. Accepted on 2026-12-01 (“Aceito”): `00_nucleo/adr/adr-0133-diagnostic-messages-in-l2-catalog.md`.
+
+## Line edges of the faces that draw the text — 2026-12-25
+
+`RecordingMetrics` forwards `text_edges_for` to the inner provider and records
+it for revalidation as it records `text_edges`: an unbounded text or style
+declines the retention. Contract of the method:
+`00_nucleo/prompts/core/compiler/layout/metrics.md` (section of the same name).
+
+Prepared on 2026-12-25 after the request (“Sim, emoji”) and the approval of
+the new `FontMetrics` method (“Sim, aprovo o método”): vanilla-parity
+correction of line heights, without a pipeline phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

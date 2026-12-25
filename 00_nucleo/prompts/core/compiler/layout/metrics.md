@@ -1,5 +1,5 @@
 # L0 — metrics
-Hash do Código: 24ca610f
+Hash do Código: c29da76d
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/immutable-metric-epoch.toml sha256:2ae956d6a0693c848353f4edfc70aea0888231adbb30b23765917b2bbb57d60e
@@ -397,3 +397,27 @@ Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of layo
 **What must hold.** `FontMetrics` gains the provided method `math_family(&self, family: &FontNamePattern, style: &TextStyle) -> Option<(EcoString, bool)>`: `None` when the family has no font for the style's variant, else that font's family name and whether it has a MATH table. The default answers the pattern's text and `true`, so providers without a font book keep their behaviour; the borrowed provider forwards it. This replaces, for this method only, the earlier rule that the trait gains no public method. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Line edges of the faces that draw the text — 2026-12-25
+
+**Measurement** (base `4dc1a79da2`). `typst-layout/src/inline/shaping.rs`,
+`ShapedText::measure`, expands the line's top and bottom with the edges of the
+face of each glyph, and uses the first available family only when there is no
+glyph. Crystalline used the style's primary face for every text: a line holding
+only an emoji was 2.7 pt shorter at 10 pt than in vanilla.
+
+**Decided behavior.** `FontMetrics::text_edges_for(text, size, style)` returns
+the union of the `(top, bottom)` offsets, with the conventions of `text_edges`,
+of the faces that draw the characters of `text`. Controls, white space and format
+controls select no face; with no selecting character the result is `text_edges`. The provided
+default returns `text_edges`, so other implementations of the trait keep their
+behavior; forwarding implementations forward the method.
+
+Prepared on 2026-12-25 after the request (“Sim, emoji”) and the approval of
+the new `FontMetrics` method (“Sim, aprovo o método”): vanilla-parity
+correction of line heights, without a pipeline phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `2b4f19d0ed` plus this change, binary SHA-256 `e21b2a64f160…`,
+upstream suite on 2026-12-25 against the same-base binary (`ff04bd5cbf5c…`):
+14 more sections match, 1 more is near, 19 differ less, none differs more.

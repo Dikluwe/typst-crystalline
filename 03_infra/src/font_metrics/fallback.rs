@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/font_metrics/fallback.md
-//! @prompt-hash 9c8b6280
+//! @prompt-hash 92b37fae
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -12,6 +12,7 @@ use super::math::{
 };
 use super::FallbackFontMetrics;
 use crate::font_variant::{axis_variations_for_text_style, text_style_to_font_variant};
+use crate::shaper::is_p1404_format_control;
 use std::sync::Arc;
 use ttf_parser::Face;
 use typst_core::compiler::layout::{FixedMetrics, FontMetrics};
@@ -501,6 +502,49 @@ impl FontMetrics for FallbackFontMetrics<'_> {
         }
         // Fallback último: mesma aproximação de FixedMetrics.
         size * 0.7
+    }
+
+    fn text_edges_for(&self, text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        let drawn = || {
+            text.chars().filter(|&c| {
+                !c.is_control() && !c.is_whitespace() && !is_p1404_format_control(c)
+            })
+        };
+        let first_covers_all = || {
+            self.first_primary(style).is_some_and(|first| {
+                self.cached_face(first.slot_idx).is_some_and(|cached| {
+                    drawn().all(|c| cached.face().glyph_index(c).is_some())
+                })
+            })
+        };
+        if style.no_fallback || drawn().next().is_none() || first_covers_all() {
+            return self.text_edges(size, style);
+        }
+        let variant = text_style_to_font_variant(style);
+        let primary = self.resolve_primary_with_math_fallback(style, &variant);
+        let mut slots = Vec::new();
+        let mut edges: Option<(Pt, Pt)> = None;
+        for c in drawn() {
+            let Some(candidate) = self.covering_text(c, &primary, &variant) else {
+                continue;
+            };
+            if slots.contains(&candidate.slot_idx) {
+                continue;
+            }
+            slots.push(candidate.slot_idx);
+            let Some(cached) = self.cached_face(candidate.slot_idx) else {
+                continue;
+            };
+            let face = cached.face();
+            let upem = candidate.units_per_em as f64;
+            let top = edge_offset_pt(face, upem, size, style.top_edge.as_ref(), true);
+            let bottom =
+                edge_offset_pt(face, upem, size, style.bottom_edge.as_ref(), false);
+            edges = Some(edges.map_or((top, bottom), |(t, b)| {
+                (Pt(t.0.max(top.0)), Pt(b.0.min(bottom.0)))
+            }));
+        }
+        edges.unwrap_or_else(|| self.text_edges(size, style))
     }
 
     fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
@@ -1953,6 +1997,39 @@ mod remaining_underline_tests {
             }
         }
     }
+    #[test]
+    fn line_edges_follow_the_faces_that_draw_the_text() {
+        let mut book = FontBook::new();
+        let mut fonts = Vec::new();
+        for data in [
+            include_bytes!("../../fixtures/fonts/NimbusSans-Regular.otf").as_slice(),
+            include_bytes!("../../fixtures/fonts/DejaVuSans.ttf").as_slice(),
+        ] {
+            book.push(crate::fonts::font_info_from_bytes(data, 0).unwrap());
+            fonts.push(Font::from_data(data.to_vec()));
+        }
+        let primary = book.infos()[0].family.clone();
+        let world = FontWorld { library: Library::new(), book, fonts };
+        let provider = FallbackFontMetrics::new(&world);
+        let style = TextStyle {
+            font: Some(typst_core::entities::font_list::FontList::single(
+                primary.as_str().into(),
+            )),
+            ..TextStyle::regular(Pt(10.0))
+        };
+        let cap = |index: usize| {
+            let face = ttf_parser::Face::parse(world.fonts[index].as_slice(), 0).unwrap();
+            let upem = f64::from(face.units_per_em());
+            edge_offset_pt(&face, upem, Pt(10.0), None, true).0
+        };
+        let top = |text: &str| provider.text_edges_for(text, Pt(10.0), &style).0 .0;
+        assert!((cap(1) - cap(0)).abs() > 1e-3);
+        assert!((top("A") - cap(0)).abs() < 1e-8);
+        assert!((top("\u{2603}") - cap(1)).abs() < 1e-8);
+        assert!((top("A \u{2603}") - cap(0).max(cap(1))).abs() < 1e-8);
+        assert!((top(" ") - cap(0)).abs() < 1e-8);
+    }
+
     #[test]
     fn readiness_optical_default_face_is_resolved_and_unsupported_dirs_decline() {
         let data = include_bytes!("../../fixtures/fonts/DejaVuSans.ttf");

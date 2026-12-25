@@ -1,5 +1,5 @@
 # L0 — infra/shaper
-Hash do Código: 4a0f71a3
+Hash do Código: 164cdf86
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/complete-shaping-products.toml sha256:d612a88c4d14b13ea8e783dc06a984e26cc2c9978983a93dbabc6fac1277c2e3

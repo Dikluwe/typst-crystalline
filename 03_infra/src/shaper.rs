@@ -23,6 +23,7 @@ mod tests;
 #[allow(unused_imports)] // Preserve the existing crate-visible path.
 pub(crate) use cache::CachedFace;
 pub(crate) use cache::FaceCache;
+pub(crate) use font_selection::is_p1404_format_control;
 pub use reconciliation::fix_line_positions;
 pub(crate) use reconciliation::fix_line_positions_with_metrics;
 pub(crate) use shaping::{

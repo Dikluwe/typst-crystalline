@@ -1,5 +1,5 @@
 # L0 — infra/font_metrics/fallback
-Hash do Código: bbc51db1
+Hash do Código: 5066b51c
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/fallback-selection.toml sha256:934979e5e3d19d62b8dff899dcc462783b0522bf8bbde4c2bdbd1385e4c7f949
@@ -504,3 +504,18 @@ The test doubles of this owner follow the new `FileError::NotFound(path)` and ke
 **What must hold.** `FallbackFontMetrics` answers `math_family` from the world's font selection for the family and the style's variant, with the family name of the selected font and whether its face has a MATH table. A world with an empty font book has nothing to check and answers as the trait default does. Resolution with `TextStyle::no_fallback` follows `00_nucleo/prompts/infra/font_metrics/resolution.md`. The behaviour and the measurement are in `00_nucleo/prompts/core/compiler/layout/equation.md` (section of the same date).
 
 Approved on 2026-12-17 (“C2 completo”): vanilla-parity correction of the equation font, its fallback and its diagnostics; reviewed and approved by the user on 2026-12-17 (“Sim, aprovo”).
+
+## Line edges of the faces that draw the text — 2026-12-25
+
+`text_edges_for` selects, per character other than controls, white space and the format controls of the
+shaper (`is_p1404_format_control`), the
+face of the shaping chain (`resolve_primary` with the math chain, then coverage
+fallback) and unites `edge_offset_pt` of the distinct faces. When the first
+primary face covers every such character, and with `no_fallback` or no selecting
+character, it returns `text_edges`. Contract:
+`00_nucleo/prompts/core/compiler/layout/metrics.md` (section of the same name).
+
+Prepared on 2026-12-25 after the request (“Sim, emoji”) and the approval of
+the new `FontMetrics` method (“Sim, aprovo o método”): vanilla-parity
+correction of line heights, without a pipeline phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

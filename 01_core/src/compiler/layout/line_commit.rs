@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/line_commit.md
-//! @prompt-hash bf5b6b87
+//! @prompt-hash 048b3e17
 //! @layer L1
 //! @updated 2026-10-26
 //!
@@ -316,20 +316,20 @@ fn has_inline_formula(items: &[FrameItem]) -> bool {
 fn visit_text_styles(
     items: &[FrameItem],
     math_text: bool,
-    visit: &mut impl FnMut(&TextStyle),
+    visit: &mut impl FnMut(&TextStyle, &str),
 ) {
     for (index, item) in items.iter().enumerate() {
         if super::html_frame::is_context_marker(item) {
             continue;
         }
         match item {
-            FrameItem::Text { style, .. }
-            | FrameItem::TextShaped { style, .. }
-            | FrameItem::TextSeparator {
+            FrameItem::Text { style, text, .. }
+            | FrameItem::TextShaped { style, text, .. } => visit(style, text),
+            FrameItem::TextSeparator {
                 style,
                 origin: crate::entities::layout_types::TextSeparatorOrigin::Literal,
                 ..
-            } => visit(style),
+            } => visit(style, ""),
             FrameItem::TextSeparator {
                 style,
                 origin:
@@ -338,7 +338,7 @@ fn visit_text_styles(
                 ..
             } if math_text => {
                 if super::html_frame::items_have_material(&items[index + 1..]) {
-                    visit(style)
+                    visit(style, "")
                 }
             }
             FrameItem::Semantic {
@@ -709,7 +709,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
         visit_text_styles(
             &self.regions.current.current_line,
             has_inline_formula(&self.regions.current.current_line),
-            &mut |style| {
+            &mut |style, text| {
                 let size = style.size;
                 mixed_text_sizes |= (text_count > 0 && size.0 != outer_font_size.0)
                     || first_text_size.is_some_and(|first| size.0 != first);
@@ -719,7 +719,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
                 }
                 text_count += 1;
                 all_superscript &= style.superscript && !style.subscript;
-                let (top, bottom) = self.metrics.text_edges(size, style);
+                let (top, bottom) = self.metrics.text_edges_for(text, size, style);
                 actual_text_top = actual_text_top.max(top.0);
                 actual_text_bottom = actual_text_bottom.min(bottom.0);
             },
@@ -1551,6 +1551,10 @@ mod face_edge_regressions {
                 0.7
             }
         }
+        fn text_edges_for(&self, text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+            let (top, bottom) = self.text_edges(size, style);
+            (if text == "T" { size } else { top }, bottom)
+        }
         fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {
             let (top, bottom) = FixedMetrics.text_edges(size, style);
             (
@@ -1752,6 +1756,23 @@ mod face_edge_regressions {
             .push(text(TextStyle::regular(Pt(10.0)), 7.0));
         l.flush_line();
         assert_eq!(ys(&l), vec![7.0]);
+    }
+
+    #[test]
+    fn a_taller_fallback_face_raises_the_line() {
+        let intr = crate::entities::introspector::TagIntrospector::empty();
+        let baseline = |content: &str| {
+            let mut l = configured(&intr, 7.0, 7.0);
+            let mut item = text(l.style.clone(), 7.0);
+            if let FrameItem::Text { text, .. } = &mut item {
+                *text = content.into();
+            }
+            l.regions.current.current_line.push(item);
+            l.flush_line();
+            ys(&l)[0]
+        };
+        assert!((baseline("X") - 7.0).abs() < 1e-9);
+        assert!((baseline("T") - 10.0).abs() < 1e-9);
     }
 }
 

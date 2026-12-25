@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/infra/shaper/font_selection.md
-//! @prompt-hash a5c592fe
+//! @prompt-hash e48b665c
 //! @layer L3
 //! @updated 2026-10-24
 
@@ -559,7 +559,7 @@ pub(super) fn split_run_by_font(
     result
 }
 
-pub(super) fn is_p1404_format_control(c: char) -> bool {
+pub(crate) fn is_p1404_format_control(c: char) -> bool {
     matches!(
         c, '\u{2060}' | '\u{61c}' | '\u{200e}' | '\u{200f}'
             | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'

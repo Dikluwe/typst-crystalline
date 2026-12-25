@@ -1,5 +1,5 @@
 # L0 — infra/shaper/font_selection
-Hash do Código: 0218b6bc
+Hash do Código: 6f99cf86
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/fonts/bidi-visual-identity.toml sha256:b234a166cefeba71803da8bcc3cb5e3daf4d7bed8313f5883bcc7bf12bf95f15
@@ -246,3 +246,6 @@ from near to visual: its emoji-only line takes the height of the primary face
 instead of the emoji face, a difference present on the base
 (`A / 🌊 / B` gives the same page height before and after, 2.7 pt short of
 vanilla) that the DejaVu face used to offset.
+
+`is_p1404_format_control` is also consumed by the line edges of
+`00_nucleo/prompts/infra/font_metrics/fallback.md` (2026-12-25).

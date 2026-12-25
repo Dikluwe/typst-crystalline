@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/metrics.md
-//! @prompt-hash f983eb02
+//! @prompt-hash 21cdff3d
 //! @layer L1
 //! @updated 2026-10-24
 //!
@@ -111,6 +111,12 @@ pub trait FontMetrics: Send + Sync {
     /// baseline. Implementações devem suportar pelo menos `"baseline"`,
     /// `"cap-height"`, `"ascender"` e `"descender"`.
     fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt);
+
+    /// Union of the line edges of the faces that draw `text`, with the
+    /// conventions of `text_edges`. The default knows a single face.
+    fn text_edges_for(&self, _text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        self.text_edges(size, style)
+    }
 
     /// Text superscript geometry: size, horizontal offset, downward baseline offset,
     /// and whether the complete run supports native OpenType `sups`.
@@ -584,6 +590,10 @@ impl FontMetrics for &dyn FontMetrics {
 
     fn cap_height(&self, size: Pt, style: &TextStyle) -> Pt {
         (*self).cap_height(size, style)
+    }
+
+    fn text_edges_for(&self, text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        (*self).text_edges_for(text, size, style)
     }
 
     fn text_edges(&self, size: Pt, style: &TextStyle) -> (Pt, Pt) {

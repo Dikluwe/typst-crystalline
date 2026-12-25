@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/physical_memo/providers.md
-//! @prompt-hash bf2492ce
+//! @prompt-hash 34d47cd5
 //! @layer L1
 //! @updated 2026-11-13
 
@@ -176,6 +176,24 @@ impl<M: FontMetrics> FontMetrics for RecordingMetrics<M> {
                 });
         } else {
             self.journal.decline("cap_height");
+        }
+        output
+    }
+    fn text_edges_for(&self, text: &str, size: Pt, style: &TextStyle) -> (Pt, Pt) {
+        let output = self.inner.text_edges_for(text, size, style);
+        if self.immutable {
+            return output;
+        }
+        if text.len() <= 16384 && style_charge(style).is_some() {
+            let expected = pair(output);
+            let text = text.to_owned();
+            let style = style.clone();
+            self.journal.metric(
+                128 + text.len() + style_charge(&style).unwrap_or(0),
+                move |input| pair(input.text_edges_for(&text, size, &style)) == expected,
+            );
+        } else {
+            self.journal.decline("text_edges_for");
         }
         output
     }
@@ -514,6 +532,9 @@ mod physical_retention_provider_tests {
         fn text_edges(&self, s: Pt, st: &TextStyle) -> (Pt, Pt) {
             FixedMetrics.text_edges(s, st)
         }
+        fn text_edges_for(&self, _: &str, _: Pt, _: &TextStyle) -> (Pt, Pt) {
+            (Pt(f64::from_bits(self.0.load(Ordering::Relaxed))), Pt(0.0))
+        }
         fn line_content_right(&self, items: &[&FrameItem]) -> f64 {
             f64::from_bits(self.0.load(Ordering::Relaxed))
                 + items
@@ -535,6 +556,21 @@ mod physical_retention_provider_tests {
             immutable: false,
         };
         assert_eq!(recorded.line_content_right(&[]), 42.0);
+        assert!(journal.validates(&original, &TagIntrospector::empty()));
+        original.0.store(43.0f64.to_bits(), Ordering::Relaxed);
+        assert!(!journal.validates(&original, &TagIntrospector::empty()));
+    }
+    #[test]
+    fn physical_retention_forwards_and_revalidates_drawn_face_edges() {
+        let original = Custom(Arc::new(AtomicU64::new(42.0f64.to_bits())));
+        let journal = Journal::default();
+        let recorded = RecordingMetrics {
+            inner: original.clone(),
+            journal: journal.clone(),
+            immutable: false,
+        };
+        let style = TextStyle::default();
+        assert_eq!(recorded.text_edges_for("x", Pt(10.0), &style).0, Pt(42.0));
         assert!(journal.validates(&original, &TagIntrospector::empty()));
         original.0.store(43.0f64.to_bits(), Ordering::Relaxed);
         assert!(!journal.validates(&original, &TagIntrospector::empty()));
