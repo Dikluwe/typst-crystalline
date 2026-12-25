@@ -1,5 +1,5 @@
 # L0 — word_layout
-Hash do Código: 403fd170
+Hash do Código: b42cb570
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/bibliography-prefix-admission.toml sha256:b556a9f22e29d478ae1afac3e31427aeea3fa58f44a4aa04e46c86b90fb5779c
@@ -135,3 +135,29 @@ Approved on 2026-11-26 (“Aprovo A–B”): `00_nucleo/diagnostics/text-runs-pa
 Provenance: base commit `0079234a99` (clean tree), crystalline release product binary SHA-256 `20c00c6d8d36b32d91d06bc8afc074bf8459fc8d46c70760fc8b0167059a2adf` (same product code as the base) and the pinned vanilla `lab/typst-original/target/release/typst`, rendered on 2026-12-17 at 22:45 (UTC−3); upstream section `text/deco.typ:highlight-stroke`.
 
 Approved on 2026-12-17 (“Sim, tekt-error”, “Sim, highlight”): vanilla-parity correction of highlight geometry, of highlight strokes and of the default highlight fill, without a pipeline phase change; reviewed and approved by the user on 2026-12-18 (“Sim, aprovo”).
+
+## Line breaks inside links — 2026-12-25
+
+### Measurement
+
+Pinned `typst-layout/src/inline/linebreak.rs` breaks a URL by its own rule,
+because UAX 14 does not handle links: between runs of different classes, between
+two other characters, never next to an opening bracket, and at every character
+of a part of 16 bytes or more. This consumer treated a URL as one word, so it
+left the line. Two upstream sections differ only by this in a prototype.
+
+### Decided behavior
+
+A word holding `://` after a scheme, or `www.`, that does not fit the line is
+laid out as the parts between those opportunities inside the link that
+`link_prefix` delimits, without a hyphen. A word that fits stays one text run.
+Other words are unchanged.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of line breaking, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `caa872db6b`, both packages of this round together, binary
+`cbbd9f39c93b…` against `7015247d3beb…`, 3829 upstream sections: `linebreak-link` and
+`link-bracket-balanced` now match and none changes to a worse class.

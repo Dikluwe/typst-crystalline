@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/word_layout.md
-//! @prompt-hash 870e2b61
+//! @prompt-hash e52fec86
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -44,6 +44,16 @@ pub(super) fn word<M: FontMetrics, S: ImageSizer>(
         super::paragraph_indent::bounds(layouter).0,
         hyphenate,
     );
+    let end = layouter.regions.current.cursor_x.0 + boundary.0 + width.0;
+    if end > super::paragraph_indent::bounds(layouter).1 {
+        let pieces = breakable_pieces(text);
+        if pieces.len() > 1 {
+            for piece in pieces {
+                layouter.layout_word(piece);
+            }
+            return;
+        }
+    }
     match decision {
         Decision::Keep => {}
         Decision::Wrap => {
@@ -63,6 +73,77 @@ pub(super) fn word<M: FontMetrics, S: ImageSizer>(
     layouter.regions.current.cursor_x += boundary;
     push_text(layouter, text.into(), width, None);
     layouter.regions.current.cursor_x += width;
+}
+
+fn breakable_pieces(word: &str) -> Vec<&str> {
+    let start = match word.find("://") {
+        Some(colon) => Some(
+            word[..colon]
+                .rfind(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
+                .map_or(0, |i| i + word[i..].chars().next().map_or(1, char::len_utf8)),
+        ),
+        None => word.find("www."),
+    };
+    let Some(start) = start else {
+        return vec![word];
+    };
+    let (link, _) = crate::compiler::lexer::link_prefix(&word[start..]);
+    let mut pieces = Vec::new();
+    let mut from = 0;
+    for end in link_breaks(link) {
+        if start + end < word.len() && start + end > from {
+            pieces.push(&word[from..start + end]);
+            from = start + end;
+        }
+    }
+    pieces.push(&word[from..]);
+    pieces
+}
+
+fn link_breaks(link: &str) -> Vec<usize> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Class {
+        Alphabetic,
+        Digit,
+        Open,
+        Other,
+    }
+    let class = |c: char| {
+        if c.is_alphabetic() {
+            Class::Alphabetic
+        } else if c.is_numeric() {
+            Class::Digit
+        } else if matches!(c, '(' | '[') {
+            Class::Open
+        } else {
+            Class::Other
+        }
+    };
+    let mut breaks = Vec::new();
+    let mut offset = 0;
+    let mut previous = Class::Other;
+    for (end, c) in link.char_indices() {
+        let current = class(c);
+        let changes = if current == Class::Other {
+            previous == Class::Other
+        } else {
+            current != previous
+        };
+        if end > 0 && previous != Class::Open && changes {
+            let piece = &link[offset..end];
+            if piece.len() < 16 {
+                offset = end;
+                breaks.push(offset);
+            } else {
+                for c in piece.chars() {
+                    offset += c.len_utf8();
+                    breaks.push(offset);
+                }
+            }
+        }
+        previous = current;
+    }
+    breaks
 }
 
 pub(super) fn chunk<M: FontMetrics, S: ImageSizer>(
@@ -413,5 +494,64 @@ mod tracking_boundary_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod link_break_tests {
+    use super::breakable_pieces;
+    use crate::compiler::layout::{FixedMetrics, Layouter};
+    use crate::entities::content::Content;
+    use crate::entities::image_sizer::NullImageSizer;
+    use crate::entities::introspector::{Introspector, TagIntrospector};
+    use crate::entities::layout_types::{FrameItem, Pt};
+    use comemo::Track;
+
+    fn lines(width: f64, text: &str) -> Vec<(String, f64)> {
+        let intr = TagIntrospector::empty();
+        let mut layouter = Layouter::new(
+            FixedMetrics,
+            NullImageSizer,
+            10.0,
+            (&intr as &dyn Introspector).track(),
+        );
+        layouter.page_config.width = width;
+        layouter.page_config.margin =
+            crate::entities::layout_types::PageMargins::uniform(0.0);
+        layouter.regions.current.width = width;
+        layouter.regions.current.cursor_x = Pt(0.0);
+        layouter.regions.current.line_start_x = Pt(0.0);
+        layouter.layout_content(&Content::text(text));
+        let doc = layouter.finish();
+        super::super::tests::frame_items_recursive(&doc.pages[0].items)
+            .into_iter()
+            .filter_map(|item| match item {
+                FrameItem::Text { text, pos, .. } => Some((text.to_string(), pos.y.0)),
+                _other => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_link_that_does_not_fit_breaks_into_lines() {
+        let url = "https://example.com/aaaa/bbbb";
+        let items = lines(70.0, url);
+        assert!(items.iter().any(|item| item.1 > items[0].1), "{items:?}");
+        assert_eq!(items.iter().map(|item| item.0.as_str()).collect::<String>(), url);
+    }
+
+    #[test]
+    fn a_link_that_fits_stays_one_run() {
+        let url = "https://example.com/a";
+        assert_eq!(lines(900.0, url).len(), 1);
+    }
+
+    #[test]
+    fn a_link_breaks_between_its_parts() {
+        assert_eq!(
+            breakable_pieces("https://example.com/a1"),
+            vec!["https:", "/", "/", "example.", "com/", "a", "1"]
+        );
+        assert_eq!(breakable_pieces("example.com/abc"), vec!["example.com/abc"]);
     }
 }
