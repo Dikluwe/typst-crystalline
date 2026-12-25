@@ -1,5 +1,5 @@
 # L0 — hide
-Hash do Código: e603a15b
+Hash do Código: 2f16a238
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -86,3 +86,35 @@ hidden body with an empty queue, then discard its local pending requests and
 restore the parent queue with its items. Preserve body source effects and all
 cursor/material/typographic policies. No rendering, replay or new public API.
 Internal continuous ADR-0127: L0/reseal first; RED/GREEN and build/test/lint.
+
+## Hidden blocks keep their place — 2026-12-25
+
+### Measurement
+
+Pinned vanilla gives a hidden element the geometry of the visible one. This
+consumer set the pending line aside around the body, so a hidden block did not
+close the preceding line: `A`, `#hide[#block[x]]`, `B` was shorter than with a
+visible block and overlapped it. A hidden block crossing pages painted its text
+on the finished pages and dropped the preceding material instead.
+
+### Decided behavior
+
+A body whose painted parts are all blocks, grids, tables, shapes or list and enum
+items, seen through source, location, style and show wrappers, is laid out in the
+flow. The preceding line closes first; before a shape its baseline anchors the
+shape as for a visible one. Only the items the body paints are set aside and
+dropped, including on every page it completes; exterior items stay on their page
+and count as page material. Pending dividers of the body are dropped with it.
+Every other body keeps the line-local path, also inside an isolated sub-frame or
+another hidden block. Vanilla paints the markers of a hidden list; that is not
+reproduced. Headings and other block elements not listed stay open.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of geometry and of painted hidden content, without a protected
+contract or pipeline phase change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `d1128e8546`, both packages of this round together, binary
+`b5a1c02af22b…` against `c861aa3d19db…`, 3829 upstream sections: `hide-line`,
+`hide-table`, `hide-polygon` and `hide-rect` now match and none changes to a
+worse class.

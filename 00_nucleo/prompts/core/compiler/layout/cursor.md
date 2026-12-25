@@ -1,5 +1,5 @@
 # L0 — cursor
-Hash do Código: 2c0cb4d2
+Hash do Código: d21f6742
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/coordinates.toml sha256:3921c80230cfcc66a807429fbf8bc07ee090bae4988c351b6524023038bab84b
@@ -280,3 +280,14 @@ What must hold: after `new_page` advances the region, if the pending line holds 
 RED→GREEN: `block::frame_start_tests::a_labelled_block_that_migrates_whole_is_located_at_its_frame`.
 
 Approved on 2026-12-08 (“Sim, continuar”): vanilla-parity correction of introspection without a pipeline phase change.
+
+## New page inside a hidden block — 2026-12-25
+
+While a hidden block is laid out in the flow, the exterior painted items are set
+aside. `new_page` puts them back as the region's items before advancing, so the
+finished page holds them and none of the hidden ones. See
+`00_nucleo/prompts/core/compiler/layout/hide.md`.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of painted hidden content; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).

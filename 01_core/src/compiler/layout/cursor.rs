@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/cursor.md
-//! @prompt-hash aa7167b6
+//! @prompt-hash c4b88ef4
 //! @layer L1
 //! @updated 2026-10-07
 //!
@@ -324,6 +324,9 @@ impl<'a, M: FontMetrics, S: ImageSizer> super::Layouter<'a, M, S> {
     }
 
     pub(super) fn new_page(&mut self) {
+        if let Some(exterior) = &mut self.hidden_exterior {
+            self.regions.current.current_items = std::mem::take(exterior);
+        }
         super::region_progress::next_region(self);
         if !self.is_sub_frame
             && !super::html_frame::items_have_causal_line(

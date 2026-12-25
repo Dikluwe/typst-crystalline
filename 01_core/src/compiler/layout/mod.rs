@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/mod.md
-//! @prompt-hash 3c130c95
+//! @prompt-hash 4ebf787c
 //! @layer L1
 //! @updated 2026-10-24
 
@@ -821,6 +821,8 @@ pub struct Layouter<'a, M: FontMetrics, S: ImageSizer = NullImageSizer> {
     weak_page_successor: bool,
     /// Explicit layout material that requires a page even without paint.
     page_has_unpainted_material: bool,
+    /// Painted items set aside while a hidden block is laid out in the flow.
+    hidden_exterior: Option<Vec<crate::entities::layout_types::FrameItem>>,
     /// P1292-D v11 — `place.flush()` arma exactamente a próxima unidade de
     /// flow para composição transaccional contra a região reduzida pelos
     /// floats que acabou de realizar. O Cursor consome esta sentinela.
@@ -1269,6 +1271,7 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
             page_run_boundary_empty: false,
             weak_page_successor: false,
             page_has_unpainted_material: false,
+            hidden_exterior: None,
             flow_suffix_checkpoint_pending: false,
             flow_suffix_transaction_active: false,
             flow_suffix_transaction_rejected: false,
@@ -1338,6 +1341,10 @@ impl<'a, M: FontMetrics, S: ImageSizer> Layouter<'a, M, S> {
     /// conteúdo visível na página.
     pub(super) fn current_page_is_empty(&self) -> bool {
         !html_frame::items_have_material(&self.regions.current.current_items)
+            && !self
+                .hidden_exterior
+                .as_ref()
+                .is_some_and(|items| html_frame::items_have_material(items))
             && !html_frame::items_have_material(&self.regions.current.current_line)
     }
 
