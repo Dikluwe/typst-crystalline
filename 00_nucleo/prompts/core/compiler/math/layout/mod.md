@@ -1,5 +1,5 @@
 # L0 — core/compiler/math/layout/mod
-Hash do Código: 368ac37a
+Hash do Código: 0a104849
 
 
 
@@ -848,5 +848,28 @@ Source: `lab/typst-original/crates/typst-layout/src/math/fraction.rs:73-82`, `ma
 What must hold: `text(stroke:)` around math content inside an equation applies to it, `none` removing it. `math_rule` draws a math bar as a line without stroke, and as a rectangle filled with the text colour and stroked with it.
 
 Limits: the stroked rectangle stays centred on the bar's axis. Vanilla places its top edge there, so its stroked bar sits half a thickness lower; this is not reproduced.
+
+Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).
+
+## Elements held by a formula (2026-12-25)
+
+**Measurement.** Measured 2026-12-25 on `3b555e9810` (clean tree) against the
+pinned vanilla (`e36333ee02be2066…`). A shape, curve, table, grid, stack,
+transform or figure written in a formula is reduced to its plain text: a
+rectangle, circle or line disappears from the document and leaves no height,
+and a table keeps its words without strokes, fill or inset. The same element
+behind a `Located` wrapper is reduced the same way. Vanilla lays out what is
+not math as an external item (`typst-library/src/math/ir/resolve.rs`, the
+`ExternalItem` fallback; `typst-layout/src/math/mod.rs`, `layout_external`).
+
+**Classification.** Language: what the document shows (ADR-0107). Parity
+correction, continuous flow (ADR-0127).
+
+**What must hold.** `needs_external_layout` is true for a shape, curve, table,
+grid, stack, transform and figure, also when the element is located, so the
+`Layouter` lays it out. A located equation stays on the math route.
+
+**Limits.** An image in a formula is still not painted: the external layouter
+has no image sizer. Line decorations and `repeat` keep their previous route.
 
 Prepared on 2026-12-25; reviewed and approved by the user on 2026-12-25 (“Sim, aprovo”).

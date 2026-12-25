@@ -6562,3 +6562,82 @@ mod text_stroke_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod content_in_formula_tests {
+    use crate::world::SystemWorld;
+    use typst_core::contracts::world::World;
+    use typst_core::entities::layout_types::{FrameItem, FrameVisitor};
+
+    /// Painted shapes and lines of a document, and its text.
+    fn painted(src: &str) -> (usize, String) {
+        let dir = std::env::temp_dir().join(format!(
+            "content-in-formula-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.typ"), src).unwrap();
+        let world = SystemWorld::new(&dir, "main.typ").unwrap();
+        let source = world.source(world.main()).unwrap();
+        let (module, _) = crate::pipeline::eval_to_module_with_sink(&world, &source);
+        let module = module.unwrap();
+        let doc = typst_core::compiler::layout::layout(module.content().unwrap());
+
+        struct Painted(usize, String);
+        impl FrameVisitor for Painted {
+            fn visit_shape(&mut self, _: &FrameItem) {
+                self.0 += 1;
+            }
+            fn visit_line(&mut self, _: &FrameItem) {
+                self.0 += 1;
+            }
+            fn visit_text(&mut self, item: &FrameItem) {
+                if let FrameItem::Text { text, .. } = item {
+                    self.1.push_str(text);
+                }
+            }
+        }
+        let mut visitor = Painted(0, String::new());
+        for page in &doc.pages {
+            visitor.visit_items(&page.items);
+        }
+        (visitor.0, visitor.1)
+    }
+
+    #[test]
+    fn a_formula_paints_the_elements_it_holds() {
+        for element in [
+            "#rect(width: 10pt, height: 20pt)",
+            "#circle(radius: 4pt)",
+            "#line(length: 10pt)",
+            "#square(size: 8pt, fill: red)",
+            "#table(columns: 2)[x][y]",
+            "#table(columns: 2, stroke: 2pt, fill: yellow)[x][y]",
+            "#grid(columns: 2, stroke: 1pt)[x][y]",
+            "#stack(dir: ltr, rect(width: 4pt, height: 4pt))",
+            "#rotate(20deg, rect(width: 4pt, height: 4pt))",
+            "#curve(curve.line((5pt, 5pt)))",
+            "#figure(rect(width: 4pt, height: 4pt))",
+        ] {
+            let alone = painted(element).0;
+            assert!(alone > 0, "{element}");
+            for src in [format!("$ {element} $"), format!("$a + {element}$")] {
+                assert_eq!(painted(&src).0, alone, "{src}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_formula_paints_an_element_behind_a_show_rule() {
+        let alone = painted("#table(columns: 2)[x][y]").0;
+        let shown = painted("#show table: it => it\n$ #table(columns: 2)[x][y] $");
+        assert_eq!(shown.0, alone, "{shown:?}");
+    }
+
+    #[test]
+    fn an_equation_inside_a_formula_stays_math() {
+        let (_, text) = painted("#math.attach($a$, t: [b])");
+        assert!(text.contains('b') && text.chars().count() > 1, "{text:?}");
+    }
+}

@@ -1,6 +1,6 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/math/layout/mod.md
-//! @prompt-hash 78b81510
+//! @prompt-hash 7ac94cdc
 //! @layer L1
 //! @updated 2026-11-01
 
@@ -800,7 +800,20 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::Align(_)
         | Content::Pad(_)
         | Content::Block(_)
+        | Content::Shape(..)
+        | Content::Curve(..)
+        | Content::Table(..)
+        | Content::Grid(..)
+        | Content::Stack(..)
+        | Content::Transform(..)
+        | Content::Figure(..)
         | Content::Raw(_) => true,
+        // A located element is what its element is; a located equation
+        // stays math.
+        Content::Located(e) => {
+            !matches!(e.body.source_body(), Content::Equation(_))
+                && needs_external_layout(&e.body)
+        }
         Content::Sequence(items) => items.iter().any(needs_external_layout),
         // **P1027** — `Styled` que carrega propriedades de texto que o catch-all
         // de math não consegue aplicar (ele chama `layout_text_node` com o
@@ -828,8 +841,6 @@ fn needs_external_layout(content: &Content) -> bool {
         }
         Content::Source(_)
         | Content::ShowRecipe(_)
-        | Content::Realized(_)
-        | Content::Located(_)
         | Content::Empty
         | Content::Text(_)
         | Content::Space
@@ -865,6 +876,12 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::MathOverbracket(_)
         | Content::MathOverparen(_)
         | Content::MathOvershell(_)
+        | Content::Underline(_)
+        | Content::Strike(_)
+        | Content::Overline(_)
+        | Content::Realized(_)
+        | Content::Image(_)
+        | Content::Repeat(_)
         | Content::MathAlignPoint(_)
         | Content::Linebreak(_)
         | Content::MathMatrix(_)
@@ -885,13 +902,7 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::CounterUpdate(_)
         | Content::Outline(_)
         | Content::OutlineEntry(_)
-        | Content::Figure(_)
         | Content::FigureCaption(_)
-        | Content::Image(_)
-        | Content::Shape(_)
-        | Content::Curve(_)
-        | Content::Transform(_)
-        | Content::Grid(_)
         | Content::GridHeader(_)
         | Content::GridFooter(_)
         | Content::GridCell(_)
@@ -908,16 +919,12 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::SmartQuote(_)
         | Content::PdfAttach(_)
         | Content::PdfArtifact(_)
-        | Content::Underline(_)
-        | Content::Strike(_)
-        | Content::Overline(_)
         | Content::SmallCaps { .. }
         | Content::Hide(_)
         | Content::HSpace(_)
         | Content::VSpace(_)
         | Content::Pagebreak(_)
         | Content::Colbreak(_)
-        | Content::Stack(_)
         | Content::TableCell(_)
         | Content::Bibliography(_)
         | Content::Cite(_)
@@ -929,8 +936,6 @@ fn needs_external_layout(content: &Content) -> bool {
         | Content::GridVLine(_)
         | Content::TableHLine(_)
         | Content::TableVLine(_)
-        | Content::Table(_)
-        | Content::Repeat(_)
         | Content::Columns(_)
         | Content::Metadata(_)
         | Content::State(_)
