@@ -1,5 +1,5 @@
 # L0 — divider
-Hash do Código: 9c3d694d
+Hash do Código: 439e59f3
 
 Núcleos Tekt:
 - 00_nucleo/prompts/_nuclei/layout/element-form-b.toml sha256:7510f3bba27256221d4447db608839af562ac71b4eacc0c042f693b531a95184
@@ -61,3 +61,33 @@ Acceptance requires finite content-derived page/SVG/PDF geometry, a nonzero
 divider when body width is positive, and complete text before/after the rule.
 Do not copy vanilla zero width or force a paper size. This does not certify
 other relative-size shapes, asymmetric margins or general auto-page parity.
+
+## Divider spacing and stroke — 2026-12-25
+
+### Measurement
+
+Pinned `typst-library/src/model/divider.rs` gives a divider block spacing of
+`2em` above and below and a stroke of `0.05em`, shown as a line of the full
+width. This consumer added `1.2em` of its own on each side of a `0.5pt` rule,
+outside the block flow: paragraph breaks around it gave a different height and
+a divider inside a box moved. Vanilla and `block(above: 2em, below: 2em)` around
+such a line give the same positions in seven probed shapes.
+
+### Decided behavior
+
+In a region of finite width the divider is a block with `2em` above and below
+around a black rule of thickness `0.05em` across the available width, so inside
+a container it spans the container instead of subtracting page margins. A
+region of unbounded width keeps the previous drawing and its deferred width.
+`set line` and `set block` rules on a divider stay unread, as before.
+
+Prepared on 2026-12-25 after the request (“Sim, nova rodada”): vanilla-parity
+correction of spacing and stroke, without a protected contract or pipeline phase
+change; reviewed and approved by
+the user on 2026-12-25 (“Sim, aprovo”).
+
+**After.** Base `5267fafd71`, both packages of this round together, binary
+`d58497367305…` against `6ab9b4eb35ee…`, 3829 upstream sections:
+`divider-basic`, `divider-multiple` and `divider-in-container` now match and none
+changes to a worse class. `divider-show-set-line` and `divider-show-decorative`
+stay different because of the unread `set` rules.

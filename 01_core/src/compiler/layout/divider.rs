@@ -1,42 +1,58 @@
 //! Crystalline Lineage
 //! @prompt 00_nucleo/prompts/core/compiler/layout/divider.md
-//! @prompt-hash 79698240
+//! @prompt-hash 6df0e4a4
 //! @layer L1
 //! @updated 2026-06-19
 //!
 //! Atomização (ADR-0109, P381): o layout de `Divider` movido do monólito
 //! `layout_content` para o arquivo da feature (forma B). Content-preserving.
 
+use crate::entities::content::Content;
+use crate::entities::elements::block::BlockElem;
 use crate::entities::elements::divider::DividerElem;
 use crate::entities::frame_paint::{FramePaint as Paint, FrameStroke as Stroke};
 use crate::entities::geometry::ShapeKind;
-use crate::entities::layout_types::{Color, FrameItem, Point, Pt};
+use crate::entities::layout_types::{Color, FrameItem, Length, Point, Pt};
 
 use super::{FontMetrics, ImageSizer, Layouter};
 
-/// Layout de `divider` (`---`): emite uma linha horizontal de margem a margem
-/// e avança o cursor vertical. `_e` ignorado (singleton estrutural).
+/// A divider is a rule across the region, spaced as a block. `_e` carries nothing.
 pub(super) fn layout<M: FontMetrics, S: ImageSizer>(
     layouter: &mut Layouter<M, S>,
     _e: &DividerElem,
 ) {
+    let margin = layouter.page_config.margin.left;
+    if layouter.regions.current.width.is_finite() {
+        let gap = Length::em(2.0);
+        let mut block = BlockElem::plain(Content::shape(
+            ShapeKind::Line { dx: layouter.available_width(), dy: 0.0 },
+            None,
+            None,
+            None,
+            Some(crate::entities::geometry::Stroke {
+                paint: crate::entities::paint::Paint::Solid(Color::rgb(0, 0, 0)),
+                thickness: Length::em(0.05),
+                overhang: false,
+                ..Default::default()
+            }),
+        ));
+        block.above = Some(gap);
+        block.below = Some(gap);
+        layouter.layout_content(&Content::Block(std::sync::Arc::new(block)));
+        return;
+    }
     if layouter.regions.current.cursor_x.0 > layouter.page_config.margin.left {
         layouter.flush_line();
     }
-    let margin = layouter.page_config.margin.left;
     // BLOCK_SPACING, ver vanilla_defaults.rs
     let spacing = Pt(layouter.style.size.val() * super::vanilla_defaults::BLOCK_SPACING);
     layouter.regions.current.cursor_y += spacing;
     // ref: lab/typst-original/crates/typst-library/src/visualize/line.rs:20
-    let width_pt = if layouter.regions.current.width.is_finite() {
-        layouter.regions.current.width - 2.0 * margin
-    } else {
-        // The rule fills the completed region; it cannot supply its intrinsic width.
-        layouter
-            .pending_dividers
-            .push((layouter.regions.current.current_items.len(), margin));
-        0.0
-    };
+    // The rule fills the completed region; it cannot supply its intrinsic width.
+    layouter
+        .pending_dividers
+        .push((layouter.regions.current.current_items.len(), margin));
+    let width_pt = 0.0;
     layouter.regions.current.current_items.push(FrameItem::Shape {
         pos: Point {
             x: Pt(margin),
@@ -268,5 +284,66 @@ mod auto_width_tests {
         assert!(doc.pages[0].width.is_finite());
         assert_eq!(rule_widths(&doc).len(), 1);
         assert!(rule_widths(&doc)[0] > 0.0);
+    }
+
+    fn following_baseline(body: Vec<Content>) -> f64 {
+        let doc = document(Content::sequence(body), PageDimension::Length(200.0));
+        super::super::tests::frame_items_recursive(&doc.pages[0].items)
+            .into_iter()
+            .find_map(|item| match item {
+                FrameItem::Text { text, pos, .. } if text == "B" => Some(pos.y.0),
+                _ => None,
+            })
+            .expect("following text")
+    }
+
+    #[test]
+    fn divider_is_spaced_as_a_block_of_two_em() {
+        let gap = crate::entities::layout_types::Length::em(2.0);
+        let mut block =
+            crate::entities::elements::block::BlockElem::plain(Content::shape(
+                ShapeKind::Line { dx: 180.0, dy: 0.0 },
+                None,
+                None,
+                None,
+                None,
+            ));
+        block.above = Some(gap);
+        block.below = Some(gap);
+        let expected = following_baseline(vec![
+            Content::text("A"),
+            Content::Block(Arc::new(block)),
+            Content::text("B"),
+        ]);
+        let actual = following_baseline(vec![
+            Content::text("A"),
+            Content::divider(),
+            Content::text("B"),
+        ]);
+        assert!((actual - expected).abs() < 1e-6, "{actual} vs {expected}");
+        let separated = following_baseline(vec![
+            Content::text("A"),
+            Content::Parbreak,
+            Content::divider(),
+            Content::Parbreak,
+            Content::text("B"),
+        ]);
+        assert!((separated - expected).abs() < 1e-6, "{separated} vs {expected}");
+    }
+
+    #[test]
+    fn divider_stroke_follows_the_text_size() {
+        let doc = document(
+            Content::sequence(vec![Content::text("A"), Content::divider()]),
+            PageDimension::Length(200.0),
+        );
+        let thickness = super::super::tests::frame_items_recursive(&doc.pages[0].items)
+            .into_iter()
+            .find_map(|item| match item {
+                FrameItem::Shape { stroke: Some(stroke), .. } => Some(stroke.thickness),
+                _ => None,
+            })
+            .expect("divider stroke");
+        assert!((thickness - 0.55).abs() < 1e-9, "{thickness}");
     }
 }
